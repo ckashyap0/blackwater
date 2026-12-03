@@ -21,6 +21,13 @@
 - Plan exact steps before building. Be token-efficient without lowering quality.
 - End every report by reminding the owner to publish BOTH places. Say whether anything was actually saved or published. A reminder is not proof.
 
+## Mandatory skill routing
+- **Every task:** load `roblox-collaboration-mode` first, before making plans or edits.
+- **Writing or refactoring Luau:** load `roblox-luau-core`, `roblox-luau-patterns` and `roblox-luau-types`. New files start with `--!strict`. Existing files keep their current mode (most floor scripts are `--!nonstrict`); don't retype a file you are only touching.
+- **Client-server and persistence:** always pair `roblox-networking` or `roblox-data` with `roblox-security`, so the server validates everything.
+- **UI and visuals:** load `roblox-gui` for new interface layouts (prefer `Scale` over `Offset`, with `UIAspectRatioConstraint`). Existing screens stay authored in `StarterGui` and scale through `HudScale` (see Authored UI). Load `roblox-performance` before adding loops, `RunService` connections or heavy VFX.
+- **Studio inspection and testing:** load `roblox-studio-mcp` whenever you verify instances or properties, or run playtests in Studio.
+
 ## Architecture map
 Paths are the same in both places unless marked.
 
@@ -150,6 +157,30 @@ Paths are the same in both places unless marked.
 - Pushed script changes reach everyone in the Team Create session immediately.
 - Rojo renames the open DataModel to the project name without a prompt. No script reads `game.Name`.
 - `ServerStorage.__Rojo_SessionLock` is Rojo's own lock. It doesn't save.
+
+### Lint and format
+- Tools are pinned in `rokit.toml`: Rojo, Selene, StyLua, Wally. Run `rokit install` after cloning.
+- **StyLua: only on files you create or edit in a change** (`stylua <file>`, config `stylua.toml`). Never run it on the whole tree or on files you didn't touch. A mass reformat buries real changes in the diff and breaks the Studio/git checksum checks until every script is pushed again.
+- Formatting an older dense file rewrites most of its lines. Commit the format on its own first, then the logic change, so the diff stays readable. Push the formatted full text to Studio, because its hash changes.
+- **Selene:** run `selene <files>` on the files you changed before pushing them to Studio (config `selene.toml`; std `blackwater` = Roblox plus an optional `assert` message, in `blackwater.yml`). `multiple_statements` is allowed because the older scripts pack statements onto one line.
+- Wally is installed but there is no `wally.toml` yet: the project uses no packages.
+
+### Codex CLI delegation (`codex exec`)
+- Codex runs only under Claude's control, through git, never in Studio. Implementation work goes in its own worktree and branch (`--worktree`). Claude reviews the diff and merges it.
+- Always pass the model and a sandbox. `--full-auto` does not exist in the installed CLI (0.169.0).
+  - Implementation: `codex exec -m <model> -s workspace-write --approve-for-me --worktree "<prompt with file paths and constraints>"`
+  - Review or diagnosis: `codex exec -m <model> -s read-only "<prompt>" < <line-numbered source file>`. On this PC the read-only sandbox can't start a shell (error 267), so pipe the source on stdin and tell it not to run tools.
+- **When to call it:**
+  - **Security and exploit reviews:** after writing server-side RemoteEvent handlers, currency or inventory transactions, or DataStore code, have it audit those files for race conditions, client-trust flaws and edge cases.
+  - **Stubborn bugs:** when a bug survives two fix attempts, pass it the error log and the relevant `.luau` paths for an independent root-cause diagnosis.
+  - **Heavy math, physics and state machines:** delegate complex CFrame/vector math, spatial hashing or multi-file refactors, while Claude handles Studio MCP and the sync to Studio.
+  - **"use codex":** whenever the user says it, run `codex exec` on the active task before finalizing edits.
+- **Models** (pass `-m` every time):
+  - `gpt-6.2-sol` (default): routine features, code reviews, straightforward refactors.
+  - `gpt-6.2-astra`: only for bugs that survived two fix attempts, multi-file race conditions, complex CFrame/physics math, or server security audits.
+  - "use astra" or "use sol" from the user picks that model.
+- **Guardrails:** every prompt includes: "New files use `--!strict`; keep each existing file's type mode. Do NOT run stylua on files you don't change. Do not modify unrelated scripts, so the Studio/git checksums stay intact. Never touch `BW28_*` work."
+- Afterwards, inspect `git diff`, run `selene` (and `stylua` on the changed files only), then push to Studio the usual way (Rojo, or the R43Sync asset with old-hash guards).
 
 ### Backups
 - Scripts: git.

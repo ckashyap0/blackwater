@@ -1,0 +1,9 @@
+# Selene standard library for BlackWater: Roblox, with assert's message optional (as it is in Luau).
+base: roblox
+name: blackwater
+globals:
+  assert:
+    args:
+      - type: any
+      - type: any
+        required: false

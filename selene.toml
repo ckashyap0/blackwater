@@ -1,0 +1,7 @@
+# Selene: lint only the files you create or edit in a change (see CLAUDE.md).
+# std "blackwater" = Roblox plus small fixes (blackwater.yml).
+std = "blackwater"
+
+[lints]
+# The older scripts pack several statements per line; StyLua splits them when a file is formatted.
+multiple_statements = "allow"
