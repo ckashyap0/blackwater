@@ -30,7 +30,13 @@ local function db(x)
 end
 function Controller.new(player)
 	return setmetatable(
-		{ Name = 'AtmosphereController', Dependencies = { 'InputController' }, _player = player, _floors = {}, _ambDb = -60 },
+		{
+			Name = 'AtmosphereController',
+			Dependencies = { 'InputController' },
+			_player = player,
+			_floors = {},
+			_ambDb = -60,
+		},
 		Controller
 	)
 end
@@ -458,8 +464,14 @@ local DUSK = {
 	ShadowSoftness = 0.5,
 } -- (specular .95 made metal edges flash white as the camera turned)
 local SURFACE_GRADE = { Brightness = 0, Contrast = 0.2, Saturation = -0.24, TintColor = Color3.fromRGB(206, 222, 230) }
-local HAZE =
-	{ Density = 0.44, Offset = 0.22, Color = Color3.fromRGB(38, 44, 48), Decay = Color3.fromRGB(15, 18, 21), Glare = 0.25, Haze = 2.6 }
+local HAZE = {
+	Density = 0.44,
+	Offset = 0.22,
+	Color = Color3.fromRGB(38, 44, 48),
+	Decay = Color3.fromRGB(15, 18, 21),
+	Glare = 0.25,
+	Haze = 2.6,
+}
 -- {sound, volume, speed, treble cut dB}: every one of these is surface-only (see _SurfaceSky)
 local SURFACE_AMBIENCE = {
 	{ 'rbxassetid://9112764573', 0.32 }, -- crickets, a still night
@@ -884,48 +896,66 @@ end
 function Controller:_YardSignals()
 	local runtime = workspace:FindFirstChild('Runtime')
 	local env = runtime and runtime:FindFirstChild('DescentEnvironment')
-	-- (the cabin carries the flag: the yard model itself may still be streaming in at this moment)
+	-- (Dec 3) the yard lookup was missing, so `yard` was always nil and none of this ever ran
+	local yard = env and env:FindFirstChild('SurfaceYard')
 	if not yard then
+		if self._signals and self._signals.conn then
+			self._signals.conn:Disconnect()
+		end
 		self._signals = nil
 		return
 	end
+	-- each lamp's own brightness and each rotor's rest pose, kept across rescans so a lamp caught mid-blink (or a
+	-- bridge caught mid-turn) never becomes its own base
+	self._signalBase = self._signalBase or setmetatable({}, { __mode = 'k' })
+	local base = self._signalBase
 	local s = self._signals
-	if not s or s.yard ~= yard then
+	-- the yard streams in (StreamingEnabled): rescan a second after new parts arrive
+	if not s or s.yard ~= yard or (s.dirty and os.clock() - s.dirty > 1) then
+		if s and s.conn then
+			s.conn:Disconnect()
+		end
 		s = { yard = yard, blink = {}, flicker = {}, rotors = {} }
+		s.conn = yard.DescendantAdded:Connect(function()
+			s.dirty = s.dirty or os.clock()
+		end)
+		self._scope:Add(s.conn)
+		local function lightBase(light)
+			if not light then
+				return nil
+			end
+			if base[light] == nil then
+				base[light] = light.Brightness
+			end
+			return base[light]
+		end
 		for _, d in yard:GetDescendants() do
 			if d:IsA('Model') and d:GetAttribute('RotateRPM') and d.PrimaryPart then
-				table.insert(
-					s.rotors,
-					{ m = d, base = d:GetPivot(), rpm = d:GetAttribute('RotateRPM'), phase = d:GetAttribute(
-						'RotatePhase'
-					) or 0 }
-				)
+				if base[d] == nil then
+					base[d] = d:GetPivot()
+				end
+				table.insert(s.rotors, {
+					m = d,
+					base = base[d],
+					rpm = d:GetAttribute('RotateRPM'),
+					phase = d:GetAttribute('RotatePhase') or 0,
+				})
 			elseif d:IsA('BasePart') then
 				if d:GetAttribute('BlinkRate') then
-					table.insert(
-						s.blink,
-						{
-							p = d,
-							rate = d:GetAttribute('BlinkRate'),
-							phase = d:GetAttribute('BlinkPhase') or 0,
-							soft = d:GetAttribute('BlinkSoft') == true,
-							color = d.Color,
-							light = d:FindFirstChildOfClass('Light'),
-						}
-					)
+					local light = d:FindFirstChildOfClass('Light')
+					table.insert(s.blink, {
+						p = d,
+						rate = d:GetAttribute('BlinkRate'),
+						phase = d:GetAttribute('BlinkPhase') or 0,
+						soft = d:GetAttribute('BlinkSoft') == true,
+						light = light,
+						base = lightBase(light),
+					})
 				elseif d:GetAttribute('Flicker') then
-					table.insert(
-						s.flicker,
-						{ p = d, color = d.Color, light = d:FindFirstChildOfClass('Light'), next = 0, on = true }
-					)
+					local light = d:FindFirstChildOfClass('Light')
+					table.insert(s.flicker, { p = d, light = light, base = lightBase(light), next = 0, on = true })
 				end
 			end
-		end
-		for _, b in s.blink do
-			b.base = b.light and b.light.Brightness
-		end
-		for _, f in s.flicker do
-			f.base = f.light and f.light.Brightness
 		end
 		self._signals = s
 	end

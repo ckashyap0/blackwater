@@ -166,10 +166,14 @@ Paths are the same in both places unless marked.
 - Wally is installed but there is no `wally.toml` yet: the project uses no packages.
 
 ### Codex CLI delegation (`codex exec`)
-- Codex runs only under Claude's control, through git, never in Studio. Implementation work goes in its own worktree and branch (`--worktree`). Claude reviews the diff and merges it.
-- Always pass the model and a sandbox. `--full-auto` does not exist in the installed CLI (0.169.0).
-  - Implementation: `codex exec -m <model> -s workspace-write --approve-for-me --worktree "<prompt with file paths and constraints>"`
-  - Review or diagnosis: `codex exec -m <model> -s read-only "<prompt>" < <line-numbered source file>`. On this PC the read-only sandbox can't start a shell (error 267), so pipe the source on stdin and tell it not to run tools.
+- Codex runs only under Claude's control, through git, never in Studio. Always pass the model and a sandbox. `--full-auto` does not exist in the installed CLI (0.169.0).
+- **Read-only work** (code reviews, exploit audits, bug diagnoses): no new branch. Codex inspects the current working branch directly:
+  `codex exec -m <model> -s read-only "<prompt>" < <line-numbered source file>`
+  On this PC the read-only sandbox can't start a shell (error 267), so pipe the source on stdin and tell it not to run tools.
+- **When Codex modifies files:** Claude makes a temporary branch and worktree for it, so it never edits the working branch in place:
+  `git worktree add ../bw-codex-<topic> -b codex/<topic>`
+  `codex exec -m <model> -s workspace-write --approve-for-me -C ../bw-codex-<topic> "<prompt with file paths and constraints>"`
+  Claude then reviews the diff, lints it, and merges clean changes back into the working branch. Afterwards Claude removes the worktree and deletes the branch (`git worktree remove ../bw-codex-<topic>`, then `git branch -d codex/<topic>`), so branches don't pile up. Changes that aren't clean get fixed or dropped before merging, never merged as they are.
 - **When to call it:**
   - **Security and exploit reviews:** after writing server-side RemoteEvent handlers, currency or inventory transactions, or DataStore code, have it audit those files for race conditions, client-trust flaws and edge cases.
   - **Stubborn bugs:** when a bug survives two fix attempts, pass it the error log and the relevant `.luau` paths for an independent root-cause diagnosis.
