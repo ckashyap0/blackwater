@@ -13,9 +13,11 @@ function Gateway.Send(players,ticket)
 	return Teleport:TeleportAsync(Places.GamePlaceId,players,options)
 end
 -- notice: optional short message the lobby shows on arrival (why you were sent back)
-function Gateway.Return(player,notice)
+function Gateway.Return(player,notice,extra)
 	local options
-	if type(notice)=="string" then options=Instance.new("TeleportOptions");options:SetTeleportData({notice=notice})end
+	local data=type(extra)=="table" and table.clone(extra) or {}
+	if type(notice)=="string" then data.notice=notice end
+	if next(data) then options=Instance.new("TeleportOptions");options:SetTeleportData(data)end
 	return Teleport:TeleportAsync(Places.LobbyPlaceId,{player},options)
 end
 return table.freeze(Gateway)

@@ -32,7 +32,7 @@ local ok,err=xpcall(function()
  for _,name in {"CleanupScope","TableUtil","Validation","Lifecycle","SprintModel","SpectatorPolicy","IntroTimeline","RouteGuide","HeldItemMotion","ObjectiveVisibility","MobileLayout","FloorRefs","SoundFade","AuthoredGui","ControlLock","ScreenFade","HudReveal","CrawlState","SinkCurve","KnockSignal","RadioLine","MartyGrey","WorkInput","Cinematic","SetPieceFX"}do need(utilities,name)end
  for _,name in {"ServiceContract","RunContract","NetworkContract","CharacterContract"}do need(contracts,name)end
  local controllers=need(root,"Controllers")
- for _,name in {"StateController","InterfaceController","InputController","MovementController","CameraController","InteractionController","EquipmentController","SurvivalController","PartyController","ArrivalController","FixtureController","ImmersionController","ObjectiveController","LoreController","CrouchPoseController","MechanismController","HazardController","AtmosphereController","VentScrewController","CosmeticsController","CrawlController","ControlRoomController","AssetWarmupController","UiScaleController","FiltrationController","SetPieceController"}do need(controllers,name)end
+ for _,name in {"StateController","InterfaceController","InputController","MovementController","CameraController","InteractionController","EquipmentController","SurvivalController","PartyController","ArrivalController","FixtureController","ImmersionController","ObjectiveController","LoreController","CrouchPoseController","MechanismController","HazardController","AtmosphereController","VentScrewController","CosmeticsController","CrawlController","ControlRoomController","AssetWarmupController","UiScaleController","FiltrationController","SetPieceController","ReviveOfferController","CoinPopController","SpookController"}do need(controllers,name)end
  local Config=require(configFolder.GameConfig)
 	local Constants=require(Shared.Constants)
 	local Lifecycle=require(Shared.Utilities.Lifecycle)
@@ -71,11 +71,14 @@ local ok,err=xpcall(function()
  local UiScaleController=require(root.Controllers.UiScaleController)
  local FiltrationController=require(root.Controllers.FiltrationController)
  local SetPieceController=require(root.Controllers.SetPieceController)
+ local ReviveOfferController=require(root.Controllers.ReviveOfferController) -- (Nov 22 e) the revive screen after you die
+ local CoinPopController=require(root.Controllers.CoinPopController) -- (Nov 22 f) +coins pop-up and sound
+ local SpookController=require(root.Controllers.SpookController) -- (Nov 30) the Spook Token button
 	local diagnostics=game:GetService("RunService"):IsStudio() and root or nil
 	local state=StateController.new(network,player,diagnostics)
 	runner=Lifecycle.new({state,InputController.new(player,playerGui),
 		MovementController.new(player,playerGui),CameraController.new(player),InteractionController.new(player,playerGui),
-		EquipmentController.new(player),SurvivalController.new(player,playerGui),PartyController.new(player,playerGui),ArrivalController.new(player,playerGui),FixtureController.new(),ImmersionController.new(player),ObjectiveController.new(player,playerGui),LoreController.new(player,playerGui),CrouchPoseController.new(player),MechanismController.new(),HazardController.new(player),AtmosphereController.new(player),VentScrewController.new(player),CosmeticsController.new(player),CrawlController.new(player),ControlRoomController.new(player,playerGui),AssetWarmupController.new(player),InterfaceController.new(playerGui),UiScaleController.new(playerGui),FiltrationController.new(player,playerGui),SetPieceController.new(player)})
+		EquipmentController.new(player),SurvivalController.new(player,playerGui),PartyController.new(player,playerGui),ArrivalController.new(player,playerGui),FixtureController.new(),ImmersionController.new(player),ObjectiveController.new(player,playerGui),LoreController.new(player,playerGui),CrouchPoseController.new(player),MechanismController.new(),HazardController.new(player),AtmosphereController.new(player),VentScrewController.new(player),CosmeticsController.new(player),CrawlController.new(player),ControlRoomController.new(player,playerGui),AssetWarmupController.new(player),InterfaceController.new(playerGui),UiScaleController.new(playerGui),FiltrationController.new(player,playerGui),SetPieceController.new(player),ReviveOfferController.new(player,playerGui),CoinPopController.new(player,playerGui),SpookController.new(player,playerGui)})
 	runner:Start()
 	script.Destroying:Connect(function() alive=false;runner:Destroy() end)
 	root:SetAttribute("ConnectionState","Connecting")

@@ -312,7 +312,8 @@ function Controller:_Pose(p,t)
  local dt=r and r.lastC and math.clamp(now-r.lastC,0,.1) or 0
  if r then r.lastC=now end
  -- lying down: only ever inside a duct (the local player's own state is used straight away)
- local lying=p:GetAttribute('EHInVent')~=nil or (p==self._player and Crawl.state=='Vent')
+ -- (Nov 22 f) and DOWNED: a downed crew member lies prone and drags themselves along (same crawl pose)
+ local lying=p:GetAttribute('EHInVent')~=nil or (p==self._player and Crawl.state=='Vent') or p:GetAttribute('EHLifeState')=='Downed'
  local crawlTarget=lying and 1 or 0
  local crawlW=r and r.crawlW or 0
  if crawlW<.001 and crawlTarget==0 and k<.001 and not g then if r then r.lift=0;r.crawlW=0 end;return end

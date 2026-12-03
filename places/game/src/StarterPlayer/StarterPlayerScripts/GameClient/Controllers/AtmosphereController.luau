@@ -44,12 +44,9 @@ end
 ------------------------------------------------------------------ power restore fade
 local function strikeCurve(u,seed)
  u=math.clamp(u,0,1)
- local k=u^2.4 -- slow start, accelerating: lamps warm up rather than snap
- if u<.3 then
-  -- a few short tube-strike flashes while the ballasts catch
-  local flash=math.max(0,math.sin(u*71+seed))^8*.5*(1-u/.3)
-  k=math.max(k,flash)
- end
+ -- (Nov 21 b, Ryan: smooth, never jittery) one soft warm-up: a gentle swell, a small settle, then full
+ local k=u*u*(3-2*u)
+ k=k-.12*math.sin(math.clamp((u-.35)/.4,0,1)*math.pi)*(1-u)
  return math.clamp(k,0,1)
 end
 function Controller:_Index(floor)
@@ -657,7 +654,7 @@ function Controller:_StartWake()
   p:SetAttribute('EHCinematic',nil)
   p:SetAttribute('EHSpawnHold',nil) -- (InputController still waits for the camera to be home)
   g:Destroy();blur:Destroy();dof:Destroy()
-  camera.FieldOfView=fov0
+  do local okI,IC=pcall(require,game.ReplicatedStorage.Game.Shared.Config.ImmersionConfig);camera.FieldOfView=okI and IC.IdleFOV or fov0 end -- (Nov 25 f: the standing FOV, never a stale zoom)
   if controls then pcall(function()controls:Enable()end)end
   self._wakeFinish=nil
  end
@@ -773,6 +770,7 @@ function Controller:Start()
  pcall(function()require(game.ReplicatedStorage.Game.Shared.Utilities.DropFall).Start()end) -- (R36) other players' dropped keycard falls smoothly on this screen
  pcall(function()require(game.ReplicatedStorage.Game.Shared.Utilities.MobilePerf).Start()end) -- (R37) lighter Floor 4 on phones (minor light shadows off, half-rate particles)
  pcall(function()require(game.ReplicatedStorage.Game.Shared.Utilities.MartyPeek).Start()end) -- (R37) Marty peeking round a corner, for one player at a time
+ pcall(function()require(game.ReplicatedStorage.Game.Shared.Utilities.MartyFloor4).Start()end) -- (Nov 21) Level 4: the blackout, and Marty in the dark
  pcall(function()require(game.ReplicatedStorage.Game.Shared.Utilities.GateCut).Start()end) -- (R37) Level 5 shaft gate opening: short cut to the gate for the whole crew
   task.spawn(function()
    while self._scope do

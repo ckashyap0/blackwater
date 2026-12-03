@@ -1,4 +1,5 @@
 --!nonstrict
+local Pitch=require(game:GetService('ReplicatedStorage').Game.Shared.Utilities.SoundPitch) -- (Nov 23) 0.92-1.08 on every hit/step/pickup
 local Players=game:GetService("Players")
 local Shared=game.ReplicatedStorage.Game.Shared
 local Scope=require(Shared.Utilities.CleanupScope)
@@ -100,7 +101,7 @@ function Service:_Toss(entry,frame,velocity,fallback,owner)
 			-- Impact: downward speed suddenly arrested. Louder and lower for harder hits.
 			if prevY<-3 and v.Y-prevY>3 and os.clock()-lastImpact>.12 then
 				lastImpact=os.clock();local strength=math.clamp(-prevY/14,.15,1)
-				sound.Volume=.12+.33*strength;sound.PlaybackSpeed=1.12-strength*.22+math.random(-4,4)/100;sound.TimePosition=0;sound:Play()
+				sound.Volume=.12+.33*strength;sound.PlaybackSpeed=Pitch.Get(1.12-strength*.22);sound.TimePosition=0;sound:Play()
 			end
 			prevY=v.Y
 			-- on the ground: kill the roll and bleed off any slide quickly

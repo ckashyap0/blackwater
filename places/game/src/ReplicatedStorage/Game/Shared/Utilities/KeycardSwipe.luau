@@ -10,6 +10,7 @@
 --  * the objective "Use your keycard on the gate reader" in the top task bar (ObjectiveSources): for whoever
 --    carries the card, and for everyone while it lies on the ground (white outline on the card and the reader).
 -- CardTemplate (child) is the card's look; the server clones it for the world item.
+local Pitch=require(game:GetService('ReplicatedStorage').Game.Shared.Utilities.SoundPitch) -- (Nov 23) 0.92-1.08 on every hit/step/pickup
 local RunService=game:GetService('RunService')
 local Players=game:GetService('Players')
 local M={}
@@ -63,7 +64,7 @@ function M.Hold()
    if reading then
     setScreen(rd,'READING',Color3.fromRGB(255,200,90),Color3.fromRGB(255,170,40))
     local b=rd:FindFirstChild('Reader_Body',true)
-    if b then local s=Instance.new('Sound');s.SoundId='rbxassetid://9113880475';s.Volume=.6;s.PlaybackSpeed=1.35;s.RollOffMinDistance=6;s.RollOffMaxDistance=60;s.Parent=b;s:Play();s.Ended:Once(function()s:Destroy()end) end
+    if b then local s=Instance.new('Sound');s.SoundId='rbxassetid://9113880475';s.Volume=.6;s.PlaybackSpeed=Pitch.Get(1.35);s.RollOffMinDistance=6;s.RollOffMaxDistance=60;s.Parent=b;s:Play();s.Ended:Once(function()s:Destroy()end) end
    else setScreen(rd,'SWIPE\nCARD',Color3.fromRGB(255,170,60),Color3.fromRGB(255,40,30)) end
   end
  end)
@@ -100,7 +101,7 @@ function M.HoldFloor4()
   local text,col,led=('SWIPE\nCARD'),Color3.fromRGB(150,200,255),BLUE
   if want=='reading' then text,col,led='READING',Color3.fromRGB(255,200,90),AMBER
    local b=vis:FindFirstChild('Reader_Body',true)
-   if b then local snd=Instance.new('Sound');snd.SoundId='rbxassetid://9113880475';snd.Volume=.6;snd.PlaybackSpeed=1.35;snd.RollOffMinDistance=6;snd.RollOffMaxDistance=60;snd.Parent=b;snd:Play();snd.Ended:Once(function()snd:Destroy()end) end
+   if b then local snd=Instance.new('Sound');snd.SoundId='rbxassetid://9113880475';snd.Volume=.6;snd.PlaybackSpeed=Pitch.Get(1.35);snd.RollOffMinDistance=6;snd.RollOffMaxDistance=60;snd.Parent=b;snd:Play();snd.Ended:Once(function()snd:Destroy()end) end
   elseif want=='open' then text,col,led='ACCESS\nGRANTED',Color3.fromRGB(110,235,120),GREEN end
   if msg then msg.Text=text;msg.TextColor3=col end
   if lamp then lamp.Color=led;lamp.Material=Enum.Material.Neon end

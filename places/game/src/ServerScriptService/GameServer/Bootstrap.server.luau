@@ -31,6 +31,8 @@ local ok,err=xpcall(function()
 	local CosmeticService=require(root.Services.CosmeticService)
 	local TokenService=require(root.Services.TokenService)
 	local CoinService=require(root.Services.CoinService)
+	local ReviveService=require(root.Services.ReviveService)
+	local WelcomeGiftService=require(root.Services.WelcomeGiftService)
 	local MemoryProfileStore=require(root.Data.MemoryProfileStore)
 	local ProfileRepository=require(root.Data.ProfileRepository)
 	local repository=ProfileRepository.new(MemoryProfileStore.new())
@@ -51,6 +53,8 @@ local ok,err=xpcall(function()
 		TokenService.new(), -- Jumpscare / Extra Life tokens: how many each player has
 		ElevatorService.new(),
 		CosmeticService.new(), -- (after TokenService)
+		ReviveService.new(), -- (Nov 22 e) the revive screen after you die: token / Extra Life pass
+		WelcomeGiftService.new(), -- (Nov 23) the first-join coin gift
 		NetworkService.new(gameRoot.Network,diagnostics),
 		RunDriver.new(root.Development),
 	})

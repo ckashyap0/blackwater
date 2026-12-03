@@ -19,6 +19,7 @@ local Scope=require(game.ReplicatedStorage.Game.Shared.Utilities.CleanupScope)
 local Refs=require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs)
 local Level5Floor=require(script.Parent.Level5Floor)
 local Cinematic=require(game.ReplicatedStorage.Game.Shared.Utilities.Cinematic)
+local Marty=require(script.Parent.MartyFloor4) -- (Nov 21) the blackout and Marty in the dark (see that module)
 local Players=game:GetService('Players')
 local RunService=game:GetService('RunService')
 local function Ref(root,name)return Refs.Find(root,name)end
@@ -56,9 +57,16 @@ function Floor:_Publish()
  local enable=self._context.SetInteractionEnabled
  local text,targets='',{}
  local card=Ref(m,'Keycard')
- if self._stage=='Keycard' then
+ if self._stage=='Keycard' and not self._metMarty then
+  -- (Nov 24, Ryan: 'on floor 4 have it as an objective to talk to Marty') first: Marty in the lift lobby (no outline
+  -- on people); the spine is walled off at the 4-way (Anchors.MartyTalkBarrier) until the talk is over
+  text='Talk to Marty'
+ elseif self._stage=='Keycard' then
   local carried=card and card:GetAttribute('EHItemState')=='Carried'
-  text=carried and Config.Text.KeycardCarried or string.format(Config.Text.KeycardIn or 'Find the keycard (check the %s)',m:GetAttribute('KeycardRoom') or 'Break Room') -- (Nov 13) the room it turned up in this round
+  if carried then self._cardTaken=true end
+  -- (Nov 26, Ryan: 'when you drop the keycard the objective shouldn't change') once it has been picked up the
+  -- objective stays on the door, whoever has it or wherever it was dropped
+  text=(carried or self._cardTaken) and Config.Text.KeycardCarried or string.format(Config.Text.KeycardIn or 'Find the keycard (check the %s)',m:GetAttribute('KeycardRoom') or 'Break Room') -- (Nov 13) the room it turned up in this round
   targets={carried and 'CardReader' or 'Keycard'}
  elseif self._stage=='Jobs' then
   text=string.format(Config.Text.Jobs,self:_DoneCount(),#Config.Jobs)
@@ -71,9 +79,11 @@ function Floor:_Publish()
  elseif self._stage=='Reboot' then
   local r=self._reboot
   if not r then text=Config.Text.Reboot;targets={'RebootButton'}
-  else text=string.format(r.near and Config.Text.Rebooting or Config.Text.RebootAlone,math.floor(r.progress));targets={'RebootScreen'} end
+  else text=string.format(Config.Text.Rebooting,math.floor(r.progress));targets={'RebootScreen'} end -- (Nov 26, Ryan: the objective stays the same when you step out - he just comes)
  else text=Config.Text.Lift;targets={'ControlBox'} end
  if self._state=='Completed' then text=Config.Text.Lift;targets={'ControlBox'} end
+ -- (Nov 22 d, Ryan: 'when you're running back the objective should be ...') the run back to the lift says nothing
+ if self._chaseText then text=Config.Text.Chase or '...';targets={'ControlBox'} end
  if enable then
   for _,j in Config.Jobs do
    if j.id=='Breakers' then for i=1,5 do enable('BW4Breaker'..i,active and self._stage=='Jobs' and not self._done.Breakers and not self._flipped[i]) end
@@ -84,7 +94,8 @@ function Floor:_Publish()
  m:SetAttribute('TaskText',text)
  m:SetAttribute('TaskTargets',table.concat(targets,','));m:SetAttribute('TaskTarget',targets[1] or '')
  m:SetAttribute('TaskCount',#STAGES);m:SetAttribute('TaskIndex',self:_StageIndex())
- m:SetAttribute('TaskActive',active or self._state=='Completed');m:SetAttribute('Stage',self._stage)
+ -- (Nov 21 d, Ryan) once the core-restart cutscene is over the objective bar goes away (the radio says what's next)
+ m:SetAttribute('TaskActive',(active or self._state=='Completed') and not self._taskHidden);m:SetAttribute('Stage',self._stage)
  local done={};for _,j in Config.Jobs do if self._done[j.id] then table.insert(done,j.id) end end
  m:SetAttribute('JobsDone',table.concat(done,','))
  m:SetAttribute('TaskRevision',(m:GetAttribute('TaskRevision') or 0)+1)
@@ -112,15 +123,32 @@ function Floor:_OpenDoor()
  task.delay(3.5,function()if self._state=='Active' then self:_Radio(Config.Radio.DoorOpen,'GuardDeskRadio') end end)
 end
 ------------------------------------------------------------------ jobs
+-- (Nov 29, Ryan: 'make the lights for the color task only come on after all') the pump-dial console's coloured lamps
+-- (F4DialConsole2 Green/Red/Amber) are dark until the Dials job is done, then they all come on
+function Floor:_ConsoleLamps(on)
+ local desk=self.Model:FindFirstChild('MainControlDesk',true);if not desk then return end
+ for _,p in desk:GetDescendants() do
+  if p:IsA('BasePart') and (p.Name:find('Lamp') or p.Name:find('Amber')) then
+   local lit=p:GetAttribute('LitColor');if typeof(lit)~='Color3' then lit=p.Color;p:SetAttribute('LitColor',lit) end
+   if on then p.Material=Enum.Material.Neon;p.Color=lit else p.Material=Enum.Material.SmoothPlastic;p.Color=lit:Lerp(Color3.new(0,0,0),.78) end
+  end
+ end
+end
 function Floor:_FinishJob(id,player)
  if self._done[id] then return end
  self._done[id]=true;self._locks[id]=nil
  if player then player:SetAttribute('EHL4Task',nil) end
  local m=self.Model;m:SetAttribute('Job'..id..'At',self:_Now())
+ -- (Nov 25, Ryan: 'connect the wires to the module') the wires in the box are now plugged in, every one into its colour
+ if id=='Wires' then pcall(function() local t=Ref(m,'WirePanel');require(game.ReplicatedStorage.Game.Shared.Utilities.WireCables).Build(t and t.Parent,true) end) end
+ if id=='Dials' then fx('console lamps',function() self:_ConsoleLamps(true) end) end
  if id=='Radio' then task.delay(1.2,function()if self._state=='Active' then self:_Radio(Config.Radio.Tuned,'Monitoring') end end) end
+ if self._marty then pcall(self._marty.JobsProgress,self._marty,self:_DoneCount()) end
  if self:_DoneCount()>=#Config.Jobs then
   self._stage='Reboot'
   if self._context.SetStatus then self._context.SetStatus('RESTART THE CORE') end
+  -- (Nov 21) the moment the floor is "fixed", everything shuts off - and Marty is somewhere in the dark
+  if self._marty then pcall(self._marty.Blackout,self._marty) end
  end
  self:_Publish()
 end
@@ -177,17 +205,58 @@ function Floor:_OnTask(player,action,id,serial,answer)
  if ok then self:_FinishJob(id,player) else self:_Toast(player,"That's not quite right. Try again.") end
 end
 ------------------------------------------------------------------ reboot
+-- (Nov 22 e) how many of the crew still standing are inside the core room (Config.RebootRoom), and how many there are
+function Floor:_InCore(p)
+ local zone=Ref(self.Model,'RebootZone');local root=p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+ if not zone or not root then return false end
+ local o=root.Position-zone.Position;local b=Config.RebootRoom
+ if b then return o.X>=b[1] and o.Y>=b[2] and o.Z>=b[3] and o.X<=b[4] and o.Y<=b[5] and o.Z<=b[6] end
+ return o.Magnitude<=Config.RebootRadius
+end
+function Floor:_CrewInCore()
+ local inside,total=0,0
+ for _,p in self._context.GetPlayers()do
+  local h=p.Character and p.Character:FindFirstChildOfClass('Humanoid')
+  local life=p:GetAttribute('EHLifeState')
+  if h and h.Health>0 and (life==nil or life=='Alive') then
+   total+=1;if self:_InCore(p) then inside+=1 end
+  end
+ end
+ return inside,total
+end
 function Floor:_RebootStep(dt)
  local r=self._reboot;if not r or self._stage~='Reboot' then return end
  local zone=Ref(self.Model,'RebootZone');local radius=Config.RebootRadius
  local anyone=false
  for _,p in self._context.GetPlayers()do
   local root=p.Character and p.Character:FindFirstChild('HumanoidRootPart');local h=p.Character and p.Character:FindFirstChildOfClass('Humanoid')
-  if root and h and h.Health>0 and zone and (root.Position-zone.Position).Magnitude<=radius then anyone=true;break end
+  -- (Nov 22 c) anywhere in the core room counts (Config.RebootRoom), not a circle round the console
+  local inside=false
+  if root and zone then
+   local o=root.Position-zone.Position;local b=Config.RebootRoom
+   inside=b and (o.X>=b[1] and o.Y>=b[2] and o.Z>=b[3] and o.X<=b[4] and o.Y<=b[5] and o.Z<=b[6]) or (not b and o.Magnitude<=radius)
+  end
+  if root and h and h.Health>0 and inside then anyone=true;break end
  end
  local before=math.floor(r.progress);local wasNear=r.near
  r.near=anyone
- if anyone then r.progress=math.min(100,r.progress+dt*100/Config.RebootSeconds) else r.progress=math.max(0,r.progress-dt*Config.RebootDrain) end
+ -- (Nov 25 f, Ryan: 'if I leave at 50% it went to 49% and went back to 50% - make it go back up from 48%') leaving
+ -- costs at once (RebootLeavePenalty) and it keeps draining while the room is empty; whatever was lost has to be
+ -- earned back from where it dropped to
+ if anyone then r.progress=math.min(100,r.progress+dt*100/Config.RebootSeconds)
+ else
+  if wasNear then r.progress=math.max(0,r.progress-(Config.RebootLeavePenalty or 2)) end
+  r.progress=math.max(0,r.progress-dt*Config.RebootDrain)
+ end
+ -- (Nov 25 f) anyone standing outside the core room: Marty comes for them after a few seconds (MartyFloor4:CoreWatch)
+ if self._marty then
+  local out=false
+  for _,p in self._context.GetPlayers() do
+   local h=p.Character and p.Character:FindFirstChildOfClass('Humanoid');local life=p:GetAttribute('EHLifeState')
+   if h and h.Health>0 and (life==nil or life=='Alive') and p:GetAttribute('EHInVent')==nil and not self:_InCore(p) then out=true;break end
+  end
+  pcall(self._marty.CoreWatch,self._marty,out)
+ end
  local m=self.Model
  m:SetAttribute('RebootProgress',math.floor(r.progress*10)/10);m:SetAttribute('RebootNear',anyone)
  if r.progress>=50 and not r.half then
@@ -198,6 +267,7 @@ function Floor:_RebootStep(dt)
 end
 function Floor:_RebootDone()
  local m=self.Model
+ if self._marty then pcall(self._marty.PowerBack,self._marty) end
  self._reboot.progress=100;m:SetAttribute('RebootProgress',100)
  local ok,code=self._context.CompleteObjective()
  if not ok then warn('[ElevatorHorror] Level 4 objective: '..tostring(code)) end
@@ -205,7 +275,10 @@ function Floor:_RebootDone()
  m:SetAttribute('CircuitCoreAt',self:_Now());m:SetAttribute('Circuit'..'Core',true)
  -- (R43) the core comes back on camera: a short cut, and its lights come up a beat into it
  fx('core cut',function()Cinematic.Play(m,'CoreRestart');beat(m,'CoreOnline')end)
- task.delay(Cinematic.LEAD+Config.CoreLightsAt,function()
+ -- (Nov 22, Ryan: 'make sure the lights fade in') every screen fades the core's lights up from this stamp
+ -- (MartyFloor4 client, CORE_FADE s); the server only sets their final state once the fade is over
+ m:SetAttribute('CoreLightsAt',self:_Now()+Cinematic.LEAD+Config.CoreLightsAt)
+ task.delay(Cinematic.LEAD+Config.CoreLightsAt+2.6,function()
   if self._state=='Stopped' then return end
   fx('core lights',function()
    for _,v in m:GetDescendants()do
@@ -219,6 +292,15 @@ function Floor:_RebootDone()
  if self._context.SetStatus then self._context.SetStatus('GO DOWN') end
  self:_Publish()
  task.delay(Cinematic.LEAD+Config.CoreCutSeconds+1,function()if self._state~='Stopped' then self:_Radio(Config.Radio.RebootDone,'All') end end)
+ -- (Nov 22, Ryan) 100%: now he comes for you - the final chase to the lift (MartyFloor4:FinalChase)
+ task.delay(Cinematic.LEAD+Config.CoreCutSeconds+1.6,function()
+  if self._state=='Stopped' or not self._marty then return end
+  local ok,err=pcall(self._marty.FinalChase,self._marty);if not ok then warn('[ElevatorHorror] Level 4 chase: '..tostring(err)) end
+ end)
+ task.delay(Cinematic.LEAD+Config.CoreCutSeconds+.4,function()
+  if self._state=='Stopped' then return end
+  self._taskHidden=false;self._chaseText=true;self:_Publish()
+ end)
 end
 ------------------------------------------------------------------ prepare
 function Floor:Prepare(context)
@@ -229,6 +311,9 @@ function Floor:Prepare(context)
  self._order=order;m:SetAttribute('BreakerOrder',table.concat(order,','))
  local wires={1,2,3,4};for i=4,2,-1 do local j=rng:NextInteger(1,i);wires[i],wires[j]=wires[j],wires[i] end
  self._wireOrder=wires;m:SetAttribute('WireOrder',table.concat(wires,','))
+ -- (Nov 25) the box's wires start unplugged: each hangs off its left terminal, the cut end on the box floor
+ pcall(function() local t=Ref(m,'WirePanel');require(game.ReplicatedStorage.Game.Shared.Utilities.WireCables).Build(t and t.Parent,false) end)
+ fx('console lamps',function() self:_ConsoleLamps(false) end)
  self._dials={};for k=1,3 do self._dials[k]=rng:NextInteger(3,17)*5 end
  m:SetAttribute('DialTargets',table.concat(self._dials,','))
  self._freq=Config.RadioFrequencies[rng:NextInteger(1,#Config.RadioFrequencies)];m:SetAttribute('RadioFrequency',self._freq)
@@ -239,17 +324,23 @@ function Floor:Prepare(context)
  local spot=spots[1]
  if #spots>0 and context.RunId~='HorrorFixture' then spot=spots[rng:NextInteger(1,#spots)];card.CFrame=spot.CFrame end
  m:SetAttribute('KeycardRoom',spot and spot:GetAttribute('Room') or 'Break Room')
- context.RegisterItem(Config.KeycardItemId,Config.KeycardKind,card)
+ -- (Nov 26, Ryan: 'make the blue keycard pick up 0.4 seconds slower') .18 -> .58 s
+ context.RegisterItem(Config.KeycardItemId,Config.KeycardKind,card,{hold=.58,label='TAKE KEYCARD'})
  context.RegisterSocket(Config.KeycardSocketId,Config.KeycardKind,Refs.Get(m,'CardReader'))
  card:SetAttribute('EHInteractionLabel','TAKE KEYCARD')
  Refs.Get(m,'CardReader'):SetAttribute('EHInteractionLabel','USE KEYCARD')
  self._scope:Add(Refs.Get(m,'CardReader'):GetAttributeChangedSignal('EHInstalledItem'):Connect(function()
   if self._state=='Active' and Refs.Get(m,'CardReader'):GetAttribute('EHInstalledItem')==Config.KeycardItemId then self:_OpenDoor() end
  end))
+ -- (Nov 23 b, Ryan: 'the wire part - there's something in the way, you have to interact from a specific angle') the
+ -- server's sight check counts anything SOLID: the wire cabinet's own invisible collider (RF_Collider, round its open
+ -- door) stood between you and the panel from most angles. A job's own model never blocks its own prompt now.
+ local function ownModel(t) local p=t and t.Parent;return (p and p:IsA('Model')) and p or nil end
  -- the four on-screen jobs
  for _,j in Config.Jobs do
   if j.id~='Breakers' then
-   context.RegisterInteraction({interactionId='BW4Job'..j.id,target=Refs.Get(m,j.target),interactionType='Panel',label=j.label,holdDuration=.35,allowedRunPhases={FloorActive=true},
+   local tgt=Refs.Get(m,j.target)
+   context.RegisterInteraction({interactionId='BW4Job'..j.id,target=tgt,lineOfSightModel=ownModel(tgt),interactionType='Panel',label=j.label,holdDuration=.35,allowedRunPhases={FloorActive=true},
     canUse=function(player)
      if not self:_Live() or self._stage~='Jobs' or self._done[j.id] then return false,'Unavailable' end
      local l=self._locks[j.id];if l and l.player~=player and l.player.Parent then return false,'Busy' end
@@ -268,16 +359,27 @@ function Floor:Prepare(context)
  end
  -- the breakers
  for i=1,5 do
-  context.RegisterInteraction({interactionId='BW4Breaker'..i,target=Refs.Get(m,'BreakerHit'..i),interactionType='Panel',label='PULL '..i,holdDuration=.3,quick=true,mode='Lever',work=Config.Work.Breaker,allowedRunPhases={FloorActive=true},
+  -- (Nov 22 b, Ryan: 'make the levers just like hold') a plain hold of E (no dragging the mouse), and no colour word
+  local bh=Refs.Get(m,'BreakerHit'..i)
+  context.RegisterInteraction({interactionId='BW4Breaker'..i,target=bh,lineOfSightModel=ownModel(bh),interactionType='Panel',label='PULL',holdDuration=.8,allowedRunPhases={FloorActive=true},
    canUse=function()if not self:_Live() or self._stage~='Jobs' or self._done.Breakers or self._flipped[i] then return false,'Unavailable' end;return true end,
    complete=function(player)if not self:_Live() or self._stage~='Jobs' or self._done.Breakers or self._flipped[i] then return false,'Unavailable' end;return self:_Breaker(i,player) end})
  end
  -- the reboot button
- context.RegisterInteraction({interactionId='BW4Reboot',target=Refs.Get(m,'RebootButton'),interactionType='Panel',label='RESTART',holdDuration=1.2,allowedRunPhases={FloorActive=true},
+ local rb=Refs.Get(m,'RebootButton')
+ context.RegisterInteraction({interactionId='BW4Reboot',target=rb,lineOfSightModel=ownModel(rb),interactionType='Panel',label='RESTART',holdDuration=1.2,allowedRunPhases={FloorActive=true},
   canUse=function()if not self:_Live() or self._stage~='Reboot' or self._reboot then return false,'Unavailable' end;return true end,
-  complete=function()
+  complete=function(player)
    if not self:_Live() or self._stage~='Reboot' or self._reboot then return false,'Unavailable' end
+   -- (Nov 22 e, Ryan: 'all players need to be in the zone for it to start') everyone still standing has to be in
+   -- the core room first
+   local inside,total=self:_CrewInCore()
+   if inside<total then
+    self:_Toast(player,string.format(Config.Text.RebootWaitCrew or 'Everyone has to be in the core room (%d/%d)',inside,total))
+    return false,'CrewMissing'
+   end
    self._reboot={progress=0,near=true,started=os.clock()}
+   if self._marty then pcall(self._marty.SetCheckpoint,self._marty) end -- (Nov 26: revive here from now on)
    m:SetAttribute('RebootStartedAt',self:_Now());m:SetAttribute('RebootProgress',0)
    if self._context.SetStatus then self._context.SetStatus('RESTARTING...') end
    self:_Publish();return true,'Started'
@@ -309,6 +411,31 @@ function Floor:Prepare(context)
    if not ok then warn('[ElevatorHorror] Level 4 task: '..tostring(err)) end
   end))
  end
+ -- (Nov 29, Ryan: 'be able to interact with it to turn on/off') the desk fans (Utilities.DeskFans spins them): a hit box
+ -- round the whole fan, TURN OFF / TURN ON. Every fan part is non-colliding.
+ do
+  local n=0
+  for _,fan in m:GetDescendants() do
+   if fan:IsA('Model') and fan:GetAttribute('DeskFan') then
+    n+=1
+    for _,p in fan:GetDescendants() do if p:IsA('BasePart') then p.CanCollide=false;p.CanTouch=false end end
+    local cf,size=fan:GetBoundingBox()
+    local hit=fan:FindFirstChild('FanHitbox') or Instance.new('Part')
+    hit.Name='FanHitbox';hit.Transparency=1;hit.Anchored=true;hit.CanCollide=false;hit.CanTouch=false;hit.CanQuery=true
+    hit.Size=size+Vector3.new(.3,.3,.3);hit.CFrame=cf;hit.Parent=fan
+    if fan:GetAttribute('FanOn')==nil then fan:SetAttribute('FanOn',true) end
+    local function label() hit:SetAttribute('EHInteractionLabel',fan:GetAttribute('FanOn') and 'TURN OFF' or 'TURN ON') end
+    label()
+    context.RegisterInteraction({interactionId='BW4Fan'..n,target=hit,interactionType='Panel',label=fan:GetAttribute('FanOn') and 'TURN OFF' or 'TURN ON',holdDuration=.15,allowedRunPhases={FloorActive=true},
+     canUse=function() if self._state=='Stopped' then return false,'Unavailable' end;return true end,
+     complete=function() fan:SetAttribute('FanOn',not fan:GetAttribute('FanOn'));label();return true,'Toggled' end})
+   end
+  end
+ end
+ -- (Nov 21) Marty on this floor
+ local okM,errM=pcall(function()self._marty=Marty.new(self);self._marty:Prepare(context)end)
+ if not okM then warn('[ElevatorHorror] Level 4 Marty unavailable: '..tostring(errM));self._marty=nil end
+
  -- vents
  local okVents,errVents=pcall(function()self:_PrepareVents(context)end)
  if not okVents then warn('[ElevatorHorror] Level 4 vents unavailable: '..tostring(errVents)) end
@@ -317,8 +444,27 @@ function Floor:Prepare(context)
  self._scope:Add(RunService.Heartbeat:Connect(function(dt)acc+=dt;if acc>=.2 then local step=acc;acc=0;local ok,err=pcall(self._Step,self,step);if not ok then warn('[ElevatorHorror] Level 4 step: '..tostring(err)) end end end))
  self._scope:Add(function()for _,p in Players:GetPlayers()do if p:GetAttribute('EHL4Task') then p:SetAttribute('EHL4Task',nil) end end end)
 end
+-- (Nov 24) has anyone finished talking to the lobby Marty? (or is he not here at all) -> the 4-way opens
+function Floor:_MartyTalkStep()
+ if self._metMarty then return end
+ local m=self.Model;local npc
+ for _,x in game:GetService('CollectionService'):GetTagged('MartyNPC') do if x:IsDescendantOf(m) and x:GetAttribute('TalkSets')=='L4' then npc=x break end end
+ local done=npc==nil
+ if not done then
+  local okT,Talk=pcall(require,game.ReplicatedStorage.Game.Shared.Utilities.MartyTalk)
+  for _,p in Players:GetPlayers() do
+   local at,set=p:GetAttribute('EHMartyTalkAt'),p:GetAttribute('EHMartyTalkSet')
+   if p:GetAttribute('EHMartyTalkedL4') and (type(set)~='string' or set:sub(1,2)~='L4' or type(at)~='number' or not okT or self:_Now()>=at+Talk.Duration(set)) then done=true end
+  end
+ end
+ if not done then return end
+ self._metMarty=true
+ local b=Ref(m,'MartyTalkBarrier');if b then b.CanCollide=false end
+ self:_Publish()
+end
 function Floor:_Step(dt)
  if self._state~='Active' and self._state~='Completed' then return end
+ if self._state=='Active' then pcall(self._MartyTalkStep,self) end
  -- the keycard changing hands changes the objective line
  local card=Ref(self.Model,'Keycard');local carried=card and card:GetAttribute('EHItemState')=='Carried'
  if self._stage=='Keycard' and carried~=self._cardCarried then self._cardCarried=carried;self:_Publish() end
@@ -328,6 +474,7 @@ function Floor:_Step(dt)
   if not l.player.Parent or not near(l.player,target,20) or os.clock()-l.at>120 then self:_ReleaseLock(id) end
  end
  if self._state=='Active' and not self._context.IsSuspended() then self:_RebootStep(dt) end
+ if self._marty and (self._state=='Active' or self._state=='Completed') and not self._context.IsSuspended() then local ok,err=pcall(self._marty.Step,self._marty,dt);if not ok then warn('[ElevatorHorror] Level 4 Marty: '..tostring(err)) end end
  -- now and then a radio crackles into life
  if self._state=='Active' and self._activeAt and os.clock()-self._activeAt>40 and os.clock()>(self._nextAmbient or 0) then
   self._nextAmbient=os.clock()+self._rng:NextNumber(70,120)
@@ -346,6 +493,6 @@ function Floor:Activate()
 end
 function Floor:GetObjectiveSnapshot()return {status=self._state,progress=self:_StageIndex()-1}end
 function Floor:OnParticipantStateChanged(snapshot)self._participants=snapshot.participants end
-function Floor:Stop()self._state='Stopped';self.Model:SetAttribute('TaskActive',false);self._scope:Destroy()end
+function Floor:Stop()if self._marty then pcall(self._marty.Stop,self._marty) end;self._state='Stopped';self.Model:SetAttribute('TaskActive',false);self._scope:Destroy()end
 function Floor:Destroy()self:Stop();self.Model:Destroy()end
 return table.freeze(Floor)

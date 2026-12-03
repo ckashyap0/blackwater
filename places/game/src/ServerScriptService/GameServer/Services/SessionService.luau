@@ -121,7 +121,7 @@ function Service:_Join(p)
 	self._joining[p]={deadline=self._clock()+LOAD_GRACE,loading=true}
 	local ok,ticket=pcall(function()
 		local data=p:GetJoinData();local d=data.TeleportData
-		assert(data.SourceGameId==self._server.universe and data.SourcePlaceId==Places.LobbyPlaceId,"WrongSource")
+		assert(data.SourceGameId==self._server.universe and (data.SourcePlaceId==Places.LobbyPlaceId or data.SourcePlaceId==Places.GamePlaceId),"WrongSource") -- (Nov 30: PLAY AGAIN comes straight from another game server)
 		assert(type(d)=="table" and V.IsIdentifier(d.sessionId,64),"MissingTicket")
 		assert(self._server.ownerId==0 and self._server.privateId~="","ReservedServerRequired")
 		if self._ticket then assert(self._ticket.id==d.sessionId,"WrongSession")end
@@ -299,15 +299,50 @@ function Service:_SaveProgress()
 		if record then local saved=table.clone(entry);saved.life=record.lifeState;task.spawn(function()self._progress:Save(id,p.UserId,saved)end)end
 	end
 end
-function Service:ReturnLobby(p)
+function Service:ReturnLobby(p,opts)
+	-- (Nov 26) opts.force: a dead player leaving a run their crew is still playing (the death screen's PLAY AGAIN /
+	-- LOBBY); opts.playAgain: the lobby puts them straight into a free lift for a new run
+	opts=type(opts)=="table" and opts or {}
 	local snapshot=self._runs:GetSnapshot()
-	if not snapshot or not finished[snapshot.phase] then return false,"RunNotFinished" end
+	local dead=p:GetAttribute("EHLifeState")=="Dead"
+	if not (opts.force and dead) and (not snapshot or not finished[snapshot.phase]) then return false,"RunNotFinished" end
 	if RunService:IsStudio() then p:SetAttribute("EHPartyMessage","Returning between Places requires the published game.");return false,"PublishedClientRequired" end
 	if self._pending[p] then return false,"Launching" end
-	self._pending[p]=true;local ok=pcall(function()Gateway.Return(p)end)
-	p:SetAttribute("EHPartyMessage",ok and "Returning to lobby…" or "Return failed. Please try again.")
+	-- (Dec 2) say it FIRST: every screen goes black and shows the BlackWater card (ReplicatedFirst.LoadingScreen), and
+	-- only then does the teleport start - the world (or the lift the run's end puts everyone in) is never seen on the way
+	self._pending[p]=true
+	p:SetAttribute("EHPartyMessage","Returning to lobby…")
+	task.wait(1.1) -- (the card is fully up by then: black .55 s, words .45 s)
+	local ok=p.Parent==self._players and pcall(function()Gateway.Return(p,nil,opts.playAgain and {playAgain=true} or nil)end)
+	if not ok and p.Parent==self._players then p:SetAttribute("EHPartyMessage","Return failed. Please try again.") end
 	task.delay(5,function()self._pending[p]=nil end)
 	return ok,ok and "Returning" or "TransferFailed"
+end
+-- (Nov 30, Ryan: 'when the player clicks play again DO NOT redirect them to the lobby! redirect them to start of the
+-- game') PLAY AGAIN from the death screen: a brand new run straight from here - a fresh game server and session
+-- ticket (exactly what the lobby's launch does), so the player starts again from the very beginning without ever
+-- seeing the lobby. Returns ok, code.
+function Service:PlayAgain(p)
+	if RunService:IsStudio() then p:SetAttribute("EHPartyMessage","Play again needs the published game.");return false,"PublishedClientRequired" end
+	if self._pending[p] then return false,"Launching" end
+	self._pending[p]=true
+	local ticket,err
+	for attempt=1,3 do
+		local ok,e=pcall(function()
+			local code,privateId=Gateway.Reserve()
+			ticket=self._directory:Create(game:GetService("HttpService"):GenerateGUID(false),{p.UserId},code,privateId)
+		end)
+		if ok and ticket then break end
+		err=e;ticket=nil
+		warn("[ElevatorHorror] Play again attempt "..attempt.." failed: "..tostring(e))
+		task.wait(attempt)
+	end
+	if not ticket then self._pending[p]=nil;return false,"AllocateFailed" end
+	p:SetAttribute("EHPartyMessage","Starting a new run…")
+	local sent=pcall(function()Gateway.Send({p},ticket)end)
+	task.delay(8,function()self._pending[p]=nil end)
+	if not sent then self._directory:End(ticket.id,true);return false,"TransferFailed" end
+	return true,"Sent"
 end
 function Service:Start()
 	self._active=true

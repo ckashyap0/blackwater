@@ -5,13 +5,13 @@ function Checks.Run()
 	local root=script.Parent.Parent;local Shared=game.ReplicatedStorage.Game.Shared
 	local Model=require(root.Data.SurvivalModel);local Survival=require(root.Services.SurvivalService)
 	local Interaction=require(root.Services.InteractionService);local Machine=require(root.Data.RunStateMachine)
-	local Spectator=require(Shared.Utilities.SpectatorPolicy)
+	local Spectator=require(Shared.Utilities.SpectatorPolicy);local Config=require(Shared.Config.SurvivalConfig)
 	local results={};local function test(name,fn)
 		local ok,err=xpcall(fn,debug.traceback);table.insert(results,{name=name,passed=ok,error=not ok and tostring(err) or nil})
 	end
 	local function damage(id,kind,bypass)return {targetUserId=id or 101,sourceId="TestThreat",damageType=kind or "Attack",lethal=true,bypassDowned=bypass==true}end
 	test("First lethal attack downs for 25 seconds",function()
-		local s=assert(Model.Damage(Model.New(),damage(),100));assert(s.lifeState=="Downed" and s.downedDeadline==125)
+		local s=assert(Model.Damage(Model.New(),damage(),100));assert(s.lifeState=="Downed" and s.downedDeadline==100+Config.DownedSeconds)
 	end)
 	test("Rescue gives one revival and three-second protection",function()
 		local s=Model.Damage(Model.New(),damage(),100);s=assert(Model.Revive(s,Model.New(),104))

@@ -365,7 +365,8 @@ end
 local function handBack(player,camera,fov0)
  local ch=player.Character;local head=ch and ch:FindFirstChild('Head');local f=ch and ch:GetAttribute('EHFacing')
  if head then local d=typeof(f)=='Vector3' and Vector3.new(f.X,0,f.Z) or Vector3.zAxis;if d.Magnitude<.05 then d=Vector3.zAxis end;camera.CFrame=CFrame.lookAt(head.Position,head.Position+d.Unit) end
- camera.CameraType=Enum.CameraType.Custom;camera.FieldOfView=fov0
+ local okI,IC=pcall(require,game.ReplicatedStorage.Game.Shared.Config.ImmersionConfig) -- (Nov 25 f: the standing FOV, never a stale zoom)
+ camera.CameraType=Enum.CameraType.Custom;camera.FieldOfView=okI and IC.IdleFOV or fov0
 end
 -- one-shot sound effects (2D, local to this screen)
 local SFX={door=121381393291287,door2=133231702959443,open=119661318727626,belt=9120394153,steps=74849259058998,start=5830481291,stop=112900933408192,beep=9125540218,servo=9118433430}
@@ -436,25 +437,29 @@ function M.Play(opts)
  local prompt=tpl.SkipPrompt:Clone();prompt.GroupTransparency=1;prompt.Parent=gui
  -- (Nov 13) the SPACE key chip only on a computer; phones, tablets and controllers just read "Skip"
  do local pc=game:GetService('UserInputService').PreferredInput==Enum.PreferredInput.KeyboardAndMouse
-  prompt.Button.Key.Visible=pc;prompt.Button.Key.Text='SPACE';prompt.Button.Label.Text=pc and 'Hold to skip' or 'Skip' end
+  prompt.Button.Key.Visible=pc;prompt.Button.Key.Text='SPACE';prompt.Button.Label.Text='Skip' end
  local skipReq=false
  -- (Nov 13) a skip is for the whole crew: it goes to the server (ArrivalSkip), which publishes
  -- ArrivalTextSkipAt on the yard; every screen then fades its current line out and goes on to the drive
  local skipAll=false
  local function askSkip()
-  local net=game.ReplicatedStorage.Game:FindFirstChild('Network');local r=net and net:FindFirstChild('ArrivalSkip')
-  if r then r:FireServer() else skipReq=true end
+  -- (Nov 21, Ryan) a skip is your own: it ends only the line on YOUR screen, at your own pace. The drive itself
+  -- is shared: it starts for the whole crew at ArrivalDriveAt, once everyone has read (or skipped) every line.
+  -- (Nov 29) one press skips ALL of your remaining lines (not just the one on screen), on every device
+  skipReq=true;skipAll=true
  end
  local function yardNow()local rt=workspace:FindFirstChild('Runtime');return rt and rt:FindFirstChild('SurfaceYard',true) end
  prompt.Button.Activated:Connect(askSkip)
  CAS:BindActionAtPriority('BWArrivalSkip',function(_,st)
   -- (Nov 13) HOLD to skip: half a second on the key, so a stray tap never skips a line
-  if st==Enum.UserInputState.Begin then local token={};M._skipHold=token;task.delay(.5,function()if M._skipHold==token then askSkip() end end)
-  elseif st==Enum.UserInputState.End or st==Enum.UserInputState.Cancel then M._skipHold=nil end
-  return Enum.ContextActionResult.Sink end,false,Enum.ContextActionPriority.High.Value+50,Enum.KeyCode.Space,Enum.KeyCode.ButtonA)
- -- (Nov 13) the prompt always eases out, never just vanishes
+  -- (Nov 29, Ryan: 'the skip doesn't work on computer') a single press skips (the hold read as 'not working').
+  -- The cursor is hidden in first person, so the button can't be clicked on a computer: a click anywhere,
+  -- Space or Enter skips there; A or B on a pad; phones and tablets tap the button.
+  if st==Enum.UserInputState.Begin then askSkip() end
+  return Enum.ContextActionResult.Sink end,false,Enum.ContextActionPriority.High.Value+50,Enum.KeyCode.Space,Enum.KeyCode.Return,Enum.KeyCode.ButtonA,Enum.KeyCode.ButtonB,Enum.UserInputType.MouseButton1)
+ -- (Nov 13) the prompt always eases out, never just vanishes (Nov 21: slower and softer, about a second)
  local function unbindSkip()pcall(function()CAS:UnbindAction('BWArrivalSkip')end)
-  if prompt.Parent then local tw=game:GetService('TweenService'):Create(prompt,TweenInfo.new(.4,Enum.EasingStyle.Quad),{GroupTransparency=1});tw:Play();tw.Completed:Connect(function()if prompt.Parent then prompt:Destroy() end end) end end
+  if prompt.Parent then local tw=game:GetService('TweenService'):Create(prompt,TweenInfo.new(.9,Enum.EasingStyle.Sine,Enum.EasingDirection.Out),{GroupTransparency=1});tw:Play();tw.Completed:Connect(function()if prompt.Parent then prompt:Destroy() end end) end end
  local done=false
  local orig,passengers,conn,engine,folder,hid=nil,{},nil,nil,nil,false
  local camera=workspace.CurrentCamera;local fov0=camera.FieldOfView
@@ -546,18 +551,27 @@ function M.Play(opts)
   local sfxDone={}
   -- (the words start when this screen is ready, not on the server clock)
   local txBase=os.clock();local textDone=os.clock()-base>T.driveAt+2;local cur,lineStart,lineEnd=1,T.line1,nil
-  if textDone then for _,l in lines do l.Visible=false end;unbindSkip() end
+  local driveSynced,doneAt=false,nil
+  local function tellDone()
+   doneAt=os.clock()
+   local net=game.ReplicatedStorage.Game:FindFirstChild('Network');local r=net and net:FindFirstChild('ArrivalTextDone')
+   if r then r:FireServer() end
+  end
+  if textDone then for _,l in lines do l.Visible=false end;unbindSkip();tellDone() end
   local tWide=MAIN+SHOT_AT[1]*T.drive
   local xm=path:pos(extra).X -- where the car is when the old wide shot began
   conn=RunService.RenderStepped:Connect(function(dt)
    dt=math.min(dt,1/20)
+   -- (Nov 25) /skipintro (admin): cut straight to getting out of the car
+   if yard:GetAttribute('ArrivalForceSkipAt') then finish();return end
    local t=os.clock()-base
    if not textDone then
     local tx=os.clock()-txBase;local line=M.Lines[cur]
     local sc=sched[cur]
     if not lineEnd then lineEnd=lineStart+sc.total+T.lineHold;typedN,lineReturned=0,false end
-    if not skipAll then local y=yardNow();if y and y:GetAttribute('ArrivalTextSkipAt') then skipAll=true;skipReq=true end end
+    -- (Nov 21) no crew-wide skip any more
     if skipReq then skipReq=false;if tx>=lineStart then lineEnd=math.min(lineEnd,tx) end end
+    if skipAll and tx<lineStart then lineStart=tx end -- (skipped between lines: no next line flashing up)
     if skipAll and tx>=lineStart then lineEnd=math.min(lineEnd,tx) end
     for i,l in lines do l.Visible=i==cur and tx>=lineStart end
     local l=lines[cur];local n=0
@@ -578,13 +592,22 @@ function M.Play(opts)
     -- (Nov 13) the prompt stays up through all the lines (it used to blink out between every line) and
     -- eases out as the last line goes, or as soon as the crew has skipped
     local pv=not skipAll and (cur>1 or tx>=lineStart+.25) and not (cur==#M.Lines and tx>=lineEnd)
-    if prompt.Parent then prompt.GroupTransparency+=((pv and 0 or 1)-prompt.GroupTransparency)*(1-math.exp(-dt*(pv and 6 or 14))) end
+    if prompt.Parent then prompt.GroupTransparency+=((pv and 0 or 1)-prompt.GroupTransparency)*(1-math.exp(-dt*(pv and 6 or 3.2))) end
     if tx>=lineEnd+T.textFade then
      l.Visible=false;cur+=1;lineEnd=nil;lineStart=tx+T.lineGap
      if skipAll then cur=#M.Lines+1 end -- (skipped: no more lines, straight on to the drive)
-     if cur>#M.Lines then textDone=true;unbindSkip();if t<T.driveAt then base=os.clock()-T.driveAt;t=T.driveAt end end
+     if cur>#M.Lines then textDone=true;unbindSkip();tellDone() end
     end
     if not textDone and t>=T.driveAt then t=T.driveAt-.001;base=os.clock()-t end -- the drive waits for the words
+   end
+   -- (Nov 21) the drive is synchronised: black until the server's ArrivalDriveAt, then everyone sees the same frame
+   if textDone and not driveSynced then
+    local at=yard:GetAttribute('ArrivalDriveAt')
+    if type(at)=='number' or os.clock()-(doneAt or os.clock())>45 then
+     driveSynced=true
+     if type(at)=='number' then base=os.clock()-(T.driveAt+(workspace:GetServerTimeNow()-at)) else base=os.clock()-T.driveAt end
+     t=os.clock()-base
+    elseif t>=T.driveAt then t=T.driveAt-.001;base=os.clock()-t end
    end
    local fadeAt=FADE_AT
    

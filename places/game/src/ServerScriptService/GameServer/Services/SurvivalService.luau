@@ -36,6 +36,11 @@ function Service:_Commit(id,s)
 	local result=self._runs:SetParticipantSurvival(self._runId,id,s)
 	if not result then self._states[id]=previous;return false end
 	local p=self._players:GetPlayerByUserId(id)
+	-- (Nov 22 e) when you die: the moment (ReviveService offers a token / the Extra Life pass for a while after it)
+	if p then
+		if s.lifeState=="Dead" and (not previous or previous.lifeState~="Dead") then p:SetAttribute("EHDeadAt",self._clock())
+		elseif s.lifeState~="Dead" then p:SetAttribute("EHDeadAt",nil) end
+	end
 	if p then
 		self._interactions:Cancel(p,"LifeChanged")
 		if s.lifeState~="Alive" then self._inventory:Drop(p) end
@@ -81,6 +86,29 @@ function Service:RecalculateContinuation()self:_CheckWipe()end
 function Service:SetConnectionManaged(value)self._connectionManaged=value==true end
 function Service:SetCabinProtection(callback)self._cabinProtection=callback end
 function Service:SetExtraLife(callback)self._extraLife=callback end
+-- (Nov 22 e) ReviveService: while it returns true the run is not wiped (someone dead is still choosing to revive)
+function Service:SetWipeGrace(callback)self._wipeGrace=callback end
+function Service:GetLifeState(id) local s=self._states[id];return s and s.lifeState end
+-- (Nov 22 e) back from the dead (a revive token or the Extra Life pass, paid by ReviveService): standing again with
+-- a few seconds' protection. Only for a Dead crew member whose body is still there (engine deaths cannot come back).
+function Service:CanResurrect(id)
+	self:_Sync()
+	local snapshot=self._runs:GetSnapshot();local s=self._states[id];local p=self._players:GetPlayerByUserId(id)
+	if self._suspended or not snapshot or not activePhases[snapshot.phase] or not s or s.lifeState~="Dead" or not p then return false,"Unavailable" end
+	local h=p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+	if not h or h.Health<=0 then return false,"RequiresRespawn" end
+	return true
+end
+function Service:Resurrect(id,frame)
+	local ok,why=self:CanResurrect(id);if not ok then return false,why end
+	local s=self._states[id];local p=self._players:GetPlayerByUserId(id)
+	local back=Model.New();back.revivesUsedThisFloor=s.revivesUsedThisFloor;back.protectionUntil=self._clock()+Config.ProtectionSeconds+2
+	if not self:_Commit(id,back) then return false,"StaleRun" end
+	if frame and p.Character then pcall(function() p.Character:PivotTo(frame) end) end
+	local h=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if h then h.Health=h.MaxHealth end
+	p:SetAttribute("EHReturnSerial",(p:GetAttribute("EHReturnSerial") or 0)+1)
+	return true
+end
 function Service:Damage(d)
 	if not Model.ValidDamage(d) then return false,"InvalidDamage" end
 	self:_Sync()
@@ -89,6 +117,9 @@ function Service:Damage(d)
 	if player and self._cabinProtection and self._cabinProtection(player)then return false,"CabinSecured" end
 	if not s or not player or not snapshot or not activePhases[snapshot.phase] or self._suspended then return false,"Unavailable" end
 	local result,reason=Model.Damage(s,d,self._clock());if not result then return false,reason end
+	-- (Nov 22 f, Ryan: 'if you're solo there shouldn't be a revive, just the button screen') nobody left standing to
+	-- pick you up: no downed wait, you go straight to the revive screen
+	if result.lifeState=="Downed" and not self:_AnyoneElseUp(d.targetUserId) then result.lifeState="Dead";result.downedDeadline=0 end
 	-- Extra Life Token: spent instead of going down. Abyss, Consumption and bypass damage still count.
 	if result.lifeState~="Alive" and d.damageType=="Attack" and not d.bypassDowned and self._extraLife and self._extraLife(player) then
 		local saved=table.clone(s);saved.protectionUntil=self._clock()+Config.ProtectionSeconds
@@ -129,6 +160,9 @@ function Service:_CheckWipe()
  -- Dead participants remain dead during transit; there is no departure respawn.
  local condition=Model.Continuation(participants,connected,self._clock())
 	self:_SetSuspended(condition=="AwaitingReconnect")
+	if condition=="Wipe" and self._wipeGrace and activePhases[snapshot.phase] then
+		local ok,hold=pcall(self._wipeGrace);if ok and hold then return end
+	end
 	if condition=="Wipe" then
 		for id in self._revivals do self:_RemoveRevival(id) end
 		local r=self._runs:Dispatch({token=self._runs:GetToken(),action="Wipe",payload={}})
@@ -194,12 +228,25 @@ function Service:_Track(p)
 		end
 	end))
 end
+-- is any OTHER crew member in this run standing and here (someone who could still revive)?
+function Service:_AnyoneElseUp(id)
+	for other,s in self._states do
+		if other~=id and s.lifeState=="Alive" then
+			local p=self._players:GetPlayerByUserId(other)
+			if p and not (self._leaving and self._leaving[other]) then return true end
+		end
+	end
+	return false
+end
 function Service:_Step()
 	self:_Sync()
 	local snapshot=self._runs:GetSnapshot();if not snapshot or not continuationPhases[snapshot.phase] then return end
 	if not activePhases[snapshot.phase] then self:_CheckWipe();return end
 	for id,s in self._states do
-		local expired=Model.Expire(s,self._clock());if expired then self:_Commit(id,expired) end
+		local expired=Model.Expire(s,self._clock())
+		-- (the last one standing went down too: nobody can come for the others any more)
+		if not expired and s.lifeState=="Downed" and not self:_AnyoneElseUp(id) then expired=table.clone(s);expired.lifeState="Dead";expired.downedDeadline=0;expired.protectionUntil=0 end
+		if expired then self:_Commit(id,expired) end
 	end
 	self:_CheckWipe()
 end

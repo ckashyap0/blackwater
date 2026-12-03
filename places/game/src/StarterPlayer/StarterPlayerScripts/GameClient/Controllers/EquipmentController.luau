@@ -1,4 +1,5 @@
 --!nonstrict
+local Pitch=require(game:GetService('ReplicatedStorage').Game.Shared.Utilities.SoundPitch) -- (Nov 23) 0.92-1.08 on every hit/step/pickup
 local Crawl=require(game.ReplicatedStorage.Game.Shared.Utilities.CrawlState)
 local Players=game:GetService('Players')
 local RunService=game:GetService('RunService')
@@ -98,6 +99,7 @@ function Controller:Init(deps)self._state=deps.StateController;self._input=deps.
 function Controller:_Add(player)
  if self._beams[player]then return end
  local part=Instance.new('Part');part.Name='LocalFlashlightBeam';part.Size=V(.1,.1,.1);part.Transparency=1;part.Anchored=true;part.CanQuery=false;part.CanTouch=false;part.CanCollide=false;part.Parent=workspace
+ -- (Nov 21, Ryan) a tighter circle of light, as it was before (beam 30 -> 22 deg, spill 48 -> 34 deg)
  local light=Instance.new('SpotLight',part);light.Name='Flashlight';light.Angle=30;light.Range=64;light.Brightness=2.6;light.Face=Enum.NormalId.Front;light.Color=Color3.fromRGB(237,231,196);light.Shadows=true;light.Enabled=false
  -- a soft, wide spill around the hot spot, like a real reflector throws (no shadows, cheap)
  local spill=Instance.new('SpotLight',part);spill.Name='Spill';spill.Angle=48;spill.Range=16;spill.Brightness=.12;spill.Face=Enum.NormalId.Front;spill.Shadows=false;spill.Enabled=false
@@ -372,6 +374,21 @@ function Controller:_View(dt,camera,b)
  -- (tucked away while climbing out of a duct, and it fades back up with the torch afterwards - it used to
  -- pop back to full brightness the moment the climb-out ended)
  if Crawl.exiting or os.clock()-(self._ventExitT or -9)<2.5 then local s=self._stow or 0;k=k*(1-s*s*(3-2*s)) end
+ -- (Nov 21) Level 4 blackout: the torch stutters out with the power for about a second (EHTorchCutStart/End are
+ -- local os.clock times set by Utilities.MartyFloor4): two weak sputters, then it catches again
+ do local c0,c1=self._player:GetAttribute('EHTorchCutStart'),self._player:GetAttribute('EHTorchCutEnd')
+  if type(c0)=='number' and type(c1)=='number' and os.clock()>=c0 and os.clock()<c1 then
+   local u=(os.clock()-c0)/(c1-c0)
+   -- (Nov 21 b) eased, never switched: it fades out, swells weakly twice, then fades back up
+   local function bump(c,w,h) local x=math.clamp(1-math.abs(u-c)/w,0,1);return h*x*x*(3-2*x) end
+   local down=1-math.clamp(u/.16,0,1);down=down*down*(3-2*down)
+   local up=math.clamp((u-.78)/.22,0,1);up=up*up*(3-2*up)
+   k=k*math.max(down,bump(.34,.08,.38),bump(.55,.06,.2),up)
+  end
+  -- the lamps dipping when he moves (EHTorchDipAt): the torch dips with them, in a smooth arc
+  local dip=self._player:GetAttribute('EHTorchDipAt')
+  if type(dip)=='number' and os.clock()-dip>=0 and os.clock()-dip<.62 then k=k*(1-.95*math.sin(math.pi*(os.clock()-dip)/.62)^.7) end
+ end
  -- The light starts almost exactly at the eye: a lamp offset from the eye throws hard, pitch-black
  -- shadow slivers beside every strap, bolt and edge you look at (read as black lines and dots);
  -- from the eye those shadows fall straight behind the objects and stay out of sight.
@@ -396,10 +413,39 @@ function Controller:_View(dt,camera,b)
  if head and root and vw>0 then
   local fwd=V(root.CFrame.LookVector.X,0,root.CFrame.LookVector.Z);fwd=fwd.Magnitude>.05 and fwd.Unit or V(0,0,-1)
   local vdir=ventBeam(dir,fwd)
-  local from=head.Position+V(0,.12,0) -- (Oct 18) start past the reaching hands: from .6 the crawling arms shadowed the whole beam
-  local hitAhead=workspace:Raycast(from,fwd*1.7,params)
-  local vpoint=from+fwd*(hitAhead and math.max(.3,hitAhead.Distance-.2) or 1.5)
-  point=point:Lerp(vpoint,vw);dir=dir:Lerp(vdir,vw);dir=dir.Magnitude>.01 and dir.Unit or vdir
+  -- (Nov 21, Ryan: 'the flashlight light is VERY glitchy in the vents') the crawl animation bobs the head, the body
+  -- turns, and the ray ahead jumps at every duct seam: each of those used to move the light origin and aim on the very
+  -- frame it happened. Now the head point, the facing, the reach ahead and the final origin/aim are all eased, so the
+  -- lit circle glides along the duct
+  local edt=math.clamp(dt,0,.1)
+  local rawFrom=head.Position+V(0,.12,0) -- (Oct 18) start past the reaching hands: from .6 the crawling arms shadowed the whole beam
+  self._vFrom=self._vFrom and (rawFrom-self._vFrom).Magnitude<3 and self._vFrom:Lerp(rawFrom,1-math.exp(-edt*9)) or rawFrom
+  self._vFwd=self._vFwd and self._vFwd:Lerp(fwd,1-math.exp(-edt*6)) or fwd
+  local sf=self._vFwd.Magnitude>.05 and self._vFwd.Unit or fwd
+  local from=self._vFrom
+  local hitAhead=workspace:Raycast(from,sf*1.7,params)
+  local reach=hitAhead and math.max(.3,hitAhead.Distance-.2) or 1.5
+  self._vReach=self._vReach and (self._vReach+(reach-self._vReach)*(1-math.exp(-edt*(reach<self._vReach and 20 or 6)))) or reach
+  local vpoint=from+sf*math.min(self._vReach,reach+.05)
+  vdir=ventBeam(dir,sf)
+  local wantP=point:Lerp(vpoint,vw);local wantD=dir:Lerp(vdir,vw);wantD=wantD.Magnitude>.01 and wantD.Unit or vdir
+  if self._vPoint and (wantP-self._vPoint).Magnitude<3 then
+   self._vPoint=self._vPoint:Lerp(wantP,1-math.exp(-edt*16));self._vDir=self._vDir:Lerp(wantD,1-math.exp(-edt*12))
+  else self._vPoint,self._vDir=wantP,wantD end
+  point=self._vPoint;dir=self._vDir.Magnitude>.01 and self._vDir.Unit or wantD
+ else
+  self._vFrom,self._vFwd,self._vReach,self._vPoint,self._vDir=nil,nil,nil,nil,nil
+ end
+ -- (Nov 25 f) a real beam is blinding right up against a wall and spreads thin far off: close in, the hot spot
+ -- softens (eased, so it never pops) instead of blowing out white
+ do
+  local far=workspace:Raycast(point,dir*40,params)
+  local d=far and far.Distance or 40
+  self._bDist=self._bDist and self._bDist+(d-self._bDist)*(1-math.exp(-math.clamp(dt,0,.1)*22)) or d
+  -- (Nov 26, Ryan: 'when you go up against a wall it should be EXACTLY how a real flashlight works - smaller, there
+  -- but not overpowering') the cone keeps its angle, so the lit circle shrinks as you close in; the brightness, the
+  -- soft spill round it and the light on your hand ease down so it never blows out white
+  self._bClose=math.clamp(self._bDist/8,0,1)
  end
  b.part.CFrame=CFrame.lookAt(point,point+dir)
  b.light.Shadows=vw<.01 -- (no shadows while in or easing out of a duct: the crawling arms would cut the beam)
@@ -429,11 +475,15 @@ function Controller:_View(dt,camera,b)
    if u>=0 and u<1.5 then k*=u<1 and (.3+.7*(1-u))*((math.sin(u*29)>.15) and 1 or .2) or 0 end
   end
  end
- b.light.Brightness=2.6*k;b.bounce.Brightness=.45*k
+ local c=self._bClose or 1
+ -- (Nov 26 b, Ryan: 'I liked the very first iterations - no circle, just light') back to the early torch: the wide
+ -- 30 degree beam with its soft 48 degree spill and NO narrow core spot (that hot spot was the circle). Up against a
+ -- wall it still eases down a little so it never blows out white
+ b.light.Brightness=2.6*k*(.55+.45*c);b.bounce.Brightness=.45*k*(.35+.65*c)
  local spill=b.part:FindFirstChild('Spill')
- if spill then spill.Enabled=lit;spill.Color=b.light.Color;spill.Brightness=.12*k end
+ if spill then spill.Enabled=lit;spill.Color=b.light.Color;spill.Brightness=.12*k*(.3+.7*c) end
  local core=b.part:FindFirstChild('Core')
- if core then core.Enabled=lit;core.Color=b.light.Color:Lerp(Color3.new(1,1,1),.5);core.Brightness=.8*k end
+ if core then core.Enabled=false end
  self._aimElapsed+=dt
  if on and self._aimElapsed>=.25 then
   self._aimElapsed=0;local v=camera.CFrame.LookVector
@@ -561,10 +611,10 @@ function Controller:_Click(on,parent)
   self._clicks=self._clicks or {}
   local s=self._clicks[on]
   if not s then s=Instance.new('Sound');s.Name=on and 'FlashlightOn' or 'FlashlightOff';s.SoundId=c.id;s.Volume=c.volume;s.Parent=game:GetService('SoundService');self._clicks[on]=s end
-  s.PlaybackSpeed=c.speed+math.random(-2,2)/100;s.TimePosition=c.from;s:Play();return
+  s.PlaybackSpeed=Pitch.Get(c.speed);s.TimePosition=c.from;s:Play();return
  end
  local s=Instance.new('Sound');s.SoundId=c.id;s.Volume=c.volume*.7
- s.PlaybackSpeed=c.speed+math.random(-2,2)/100
+ s.PlaybackSpeed=Pitch.Get(c.speed)
  s.RollOffMinDistance=3;s.RollOffMaxDistance=30
  s.TimePosition=c.from;s.Parent=parent
  s.Ended:Connect(function()s:Destroy()end);s:Play()

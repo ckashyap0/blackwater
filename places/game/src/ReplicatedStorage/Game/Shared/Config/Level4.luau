@@ -18,12 +18,18 @@ return Freeze({
   KeycardCarried='Put the keycard in the Server Room door',
   KeycardTeammate='Help your teammate get the keycard to the Server Room door',
   Jobs='Do the jobs on your list (%d/%d)',
-  Reboot='Restart the system: press the big button in the Core Room',
-  Rebooting='Stay close to the core while it restarts (%d%%)',
-  RebootAlone='Get back to the core! It stops without you (%d%%)',
+  Reboot='Restart the system: press the red button in the Core Room',
+  Rebooting='Stay in the core room while it restarts (%d%%)',
+  RebootAlone='Get back to the core room! It stops without you (%d%%)',
+  RebootWaitCrew='Everyone has to be in the core room first (%d/%d)', -- (Nov 22 e) the RESTART button
   Lift='Get in the lift and go down',
+  Chase='...', -- (Nov 22 d, Ryan) the run back to the lift, with him behind you
  },
- RebootSeconds=28,RebootRadius=16,RebootDrain=1.5, -- % lost per second while nobody is near
+ RebootSeconds=28,RebootRadius=16,RebootDrain=2.5,RebootLeavePenalty=2, -- % lost per second while nobody is near; (Nov 25 f) and at once when the room empties
+ -- (Nov 22 c, Ryan: 'I was inside the zone and it was decreasing - I was near the corner') the restart zone is the
+ -- WHOLE core room now, not a 16-stud circle round the console: a box, as offsets from the RebootZone part
+ -- {minX,minY,minZ, maxX,maxY,maxZ} (the room's inside faces; the floor moves, so never world positions)
+ RebootRoom={-39.5,-14,-4.4,39.5,17,27.6},
  DialTolerance=7,UploadSeconds=6,
  -- RADIO CALLS (scaffolding kept for a later pass). The calls still fire on the server and the
  -- radios still squelch and murmur in the world; the on-screen subtitle box is OFF for now (owner
@@ -49,7 +55,7 @@ return Freeze({
  -- (R43 phase 4) breakers are pulled down (Lever job, InteractionService); pulls per breaker
  Work={Breaker=.6},
  -- the core restart cut (Config.Cinematics.Level4.CoreRestart): its length, and when the core lights come up in it
- CoreCutSeconds=6.2,CoreLightsAt=1.4,
+ CoreCutSeconds=8.1,CoreLightsAt=2.35, -- (Nov 29: the new 3-shot cut, 7.4 s + fades; the core catches 2.0 s into the shots)
  -- set-piece beats the floor stamps (Beat_<name>); every client plays these (SetPieceController)
  Beats={
   -- halfway through the restart the core strains

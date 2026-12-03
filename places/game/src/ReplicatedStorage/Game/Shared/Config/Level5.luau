@@ -34,7 +34,8 @@ return Freeze({
  -- The mop side task is retired: the job on this level is the lift. Spills are still a slip
  -- hazard for anyone who sprints through them, but there are no mops to take and no spill counter.
  -- (Set MopSideTask=true to bring the old optional task back.)
- MopSideTask=false,
+ MopSideTask=true, -- (Nov 21, Ryan) the optional puddle job is back: it stays on the HUD once done and pays coins
+ MopRewardCoins=25,
  SideQuest={
   Id='Protocol04',
   Title='Protocol 04: Industrial Effluent Abatement',

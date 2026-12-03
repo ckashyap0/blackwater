@@ -68,8 +68,14 @@ function Controller:_Fader(o)
  local f=self._fade[o]
  if not f then
   f={alpha=0,want=false,since=0,base={}}
+  -- (Nov 22 e, Ryan: 'in the vents... weird circles on the images') a button icon drawn from many overlapping rounded
+  -- frames is a CanvasGroup (StarterGui.PlayerControls ... Icon): it fades as ONE picture (GroupTransparency), so
+  -- the overlaps never show through as circles when the button is dimmed
   for _,d in {o,table.unpack(o:GetDescendants())} do
    local b={}
+   local cg=d:FindFirstAncestorWhichIsA('CanvasGroup')
+   if d:IsA('CanvasGroup') then b.group=d.GroupTransparency end
+   if cg and (cg==o or o:IsAncestorOf(cg)) then f.base[d]=b;continue end
    if d:IsA('GuiObject') then b.bg=d.BackgroundTransparency end
    if d:IsA('TextLabel') or d:IsA('TextButton') then b.text=d.TextTransparency;b.textStroke=d.TextStrokeTransparency end
    if d:IsA('ImageLabel') or d:IsA('ImageButton') then b.image=d.ImageTransparency end
@@ -85,6 +91,7 @@ function Controller:_ApplyFade(o,f)
  local a=f.alpha
  for d,b in f.base do if d.Parent then
   local function t(x)return 1-(1-x)*a end
+  if b.group then d.GroupTransparency=t(b.group) end
   if b.bg then d.BackgroundTransparency=t(b.bg) end
   if b.text then d.TextTransparency=t(b.text);d.TextStrokeTransparency=t(b.textStroke) end
   if b.image then d.ImageTransparency=t(b.image) end
@@ -97,7 +104,7 @@ function Controller:_SetShown(o,shown)
  local f=self:_Fader(o)
  if f.want~=shown then
   f.want=shown;f.since=0
-  if shown and os.clock()<(self._easeUntil or 0) then f.alpha=math.max(f.alpha,.001) else f.alpha=shown and 1 or 0 end
+  if shown and os.clock()<(self._easeUntil or 0) then f.alpha=math.max(f.alpha,.001) else f.alpha=shown and (f.dim or 1) or 0 end
   self:_ApplyFade(o,f)
  end
 end
@@ -107,9 +114,9 @@ function Controller:_StepFades(dt)
  for o,f in self._fade do
   if not o.Parent then self._fade[o]=nil;continue end
   if f.want then f.since+=dt end
-  local target=f.want and 1 or 0
+  local target=f.want and (f.dim or 1) or 0
   if f.alpha~=target then
-   if easing and target==1 then f.alpha=math.min(1,f.alpha+dt/(Reveal.Active() and 1.3 or .45)) else f.alpha=target end
+   if easing and target>0 and f.alpha<target then f.alpha=math.min(target,f.alpha+dt/(Reveal.Active() and 1.3 or .45)) else f.alpha=target end
    self:_ApplyFade(o,f)
   end
  end
@@ -128,6 +135,14 @@ function Controller:_Allowed(action)
 	if ABILITIES[action] and self:_AbilitiesLocked() then return false end
 	return self._focused and next(self._blocks)==nil and UIS:GetFocusedTextBox()==nil
 		and policy~=nil and Config[action].groups[policy.group]==true and self._handlers[action]~=nil and self._availability[action]~=false
+end
+-- (Nov 21, Ryan: in the vents keep the 3 controls on screen) a dimmed action is shown faded but does nothing
+-- while it is unavailable (SetAvailable false + SetDimmed true)
+function Controller:SetDimmed(action,on)
+	self._dimmed=self._dimmed or {}
+	on=on and true or nil
+	if self._dimmed[action]==on then return end
+	self._dimmed[action]=on;self:_UpdateButtons()
 end
 function Controller:SetAvailable(action,available)
 	assert(Config[action],"Unknown action")
@@ -209,7 +224,7 @@ function Controller:_LayoutTouch()
   local pos=layout[action]
   button:SetAttribute('NoLayout',pos==nil)
   if not pos then button.Visible=false;continue end
-  button.AnchorPoint=Vector2.new(.5,.5);button.Size=action=='Interact'and UDim2.fromOffset(math.min(260,size.X*.55),56)or UDim2.fromOffset(layout.diameter,layout.diameter);button.Position=UDim2.fromOffset(pos.X-math.clamp(size.X*.03,12,30),pos.Y) -- (Nov 8) the whole cluster sits a little further left
+  button.AnchorPoint=Vector2.new(.5,.5);button.Size=action=='Interact'and UDim2.fromOffset(math.min(340,size.X*.62),86)or UDim2.fromOffset(layout.diameter,layout.diameter);button.Position=UDim2.fromOffset(pos.X-math.clamp(size.X*.03,12,30),pos.Y) -- (Nov 8) the whole cluster sits a little further left
  end
 end
 function Controller:Register(action,callback)
@@ -278,8 +293,12 @@ function Controller:_UpdateButtons()
  end
 	for action,button in self._buttons do
 		-- Keep controls visible when Studio/the OS loses focus; held input is still canceled.
+		local dim=self._dimmed and self._dimmed[action] and self._availability[action]==false
+		local f=self:_Fader(button);local d=dim and .35 or nil
+		if f.dim~=d then f.dim=d;if f.want then f.alpha=d or 1;self:_ApplyFade(button,f) end end
+		button.Active=not dim
 		self:_SetShown(button,button:GetAttribute('NoLayout')~=true and UIS.PreferredInput==Enum.PreferredInput.Touch and policy~=nil
-			and Config[action].groups[policy.group]==true and next(self._blocks)==nil and self._availability[action]~=false
+			and Config[action].groups[policy.group]==true and next(self._blocks)==nil and (self._availability[action]~=false or dim)
 			and not (ABILITIES[action] and locked))
 	end
 	if game:GetService("RunService"):IsStudio() then

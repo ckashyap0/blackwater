@@ -244,7 +244,10 @@ function Service:_Step(dt)
             -- another in corridors, doorways and the cabin); everything else still collides normally
             local cabin=Shared.Parent:GetAttribute("PlaceRole")=="Game"
             local inVent=typeof(player)=="Instance" and player:GetAttribute("EHInVent")~=nil
-            local prone=inVent
+            -- (Nov 22 f, Ryan: 'the player should visually be down and be able to crawl slowly') DOWNED: lying on the
+            -- floor (HazardController poses every downed body prone), dragging yourself along at DownedCrawlSpeed
+            local downed=r.life=="Downed" and r.context=="Downed"
+            local prone=inVent or downed
             if prone and policy.movement then r.crouch=true;r.intent=false end
             if isDown(player) then r.intent=false;r.expires=0 end -- no sprint while down or getting up
             if r.wasProne and not prone then r.crouch=false end -- out of the vent / got up: stand back up
@@ -259,11 +262,12 @@ function Service:_Step(dt)
 			if r.crouch and not r.sprint.sprinting then speed=(prone and (MoveConfig.VentCrawlSpeed or 5) or MoveConfig.CrouchSpeed)*modifier end -- lying down: a slow belly drag
 			-- inside a duct the speed is fixed: no sprint, no slow/boost modifiers, always the same tense crawl
 			if inVent then speed=MoveConfig.VentCrawlSpeed or 5 end
+			if downed then speed=MoveConfig.DownedCrawlSpeed or 2.5;r.intent=false end
 			-- the lift sequence (doors closing on the surface -> intro on the floor below): movement is
 			-- switched off at the source, exactly like the intro itself, so nothing the player does
 			-- (keys, mouse flicks, the stick) can move or turn the body until the floor hands over
 			local liftHold=typeof(player)=="Instance" and player:GetAttribute("EHElevatorLock")==true
-			local enabled=policy.movement and h.Health>0 and not liftHold
+			local enabled=(policy.movement or downed) and h.Health>0 and not liftHold
 			h.WalkSpeed=enabled and speed or 0;h.AutoRotate=enabled
 			h.JumpPower=0;h.JumpHeight=0 -- no jumping anywhere
 			-- Anchoring prevents residual motion while intro/results/downed controls are disabled.
@@ -271,7 +275,7 @@ function Service:_Step(dt)
 			-- the lift) lands first, otherwise it would hang in the air. When the lock ends the root is
 			-- always freed and handed straight back to its own player's physics (network owner), so
 			-- there is no moment where the server holds it and other screens see it float or lag.
-			local locked=(not policy.movement or liftHold) and h.Health>0
+			local locked=((not policy.movement and not downed) or liftHold) and h.Health>0
 			local airborne=h.FloorMaterial==Enum.Material.Air
 			if locked and not r.locked and not airborne then root.Anchored=true;r.locked=true
 			elseif not locked and r.locked then

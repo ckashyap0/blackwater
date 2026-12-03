@@ -19,6 +19,11 @@ local MaterialService=game:GetService('MaterialService')
 local Scope=require(game.ReplicatedStorage.Game.Shared.Utilities.CleanupScope)
 local Controller={};Controller.__index=Controller
 local SHADOW_BUDGET,SHADOW_RANGE=6,110
+-- (Nov 24, Ryan: 'during the red phase when I move forward the shadows glitch and stutter then continue - make it
+-- seamless') a shadow can't fade, it pops - and the nearest-N handover popped every time you passed a lamp. Now:
+--  * HOLD: a lamp that has its shadow keeps it until another is HOLD studs closer than it (no back-and-forth)
+--  * in the dark (a floor's BlackoutAt) only a handful of lamps are on, so they ALL keep their shadows (DARK_BUDGET)
+local HOLD,DARK_BUDGET=18,12
 function Controller.new(player)return setmetatable({Name='AssetWarmupController',Dependencies={},_player=player,_seen={},_warmed=setmetatable({},{__mode='k'}),_shadow={}},Controller)end
 -- remember every lamp on a floor that was authored to cast shadows
 function Controller:_TrackShadows(root)
@@ -37,8 +42,12 @@ function Controller:_ShadowStep()
    if dist<=SHADOW_RANGE and l.Enabled then table.insert(near,{l,dist}) elseif l.Shadows then l.Shadows=false end
   end
  end
- table.sort(near,function(a,b)return a[2]<b[2] end)
- for i,e in near do local want=i<=SHADOW_BUDGET;if e[1].Shadows~=want then e[1].Shadows=want end end
+ local budget=SHADOW_BUDGET
+ do local rt=workspace:FindFirstChild('Runtime');local env=rt and rt:FindFirstChild('DescentEnvironment')
+  if env then for _,f in env:GetChildren() do if f:GetAttribute('BlackoutAt') and not f:GetAttribute('PowerBackAt') then budget=DARK_BUDGET break end end end end
+ for _,e in near do e[3]=e[2]-(e[1].Shadows and HOLD or 0) end
+ table.sort(near,function(a,b)return a[3]<b[3] end)
+ for i,e in near do local want=i<=budget;if e[1].Shadows~=want then e[1].Shadows=want end end
 end
 function Controller:Init()self._scope=Scope.new()end
 local PROPS={
@@ -75,6 +84,8 @@ function Controller:_Warm(root)
  end)
 end
 function Controller:Start()
+ -- (Nov 25) Marty's body under his new face is cut once, now, so the first catch never waits for it
+ task.defer(function() local ok,Rig=pcall(require,game.ReplicatedStorage.Game.Shared.Utilities.MartyRig);if ok and Rig.Prewarm then Rig.Prewarm() end end)
  -- every material map first (walls, floors, ceilings, props on every floor)
  self:_Warm(MaterialService)
  local function watchEnv(env)

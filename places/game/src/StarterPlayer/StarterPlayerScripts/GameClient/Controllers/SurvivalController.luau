@@ -20,6 +20,26 @@ function Controller:Init(deps)
 	local lids=gui:WaitForChild("Lids")
 	self._lids={lids:WaitForChild("UpperLid"),lids:WaitForChild("LowerLid")}
 	self._label=gui:WaitForChild("Status"):WaitForChild("SurvivalStatus");self._label.Text=""
+	-- (Nov 22 f) downed: a dim vignette (DownedVignette: Top/Bottom/Left/Right gradients) and a loud heartbeat
+	self._vig=gui:FindFirstChild("DownedVignette");self._heart=gui:FindFirstChild("Heartbeat");self._downK=0
+end
+-- (Nov 22 f, Ryan: 'visually down... crawl on the ground... heartbeat louder... a very dim vignette') while you are
+-- down your view sinks to the floor (CameraOffset), the edges of the screen darken and your heart pounds - faster
+-- and louder as the time for a teammate to reach you runs out. Movement is a slow crawl (CharacterService).
+function Controller:_Downed(downed,dt)
+	local p=self._player;local now=workspace:GetServerTimeNow()
+	self._downK+=((downed and 1 or 0)-self._downK)*(1-math.exp(-dt*(downed and 3 or 5)))
+	local k=self._downK;if k<.002 and not downed then k=0;self._downK=0 end
+	local left=downed and math.max(0,(p:GetAttribute("EHDownedDeadline") or now)-now) or 0
+	local urgency=downed and 1-math.clamp(left/30,0,1) or 0
+	local beat=(math.sin(os.clock()*math.pi*2*(1.1+.9*urgency))*.5+.5)^4
+	if self._vig then for _,f in self._vig:GetChildren() do if f:IsA("Frame") then f.BackgroundTransparency=1-k*(.42+.12*beat+.15*urgency) end end end
+	if self._heart then
+		if k>0 and not self._heart.IsPlaying then self._heart:Play() elseif k==0 and self._heart.IsPlaying then self._heart:Stop() end
+		self._heart.Volume=k*(1.1+.9*urgency);self._heart.PlaybackSpeed=1+.45*urgency
+	end
+	local h=p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+	if h then local want=Vector3.new(0,-2.6*k,0);if (h.CameraOffset-want).Magnitude>.005 then h.CameraOffset=want end end
 end
 function Controller:_EyesOpen()
 	for _,t in self._tweens do t:Cancel() end;self._tweens={}
@@ -46,6 +66,7 @@ end
 function Controller:_Render()
 	local p=self._player;local context=self._input:GetContext();local now=workspace:GetServerTimeNow()
 	local dead=context=="Dead";local downed=context=="Downed"
+	local dt=math.min(.1,os.clock()-(self._lastR or os.clock()));self._lastR=os.clock();pcall(self._Downed,self,downed,dt)
 	if dead then self:_Targets() else self._target=nil;self._ids={} end
 	self._input:SetAvailable("SpectateNext",dead and #self._ids>1)
 	self._input:SetAvailable("SpectatePrevious",dead and #self._ids>1)
@@ -74,6 +95,10 @@ function Controller:_Render()
 		text="Getting back up..."
 	end
 	if p:GetAttribute("EHAwaitingReconnect") and self:_CrewSize()>1 then text="Waiting for a teammate to reconnect…" end
+	-- (Nov 26) who you are watching, for the death screen's SPECTATING bar (which replaces this line while it is up)
+	local watching=dead and self._target or nil
+	if p:GetAttribute("EHSpectatingUserId")~=watching then p:SetAttribute("EHSpectatingUserId",watching) end
+	if dead and p:GetAttribute("EHSpectateUI") then text="" end
 	self._label.Text=text
 end
 function Controller:Start()
@@ -83,6 +108,11 @@ function Controller:Start()
 		end))
 	end
 	self._scope:Add(self._player:GetAttributeChangedSignal("EHReturnSerial"):Connect(function() self:_EyesOpen() end))
+	-- (Nov 26) the death screen's white arrows: + next, - previous
+	self._scope:Add(self._player:GetAttributeChangedSignal("EHSpectateNudge"):Connect(function()
+		local v=self._player:GetAttribute("EHSpectateNudge") or 0
+		if v~=0 and self._input:GetContext()=="Dead" then self:_Targets();self._target=Spectator.Select(self._ids,self._target,v>0 and 1 or -1) end
+	end))
 	RunService:BindToRenderStep("EHSurvivalCamera",Enum.RenderPriority.Camera.Value+2,function() self:_Render() end)
 	self._scope:Add(function() RunService:UnbindFromRenderStep("EHSurvivalCamera") end)
 end

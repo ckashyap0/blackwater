@@ -8,9 +8,13 @@
 -- under the objective). The pile is gone for everyone after that.
 --   Place(model, context, coinService, floorNumber) - called by ElevatorService right after a floor's
 --   Prepare, with that floor's context (interactions are cleaned up with the floor).
+local Pitch=require(game:GetService('ReplicatedStorage').Game.Shared.Utilities.SoundPitch) -- (Nov 23) 0.92-1.08 on every hit/step/pickup
 local M={}
-M.MIN,M.MAX=4,5            -- piles per floor
-M.LOW,M.HIGH=1,50          -- coins per pile
+-- (Nov 21, Ryan) 5 piles on each floor, 25 coins in every pile, picked at random from the floor's 25 spots
+-- (Nov 25, Ryan: 'add more spots the coins could spawn at... add coin piles, like 4-5') 4-5 MORE piles: 9-10 a floor,
+-- from the bigger spot list (Floor 4 now has ~45 spots)
+M.MIN,M.MAX=9,10           -- piles per floor
+M.LOW,M.HIGH=25,25         -- coins per pile
 M.CURVE=3                  -- higher = big piles rarer (1 + 49*r^3: half of all piles are 6 or less, ~7% are 40+)
 local PICKUP_SFX='rbxassetid://9113867249'
 function M.Roll(rng)
@@ -29,7 +33,12 @@ function M.Place(model,context,coins,floorNumber)
  for i=1,count do
   local spot=spots[i]
   local pile=template:Clone();pile.Name='CoinStash'..i
-  pile:PivotTo(spot.CFrame*CFrame.new(0,-.05,0))
+  -- (Nov 21) the pile's underside sits exactly on the surface under the spot (it used to sink half its height
+  -- into the floor), turned a random way so no two look alike
+  local base=CFrame.new(spot.Position-Vector3.new(0,spot.Size.Y/2,0))*CFrame.Angles(0,rng:NextNumber(0,2*math.pi),0)
+  pile:PivotTo(base)
+  local bcf,bsz=pile:GetBoundingBox()
+  pile:PivotTo(pile:GetPivot()+Vector3.new(0,base.Position.Y-(bcf.Position.Y-bsz.Y/2)+.01,0))
   pile.Parent=stashes
   local hit=pile.PrimaryPart or pile:FindFirstChildWhichIsA('BasePart')
   local taken=false
@@ -45,7 +54,7 @@ function M.Place(model,context,coins,floorNumber)
     if context.SetInteractionEnabled then context.SetInteractionEnabled(id,false) end
     -- a little chink where it lay, then the pile is gone
     local a=Instance.new('Attachment');a.WorldPosition=hit.Position;a.Parent=workspace.Terrain
-    local s=Instance.new('Sound');s.SoundId=PICKUP_SFX;s.Volume=.6;s.PlaybackSpeed=1.25;s.RollOffMinDistance=4;s.RollOffMaxDistance=40;s.Parent=a;s:Play()
+    local s=Instance.new('Sound');s.SoundId=PICKUP_SFX;s.Volume=.6;s.PlaybackSpeed=Pitch.Get(1.25);s.RollOffMinDistance=4;s.RollOffMaxDistance=40;s.Parent=a;s:Play()
     game:GetService('Debris'):AddItem(a,3)
     pile:Destroy()
     return true,'Collected'

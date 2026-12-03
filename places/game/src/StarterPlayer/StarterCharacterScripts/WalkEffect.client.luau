@@ -163,3 +163,5 @@ RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Camera.Value + 4, upd
 Humanoid.Died:Connect(stop)
 script.Destroying:Connect(stop)
 print("WalkEffect script loaded. Will run with attributes attached")
+print("If Works: Test")
+

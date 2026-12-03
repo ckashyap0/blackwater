@@ -60,14 +60,9 @@ function Service:Init(deps)
 	self._doorFrames={}
 	for _,name in {"LeftDoor","RightDoor"} do local door=Refs.Get(self._cabin,name);self._doorFrames[name]=door.CFrame;door:SetAttribute('ClosedFrame',door.CFrame) end
 	self:_Doors(0);self:_State("Closed","WAITING FOR CREW")
-	if self._tokens then
-		-- task.spawn: Use takes the token before its first yield and saves it in the background
-		self._survival:SetExtraLife(function(player)
-			if self._tokens:Get(player,"Life")<1 then return false end
-			task.spawn(self._tokens.Use,self._tokens,player,"Life")
-			return true
-		end)
-	end
+	-- (Nov 22 f, Ryan: 'on single player it just continuously automatically gets me') the Extra Life Token is no longer
+	-- spent automatically when you would go down (it saved you, you stood up in front of him, he took you again, over
+	-- and over). It is used from the revive screen after you die (Services.ReviveService), and only if you choose.
 	self._survival:SetCabinProtection(function(player)
 		local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		return self._sealed==true and root and Policy.InCabin(root.Position)
@@ -309,7 +304,7 @@ function Service:_Failure(reason)
 	task.delay(5,function()
 		local current=self._runs:GetSnapshot()
 		if self._active and current and current.runId==id and current.phase=="Failed" then
-			for _,p in self._players:GetPlayers()do self._session:ReturnLobby(p)end
+			for _,p in self._players:GetPlayers()do task.spawn(function()self._session:ReturnLobby(p)end)end
 		end
 	end)
 end
@@ -394,6 +389,19 @@ function Service:_Load(snapshot)
 		local tp=os.clock()
 		 floor=implementation.new(model,snapshot.currentFloorNumber);floor:Prepare(context)
 		if encounter=="Level5" or encounter=="Level4" then local okC,errC=pcall(CoinStashes.Place,model,context,self._coins,snapshot.currentFloorNumber);if not okC then warn("[ElevatorHorror] coin stashes: "..tostring(errC)) end end
+		-- (Nov 21, Ryan) the optional puddle job pays: once every puddle on Floor 5 has been mopped, each crew member on
+		-- the run gets Config.Level5.MopRewardCoins (once per run)
+		if encounter=="Level5" and self._coins then
+			local reward=(require(game.ReplicatedStorage.Game.Shared.Config.Level5).MopRewardCoins) or 25
+			local runId=snapshot.runId;local paid=false
+			model:GetAttributeChangedSignal("SpillsRemaining"):Connect(function()
+				if paid or model:GetAttribute("SpillsRemaining")~=0 or (model:GetAttribute("SpillsTotal") or 0)<=0 then return end
+				paid=true
+				for _,p in self._players:GetPlayers()do
+					if typeof(p)=="Instance" and p:IsA("Player") then pcall(function()self._coins:AwardOnce(p,reward,"PuddlesCleaned","run:"..tostring(runId)..":puddles")end) end
+				end
+			end)
+		end
 		mark("floor:Prepare ("..tostring(encounter)..")",tp)
 		self._floor=floor;self._floorId=id;self._floorScope=scope
 		self._closeUnregister=self._interactions:Register({interactionId="ElevatorClose",target=Refs.Find(self._cabin,"ControlPanel") or Refs.Get(self._cabin,"ControlLegend"),runId=snapshot.runId,floorInstanceId=id,
@@ -705,10 +713,20 @@ function Service:_InsideGateFrame(p,s)
 	local y=(hit and hit.Position.Y or at.Y)+3
 	return CFrame.lookAt(Vector3.new(at.X,y,at.Z),Vector3.new(at.X,y,at.Z)+cp.CFrame.LookVector)
 end
+-- (Nov 21, Ryan) the shaft hall (the room with the lift) stays shut by invisible walls (15_ShaftHall.EntryBarrier)
+-- while you talk to Marty and through the gate cutscene; they switch off once the gate has finished closing
+function Service:_HallBarrier(yard,now)
+	local closedAt=yard:GetAttribute("GateClosedAt")
+	local on=not (type(closedAt)=="number" and now>=closedAt+GATE_CLOSE_DELAY+GATE_CLOSE_SECONDS+.3)
+	if self._hallBarrierOn==on and self._hallBarrierYard==yard then return end
+	self._hallBarrierOn=on;self._hallBarrierYard=yard
+	for _,d in yard:GetDescendants()do if d:IsA("BasePart") and d:GetAttribute("HallEntryBarrier") then d.CanCollide=on end end
+end
 function Service:_YardGate(s,b)
 	local yard=self._yard;if not yard then return end
 	local trigger=yard:FindFirstChild("GateTrigger",true);if not trigger then return end
 	local now=workspace:GetServerTimeNow()
+	pcall(self._HallBarrier,self,yard,now)
 	local openedAt=yard:GetAttribute("GateOpenedAt")
 	if b.hasClosed then
 		-- locked for good: never reopens, and never moves anyone
@@ -912,9 +930,22 @@ function Service:_OnMartyTalk(player)
 	local at,set=player:GetAttribute("EHMartyTalkAt"),player:GetAttribute("EHMartyTalkSet")
 	if type(at)=="number" and now<at+Talk.Duration(set)-.3 then return end -- still talking
 	local key="EHMartyTalked"..spot
-	player:SetAttribute("EHMartyTalkSet",spot..(player:GetAttribute(key) and "2" or "1"))
-	player:SetAttribute(key,true)
-	player:SetAttribute("EHMartyTalkAt",now)
+	-- (Nov 25 f, Ryan: 'when I talk to Marty all players' prompts should show up instead of just one... exactly the
+	-- infrastructure for Hale') like Hale's check-in talk, one person starting it starts it for the whole crew: every
+	-- player near this Marty who is not mid-talk gets the same conversation on the same clock (each screen puts its own
+	-- name in the 'you' lines), and everyone's 'talked to Marty' objective is done together
+	local set=spot..(player:GetAttribute(key) and "2" or "1")
+	local here=best.PrimaryPart and best.PrimaryPart.Position or root.Position
+	for _,p in game:GetService("Players"):GetPlayers() do
+		local r=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		local pAt,pSet=p:GetAttribute("EHMartyTalkAt"),p:GetAttribute("EHMartyTalkSet")
+		local busy=type(pAt)=="number" and now<pAt+Talk.Duration(pSet)-.3
+		if p==player or (r and (r.Position-here).Magnitude<=160 and not busy) then
+			p:SetAttribute("EHMartyTalkSet",set)
+			p:SetAttribute(key,true)
+			p:SetAttribute("EHMartyTalkAt",now)
+		end
+	end
 end
 function Service:_OnStallCheckIn(player)
 	local b=self._boarding;local yard=self._yard
@@ -1042,7 +1073,7 @@ end
 function Service:_EndBoarding()
 	if self._surfaceCard then pcall(function()self._inventory:RetireFloor("Surface")end);self._surfaceCard=nil end
 	self._boarding=nil
-	for _,p in self._players:GetPlayers()do if typeof(p)=="Instance" and p:IsA("Player") then p:SetAttribute("EHInCar",nil);p:SetAttribute("EHCarSeat",nil);p:SetAttribute("EHKeycard",nil);p:SetAttribute("EHSurfaceKit",nil);p:SetAttribute("EHMartyTalkedGate",nil);p:SetAttribute("EHMartyTalkedShaft",nil);p:SetAttribute("EHMartyTalkedLift",nil) end end
+	for _,p in self._players:GetPlayers()do if typeof(p)=="Instance" and p:IsA("Player") then p:SetAttribute("EHInCar",nil);p:SetAttribute("EHCarSeat",nil);p:SetAttribute("EHKeycard",nil);p:SetAttribute("EHSurfaceKit",nil);p:SetAttribute("EHMartyTalkedGate",nil);p:SetAttribute("EHMartyTalkedShaft",nil);p:SetAttribute("EHMartyTalkedLift",nil);p:SetAttribute("EHMartyTalkedL4",nil) end end
 	for _,p in self._players:GetPlayers()do if typeof(p)=="Instance" and p:IsA("Player") then p.RespawnLocation=self._environment.Spawn end end
 	if self._yard then self._yard:Destroy();self._yard=nil end
 	self._cabin:SetAttribute("Boarding",nil);self._cabin:SetAttribute("ArrivalCar",nil);if self._players==Players then game.ReplicatedStorage.Game:SetAttribute("SurfaceBoarding",nil) end
@@ -1269,6 +1300,23 @@ function Service:AdminTransfer(player,n)
 	end)
 	return true,"Heading to floor "..n.."..."
 end
+-- (Nov 25) /skipintro: end the arrival drive for everyone - they wake beside the car, ready to talk to Hale
+function Service:AdminSkipIntro(player)
+	if not self:_IsAdmin(player) then return false,"Not allowed." end
+	local yard=self._yard;local b=self._boarding
+	if not yard or not yard.Parent or not b then return false,"You're not at the start - there's no intro to skip." end
+	if yard:GetAttribute("CheckInTalkAt") or yard:GetAttribute("CarGetInReady") or yard:GetAttribute("GateDriveAt") then return false,"The intro is already over." end
+	print("[ElevatorHorror] /skipintro used by "..player.Name)
+	local now=workspace:GetServerTimeNow()
+	local total=(okAD and ArrivalTiming.Total or 34.5)+1 -- (= ARRIVAL_SECONDS, defined further down)
+	-- the drive started long enough ago that it has finished on every screen
+	b.carAt=now-total-1;yard:SetAttribute("ArrivalCarAt",b.carAt)
+	yard:SetAttribute("ArrivalDriveAt",now-9) -- (CheckInTalk: 'Talk to Hale' shows from ArrivalDriveAt + 8)
+	yard:SetAttribute("ArrivalSkipAt",now)
+	yard:SetAttribute("ArrivalForceSkipAt",now) -- (ArrivalDrive: anyone mid-cutscene cuts to the wake-up)
+	self._textDone=self._textDone or {};for _,p in self._players:GetPlayers() do self._textDone[p.UserId]=true end
+	return true,"Skipping the intro - out of the car, go talk to Hale."
+end
 function Service:_AdminCommand()
 	local TCS=game:GetService("TextChatService")
 	local cmd=TCS:FindFirstChild("BlackwaterFloorTransfer")
@@ -1280,6 +1328,21 @@ function Service:_AdminCommand()
 		if os.clock()-(last[player] or 0)<2 then return end;last[player]=os.clock()
 		local n=tonumber(string.match(string.lower(text or ""),"^/floor%s+transfer%s+(%d+)") or string.match(string.lower(text or ""),"^/floor%s+(%d+)"))
 		local ok,msg=self:AdminTransfer(player,n)
+		player:SetAttribute("EHAdminReply",(ok and "" or "! ")..msg)
+		player:SetAttribute("EHAdminReplySerial",(player:GetAttribute("EHAdminReplySerial") or 0)+1)
+	end))
+	-- (Nov 25, Ryan: 'add a /skip intro command which automatically tps to the opening of the car scene, coming out of
+	-- the car to talk to Hale') "/skipintro" (or "/skip intro"), Owner / Co-Owner only: the arrival drive counts as
+	-- over - every screen cuts to the wake-up beside the car (getting out of it), and "Talk to Hale" is up straight away
+	local si=TCS:FindFirstChild("BlackwaterSkipIntro")
+	if not si then si=Instance.new("TextChatCommand");si.Name="BlackwaterSkipIntro";si.PrimaryAlias="/skipintro";si.SecondaryAlias="/skip";si.Parent=TCS;self._scope:Add(si) end
+	self._scope:Add(si.Triggered:Connect(function(source,text)
+		local player=source and self._players:GetPlayerByUserId(source.UserId);if not player then return end
+		if not self:_IsAdmin(player) then return end
+		local t=string.lower(text or "")
+		if not (string.match(t,"^/skipintro") or string.match(t,"^/skip%s+intro")) then return end
+		if os.clock()-(last[player] or 0)<2 then return end;last[player]=os.clock()
+		local ok,msg=self:AdminSkipIntro(player)
 		player:SetAttribute("EHAdminReply",(ok and "" or "! ")..msg)
 		player:SetAttribute("EHAdminReplySerial",(player:GetAttribute("EHAdminReplySerial") or 0)+1)
 	end))
@@ -1325,9 +1388,20 @@ function Service:_ArrivalCar(s)
 			end
 		end
 		if (total>0 and ready>=total) or os.clock()-b.started>15 then
-			b.carAt=workspace:GetServerTimeNow()+1;yard:SetAttribute("ArrivalCarAt",b.carAt)
+			b.carAt=workspace:GetServerTimeNow()+1;yard:SetAttribute("ArrivalCarAt",b.carAt);self._textDone={}
 		end
 		return
+	end
+	-- (Nov 21, Ryan) everyone reads the opening lines at their own pace (skipping only their own line); the drive
+	-- starts for the whole crew together once every connected member has finished them (or after 40 s)
+	if not yard:GetAttribute("ArrivalDriveAt") then
+		local done,total=0,0
+		for _,p in self._players:GetPlayers()do
+			local rec=s.participants[tostring(p.UserId)]
+			if rec and rec.connectionState=="Connected" then total+=1;if (self._textDone or {})[p.UserId] then done+=1 end end
+		end
+		local now=workspace:GetServerTimeNow()
+		if (total>0 and done>=total) or now>b.carAt+40 then yard:SetAttribute("ArrivalDriveAt",now+.5) end
 	end
 	if yard:GetAttribute("ArrivalSkipAt") or workspace:GetServerTimeNow()>b.carAt+ARRIVAL_SECONDS then return end
 	local voted,total=Intro.SkipTally(s.participants,self._carVotes or {})
@@ -1400,6 +1474,13 @@ function Service:Start()
 					pcall(fn,self,player)
 				end))
 			end
+			-- (Nov 21) each screen says when it has finished the opening lines (see _ArrivalCar: ArrivalDriveAt)
+			local tdone=network:FindFirstChild("ArrivalTextDone")
+			if not tdone then tdone=Instance.new("RemoteEvent");tdone.Name="ArrivalTextDone";tdone.Parent=network;self._scope:Add(tdone) end
+			self._scope:Add(tdone.OnServerEvent:Connect(function(player)
+				local b=self._boarding;if not b or not b.carAt then return end
+				self._textDone=self._textDone or {};self._textDone[player.UserId]=true
+			end))
 			-- skip vote for the arrival drive (see _ArrivalCar)
 			local skip=network:FindFirstChild("ArrivalSkip")
 			if not skip then skip=Instance.new("RemoteEvent");skip.Name="ArrivalSkip";skip.Parent=network;self._scope:Add(skip) end

@@ -13,15 +13,16 @@ local TweenService = game:GetService('TweenService')
 local M = {}
 local started = false
 local FADE = .35
-local SHOT_END = 3.3
-local REGROUP_HOLD = 4.15 -- seconds after the stamp the black lifts (the regroup happens at 3.75 on the server) -- seconds after the stamp when the fade back to your view starts (the lift takes 2.4)
+local SHOT_END = 4.5 -- (Nov 21, Ryan: a slower gate) the leaf now takes 3.6 s (GateLeafVisual.OpenSeconds)
+local REGROUP_HOLD = 5.1 -- seconds after the stamp the black lifts (the regroup happens at 3.75 on the server) -- seconds after the stamp when the fade back to your view starts (the lift takes 2.4)
 local MOTOR = 'rbxassetid://9119630180' -- the barrier motor already used in the yard, slowed down
+local CREAK = 'rbxassetid://9116799448' -- (Nov 21) the metal creak already used by the yard gate and Level 3, pitched down
 
 local function blackScreen(player)
 	local gui = Instance.new('ScreenGui')
-	gui.Name = 'GateCutFade'; gui.IgnoreGuiInset = true; gui.DisplayOrder = 50; gui.ResetOnSpawn = false
+	gui.Name = 'GateCutFade'; gui.IgnoreGuiInset = true; gui.ScreenInsets = Enum.ScreenInsets.None; gui.DisplayOrder = 50; gui.ResetOnSpawn = false
 	local f = Instance.new('Frame')
-	f.Size = UDim2.fromScale(1, 1); f.BackgroundColor3 = Color3.new(0, 0, 0); f.BackgroundTransparency = 1; f.BorderSizePixel = 0
+	f.AnchorPoint = Vector2.new(.5, .5); f.Position = UDim2.fromScale(.5, .5); f.Size = UDim2.new(1, 8, 1, 8); f.BackgroundColor3 = Color3.new(0, 0, 0); f.BackgroundTransparency = 1; f.BorderSizePixel = 0
 	f.Parent = gui
 	gui.Parent = player:WaitForChild('PlayerGui')
 	return gui, f
@@ -56,6 +57,17 @@ local function play(floor, at)
 	cam.FieldOfView = 55
 	local s = Instance.new('Sound'); s.SoundId = MOTOR; s.Volume = .55; s.PlaybackSpeed = .55
 	s.Parent = game:GetService('SoundService'); s:Play()
+	-- (Nov 21, Ryan) the heavy leaf creaks as it starts to rise and again as it nears the top
+	local creaks = {}
+	for i, c in {{.25, .7, .62}, {2.1, .5, .52}} do
+		task.delay(math.max(0, c[1] - (workspace:GetServerTimeNow() - at)), function()
+			if not gui.Parent then return end
+			local k = Instance.new('Sound'); k.SoundId = CREAK; k.Volume = c[2]; k.PlaybackSpeed = c[3]
+			local eq = Instance.new('EqualizerSoundEffect'); eq.LowGain = 2; eq.MidGain = 0; eq.HighGain = -7; eq.Parent = k
+			k.Parent = game:GetService('SoundService'); k:Play(); creaks[i] = k
+			task.delay(6, function() k:Destroy() end)
+		end)
+	end
 	local conn = RunService.RenderStepped:Connect(function()
 		local u = math.clamp((workspace:GetServerTimeNow() - at) / SHOT_END, 0, 1)
 		-- a slow push in towards the gate while it rises
@@ -67,7 +79,9 @@ local function play(floor, at)
 	fade(black, true)
 	conn:Disconnect()
 	cam.CameraType = type0 == Enum.CameraType.Scriptable and Enum.CameraType.Custom or type0
-	cam.FieldOfView = fov0
+	-- (Nov 25) the standing FOV, not the one from when the cut began (no zoom after the cut)
+	local okI, IC = pcall(require, game.ReplicatedStorage.Game.Shared.Config.ImmersionConfig)
+	cam.FieldOfView = okI and IC.IdleFOV or fov0
 	player:SetAttribute('EHCinematic', nil)
 	-- (Nov 17) stay black until the server has brought the crew together beside whoever opened the gate
 	-- (Level5Floor REGROUP_AT = 3.75 s), so the move is never seen

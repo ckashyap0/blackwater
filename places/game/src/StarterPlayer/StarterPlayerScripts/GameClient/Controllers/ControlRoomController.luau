@@ -34,6 +34,8 @@ local BREAKER_COLORS={Color3.fromRGB(196,72,60),Color3.fromRGB(214,172,62),Color
 local EASE=TweenInfo.new(.22,Enum.EasingStyle.Quart,Enum.EasingDirection.Out)
 local EASE_IN=TweenInfo.new(.16,Enum.EasingStyle.Quad,Enum.EasingDirection.In)
 function Controller.new(player,gui)return setmetatable({Name='ControlRoomController',Dependencies={'InputController'},_player=player,_gui=gui},Controller)end
+-- (Nov 21 d, Ryan) the breakers are told apart by colour, not number: 1 red, 2 yellow, 3 green, 4 blue, 5 white
+local BREAKER_COLOURS={{'RED',Color3.fromRGB(205,52,40)},{'YELLOW',Color3.fromRGB(232,184,48)},{'GREEN',Color3.fromRGB(64,168,84)},{'BLUE',Color3.fromRGB(56,124,214)},{'WHITE',Color3.fromRGB(226,224,214)}}
 local function ease(u)u=math.clamp(u,0,1);return u*u*(3-2*u) end
 local function make(class,props,parent)local o=Instance.new(class);for k,v in props do o[k]=v end;o.Parent=parent;return o end
 local function corner(o,r)make('UICorner',{CornerRadius=UDim.new(0,r or 8)},o);return o end
@@ -92,7 +94,7 @@ function Controller:_Index(floor)
    local ref=d:GetAttribute('Ref')
    if ref then
     local bi=string.match(ref,'^Breaker(%d)$')
-    if bi and d:GetAttribute('PivotFrame') then f.breakers[tonumber(bi)]={p=d,pivot=d:GetAttribute('PivotFrame'),home=d.CFrame,angle=0} end
+    if bi and d:GetAttribute('PivotFrame') then f.breakers[tonumber(bi)]={p=d,pivot=d:GetAttribute('PivotFrame'),home=d.CFrame,angle=0,throw=d:GetAttribute('ThrowDeg') or 94} end
     local li=string.match(ref,'^BreakerLamp(%d)$');if li then f.lamps[tonumber(li)]=d end
     local ni=string.match(ref,'^DialNeedle(%d)$')
     if ni and d:GetAttribute('PivotFrame') then f.needles[tonumber(ni)]={p=d,pivot=d:GetAttribute('PivotFrame'),angle=0,goal=0} end
@@ -192,11 +194,25 @@ function Controller:_Screen(f,s,now,state)
   if l then l.Text=state.done.Upload and 'SECNET v4.2\nnode4:~$ upload\n<font color="#ff5a50">transfer complete</font>\nnode4:~$ _' or (state.stage=='Keycard' and 'SECNET v4.2\nACCESS LOCKED\nnode4:~$ _' or 'SECNET v4.2\nlogs waiting: 9\nnode4:~$ press E'..(math.floor(now*2)%2==0 and '_' or ' ')) end
   s.next=now+.5
  elseif kind=='Reboot' then
+  -- (Nov 23 d, Ryan: 'I liked the old terminal better') the text terminal is back (authored Header / Rule / Status;
+  -- the Nov 22f meter is hidden, copy in ServerStorage.BW_RebootMeter_Nov23)
+  -- (Nov 29, Ryan: 'the screen should be more old-fashioned and MINIMAL text - no need to say core room, it looks
+  -- AI') an old phosphor terminal (authored: scanlines, curved-glass edges, mono glow): one word, or the restart bar
   local l=s.gui:FindFirstChild('Status',true)
   if l then
-   if state.rebooted then l.TextColor3=WHITE;l.Text='SYSTEM ONLINE\n100%'
-   elseif state.rebootP then l.TextColor3=state.rebootNear and WHITE or WRED;l.Text=(state.rebootNear and 'RESTARTING...' or 'STAY CLOSE!')..'\n'..string.format('%d%%',math.floor(state.rebootP))
-   else l.TextColor3=WRED;l.Text=(state.stage=='Reboot' and 'PRESS THE BUTTON\nTO RESTART' or 'SYSTEM HALTED\nREBOOT REQUIRED') end
+   local AMB,PGR,PRD=Color3.fromRGB(255,170,60),Color3.fromRGB(130,255,160),Color3.fromRGB(255,80,60)
+   local blink=math.floor(now*2)%2==0
+   local cur=blink and '_' or ' '
+   local function tint(c) l.TextColor3=c;l.TextStrokeColor3=c end
+   if state.rebooted then tint(PGR);l.Text='ONLINE'
+   elseif state.rebootP then
+    local p=math.clamp(state.rebootP,0,100);local n=math.floor(p/5+.5)
+    local bar='['..string.rep('#',n)..string.rep('.',20-n)..']'
+    if state.rebootNear then tint(PGR);l.Text='<font size="17">'..bar..'</font>\n'..string.format('%d',math.floor(p))..cur
+    else tint(PRD);l.Text='<font size="17">'..bar..'</font>\n'..(blink and '!' or ' ') end
+   else tint(AMB);l.Text=(state.stage=='Reboot' and 'READY' or 'OFFLINE')..cur end
+   -- a faint phosphor flicker
+   l.TextTransparency=(math.random()<.04) and .25 or 0
   end
   s.next=now+.15
  else s.next=now+5 end
@@ -235,7 +251,11 @@ function Controller:_Mimic(f,s,now,state)
  local parts={}
  for k,i in state.order or {} do
   local col=(state.done.Breakers or k<=state.breakerProgress) and '#5aff8c' or '#ffb13c'
-  table.insert(parts,string.format('<font color="%s">%d</font>',col,i))
+  local bc=BREAKER_COLOURS[i]
+  local hex=bc and string.format('#%02x%02x%02x',bc[2].R*255,bc[2].G*255,bc[2].B*255) or col
+  local done=(state.done.Breakers or k<=state.breakerProgress)
+  -- (Nov 22 b, Ryan: 'remove the words on the colors') a block of each colour, no names
+  table.insert(parts,string.format('<font color="%s"%s>%s</font>',hex,done and ' transparency="0.55"' or '',utf8.char(0x25A0)))
  end
  s.order.Text=table.concat(parts,'  >  ') -- (Nov 16, Ryan: just the order, no other text: e.g. 5 > 4 > 1 > 3 > 2, each number green once flipped)
  if state.rebooted then s.status.Text='CORE ONLINE  //  ALL PUMPS NOMINAL'
@@ -254,10 +274,13 @@ function Controller:_OrderScreen(f,s,now,state)
    local i=order[k]
    local done=state.done.Breakers or k<=state.breakerProgress
    local cur=not state.done.Breakers and k==state.breakerProgress+1
-   c.Num.Text=i and tostring(i) or '-'
-   c.Num.TextTransparency=done and .55 or 0
-   -- (Nov 13) plain numbers, no boxes: the next one to flip is red (blinking), the rest white, done ones dim
-   c.Num.TextColor3=(tripped or (cur and blink)) and WRED or WHITE
+   -- (Nov 21 d) a swatch of each lever's colour with its name; done ones dim; the next one has a steady bar under
+   -- it (nothing on this screen flashes)
+   local bc=i and BREAKER_COLOURS[i]
+   c.BackgroundColor3=bc and bc[2] or Color3.fromRGB(60,60,60)
+   c.BackgroundTransparency=done and .72 or 0
+   -- (Nov 22 b, Ryan) just the colour, then the next one: no words on the swatches (Num is hidden in the GUI)
+   local mk=c:FindFirstChild('Mark');if mk then mk.Visible=cur and not tripped end
   end
  end
  local st=bg:FindFirstChild('Status')
@@ -314,8 +337,9 @@ function Controller:_Living(dt)
  if not f then self._listA=0;self._barA=0;self._list.Visible=false;self._restart.Visible=false;return end
  local now=os.clock();local cam=self:_Cam()
  local state=self:_State(floor);self._st=state
- -- LEDs (only near ones, only when they change)
- for _,b in f.blink do
+ -- LEDs (only near ones, only when they change) - (Nov 21 d) not while the power is out: the blackout owns them
+ local powerOut=floor:GetAttribute('BlackoutAt')~=nil and (floor:GetAttribute('PowerBackAt')==nil or workspace:GetServerTimeNow()-floor:GetAttribute('PowerBackAt')<6.5)
+ for _,b in (not powerOut) and f.blink or {} do
   if b.p.Parent and (b.p.Position-cam).Magnitude<90 then
    local on=((now+b.phase)%b.period)<b.period*.55
    if on~=b.state then b.state=on;b.p.Color=on and b.on or b.off end
@@ -363,7 +387,7 @@ function Controller:_Living(dt)
  end
  for i,b in f.breakers do
   local down=floor:GetAttribute('Breaker'..i..'At')~=nil or state.done.Breakers
-  local goal=down and -94 or 0 -- (past ~95 the handle sinks into the breaker body)
+  local goal=down and -(b.throw or 94) or 0 -- (Nov 21 d) the new levers swing beside their housing: 130 degrees, thrown down at you
   if down and not b.wasDown then self:_Sound('flip',b.p,.8) end
   b.wasDown=down
   local rate=(goal<b.angle) and 520 or 300
@@ -433,15 +457,26 @@ function Controller:_SparkBurst(s)
  end)
 end
 function Controller:_Flicker(floor)
+ -- (Nov 21 b, Ryan: 'everything needs to transition smoothly - it was too instant and jittery') the lights no
+ -- longer snap on and off at random: each one sags and swells on its own soft wave (eased, a couple of deep
+ -- dips), then settles back to full over the last half second
  local lights={}
- for _,d in floor:GetDescendants()do if d:IsA('Light') and d.Enabled then table.insert(lights,d) end end
+ for _,d in floor:GetDescendants()do if d:IsA('Light') and d.Enabled then table.insert(lights,{l=d,base=d.Brightness,seed=math.random()*10}) end end
  task.spawn(function()
-  local t0=os.clock()
-  while os.clock()-t0<2.4 do
-   for _,l in lights do if l.Parent then l.Enabled=math.random()<.35 end end
-   task.wait(.06+math.random()*.1)
+  local t0=os.clock();local DUR=2.6
+  while os.clock()-t0<DUR do
+   local t=os.clock()-t0
+   local env=math.sin(math.min(1,t/.35)*math.pi/2)*(1-math.clamp((t-(DUR-.6))/.6,0,1)) -- in, hold, out
+   for _,e in lights do
+    if e.l.Parent then
+     local w=.5+.5*math.sin(t*7.3+e.seed)*math.sin(t*2.1+e.seed*1.7)
+     local dip=1-env*(.25+.7*w*w)
+     e.l.Brightness=e.base*dip
+    end
+   end
+   task.wait()
   end
-  for _,l in lights do if l.Parent then l.Enabled=true end end
+  for _,e in lights do if e.l.Parent then e.l.Brightness=e.base end end
  end)
 end
 ------------------------------------------------------------------ radio calls
@@ -453,6 +488,8 @@ local function corrupt(text,amount)
 end
 function Controller:_RadioCall(f,floor)
  local text=floor:GetAttribute('RadioText') or '';local who=floor:GetAttribute('RadioWho') or 'Marty';local style=floor:GetAttribute('RadioStyle') or 'calm'
+ -- (Nov 21 b) {name}: he says the name of whoever is listening (each screen its own player)
+ text=string.gsub(text,'{name}',self._player and self._player.DisplayName or 'you')
  local source=floor:GetAttribute('RadioSource') or 'All'
  self._radioSerial=(self._radioSerial or 0)+1;local serial=self._radioSerial
  -- sound from the radios (and the PA for whole-floor calls)
@@ -587,12 +624,14 @@ function Controller:_OpenWindow(id)
  self._player:SetAttribute('EHLoreOpen',true);self._input:SetBlocked('L4Task',true)
  if self._controls then pcall(function()self._controls:Disable() end) end
  for _,c in w.body:GetChildren()do if c:IsA('GuiObject') then c.Visible=false end end
- win:FindFirstChild('Title').Text=job.name
- w.hint=win:FindFirstChild('Hint');w.hint.Text=''
+ -- (Nov 26, Ryan: 'MINIMAL MINIMAL MINIMAL text' / 'adjust the UIs to account for it') the windows have no title or
+ -- instruction rows at all now - the job fills the window right under the close button
  local done=win.Done;done.Visible=false;done.GroupTransparency=1
  -- one uniform scale so the whole window fits any screen
  local vp=workspace.CurrentCamera.ViewportSize
- win.WindowScale.Scale=math.clamp(math.min(vp.X*.94/win.Size.X.Offset,vp.Y*.9/win.Size.Y.Offset),.45,1.25)
+ -- (Nov 26, Ryan: 'a bit small on mobile - a bit bigger for all UI on floor 4') phones fill more of the screen
+ local touch=UIS.PreferredInput==Enum.PreferredInput.Touch
+ win.WindowScale.Scale=math.clamp(math.min(vp.X*(touch and .9 or .76)/win.Size.X.Offset,vp.Y*(touch and .86 or .74)/win.Size.Y.Offset),.45,touch and 1.3 or 1.15)
  g.Enabled=true
  win.GroupTransparency=1;win.Position=UDim2.new(.5,0,.5,10);g.Dim.BackgroundTransparency=1
  TweenService:Create(win,EASE,{GroupTransparency=0,Position=UDim2.fromScale(.5,.5)}):Play()
@@ -602,7 +641,7 @@ function Controller:_OpenWindow(id)
  if build then local ok,err=pcall(build,self,w,w.body);if not ok then warn('[ElevatorHorror] job window: '..tostring(err)) end end
  -- gamepad: start with a control selected so the D-pad / stick can move between them
  if UIS.PreferredInput==Enum.PreferredInput.Gamepad then
-  local first={Upload=w.body.Upload.Run,Wires=w.body.Wires.L1,Dials=w.body.Dials.Dial1.Up,Radio=w.body.Radio.HoldButton}
+  local first={Upload=w.body.Upload.Run,Wires=w.body.Wires.L1,Dials=w.body.Dials.Dial1.Gauge,Radio=w.body.Radio.HoldButton}
   task.defer(function()if self._window==w then game:GetService('GuiService').SelectedObject=first[id] or win.Close end end)
   w.scope:Add(function()local gs=game:GetService('GuiService');if gs.SelectedObject and gs.SelectedObject:IsDescendantOf(win) then gs.SelectedObject=nil end end)
  end
@@ -661,13 +700,15 @@ local function dragger(w,target,onDelta)
  end))
 end
 ------------------------------------------------ UPLOAD (a terminal session)
+-- (Nov 24, Ryan: 'I liked the old terminal better for the computer task, revert it') the terminal is back; the Nov 22 f
+-- block grid is kept in ServerStorage.BW_UploadGrid_Nov24 (UI) and BW_ScriptBackups.ControlRoomController_Nov24
 local FILES={'access_log_0412.dat','door_events.csv','cam03_0312.mp4','staff_list.csv','shift_rota.txt','alarm_history.log','VOSS_M.rec','pump_trend_week.csv','mercer_b_notes.txt'}
 local BOOT={'BWWA SECNET v4.2   (c) 1987 Blackwater Water Authority','login: maint','password: ********','last login: Tue 03:12 on tty3','',
  'maint@node4:~$ ls /sec/logs','access_log_0412.dat   door_events.csv   cam03_0312.mp4','staff_list.csv   shift_rota.txt   alarm_history.log','VOSS_M.rec   pump_trend_week.csv   mercer_b_notes.txt',''}
 local CMD='upload --all /sec/logs surface'
 function Controller:_JobUpload(w,body)
  local up=body.Upload;up.Visible=true
- w.hint.Text='Send the security logs to the surface. Keep this window open until it finishes.'
+
  local out,prog,prompt,run=up.Output,up.Progress,up.Prompt,up.Run
  local lines={}
  local function push(s)table.insert(lines,s);while #lines>12 do table.remove(lines,1) end;out.Text=table.concat(lines,'\n') end
@@ -721,7 +762,7 @@ end
 local WIRE_NAMES={'RED','BLUE','YELLOW','WHITE'}
 function Controller:_JobWires(w,body)
  local wi=body.Wires;wi.Visible=true
- w.hint.Text='Pick a wire on the left, then the plug of the same colour.'
+
  local order={};for n in string.gmatch((self._f and self._f.floor:GetAttribute('WireOrder')) or '1,2,3,4','%d+')do table.insert(order,tonumber(n)) end
  local L,R,W={},{},{}
  for i=1,4 do
@@ -732,13 +773,15 @@ function Controller:_JobWires(w,body)
   -- the right-hand plugs are shuffled each round
   local c=order[i]
   R[i].Plug.BackgroundColor3=L[c].Plug.BackgroundColor3;R[i].Label.Text=WIRE_NAMES[c]
+  -- (Nov 26, Ryan: 'the wire one doesn't need any text') the colours say it all
+  for _,x in {L[i],R[i]} do local lb=x:FindFirstChild('Label');if lb then lb.Visible=false end end
   for _,s in {L[i],R[i]} do s.Plug.Ring.Color=INK;s.Plug.Ring.Transparency=.7;s.Plug.Ring.Thickness=1 end
  end
  local drag=wi.DragWire;drag.Visible=false
- local status=wi.Status
+ local status={} -- (the status line is gone from the window: Nov 26, no text)
  local linked,answer,sel,dragging={},{},nil,false
  local function count()local n=0;for _ in answer do n+=1 end;return n end
- status.Text='0 / 4 connected'
+ status.Text=''
  local function ring(s,col,t,th)s.Plug.Ring.Color=col;s.Plug.Ring.Transparency=t;s.Plug.Ring.Thickness=th or 1 end
  local function select(i)
   if sel then ring(L[sel],INK,.7) end
@@ -767,7 +810,7 @@ function Controller:_JobWires(w,body)
   ring(L[i],INK,.4);ring(R[j],INK,.4)
   W[i].Visible=true
   self:_Sound('flip',nil,.4,1.3)
-  status.Text=count()..' / 4 connected'
+  status.Text=''
   if count()>=4 then self:_Success(w,answer) end
  end
  for i=1,4 do
@@ -794,37 +837,49 @@ function Controller:_JobWires(w,body)
  end))
 end
 ------------------------------------------------ DIALS
+-- (Nov 26, Ryan: 'make the three dials task much easier - change the mechanism; minimal text') three pump levers. Each
+-- has a lit band: drag the lever (or just tap the column where you want it) and the moment it sits in the band it
+-- CLUNKS and locks - the band and its lamp go green and it stops moving. All three locked: done. No numbers, no
+-- words; a + and - under/over each lever nudge it (held: repeats). (The server still checks the values: a locked lever sends exactly its band's value.)
 function Controller:_JobDials(w,body)
  local di=body.Dials;di.Visible=true
- w.hint.Text='Bring each pump needle into its marked band, then lock the settings.'
  local targets={};for n in string.gmatch((self._f and self._f.floor:GetAttribute('DialTargets')) or '50,50,50','%d+')do table.insert(targets,tonumber(n)) end
- local tol=Config.DialTolerance
- local vals={}
- local lock=di.Lock
- local function inZone()for k=1,3 do if math.abs(vals[k]-targets[k])>tol-1 then return false end end;return true end
+ local band=math.max(Config.DialTolerance,11) -- (a generous band: the lock snaps to the exact value)
+ local vals,locked={},{}
+ local PHOS=Color3.fromRGB(156,240,176)
+ if di:FindFirstChild('Lock') then di.Lock.Visible=false end
  for k=1,3 do
-  local col=di['Dial'..k];local g=col.Gauge;local needle=g.Needle;local num=col.Value
+  local col=di['Dial'..k];local g=col.Gauge;local needle=g.Needle
   vals[k]=(targets[k]+50+math.random(15,30))%100
-  g.Zone.Position=UDim2.fromScale(0,1-targets[k]/100);g.Zone.Size=UDim2.new(1,0,tol*2/100,0)
+  g.Zone.Position=UDim2.fromScale(0,1-(targets[k]+band)/100);g.Zone.Size=UDim2.new(1,0,band*2/100,0)
+  g.Zone.BackgroundColor3=PHOS;g.Zone.BackgroundTransparency=.72
   needle.Position=UDim2.fromScale(.5,1-vals[k]/100)
-  dragger(w,g,function(d)vals[k]=math.clamp(vals[k]-d.Y/math.max(1,g.AbsoluteSize.Y)*100,0,100) end)
-  repeater(w,col.Up,function()vals[k]=math.clamp(vals[k]+1,0,100) end)
-  repeater(w,col.Down,function()vals[k]=math.clamp(vals[k]-1,0,100) end)
+  local function tryLock()
+   if locked[k] or w.done or math.abs(vals[k]-targets[k])>band then return end
+   locked[k]=true;vals[k]=targets[k]
+   self:_Sound('flip',nil,.5,.8);self:_Sound('good',nil,.25,1.4)
+   local n=0;for i=1,3 do if locked[i] then n+=1 end end
+   if n>=3 then task.delay(.35,function() if self._window==w then self:_Success(w,{targets[1],targets[2],targets[3]}) end end) end
+  end
+  -- (Nov 29, Ryan: 'you can't drag it, you have to do + and - for each bar') the bar itself does nothing: only its own
+  -- + and - move it (held: repeats)
+  g.Active=false;g.AutoButtonColor=false;g.Selectable=false
+  -- (Nov 26, Ryan: 'a slider plus two buttons + and - for each, like before') the buttons nudge the lever, held = repeat
+  for _,b in {{col:FindFirstChild('Up'),2},{col:FindFirstChild('Down'),-2}} do
+   if b[1] then b[1].Visible=true;repeater(w,b[1],function() if locked[k] or w.done then return end;vals[k]=math.clamp(vals[k]+b[2],0,100);self:_Sound('click',nil,.1,1.5);tryLock() end);b[1].Selectable=true end
+  end
   w.scope:Add(RunService.RenderStepped:Connect(function(dt)
-   needle.Position=needle.Position:Lerp(UDim2.fromScale(.5,1-vals[k]/100),1-math.exp(-math.min(dt,.1)*18))
-   local good=math.abs(vals[k]-targets[k])<=tol-1
-   needle.BackgroundColor3=good and WHITE or WRED
-   num.Text=string.format('%d PSI',math.floor(vals[k]*1.2))
-   num.TextColor3=good and WHITE or MUTED
+   needle.Position=needle.Position:Lerp(UDim2.fromScale(.5,1-vals[k]/100),1-math.exp(-math.min(dt,.1)*(locked[k] and 30 or 18)))
+   local glow=locked[k] and 1 or 0
+   needle.BackgroundColor3=locked[k] and PHOS or WHITE
+   g.Zone.BackgroundTransparency=locked[k] and .35 or (.72-.12*math.sin(os.clock()*3)*.5)
+   local st=g:FindFirstChildOfClass('UIStroke');if st then st.Color=locked[k] and PHOS or Color3.fromRGB(70,70,74) end
+   for _,n in {'Up','Down'} do local b=col:FindFirstChild(n);if b then
+    b.TextTransparency=locked[k] and .75 or 0;b.Active=not locked[k];b.AutoButtonColor=not locked[k]
+    local bs=b:FindFirstChildOfClass('UIStroke');if bs then bs.Color=locked[k] and PHOS or WHITE;bs.Transparency=locked[k] and .7 or (.25+.2*math.sin(os.clock()*3.2)) end
+   end end
   end))
  end
- w.scope:Add(RunService.RenderStepped:Connect(function()
-  local ok=inZone();lock.TextColor3=ok and WHITE or MUTED;lock.BackgroundColor3=ok and Color3.fromRGB(88,18,16) or Color3.fromRGB(22,22,24)
- end))
- w.scope:Add(lock.Activated:Connect(function()
-  if w.done then return end
-  if inZone() then self:_Success(w,{vals[1],vals[2],vals[3]}) else self:_Sound('bad',nil,.35,1.3) end
- end))
 end
 ------------------------------------------------ RADIO
 function Controller:_JobRadio(w,body)
@@ -832,9 +887,10 @@ function Controller:_JobRadio(w,body)
  -- back on its own. Letting go lets it slip away again. Nothing to adjust.
  local ra=body.Radio;ra.Visible=true
  local target=(self._f and self._f.floor:GetAttribute('RadioFrequency')) or 104.7
- w.hint.Text='The set has drifted off its channel. Hold the button until the signal is clean.'
- local disp,cursor,meter,holdLbl,btn=ra.Display,ra.Band.Cursor,ra.Signal,ra.Hold,ra.HoldButton
+
+ local disp,cursor,meter,holdLbl,btn=ra.Display,ra.Band.Cursor,ra.Signal,ra:FindFirstChild('Hold'),ra.HoldButton
  local fill,label=btn.Fill,btn.Label
+ holdLbl=holdLbl or {} -- (the % label is gone: the button's fill shows progress)
  local bars={};for i=1,32 do bars[i]=ra.Wave['Bar'..i] end
  disp.TextColor3=MUTED;holdLbl.Text=''
  local start=target>98 and target-(6+math.random()*3) or target+(6+math.random()*3)
@@ -854,7 +910,7 @@ function Controller:_JobRadio(w,body)
   cursor.Position=UDim2.fromScale((freq-88)/20,.5)
   disp.Text=string.format('%.1f FM',freq)
   local sig=math.clamp(e,0,1)
-  meter.Text='SIGNAL  '..string.rep('|',math.floor(sig*16))
+  meter.Text=string.rep('|',math.floor(sig*16))
   hum.Volume=.05+.22*(1-sig)
   local t=os.clock()
   for i,b in bars do
@@ -866,18 +922,19 @@ function Controller:_JobRadio(w,body)
   end
   cursor.BackgroundColor3=holding and WHITE or WRED
   fill.Size=UDim2.fromScale(p,1)
-  label.Text=holding and 'RETUNING...' or (p>0 and 'KEEP HOLDING' or 'HOLD TO RETUNE')
+  label.Text='HOLD'
   holdLbl.Text=p>0 and string.format('%d%%',math.floor(p*100)) or ''
   if p>=1 then disp.TextColor3=WHITE;label.Text='LOCKED';self:_Success(w,target) end
  end))
 end
 ------------------------------------------------------------------ lifecycle
+local DeskFans=require(game.ReplicatedStorage.Game.Shared.Utilities.DeskFans) -- (Nov 29) the desk fans spin + hum
 function Controller:Start()
  task.spawn(function()
   local scripts=self._player:WaitForChild('PlayerScripts');local module=scripts:WaitForChild('PlayerModule',10)
   if module then local ok,controls=pcall(function()return require(module):GetControls()end);if ok then self._controls=controls end end
  end)
- self._scope:Add(RunService.RenderStepped:Connect(function(dt)local ok,err=pcall(self._Living,self,dt);if not ok and not self._warned then self._warned=true;warn('[ElevatorHorror] Control room: '..tostring(err)) end end))
+ self._scope:Add(RunService.RenderStepped:Connect(function(dt)pcall(function() if self._f and self._f.floor then DeskFans.Step(self._f.floor,math.min(dt,.1)) end end);local ok,err=pcall(self._Living,self,dt);if not ok and not self._warned then self._warned=true;warn('[ElevatorHorror] Control room: '..tostring(err)) end end))
  -- job windows open when the server hands this crew member a job
  self._scope:Add(self._player:GetAttributeChangedSignal('EHL4Task'):Connect(function()
   local id=self._player:GetAttribute('EHL4Task')

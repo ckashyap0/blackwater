@@ -6,6 +6,7 @@ local HudScale=require(game.ReplicatedStorage.Game.Shared.Utilities.HudScale)
 local Refs=require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs)
 local Reveal=require(game.ReplicatedStorage.Game.Shared.Utilities.HudReveal)
 local Level5=require(game.ReplicatedStorage.Game.Shared.Config.Level5)
+local Level4=require(game.ReplicatedStorage.Game.Shared.Config.Level4)
 local Sources=require(game.ReplicatedStorage.Game.Shared.Utilities.ObjectiveSources)
 -- The optional line under the main task while either spill is still on the floor
 local MOP_LINE='Clean the Puddles (Optional)'
@@ -135,9 +136,11 @@ end
 -- some controls are outlined by the box they sit in (one clean rectangle instead of a thin lever,
 -- a slot or three separate buttons)
 -- (the three air-brake buttons each keep their own round outline)
-local OUTLINE_AS={LinkSocket='DisconnectHousing',GateRelease='GateReleaseHousing',ValveWheel='WheelMesh',IsolationValve='WheelMesh',SwitchA='Brk_Housing',SwitchB='Brk_Housing',SwitchC='Brk_Housing'} -- (the wheel's hit box is invisible: outline the wheel itself)
+local OUTLINE_AS={LinkSocket='DisconnectHousing',GateRelease='GateReleaseHousing',ValveWheel='WheelMesh',IsolationValve='WheelMesh',SwitchA='Brk_Housing',SwitchB='Brk_Housing',SwitchC='Brk_Housing',ControlBox='Cab_PanelPlate',WirePanel='BW28_WirePanel__01'} -- (Nov 22 f, Ryan: the wire task's outline is the box, not the wires) -- (the wheel's hit box is invisible: outline the wheel itself)
 local function objectOf(part)
- local swap=OUTLINE_AS[part:GetAttribute('Ref') or '']
+ -- (Nov 21, Ryan: the lift panel's line didn't go round the panel) the lift's ControlBox sits behind the face plate,
+ -- so the face plate (the whole visible panel) is outlined instead
+ local swap=OUTLINE_AS[part:GetAttribute('Ref') or part.Name]
  if swap and part.Parent then
   local found=part.Parent:FindFirstChild(swap,true)
   if found and found:IsA('BasePart') then return found end
@@ -184,7 +187,11 @@ end
 -- (Nov 16, Ryan: the outline on the first Floor 5 task had gone - a Highlight draws nothing round a see-through part, so
 -- the Nov 15 see-through disc showed no line) one very thin ring sitting INSIDE the rim's outer edge (hidden in the rim,
 -- opaque, so the Highlight draws it): reads as a single circle round the outside of the wheel, no spokes or hub
-local RING={WheelMesh={r=.475,w=.01,z=-.1,n=56}}
+local RING={WheelMesh={r=.475,w=.01,z=-.1,n=56,circleZ=0}}
+-- (Nov 21, Ryan: 'the wheel outline is good but make it like the other ones - it's a bit far out, not right on the
+-- wheel') the circle now hugs the rim's outer edge in the wheel's own plane and keeps the same on-screen width as
+-- the other outlines (a Highlight line is a fixed few pixels wide, whatever the distance)
+local CIRCLE_SCREEN_PX=2.5
 local CIRCLE_PX=4 -- (Nov 16) line width of the wheel's circle, in SurfaceGui pixels (100 per stud)
 local function ringParts(obj,model)
  local spec=RING[obj.Name];if not spec then return nil end
@@ -218,14 +225,14 @@ function Controller:_Mark(obj)
   -- lines and no line through walls). The wheel's outline is ONE white circle at the rim's outer edge, drawn by an
   -- always-on-top SurfaceGui on an invisible disc in the wheel's plane (both faces), so it shows through walls.
   local spec=RING[obj.Name]
-  local D=math.min(obj.Size.X,obj.Size.Y)+.06
-  local off=CFrame.new(0,0,obj.Size.Z*spec.z)
+  local rim=math.min(obj.Size.X,obj.Size.Y);local D=rim+.8
+  local off=CFrame.new(0,0,obj.Size.Z*(spec.circleZ or spec.z))
   local disc=Instance.new('Part');disc.Name='RimCircle';disc.Anchored=true;disc.CanCollide=false;disc.CanQuery=false;disc.CanTouch=false;disc.CastShadow=false
   disc.Transparency=1;disc.Size=Vector3.new(D,D,.05);disc.CFrame=obj.CFrame*off;disc.Parent=model
   local strokes={}
   for _,face in {Enum.NormalId.Front,Enum.NormalId.Back} do
    local g=Instance.new('SurfaceGui');g.Face=face;g.AlwaysOnTop=true;g.LightInfluence=0;g.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud;g.PixelsPerStud=100;g.Adornee=disc;g.Parent=disc
-   local f=Instance.new('Frame');f.BackgroundTransparency=1;f.AnchorPoint=Vector2.new(.5,.5);f.Position=UDim2.fromScale(.5,.5);f.Size=UDim2.new(1,-CIRCLE_PX,1,-CIRCLE_PX);f.Parent=g
+   local f=Instance.new('Frame');f.BackgroundTransparency=1;f.AnchorPoint=Vector2.new(.5,.5);f.Position=UDim2.fromScale(.5,.5);f.Size=UDim2.fromOffset(rim*100,rim*100);f.Parent=g
    local c=Instance.new('UICorner');c.CornerRadius=UDim.new(.5,0);c.Parent=f
    local s=Instance.new('UIStroke');s.Color=Color3.fromRGB(236,234,222);s.Thickness=CIRCLE_PX;s.Transparency=1;s.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;s.Parent=f
    table.insert(strokes,s)
@@ -269,9 +276,31 @@ function Controller:_Unmark(obj)
  local mk=self._marks[obj];if mk then mk.leaving=true end
 end
 -- every frame: fades, and the stand-in follows the object if it moves (a carried or dropped fuse)
-function Controller:_DrawOutlines(dt)
+-- (Nov 21, Ryan: the three PSI buttons) targets that sit together (within GROUP_STUDS of each other) fade out
+-- together as you walk up: each uses the distance to the NEAREST one of its group, so the whole set goes at once
+local GROUP_STUDS=6
+function Controller:_GroupDistances()
+ local cam=workspace.CurrentCamera;local out={}
+ if not cam then return out end
+ local o=cam.CFrame.Position;local refs={}
  for obj,mk in self._marks do
-  if OUTLINE_ALWAYS then mk.alpha=mk.leaving and 0 or 1 else mk.alpha+=((mk.leaving and 0 or 1)-mk.alpha)*(1-math.exp(-math.clamp(dt,0,.1)*9)) end
+  local ref=(mk.parts[1] and mk.parts[1].copy) or (obj:IsA('BasePart') and obj)
+  if ref and ref.Parent then refs[obj]=ref.Position end
+ end
+ for a,pa in refs do
+  local best=(o-pa).Magnitude
+  for b,pb in refs do if b~=a and (pa-pb).Magnitude<=GROUP_STUDS then best=math.min(best,(o-pb).Magnitude) end end
+  out[a]=best
+ end
+ return out
+end
+function Controller:_DrawOutlines(dt)
+ local groupD=self:_GroupDistances()
+ for obj,mk in self._marks do
+  -- (Nov 21, Ryan: 'everything immersive') outlines ease in and out (about half a second) and come in together with the
+  -- task bar after a cutscene (cutK), instead of popping on
+  local barK=self._cutK or 1;barK=barK*barK*(3-2*barK)
+  if OUTLINE_ALWAYS then mk.alpha+=(((mk.leaving and 0 or 1)*barK)-mk.alpha)*(1-math.exp(-math.clamp(dt,0,.1)*7)) else mk.alpha+=((mk.leaving and 0 or 1)-mk.alpha)*(1-math.exp(-math.clamp(dt,0,.1)*9)) end
   -- the object itself has gone (picked up - even just predicted on this screen): its outline goes
   -- with it at once instead of fading out where the object used to be
   -- (Nov 13) a dropped item gets its outline only once it has landed and settled (it used to sit where the
@@ -315,9 +344,15 @@ function Controller:_DrawOutlines(dt)
    if mk.circle then
     -- the wheel's single circle (always on top): same strength rules as the other outlines
     local strength=mk.alpha
-    if OUTLINE_ALWAYS then local u=math.clamp((dist-FAR_SOFT[1])/(FAR_SOFT[2]-FAR_SOFT[1]),0,1);u=u*u*(3-2*u);strength=mk.alpha*(1-FAR_SOFT[3]*u)*nearFade(dist) end
+    if OUTLINE_ALWAYS then local u=math.clamp((dist-FAR_SOFT[1])/(FAR_SOFT[2]-FAR_SOFT[1]),0,1);u=u*u*(3-2*u);strength=mk.alpha*(1-FAR_SOFT[3]*u)*nearFade(groupD[obj] or dist) end
     local t=1-(1-OUTLINE_T)*strength
     for _,s in mk.circle do if math.abs(s.Transparency-t)>.002 then s.Transparency=t end end
+    -- same on-screen width as a Highlight line: studs per screen pixel at this distance, in SurfaceGui pixels
+    if cam then
+     local perPx=2*math.max(dist,.5)*math.tan(math.rad(cam.FieldOfView)/2)/math.max(cam.ViewportSize.Y,1)
+     local th=math.clamp(CIRCLE_SCREEN_PX*perPx*100,.6,38)
+     for _,s in mk.circle do if math.abs(s.Thickness-th)>.05 then s.Thickness=th end end
+    end
    elseif mk.h then
     -- never through walls: the stand-in sits a hair inside the real object, so the Highlight stays AlwaysOnTop,
     -- and a ray from the camera decides whether the thing is actually in view (checked a few times a second,
@@ -330,8 +365,15 @@ function Controller:_DrawOutlines(dt)
      local ex={mk.model,self._player.Character,cam};if obj:IsA('Model') then table.insert(ex,obj) elseif obj.Parent and obj.Parent:IsA('Model') and obj.Parent~=workspace then table.insert(ex,obj.Parent) else table.insert(ex,obj) end
      for _,pr in mk.parts do if pr.src then table.insert(ex,pr.src) end end
      rp.FilterDescendantsInstances=ex
-     local r=workspace:Raycast(o,d*.97,rp)
-     mk.inView=(r==nil) or (r.Instance.Transparency>=.95) or (not r.Instance.CanCollide and r.Instance.Size.Magnitude<3)
+     -- (Nov 24, Ryan: 'outlines glitch, especially keycards') a flat card on a desk: a ray to its centre grazes
+     -- the desk top and the line blinked as you walked. It is in view if ANY of three points on it is clear, and a
+     -- hit right next to it (the thing it lies on) does not count
+     local function clearTo(p)
+      local dd=p-o;local r=workspace:Raycast(o,dd,rp)
+      return (r==nil) or (r.Position-p).Magnitude<.9 or (r.Instance.Transparency>=.95) or (not r.Instance.CanCollide and r.Instance.Size.Magnitude<3)
+     end
+     local up=Vector3.new(0,math.min(.5,(ref.Size and ref.Size.Y or 1)*.5+.15),0)
+     mk.inView=clearTo(ref.Position) or clearTo(ref.Position+up) or clearTo(ref.Position+up*2)
     end
     mk.viewK=(mk.viewK or 0)+(((mk.inView~=false) and 1 or 0)-(mk.viewK or 0))*(1-math.exp(-math.clamp(dt,0,.1)*10))
     local strength=mk.alpha*near*mk.rangeK*mk.viewK
@@ -340,7 +382,7 @@ function Controller:_DrawOutlines(dt)
      -- Highlight's line is a fixed pixel width, so on a small far-off shape it turned into a hard, jagged block.
      -- Past FAR_SOFT studs it eases to a softer, see-through line (never gone), and stays crisp up close.
      local u=math.clamp((dist-FAR_SOFT[1])/(FAR_SOFT[2]-FAR_SOFT[1]),0,1);u=u*u*(3-2*u)
-     strength=mk.alpha*(1-FAR_SOFT[3]*u)*nearFade(dist)
+     strength=mk.alpha*(1-FAR_SOFT[3]*u)*nearFade(groupD[obj] or dist)
     end
     local t=1-(1-OUTLINE_T)*strength
     if math.abs(mk.h.OutlineTransparency-t)>.002 then mk.h.OutlineTransparency=t end
@@ -379,6 +421,11 @@ function Controller:_Update()
  local message=src and src.text or floor:GetAttribute('TaskText')or ''
  -- (R41) Level 3 split-up: the crew member sent down the hatch reads their own line
  if not src and self._player:GetAttribute('EHL3Sent') then message=floor:GetAttribute('TaskTextSent') or message end
+ -- (Nov 22 f) Level 4: the keycard line is about whoever is carrying it - everyone else reads the teammate line
+ if not src and floor:GetAttribute('EncounterId')=='Level4' and message==Level4.Text.KeycardCarried then
+  local card=Refs.Find(floor,'Keycard')
+  if card and card:GetAttribute('EHItemOwner')~=self._player.UserId then message=Level4.Text.KeycardTeammate or message end
+ end
  local names={}
  for name in string.gmatch(floor:GetAttribute('TaskTargets')or floor:GetAttribute('TaskTarget')or '','[^,]+')do table.insert(names,name)end
  local targets={}
@@ -407,7 +454,11 @@ function Controller:_Update()
  for _,z in self._spillZones do if z.Parent and z:GetAttribute('SlipActive')==true then wet=true;break end end
  -- (the mop task is retired while MopSideTask is off, so the line follows that switch; floor pay borrows it for a moment)
  local side=(wet and Level5.MopSideTask) and MOP_LINE or ''
- if self._coinNote and now<(self._coinNoteUntil or 0) then side=self._coinNote end
+  -- (Nov 21, Ryan) the optional line counts the puddles and stays up once they are all done (it used to vanish)
+  local spillTotal,spillLeft=floor:GetAttribute('SpillsTotal'),floor:GetAttribute('SpillsRemaining')
+  if Level5.MopSideTask and type(spillTotal)=='number' and spillTotal>0 and type(spillLeft)=='number' then
+   side=spillLeft>0 and string.format('%s  (%d/%d)',MOP_LINE,spillTotal-spillLeft,spillTotal) or 'Puddles cleaned up (Optional)'
+  end
  -- a new floor starts with a clean line: the last floor's objective is never shown on it, even for a frame
  if floor~=self._lastFloor then self._lastFloor=floor;self._shownState=nil;self._pending=nil;self._label.Text='';self._side.Text='';self._side.Visible=false end
  local composed=message..'\n'..side
@@ -427,7 +478,12 @@ function Controller:_Update()
     local same=(string.gsub(self._label.Text,'%d',''))==(string.gsub(message,'%d',''))
     self._label.Text=message;if not same and not hidden then self._textIn=os.clock() elseif hidden then self._textIn=nil end -- (fades in smoothly: _FadeStep)
    end
-   if self._side.Text~=side then self._side.Text=side;if not hidden then self._textIn=os.clock() end end
+   -- (Nov 22 f, Ryan: 'the objective keeps fading for no reason') each line fades on its own: a change to the
+   -- optional line never re-fades the main objective
+   if self._side.Text~=side then
+    local same=(string.gsub(self._side.Text,'%d',''))==(string.gsub(side,'%d',''))
+    self._side.Text=side;if not same and not hidden then self._sideIn=os.clock() end
+   end
   local showSide=side~='' and (self._expand or 1)>.02 -- (folded away: _FadeStep shows it again on opening)
   if self._side.Visible~=showSide then self._side.Visible=showSide end
  end
@@ -468,6 +524,22 @@ function Controller:_Update()
   else table.insert(expanded,target) end
  end
  targets=expanded
+ -- (Nov 21, Ryan) Level 4: the signs that Marty has been here (his timecard on the Records Office desk, his mug still
+ -- steaming in the Break Room) are outlined like everything else until you have walked up to them; his gate badge
+ -- on the locker is never outlined
+ -- (Nov 24, Ryan: 'sometimes there are multiple outlines - only the one you're looking for') the clue outlines are
+ -- gone: Marty's timecard read as a second keycard. Only the current objective is ever outlined now.
+ if false and floor and floor:GetAttribute('EncounterId')=='Level4' and not floor:GetAttribute('BlackoutAt') then
+  self._clueFound=self._clueFound or setmetatable({},{__mode='k'})
+  local root=self._player.Character and self._player.Character:FindFirstChild('HumanoidRootPart')
+  for _,ref in {'MartyTimecard','MartyMug'} do
+   local o=Refs.Find(floor,ref)
+   if o and not self._clueFound[o] then
+    local p=o:IsA('Model') and o:GetPivot().Position or o.Position
+    if root and (root.Position-p).Magnitude<6 then self._clueFound[o]=true else table.insert(targets,o) end
+   end
+  end
+ end
  -- one outline per whole object (several parts of the same object share it)
  local want={}
  for _,target in targets do
@@ -507,15 +579,12 @@ function Controller:_FadeStep()
  self._cutK+=((away and 0 or 1)-self._cutK)*math.min(1,dt*(away and 9 or 4))
  local ck=self._cutK*self._cutK*(3-2*self._cutK)
  a*=ck
- local k=1
- if self._textIn then
-  local u=math.clamp((os.clock()-self._textIn)/.45,0,1);k=u*u*(3-2*u)
-  if u>=1 then self._textIn=nil end
- end
+ local function inK(key) local t=self[key];if not t then return 1 end;local u=math.clamp((os.clock()-t)/.45,0,1);if u>=1 then self[key]=nil end;return u*u*(3-2*u) end
+ local k,ks=inK('_textIn'),inK('_sideIn')
  for _,f in self._fadeParts do
   local obj,prop,base=f[1],f[2],f[3]
   local w=a
-  if prop=='TextTransparency' and (obj==self._label or obj==self._side) then w=a*k*e end
+  if prop=='TextTransparency' and obj==self._label then w=a*k*e elseif prop=='TextTransparency' and obj==self._side then w=a*ks*e end
   -- (Nov 13) folding it away (the arrow, on every device) takes the OBJECTIVE heading with it; only the arrow stays
   if prop=='TextTransparency' and obj.Name=='Heading' and obj.Parent==self._label.Parent then w=a*e end
   local v=1-(1-base)*w
@@ -523,12 +592,7 @@ function Controller:_FadeStep()
  end
 end
 function Controller:Start()
- task.spawn(function()
-  local remote=game.ReplicatedStorage.Game:WaitForChild('Network'):WaitForChild('Coins',30)
-  if remote then self._scope:Add(remote.OnClientEvent:Connect(function(kind,amount)
-   if kind=='Earned' then self._coinNote='+'..tostring(amount)..' coins';self._coinNoteUntil=os.clock()+4 end
-  end)) end
- end)
+ -- (coins earned no longer borrow the optional line: Controllers.CoinPopController shows them)
  self._scope:Add(RunService.RenderStepped:Connect(function()local ok,err=pcall(self._FadeStep,self);if not ok then warn(err) end end))
  self._scope:Add(game.RunService.Heartbeat:Connect(function(dt)self._refresh+=dt;if self._refresh>=.15 then self._refresh=0;self:_Update()end end))
  -- (before the frame is drawn, so a moving object's outline is always exactly on it)

@@ -6,9 +6,27 @@ local Freeze=require(script.Parent.Parent.Utilities.TableUtil).DeepFreeze
 return Freeze({
 	-- (R43 phase 4) the core restart: a slow push in on the core as it comes back on, then a wide of the room
 	Level4={
+		-- (Nov 29, Ryan: 'improve the reactor scene - it's a bit simplistic... camera movement, AMAZING COLORING')
+		--   1  the console: a slow push in as the terminal flips ONLINE (cold, drained, dark)
+		--   2  down at the foot of the core, circling low and looking up as it CATCHES (2.0 s): a jolt, a cyan surge of
+		--      light and bloom, the colour flooding back
+		--   3  the crane back and up to the whole room, the grade settling warm as the room's lights come up
+		-- (shots round the core need no markers: orbit = the MainCore model's centre; angles in degrees round it)
 		CoreRestart={letterbox=true,shots={
-			{from='CamCoreA',to='CamCoreB',dur=3.6,ease='Sine',fov={52,46},shake=.06},
-			{from='CamCoreC',to='CamCoreC',dur=2.6,ease='Linear',fov={60,56}},
+			{anchor='RebootScreen',fromOff={3.5,-1.2,9.5},toOff={1.4,-.6,5.4},lookOff={0,0,0},dur=1.6,ease='Sine',fov={50,44}},
+			{orbit='MainCore',angle={225,290},radius={10.5,9.5},height={-5.5,-4.8},lookOff={0,2,0},lookRise=3,roll={-3,2},dur=3.2,ease='Sine',fov={40,34}},
+			{orbit='MainCore',angle={300,335},radius={12,13.5},height={-1,7},lookOff={0,-1,0},dur=2.6,ease='Sine',fov={56,64}},
+		},
+		jolts={{t=2.0,amp=.28,len=.75}},
+		dof={focus='MainCore',far=.35,near=.1,radius=9},
+		-- the grade: dead cold blue -> a white-hot flash as it catches -> teal shadows with the room's warm lamps (amber)
+		-- glowing through - the film 'teal and orange' look - settling slowly
+		grade={
+			{t=0,sat=-.6,con=.22,bri=-.08,tint={160,180,215},bloom=.1},
+			{t=1.9,sat=-.62,con=.24,bri=-.09,tint={155,175,212},bloom=.1},
+			{t=2.02,sat=-.2,con=.1,bri=.28,tint={238,246,255},bloom=1.6},
+			{t=2.6,sat=.12,con=.34,bri=.04,tint={198,228,232},bloom=.7},
+			{t=7.4,sat=.02,con=.24,bri=-.01,tint={214,226,226},bloom=.3},
 		}},
 	},
 	Level3={

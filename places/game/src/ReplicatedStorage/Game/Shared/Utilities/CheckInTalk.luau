@@ -110,6 +110,18 @@ function M.Start()
 			return car and {key = yard, text = 'Get back in the car', targets = {car}} or nil
 		end)
 	end
+	-- (Nov 21, Ryan) once the car has pulled up, the task bar says to talk to Hale (no outline on people)
+	if okS and Sources then
+		Sources.Register('HaleCheckIn', function(p)
+			if p ~= player or p:GetAttribute('EHCinematic') then return nil end
+			local runtime = workspace:FindFirstChild('Runtime')
+			local yard = runtime and runtime:FindFirstChild('SurfaceYard', true)
+			if not yard or yard:GetAttribute('CheckInTalkAt') or yard:GetAttribute('CarGetInReady') or yard:GetAttribute('GateDriveAt') then return nil end
+			local drive = yard:GetAttribute('ArrivalDriveAt')
+			if type(drive) ~= 'number' or workspace:GetServerTimeNow() < drive + 8 then return nil end
+			return {key = yard, text = 'Talk to Hale at the gatehouse', targets = {}}
+		end)
+	end
 	local gui = AuthoredGui.Get(player:WaitForChild('PlayerGui'), 'CheckInTalk')
 	gui.Enabled = false
 	local box = gui:WaitForChild('Root'):WaitForChild('Box')       -- CanvasGroup: fades as one piece
@@ -217,7 +229,7 @@ function M.Start()
 		if not l then
 			-- between two lines the box stays up, empty for a moment
 			if t >= first.shown and t < last.finish then
-				line.TextTransparency, line.TextStrokeTransparency, speaker.TextTransparency = 1, 1, 1
+				line.TextTransparency, line.TextStrokeTransparency = 1, 1 -- (the name and face hold between lines)
 				return
 			end
 			if gui.Enabled then gui.Enabled = false end
@@ -254,12 +266,20 @@ function M.Start()
 		local a = smooth((t - tl.shown) / M.FadeIn) * smooth((tl.finish - t) / M.FadeOut)
 		line.TextTransparency = 1 - (1 - baseT) * a
 		line.TextStrokeTransparency = 1 - (1 - baseS) * a
-		speaker.TextTransparency = 1 - (1 - baseSp) * a
+		-- (Nov 21, Ryan) the name stays up with the portrait (set below with it)
 		-- (Nov 4) the words drift down a few pixels as they fade out (clean, eased)
 		local outK = 1 - smooth((tl.finish - t) / M.FadeOut)
 		line.Position = basePos -- (Nov 8) no drop: the words fade out in place
 		-- the portrait fades with the words, line by line
-		face.ImageTransparency = 1 - a; haleView.ImageTransparency = 1 - a
+		-- (Nov 21, Ryan) the portrait only fades when the speaker changes: two lines in a row from the same person
+		-- keep the face up (only the words fade between them)
+		local list = M.Lines		local prevSame = i > 1 and list[i - 1] and list[i - 1].who == l.who
+		local nextSame = list[i + 1] and list[i + 1].who == l.who
+		local pIn = prevSame and 1 or smooth((t - tl.shown) / M.FadeIn)
+		local pOut = nextSame and 1 or smooth((tl.finish - t) / M.FadeOut)
+		local pa = pIn * pOut
+		face.ImageTransparency = 1 - pa; haleView.ImageTransparency = 1 - pa
+		speaker.TextTransparency = 1 - (1 - baseSp) * pa
 
 	end)
 end

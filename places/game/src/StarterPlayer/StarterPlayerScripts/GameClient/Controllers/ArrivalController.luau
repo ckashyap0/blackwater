@@ -100,6 +100,8 @@ function Controller:_Doors(cabin)
  if not cabin then return end
  local state=cabin:GetAttribute('DoorState');local from=cabin:GetAttribute('DoorFromAlpha')or 0
  local started=cabin:GetAttribute('DoorStartedAt')
+ -- the drawn position only carries over within one cabin (a new floor's cabin starts from its own state)
+ if self._doorCabin~=cabin then self._doorCabin=cabin;self._doorRaw=nil end
  local a
  if started and (state=='Opening'or state=='Closing')then
   -- The leaves run on a local clock that advances with real frame time and is only steered
@@ -109,7 +111,12 @@ function Controller:_Doors(cabin)
   local serverDelta=math.max(0,workspace:GetServerTimeNow()-started)
   local key=state..tostring(started);local now=os.clock()
   if self._doorKey~=key then
-   self._doorKey=key;self._doorLocal=serverDelta;self._doorClock=now
+   -- (Nov 21, Ryan: 'the lift door glitched and jumped' arriving on Floor 5) a state change that reaches this
+   -- screen late never jumps the leaves: the slide carries on from where they are drawn now and is steered
+   -- onto the server clock smoothly
+   self._doorKey=key;self._doorClock=now
+   local raw=self._doorRaw
+   if raw then self._doorLocal=math.max(0,(state=='Opening' and (raw-from) or (from-raw))*seconds) else self._doorLocal=serverDelta end
   else
    local dt=math.clamp(now-(self._doorClock or now),0,.1);self._doorClock=now
    local predicted=self._doorLocal+dt
@@ -121,8 +128,17 @@ function Controller:_Doors(cabin)
  else
   -- steady states: late joiners and every client agree with the server collision
   self._doorKey=nil
-  a=state=='Open' and 1 or 0
+  -- (Nov 21) the server can call the doors Open/Closed a moment before this screen's slide has finished: finish
+  -- the slide at the same speed instead of snapping (a late joiner, or a big gap, still snaps)
+  local target=state=='Open' and 1 or 0
+  local now=os.clock();local dt=math.clamp(now-(self._doorClock or now),0,.1);self._doorClock=now
+  local seconds=cabin:GetAttribute('DoorSeconds')or 2
+  local cur=self._doorRaw
+  if not cur or math.abs(cur-target)>.35 then cur=target
+  elseif cur<target then cur=math.min(target,cur+dt/seconds) else cur=math.max(target,cur-dt/seconds) end
+  a=cur
  end
+ self._doorRaw=a
  -- smootherstep: the heavy leaves start and stop with no jolt (zero speed and acceleration)
  a=a*a*a*(a*(a*6-15)+10)
  if self._doorAlpha==a then return end
@@ -581,8 +597,13 @@ function Controller:_Render(dt)
   self._voteSent=self._state:SendAction('SkipIntro',{characterEpoch=self._player:GetAttribute('EHCharacterEpoch'),runId=self._sequenceId})==true
  end
  self._skip.Active=voteShown and not locked
- self:_ShowHud(showing,voteShown)
- if voteShown then self:_FadeGui(self._skip,skipAlpha) end
+ -- (Nov 24, Ryan: 'the skip button should fade out after all lines are done instead of just disappearing')
+ -- whatever ends it (the lines finishing, the skip, the context changing), it always eases out from where it was
+ local tail=false
+ if voteShown then self._skipLast=skipAlpha
+ elseif (self._skipLast or 0)>0 then self._skipLast=math.max(0,self._skipLast-dt/.7);tail=self._skipLast>0;skipAlpha=self._skipLast end
+ self:_ShowHud(showing,voteShown or tail)
+ if voteShown or tail then self:_FadeGui(self._skip,skipAlpha) end
  if voteShown then
   local votes,crew=cabin:GetAttribute('SkipVotes')or 0,math.max(1,cabin:GetAttribute('SkipCrew')or 1)
   -- once you have voted it stays that way (the server's record agrees; it is never asked twice)
@@ -599,7 +620,19 @@ function Controller:_Render(dt)
   local hk=(self._skipHover and not self._voted) and 1 or 0
   self._skipHoverK=(self._skipHoverK or 0)+(hk-(self._skipHoverK or 0))*math.min(1,dt*14)
   self._skipKey.TextColor3=Color3.fromRGB(200,200,200):Lerp(Color3.fromRGB(255,255,255),self._skipHoverK)
-  self._skipCount.Text=string.format('%d / %d voted',math.min(votes,crew),crew)
+  -- (Nov 21, Ryan: the tally jumped '3/1 -> 1/1') the count never reads more votes than crew, and a change
+  -- cross-fades (old number out, new number in) instead of snapping
+  local want=string.format('%d / %d voted',math.clamp(votes,0,crew),crew)
+  if self._tallyWant~=want then
+   if self._tallyWant==nil then self._skipCount.Text=want end
+   self._tallyWant=want;self._tallyAt=os.clock()
+  end
+  local tk=math.clamp((os.clock()-(self._tallyAt or 0))/.3,0,1)
+  if tk>=.5 and self._skipCount.Text~=want then self._skipCount.Text=want end
+  local vis=1
+  if tk<1 then vis=math.abs(tk-.5)*2;vis=vis*vis*(3-2*vis) end
+  local shown=self._skipCount.TextTransparency
+  self._skipCount.TextTransparency=1-(1-shown)*vis
  end
  self:_Lids(cover)
  self._screen.Enabled=cover>0
@@ -668,7 +701,7 @@ function Controller:Start()
   -- (Nov 13) a key chip first, then the words, like the controls legend
   -- (Nov 13) the SPACE key chip only on a computer; phones, tablets and controllers just read "Skip"
   local pc=input==Enum.PreferredInput.KeyboardAndMouse
-  self._skipPrompt=pc and 'Hold to skip' or 'Skip'
+  self._skipPrompt='Skip' -- (Nov 29) one press skips: it never asked for a hold
   local chip=self._skip and self._skip:FindFirstChild('Key')
   if chip then chip.Text='SPACE';chip.Visible=pc end
   self._hint.Text=input==Enum.PreferredInput.Touch and 'TAP TO CONTINUE' or (input==Enum.PreferredInput.Gamepad and 'A  CONTINUE' or 'CLICK OR ENTER TO CONTINUE')

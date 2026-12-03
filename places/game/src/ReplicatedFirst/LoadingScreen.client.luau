@@ -60,27 +60,64 @@ conn=RunService.RenderStepped:Connect(function()
   if now-fadeAt>.7 then conn:Disconnect();gui:Destroy() end
  end
 end)
--- returning to the lobby: ease the card back in over the game, then hold it through the teleport
-local leaving=false
-local function onMessage()
- local m=player:GetAttribute('EHPartyMessage')
- if leaving or type(m)~='string' or not m:find('Returning to lobby') then return end
+-- LEAVING (Dec 2, Ryan: 'when you go back go a black screen then does the BlackWater . . . loading screen and does NOT
+-- show you in the elevator at all'). The moment you choose to leave - LOBBY / PLAY AGAIN on the death screen, Return to
+-- lobby on the results screen (they set EHLeavingLocal on your own player), or the server saying you are going back -
+-- the screen goes BLACK first, and only then the BlackWater card fades in on it, held through the teleport. Nothing of
+-- the world (or the lift the run puts everyone back into when it ends) is ever shown again.
+-- If the trip can't happen (Studio, or it failed and won't be retried) the card fades away again and gives the screen
+-- back (EHLeavingLocal is cleared so the death screen comes back with its buttons).
+local leaving=false;local out;local outConn
+local function giveBack()
+ if not leaving then return end
+ leaving=false
+ if outConn then outConn:Disconnect();outConn=nil end
+ local o=out;out=nil
+ if o then
+  local s0=os.clock();local c
+  c=RunService.RenderStepped:Connect(function()
+   local u=math.clamp((os.clock()-s0)/.4,0,1)
+   for _,x in o.Panel:GetChildren() do if x:IsA('TextLabel') then x.TextTransparency=math.max(x.TextTransparency,u) end end
+   o.Black.BackgroundTransparency=u
+   if u>=1 then c:Disconnect();o:Destroy() end
+  end)
+ end
+ player:SetAttribute('EHLeavingLocal',nil)
+end
+local function leave(instant)
+ if leaving then return end
  leaving=true
  pcall(function()TeleportService:SetTeleportGui(card())end)
- local out=card();out.DisplayOrder=240
+ out=card();out.Name='LeavingCard';out.DisplayOrder=240
  local fwords={};for _,o in out.Panel:GetChildren() do if o:IsA('TextLabel') then fwords[o]=o.TextTransparency;o.TextTransparency=1 end end
- out.Black.BackgroundTransparency=1
+ local flines={};for _,o in out.Panel:GetChildren() do if o:IsA('Frame') then flines[o]=o.BackgroundTransparency;o.BackgroundTransparency=1 end end
+ -- from a black screen (the death screen) the black is there at once - no flash of the world in between
+ out.Black.BackgroundTransparency=instant and 0 or 1
  out.Parent=player:WaitForChild('PlayerGui')
- local s0=os.clock();local c
- c=RunService.RenderStepped:Connect(function()
+ -- Studio can't travel between places: show the whole hand-over, then give the screen back
+ if RunService:IsStudio() then local me=out;task.delay(4,function() if out==me then giveBack() end end) end
+ local s0=os.clock()
+ outConn=RunService.RenderStepped:Connect(function()
   local t=os.clock()-s0
-  local b=math.clamp(t/.5,0,1);b=b*b*(3-2*b)
-  out.Black.BackgroundTransparency=1-b
-  local w=math.clamp((t-.35)/.35,0,1)
+  if not instant then local b=math.clamp(t/.4,0,1);b=b*b*(3-2*b);out.Black.BackgroundTransparency=1-b end
+  -- black first, then the card
+  local w=math.clamp((t-.55)/.45,0,1);w=w*w*(3-2*w)
   for o,base in fwords do o.TextTransparency=1-(1-base)*w end
+  for o,base in flines do o.BackgroundTransparency=1-(1-base)*w end
   out.Panel.Status.Text=FRAMES[(math.floor(os.clock()/STEP)%#FRAMES)+1]
-  -- the teleport didn't happen (it failed): give the screen back after a while
-  if t>25 then c:Disconnect();out:Destroy();leaving=false end
+  -- the teleport never came (it failed for good): give the screen back
+  if t>30 then giveBack() end
  end)
 end
+local function onMessage()
+ local m=player:GetAttribute('EHPartyMessage')
+ if type(m)~='string' then return end
+ -- (Studio can't travel between places: give the screen back. A failed attempt in the live game is retried by the
+ -- server, so the card stays up for that; it only gives up after 30 s.)
+ if m:find('published game') then return -- (Studio: the card gives itself back after showing the hand-over)
+ elseif m:find('Returning to lobby') or m:find('Returning you to the lobby') or m:find('Starting a new run') then leave(false) end
+end
 player:GetAttributeChangedSignal('EHPartyMessage'):Connect(onMessage)
+player:GetAttributeChangedSignal('EHLeavingLocal'):Connect(function()
+ if player:GetAttribute('EHLeavingLocal')~=nil then leave(player:GetAttribute('EHLeavingLocal')=='black') end
+end)

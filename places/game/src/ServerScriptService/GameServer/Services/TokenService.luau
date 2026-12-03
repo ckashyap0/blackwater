@@ -183,6 +183,29 @@ function Service:Start()
 	self._scope:Add(MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(p,passId,bought)
 		if bought and passId==Config.VipPassId then task.spawn(function()self:_GiveVipGift(p) end) end
 	end))
+	-- (Nov 30) SPOOK TOKEN (Game place; the Lobby has CoinService): Network.Tokens:FireServer("Spook") spends one to
+	-- give a random teammate who is out on the floor with you a short scare (SpookController). Nothing is spent if
+	-- nobody can be spooked; at most one every 12 s.
+	if not self._coins then
+		local last={}
+		self._scope:Add(self._remote.OnServerEvent:Connect(function(p,action)
+			if action~="Spook" then return end
+			local now=os.clock();if last[p] and now-last[p]<12 then return end
+			if p:GetAttribute("EHContext")~="ActiveFloor" or p:GetAttribute("EHCinematic") or self:Get(p,"Scare")<1 then return end
+			local pool={}
+			for _,o in Players:GetPlayers() do
+				local h=o.Character and o.Character:FindFirstChildOfClass("Humanoid")
+				if o~=p and h and h.Health>0 and o:GetAttribute("EHContext")=="ActiveFloor" and not o:GetAttribute("EHCinematic") then table.insert(pool,o) end
+			end
+			if #pool==0 then self._remote:FireClient(p,"SpookNone");return end
+			last[p]=now
+			local target=pool[math.random(#pool)]
+			if not self:Use(p,"Scare") then return end
+			if target.Parent==Players then self._remote:FireClient(target,"Spooked",p.DisplayName) end
+			self._remote:FireClient(p,"SpookSent",target.DisplayName)
+		end))
+		self._scope:Add(Players.PlayerRemoving:Connect(function(p)last[p]=nil end))
+	end
 	-- Studio only: a test hook (ServerStorage.TokenDebug) - Invoke("Add",player,"Scare",n) / ("Use",player,"Life") / ("Buy",player,"Scare")
 	if game:GetService("RunService"):IsStudio() then
 		local fn=Instance.new("BindableFunction");fn.Name="TokenDebug";fn.Parent=game:GetService("ServerStorage")

@@ -104,6 +104,10 @@ function Controller:_HideProgress()
 	self._progress=0;self._progressHold=0;self._progressId=nil;self._wasHolding=false
 	if self._bar then self._bar.BackgroundTransparency=1;self._fill.BackgroundTransparency=1;self._fill.Size=UDim2.fromScale(0,1)end
 end
+-- (Nov 21, Ryan: on a phone you should not have to aim right at it) on touch every target is a little easier to
+-- catch: TOUCH_SLACK studs of aim assist round its box (on top of its own) and TOUCH_REACH more reach
+local TOUCH_SLACK,TOUCH_REACH=.55,1
+local function onTouch() return UserInputService.PreferredInput==Enum.PreferredInput.Touch end
 function Controller:_Target()
 	local context=self._input:GetContext()
 	if context~="ActiveFloor" and context~="Transit" then return nil end
@@ -118,8 +122,12 @@ function Controller:_Target()
 	local hit=workspace:Raycast(camera.CFrame.Position,ray.Direction*12,params)
 	-- an invisible target that is switched off (e.g. a vent opening whose cover is still on) never
 	-- hides what is behind it
-	for _=1,3 do
-		if not (hit and self._targets[hit.Instance] and hit.Instance.Transparency>=1 and hit.Instance:GetAttribute("EHInteractionEnabled")~=true) then break end
+	-- (Nov 22 f, Ryan: 'something is blocking the wire task, I have to get it from a specific angle') nothing you
+	-- cannot see ever blocks the aim: any fully invisible part that is not a live target (a hidden door, a collider,
+	-- a disabled target) is looked straight through
+	for _=1,6 do
+		local i=hit and hit.Instance
+		if not (i and i.Transparency>=.95 and not (self._targets[i] and i:GetAttribute("EHInteractionEnabled")==true)) then break end
 		table.insert(ignore,hit.Instance);params.FilterDescendantsInstances=ignore
 		hit=workspace:Raycast(camera.CFrame.Position,ray.Direction*12,params)
 	end
@@ -196,7 +204,7 @@ function Controller:_Target()
 	end
 	-- (a whole-model target is measured to the spot you aim at, so the ends of a long car work too)
 	local at=target:GetAttribute("EHWholeModel") and hit.Position or target.Position
-	if (root.Position-at).Magnitude>(target:GetAttribute("EHMaximumDistance") or 8) then return nil end
+	if (root.Position-at).Magnitude>(target:GetAttribute("EHMaximumDistance") or 8)+(onTouch() and TOUCH_REACH or 0) then return nil end
 	return target
 end
 function Controller:_AimAssist(o,d,root,hit)
@@ -206,6 +214,7 @@ function Controller:_AimAssist(o,d,root,hit)
 	local best,bestD=nil,math.huge
 	for cand in self._targets do
 		local slack=cand:GetAttribute("EHAimAssist")
+		if onTouch() and not cand:GetAttribute("EHWholeModel") then slack=(type(slack)=="number" and slack or 0)+TOUCH_SLACK end
 		if type(slack)=="number" and cand.Parent and cand:IsDescendantOf(workspace) and cand:GetAttribute("EHInteractionEnabled")==true then
 			local l=cand.CFrame:PointToObjectSpace(o);local ld=cand.CFrame:VectorToObjectSpace(d);local h=cand.Size/2+Vector3.new(slack,slack,slack)
 			local t0,t1=0,12
@@ -221,14 +230,18 @@ function Controller:_AimAssist(o,d,root,hit)
 		end
 	end
 	if not best then return nil end
-	if (root.Position-best.Position).Magnitude>(best:GetAttribute("EHMaximumDistance") or 8) then return nil end
+	if (root.Position-best.Position).Magnitude>(best:GetAttribute("EHMaximumDistance") or 8)+(onTouch() and TOUCH_REACH or 0) then return nil end
 	if best:GetAttribute("EHNeedsMop") and not self._player:GetAttribute("EHCarryingMop") then return nil end
 	local needs=best:GetAttribute("EHNeedsKind");if needs and self._player:GetAttribute("EHCarriedKind")~=needs then return nil end
 	return best
 end
 function Controller:_Render()
 	local p=self._player;self._target=self:_Target()
-	self._input:SetAvailable("Interact",self._target~=nil)
+	-- (Nov 22 f, Ryan: 'when a teammate is using this it only says it after your cursor is off it') someone else holding
+	-- an exclusive job (InteractionService sets EHInUseBy): the prompt itself says so, straight away
+	local by=self._target and self._target:GetAttribute("EHInUseBy")
+	local busy=by~=nil and by~=p.UserId and not self._holding
+	self._input:SetAvailable("Interact",self._target~=nil and not busy)
 	local state=p:GetAttribute("EHInteractionState")
 	-- after you let go the server may still say Holding for a moment; the bar ignores that
 	local holding=(state=="Holding" or state=="Waiting") and not self._released
@@ -307,13 +320,15 @@ function Controller:_Render()
 	if paper then self._bar.BackgroundTransparency=1;self._fill.BackgroundTransparency=1 end
 	if self._target then
   local action=self._target:GetAttribute('EHInteractionLabel')or 'Use'
-  if state=="Waiting" and not self._released then action='WAITING FOR CREW' else action=Work.Hint(self,self._target,action) end
+  if busy then action='A teammate is using this'
+  elseif state=="Waiting" and not self._released then action='WAITING FOR CREW' else action=Work.Hint(self,self._target,action) end
   -- one zone, one prompt: the mop station reads RETURN MOP while you are carrying a mop
   local withMop=self._target:GetAttribute('EHLabelWithMop')
   if withMop and p:GetAttribute('EHCarryingMop') then action=withMop end
   self._input:SetTouchCaption('Interact',action)
   if game.UserInputService.PreferredInput==Enum.PreferredInput.Touch and not paper then table.insert(lines,action) end
-  if game.UserInputService.PreferredInput~=Enum.PreferredInput.Touch and not paper then
+  if busy and game.UserInputService.PreferredInput~=Enum.PreferredInput.Touch then table.insert(lines,action)
+  elseif game.UserInputService.PreferredInput~=Enum.PreferredInput.Touch and not paper then
    local prompt=self._input:GetPrompt('Interact')or '[E] Interact'
    local key=string.match(prompt,'^%[(.-)%]')or 'E'
    -- (the key chip in front is balanced by padding on the other side - _CentrePrompt - so the
@@ -370,7 +385,17 @@ function Controller:_CentrePrompt(chip)
 		local par=btn.Parent;local pp=par:FindFirstChildOfClass("UIPadding")
 		local origin=par.AbsolutePosition+(pp and Vector2.new(pp.PaddingLeft.Offset,pp.PaddingTop.Offset) or Vector2.zero)
 		local c=self._label.AbsolutePosition+self._label.AbsoluteSize/2
-		local want=UDim2.fromOffset(math.floor(c.X-origin.X+.5),math.floor(c.Y-origin.Y+.5))
+		-- (Nov 29, Ryan: 'on mobile make the area where it can be tapped larger, not just on the wording') the tap zone
+		-- is a big box round the whole prompt and its hold bar - at least 300 x 110 (scaled with the HUD), wider than
+		-- the words by 120 - centred on the prompt, so a thumb anywhere near it works
+		local sc=promptScale(cam)
+		local wz=math.max(300*sc,self._label.TextBounds.X*(self._stack:FindFirstChild("HudScale") and self._stack.HudScale.Scale or 1)+120*sc)
+		local hz=110*sc
+		local cy=c.Y+10*sc -- (a little low: it also covers the hold bar under the text)
+		local want=UDim2.fromOffset(math.floor(c.X-origin.X+.5),math.floor(cy-origin.Y+.5))
+		if btn.AnchorPoint~=Vector2.new(.5,.5) then btn.AnchorPoint=Vector2.new(.5,.5) end
+		local size=UDim2.fromOffset(math.floor(wz),math.floor(hz))
+		if btn.Size~=size then btn.Size=size end
 		if btn.Position~=want then btn.Position=want end
 	end
 end

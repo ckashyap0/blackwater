@@ -132,6 +132,22 @@ function M.Start(service)
 					end
 				end
 			end
+			-- (Nov 22, Ryan) Level 4: he is in the lift lobby when the crew steps out. Once they have met him (someone
+			-- came within 30 studs), he is gone the moment nobody is near him AND nobody can see him - never in view.
+			-- (And never into the blackout: if the lights are going, he goes in the dark.)
+			for _, m in CS:GetTagged('MartyNPC') do
+				if m.PrimaryPart and m:GetAttribute('TalkSets') == 'L4' and m:IsDescendantOf(workspace) then
+					local c = chest(m)
+					if nearAny(c, 30) then m:SetAttribute('Met', true) end
+					local floor = m.Parent
+					while floor and floor ~= workspace and floor:GetAttribute('EncounterId') == nil do floor = floor.Parent end
+					local dark = floor and floor:GetAttribute('BlackoutAt') ~= nil
+					-- (Nov 24) talking to him is now the floor's first objective: he never leaves before someone has
+					if not talking(now) and ((m:GetAttribute('Met') and talked('L4') and not nearAny(c, 25) and not seen(c, m) and not seen(m.PrimaryPart.Position + Vector3.new(0, 1, 0), m)) or dark) then
+						m:Destroy()
+					end
+				end
+			end
 			-- Level 5: he leaves the lift once the shaft gate is open and nobody is looking
 			for _, m in CS:GetTagged('MartyNPC') do
 				if m.PrimaryPart and m:GetAttribute('TalkSets') == 'L5' and m:IsDescendantOf(workspace) then
@@ -145,5 +161,8 @@ function M.Start(service)
 		end
 	end)
 end
+
+-- (Nov 22) shared: can any player see this point? (Level4Floor uses it to bring Marty in unseen)
+M.Seen = function(point, ignore) return seen(point, ignore) end
 
 return M

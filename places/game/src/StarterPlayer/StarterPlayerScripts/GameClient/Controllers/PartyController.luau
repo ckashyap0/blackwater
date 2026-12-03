@@ -17,7 +17,11 @@ function Controller:Init(deps)
         -- authored in StarterGui.DescentReturn (ReturnButton)
         local gui=AuthoredGui.Get(self._gui,"DescentReturn")
         local button=gui:WaitForChild("ReturnButton");button.Visible=false;self._return=button
-        self._scope:Add(button.Activated:Connect(function()self._state:SendAction("ReturnLobby",{})end))
+        self._scope:Add(button.Activated:Connect(function()
+            -- (Dec 2) fade to black, then the BlackWater card, held through the trip (ReplicatedFirst.LoadingScreen)
+            self._player:SetAttribute("EHLeavingLocal","fade");button.Visible=false
+            self._state:SendAction("ReturnLobby",{})
+        end))
         return
     end
 	-- BoardingControls now lives permanently under StarterGui (Explorer > StarterGui > BoardingControls),
@@ -53,7 +57,7 @@ function Controller:Init(deps)
 	self._ready.NextSelectionDown=self._launch;self._launch.NextSelectionRight=self._leave;self._leave.NextSelectionLeft=self._launch;self._leave.NextSelectionUp=self._ready;self._launch.NextSelectionUp=self._ready;self._ready.NextSelectionRight=self._leave
 end
 function Controller:_Refresh()
-    if self._gameOnly then self._return.Visible=self._player:GetAttribute("EHContext")=="Results";return end
+    if self._gameOnly then self._return.Visible=self._player:GetAttribute("EHContext")=="Results" and self._player:GetAttribute("EHLifeState")~="Dead" and self._player:GetAttribute("EHLeavingLocal")==nil;return end -- (Nov 26, Ryan: no Return to lobby button for the dead - the death screen has PLAY AGAIN / LOBBY)
 	local p=self._player;local raw=p:GetAttribute("EHPartyView");local party
 	if raw then local ok,value=pcall(function()return Http:JSONDecode(raw)end);if ok then party=value end end
 	self._party=party;local appeared=party~=nil and not self._panel.Visible;self._panel.Visible=party~=nil
@@ -80,7 +84,7 @@ function Controller:_Refresh()
 	if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(self._panel) and not party then GuiService.SelectedObject=nil end
 end
 function Controller:Start()
-	for _,attr in {"EHPartyView","EHPartyMessage","EHReconnectAvailable","EHContext"}do self._scope:Add(self._player:GetAttributeChangedSignal(attr):Connect(function()self:_Refresh()end))end;self:_Refresh()
+	for _,attr in {"EHPartyView","EHPartyMessage","EHReconnectAvailable","EHContext","EHLeavingLocal"}do self._scope:Add(self._player:GetAttributeChangedSignal(attr):Connect(function()self:_Refresh()end))end;self:_Refresh()
 end
 function Controller:Destroy()if self._scope then self._scope:Destroy()end end
 return table.freeze(Controller)

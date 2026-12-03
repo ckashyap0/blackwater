@@ -274,7 +274,8 @@ function Controller:_SmoothTransition(dt)
 		self._smoothPos=(from and (from-pos).Magnitude<4) and from or pos
 	end
 	if (pos-self._smoothPos).Magnitude>8 then self._smoothPos=on and pos or nil;return end
-	self._smoothPos=self._smoothPos:Lerp(pos,1-math.exp(-math.clamp(dt or 1/60,0,.1)*(on and 15 or 22)))
+	local rate=(on and 15 or 22);if os.clock()<(self._smoothSoft or 0) then rate=9 end
+	self._smoothPos=self._smoothPos:Lerp(pos,1-math.exp(-math.clamp(dt or 1/60,0,.1)*rate))
 	if not on and (pos-self._smoothPos).Magnitude<.01 then self._smoothPos=nil;return end
 	camera.CFrame=CFrame.new(self._smoothPos)*camera.CFrame.Rotation
 end
@@ -289,7 +290,8 @@ function Controller:_ExitPath()
 	local u=(os.clock()-ep.t0)/ep.dur
 	if u>=1 or not root or camera.CameraType~=Enum.CameraType.Custom or not self._first then
 		Crawl.exitPath=nil
-		self._smoothUntil=math.max(self._smoothUntil or 0,os.clock()+.3)
+		self._smoothUntil=math.max(self._smoothUntil or 0,os.clock()+.55)
+		self._smoothSoft=os.clock()+.9 -- (Nov 21) a slower glide back onto the normal camera after the climb-out
 		return
 	end
 	if not ep.from then
@@ -309,7 +311,12 @@ function Controller:_ExitPath()
 	-- toward the end the goal slides onto where the normal camera really is right now (your body as it
 	-- actually lands), so handing back control is seamless
 	local off=self._standOff or Vector3.new(0,2,0)
-	local live=root.Position+root.CFrame:VectorToWorldSpace(off)
+	-- (Nov 21, Ryan: 'coming out of the vent is too jittery') the body lands on physics steps, which don't line up
+	-- with frames: following its raw position put that step judder into the lens. It is eased first.
+	local rawLive=root.Position+root.CFrame:VectorToWorldSpace(off)
+	local edt=math.clamp(self._lastDt or 1/60,1/240,.1)
+	ep.live=(ep.live and (rawLive-ep.live).Magnitude<4) and ep.live:Lerp(rawLive,1-math.exp(-edt*10)) or rawLive
+	local live=ep.live
 	local w=math.clamp((u-.5)/.5,0,1);w=w*w*(3-2*w)
 	local goal=ep.target:Lerp(live,w)
 	local u2,u3=u*u,u*u*u

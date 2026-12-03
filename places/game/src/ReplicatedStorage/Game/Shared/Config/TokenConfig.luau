@@ -7,7 +7,7 @@
 -- Products) and paste its id into ProductId. With ProductId 0 the card shows COMING SOON.
 -- Price is only the fallback label; the real price is read live from Roblox.
 -- OnSale=false shows COMING SOON and hides the buy button. Keep ProductId, so a purchase Roblox is still
--- retrying gets delivered. Scare has no effect in play yet; Life has nothing to save you from until a floor can hurt you.
+-- retrying gets delivered. (Nov 30) Both are on sale: Life = REVIVE after you die (ReviveOffer), Scare = SpookController / TokenService.
 --
 -- How many each player has is saved by TokenService (DataStore Store) and replicated as the player
 -- attribute in Attr:   player:GetAttribute("EHScareTokens")  -> 3
@@ -16,12 +16,15 @@ local Freeze=require(script.Parent.Parent.Utilities.TableUtil).DeepFreeze
 return Freeze({
 	Store="EHTokensV1",
 	Tokens={
-		{Id="Scare",Name="Spook Token",Attr="EHScareTokens",ProductId=3731064291,OnSale=false,Price=25,Amount=1,Model="JumpscareToken",Accent="16C454",
-			Description="Scare a teammate with a jumpscare during a run."},
-		{Id="Life",Name="Extra Life Token",Attr="EHLifeTokens",ProductId=3731064377,OnSale=false,Price=49,Amount=1,Model="LifeToken",Accent="CD3E48",
-			Description="One extra life, used up when you would go down."},
+		{Id="Scare",Name="Spook Token",Attr="EHScareTokens",ProductId=3731064291,OnSale=true,Price=25,Amount=1,Model="JumpscareToken",Accent="16C454",
+			Description="Press J (or tap SPOOK) on a floor to give a random teammate a jumpscare."},
+		{Id="Life",Name="Extra Life Token",Attr="EHLifeTokens",ProductId=3731064377,OnSale=true,Price=49,Amount=1,Model="LifeToken",Accent="CD3E48",
+			Description="One extra life: press REVIVE after you die to come back."},
 	},
 	-- the VIP gamepass comes with one Spook Token (given once, the first time a VIP owner joins)
 	VipPassId=2017910251,
+	-- (Nov 22 e) the permanent EXTRA LIFE (FOREVER) gamepass from the lobby shop: owners can come back from the dead once
+	-- per run from the revive screen (StarterGui.ReviveOffer). 0 = not linked yet (the card shows COMING SOON).
+	LifePassId=2013464483, -- (Dec 2) the shop's Extra Life (FOREVER) pass - was 0, so owners got nothing in a run
 	VipGift={Scare=1},
 })

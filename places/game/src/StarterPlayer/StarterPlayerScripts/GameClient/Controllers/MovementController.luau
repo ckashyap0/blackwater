@@ -93,6 +93,7 @@ function Controller:Start()
 		local inVent=self._player:GetAttribute("EHInVent")~=nil or Crawl.state=='Vent' or Crawl.exiting==true
 		if inVent~=self._ventLocked then
 			self._ventLocked=inVent
+			if self._input.SetDimmed then for _,act in {"Crouch","CrouchHold","Sprint"} do self._input:SetDimmed(act,inVent) end end
 			self._input:SetAvailable("Crouch",not inVent);self._input:SetAvailable("CrouchHold",not inVent);self._input:SetAvailable("Sprint",not inVent)
 			if inVent then self._ctrlHeld=false;self._crouchSent=os.clock() else self._crouchSent=os.clock();self._input:SetTouchActive("Crouch",Crouch.wanted==true) end
 		end

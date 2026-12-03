@@ -93,10 +93,16 @@ function Service:_SetWork(d,value)
 	local f=math.floor(value/d.work*100+.5)/100
 	if d.target:GetAttribute("EHWorkProgress")~=f then d.target:SetAttribute("EHWorkProgress",f) end
 end
+-- (Nov 22 f) an exclusive interaction held by someone: the target says who (EHInUseBy), so every other screen can
+-- show 'A teammate is using this' the moment they look at it, instead of after a refused press
+function Service:_Lock(id,p)
+	self._locks[id]=p;local d=self._defs[id]
+	if d and d.target then d.target:SetAttribute("EHInUseBy",p and p.UserId or nil) end
+end
 function Service:Unregister(id)
 	local d=self._defs[id];if not d then return end
 	for p,h in self._holds do if h.id==id then self:Cancel(p,"Removed") end end
-	self._defs[id]=nil;self._locks[id]=nil;Tags:RemoveTag(d.target,"EHInteractable")
+	self:_Lock(id,nil);self._defs[id]=nil;Tags:RemoveTag(d.target,"EHInteractable")
 	d.target:SetAttribute("EHInteractionEnabled",false)
 end
 local RANGE_SLACK=1.5
@@ -148,7 +154,7 @@ function Service:Begin(player,id,epoch)
 	if d.work and not d.sustain and d.progress>=d.work then self:_Notify(player,"Rejected",nil,"AlreadyDone");return false,"AlreadyDone" end
 	local now=self._clock()
 	self._holds[player]={id=id,epoch=epoch,phase=phase,started=now,expires=now+1.5,lastWork=now,lastPulse=-math.huge}
-	if d.exclusive then self._locks[id]=player end
+	if d.exclusive then self:_Lock(id,player) end
 	self:_Notify(player,"Holding",id,nil,workspace:GetServerTimeNow(),d.work and 0 or d.holdDuration)
 	return true,"Started"
 end
@@ -200,7 +206,7 @@ function Service:Cancel(player,reason,id,epoch)
 			end
 		end
 	end
-	self._holds[player]=nil;if self._locks[h.id]==player then self._locks[h.id]=nil end
+	self._holds[player]=nil;if self._locks[h.id]==player then self:_Lock(h.id,nil) end
 	if d and d.work and not d.persist then self:_SetWork(d,0) end
 	self:_Notify(player,"Canceled",nil,reason or "Released")
 	return true,"Canceled"
@@ -253,7 +259,7 @@ function Service:_Complete(player,h,d)
 	-- All shipped completion callbacks are synchronous transactions.
 	self._holds[player]=nil
 	local called,success,reason=pcall(d.complete,player)
-	if self._locks[h.id]==player then self._locks[h.id]=nil end
+	if self._locks[h.id]==player then self:_Lock(h.id,nil) end
 	if not called then warn("[ElevatorHorror] Interaction callback failed: "..h.id.." "..tostring(success));reason="InternalError" end
 	self:_Notify(player,called and success~=false and "Completed" or "Rejected",nil,reason)
 end

@@ -65,6 +65,18 @@ M.Sets = {
 	L32 = {
 		{who = 'him', text = "Just one."},
 	},
+	-- (Nov 22, Ryan) Level 4, after the power is back: waiting in the lift lobby, as if nothing happened. He
+	-- never admits it. (Leaves while nobody can see the spot: MartyDirector.)
+	L41 = {
+		{who = 'him', text = "Hey. Is everything alright?"},
+		{who = 'you', text = "No! You weren't normal back there!"},
+		{who = 'him', text = "..."},
+		{who = 'you', text = "Was that you??"},
+		{who = 'him', text = "I think you're seeing things. Don't worry about it."},
+	},
+	L42 = {
+		{who = 'him', text = "Lift's right there. Go on."},
+	},
 	-- (Nov 13) your own line once the main gate has shut behind you: he was standing just inside it a moment ago
 	Gone = {
 		{who = 'you', text = "Wow, he's already gone. That's weird."},
@@ -211,7 +223,7 @@ function M.Start()
 			local m
 			for _, x in CS:GetTagged('MartyNPC') do if x:IsDescendantOf(yard) then m = x break end end
 			if not m or (m:GetAttribute('TalkSets') or 'Gate') ~= 'Gate' then return nil end
-			return {key = yard, text = 'Talk to Marty', targets = {m}}
+			return {key = yard, text = 'Talk to Marty', targets = {}} -- (Nov 21, Ryan) no outline on people: the objective is enough
 		end)
 		-- once the gate has shut (Marty has gone): take the lift down (Nov 16: he no longer waits at the shaft hall / lift)
 		Sources.Register('MartyAhead', function(p)
@@ -249,7 +261,7 @@ function M.Start()
 		local i, l, tl, k = M.LineAt(set, t)
 		if not l then
 			if t >= first.shown and t < last.finish then
-				line.TextTransparency, line.TextStrokeTransparency, speaker.TextTransparency = 1, 1, 1
+				line.TextTransparency, line.TextStrokeTransparency = 1, 1 -- (the name and face hold between lines)
 				return
 			end
 			if gui.Enabled then gui.Enabled = false end
@@ -280,10 +292,18 @@ function M.Start()
 		local a = smooth((t - tl.shown) / M.FadeIn) * smooth((tl.finish - t) / M.FadeOut)
 		line.TextTransparency = 1 - (1 - baseT) * a
 		line.TextStrokeTransparency = 1 - (1 - baseS) * a
-		speaker.TextTransparency = 1 - (1 - baseSp) * a
+		-- (Nov 21, Ryan) the name stays up with the portrait (set below with it)
 		line.Position = basePos
 		-- the portrait fades with the words, line by line
-		face.ImageTransparency = 1 - a; npcView.ImageTransparency = 1 - a
+		-- (Nov 21, Ryan) the portrait only fades when the speaker changes: two lines in a row from the same person
+		-- keep the face up (only the words fade between them)
+		local list = M.Sets[set]		local prevSame = i > 1 and list[i - 1] and list[i - 1].who == l.who
+		local nextSame = list[i + 1] and list[i + 1].who == l.who
+		local pIn = prevSame and 1 or smooth((t - tl.shown) / M.FadeIn)
+		local pOut = nextSame and 1 or smooth((tl.finish - t) / M.FadeOut)
+		local pa = pIn * pOut
+		face.ImageTransparency = 1 - pa; npcView.ImageTransparency = 1 - pa
+		speaker.TextTransparency = 1 - (1 - baseSp) * pa
 	end)
 end
 
