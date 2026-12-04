@@ -161,6 +161,7 @@ Paths are the same in both places unless marked.
 ### Lint and format
 - Tools are pinned in `rokit.toml`: Rojo, Selene, StyLua, Wally. Run `rokit install` after cloning.
 - **StyLua: only on files you create or edit in a change** (`stylua <file>`, config `stylua.toml`). Never run it on the whole tree or on files you didn't touch. A mass reformat buries real changes in the diff and breaks the Studio/git checksum checks until every script is pushed again.
+- StyLua does not settle in one pass on the old dense files: run it again until `stylua --check <file>` passes.
 - Formatting an older dense file rewrites most of its lines. Commit the format on its own first, then the logic change, so the diff stays readable. Push the formatted full text to Studio, because its hash changes.
 - **Selene:** run `selene <files>` on the files you changed before pushing them to Studio (config `selene.toml`; std `blackwater` = Roblox plus an optional `assert` message, in `blackwater.yml`). `multiple_statements` is allowed because the older scripts pack statements onto one line.
 - Wally is installed but there is no `wally.toml` yet: the project uses no packages.

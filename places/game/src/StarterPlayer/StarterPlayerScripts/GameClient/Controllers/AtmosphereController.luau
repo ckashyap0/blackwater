@@ -29,16 +29,13 @@ local function db(x)
 	return 10 ^ (x / 20)
 end
 function Controller.new(player)
-	return setmetatable(
-		{
-			Name = 'AtmosphereController',
-			Dependencies = { 'InputController' },
-			_player = player,
-			_floors = {},
-			_ambDb = -60,
-		},
-		Controller
-	)
+	return setmetatable({
+		Name = 'AtmosphereController',
+		Dependencies = { 'InputController' },
+		_player = player,
+		_floors = {},
+		_ambDb = -60,
+	}, Controller)
 end
 function Controller:Init(deps)
 	self._input = deps.InputController

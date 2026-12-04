@@ -24,19 +24,16 @@ local Service = {}
 Service.__index = Service
 
 function Service.new()
-	return setmetatable(
-		{
-			Name = 'ReviveService',
-			Dependencies = { 'SurvivalService', 'TokenService', 'GameRunService', 'SessionService' },
-			_declined = {},
-			_passUsed = {},
-			_tokenUsed = {},
-			_owns = {},
-			_busy = {},
-			_leaving = {},
-		},
-		Service
-	)
+	return setmetatable({
+		Name = 'ReviveService',
+		Dependencies = { 'SurvivalService', 'TokenService', 'GameRunService', 'SessionService' },
+		_declined = {},
+		_passUsed = {},
+		_tokenUsed = {},
+		_owns = {},
+		_busy = {},
+		_leaving = {},
+	}, Service)
 end
 function Service:Init(deps)
 	self._survival = deps.SurvivalService
@@ -125,11 +122,13 @@ function Service:_Frame(p)
 		end
 	end
 	local r = p.Character and p.Character:FindFirstChild('HumanoidRootPart')
-	return r and CFrame.new(r.Position + Vector3.new(0, 1.5, 0)) * CFrame.Angles(
-		0,
-		select(2, r.CFrame:ToEulerAnglesYXZ()),
-		0
-	) or nil
+	return r
+			and CFrame.new(r.Position + Vector3.new(0, 1.5, 0)) * CFrame.Angles(
+				0,
+				select(2, r.CFrame:ToEulerAnglesYXZ()),
+				0
+			)
+		or nil
 end
 function Service:_Revive(p, kind)
 	if self._busy[p] then

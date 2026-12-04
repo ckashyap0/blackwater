@@ -28,19 +28,16 @@ Service.Modes = MODES
 Service.WorkModes = WORK
 function Service.new(options)
 	options = options or {}
-	return setmetatable(
-		{
-			Name = 'InteractionService',
-			Dependencies = { 'GameRunService', 'CharacterService' },
-			_defs = {},
-			_holds = {},
-			_locks = {},
-			_players = options.players or Players,
-			_clock = options.clock or os.clock,
-			_holdBonus = options.holdBonus or Service.HoldBonus,
-		},
-		Service
-	)
+	return setmetatable({
+		Name = 'InteractionService',
+		Dependencies = { 'GameRunService', 'CharacterService' },
+		_defs = {},
+		_holds = {},
+		_locks = {},
+		_players = options.players or Players,
+		_clock = options.clock or os.clock,
+		_holdBonus = options.holdBonus or Service.HoldBonus,
+	}, Service)
 end
 function Service:Init(deps)
 	self._runs = deps.GameRunService
@@ -208,9 +205,8 @@ function Service:_Validate(player, d, epoch)
 	-- (Oct 25) "Surface" scope: things on the surface yard (the site keycard) are used before any floor exists
 	local floorOk = view
 		and (
-			view.floorInstanceId == d.floorInstanceId or (
-				d.floorInstanceId == 'Surface' and view.floorInstanceId == false
-			)
+			view.floorInstanceId == d.floorInstanceId
+			or (d.floorInstanceId == 'Surface' and view.floorInstanceId == false)
 		)
 	if not view or view.runId ~= d.runId or not floorOk or not d.allowedRunPhases[view.phase] then
 		return false, 'WrongPhase'
@@ -287,8 +283,15 @@ function Service:Begin(player, id, epoch)
 		return false, 'AlreadyDone'
 	end
 	local now = self._clock()
-	self._holds[player] =
-		{ id = id, epoch = epoch, phase = phase, started = now, expires = now + 1.5, lastWork = now, lastPulse = -math.huge }
+	self._holds[player] = {
+		id = id,
+		epoch = epoch,
+		phase = phase,
+		started = now,
+		expires = now + 1.5,
+		lastWork = now,
+		lastPulse = -math.huge,
+	}
 	if d.exclusive then
 		self:_Lock(id, player)
 	end
