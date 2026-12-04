@@ -168,23 +168,25 @@ Paths are the same in both places unless marked.
 ### Codex CLI delegation (`codex exec`)
 - Codex runs only under Claude's control, through git, never in Studio. Always pass the model and a sandbox. `--full-auto` does not exist in the installed CLI (0.169.0).
 - **Read-only work** (code reviews, exploit audits, bug diagnoses): no new branch. Codex inspects the current working branch directly:
-  `codex exec -m <model> -s read-only "<prompt>"` (run from the repo root). Codex reads files and runs git itself (tested 2026-12-03; the old error 267 is gone).
+  `codex exec -m <model> -s read-only "<prompt>"` (run from the repo root). Codex explores on its own: it reads any file in the repo, runs git and searches, and runs Selene by its real path (below). It edits nothing (tested 2026-12-03; the old error 267 is gone).
   For a review of a commit or of uncommitted work, use the built-in reviewer: `codex exec review -m <model> --commit <sha>` (or `--uncommitted`, or `--base <branch>`), with extra focus as the prompt.
 - **When Codex modifies files:** Claude makes a temporary branch and worktree for it, so it never edits the working branch in place:
   `git worktree add ../bw-codex-<topic> -b codex/<topic>`
   `codex exec -m <model> --approve-for-me -C ../bw-codex-<topic> "<prompt with file paths and constraints>"`
   `--approve-for-me` already means the workspace-write sandbox, and the CLI refuses it together with `-s`.
-  Inside the sandbox the Rokit shims fail (os error 3). Tell Codex to lint with the real executables: `C:\Users\chinm\.rokit\tool-storage\kampfkarren\selene\0.33.0\selene.exe` and `...\johnnymorganz\stylua\2.6.0\stylua.exe`.
+  Codex lints its own work before it hands back: Selene and StyLua on the files it changed only, fixing what it introduced. Inside the sandbox the Rokit shims fail (os error 3), so the prompt gives the real executables: `C:\Users\chinm\.rokit\tool-storage\kampfkarren\selene\0.33.0\selene.exe` and `C:\Users\chinm\.rokit\tool-storage\johnnymorganz\stylua\2.6.0\stylua.exe`.
   Claude then reviews the diff, lints it, and merges clean changes back into the working branch. Afterwards Claude removes the worktree and deletes the branch (`git worktree remove ../bw-codex-<topic>`, then `git branch -d codex/<topic>`), so branches don't pile up. Changes that aren't clean get fixed or dropped before merging, never merged as they are.
 - **When to call it:**
-  - **Security and exploit reviews:** after writing server-side RemoteEvent handlers, currency or inventory transactions, or DataStore code, have it audit those files for race conditions, client-trust flaws and edge cases.
+  - **Automatic server review (no ask needed):** after every commit that touches server-side remote handlers, coins or inventory, revives, gifts, or DataStore code, run `codex exec review -m gpt-6.2-sol --commit <sha>` with a prompt to look for race conditions, client-trust flaws and edge cases. Claude checks each finding against the code before fixing it, and reports what was found and what was dismissed. Studio syncs that pull in other people's server code count too.
+  - **Full security audits:** on request, or before publishing a round that changed coins, purchases or saved data: Astra, read-only, across the whole flow.
   - **Stubborn bugs:** when a bug survives two fix attempts, pass it the error log and the relevant `.luau` paths for an independent root-cause diagnosis.
   - **Heavy math, physics and state machines:** delegate complex CFrame/vector math, spatial hashing or multi-file refactors, while Claude handles Studio MCP and the sync to Studio.
   - **"use codex":** whenever the user says it, run `codex exec` on the active task before finalizing edits.
 - **Models** (pass `-m` every time):
-  - `gpt-6.2-sol` (default): routine features, code reviews, straightforward refactors.
+  - `gpt-6.2-sol` (default): routine features, code reviews (including the automatic server reviews), straightforward refactors.
   - `gpt-6.2-astra`: only for bugs that survived two fix attempts, multi-file race conditions, complex CFrame/physics math, or server security audits.
   - "use astra" or "use sol" from the user picks that model.
+- **Limits that stay:** no network access, no `danger-full-access` or `--dangerously-bypass-*` flags, no commits on the working branch, no pushes, never Studio. Every edit reaches the working branch only through Claude's review and merge.
 - **Guardrails:** every prompt includes: "New files use `--!strict`; keep each existing file's type mode. Do NOT run stylua on files you don't change. Do not modify unrelated scripts, so the Studio/git checksums stay intact. Never touch `BW28_*` work."
 - Afterwards, inspect `git diff`, run `selene` (and `stylua` on the changed files only), then push to Studio the usual way (Rojo, or the R43Sync asset with old-hash guards).
 
