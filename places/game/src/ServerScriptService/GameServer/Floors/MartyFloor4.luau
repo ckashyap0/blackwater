@@ -590,10 +590,12 @@ function M:_Grab(victim)
 	p:SetAttribute('EHMartyGrabbed', true)
 	self:_Set('Grab')
 	task.delay(GRAB_SECONDS, function()
-		if self.state == 'Done' or not p.Parent then
+		if self.state == 'Done' then
 			return
 		end
-		local c = p.Character
+		-- (Dec 4) a victim who left mid-grab skips only their own wake-up: Marty still lets go and moves on, or he
+		-- would stay in Grab for the rest of the floor (Step skips Grab)
+		local c = p.Parent and p.Character
 		local r = c and c:FindFirstChild('HumanoidRootPart')
 		local spot = r and self:_WakeSpot(r.Position)
 		if r and spot then

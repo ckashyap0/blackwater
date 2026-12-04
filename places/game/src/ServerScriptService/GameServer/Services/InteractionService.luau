@@ -325,8 +325,10 @@ function Service:Continue(player, id, epoch, work)
 				h.lastPulse = now
 			end
 		else
-			-- never more than maxRate per second since the last report (plus a little for network jitter)
-			add = math.min(work, d.maxRate * math.min(now - h.lastWork, 1) * 1.3 + 0.03)
+			-- never more than maxRate per second since the last report, plus a little for network jitter. The jitter
+			-- allowance also grows with time (never more than one gap's worth), so a burst of packets earns nothing extra
+			local gap = math.min(now - h.lastWork, 1)
+			add = math.min(work, d.maxRate * gap * 1.3 + math.min(0.03, d.maxRate * gap))
 		end
 		h.lastWork = now
 		if add > 0 then

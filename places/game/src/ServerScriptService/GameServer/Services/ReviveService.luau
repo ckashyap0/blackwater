@@ -33,6 +33,7 @@ function Service.new()
 			_tokenUsed = {},
 			_owns = {},
 			_busy = {},
+			_leaving = {},
 		},
 		Service
 	)
@@ -185,11 +186,27 @@ function Service:_Revive(p, kind)
 end
 -- PLAY AGAIN / LOBBY: out of this run. With a crew still going you leave now; alone, once the run has ended
 function Service:_Leave(p, again)
+	-- (Dec 4) only from the screen the client shows (you are dead), and one trip at a time: each request starts a
+	-- retry loop of up to 20 s, so repeats are refused until it ends
+	if self._survival:GetLifeState(p.UserId) ~= 'Dead' then
+		return false, 'NotDead'
+	end
+	if self._leaving[p] then
+		return false, 'Leaving'
+	end
+	self._leaving[p] = true
 	local at = p:GetAttribute('EHDeadAt')
 	if type(at) == 'number' then
 		self._declined[p] = at
 	end
 	task.spawn(function()
+		self:_LeaveTrip(p, again)
+		self._leaving[p] = nil
+	end)
+	return true
+end
+function Service:_LeaveTrip(p, again)
+	do
 		-- (Nov 30) PLAY AGAIN: a new run straight from here (SessionService:PlayAgain); only if that keeps failing
 		-- does it fall back to the lobby's play-again
 		if again == true then
@@ -209,8 +226,7 @@ function Service:_Leave(p, again)
 			end
 			task.wait(1)
 		end
-	end)
-	return true
+	end
 end
 function Service:Start()
 	self._remote.OnServerInvoke = function(p, action, arg)
@@ -322,6 +338,7 @@ function Service:Start()
 		self._tokenUsed[p] = nil
 		self._owns[p] = nil
 		self._busy[p] = nil
+		self._leaving[p] = nil
 	end))
 	self._scope:Add(MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(p, passId, bought)
 		if bought and passId == (TokenConfig.LifePassId or 0) and passId > 0 then

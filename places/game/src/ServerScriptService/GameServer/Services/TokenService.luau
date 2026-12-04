@@ -161,14 +161,30 @@ function Service:Add(p, id, n)
 		d.tokens[id] = (d.tokens[id] or 0) + n
 	end)
 end
+-- true only when the SAVED balance had a token and the save went through. `spent` ends up describing the saved
+-- record (UpdateAsync runs the change last), so a balance another server already spent grants nothing.
 function Service:Use(p, id)
 	if not byId[id] or self:Get(p, id) < 1 then
 		return false
 	end
-	self:_Write(p, function(d)
-		d.tokens[id] = math.max(0, (d.tokens[id] or 0) - 1)
+	local spent = false
+	local ok = self:_Write(p, function(d)
+		local n = d.tokens[id] or 0
+		spent = n >= 1
+		if spent then
+			d.tokens[id] = n - 1
+		end
 	end)
-	return true
+	if not ok then
+		-- nothing was saved: give the live copy its token back and grant nothing
+		local d = self._data[p]
+		if d then
+			d.tokens[id] = (d.tokens[id] or 0) + 1
+			self:_Apply(p)
+		end
+		return false
+	end
+	return spent
 end
 
 function Service:_Load(p)
