@@ -168,7 +168,7 @@ Paths are the same in both places unless marked.
 ### Codex CLI delegation (`codex exec`)
 - Codex runs only under Claude's control, through git, never in Studio. Always pass the model and a sandbox. `--full-auto` does not exist in the installed CLI (0.169.0).
 - **Read-only work** (code reviews, exploit audits, bug diagnoses): no new branch. Codex inspects the current working branch directly:
-  `codex exec -m <model> -s read-only "<prompt>"` (run from the repo root). Codex explores on its own: it reads any file in the repo, runs git and searches, and runs Selene by its real path (below). It edits nothing (tested 2026-12-03; the old error 267 is gone).
+  `codex exec -m <model> -s read-only "<prompt>" < /dev/null` (run from the repo root; without `< /dev/null` a background run waits on stdin and exits having done nothing). Codex explores on its own: it reads any file in the repo, runs git and searches, and runs Selene by its real path (below). It edits nothing (tested 2026-12-03; the old error 267 is gone).
   For a review of a commit or of uncommitted work, the built-in reviewer `codex exec review -m <model> --commit <sha>` (or `--uncommitted`, `--base <branch>`) works but takes no focus prompt (the CLI refuses one). For a focused review, use read-only `codex exec` and name the commit and files in the prompt.
 - **When Codex modifies files:** Claude makes a temporary branch and worktree for it, so it never edits the working branch in place:
   `git worktree add ../bw-codex-<topic> -b codex/<topic>`
