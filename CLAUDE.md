@@ -168,11 +168,13 @@ Paths are the same in both places unless marked.
 ### Codex CLI delegation (`codex exec`)
 - Codex runs only under Claude's control, through git, never in Studio. Always pass the model and a sandbox. `--full-auto` does not exist in the installed CLI (0.169.0).
 - **Read-only work** (code reviews, exploit audits, bug diagnoses): no new branch. Codex inspects the current working branch directly:
-  `codex exec -m <model> -s read-only "<prompt>" < <line-numbered source file>`
-  On this PC the read-only sandbox can't start a shell (error 267), so pipe the source on stdin and tell it not to run tools.
+  `codex exec -m <model> -s read-only "<prompt>"` (run from the repo root). Codex reads files and runs git itself (tested 2026-12-03; the old error 267 is gone).
+  For a review of a commit or of uncommitted work, use the built-in reviewer: `codex exec review -m <model> --commit <sha>` (or `--uncommitted`, or `--base <branch>`), with extra focus as the prompt.
 - **When Codex modifies files:** Claude makes a temporary branch and worktree for it, so it never edits the working branch in place:
   `git worktree add ../bw-codex-<topic> -b codex/<topic>`
-  `codex exec -m <model> -s workspace-write --approve-for-me -C ../bw-codex-<topic> "<prompt with file paths and constraints>"`
+  `codex exec -m <model> --approve-for-me -C ../bw-codex-<topic> "<prompt with file paths and constraints>"`
+  `--approve-for-me` already means the workspace-write sandbox, and the CLI refuses it together with `-s`.
+  Inside the sandbox the Rokit shims fail (os error 3). Tell Codex to lint with the real executables: `C:\Users\chinm\.rokit\tool-storage\kampfkarren\selene\0.33.0\selene.exe` and `...\johnnymorganz\stylua\2.6.0\stylua.exe`.
   Claude then reviews the diff, lints it, and merges clean changes back into the working branch. Afterwards Claude removes the worktree and deletes the branch (`git worktree remove ../bw-codex-<topic>`, then `git branch -d codex/<topic>`), so branches don't pile up. Changes that aren't clean get fixed or dropped before merging, never merged as they are.
 - **When to call it:**
   - **Security and exploit reviews:** after writing server-side RemoteEvent handlers, currency or inventory transactions, or DataStore code, have it audit those files for race conditions, client-trust flaws and edge cases.
