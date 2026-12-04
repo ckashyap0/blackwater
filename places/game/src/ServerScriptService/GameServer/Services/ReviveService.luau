@@ -199,8 +199,11 @@ function Service:_Leave(p, again)
 		self._declined[p] = at
 	end
 	task.spawn(function()
-		self:_LeaveTrip(p, again)
-		self._leaving[p] = nil
+		local ok, err = pcall(self._LeaveTrip, self, p, again)
+		if not ok then
+			warn('[ElevatorHorror] Leave trip failed: ' .. tostring(err))
+		end
+		self._leaving[p] = nil -- (always, or the player could never ask again)
 	end)
 	return true
 end

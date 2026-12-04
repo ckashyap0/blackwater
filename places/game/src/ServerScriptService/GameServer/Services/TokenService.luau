@@ -168,6 +168,7 @@ function Service:Use(p, id)
 		return false
 	end
 	local spent = false
+	local before = self._data[p]
 	local ok = self:_Write(p, function(d)
 		local n = d.tokens[id] or 0
 		spent = n >= 1
@@ -176,9 +177,10 @@ function Service:Use(p, id)
 		end
 	end)
 	if not ok then
-		-- nothing was saved: give the live copy its token back and grant nothing
+		-- nothing was saved: give the live copy its token back and grant nothing. Only if the live copy is still the
+		-- one we took it from: a write queued ahead of this one replaces it with the saved record, which never lost it
 		local d = self._data[p]
-		if d then
+		if d and d == before then
 			d.tokens[id] = (d.tokens[id] or 0) + 1
 			self:_Apply(p)
 		end

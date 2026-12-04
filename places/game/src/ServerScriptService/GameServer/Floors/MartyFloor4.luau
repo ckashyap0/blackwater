@@ -288,6 +288,7 @@ function M:PowerBack()
 end
 
 function M:Stop()
+	self.stopped = true -- (Dec 4) a grab still waiting on its delay does nothing once the floor has stopped
 	for _, p in Players:GetPlayers() do
 		local r = p.Character and p.Character:FindFirstChild('HumanoidRootPart')
 		if p:GetAttribute('EHMartyKillAt') then
@@ -590,7 +591,7 @@ function M:_Grab(victim)
 	p:SetAttribute('EHMartyGrabbed', true)
 	self:_Set('Grab')
 	task.delay(GRAB_SECONDS, function()
-		if self.state == 'Done' then
+		if self.state == 'Done' or self.stopped then
 			return
 		end
 		-- (Dec 4) a victim who left mid-grab skips only their own wake-up: Marty still lets go and moves on, or he
