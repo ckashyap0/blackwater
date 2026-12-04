@@ -14,139 +14,254 @@
 --   Invoke('Revive') -> ok, reason ('NeedPurchase': nothing to pay with)
 --   Invoke('Leave', playAgain) -> true: out of the run, back to the lobby (playAgain: straight into a new lift)
 --   Invoke('Decline') -> true (kept for old clients)
-local Players=game:GetService("Players")
-local MarketplaceService=game:GetService("MarketplaceService")
-local Shared=game.ReplicatedStorage.Game.Shared
-local Scope=require(Shared.Utilities.CleanupScope)
-local SurvivalConfig=require(Shared.Config.SurvivalConfig)
-local TokenConfig=require(Shared.Config.TokenConfig)
-local Service={};Service.__index=Service
+local Players = game:GetService('Players')
+local MarketplaceService = game:GetService('MarketplaceService')
+local Shared = game.ReplicatedStorage.Game.Shared
+local Scope = require(Shared.Utilities.CleanupScope)
+local SurvivalConfig = require(Shared.Config.SurvivalConfig)
+local TokenConfig = require(Shared.Config.TokenConfig)
+local Service = {}
+Service.__index = Service
 
 function Service.new()
-	return setmetatable({Name="ReviveService",Dependencies={"SurvivalService","TokenService","GameRunService","SessionService"},_declined={},_passUsed={},_tokenUsed={},_owns={},_busy={}},Service)
+	return setmetatable(
+		{
+			Name = 'ReviveService',
+			Dependencies = { 'SurvivalService', 'TokenService', 'GameRunService', 'SessionService' },
+			_declined = {},
+			_passUsed = {},
+			_tokenUsed = {},
+			_owns = {},
+			_busy = {},
+		},
+		Service
+	)
 end
 function Service:Init(deps)
-	self._survival=deps.SurvivalService;self._tokens=deps.TokenService;self._runs=deps.GameRunService;self._sessions=deps.SessionService
-	self._scope=Scope.new()
-	local network=game.ReplicatedStorage.Game.Network
-	local remote=network:FindFirstChild("ReviveOffer")
-	if not remote then remote=Instance.new("RemoteFunction");remote.Name="ReviveOffer";remote.Parent=network end
-	self._remote=remote
+	self._survival = deps.SurvivalService
+	self._tokens = deps.TokenService
+	self._runs = deps.GameRunService
+	self._sessions = deps.SessionService
+	self._scope = Scope.new()
+	local network = game.ReplicatedStorage.Game.Network
+	local remote = network:FindFirstChild('ReviveOffer')
+	if not remote then
+		remote = Instance.new('RemoteFunction')
+		remote.Name = 'ReviveOffer'
+		remote.Parent = network
+	end
+	self._remote = remote
 end
-local function now() return workspace:GetServerTimeNow() end
-function Service:_RunId() local s=self._runs:GetSnapshot();return s and s.runId end
+local function now()
+	return workspace:GetServerTimeNow()
+end
+function Service:_RunId()
+	local s = self._runs:GetSnapshot()
+	return s and s.runId
+end
 function Service:_Others(p)
-	for _,o in Players:GetPlayers() do
-		if o~=p and o:GetAttribute("EHRunId")==p:GetAttribute("EHRunId") and self._survival:GetLifeState(o.UserId)=="Alive" then return true end
+	for _, o in Players:GetPlayers() do
+		if
+			o ~= p
+			and o:GetAttribute('EHRunId') == p:GetAttribute('EHRunId')
+			and self._survival:GetLifeState(o.UserId) == 'Alive'
+		then
+			return true
+		end
 	end
 	return false
 end
 -- is this player's revive screen still open?
 function Service:_Open(p)
-	local at=p:GetAttribute("EHDeadAt")
-	if type(at)~="number" or self._declined[p]==at then return false end
-	if self._survival:GetLifeState(p.UserId)~="Dead" then return false end
-	if self:_Others(p) then return true end
-	return now()-at<SurvivalConfig.ReviveOfferSeconds
+	local at = p:GetAttribute('EHDeadAt')
+	if type(at) ~= 'number' or self._declined[p] == at then
+		return false
+	end
+	if self._survival:GetLifeState(p.UserId) ~= 'Dead' then
+		return false
+	end
+	if self:_Others(p) then
+		return true
+	end
+	return now() - at < SurvivalConfig.ReviveOfferSeconds
 end
 function Service:_OwnsPass(p)
-	local id=TokenConfig.LifePassId or 0;if id<=0 then return false end
-	if game:GetService("RunService"):IsStudio() and workspace:GetAttribute("BWDebugOwnLifePass")==true then self._owns[p]=true;return true end -- (Studio test only)
-	if self._owns[p]~=nil then return self._owns[p] end
-	local ok,owns=pcall(function() return MarketplaceService:UserOwnsGamePassAsync(p.UserId,id) end)
-	if ok then self._owns[p]=owns==true end
-	return ok and owns==true
+	local id = TokenConfig.LifePassId or 0
+	if id <= 0 then
+		return false
+	end
+	if game:GetService('RunService'):IsStudio() and workspace:GetAttribute('BWDebugOwnLifePass') == true then
+		self._owns[p] = true
+		return true
+	end -- (Studio test only)
+	if self._owns[p] ~= nil then
+		return self._owns[p]
+	end
+	local ok, owns = pcall(function()
+		return MarketplaceService:UserOwnsGamePassAsync(p.UserId, id)
+	end)
+	if ok then
+		self._owns[p] = owns == true
+	end
+	return ok and owns == true
 end
 function Service:_PublishPass(p)
-	local run=self:_RunId()
-	p:SetAttribute("EHLifePassOwned",self._owns[p]==true)
-	p:SetAttribute("EHLifePassUsed",run~=nil and self._passUsed[p]==run)
-	p:SetAttribute("EHLifeTokenUsed",run~=nil and self._tokenUsed[p]==run)
+	local run = self:_RunId()
+	p:SetAttribute('EHLifePassOwned', self._owns[p] == true)
+	p:SetAttribute('EHLifePassUsed', run ~= nil and self._passUsed[p] == run)
+	p:SetAttribute('EHLifeTokenUsed', run ~= nil and self._tokenUsed[p] == run)
 end
 -- where you stand back up: the area's checkpoint if it has one, else where you fell
 function Service:_Frame(p)
-	local rt=workspace:FindFirstChild("Runtime");local env=rt and rt:FindFirstChild("DescentEnvironment")
+	local rt = workspace:FindFirstChild('Runtime')
+	local env = rt and rt:FindFirstChild('DescentEnvironment')
 	if env then
-		for _,m in env:GetChildren() do
-			local cp=m:GetAttribute("ReviveCheckpoint")
-			if typeof(cp)=="CFrame" then return cp end
+		for _, m in env:GetChildren() do
+			local cp = m:GetAttribute('ReviveCheckpoint')
+			if typeof(cp) == 'CFrame' then
+				return cp
+			end
 		end
 	end
-	local r=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
-	return r and CFrame.new(r.Position+Vector3.new(0,1.5,0))*CFrame.Angles(0,select(2,r.CFrame:ToEulerAnglesYXZ()),0) or nil
+	local r = p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+	return r and CFrame.new(r.Position + Vector3.new(0, 1.5, 0)) * CFrame.Angles(
+		0,
+		select(2, r.CFrame:ToEulerAnglesYXZ()),
+		0
+	) or nil
 end
-function Service:_Revive(p,kind)
-	if self._busy[p] then return false,"Busy" end
-	if not self:_Open(p) then return false,"Closed" end
-	local ok,why=self._survival:CanResurrect(p.UserId);if not ok then return false,why end
-	self._busy[p]=true
-	local run=self:_RunId();local paid
-	if kind=="Pass" then
-		if run~=nil and self._passUsed[p]~=run and self:_OwnsPass(p) then self._passUsed[p]=run;paid="Pass" end
+function Service:_Revive(p, kind)
+	if self._busy[p] then
+		return false, 'Busy'
+	end
+	if not self:_Open(p) then
+		return false, 'Closed'
+	end
+	local ok, why = self._survival:CanResurrect(p.UserId)
+	if not ok then
+		return false, why
+	end
+	self._busy[p] = true
+	local run = self:_RunId()
+	local paid
+	if kind == 'Pass' then
+		if run ~= nil and self._passUsed[p] ~= run and self:_OwnsPass(p) then
+			self._passUsed[p] = run
+			paid = 'Pass'
+		end
 	else
 		-- (Nov 30, Ryan: 'if the player has more than one revive token ... use one and do -1; if they run out THEN
 		-- prompt them to buy') every token is one life: no once-per-run limit. The token data may still be loading
 		-- right after joining: wait for it (a few seconds) before ever answering NeedPurchase.
-		local t0=os.clock()
-		while p.Parent==Players and p:GetAttribute("EHTokensReady")~=true and os.clock()-t0<6 do task.wait(.2) end
-		if self._tokens:Use(p,"Life") then paid="Token" end
+		local t0 = os.clock()
+		while p.Parent == Players and p:GetAttribute('EHTokensReady') ~= true and os.clock() - t0 < 6 do
+			task.wait(0.2)
+		end
+		if self._tokens:Use(p, 'Life') then
+			paid = 'Token'
+		end
 	end
-	if not paid then self._busy[p]=nil;return false,kind=="Pass" and "PassUnavailable" or "NeedPurchase" end
-	local frame=self:_Frame(p)
-	local held=p.Character and p.Character:FindFirstChild("HumanoidRootPart");if held and held.Anchored then held.Anchored=false end
-	local done,reason=self._survival:Resurrect(p.UserId,frame)
-	if not done then if paid=="Token" then self._tokens:Add(p,"Life",1);self._tokenUsed[p]=nil else self._passUsed[p]=nil end end -- (never charge for a revive that did not happen)
-	self._busy[p]=nil;self:_PublishPass(p)
-	return done==true,reason
+	if not paid then
+		self._busy[p] = nil
+		return false, kind == 'Pass' and 'PassUnavailable' or 'NeedPurchase'
+	end
+	local frame = self:_Frame(p)
+	local held = p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+	if held and held.Anchored then
+		held.Anchored = false
+	end
+	local done, reason = self._survival:Resurrect(p.UserId, frame)
+	if not done then
+		if paid == 'Token' then
+			self._tokens:Add(p, 'Life', 1)
+			self._tokenUsed[p] = nil
+		else
+			self._passUsed[p] = nil
+		end
+	end -- (never charge for a revive that did not happen)
+	self._busy[p] = nil
+	self:_PublishPass(p)
+	return done == true, reason
 end
 -- PLAY AGAIN / LOBBY: out of this run. With a crew still going you leave now; alone, once the run has ended
-function Service:_Leave(p,again)
-	local at=p:GetAttribute("EHDeadAt");if type(at)=="number" then self._declined[p]=at end
+function Service:_Leave(p, again)
+	local at = p:GetAttribute('EHDeadAt')
+	if type(at) == 'number' then
+		self._declined[p] = at
+	end
 	task.spawn(function()
 		-- (Nov 30) PLAY AGAIN: a new run straight from here (SessionService:PlayAgain); only if that keeps failing
 		-- does it fall back to the lobby's play-again
-		if again==true then
-			for _=1,2 do
-				local ok,code=self._sessions:PlayAgain(p)
-				if ok or code=="PublishedClientRequired" or p.Parent~=Players then return end
+		if again == true then
+			for _ = 1, 2 do
+				local ok, code = self._sessions:PlayAgain(p)
+				if ok or code == 'PublishedClientRequired' or p.Parent ~= Players then
+					return
+				end
 				task.wait(1.5)
 			end
 		end
-		local t0=os.clock()
-		while p.Parent==Players and os.clock()-t0<20 do
-			local ok,code=self._sessions:ReturnLobby(p,{force=self:_Others(p),playAgain=again==true})
-			if ok or code=="PublishedClientRequired" or code=="Launching" then return end
+		local t0 = os.clock()
+		while p.Parent == Players and os.clock() - t0 < 20 do
+			local ok, code = self._sessions:ReturnLobby(p, { force = self:_Others(p), playAgain = again == true })
+			if ok or code == 'PublishedClientRequired' or code == 'Launching' then
+				return
+			end
 			task.wait(1)
 		end
 	end)
 	return true
 end
 function Service:Start()
-	self._remote.OnServerInvoke=function(p,action,arg)
-		if action=="Revive" then return self:_Revive(p,arg=="Pass" and "Pass" or "Token") end
-		if action=="Leave" then return self:_Leave(p,arg==true) end
-		if action=="Decline" then local at=p:GetAttribute("EHDeadAt");if type(at)=="number" then self._declined[p]=at end;return true end
-		return false,"Invalid"
+	self._remote.OnServerInvoke = function(p, action, arg)
+		if action == 'Revive' then
+			return self:_Revive(p, arg == 'Pass' and 'Pass' or 'Token')
+		end
+		if action == 'Leave' then
+			return self:_Leave(p, arg == true)
+		end
+		if action == 'Decline' then
+			local at = p:GetAttribute('EHDeadAt')
+			if type(at) == 'number' then
+				self._declined[p] = at
+			end
+			return true
+		end
+		return false, 'Invalid'
 	end
-	self._scope:Add(function() self._remote.OnServerInvoke=nil end)
+	self._scope:Add(function()
+		self._remote.OnServerInvoke = nil
+	end)
 	-- the run waits while someone is still choosing
 	self._survival:SetWipeGrace(function()
-		for _,p in Players:GetPlayers() do if self:_Open(p) then return true end end
+		for _, p in Players:GetPlayers() do
+			if self:_Open(p) then
+				return true
+			end
+		end
 		return false
 	end)
 	-- (Nov 25 g, Ryan: 'if you have the Extra Life gamepass it automatically gives you a revive and doesn't bring you
 	-- that screen') the moment you die with the pass unused this run you are stood back up, after a short beat
-	local AUTO_BEAT=1.6
+	local AUTO_BEAT = 1.6
 	local function autoPass(p)
-		local at=p:GetAttribute("EHDeadAt");if type(at)~="number" then return end
-		task.delay(AUTO_BEAT,function()
-			if not p.Parent or p:GetAttribute("EHDeadAt")~=at then return end
-			local run=self:_RunId()
-			if run==nil or self._passUsed[p]==run or not self:_OwnsPass(p) then return end
-			local ok,why=self:_Revive(p,"Pass")
+		local at = p:GetAttribute('EHDeadAt')
+		if type(at) ~= 'number' then
+			return
+		end
+		task.delay(AUTO_BEAT, function()
+			if not p.Parent or p:GetAttribute('EHDeadAt') ~= at then
+				return
+			end
+			local run = self:_RunId()
+			if run == nil or self._passUsed[p] == run or not self:_OwnsPass(p) then
+				return
+			end
+			local ok, why = self:_Revive(p, 'Pass')
 			if not ok then
-				warn("[ElevatorHorror] Extra Life auto revive failed: "..tostring(why))
-				self._passUsed[p]=run;self:_PublishPass(p) -- (the screen offers the token instead)
+				warn('[ElevatorHorror] Extra Life auto revive failed: ' .. tostring(why))
+				self._passUsed[p] = run
+				self:_PublishPass(p) -- (the screen offers the token instead)
 			end
 		end)
 	end
@@ -155,38 +270,80 @@ function Service:Start()
 	-- While you are dead, if your body drops 25 studs below where you died it is put back at the last place you were
 	-- standing safely (SessionService) - or where you died - and held there.
 	local function guardBody(p)
-		local at=p:GetAttribute("EHDeadAt");if type(at)~="number" then return end
-		local r0=p.Character and p.Character:FindFirstChild("HumanoidRootPart");if not r0 then return end
-		local died=r0.CFrame
+		local at = p:GetAttribute('EHDeadAt')
+		if type(at) ~= 'number' then
+			return
+		end
+		local r0 = p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+		if not r0 then
+			return
+		end
+		local died = r0.CFrame
 		task.spawn(function()
-			while p.Parent==Players and p:GetAttribute("EHDeadAt")==at and self._survival:GetLifeState(p.UserId)=="Dead" do
-				local c=p.Character;local r=c and c:FindFirstChild("HumanoidRootPart")
-				if r and r.Position.Y<died.Y-25 then
-					local safe=self._sessions and self._sessions._lastSafe and self._sessions._lastSafe[p.UserId]
-					local f=safe and typeof(safe.frame)=="CFrame" and safe.frame or died
-					r.AssemblyLinearVelocity=Vector3.zero;c:PivotTo(f);r.Anchored=true
-					warn("[ElevatorHorror] caught "..p.Name.."'s body falling while dead - put back for the revive")
+			while
+				p.Parent == Players
+				and p:GetAttribute('EHDeadAt') == at
+				and self._survival:GetLifeState(p.UserId) == 'Dead'
+			do
+				local c = p.Character
+				local r = c and c:FindFirstChild('HumanoidRootPart')
+				if r and r.Position.Y < died.Y - 25 then
+					local safe = self._sessions and self._sessions._lastSafe and self._sessions._lastSafe[p.UserId]
+					local f = safe and typeof(safe.frame) == 'CFrame' and safe.frame or died
+					r.AssemblyLinearVelocity = Vector3.zero
+					c:PivotTo(f)
+					r.Anchored = true
+					warn('[ElevatorHorror] caught ' .. p.Name .. "'s body falling while dead - put back for the revive")
 					break
 				end
-				task.wait(.2)
+				task.wait(0.2)
 			end
 		end)
 	end
 	local function watch(p)
-		task.spawn(function() self:_OwnsPass(p);if p.Parent then self:_PublishPass(p) end end)
-		self._scope:Add(p:GetAttributeChangedSignal("EHDeadAt"):Connect(function() autoPass(p);guardBody(p) end))
+		task.spawn(function()
+			self:_OwnsPass(p)
+			if p.Parent then
+				self:_PublishPass(p)
+			end
+		end)
+		self._scope:Add(p:GetAttributeChangedSignal('EHDeadAt'):Connect(function()
+			autoPass(p)
+			guardBody(p)
+		end))
 	end
-	for _,p in Players:GetPlayers() do watch(p) end
+	for _, p in Players:GetPlayers() do
+		watch(p)
+	end
 	self._scope:Add(Players.PlayerAdded:Connect(watch))
-	self._scope:Add(Players.PlayerRemoving:Connect(function(p) self._declined[p]=nil;self._passUsed[p]=nil;self._tokenUsed[p]=nil;self._owns[p]=nil;self._busy[p]=nil end))
-	self._scope:Add(MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(p,passId,bought)
-		if bought and passId==(TokenConfig.LifePassId or 0) and passId>0 then self._owns[p]=true;self:_PublishPass(p) end
+	self._scope:Add(Players.PlayerRemoving:Connect(function(p)
+		self._declined[p] = nil
+		self._passUsed[p] = nil
+		self._tokenUsed[p] = nil
+		self._owns[p] = nil
+		self._busy[p] = nil
+	end))
+	self._scope:Add(MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(p, passId, bought)
+		if bought and passId == (TokenConfig.LifePassId or 0) and passId > 0 then
+			self._owns[p] = true
+			self:_PublishPass(p)
+		end
 	end))
 	-- a new run: the pass is fresh again
-	self._scope:Add(self._runs:Subscribe(function() for _,p in Players:GetPlayers() do if p.Parent then self:_PublishPass(p) end end end))
+	self._scope:Add(self._runs:Subscribe(function()
+		for _, p in Players:GetPlayers() do
+			if p.Parent then
+				self:_PublishPass(p)
+			end
+		end
+	end))
 end
 function Service:Destroy()
-	if self._survival then self._survival:SetWipeGrace(nil) end
-	if self._scope then self._scope:Destroy() end
+	if self._survival then
+		self._survival:SetWipeGrace(nil)
+	end
+	if self._scope then
+		self._scope:Destroy()
+	end
 end
 return table.freeze(Service)
