@@ -100,7 +100,7 @@ function Floor:_Linkage(name)
   if offset then self:_Tween(p,{CFrame=p.CFrame+offset},.45)end
  end
 end
-function Floor:_Available(stage)return self._state=='Active' and self._stage==stage and not self._context.IsSuspended(),'Unavailable'end
+function Floor:_Available(stage)return self._state=='Active' and self._stage==stage and (stage~=1 or self._metMarty) and not self._context.IsSuspended(),'Unavailable'end
 function Floor:_Tween(part,properties,seconds)
  if not part then return end
  local tween=TweenService:Create(part,TweenInfo.new(seconds,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),properties)
@@ -109,7 +109,9 @@ end
 function Floor:_Target()
  local step=Config.Tasks[self._stage];local target=step and step.target or 'ReturnGuide'
  local targets={target}
- if self._stage==2 then
+ if self._stage==1 and not self._metMarty then
+  target='';targets={} -- talking to Marty comes first (no outline on people, same as Floor 4)
+ elseif self._stage==2 then
   local link=Ref(self.Model,'ReplacementLink')
   if link and link:GetAttribute('EHItemState')=='Carried' then target='LinkSocket';targets={target} end
  elseif self._stage==3 then
@@ -134,7 +136,7 @@ function Floor:_Publish()
  local step=Config.Tasks[self._stage];local active=self._state=='Active'
  local enable=self._context.SetInteractionEnabled
  if enable then
-  enable('BW5Isolation',active and self._stage==1)
+  enable('BW5Isolation',active and self._stage==1 and self._metMarty==true)
   enable('BW5GateRelease',active and self._stage==5)
   for _,id in {'BW5TankFill','BW5TankBleed','BW5TankConfirm'}do enable(id,active and self._stage==4)end
   if not self._simplePanel then
@@ -147,6 +149,7 @@ function Floor:_Publish()
  local taskText=step and self:_TaskText(self._stage) or 'Going down to Level 4'
  local link=Ref(self.Model,'ReplacementLink')
  if self._stage==2 and link and link:GetAttribute('EHItemState')=='Carried'then taskText='Put the fuse in the fuse box'end
+ if self._state=='Active' and self._stage==1 and not self._metMarty then taskText='Talk to Marty' end
  self.Model:SetAttribute('TaskText',taskText)
  self.Model:SetAttribute('TaskCount',#Config.Tasks);self.Model:SetAttribute('TaskIndex',self._stage);self.Model:SetAttribute('TaskActive',active or self._state=='Completed');self.Model:SetAttribute('BreakerProgress',self._count)
  self.Model:SetAttribute('TaskRevision',(self.Model:GetAttribute('TaskRevision') or 0)+1);self:_Target()
@@ -562,8 +565,26 @@ function Floor:_DropCover(e)
  local exhaust=e.mouth.Parent and e.mouth.Parent:FindFirstChild('ExhaustSource')
  if exhaust then exhaust:SetAttribute('GustAt',workspace:GetServerTimeNow()) end
 end
+-- (Dec 5) talking to Marty (waiting by the service panel, TalkSets L5) is the floor's first objective: the valve
+-- stays locked until someone has heard him out (the talk has finished), or straight away if he is not on the floor
+function Floor:_MartyTalkStep()
+ if self._metMarty then return end
+ local npc
+ for _,x in game:GetService('CollectionService'):GetTagged('MartyNPC') do if x:IsDescendantOf(self.Model) and x:GetAttribute('TalkSets')=='L5' then npc=x break end end
+ local done=npc==nil
+ if not done then
+  local okT,Talk=pcall(require,game.ReplicatedStorage.Game.Shared.Utilities.MartyTalk);local now=workspace:GetServerTimeNow()
+  for _,p in game:GetService('Players'):GetPlayers() do
+   local at,set=p:GetAttribute('EHMartyTalkAt'),p:GetAttribute('EHMartyTalkSet')
+   if p:GetAttribute('EHMartyTalkedL5') and (type(set)~='string' or set:sub(1,2)~='L5' or type(at)~='number' or not okT or now>=at+Talk.Duration(set)) then done=true end
+  end
+ end
+ if not done then return end
+ self._metMarty=true;self:_Publish()
+end
 function Floor:_Step()
  if self._state~='Active' or self._context.IsSuspended()then return end
+ if self._stage==1 and not self._metMarty then local ok,err=pcall(self._MartyTalkStep,self);if not ok then warn('[ElevatorHorror] Level 5 Marty talk: '..tostring(err))end end
  local link=Ref(self.Model,'ReplacementLink');local carried=link and link:GetAttribute('EHItemState')=='Carried'
  if self._stage==2 and carried~=self._linkCarried then self._linkCarried=carried;self:_Publish()else self:_Target()end
 end

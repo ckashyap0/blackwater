@@ -8,6 +8,7 @@ function Checks.Run()
   local f=Floor.new(m,5);local defs={};local count=0;local suspended=false
   f:Prepare({RunId='HorrorFixture',IsSuspended=function()return suspended end,RegisterInteraction=function(d)defs[d.interactionId]=d end,RegisterItem=function()end,RegisterSocket=function()end,SetInteractionEnabled=function()end,
    CompleteObjective=function()count+=1;return not fail,'Test'end})
+  f._metMarty=true -- (Dec 5) the Talk to Marty gate has its own test below
   f:Activate();local ok,err=xpcall(function()fn(f,defs,function()return count end,function(v)suspended=v end)end,debug.traceback);f:Destroy();assert(ok,err)
  end
  local function repair(f,d)assert(d.BW5Isolation.complete());Refs.Get(f.Model,'LinkSocket'):SetAttribute('EHInstalledItem','BW5ReplacementLink');task.wait()end
@@ -131,6 +132,14 @@ function Checks.Run()
     end
    end
   end,debug.traceback);m:Destroy();assert(ok,err)
+ end)
+ test('Talk to Marty comes first and locks the valve until the talk is over',function()
+  fixture(function(f,d)
+   f._metMarty=false;f:_Publish()
+   assert(f.Model:GetAttribute('TaskText')=='Talk to Marty');assert(not d.BW5Isolation.complete())
+   for _,x in game:GetService('CollectionService'):GetTagged('MartyNPC') do if x:IsDescendantOf(f.Model) then x:Destroy() end end
+   f:_MartyTalkStep();assert(f._metMarty==true);assert(f.Model:GetAttribute('TaskText')~='Talk to Marty');assert(d.BW5Isolation.complete())
+  end)
  end)
  return {results=results}
 end
