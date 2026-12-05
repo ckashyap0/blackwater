@@ -52,7 +52,7 @@ Columns: **Stage**, **What the player sees and hears**, **What the game expects*
 |---|---|---|---|---|---|
 | E1 | S1 | Bypass start | Intercom: "Meet me by the gallery stairs at the far end." Objective: "Take the bypass key off the hook". | Go to the key hook (far end, right side), talk to Marty or not, take the key. | Two different instructions at once: Marty says "meet me", the objective says "take the key". Neither says where the hook is. |
 | E2 | S1 | Key hook | Marty stands facing the hook (no turn, no portrait). TALK gives the L31 talk. | Take the key off the hook. | **Bug, blocks the floor:** Marty stands between the player and the key. His `Collider` (CanCollide) occludes it, and the server rejects TAKE KEY with `Occluded` from every angle I tried (front and both sides). He only leaves once the key is carried or installed, so the crew deadlocks. It plays as "the key doesn't work". I could only finish by turning his collider off. |
-| E3 | S2 | Key hook | L31: "The wheel's down the hatch, end of the pipe gallery." / "Hatch only fits one, so pick who goes." | (none) | The hatch is not at the end of the gallery. It sits at the hall entrance (z -98), 100 studs back the way you came. The line sends players the wrong way. |
+| E3 | ~~S2~~ withdrawn | Key hook | L31: "The wheel's down the hatch, end of the pipe gallery." / "Hatch only fits one, so pick who goes." | (none) | The hatch is not at the end of the gallery. It sits at the hall entrance (z -98), 100 studs back the way you came. The line sends players the wrong way. |
 | E4 | S1 | Solo header | Solo, carrying the key, the objective switches to `TaskTextSent`: "Take the key down the gallery hatch". | Pump the header console to 60% first (it latches in solo), then go down. | The solo player is the "sent" player, so the objective skips the pump. Down at the wheel it won't turn ("The wheel won't move without pressure."), and the hint says "Somebody has to keep pumping the header", but solo there is nobody. A solo player has to work out alone that they must climb back up and pump. |
 | E5 | S2 | Header console | "Keep pumping the header (5%)..." in steps of 5%. | Tap in rhythm. | The pump verb is new and never shown. Solo latches at 60% and jumps to 100%. Fine once found. |
 | E6 | S2 | Chamber | "Three turns, and it won't budge unless they keep the pressure up." Then, in my own name: "Put your light on, I can't see you." | Crank three turns. | Solo, the first imitation line comes in the player's own name and face. That is the scare, but nothing on this floor has set up "the box lies" yet, so it reads as a bug ("why is my name on it?"). |
@@ -73,7 +73,7 @@ Columns: **Stage**, **What the player sees and hears**, **What the game expects*
 | G1 | S1 | **No reason to care.** The floor never says, in plain words, what the crew is doing and why: "the filters clean the water; we're switching them off so raw water goes round them". The wheel sign ("RAW WATER TO TOWN MAIN") and the mimic panel say it at the very end. Every job before that is a list item. |
 | G2 | S1 | **Three new verbs (crank, lever, pump) and two new UIs (intercom box, fumes HUD) arrive in the first five minutes with no teaching moment.** Floors 5 and 4 use the same verbs now, so players may know crank and lever. The intercom is new to Floor 3 and never set up. |
 | G3 | S1 | **The light rule is the floor's signature and it is never taught before it bites.** Players lose their light, don't see why, and the one job built to use it (the Filter 4 bait) can be skipped. |
-| G4 | S2 | **Walking back and forth.** Lift -> dosing room (left) -> hall board (entrance) -> beds (all along the hall) -> gallery stairs (far end) -> Filter 4 wheel (middle, below) -> key hook (far end) -> header console (far third) -> hatch (entrance) -> lift. The hatch at the entrance and the key at the far end make the crew cross the whole hall twice. |
+| G4 | ~~S2~~ S3 (corrected) | **Walking back and forth.** Lift -> dosing room (left) -> hall board (entrance) -> beds (all along the hall) -> gallery stairs (far end) -> Filter 4 wheel (middle, below) -> key hook (far end) -> header console (far third) -> hatch (entrance) -> lift. The hatch at the entrance and the key at the far end make the crew cross the whole hall twice. |
 | G5 | S2 | **Marty's voice and the "fake" voices share one box.** In solo the box shows MARTY (no video), then the player's own name, then T. OKAFOR and R. LIND. Without a set-up, players can't tell which voices are "real". |
 | G6 | S2 | **Six stages, 12-15 jobs.** My run took 9.6 min with teleports. With walking, reading and dying lights, a first crew likely spends 15-20 min. Leak + Isolate is a long opening for a floor whose payoff is the bypass. |
 | G7 | S3 | Signage contradictions: "EXTRACT FAN MUST RUN BEFORE ENTRY" vs the fan being inside and locked; "F4 DO NOT TOUCH" vs "close Filter 4 by hand"; "NO LONE WORKING BELOW DECK" vs one person down the hatch (this one is on purpose; keep it). |
@@ -86,3 +86,23 @@ Columns: **Stage**, **What the player sees and hears**, **What the game expects*
 
 ## Not covered
 Multiplayer (the K lines, the crew-side monitor, the header handoff), phones, real mouse/keyboard input (all jobs through the remote), the push-back, the true walking time, and anything visual beyond geometry (the Game window was not visible to screen capture).
+
+## Correction (Dec 5, after the build)
+- **E3 was wrong.** The hatch (z -98) sits at the end of the pipe gallery, one level down. The gallery runs from the stairs at the far end (z -198) back under the hall to the hatch. Marty's old line was right. I read the hatch's z and called it "the hall entrance" without checking which level it is on.
+- **G4 shrinks to S3.** The key hook (z -200) sits at the top of the gallery stairs, so the carrier takes the key, goes down the stairs and walks the gallery to the hatch. There is no second crossing of the hall. The key hook was not moved; the new D1 line says "Key's by the gallery stairs".
+
+## Rerun after the R44 build (Dec 5, solo, Studio, jobs through the remote)
+| Old # | Now |
+|---|---|
+| A1-A4 (no greeting, no reason, box never set up) | Marty waits at the landing. "Talk to Marty" is the objective, and a barrier holds the passage until the 28 s L3A1 talk ends. The talk gives the reason (beds fouled, take the filters out of the line), the first goal (dosing room, drum valve) and names the box ("The intercom. On the walls. You'll hear me."). M1 comes over the box 2 s after the passage opens. He left the landing unseen 95 s later and was at stand A. |
+| B1-B5 (fan, gas, isolation tags) | Cut. The dosing room teaches the light rule: walking in wakes the film, it puts out the kerb lamp and sits on the drum valve ("Get the black water off the drum valve"). The work lamp switch draws it off; the valve frees and the objective goes back. With the torch on, the film came back for the torch in 7.6 s, reached the player at the valve, put the light out and Marty said "You don't need a light to turn a handle." With the torch out, relighting the lamp freed the valve and it shut. |
+| C1 | Unchanged, passed (board order 5,1,2,6,3). |
+| D1-D4 | Filter 4 starts with the film on the valve; the sump lamp at the stairs draws it off, then the wheel shuts (E1, E3 lines in place). |
+| E1-E6 | Solo: "Pump the header to 60%, then take the key down" with a live percentage, then key, hatch, stand, three turns. The chamber film creeps in at turn 2. |
+| E7 | Turns landed 1.8 s and 1.5 s apart at the capped rate. Not a burst; left as is. |
+| E8 | Okafor's line came before the face; Marty's F1 lands 3 s into the face (urgent). Other lines wait until the face has gone, then queue one after another (fixed after this run: they used to release together). |
+| F1-F2 | Payoff cut, G1, lights die, Lift stage, reveal line: all played. |
+| New | Solo heard the crew version of D8 ("unless they keep the pressure up"): fixed to D8s. |
+| G1-G3 | Addressed by the talk, the dosing lesson and the D/E lines. G5 still open (the box looks the same for Marty and the 1996 voices). G6: four stages before the bypass instead of five. G7: the fan and isolation dressing remain as inert props. |
+
+Not covered in the rerun: multiplayer, phones, real mouse/keyboard input, the push-back, walking time, and visuals (Game window not visible).

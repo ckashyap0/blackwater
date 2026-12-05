@@ -7,7 +7,11 @@
 --  * THE LIGHT RULE: a reach creeps toward the nearest lit flashlight it can sense, at walking pace
 --    or slower. Inside the snuff distance the flashlight dies (EHLightSnuffAt, then EHLightBlocked,
 --    which EquipmentService obeys). It works again after the player has stayed clear for a while.
---    Fixed lamps mean nothing to it. A light held well above the film is safe.
+--    A light held well above the film is safe.
+--  * (R44) LURES: a lamp part tagged BWLure (with a Light inside, attribute Lit) draws the film before any torch.
+--    The head moves to the point nearest the lamp, either way along the path, sits on it for LureSeconds and puts
+--    it out (Reach:SetLure). With nothing to chase the film grows back to rest at Return (or the reach's own speed).
+--    A reach with the Asleep attribute does not move until Wake.
 --  * Standing on film, or in the dosing room fumes, drains stamina and hazes the view (EHL3Haze).
 --    Nothing here damages or downs anyone.
 local CS=game:GetService('CollectionService')
@@ -49,6 +53,29 @@ function Reach:Get(id)for _,r in self._reaches do if r.id==id then return r end 
 function Reach:SetRest(id,rest)
  local r=self:Get(id);if not r then return end
  r.rest=math.clamp(rest,0,r.max);r.folder:SetAttribute('RestLength',r.rest)
+end
+-- (R44) speed: studs a second it grows back to rest (nil = Light.Return)
+function Reach:SetRestSpeed(id,rest,speed)
+ local r=self:Get(id);if not r then return end
+ self:SetRest(id,rest);r.growSpeed=speed
+end
+function Reach:SetHead(id,head)
+ local r=self:Get(id);if not r then return end
+ r.head=math.clamp(head,0,r.max);r.sensedAt=-math.huge
+end
+function Reach:Wake(id)local r=self:Get(id);if r then r.folder:SetAttribute('Asleep',nil) end end
+-- a lure lamp on or off (light, bulb, a pop when it goes out). Returns true if it changed.
+function Reach.SetLure(lamp,on)
+ if not lamp or (lamp:GetAttribute('Lit')==true)==on then return false end
+ lamp:SetAttribute('Lit',on);lamp:SetAttribute('LitAt',now())
+ for _,li in lamp:GetDescendants()do if li:IsA('Light') then li.Enabled=on end end
+ lamp.Material=on and Enum.Material.Neon or Enum.Material.Glass
+ lamp.Color=on and (lamp:GetAttribute('LitColor') or Color3.fromRGB(255,206,140)) or Color3.fromRGB(70,64,54)
+ if not on and Config.Sounds.lurePop~='' then
+  local snd=Instance.new('Sound');snd.SoundId=Config.Sounds.lurePop;snd.Volume=.6;snd.RollOffMaxDistance=70;snd.Parent=lamp;snd:Play()
+  game:GetService('Debris'):AddItem(snd,4)
+ end
+ return true
 end
 function Reach:SetRestWhere(test,rest)for _,r in self._reaches do if test(r) then self:SetRest(r.id,rest) end end end
 -- the point at a distance along a reach
@@ -114,31 +141,59 @@ end
 function Reach:Step(dt)
  if self._stopped then return end
  local crew=self:_Crew();local t=now()
+ -- the lit lure lamps (R44)
+ local lures={}
+ for _,lamp in CS:GetTagged('BWLure')do
+  if lamp:IsDescendantOf(self.Model) and lamp:GetAttribute('Lit')==true then table.insert(lures,lamp) end
+ end
+ self._sit=self._sit or {}
+ local sat={}
  -- the reaches
  for _,r in self._reaches do
-  local headPoint=pointAt(r,r.head)
-  local target,targetD=nil,math.huge
-  for _,c in crew do
-   if c.lit then
-    local dHead=(c.pos-headPoint).Magnitude
-    if dHead<=L.SenseHead then
-     local s,d=closest(r,c.feet,0,r.max)
-     if s and d<=L.SensePath and dHead<targetD then target,targetD=s,dHead end
+  if not r.folder:GetAttribute('Asleep') then
+   local headPoint=pointAt(r,r.head)
+   local target,targetD,lure=nil,math.huge,nil
+   for _,lamp in lures do
+    local dHead=(lamp.Position-headPoint).Magnitude
+    if dHead<=L.LureSense then
+     local s,d=closest(r,lamp.Position,0,r.max)
+     if s and d<=L.SensePath and dHead<targetD then target,targetD,lure=s,dHead,lamp end
     end
    end
-  end
-  local before=r.head
-  if target then
-   r.sensedAt=t
-   if target>r.head then r.head=math.min(target,r.head+L.Creep*dt) end
-  elseif t-r.sensedAt>L.Linger then
-   if r.head>r.rest then r.head=math.max(r.rest,r.head-L.Retreat*dt)
-   elseif r.head<r.rest then r.head=math.min(r.rest,r.head+L.Creep*dt) end
+   if not lure then
+    for _,c in crew do
+     if c.lit then
+      local dHead=(c.pos-headPoint).Magnitude
+      if dHead<=L.SenseHead then
+       local s,d=closest(r,c.feet,0,r.max)
+       if s and d<=L.SensePath and dHead<targetD then target,targetD=s,dHead end
+      end
+     end
+    end
+   end
+   if target then
+    r.sensedAt=t
+    -- either way along the path: the film runs out to the light or draws back to it
+    if target>r.head then r.head=math.min(target,r.head+L.Creep*dt) else r.head=math.max(target,r.head-L.Creep*dt) end
+    if lure and (pointAt(r,r.head)-lure.Position).Magnitude<=L.Snuff+1 and math.abs(target-r.head)<.5 then sat[lure]=true end
+   elseif t-r.sensedAt>L.Linger then
+    if r.head>r.rest then r.head=math.max(r.rest,r.head-L.Retreat*dt)
+    elseif r.head<r.rest then r.head=math.min(r.rest,r.head+(r.growSpeed or L.Return)*dt) end
+   end
   end
   if math.abs(r.head-(r.published or -1))>.05 then
    r.published=r.head;r.folder:SetAttribute('Head',math.floor(r.head*100)/100);r.folder:SetAttribute('HeadAt',t)
   end
  end
+ -- a lure the film has sat on long enough goes out
+ for lamp in sat do
+  self._sit[lamp]=(self._sit[lamp] or 0)+dt
+  if self._sit[lamp]>=L.LureSeconds then
+   self._sit[lamp]=nil
+   if Reach.SetLure(lamp,false) and self.OnLureOut then task.spawn(self.OnLureOut,lamp) end
+  end
+ end
+ for lamp in self._sit do if not sat[lamp] then self._sit[lamp]=nil end end
  -- the crew
  local fumes=self.Model:GetAttribute('FumesActive')==true
  local seen={}
@@ -191,6 +246,12 @@ function Reach:Stop()
   end
  end
  table.clear(self._players)
+end
+-- (R44) does the film of a reach (drain to head) lie within radius of a position?
+function Reach:Covers(r,pos,radius)
+ if r.head<=.2 then return false end
+ local _,d=closest(r,pos,0,r.head)
+ return d<=radius
 end
 Reach.PointAt=pointAt;Reach.Closest=closest
 return table.freeze(Reach)

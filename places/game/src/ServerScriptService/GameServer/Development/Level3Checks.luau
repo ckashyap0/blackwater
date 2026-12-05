@@ -1,5 +1,5 @@
 --!nonstrict
--- Development checks for Level 3 (Filtration, R43 rebuild). Studio only; run with Workspace.RunDevChecks = true.
+-- Development checks for Level 3 (Filtration, R43 rebuild, R44 rework). Studio only; run with Workspace.RunDevChecks = true.
 -- They use a copy of the Level 3 template and a stand-in floor context, never the live run.
 local Checks={}
 function Checks.Run()
@@ -29,11 +29,10 @@ function Checks.Run()
  test('Level 3 template has its anchors and every part the floor looks up',function()
   local m=game.ServerStorage.GameAssets.FloorTemplates.Level3
   Contract.ValidateTemplate(m)
-  local names={'FumeZone','FanStarter','FanLever','BundValve','BundValveWheel','DrumLeak','DosingBeacon1','DosingBeacon2','DosingPlacard','ServiceBoard',
+  local names={'FumeZone','BundValve','BundValveWheel','L3TalkBarrier','L3ArrivalStand','DosingLure1','DosingLure2','DosingLampSwitch','SumpLure','SumpLampSwitch','StairLamp','ServiceBoard',
    'F4HandWheel','F4Wheel','L3Checkpoint','ClearWater','MimicPanel','HallEntryZone','HeaderConsole','HeaderZone','ChamberMonitor','BypassKey','ChamberHatch','ChamberLadder',
    'ChamberZone','LadderTop','LadderBottom','WheelStand','BypassWheel','ChamberLamp','BoothBulb','BoothWindow','Intercom_Chamber','Intercom_Header','GalleryKnock','HB3','HB5'}
   for i=1,6 do table.insert(names,'FilterConsole'..i);table.insert(names,'BedWater'..i) end
-  for i=1,3 do table.insert(names,'IsoValve'..i);table.insert(names,'IsoWheel'..i);table.insert(names,'ValveTag'..i) end
   for _,n in names do assert(Refs.Find(m,n),'Missing Ref: '..n) end
   local bounds=Refs.Find(m,'FloorBounds');local lo=bounds.Position.Y-bounds.Size.Y/2
   assert(Refs.Find(m,'LadderBottom').Position.Y>lo,'the bypass chamber is below FloorBounds')
@@ -59,7 +58,7 @@ function Checks.Run()
     assert((f:GetAttribute('RestLength') or 0)<=(f:GetAttribute('MaxLength') or 0),f.Name..': rest beyond its reach')
    end
   end
-  assert(n==8,'expected 8 reaches, found '..n)
+  assert(n==9,'expected 9 reaches, found '..n)
  end)
  test('Marty never stands within 8 studs of black water',function()
   local m=game.ServerStorage.GameAssets.FloorTemplates.Level3
@@ -77,16 +76,14 @@ function Checks.Run()
    end
   end
  end)
- test('Leak, isolation and the beds lead to Filter 4 without finishing the floor',function()
+ test('Arrival, dosing and the beds lead to Filter 4 without finishing the floor',function()
   fixture(function(f,defs,m,count)
-   assert(m:GetAttribute('Stage')=='Leak' and m:GetAttribute('FumesActive')==false)
-   assert(not defs.BW3FanLever.canUse(),'fan before the drum valve')
-   assert(defs.BW3BundValve.complete());assert(defs.BW3FanLever.complete())
-   assert(m:GetAttribute('Stage')=='Isolate' and m:GetAttribute('ExtractFanAt'))
-   local wrong=f._ferric%3+1
-   assert(defs['BW3Iso'..wrong].complete());assert(m:GetAttribute('Stage')=='Isolate','the wrong valve isolated the line')
-   assert(m:GetAttribute('FumesActive')==true,'the wrong valve did not gas the room')
-   assert(defs['BW3Iso'..f._ferric].complete());assert(m:GetAttribute('Stage')=='Beds')
+   assert(m:GetAttribute('Stage')=='Arrival' and m:GetAttribute('TaskText')==Config.Text.Arrival)
+   assert(Refs.Find(m,'L3TalkBarrier').CanCollide==true,'the passage is open before the talk')
+   assert(not defs.BW3BundValve.canUse(),'drum valve before the talk')
+   f:_OpenPassage()
+   assert(m:GetAttribute('Stage')=='Dosing' and Refs.Find(m,'L3TalkBarrier').CanCollide==false)
+   assert(defs.BW3BundValve.complete());assert(m:GetAttribute('Stage')=='Beds')
    local order=f._order;assert(#order==5 and not table.find(order,4),'board order')
    local label=Refs.Find(m,'ServiceBoard'):FindFirstChild('Label',true);assert(label.Text:find('Filter '..order[1]),'board not written')
    assert(defs['BW3Bed'..order[2]].complete());assert(m:GetAttribute('InletsClosed')==0,'a bed closed out of order')
@@ -96,9 +93,38 @@ function Checks.Run()
    assert(defs.BW3F4Wheel.complete());assert(m:GetAttribute('F4ShutAt'),'Filter 4 not shut')
   end)
  end)
+ test('The dosing film sits on the drum valve and the work lamp draws it off',function()
+  fixture(function(f,defs,m)
+   f:_OpenPassage()
+   local r=f:_ReachIn('Dosing');assert(r,'no dosing reach')
+   assert(not f:_DosingCovered(),'the valve is covered before the film wakes')
+   -- as after the lesson: the kerb lamp is out and the film rests over the valve
+   require(root.Floors.BlackWaterReach).SetLure(Refs.Find(m,'DosingLure1'),false)
+   f._water:Wake(r.id);f._water:SetRest(r.id,Config.Light.DosingCover);f._water:SetHead(r.id,Config.Light.DosingCover)
+   assert(f:_DosingCovered() and defs.BW3BundValve.rate()==0,'the valve turns under the film')
+   assert(defs.BW3DosingLamp.complete());assert(f:_LureLit('DosingLure2'),'work lamp not lit')
+   for _=1,25 do f._water:Step(.2) end
+   assert(not f:_DosingCovered() and defs.BW3BundValve.rate()==1,'the lamp did not draw the film off')
+   for _=1,20 do f._water:Step(.2) end
+   assert(not f:_LureLit('DosingLure2'),'the film did not put the lamp out')
+   -- (the linger is on the server clock: skip it)
+   f._water:SetHead(r.id,r.head)
+   for _=1,80 do f._water:Step(.2) end
+   assert(f:_DosingCovered(),'the film did not come back to the valve')
+  end)
+ end)
+ test('The gallery film starts on the Filter 4 valve and the sump lamp draws it off',function()
+  fixture(function(f,defs,m)
+   f:Debug('Stage=Filter4')
+   assert(f:_F4Stalled() and defs.BW3F4Wheel.rate()==0,'the Filter 4 wheel turns under the film')
+   assert(defs.BW3SumpLamp.complete())
+   for _=1,40 do f._water:Step(.2) end
+   assert(not f:_F4Stalled(),'the sump lamp did not draw the film off')
+  end)
+ end)
  test('Each closed bed lets its reach go further',function()
   fixture(function(f,defs,m)
-   defs.BW3BundValve.complete();defs.BW3FanLever.complete();defs['BW3Iso'..f._ferric].complete()
+   f:_OpenPassage();defs.BW3BundValve.complete()
    local i=f._order[1];local reach=m['07_BlackWater']['Reach'..i]
    local before=reach:GetAttribute('RestLength')
    defs['BW3Bed'..i].complete()

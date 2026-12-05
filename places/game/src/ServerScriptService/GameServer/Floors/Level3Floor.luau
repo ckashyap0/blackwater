@@ -1,17 +1,20 @@
 --!nonstrict
 -- LEVEL 3: FILTRATION (R43 rebuild on the shared set-piece systems). Design: vault Floors/Floor 3.md and
 -- repo tasks/R43_active_redesign_plan.md.
---   1  Leak     Walking into the dosing room splits drum 9 (beat DrumBurst: gas, beacons). Crank the drum's
---               valve shut in the bund, then pull the extract fan lever.
---   2  Isolate  Three valves on the dosing manifold; their tag colours are shuffled each run and the placard
---               says ferric = orange. The wrong valve gasses the room again (beat WrongLine).
+--   1  Arrival  (R44) Marty waits by the lift (TalkSets L3A, portrait shown). Talking to him is the first
+--               objective; the passage stays walled off (Ref L3TalkBarrier) until the talk is over. He sends the crew
+--               to the dosing room and hands them to the intercom, then leaves the landing unseen.
+--   2  Dosing   The light rule. A black film (Zone Dosing) lies asleep in the bund. When the crew comes close it
+--               runs to the work lamp at the kerb (a lure, BWLure), sits on it and puts it out, then stays over the
+--               drum valve, which will not turn under it. The WORK LAMP switch lights a second lamp at the far end
+--               of the bund: the film runs there and the valve is free for a while.
 --   3  Beds     The service board by the hall door lists the five running filters in a random order. Close
 --               them in that order (each bed air-scours as it shuts). The wrong one makes every bed surge.
 --   4  Filter4  Filter 4's console is dead. A cut shows it lift over its weir and the hall starts to flood
---               (Floors.RisingWater). Shut its hand wheel down in the pipe gallery. The black water on the
---               gallery floor sits on the valve unless someone draws it off with a light. If the flood gets too
+--               (Floors.RisingWater). Shut its hand wheel down in the pipe gallery. The gallery film is already on
+--               the valve when the stage starts; the SUMP LAMP switch by the stairs draws it off. If the flood gets too
 --               high the crew is pushed back to the passage (Floors.PushBack) and the water drops a stage.
---   5  Bypass   THE SPLIT-UP. The key carrier goes down the one-person hatch and cranks the bypass wheel (three
+--   5  Bypass   THE SPLIT-UP. Marty is not at the hook any more: he briefs it over the box. The key carrier goes down the one-person hatch and cranks the bypass wheel (three
 --               turns); it only moves while the crew keep the header pumped (a Pump job that drains). The
 --               intercoms speak under each other's names. When it opens: the grey face at the booth glass.
 --   6  Lift     A cut: the clean channel in the office turns black and the panel shows the town main is next.
@@ -35,10 +38,9 @@ local Floor={};Floor.__index=Floor
 local STAGES=Config.Stages
 local H=Config.Holds
 local W=Config.Work
-local TAGS={{name='ORANGE',color=Color3.fromRGB(214,108,30)},{name='BLUE',color=Color3.fromRGB(46,92,170)},{name='GREEN',color=Color3.fromRGB(52,140,70)}}
 function Floor.new(model,number)
- return setmetatable({Model=model,Number=number,_state='Inactive',_stage='Leak',_inlets={},_inletCount=0,_turns=0,
-  _valveShut=false,_fanOn=false,_isolated=false,_order={},_orderIdx=1,_f4Shut=false,
+ return setmetatable({Model=model,Number=number,_state='Inactive',_stage='Arrival',_inlets={},_inletCount=0,_turns=0,
+  _valveShut=false,_order={},_orderIdx=1,_f4Shut=false,_greeted={},
   _said={},_queue=setmetatable({},{__mode='k'}),_scope=Scope.new(),_rng=Random.new(),_martyAt=nil},Floor)
 end
 function Floor:_Now()return workspace:GetServerTimeNow() end
@@ -72,25 +74,34 @@ function Floor:_Replay(name)if self._beats then self._beats:Reset({name});self._
 ------------------------------------------------------------------ intercom lines
 -- One line to one player: who (shown name), face (a user id for a headshot, 0 = none), kind
 -- ('Marty' | 'Crew' | 'Old'). Lines to the same player never overlap: a second one waits its turn.
-function Floor:_Line(player,who,face,kind,text)
+function Floor:_Line(player,who,face,kind,text,urgent)
  if self._state=='Stopped' or typeof(player)~='Instance' or not player.Parent then return end
  local t=os.clock();local free=self._queue[player] or 0
- local wait=math.max(0,free-t);local len=2.2+#text*.055
- self._queue[player]=t+wait+len+.4
- task.delay(wait,function()
+ local wait=urgent and 0 or math.max(0,free-t);local len=2.2+#text*.055
+ self._queue[player]=math.max(free,t+wait+len+.4)
+ local function show()
   if self._state=='Stopped' or not player.Parent then return end
+  -- (R44) nobody but Marty talks over the grey face: other lines wait until it has gone
+  local g=self.Model:GetAttribute('GreyFaceAt')
+  if kind~='Marty' and g then
+   local hushEnd=g+Config.Grey.Hold+Config.Grey.Dark+Config.Grey.Empty+.5
+   local now=self:_Now()
+   -- queue it again once the face has gone, so the held lines come one after another, not all at once
+   if now>=g-.5 and now<hushEnd then task.delay(hushEnd-now,function()self:_Line(player,who,face,kind,text,urgent) end);return end
+  end
   player:SetAttribute('EHRadioLine',text);player:SetAttribute('EHRadioWho',who);player:SetAttribute('EHRadioFace',face or 0)
   player:SetAttribute('EHRadioKind',kind);player:SetAttribute('EHRadioSeconds',len);player:SetAttribute('EHRadioAt',self:_Now())
- end)
+ end
+ task.delay(wait,show)
 end
 function Floor:_Say(targets,who,face,kind,text)for _,p in targets do self:_Line(p,who,face,kind,text) end end
 -- Marty over the intercoms and PA (once per key). targets: nil = the whole crew
-function Floor:_Marty(key,targets)
+function Floor:_Marty(key,targets,urgent)
  if self._said[key] or self._state=='Stopped' then return end
  local entry=Config.Marty[key];if not entry then return end
  self._said[key]=true
  self.Model:SetAttribute('MartyLine',key);self.Model:SetAttribute('MartyLineAt',self:_Now())
- self:_Say(targets or self:_Crew(),'Marty',0,'Marty',entry.text)
+ for _,p in targets or self:_Crew()do self:_Line(p,'Marty',0,'Marty',entry.text,urgent) end
 end
 function Floor:_Hint(key)
  local text=Config.Hints[key];if not text then return end
@@ -127,17 +138,26 @@ function Floor:_Publish()
  local m=self.Model;local active=self._state=='Active'
  local T=Config.Text
  local text,sentText,targets='','',{}
- if self._stage=='Leak' then
-  if not self._valveShut then text=T.LeakValve;targets={'BundValve'} else text=T.LeakFan;targets={'FanStarter'} end
- elseif self._stage=='Isolate' then text=T.Isolate;targets={'IsoValve1','IsoValve2','IsoValve3'}
+ if self._stage=='Arrival' then text=T.Arrival;targets={'L3ArrivalStand'}
+ elseif self._stage=='Dosing' then
+  local covered=self:_DosingCovered()
+  text=covered and T.DosingFilm or T.Dosing;targets={'BundValve'}
+  if covered then table.insert(targets,'DosingLampSwitch') end
  elseif self._stage=='Beds' then
   text=string.format(T.Beds,self._orderIdx-1);targets={'ServiceBoard'}
   local nxt=self._order[self._orderIdx];if nxt then table.insert(targets,'FilterConsole'..nxt) end
- elseif self._stage=='Filter4' then text=T.Filter4;targets={'F4HandWheel'}
+ elseif self._stage=='Filter4' then
+  local stalled=self:_F4Stalled()
+  text=stalled and T.Filter4Film or T.Filter4;targets={'F4HandWheel'}
+  if stalled then table.insert(targets,'SumpLampSwitch') end
  elseif self._stage=='Bypass' then
   local installed,state,carrier=self:_KeyState()
   local h=self._header
-  if not installed and not carrier then
+  local solo=#self:_Crew()<=1
+  if solo and not installed and not (h and h.latched) then
+   -- (R44) a crew of one pumps the header first; the objective says so
+   text=string.format(T.SoloPump,math.floor(h and h.progress or 0));sentText=text;targets={'HeaderConsole','BypassKey'}
+  elseif not installed and not carrier then
    text=state=='Dropped' and T.KeyDropped or T.KeyOnHook;sentText=text;targets={'BypassKey'}
   else
    if not h or h.progress<=0 then text=T.CrewStart
@@ -152,9 +172,9 @@ function Floor:_Publish()
  local enable=self._context.SetInteractionEnabled
  if enable then
   local st=self._stage
-  enable('BW3BundValve',active and st=='Leak' and not self._valveShut)
-  enable('BW3FanLever',active and st=='Leak' and self._valveShut and not self._fanOn)
-  for i=1,3 do enable('BW3Iso'..i,active and st=='Isolate') end
+  enable('BW3BundValve',active and st=='Dosing' and not self._valveShut)
+  enable('BW3DosingLamp',active and st=='Dosing' and not self._valveShut and not self:_LureLit('DosingLure2'))
+  enable('BW3SumpLamp',active and st=='Filter4' and not self._f4Shut and not self:_LureLit('SumpLure'))
   for _,i in Config.Beds.Running do enable('BW3Bed'..i,active and st=='Beds' and not self._inlets[i]) end
   enable('BW3F4Wheel',active and st=='Filter4' and not self._f4Shut)
   enable('BW3Header',active and st=='Bypass')
@@ -174,10 +194,16 @@ function Floor:_SetStage(stage)
  if self._stage==stage then return end
  self._stage=stage;self:_Progress();self._lastHint=nil
  local m=self.Model;m:SetAttribute('Stage'..stage..'At',self:_Now())
- if stage=='Isolate' then self:_Marty('B2')
- elseif stage=='Beds' then self:_Marty('C1')
+ if stage=='Dosing' then
+  task.delay(Config.Arrival.FirstLine,function()if self._state~='Stopped' then self:_Marty('M1') end end)
  elseif stage=='Filter4' then self:_StartFlood()
- elseif stage=='Bypass' then self:_Marty('D1')
+ elseif stage=='Bypass' then
+  -- a quiet beat after the drain; then the brief (unless someone already has the key)
+  task.delay(Config.Arrival.QuietAfterDrain,function()
+   if self._state=='Stopped' or self._stage~='Bypass' then return end
+   local installed,_,carrier=self:_KeyState()
+   if not installed and not carrier then self:_Marty('D1') end
+  end)
  elseif stage=='Lift' then
   -- every bed and the gallery rest further out for the walk back
   self._water:SetRestWhere(function(r)return r.folder:GetAttribute('Bed')~=nil end,Config.Light.LiftRestBed)
@@ -186,37 +212,64 @@ function Floor:_SetStage(stage)
  if self._context.SetStatus then self._context.SetStatus(stage=='Lift' and 'GO DOWN' or 'LEVEL 3') end
  self:_Publish()
 end
------------------------------------------------------------------- 1 leak
+------------------------------------------------------------------ 1 arrival
+-- the talk at the landing is over for someone (or there is no Marty): open the passage
+function Floor:_ArrivalStep()
+ if self._stage~='Arrival' then return end
+ local done=self._marty==nil
+ if not done then
+  local okT,Talk=pcall(require,game.ReplicatedStorage.Game.Shared.Utilities.MartyTalk)
+  for _,p in Players:GetPlayers()do
+   local at,set=p:GetAttribute('EHMartyTalkAt'),p:GetAttribute('EHMartyTalkSet')
+   if p:GetAttribute('EHMartyTalkedL3A') and (type(set)~='string' or set:sub(1,3)~='L3A' or type(at)~='number' or not okT or self:_Now()>=at+Talk.Duration(set)) then done=true end
+  end
+ end
+ if not done then return end
+ self:_OpenPassage()
+end
+function Floor:_OpenPassage()
+ local b=Ref(self.Model,'L3TalkBarrier');if b then b.CanCollide=false end
+ self.Model:SetAttribute('MetMartyAt',self:_Now())
+ for _,p in self:_Crew()do self._greeted[p]=true end
+ self:_SetStage('Dosing')
+end
+------------------------------------------------------------------ 2 dosing: the light rule
+function Floor:_ReachIn(zone)
+ if not self._water then return nil end
+ for _,r in self._water._reaches do if r.folder:GetAttribute('Zone')==zone then return r end end
+end
+function Floor:_LureLit(name)local l=Ref(self.Model,name);return l~=nil and l:GetAttribute('Lit')==true end
+function Floor:_DosingCovered()
+ local r=self:_ReachIn('Dosing');local valve=Ref(self.Model,'BundValve')
+ return r~=nil and valve~=nil and self._water:Covers(r,valve.Position,Config.Light.Cover)
+end
+-- the crew comes up to the bund: the film wakes and goes for the work lamp
+function Floor:_DosingStep()
+ if self._stage~='Dosing' then return end
+ local r=self:_ReachIn('Dosing');local lamp=Ref(self.Model,'DosingLure1')
+ if r and lamp and r.folder:GetAttribute('Asleep') then
+  for _,p in self:_Crew()do
+   local root=rootOf(p)
+   if root and (root.Position-lamp.Position).Magnitude<=24 then self._water:Wake(r.id);self.Model:SetAttribute('DosingWokeAt',self:_Now());break end
+  end
+ end
+end
+function Floor:_LureOut(lamp)
+ if self._state=='Stopped' then return end
+ local ref=lamp:GetAttribute('Ref')
+ self.Model:SetAttribute('LureOut_'..tostring(ref),self:_Now())
+ if ref=='DosingLure1' then
+  -- after the lesson the film stays over the valve
+  local r=self:_ReachIn('Dosing');if r then self._water:SetRest(r.id,Config.Light.DosingCover) end
+ end
+ self:_Publish()
+end
 function Floor:_ShutBundValve()
  if self._valveShut then return end
  self._valveShut=true;self:_Progress()
  self.Model:SetAttribute('BundValveShutAt',self:_Now())
  self:_Marty('B1')
- self:_Publish()
-end
-function Floor:_StartFan()
- if self._fanOn then return end
- self._fanOn=true
- local m=self.Model
- m:SetAttribute('ExtractFanAt',self:_Now())
- task.delay(Config.Fumes.FanSpinUp+Config.Fumes.ThinSeconds*.6,function()if self._state~='Stopped' then m:SetAttribute('FumesActive',false) end end)
- fx('pilot',function()local pilot=Ref(m,'FanPilot');if pilot then pilot.Color=Color3.fromRGB(90,255,120);local li=pilot:FindFirstChildWhichIsA('Light');if li then li.Color=pilot.Color end end end)
- self:_SetStage('Isolate')
-end
------------------------------------------------------------------- 2 isolate
-function Floor:_Turned(i)
- if i==self._ferric then
-  self._isolated=true;self.Model:SetAttribute('FerricShutAt',self:_Now())
-  self:_SetStage('Beds')
-  return
- end
- -- the wrong line: the valve springs back and the room fills again
- local m=self.Model
- self:_Replay('WrongLine')
- m:SetAttribute('FumesActive',true);m:SetAttribute('ExtractFanAt',self:_Now())
- for _,p in self:_Crew()do self:_Toast(p,Config.Text.WrongLine) end
- task.delay(.8,function()if self._state~='Stopped' then self:_SetWork('BW3Iso'..i,0) end end)
- task.delay(Config.Gas.WrongSurgeSeconds,function()if self._state~='Stopped' then m:SetAttribute('FumesActive',false) end end)
+ self:_SetStage('Beds')
 end
 ------------------------------------------------------------------ 3 beds
 function Floor:_WriteBoard()
@@ -252,7 +305,6 @@ function Floor:_CloseBed(i,player)
   local pilot=Ref(m,'ConsolePilot'..i)
   if pilot then pilot.Color=Color3.fromRGB(255,60,50);local li=pilot:FindFirstChildWhichIsA('Light');if li then li.Color=pilot.Color end end
  end)
- if self._inletCount==3 then self:_Marty('C3') end
  if self._inletCount>=#Config.Beds.Running then self:_SetStage('Filter4') else self:_Publish() end
 end
 ------------------------------------------------------------------ 4 filter 4 and the flood
@@ -265,6 +317,9 @@ function Floor:_StartFlood()
   end
  end)
  self._beats:Fire('Filter4Surge')
+ -- (R44) the gallery film is already sitting on the hand wheel when the stage starts
+ local g=self:_ReachIn('Gallery')
+ if g then self._galleryRest=self._galleryRest or g.rest;self._water:SetRest(g.id,Config.Light.GalleryCover);self._water:SetHead(g.id,Config.Light.GalleryCover) end
  task.delay(Cinematic.LEAD+5.5,function()if self._state~='Stopped' then self:_Marty('E1') end end)
  if self._flood then
   self._floodStage=2;self._flood:ToStage(2,Config.Flood.FirstSeconds)
@@ -293,32 +348,17 @@ function Floor:_FloodFailed()
  end})
 end
 -- the black water on the gallery floor sits on the Filter 4 valve unless something draws it away
-local function headPoint(r)
- local s=math.clamp(r.folder:GetAttribute('Head') or 0,0,r.length)
- for i=2,#r.pts do
-  if s<=r.cum[i] then local a,b=r.pts[i-1],r.pts[i];local seg=r.cum[i]-r.cum[i-1];return a:Lerp(b,seg>0 and (s-r.cum[i-1])/seg or 0) end
- end
- return r.pts[#r.pts]
-end
 function Floor:_F4Stalled()
- local wheel=Ref(self.Model,'F4HandWheel');if not wheel or not self._water then return false end
- for _,r in self._water._reaches do
-  if r.folder:GetAttribute('Zone')=='Gallery' then
-   local p=headPoint(r)
-   -- the film covers everything from the drain to its head: near any part of it counts
-   for k=0,8 do
-    local q=r.pts[1]:Lerp(p,k/8)
-    if (Vector3.new(q.X,0,q.Z)-Vector3.new(wheel.Position.X,0,wheel.Position.Z)).Magnitude<Config.Flood.StallDistance then return true end
-   end
-  end
- end
- return false
+ local wheel=Ref(self.Model,'F4HandWheel');local r=self:_ReachIn('Gallery')
+ return wheel~=nil and r~=nil and self._water:Covers(r,wheel.Position,Config.Flood.StallDistance)
 end
 function Floor:_ShutF4()
  if self._f4Shut then return end
  self._f4Shut=true;self:_Progress()
  self.Model:SetAttribute('F4ShutAt',self:_Now())
  if self._flood then self._flood:ToStage(1,Config.Flood.DrainSeconds) end
+ local g=self:_ReachIn('Gallery');if g and self._galleryRest then self._water:SetRest(g.id,self._galleryRest) end
+ local sump=Ref(self.Model,'SumpLure');if sump then BlackWater.SetLure(sump,false) end
  self:_Marty('E3')
  task.delay(4,function()if self._state~='Stopped' then self:_SetStage('Bypass') end end)
 end
@@ -353,6 +393,15 @@ function Floor:_TurnWheel(player)
  m:SetAttribute('WheelTurn'..self._turns..'At',t)
  if self._turns==2 then
   m:SetAttribute('ChamberLampOffAt',t+1.2);m:SetAttribute('HB3OffAt',t+1.2)
+  -- (R44) the one time it breaks the rule: the chamber film comes for the wheel with no light to chase,
+  -- and stops short of whoever is on it
+  fx('chamberFilm',function()
+   local r=self:_ReachIn('Chamber');local who=player and rootOf(player)
+   if r and who then
+    local sNear=BlackWater.Closest(r,who.Position-Vector3.new(0,3,0),0,r.max)
+    if sNear then self._water:SetRestSpeed(r.id,math.max(r.rest,sNear-Config.Light.ChamberShort),1.6);m:SetAttribute('ChamberCreepAt',t) end
+   end
+  end)
   fx('lamps',function()
    task.delay(1.2,function()
     for _,n in {'ChamberLamp','HB3'} do
@@ -365,7 +414,7 @@ function Floor:_TurnWheel(player)
  if self._turns>=Config.Wheel.Turns and player then
   m:SetAttribute('BypassOpenAt',t);m:SetAttribute('GreyFaceAt',t+Config.Grey.Delay)
   self._greyRunning=true;self._greyFor=player
-  task.delay(Config.Grey.Delay+Config.Grey.LineAt,function()if self._state~='Stopped' and player.Parent then self:_Marty('F1',{player}) end end)
+  task.delay(Config.Grey.Delay+Config.Grey.LineAt,function()if self._state~='Stopped' and player.Parent then self:_Marty('F1',{player},true) end end)
   task.delay(Config.Grey.Delay+Config.Grey.End,function()
    if self._state=='Stopped' then return end
    self._greyRunning=false;self._greyDoneAt=os.clock()
@@ -464,24 +513,29 @@ function Floor:_MartyStep()
   local f=self:_StandFrame(Config.Stands[standKey]);if not f then return true end
   return not self:_Seen(f.Position+Vector3.new(0,5.2,0),marty) and not self:_Seen(f.Position+Vector3.new(0,2,0),marty)
  end
- if where=='A' then
+ if where=='R' then
+  -- (R44) he leaves the landing once the talk is over, nobody can see him and nobody stands close
+  if self._stage~='Arrival' then
+   local close=false
+   local f=self:_StandFrame(Config.Stands.R)
+   for _,p in self:_Crew()do local r=rootOf(p);if r and f and (r.Position-f.Position).Magnitude<Config.Arrival.LeaveDistance then close=true end end
+   if not close and hidden('R') then self:_MartyTo(nil);self.Model:SetAttribute('MartyLeftLandingAt',self:_Now()) end
+  end
+ elseif where==nil and not self._aDone and not self._hallAt and (self._stage=='Dosing' or self._stage=='Beds') and self.Model:GetAttribute('MartyLeftLandingAt') then
+  -- then he is out on the cross walk when the crew first looks into the hall
+  if hidden('A') then self._aDone=true;self:_MartyTo('A') end
+ elseif where=='A' then
   -- he leaves the cross walk once the crew has seen the hall and nobody is looking
   local entered=self._hallAt
   local go=(self._inletCount>=1) or (entered and os.clock()-entered>40) or self:_StageIndex()>=table.find(STAGES,'Filter4')
   if go and hidden('A') then self:_MartyTo(nil) end
- elseif where==nil and self._stage=='Bypass' and not self._martyDone then
-  local _,_,carrier=self:_KeyState()
-  if not carrier and hidden('B') then self:_MartyTo('B') end
- elseif where=='B' then
-  local installed,_,carrier=self:_KeyState()
-  if (carrier or installed) and hidden('B') then self._martyDone=true;self:_MartyTo(nil) end
  elseif where==nil and self._stage=='Lift' and self._paid and hidden('D') then
   -- the walk out: he is at the end of the passage, between the crew and the lift
   self:_MartyTo('D')
  end
  local talk=marty:FindFirstChild('MartyTalk')
  if talk then
-  local on=self._martyAt=='B' and self._stage=='Bypass'
+  local on=self._martyAt=='R'
   if talk:GetAttribute('EHInteractionEnabled')~=on then talk:SetAttribute('EHInteractionEnabled',on) end
  end
 end
@@ -522,6 +576,8 @@ function Floor:_RadioStep()
   local e=t-self._chamberAt
   if e>=10 then self:_Imitate('S1',self._occupant) end
   if e>=14 then self:_Imitate('K1',self._occupant) end
+  -- (R44) one line only the sent player hears (never solo)
+  if e>=4 and #self:_Others(self._occupant)>0 then self:_Marty('D9',{self._occupant}) end
  end
  local function since(attr)local at=m:GetAttribute(attr);return at and (self:_Now()-at) or nil end
  local t1,t2,g=since('WheelTurn1At'),since('WheelTurn2At'),since('GreyFaceAt')
@@ -552,15 +608,18 @@ function Floor:Prepare(context)
  self._water=BlackWater.new(m);self._water:Prepare(context)
  self._markers=m:FindFirstChild('MartyMarkers')
  self._marty=self._markers and self._markers:FindFirstChild('Marty')
- if self._marty then self._marty:SetAttribute('TalkSets','L3');self._marty:SetAttribute('NoTurn',true);self:_MartyTo('A') end
- -- this run's puzzles: which valve tag is ferric, and the order the board gives
- local tags={1,2,3}
- for i=3,2,-1 do local j=self._rng:NextInteger(1,i);tags[i],tags[j]=tags[j],tags[i] end
- for i=1,3 do
-  local tag=Ref(m,'ValveTag'..i);local t=TAGS[tags[i]]
-  if tag then tag.Color=t.color end
-  if t.name=='ORANGE' then self._ferric=i end
+ if self._marty then
+  -- (R44) he meets the crew at the landing, face to face (TalkSets L3A: portrait shown, turns to the talker)
+  self._marty:SetAttribute('TalkSets','L3A');self._marty:SetAttribute('NoTurn',false);self:_MartyTo('R')
+  if self._martyAt~='R' then self._marty:SetAttribute('TalkSets','L3');self:_MartyTo('A') end
  end
+ -- the lure lamps: the dosing work lamp starts lit, the others dark
+ self._water.OnLureOut=function(lamp)self:_LureOut(lamp)end
+ for name,on in {DosingLure1=true,DosingLure2=false,SumpLure=false} do
+  local l=Ref(m,name);if l and on then l:SetAttribute('Lit',false);BlackWater.SetLure(l,true) end
+ end
+ local b=Ref(m,'L3TalkBarrier');if b then b.CanCollide=self._marty~=nil and self._martyAt=='R' end
+ -- this run's puzzle: the order the board gives
  self._order=table.clone(Config.Beds.Running)
  for i=#self._order,2,-1 do local j=self._rng:NextInteger(1,i);self._order[i],self._order[j]=self._order[j],self._order[i] end
  self:_WriteBoard()
@@ -574,11 +633,6 @@ function Floor:Prepare(context)
  end
  -- beats
  self._beats=Beats.new(m,{
-  DrumBurst={when={zone='FumeZone'},run=function()
-   m:SetAttribute('FumesActive',true)
-   task.delay(2.2,function()if self._state~='Stopped' then self:_Marty('B0') end end)
-  end},
-  WrongLine={when={manual=true}},
   BedSurge={when={manual=true}},
   Filter4Surge={when={manual=true},cinematic='Filter4'},
   ClearWaterTurns={when={manual=true},cinematic='Payoff'},
@@ -598,22 +652,19 @@ function Floor:Prepare(context)
   context.RegisterInteraction(def)
  end
  local function live(stage)return self:_Live() and self._stage==stage end
- -- 1 leak
- job('BW3BundValve','BundValve','SHUT VALVE',{mode='Crank',work=W.BundValve},
-  function()return live('Leak') and not self._valveShut,'Unavailable' end,function()self:_ShutBundValve();return true,'Shut' end)
- local starter=Refs.Get(m,'FanStarter')
- starter:SetAttribute('LeverRef','FanLever');starter:SetAttribute('LeverAxis','Z');starter:SetAttribute('LeverDeg',-110)
- job('BW3FanLever','FanStarter','PULL LEVER',{mode='Lever',work=W.FanLever,persist=false},
-  function()
-   if not live('Leak') or self._fanOn then return false,'Unavailable' end
-   if not self._valveShut then return false,'ValveFirst' end
-   return true
-  end,function()self:_StartFan();return true,'Started' end)
- -- 2 isolate
- for i=1,3 do
-  job('BW3Iso'..i,'IsoValve'..i,'CLOSE VALVE',{mode='Crank',work=W.IsoValve},
-   function()return live('Isolate'),'Unavailable' end,function()self:_Turned(i);return true,'Turned' end)
+ -- 2 dosing: the drum valve will not turn under the film; the work lamp draws it off
+ job('BW3BundValve','BundValve','SHUT VALVE',{mode='Crank',work=W.BundValve,rate=function()return self:_DosingCovered() and 0 or 1 end},
+  function()return live('Dosing') and not self._valveShut,'Unavailable' end,function()self:_ShutBundValve();return true,'Shut' end)
+ local function lampJob(id,switchRef,lampRef,stage,label)
+  job(id,switchRef,label,{holdDuration=.4},
+   function()return live(stage) and not self:_LureLit(lampRef),'Unavailable' end,
+   function()
+    local l=Ref(m,lampRef);if l then BlackWater.SetLure(l,true) end
+    m:SetAttribute('LureOn_'..lampRef,self:_Now());self:_Progress();self:_Publish();return true,'On'
+   end)
  end
+ lampJob('BW3DosingLamp','DosingLampSwitch','DosingLure2','Dosing','WORK LAMP')
+ lampJob('BW3SumpLamp','SumpLampSwitch','SumpLure','Filter4','SUMP LAMP')
  -- 3 beds (Filter 4's console has no power)
  for _,i in Config.Beds.Running do
   job('BW3Bed'..i,'FilterConsole'..i,'CLOSE INLET',{holdDuration=H.Bed},
@@ -653,7 +704,7 @@ function Floor:Prepare(context)
  self._scope:Add(stand:GetAttributeChangedSignal('EHInstalledItem'):Connect(function()
   if stand:GetAttribute('EHInstalledItem')==Config.KeyItemId then
    if self._occupant then self:_SetSent(self._occupant) end
-   self:_Progress();self:_Marty('D8',self._occupant and {self._occupant} or nil);self:_Publish()
+   self:_Progress();self:_Marty(#self:_Crew()<=1 and 'D8s' or 'D8',self._occupant and {self._occupant} or nil);self:_Publish()
   end
  end))
  -- readable papers (same reader as the other floors)
@@ -684,7 +735,7 @@ function Floor:Prepare(context)
  self._scope:Add(function()
   if self._flood then self._flood:Stop() end
   for _,p in Players:GetPlayers()do
-   for _,a in {'EHL3Sent','EHL3InChamber','EHL3LadderAt','EHL3LadderDir','EHL3Toast','EHRadioLine','EHRadioWho','EHRadioFace','EHRadioKind','EHRadioAt','EHRadioSeconds','EHMartyTalkedL3','EHPushBackAt','EHWading'} do
+   for _,a in {'EHL3Sent','EHL3InChamber','EHL3LadderAt','EHL3LadderDir','EHL3Toast','EHRadioLine','EHRadioWho','EHRadioFace','EHRadioKind','EHRadioAt','EHRadioSeconds','EHMartyTalkedL3','EHMartyTalkedL3A','EHPushBackAt','EHWading'} do
     if p:GetAttribute(a)~=nil then p:SetAttribute(a,nil) end
    end
   end
@@ -723,14 +774,26 @@ function Floor:_Step(dt)
    end
   end
  end
- if self._state=='Active' and live then self:_HeaderStep(dt);self:_WheelStep() end
- -- the Filter 4 valve: say why it will not turn
- if self._stage=='Filter4' and not self._f4Shut then
+ if self._state=='Active' and live then self:_HeaderStep(dt);self:_WheelStep();self:_ArrivalStep();self:_DosingStep() end
+ -- the drum valve and the Filter 4 valve: say why they will not turn
+ local function stallToast(id,stalled,hint)
+  if not stalled then return end
   for _,p in self:_Crew()do
-   if p:GetAttribute('EHActiveInteraction')=='BW3F4Wheel' and self:_F4Stalled() and os.clock()-(self._stallToast or 0)>6 then
+   if p:GetAttribute('EHActiveInteraction')==id and os.clock()-(self._stallToast or 0)>6 then
     self._stallToast=os.clock();self:_Toast(p,Config.Text.Stalled)
-    if not self._said.StallHint then self._said.StallHint=true;self:_Hint('Stalled') end
+    if not self._said[hint..'Said'] then self._said[hint..'Said']=true;self:_Hint(hint) end
    end
+  end
+ end
+ if self._stage=='Dosing' and not self._valveShut then stallToast('BW3BundValve',self:_DosingCovered(),'DosingFilm') end
+ if self._stage=='Filter4' and not self._f4Shut then stallToast('BW3F4Wheel',self:_F4Stalled(),'Stalled') end
+ -- the objective follows the film on and off the valves
+ local cover=(self._stage=='Dosing' and self:_DosingCovered()) or (self._stage=='Filter4' and self:_F4Stalled()) or false
+ if cover~=self._coverSig then self._coverSig=cover;self:_Publish() end
+ -- (R44) someone who missed the talk at the landing hears where to go
+ if self._stage=='Dosing' then
+  for _,p in self:_Crew()do
+   if not self._greeted[p] then self._greeted[p]=true;self:_Line(p,'Marty',0,'Marty',Config.Marty.Late.text) end
   end
  end
  -- the payoff: once the sent player is back up, or a while after the face
@@ -741,12 +804,6 @@ function Floor:_Step(dt)
   for _,p in self:_Crew()do local r=rootOf(p);if r and inside(zone,r.Position) then self._hallAt=os.clock();m:SetAttribute('HallEnteredAt',self:_Now());break end end
  end
  if m:GetAttribute('FirstSnuffAt') and not self._said.C2 then self:_Marty('C2') end
- -- arrival lines
- if self._activeAt and self._state=='Active' then
-  local e=os.clock()-self._activeAt
-  if e>=Config.Marty.A1.at then self:_Marty('A1') end
-  if e>=Config.Marty.A2.at and self._stage=='Leak' and not m:GetAttribute('Beat_DrumBurst') then self:_Marty('A2') end
- end
  pcall(self._RadioStep,self)
  -- last line: the first crew member back in the cabin
  if self._stage=='Lift' and not self._said.G2 then
@@ -759,7 +816,9 @@ function Floor:_Step(dt)
  if self._state=='Active' and self._progressAt and os.clock()-self._progressAt>Config.HintSeconds and os.clock()-(self._lastHint or 0)>Config.HintSeconds then
   self._lastHint=os.clock()
   local key=self._stage
-  if key=='Leak' and self._valveShut then key='LeakFan' end
+  if key=='Arrival' then key=nil end
+  if key=='Dosing' and self:_DosingCovered() then key='DosingFilm' end
+  if key=='Filter4' and self:_F4Stalled() then key='Stalled' end
   if key=='Bypass' then
    local installed,_,carrier=self:_KeyState()
    key=(not installed and not carrier) and 'BypassKey' or 'BypassPressure'
@@ -782,12 +841,12 @@ function Floor:Debug(cmd)
  local k,v=string.match(cmd,'^(%w+)=(%w+)$')
  if k=='Stage' and table.find(STAGES,v) then
   local idx=table.find(STAGES,v)
-  if idx>1 then self._valveShut=true;self._fanOn=true;self.Model:SetAttribute('FumesActive',false) end
-  if idx>2 then self._isolated=true end
+  if idx>1 and self._stage=='Arrival' then local b=Ref(self.Model,'L3TalkBarrier');if b then b.CanCollide=false end end
+  if idx>2 then self._valveShut=true end
   if idx>3 then for _,i in Config.Beds.Running do if not self._inlets[i] then self._inlets[i]=true;self._inletCount+=1;self.Model:SetAttribute('Inlet'..i..'ClosedAt',self:_Now()) end end;self._orderIdx=#self._order+1 end
   if idx>4 then self._f4Shut=true;if self._flood then self._flood:ToStage(1,1) end end
   self:_SetStage(v);return 'Stage '..v
- elseif cmd=='Order' then return table.concat(self._order,',')..' ferric=V'..tostring(self._ferric)
+ elseif cmd=='Order' then return table.concat(self._order,',')
  elseif cmd=='Flood' then if self._flood then self._flood:ToStage(#self._flood.Stages,3) end;return 'Flooding'
  elseif cmd=='F4' then self:_ShutF4();return 'F4 shut'
  elseif cmd=='Payoff' then self:_Payoff();return 'Payoff'

@@ -107,6 +107,28 @@ function Controller:_Film(b,dt,eye)
  for _,r in b.reaches do
   local target=r.folder:GetAttribute('Head') or 0
   r.head+=(target-r.head)*(1-math.exp(-dt*6))
+  -- (R44) a wet crawl you can hear while the film is moving, from its head
+  local moving=math.abs(target-r.head)>.3
+  if (moving or r.crawl) and Config.Sounds.crawl~='' then
+   local seg,frac=nil,0
+   for i,sg in ipairs(r.segs)do
+    local a0=r.cum[i-1] or 0
+    if r.head<=r.cum[i] or i==#r.segs then seg=sg;frac=math.clamp((r.head-a0)/math.max(r.cum[i]-a0,.01),0,1);break end
+   end
+   if seg then
+    if not r.crawl then
+     local at=Instance.new('Attachment');at.Name='CrawlAt';at.Parent=seg
+     local snd=Instance.new('Sound');snd.Name='Crawl';snd.SoundId=Config.Sounds.crawl;snd.Looped=true;snd.Volume=0;snd.PlaybackSpeed=.55
+     snd.RollOffMinDistance=6;snd.RollOffMaxDistance=50;snd.Parent=at;snd:Play()
+     r.crawl={at=at,snd=snd,vol=0}
+    end
+    local c=r.crawl
+    if c.at.Parent~=seg then c.at.Parent=seg end
+    c.at.WorldPosition=(seg.CFrame*CFrame.new(0,.1,seg.Size.Z/2-frac*seg.Size.Z)).Position
+    c.vol+=((moving and .55 or 0)-c.vol)*(1-math.exp(-dt*4))
+    c.snd.Volume=c.vol
+   end
+  end
   for i,s in ipairs(r.segs)do
    local start=(r.cum[i-1] or 0)
    local want=r.head>start+.4 and 1 or 0

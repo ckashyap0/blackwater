@@ -2,18 +2,21 @@
 -- LEVEL 3: FILTRATION (R43 rebuild). Shared by the server floor (Level3Floor, BlackWaterReach) and the client
 -- (FiltrationController, SetPieceController, RadioLine, ObjectiveController). Design: vault Floors/Floor 3.md,
 -- repo tasks/R43_active_redesign_plan.md.
--- The story job: take the filters out of the line so raw water goes through. Every stage pushes that along,
--- and the floor fights back: a drum splits, the wrong valve gasses you, Filter 4 overflows and floods the hall.
+-- The story job: take the filters out of the line so raw water goes through. Every stage pushes that along.
+-- (R44) Two ideas carry the floor: the filters come out of the line, and black water goes where the light is.
+-- Marty meets the crew at the landing and hands them to the intercom; the dosing room teaches the light rule.
 local Freeze=require(script.Parent.Parent.Utilities.TableUtil).DeepFreeze
 return Freeze({
-	Stages={'Leak','Isolate','Beds','Filter4','Bypass','Lift'},
+	Stages={'Arrival','Dosing','Beds','Filter4','Bypass','Lift'},
 	KeyItemId='BW3BypassKey',KeySocketId='BW3WheelStand',KeyKind='BypassKey',
 	Text={
-		LeakValve='Shut the valve on the leaking drum',
-		LeakFan='Pull the extract fan lever',
-		Isolate='Close the ferric line valve',
+		Arrival='Talk to Marty',
+		Dosing='Shut the drum valve in the dosing room',
+		DosingFilm='Get the black water off the drum valve',
 		Beds='Close the filters in the order on the board (%d/5)',
-		Filter4='Close Filter 4 by hand in the pipe gallery',
+		Filter4='Shut Filter 4 by hand, gallery stairs at the far end',
+		Filter4Film='Get the black water off the Filter 4 valve',
+		SoloPump='Pump the header to 60%%, then take the key down (%d%%)',
 		KeyOnHook='Take the bypass key off the hook',
 		KeyDropped='Pick up the bypass key',
 		SentAbove='Take the key down the gallery hatch',
@@ -26,25 +29,26 @@ return Freeze({
 		NoPressure="The wheel won't move without pressure.",
 		HatchBusy="Someone's already down there.",
 		NeedKey='You need the key to go down.',
-		WrongLine='Wrong line. Check the tag colours against the placard.',
 		WrongBed='Not that one. Check the board.',
 		Stalled="It won't turn. Something's sitting on the valve.",
-		ValveFirst='Shut the drum valve first.',
+		ValveStalled="It won't turn. Something's sitting on the valve.",
 	},
 	Holds={Bed=2.5,Header=1,Hatch=1,Key=.5,Socket=.8},
 	-- work for the new job modes (InteractionService): turns for cranks, pulls for levers, strokes for pumps
-	Work={BundValve=2,FanLever=1,IsoValve=1,F4Wheel=4,BypassWheel=3,Header=20},
+	Work={BundValve=1.5,F4Wheel=4,BypassWheel=3,Header=20},
 	-- THE LIGHT RULE (BlackWaterReach). Distances in studs, speeds in studs per second.
 	Light={
 		Step=.2,SenseHead=45,SensePath=30,Creep=3,Linger=2,Retreat=1.5,
+		-- (R44) lures: lamps tagged BWLure draw the film before any torch. The head moves to the lamp, sits on it for
+		-- LureSeconds and puts it out. With nothing to chase the film grows back to rest at Return studs a second.
+		Return=1.2,LureSeconds=3,LureSense=80,Cover=3,
+		DosingRest=1,DosingCover=11,GalleryCover=65,ChamberShort=6,
 		Snuff=6,SnuffHeight=6,SnuffSeconds=.8,ClearDistance=14,ClearSeconds=6,
 		FilmStamina=15,FilmHaze=.6,FilmSpeed=.8,
 		InletRest=12,LiftRestBed=30,LiftRestGallery=40,
 		RippleParts=12,RipplePartsTouch=6,RippleRange=40,RippleRangeTouch=20,
 	},
 	Fumes={Stamina=18,Haze=.8,HazeEmpty=1,RiseSeconds=1.5,ClearSeconds=3,EmptySpeed=.7,FanSpinUp=3,ThinSeconds=12,CoughMin=3,CoughMax=5},
-	-- the wrong dosing valve: the fumes come back for a while
-	Gas={WrongSurgeSeconds=9},
 	-- header pressure is a pump now: 20 strokes fill it, it drains at Decay strokes a second, and the wheel
 	-- needs WheelNeeds percent. A solo player's header latches once it reaches WheelNeeds.
 	Header={WheelNeeds=60,Decay=1.1,PumpGap={min=.32,max=1.25}},
@@ -60,36 +64,35 @@ return Freeze({
 	Grey={Delay=2.7,Hold=4,LineAt=3,Dark=.3,Empty=1.2,End=8,EyesAt=3.2,CompleteAfter=45},
 	Knock={Gap=.38,Pause=1.1,Sound='rbxassetid://9116642648',Speed=.8,Volume=.5},
 	HintSeconds=90,
+	-- (R44) the arrival: he leaves the landing once the talk is over, nobody can see him and nobody is this close
+	Arrival={LeaveDistance=25,FirstLine=2,QuietAfterDrain=20,QuietAfterGrey=25},
 	-- the floor's own fog (FiltrationController): darker than the station default so a dark hall stays dark at a
 	-- distance instead of washing out grey, and longer so the lit beds read across the hall
 	Lighting={FogStart=30,FogEnd=230,FogColor=Color3.fromRGB(6,8,8)},
 	-- MARTY. One sentence, 90 characters or less. He names the next job and warns about nothing.
 	Marty={
-		A1={at=6,text="You took your time getting to Level Three."},
-		A2={at=11,text="Dosing room's first on the left, start there."},
-		B0={text="That's drum nine gone, shut its valve before you breathe much of it."},
-		B1={text="Now the fan, the lever's on the back wall."},
-		B2={text="Close off the ferric line, the tags tell you which valve."},
-		C1={text="The board by the hall door says which filters to shut, and in what order."},
+		M1={text="Dosing room's on your left, shut that drum valve."},
 		C2={text="You don't need a light to turn a handle."},
-		C3={text="Two more."},
-		E1={text="Four's console is dead, there's a hand wheel for it down in the gallery."},
-		E2={text="Back up, then try it again."},
-		E3={text="That's four shut, it'll drain off."},
-		D1={text="Meet me by the gallery stairs at the far end."},
+		B1={text="Good, there's a board by the hall door, shut them in that order."},
+		E1={text="Four's console is dead, there's a hand wheel down in the gallery."},
+		E2={text="Back up and try it again."},
+		E3={text="That's four shut, it'll drain."},
+		D1={text="Key's by the gallery stairs, one takes it down the hatch and the rest pump."},
 		D7={text="You'll do."},
-		D8={text="Three turns, and it won't budge unless they keep the pressure up."},
-		F1={text="It's open, get back up to the lift."},
-		G1={text="Nothing goes through the filters anymore, get in the lift."},
+		D8={text="Three turns, and it won't move unless they keep the pressure up."},
+		D8s={text="Three turns, the header will hold."},
+		D9={text="Don't tell them what you see."},
+		F1={text="It's open, come back up."},
+		G1={text="Nothing goes through the filters now, get in the lift."},
 		G2={text="See you on Level Two, I'm already there."},
+		Late={text="Dosing room, on your left."},
 	},
 	Hints={
-		Leak="The drum valve's in the bund, down low by the split drum.",
-		LeakFan="Fan lever, back wall, under the fan.",
-		Isolate="Match the tag colours to the placard on the wall.",
+		Dosing="Drum valve's down low by the split drum.",
+		DosingFilm="It goes where the light is, so try the work lamp switch on the wall.",
 		Beds="The board's on the wall by the hall door.",
-		Filter4="Gallery stairs are at the far end of the deck.",
-		Stalled="Get the water off that valve, it goes where the light is.",
+		Filter4="Gallery stairs are at the far end, under the lamp.",
+		Stalled="It goes where the light is, so switch on the sump lamp by the stairs.",
 		BypassKey="One of you takes the key, just one.",
 		BypassPressure="Somebody has to keep pumping the header.",
 		Lift="Lift's back the way you came.",
@@ -109,24 +112,9 @@ return Freeze({
 		SoloS2={who='T. Okafor',text="Voss, is that you on the wheel?"},
 		SoloS3={who='R. Lind',text="He's not answering, pull him out of there."},
 	},
-	Stands={A='MartyMarker_L3CrossWalk',B='MartyMarker_L3KeyHook',C='MartyMarker_L3Booth',D='MartyMarker_L3Landing'},
+	Stands={R='MartyMarker_L3Arrival',A='MartyMarker_L3CrossWalk',B='MartyMarker_L3KeyHook',C='MartyMarker_L3Booth',D='MartyMarker_L3Landing'},
 	-- BEATS (Floors.BeatRunner stamps them; SetPieceController plays these effects on every screen)
 	Beats={
-		DrumBurst={
-			{fx='Burst',ref='DrumLeak',kind='Gas',seconds=14},
-			{fx='Burst',ref='DrumLeak',kind='Spray',seconds=1.4},
-			{fx='Shake',amp=.35,seconds=.9,ref='DrumLeak'},
-			{fx='Beacons',refs={'DosingBeacon1','DosingBeacon2'},seconds=40},
-			{fx='Sound',ref='DrumLeak',sound='Burst',volume=.9,speed=.8,life=3},
-			{fx='Sound',ref='DrumLeak',sound='Spray',volume=.7,speed=.9,life=6},
-			{fx='Sound',ref='DrumLeak',sound='Hiss',volume=.45,speed=.8,life=14,loop=true},
-			{fx='Sound',ref='DosingBeacon1',sound='Alarm',volume=.3,speed=.7,life=20},
-		},
-		WrongLine={
-			{fx='Burst',ref='DrumLeak',kind='Gas',seconds=6},
-			{fx='Shake',amp=.25,seconds=.6},
-			{fx='Sound',ref='DrumLeak',sound='Hiss',volume=.5,speed=.9,life=6,loop=true},
-		},
 		BedSurge={
 			{fx='Shake',amp=.3,seconds=1.2},
 			{fx='Sound',ref='BedWater3',sound='Roar',volume=.7,speed=.8,life=5},
@@ -148,7 +136,7 @@ return Freeze({
 			{fx='Sound',ref='ClearWater',sound='Gurgle',volume=.7,speed=.6,life=8,at=.8},
 		},
 		LightsDie={
-			{fx='Lights',refs={'HB6','HB5','HB4','HB3','HB2','HB1'},on=false,gap=.7,sparks=true,keep=true},
+			{fx='Lights',refs={'HB6','HB5','HB4','HB3','HB2','HB1','StairLamp'},on=false,gap=.7,sparks=true,keep=true},
 			{fx='Lights',refs={'BedGlow5_1','BedGlow5_2','BedGlow3_1','BedGlow3_2','BedGlow1_1','BedGlow1_2'},on=false,gap=.5,at=1,keep=true},
 			{fx='Shake',amp=.15,seconds=4},
 		},
@@ -161,6 +149,9 @@ return Freeze({
 		motor='rbxassetid://9112889325',drone='rbxassetid://9112839813',
 		-- found for this floor (Pro Sound Effects clips on the Creator Store); empty = fall back to the nearest one above
 		lap='rbxassetid://9120570661',fan='rbxassetid://9114776167',fizz='rbxassetid://9119380766',
-		cough='rbxassetid://9116457892',bulb='', -- bulb = the booth bulb's looping hum (falls back to motor), not a popscour='rbxassetid://9125741935',
+		cough='rbxassetid://9116457892',bulb='', -- bulb = the booth bulb's looping hum (falls back to motor), not a pop
+		scour='rbxassetid://9125741935',
+		-- (R44) a lure lamp going out, and the film crawling (BlackWaterReach, FiltrationController)
+		lurePop='rbxassetid://9114592817',crawl='rbxassetid://9120570661',
 	},
 })

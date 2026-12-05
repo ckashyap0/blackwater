@@ -54,6 +54,20 @@ M.Sets = {
 	L52 = {
 		{who = 'him', text = "Everything alright? Holler if you need me."},
 	},
+	-- (R44) Level 3, at the landing when the doors open (TalkSets L3A). The last time the crew sees his face on
+	-- this floor: he names the job, sends them to the dosing room and hands them to the intercom. He never vouches
+	-- for the box and says nothing about the town, the booth or the light.
+	L3A1 = {
+		{who = 'him', text = "There you are. Beds are fouled. Black stuff came up through the drains."},
+		{who = 'him', text = "We take the filters out of the line and let the water go round them."},
+		{who = 'him', text = "Dosing room first, on your left. Shut the valve on the drum."},
+		{who = 'him', text = "I'll be on the box from the booth."},
+		{who = 'you', text = "The box?"},
+		{who = 'him', text = "The intercom. On the walls. You'll hear me."},
+	},
+	L3A2 = {
+		{who = 'him', text = "Dosing room. On your left."},
+	},
 	-- (R41) Level 3, at the bypass key hook: cold. He faces the wall and does not turn (model attribute NoTurn),
 	-- and his portrait is not shown for these sets (M.NoPortrait). No names, no warmth. Every line is true.
 	L31 = {

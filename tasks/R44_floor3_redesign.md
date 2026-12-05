@@ -175,3 +175,8 @@ The imitation lines (S1-S4, K1-K3, R1, solo Okafor/Lind) stay as written.
 2. **The drum burst and the yellow gas in the dosing room.** (a) **Cut the gas and the fan job, and teach the black water instead (recommended).** (b) Keep the burst as a short spectacle when you walk in, gas clearing by itself, with no fan job. (c) Keep the burst, gas and fan job as they are.
 3. **Marty at the bypass key.** (a) **He stays off the hook and gives the split-up briefing over the intercom; his face is never seen again on Floor 3 (recommended).** (b) He stands beside the hook in person, with the cold no-portrait talk.
 4. **Scope.** (a) **Rework the floor in its current rooms as above (recommended).** (b) A full rebuild with new rooms and layout.
+
+## Build notes (Dec 5)
+- The key hook did **not** move. The audit's E3/G4 were wrong: the hatch is at the end of the pipe gallery, one level down, reached from the stairs beside the key hook. M7 became D1: "Key's by the gallery stairs, one takes it down the hatch and the rest pump."
+- Every Marty line is one sentence (a check enforces it). Solo hears D8s at the stand.
+- The fan, the isolation valves, the placard and the beacons stay in the room as dressing with no job.
