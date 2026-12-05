@@ -184,9 +184,40 @@ function Service:Use(p, id)
 			d.tokens[id] = (d.tokens[id] or 0) + 1
 			self:_Apply(p)
 		end
-		return false
+		return false, 'SaveFailed'
 	end
 	return spent
+end
+-- (Dec 4) give back a token that was spent on something that then did not happen. Retries, and still works after
+-- the player has left (straight onto the saved record by user id). Returns true once the token is saved.
+function Service:Refund(p, id)
+	if not byId[id] then
+		return false
+	end
+	local userId = p.UserId
+	for attempt = 1, 4 do
+		if p.Parent == Players and self._data[p] then
+			if self:Add(p, id, 1) then
+				return true
+			end
+		elseif self._store then
+			local ok = pcall(function()
+				self._store:UpdateAsync(self:_Key(userId), function(old)
+					local m = clean(old)
+					m.tokens[id] = (m.tokens[id] or 0) + 1
+					return m
+				end)
+			end)
+			if ok then
+				return true
+			end
+		else
+			return false
+		end
+		task.wait(attempt * 2)
+	end
+	warn('[ElevatorHorror] Token refund failed for ' .. userId .. ' (' .. id .. ')')
+	return false
 end
 
 function Service:_Load(p)
@@ -210,6 +241,8 @@ function Service:_Load(p)
 	if not ok then
 		warn('[ElevatorHorror] Tokens load failed for ' .. p.UserId .. '; showing 0 this session')
 	end
+	-- (Dec 4) a balance that never loaded is not a confirmed zero: ReviveService never offers a purchase on it
+	p:SetAttribute('EHTokensFailed', (not ok) or nil)
 	self._data[p] = clean(ok and raw or nil)
 	self:_Apply(p)
 	-- VIP comes with a Spook Token: given once

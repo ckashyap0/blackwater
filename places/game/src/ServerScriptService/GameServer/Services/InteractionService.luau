@@ -147,6 +147,9 @@ function Service:_SetWork(d, value)
 		return
 	end
 	d.progress = value
+	if value < d.work then
+		d.finished = nil
+	end
 	-- (published in steps of 1% so the attribute does not change every frame)
 	local f = math.floor(value / d.work * 100 + 0.5) / 100
 	if d.target:GetAttribute('EHWorkProgress') ~= f then
@@ -278,7 +281,9 @@ function Service:Begin(player, id, epoch)
 		self:_Notify(player, 'Rejected', nil, 'Busy')
 		return false, 'Busy'
 	end
-	if d.work and not d.sustain and d.progress >= d.work then
+	-- (Dec 4) a full bar whose completion never went through (the holder left or failed the check at that moment)
+	-- can be picked up again: the next good report completes it
+	if d.work and not d.sustain and d.progress >= d.work and d.finished then
 		self:_Notify(player, 'Rejected', nil, 'AlreadyDone')
 		return false, 'AlreadyDone'
 	end
@@ -334,13 +339,19 @@ function Service:Continue(player, id, epoch, work)
 			add = math.min(work, d.maxRate * gap * 1.4)
 		end
 		h.lastWork = now
-		if add > 0 then
-			self:_SetWork(d, d.progress + add * scale)
+		-- (Dec 4) the player is checked (phase, range, sight, alive) BEFORE any work counts, and a bar that is already
+		-- full but missed its completion (the check failed at that moment) completes on the next good report
+		local full = not d.sustain and d.progress >= d.work - 1e-6
+		if add > 0 or full then
+			local ok, phase = self:_Validate(player, d, h.epoch)
+			if not ok or phase ~= h.phase then
+				return true, 'Continued'
+			end
+			if add > 0 then
+				self:_SetWork(d, d.progress + add * scale)
+			end
 			if not d.sustain and d.progress >= d.work - 1e-6 then
-				local ok, phase = self:_Validate(player, d, h.epoch)
-				if ok and phase == h.phase then
-					self:_Complete(player, h, d)
-				end
+				self:_Complete(player, h, d)
 			end
 		end
 	end
@@ -462,6 +473,9 @@ function Service:_Complete(player, h, d)
 	if not called then
 		warn('[ElevatorHorror] Interaction callback failed: ' .. h.id .. ' ' .. tostring(success))
 		reason = 'InternalError'
+	end
+	if called and success ~= false then
+		d.finished = true
 	end
 	self:_Notify(player, called and success ~= false and 'Completed' or 'Rejected', nil, reason)
 end

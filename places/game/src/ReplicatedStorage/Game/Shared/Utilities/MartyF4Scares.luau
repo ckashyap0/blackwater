@@ -14,7 +14,7 @@
 --         (Nov 26, Ryan: 'I want it back to normal - when he was on top')
 --   0.4   CRACK - the head turns a third of the way round. 0.65 CRACK - two thirds. 0.9 a long crack - he is
 --         looking straight at you, upside down; his eyes come up
---   1.3   he is YANKED up out of the doorway in a tenth of a second - the hit (his own sound), the view kicks.
+--   2.8   he is YANKED up out of the doorway in a tenth of a second - the hit (his own sound), the view kicks.
 --         Gone before you have taken a step (Nov 23 d)
 local Players=game:GetService('Players')
 local RS=game:GetService('ReplicatedStorage')
@@ -36,12 +36,14 @@ local SHOW=2.6      -- how much of him comes down below the top of the doorway
 -- (Nov 30, Ryan: 'make him go down quicker and turn his head then look up his whole face should glitch out')
 -- he SNAPS down (0.12 s), three cracks round, his face tips up at you, then the whole face glitches (jitters,
 -- flickers between his face and the scream, the head tears about) until he is yanked
-local DROP_AT,DROP_TIME=.03,.12
-local TURN={{.3,65,'short'},{.5,130,'short'},{.7,180,'long'}} -- {time, head yaw deg, crack}
-local TURN_TIME=.07 -- each turn is a jerk
-local LOOK_AT,LOOK_TIME=.9,.09 -- the face tips up to look at you
-local GLITCH_AT=1.02 -- the whole face glitches out from here to the yank
-local YANK=1.6
+-- (Dec 4, owner: 'slow it down a bit by approx 1.2 seconds') the drop stays a snap; the cracks, the stare and the
+-- glitch are spread out so the yank lands at 2.8 s instead of 1.6. Stepping into the doorway still yanks him at once.
+local DROP_AT,DROP_TIME=.03,.14
+local TURN={{.5,65,'short'},{.85,130,'short'},{1.2,180,'long'}} -- {time, head yaw deg, crack}
+local TURN_TIME=.09 -- each turn is a jerk
+local LOOK_AT,LOOK_TIME=1.6,.14 -- the face tips up to look at you
+local GLITCH_AT=2.0 -- the whole face glitches out from here to the yank
+local YANK=2.8
 -- (Nov 29, Ryan: 'if you just move back after opening it doesn't show... by the time I go in the room and look back I
 -- can see him peeking - he should be gone like before, I liked that PERFECTLY') it no longer fires at one instant
 -- you might be looking away: from the moment the door is ~60% open (DOOR_READY s after ServerDoorOpenAt; it slides
@@ -200,7 +202,7 @@ local function step(dt,kit)
 		local r=root()
 		if r and (r.Position-e.info.pos):Dot(e.info.n)*e.side<NEAR_DOOR then e.t=YANK end
 	end
-	if os.clock()-e.born>4 and not e.yank then e.t=YANK end
+	if os.clock()-e.born>5.5 and not e.yank then e.t=YANK end
 	if not e.yank and e.t>=YANK then
 		e.yank=os.clock()
 		Fear.Static(false)

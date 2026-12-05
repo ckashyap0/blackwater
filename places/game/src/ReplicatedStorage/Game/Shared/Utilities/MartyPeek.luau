@@ -70,6 +70,16 @@ local function conditionMet(marker)
 	return c ~= '' and floor:GetAttribute(c) and true or false
 end
 
+-- (Dec 4, owner: 'should only show for the player walking through that hallway corridor') a marker may hold a
+-- child part named Zone: then the peek plays only for a player whose root is inside that box.
+local function inZone(marker, root)
+	local z = marker:FindFirstChild('Zone')
+	if not (z and z:IsA('BasePart')) then return true end
+	local o = z.CFrame:PointToObjectSpace(root.Position)
+	local h = z.Size / 2
+	return math.abs(o.X) <= h.X and math.abs(o.Y) <= h.Y and math.abs(o.Z) <= h.Z
+end
+
 local function newSound(id, vol, speed, looped)
 	local s = Instance.new('Sound')
 	s.SoundId = id; s.Volume = vol; s.PlaybackSpeed = speed or 1; s.Looped = looped or false
@@ -207,7 +217,7 @@ local function step(a, cam, root, char, dt, now)
 		if vis and dot > seeCos then
 			for _, p in a.mustHide do if sight(cam, p, {char, a.model}) then bodyHidden = false break end end
 		end
-		if d >= minD and d <= maxD and vis and dot > seeCos and bodyHidden then a.seenFor += dt else a.seenFor = math.max(0, a.seenFor - dt) end
+		if d >= minD and d <= maxD and vis and dot > seeCos and bodyHidden and inZone(marker, root) then a.seenFor += dt else a.seenFor = math.max(0, a.seenFor - dt) end
 		if a.seenFor > .1 then -- (Nov 16) triggers sooner
 			a.phase = 'out'; a.t0 = now
 			oneShot(STING, .5, .95, 6)

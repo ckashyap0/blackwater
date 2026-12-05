@@ -134,6 +134,10 @@ function Service:_Revive(p, kind)
 	if self._busy[p] then
 		return false, 'Busy'
 	end
+	-- (Dec 4) one decision per death: a Play Again / Lobby trip already under way wins
+	if self._leaving[p] then
+		return false, 'Leaving'
+	end
 	if not self:_Open(p) then
 		return false, 'Closed'
 	end
@@ -157,8 +161,13 @@ function Service:_Revive(p, kind)
 		while p.Parent == Players and p:GetAttribute('EHTokensReady') ~= true and os.clock() - t0 < 6 do
 			task.wait(0.2)
 		end
-		if self._tokens:Use(p, 'Life') then
+		local used, useWhy = self._tokens:Use(p, 'Life')
+		if used then
 			paid = 'Token'
+		elseif useWhy == 'SaveFailed' or p:GetAttribute('EHTokensFailed') then
+			-- (Dec 4) the balance could not be read or saved: never answer NeedPurchase (that prompts a Robux buy)
+			self._busy[p] = nil
+			return false, 'TokensUnavailable'
 		end
 	end
 	if not paid then
@@ -173,7 +182,8 @@ function Service:_Revive(p, kind)
 	local done, reason = self._survival:Resurrect(p.UserId, frame)
 	if not done then
 		if paid == 'Token' then
-			self._tokens:Add(p, 'Life', 1)
+			-- (Dec 4) retried, and saved by user id even if the player has already left
+			task.spawn(self._tokens.Refund, self._tokens, p, 'Life')
 			self._tokenUsed[p] = nil
 		else
 			self._passUsed[p] = nil
@@ -192,6 +202,9 @@ function Service:_Leave(p, again)
 	end
 	if self._leaving[p] then
 		return false, 'Leaving'
+	end
+	if self._busy[p] then
+		return false, 'Busy' -- (a revive is being decided: it wins)
 	end
 	self._leaving[p] = true
 	local at = p:GetAttribute('EHDeadAt')
@@ -253,7 +266,8 @@ function Service:Start()
 	-- the run waits while someone is still choosing
 	self._survival:SetWipeGrace(function()
 		for _, p in Players:GetPlayers() do
-			if self:_Open(p) then
+			-- (Dec 4) also while a revive is being paid for and carried out, or a solo run could wipe under it
+			if self._busy[p] or self:_Open(p) then
 				return true
 			end
 		end
@@ -267,7 +281,8 @@ function Service:Start()
 		if type(at) ~= 'number' then
 			return
 		end
-		task.delay(AUTO_BEAT, function()
+		local tries = 0
+		local function attempt()
 			if not p.Parent or p:GetAttribute('EHDeadAt') ~= at then
 				return
 			end
@@ -276,12 +291,22 @@ function Service:Start()
 				return
 			end
 			local ok, why = self:_Revive(p, 'Pass')
+			if not ok and why == 'Busy' and tries < 8 then
+				-- (Dec 4) a token revive is in progress: try again shortly, do not spend the pass on nothing
+				tries += 1
+				task.delay(0.75, attempt)
+				return
+			end
+			if not ok and (why == 'Busy' or why == 'Leaving') then
+				return -- (nothing was spent: the pass stays unused this run)
+			end
 			if not ok then
 				warn('[ElevatorHorror] Extra Life auto revive failed: ' .. tostring(why))
 				self._passUsed[p] = run
 				self:_PublishPass(p) -- (the screen offers the token instead)
 			end
-		end)
+		end
+		task.delay(AUTO_BEAT, attempt)
 	end
 	-- (Dec 2) a body that dies in mid-air over a drop keeps falling (bodies are only held still once they are on the
 	-- ground) - below the map Roblox deletes it and the revive could never happen (the token was refunded, nothing else).
