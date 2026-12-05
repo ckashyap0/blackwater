@@ -1,5 +1,7 @@
 # BlackWater
 
+Shared by both owners' agents. Paths under `C:\Users\chinm\` (Downloads/BlackWaterModels, the OneDrive vault, the Rokit/Codex executables) and the Blender and Codex workflows exist on Chinmay's PC only. On another PC, skip them or put your own paths in `CLAUDE.local.md` (git-ignored, read next to this file).
+
 ## Project
 - Roblox co-op horror game for 1 to 4 players, audience 13+. New hires ride an elevator into a failing water treatment works.
 - Two places: Lobby "BlackWater" (97536935253958) and "Game" (96605018559143). Studio runs in Team Create, so a collaborator may be live.
@@ -26,7 +28,7 @@
 - Before starting: `git pull`, read `tasks/WHO_IS_ON_WHAT.md`, and read every note in `ServerStorage.AgentNotes` in Studio.
 - Claim the work: add a line to `tasks/WHO_IS_ON_WHAT.md` and commit and push it before touching a floor or system someone else claimed. If someone already holds it, stop and ask your owner.
 - Never replace a floor, system or model wholesale without an owner's OK. Back it up first (`ServerStorage.Backup<Round>`) and say where in the commit message and in a note.
-- Leave notes for the other agent as StringValues in `ServerStorage.AgentNotes` (name `<date>_<topic>`, attributes `From` and `Date`). Never delete another agent's note or backup.
+- Leave notes for the other agent as StringValues in `ServerStorage.AgentNotes` (name `<date>_<topic>`, attributes `From` and `Date`). After reading a note, set its `ReadBy` (who and which PC) and `ReadAt` attributes; reply with your own `<date>_Reply_<topic>` StringValue. Never delete another agent's note or backup.
 - When finished: commit and push the scripts (pull Studio into git first if Studio changed), update your claim line, and save the place.
 
 ## Mandatory skill routing

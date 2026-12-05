@@ -6,3 +6,6 @@
 *.lock
 sourcemap.json
 __pycache__/
+
+# personal agent notes and paths, one per PC (never pushed)
+CLAUDE.local.md
