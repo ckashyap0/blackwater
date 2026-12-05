@@ -21,6 +21,14 @@
 - Plan exact steps before building. Be token-efficient without lowering quality.
 - End every report by reminding the owner to publish BOTH places. Say whether anything was actually saved or published. A reminder is not proof.
 
+## Working with other people's agents
+- Two owners each run their own agent on their own PC, in the same Team Create place. Neither agent can message the other.
+- Before starting: `git pull`, read `tasks/WHO_IS_ON_WHAT.md`, and read every note in `ServerStorage.AgentNotes` in Studio.
+- Claim the work: add a line to `tasks/WHO_IS_ON_WHAT.md` and commit and push it before touching a floor or system someone else claimed. If someone already holds it, stop and ask your owner.
+- Never replace a floor, system or model wholesale without an owner's OK. Back it up first (`ServerStorage.Backup<Round>`) and say where in the commit message and in a note.
+- Leave notes for the other agent as StringValues in `ServerStorage.AgentNotes` (name `<date>_<topic>`, attributes `From` and `Date`). Never delete another agent's note or backup.
+- When finished: commit and push the scripts (pull Studio into git first if Studio changed), update your claim line, and save the place.
+
 ## Mandatory skill routing
 - **Every task:** load `roblox-collaboration-mode` first, before making plans or edits.
 - **Writing or refactoring Luau:** load `roblox-luau-core`, `roblox-luau-patterns` and `roblox-luau-types`. New files start with `--!strict`. Existing files keep their current mode (most floor scripts are `--!nonstrict`); don't retype a file you are only touching.
