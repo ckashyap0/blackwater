@@ -197,8 +197,15 @@ function Service:Refund(p, id)
 	local userId = p.UserId
 	for attempt = 1, 4 do
 		if p.Parent == Players and self._data[p] then
+			local before = self._data[p]
 			if self:Add(p, id, 1) then
 				return true
+			end
+			-- (the failed Add already put +1 on the live copy: take it back, or each retry would show one more)
+			local d = self._data[p]
+			if d and d == before then
+				d.tokens[id] = math.max(0, (d.tokens[id] or 0) - 1)
+				self:_Apply(p)
 			end
 		elseif self._store then
 			local ok = pcall(function()
@@ -377,9 +384,16 @@ function Service:Start()
 			if not self:Use(p, 'Scare') then
 				return
 			end
-			if target.Parent == Players then
-				self._remote:FireClient(target, 'Spooked', p.DisplayName)
+			-- (Dec 4) the save yields: check the teammate again, and give the token back if the scare cannot land
+			local th = target.Parent == Players
+				and target.Character
+				and target.Character:FindFirstChildOfClass('Humanoid')
+			if not (th and th.Health > 0 and target:GetAttribute('EHContext') == 'ActiveFloor') then
+				task.spawn(self.Refund, self, p, 'Scare')
+				self._remote:FireClient(p, 'SpookNone')
+				return
 			end
+			self._remote:FireClient(target, 'Spooked', p.DisplayName)
 			self._remote:FireClient(p, 'SpookSent', target.DisplayName)
 		end))
 		self._scope:Add(Players.PlayerRemoving:Connect(function(p)

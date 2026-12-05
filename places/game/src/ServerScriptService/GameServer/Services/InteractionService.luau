@@ -329,8 +329,7 @@ function Service:Continue(player, id, epoch, work)
 		if d.mode == 'Pump' then
 			local gap = now - h.lastPulse
 			if work > 0 and gap >= d.pumpGap.min then
-				add = 1
-				h.lastPulse = now
+				add = 1 -- (lastPulse is stamped only once the report passes the checks below)
 			end
 		else
 			-- never more than maxRate per second since the last report, with 40% headroom for network jitter. Purely
@@ -348,6 +347,9 @@ function Service:Continue(player, id, epoch, work)
 				return true, 'Continued'
 			end
 			if add > 0 then
+				if d.mode == 'Pump' then
+					h.lastPulse = now
+				end
 				self:_SetWork(d, d.progress + add * scale)
 			end
 			if not d.sustain and d.progress >= d.work - 1e-6 then

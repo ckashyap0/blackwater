@@ -33,6 +33,7 @@ function Service.new()
 		_owns = {},
 		_busy = {},
 		_leaving = {},
+		_autoFailed = {},
 	}, Service)
 end
 function Service:Init(deps)
@@ -106,7 +107,8 @@ end
 function Service:_PublishPass(p)
 	local run = self:_RunId()
 	p:SetAttribute('EHLifePassOwned', self._owns[p] == true)
-	p:SetAttribute('EHLifePassUsed', run ~= nil and self._passUsed[p] == run)
+	-- (an auto revive that gave up also shows the screen, without spending the pass: it can still be chosen there)
+	p:SetAttribute('EHLifePassUsed', run ~= nil and (self._passUsed[p] == run or self._autoFailed[p] == run))
 	p:SetAttribute('EHLifeTokenUsed', run ~= nil and self._tokenUsed[p] == run)
 end
 -- where you stand back up: the area's checkpoint if it has one, else where you fell
@@ -161,6 +163,11 @@ function Service:_Revive(p, kind)
 		while p.Parent == Players and p:GetAttribute('EHTokensReady') ~= true and os.clock() - t0 < 6 do
 			task.wait(0.2)
 		end
+		if p:GetAttribute('EHTokensReady') ~= true then
+			-- (Dec 4) still loading after the wait: the balance is unknown, so never prompt a purchase
+			self._busy[p] = nil
+			return false, 'TokensUnavailable'
+		end
 		local used, useWhy = self._tokens:Use(p, 'Life')
 		if used then
 			paid = 'Token'
@@ -212,9 +219,12 @@ function Service:_Leave(p, again)
 		self._declined[p] = at
 	end
 	task.spawn(function()
-		local ok, err = pcall(self._LeaveTrip, self, p, again)
+		local ok, res = pcall(self._LeaveTrip, self, p, again)
 		if not ok then
-			warn('[ElevatorHorror] Leave trip failed: ' .. tostring(err))
+			warn('[ElevatorHorror] Leave trip failed: ' .. tostring(res))
+		end
+		if res ~= true and p.Parent == Players and self._declined[p] == at then
+			self._declined[p] = nil -- (Dec 4) the trip never went: the revive offer for this death opens again
 		end
 		self._leaving[p] = nil -- (always, or the player could never ask again)
 	end)
@@ -228,7 +238,7 @@ function Service:_LeaveTrip(p, again)
 			for _ = 1, 2 do
 				local ok, code = self._sessions:PlayAgain(p)
 				if ok or code == 'PublishedClientRequired' or p.Parent ~= Players then
-					return
+					return true
 				end
 				task.wait(1.5)
 			end
@@ -237,7 +247,7 @@ function Service:_LeaveTrip(p, again)
 		while p.Parent == Players and os.clock() - t0 < 20 do
 			local ok, code = self._sessions:ReturnLobby(p, { force = self:_Others(p), playAgain = again == true })
 			if ok or code == 'PublishedClientRequired' or code == 'Launching' then
-				return
+				return true
 			end
 			task.wait(1)
 		end
@@ -281,6 +291,10 @@ function Service:Start()
 		if type(at) ~= 'number' then
 			return
 		end
+		if self._autoFailed[p] ~= nil then
+			self._autoFailed[p] = nil -- (a new death: the pass gets its own try)
+			self:_PublishPass(p)
+		end
 		local tries = 0
 		local function attempt()
 			if not p.Parent or p:GetAttribute('EHDeadAt') ~= at then
@@ -291,18 +305,17 @@ function Service:Start()
 				return
 			end
 			local ok, why = self:_Revive(p, 'Pass')
-			if not ok and why == 'Busy' and tries < 8 then
+			if not ok and (why == 'Busy' or why == 'Leaving') and tries < 60 then
 				-- (Dec 4) a token revive is in progress: try again shortly, do not spend the pass on nothing
 				tries += 1
 				task.delay(0.75, attempt)
 				return
 			end
-			if not ok and (why == 'Busy' or why == 'Leaving') then
-				return -- (nothing was spent: the pass stays unused this run)
-			end
 			if not ok then
+				-- (Dec 4) the pass is not marked used (nothing was spent, and a failed Resurrect already rolled it back):
+				-- the screen is shown instead, where the pass or a token can still be picked
 				warn('[ElevatorHorror] Extra Life auto revive failed: ' .. tostring(why))
-				self._passUsed[p] = run
+				self._autoFailed[p] = run
 				self:_PublishPass(p) -- (the screen offers the token instead)
 			end
 		end
@@ -362,6 +375,7 @@ function Service:Start()
 	self._scope:Add(Players.PlayerRemoving:Connect(function(p)
 		self._declined[p] = nil
 		self._passUsed[p] = nil
+		self._autoFailed[p] = nil
 		self._tokenUsed[p] = nil
 		self._owns[p] = nil
 		self._busy[p] = nil
