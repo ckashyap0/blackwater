@@ -84,6 +84,12 @@ Paths are the same in both places unless marked.
 - Script sync without Rojo or clicks: build an rbxm of StringValues with `rojo build` (txt files), upload with Open Cloud, `insert_asset`, copy Sources with hash checks. Open Cloud refuses rbxmx and cannot archive models.
 - R37 z-fight pass: 974 block parts nudged up to 0.048 studs (attribute `R37ZFixFrom` = original CFrame). Floor 4: 297 meshes Precise->Automatic (`R37WasPrecise`), 1866 small parts no shadow (`R37NoShadow`).
 
+### Floor 3: two versions side by side (Dec 5)
+- Version A = the friend's "Chemical Plant" rebuild: `Level3` model, `Floors.Level3Floor`, `Config.Level3`, `Controllers.FiltrationController`, `MartyF3`/`MartyF3Client`. It lives in Studio only; its scripts are not in git yet.
+- Version B = R44, under R44 names: template `ServerStorage.GameAssets.FloorTemplates.Level3R44` (EncounterId `Level3R44`, stored at its in-game position, no AuthoringOffset), `Floors.Level3R44Floor`, `Config.Level3R44`, `Controllers.FiltrationR44Controller`, `Development.Level3R44Checks`, `Config.Cinematics.Level3R44`. The R44 notes below describe version B.
+- Switch: admin `/floor transfer 3a` or `3b` sets `ServerStorage.GameAssets` attribute `Floor3Variant` (`'R44'` or nil), read by `FloorRegistry.Build(3)`. It sticks for that server; a new server starts on A. Studio: `ElevatorDebug` `Floor3=A` / `Floor3=B`.
+- `BlackWaterReach`, `MartyGrey` and `KnockSignal` read `Config.Level3R44` (only B uses them). `RadioLine` reads `Config.Level3` (A's config has the keys it needs).
+
 ### Floor 3: Filtration (R41)
 - Design guide: vault `Floors/Floor 3.md`. Authoring model `BlackwaterAuthoring.Level3`, built 300 studs below its in-game position (`AuthoringOffset 0,-300,0`). Old placeholder: `ServerStorage.BackupR41`.
 - Stages (R44) `Arrival, Dosing, Beds, Filter4, Bypass, Lift` in `Floors.Level3Floor` + `Config.Level3`. Design: repo `tasks/R44_floor3_redesign.md`.

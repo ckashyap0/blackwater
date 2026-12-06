@@ -402,7 +402,7 @@ function Controller:_HideOutlines()
 end
 function Controller:_Update()
  local runtime=workspace:FindFirstChild('Runtime');local env=runtime and runtime:FindFirstChild('DescentEnvironment');local floor
- if env then for _,m in env:GetChildren()do local e=m:GetAttribute('EncounterId');if (e=='Level5' or e=='Level4' or e=='Level3') and m:GetAttribute('TaskActive')then floor=m;break end end end
+ if env then for _,m in env:GetChildren()do local e=m:GetAttribute('EncounterId');if (e=='Level5' or e=='Level4' or e=='Level3' or e=='Level3R44') and m:GetAttribute('TaskActive')then floor=m;break end end end
  local src=(not floor) and Sources.Current(self._player) or nil -- (no floor task: a registered source, e.g. the surface keycard)
  if src then floor=src.key end
  local active=(src and not self._player:GetAttribute('EHCinematic') or self._input:GetContext()=='ActiveFloor') and not self._menu and not self._player:GetAttribute('EHLoreOpen') and floor~=nil

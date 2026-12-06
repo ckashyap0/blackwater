@@ -23,7 +23,7 @@ local Scope=require(Shared.Utilities.CleanupScope)
 local AuthoredGui=require(Shared.Utilities.AuthoredGui)
 local HudScale=require(Shared.Utilities.HudScale)
 local Refs=require(Shared.Utilities.FloorRefs)
-local Config=require(Shared.Config.Level3)
+local Config=require(Shared.Config.Level3R44)
 local Knock=require(Shared.Utilities.KnockSignal)
 local RadioLine=require(Shared.Utilities.RadioLine)
 local MartyGrey=require(Shared.Utilities.MartyGrey)
@@ -31,7 +31,7 @@ local SetPieceFX=require(Shared.Utilities.SetPieceFX)
 local Controller={};Controller.__index=Controller
 local EASE=TweenInfo.new(.3,Enum.EasingStyle.Quart,Enum.EasingDirection.Out)
 local L=Config.Light
-function Controller.new(player,gui)return setmetatable({Name='FiltrationController',Dependencies={},_player=player,_gui=gui,_knocks={}},Controller)end
+function Controller.new(player,gui)return setmetatable({Name='FiltrationR44Controller',Dependencies={},_player=player,_gui=gui,_knocks={}},Controller)end
 local function smooth(u)u=math.clamp(u,0,1);return u*u*(3-2*u)end
 local function touch()return UIS.TouchEnabled and not UIS.KeyboardEnabled end
 function Controller:Init()
@@ -63,10 +63,10 @@ function Controller:Init()
 end
 function Controller:_Floor()
  local f=self._floor
- if f and f.Parent and f:GetAttribute('EncounterId')=='Level3' then return f end
+ if f and f.Parent and f:GetAttribute('EncounterId')=='Level3R44' then return f end
  self._floor=nil
  local runtime=workspace:FindFirstChild('Runtime');local env=runtime and runtime:FindFirstChild('DescentEnvironment')
- if env then for _,m in env:GetChildren()do if m:GetAttribute('EncounterId')=='Level3' then self._floor=m;self:_Bind(m);return m end end end
+ if env then for _,m in env:GetChildren()do if m:GetAttribute('EncounterId')=='Level3R44' then self._floor=m;self:_Bind(m);return m end end end
  return nil
 end
 ------------------------------------------------------------------ bind a floor copy

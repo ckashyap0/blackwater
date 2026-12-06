@@ -22,7 +22,7 @@
 -- Black water, the light rule and the fumes live in BlackWaterReach. Everything the clients show is published as
 -- attributes (floor: stage, timestamps, pressure, Beat_*; player: EHL3*, EHRadio*).
 -- Marty: moves between stands only while nobody can see him, never touches the water, hurts nobody.
-local Config=require(game.ReplicatedStorage.Game.Shared.Config.Level3)
+local Config=require(game.ReplicatedStorage.Game.Shared.Config.Level3R44)
 local Scope=require(game.ReplicatedStorage.Game.Shared.Utilities.CleanupScope)
 local Refs=require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs)
 local Cinematic=require(game.ReplicatedStorage.Game.Shared.Utilities.Cinematic)

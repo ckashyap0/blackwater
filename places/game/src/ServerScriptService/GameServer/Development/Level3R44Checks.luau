@@ -4,14 +4,14 @@
 local Checks={}
 function Checks.Run()
  local root=script.Parent.Parent
- local Floor=require(root.Floors.Level3Floor)
- local Config=require(game.ReplicatedStorage.Game.Shared.Config.Level3)
+ local Floor=require(root.Floors.Level3R44Floor)
+ local Config=require(game.ReplicatedStorage.Game.Shared.Config.Level3R44)
  local Refs=require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs)
  local Contract=require(game.ReplicatedStorage.Game.Shared.Contracts.FloorContract)
  local CS=game:GetService('CollectionService')
  local results={};local function test(name,fn)local ok,err=xpcall(fn,debug.traceback);table.insert(results,{name=name,passed=ok,error=not ok and tostring(err)or nil})end
  local function fixture(fn)
-  local m=game.ServerStorage.GameAssets.FloorTemplates.Level3:Clone();m.Parent=workspace
+  local m=game.ServerStorage.GameAssets.FloorTemplates.Level3R44:Clone();m.Parent=workspace
   local f=Floor.new(m,3);local defs={};local count=0;local enabled={};local work={}
   f:Prepare({RunId='HorrorFixture',IsSuspended=function()return false end,RegisterInteraction=function(d)defs[d.interactionId]=d end,
    RegisterItem=function()end,RegisterSocket=function()end,SetInteractionEnabled=function(id,on)enabled[id]=on end,SetStatus=function()end,
@@ -27,7 +27,7 @@ function Checks.Run()
   return #text<=90 and n==0 and (last=='.' or last=='?' or last=='!')
  end
  test('Level 3 template has its anchors and every part the floor looks up',function()
-  local m=game.ServerStorage.GameAssets.FloorTemplates.Level3
+  local m=game.ServerStorage.GameAssets.FloorTemplates.Level3R44
   Contract.ValidateTemplate(m)
   local names={'FumeZone','BundValve','BundValveWheel','L3TalkBarrier','L3ArrivalStand','DosingLure1','DosingLure2','DosingLampSwitch','SumpLure','SumpLampSwitch','StairLamp','ServiceBoard',
    'F4HandWheel','F4Wheel','L3Checkpoint','ClearWater','MimicPanel','HallEntryZone','HeaderConsole','HeaderZone','ChamberMonitor','BypassKey','ChamberHatch','ChamberLadder',
@@ -48,7 +48,7 @@ function Checks.Run()
   end
  end)
  test('Every reach has a path, one film part per gap and a rest inside its reach',function()
-  local m=game.ServerStorage.GameAssets.FloorTemplates.Level3;local n=0
+  local m=game.ServerStorage.GameAssets.FloorTemplates.Level3R44;local n=0
   for _,f in CS:GetTagged('BlackWaterReach')do
    if f:IsDescendantOf(m) then
     n+=1
@@ -61,7 +61,7 @@ function Checks.Run()
   assert(n==9,'expected 9 reaches, found '..n)
  end)
  test('Marty never stands within 8 studs of black water',function()
-  local m=game.ServerStorage.GameAssets.FloorTemplates.Level3
+  local m=game.ServerStorage.GameAssets.FloorTemplates.Level3R44
   for _,mk in m.MartyMarkers:GetChildren()do
    local stand=mk:FindFirstChild('MartyStand')
    if stand then
