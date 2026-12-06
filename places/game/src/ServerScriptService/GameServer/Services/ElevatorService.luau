@@ -1284,10 +1284,9 @@ function Service:_SetFloor3Variant(v)
 end
 function Service:AdminTransfer(player,n,variant)
 	if not self:_IsAdmin(player) then return false,"Not allowed." end
-	if variant=="a" or variant=="b" then
-		if n~=3 then return false,"Only floor 3 has two versions: /floor transfer 3a or 3b" end
-		self:_SetFloor3Variant(variant=="b" and "R44" or nil)
-	end
+	if (variant=="a" or variant=="b") and n~=3 then return false,"Only floor 3 has two versions: /floor transfer 3a or 3b" end
+	-- (the version is switched only once the transfer is accepted, just before each 'Heading to floor' answer)
+	local function pick() if variant=="a" or variant=="b" then self:_SetFloor3Variant(variant=="b" and "R44" or nil) end end
 	if type(n)~="number" or n~=math.floor(n) or n<1 or n>5 then return false,"Use a floor from 1 to 5, e.g. /floor transfer 4" end
 	print("[ElevatorHorror] /floor "..n.." used by "..player.Name) -- (Nov 16) every admin transfer is logged
 	local s=self._runs:GetSnapshot();if not s then return false,"No run is active." end
@@ -1299,15 +1298,15 @@ function Service:AdminTransfer(player,n,variant)
 		end
 	end
 	if self._boarding and not self._boarding.transition then
-		self._adminTarget=n;aboard();self:_CommitDescent("AdminTransfer");return true,"Heading to floor "..n.."..."
+		pick();self._adminTarget=n;aboard();self:_CommitDescent("AdminTransfer");return true,"Heading to floor "..n.."..."
 	end
 	if s.phase=="Intro" then
-		self._adminTarget=n;return true,"Heading to floor "..n.."..."
+		pick();self._adminTarget=n;return true,"Heading to floor "..n.."..."
 	end
 	if not self._floor or self.State~="Open" or (s.phase~="FloorActive" and s.phase~="FinaleActive") then
 		return false,"The lift is moving. Try again in a few seconds."
 	end
-	self._adminTarget=n
+	pick();self._adminTarget=n
 	aboard()
 	local f=self._floor
 	if f.TestLift then f._stage=6;pcall(f.TestLift,f)
@@ -1345,8 +1344,8 @@ function Service:_AdminCommand()
 		if not self:_IsAdmin(player) then return end -- (silently ignored for everyone else)
 		if os.clock()-(last[player] or 0)<2 then return end;last[player]=os.clock()
 		local low=string.lower(text or "")
-		local ns,v=string.match(low,"^/floor%s+transfer%s+(%d+)%s*([ab]?)")
-		if not ns then ns,v=string.match(low,"^/floor%s+(%d+)%s*([ab]?)") end
+		local ns,v=string.match(low,"^/floor%s+transfer%s+(%d+)%s*([ab]?)%s*$")
+		if not ns then ns,v=string.match(low,"^/floor%s+(%d+)%s*([ab]?)%s*$") end
 		local n=tonumber(ns)
 		local ok,msg=self:AdminTransfer(player,n,v~="" and v or nil)
 		if ok and n==3 and v=="a" then msg="Heading to floor 3 (version A, the Chemical Plant)..." elseif ok and n==3 and v=="b" then msg="Heading to floor 3 (version B, R44)..." end
