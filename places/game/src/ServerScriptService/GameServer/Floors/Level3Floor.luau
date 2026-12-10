@@ -129,7 +129,8 @@ function Floor:_SetStage(stage)
  -- (R45b) Filter 4 overflows: the film runs out from the drain over the wheel; once it is shut it sinks back
  local f4=self:_ReachIn('Filter4')
  if f4 then
-  if stage=='Filter4' then self._water:Wake(f4.id);self._water:SetRestSpeed(f4.id,f4.max,Config.Light.OverflowSpeed)
+  -- (the head jumps to full at once, so the wheel is never free before the lamp; clients still draw it spreading)
+  if stage=='Filter4' then self._water:Wake(f4.id);self._water:SetRestSpeed(f4.id,f4.max,Config.Light.OverflowSpeed);self._water:SetHead(f4.id,f4.max)
   elseif self:_StageIndex()>(table.find(STAGES,'Filter4') or 5) then self._water:SetRestSpeed(f4.id,2,nil) end
  end
  if tape[stage] then task.delay(1.2,function()if self._state=='Active' or (stage=='Lift' and self._state=='Completed') then self:_Tape(tape[stage]) end end) end
@@ -249,7 +250,7 @@ end
 -- (R45b) a wrong filter: refused at once (no hold), with a clank loud enough to bring Marty
 function Floor:_WrongBed(player,i)
  local t=os.clock();self._wrongAt=self._wrongAt or {}
- if t-(self._wrongAt[player] or 0)<2.5 then return end;self._wrongAt[player]=t
+ if t-(self._wrongAt[player] or 0)<2.5 or (typeof(player)=='Instance' and player:GetAttribute('EHInteractionState')=='Holding') then return end;self._wrongAt[player]=t
  local st=Ref(self.Model,'BedStand'..i)
  self:_Toast(player,Config.Text.WrongBed);self.Model:SetAttribute('WrongBedAt',self:_Now());self:_Noise(st and st.Position,1)
 end
@@ -347,7 +348,12 @@ function Floor:Prepare(context)
  self._water=BlackWater.new(m);self._water:Prepare(context)
  self._water.OnLureOut=function(lamp)self:_LureOut(lamp)end
  for name,on in {DosingLure1=true,DosingLure2=false,SumpLure=false} do
-  local l=Ref(m,name);if l then l:SetAttribute('Lit',false);if on then BlackWater.SetLure(l,true) end end
+  local l=Ref(m,name)
+  if l then
+   -- (R45b) a lamp without its tag would light but never draw the film (and never go out): tag it here
+   game:GetService('CollectionService'):AddTag(l,'BWLure')
+   l:SetAttribute('Lit',false);if on then BlackWater.SetLure(l,true) end
+  end
  end
  -- (R45) Marty on the landing: the passage stays shut until a talk with him is over
  local mk=m:FindFirstChild('MartyMarkers');self._npc=mk and mk:FindFirstChild('Marty')
@@ -462,7 +468,7 @@ function Floor:Prepare(context)
   end)
  -- 6 the bypass: key item + socket, wheel (crank, needs header pressure), header pump (decays)
  context.RegisterItem(Config.KeyItemId,Config.KeyKind,Refs.Get(m,'BypassKey'),{hold=Config.Holds.Key,label='TAKE KEY',
-  canUse=function()return self._stage=='Bypass','Unavailable' end}) -- (R45b) the key waits on its hook for the bypass job
+  canUse=function()return self._stage=='Bypass' and not self:InCut(),'Unavailable' end}) -- (R45b) the key waits on its hook for the bypass job
  context.RegisterSocket(Config.KeySocketId,Config.KeyKind,Refs.Get(m,'BypassStand'),{label='USE KEY'})
  Refs.Get(m,'BypassKey'):SetAttribute('EHInteractionLabel','TAKE KEY')
  self._scope:Add(Refs.Get(m,'BypassStand'):GetAttributeChangedSignal('EHInstalledItem'):Connect(function()self:_Publish() end))

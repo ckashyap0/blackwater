@@ -17,6 +17,7 @@ local function hum(p)return p.Character and p.Character:FindFirstChildOfClass('H
 function H.Prepare(floor,context)
  local spots={}
  local n=0
+ local function allowed()return not floor.HideAllowed or floor:HideAllowed() end -- (R45b) a freed closet only shows HIDE when hiding is allowed
  for _,m in floor.Model:GetDescendants() do
   if m:IsA('Model') and m:GetAttribute('HideSpot')=='Closet' then
    local door,leave,seat=m:FindFirstChild('HideDoor',true),m:FindFirstChild('HideLeave',true),m:FindFirstChild('HideSeat',true)
@@ -39,13 +40,15 @@ function H.Prepare(floor,context)
      end
      p:SetAttribute('EHHiding',nil);p:SetAttribute('EHHidingAt',nil)
      if s.who==p then s.who=nil end
-     context.SetInteractionEnabled('BW3Hide'..s.id,true);context.SetInteractionEnabled('BW3Leave'..s.id,false)
+     context.SetInteractionEnabled('BW3Hide'..s.id,allowed());context.SetInteractionEnabled('BW3Leave'..s.id,false)
     end
     s.out=out
     context.RegisterInteraction({interactionId='BW3Hide'..s.id,target=door,interactionType='Panel',label='HIDE',holdDuration=HOLD,allowedRunPhases={FloorActive=true},
      canUse=function(player)
       if floor._state~='Active' or s.who or context.IsSuspended() then return false,'Unavailable' end
-      if floor.HideAllowed and not floor:HideAllowed() then return false,'Unavailable' end -- (R45b) a floor can say when hiding makes sense
+      -- (R45b) a floor can say when hiding makes sense, and nobody hides during a camera cut
+      if floor.HideAllowed and not floor:HideAllowed() then return false,'Unavailable' end
+      if floor.InCut and floor:InCut() then return false,'Unavailable' end
       if player:GetAttribute('EHInVent') or player:GetAttribute('EHHiding') then return false,'Unavailable' end
       if (player:GetAttribute('EHKnockedUntil') or 0)>workspace:GetServerTimeNow() then return false,'Knocked' end
       return true
@@ -79,7 +82,7 @@ function H.Prepare(floor,context)
     if not p.Parent or p.Character~=s.char or not h or h.Health<=0 or p:GetAttribute('EHLifeState')~='Alive' then
      -- died, respawned (a new body never inherits the hiding) or left
      if p.Parent then p:SetAttribute('EHHiding',nil);p:SetAttribute('EHHidingAt',nil) end
-     if p.Parent and p.Character==s.char then pcall(s.out,p) else s.who=nil;s.char=nil;context.SetInteractionEnabled('BW3Hide'..s.id,true);context.SetInteractionEnabled('BW3Leave'..s.id,false) end
+     if p.Parent and p.Character==s.char then pcall(s.out,p) else s.who=nil;s.char=nil;context.SetInteractionEnabled('BW3Hide'..s.id,allowed());context.SetInteractionEnabled('BW3Leave'..s.id,false) end
     elseif workspace:GetServerTimeNow()-(p:GetAttribute('EHHidingAt') or math.huge)>MAX_HIDE then
      pcall(s.out,p)
      if floor._Noise then pcall(floor._Noise,floor,s.door.Position,1) end

@@ -79,6 +79,8 @@ function Checks.Run()
   assert(f:HideAllowed() and not (function()f._stage='Beds';local a=f:HideAllowed();f._stage='Filter4';return a end)(),'HIDE allowed before Filter 4')
   -- (R45b) the overflow over the wheel blocks it; the sump lamp draws it off
   local r4=f:_ReachIn('Filter4');assert(r4,'no Filter 4 reach')
+  assert(f:_F4Covered(),'the overflow did not cover the wheel at once')
+  assert(game:GetService('CollectionService'):HasTag(Refs.Find(m,'SumpLure'),'BWLure'),'sump lamp is not a lure')
   f._water:SetHead(r4.id,r4.max);assert(f:_F4Covered(),'full overflow does not cover the Filter 4 wheel')
   local okF,whyF=use(defs,'BW3F4Wheel');assert(not okF and whyF=='BlackWater','Filter 4 wheel turned under the film')
   f:_Publish();assert(m:GetAttribute('TaskTarget')=='SumpLampSwitch','objective does not point at the sump lamp')
