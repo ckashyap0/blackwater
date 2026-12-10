@@ -40,7 +40,7 @@ function Checks.Run()
   local mk=m:FindFirstChild('MartyMarkers');assert(mk and mk:FindFirstChild('Marty'),'no landing Marty')
   assert(mk:FindFirstChild(Config.Stands.C),'no booth mark for the grey face')
   local n=0;for _,f in game:GetService('CollectionService'):GetTagged('BlackWaterReach')do if f:IsDescendantOf(m) then n+=1 end end
-  assert(n==3,'expected 3 black water reaches, found '..n)
+  assert(n==4,'expected 4 black water reaches, found '..n)
   local b=Refs.Find(m,'FloorBounds');local lo=b.Position.Y-b.Size.Y/2
   assert(Refs.Find(m,'BypassWheel').Position.Y>lo,'the bypass chamber is below FloorBounds')
  end)
@@ -75,7 +75,18 @@ function Checks.Run()
   local order=f._order;assert(#order==5 and not table.find(order,4))
   local ok,why=use(defs,'BW3Bed'..order[2]);assert(not ok and why=='WrongBed','out-of-order bed was accepted')
   for _,i in order do assert(use(defs,'BW3Bed'..i)) end
-  assert(f._stage=='Filter4');assert(use(defs,'BW3F4Wheel'));assert(f._stage=='Power' and m:GetAttribute('HallPower')==0,'filter 4 did not trip the hall')
+  assert(f._stage=='Filter4')
+  assert(f:HideAllowed() and not (function()f._stage='Beds';local a=f:HideAllowed();f._stage='Filter4';return a end)(),'HIDE allowed before Filter 4')
+  -- (R45b) the overflow over the wheel blocks it; the sump lamp draws it off
+  local r4=f:_ReachIn('Filter4');assert(r4,'no Filter 4 reach')
+  f._water:SetHead(r4.id,r4.max);assert(f:_F4Covered(),'full overflow does not cover the Filter 4 wheel')
+  local okF,whyF=use(defs,'BW3F4Wheel');assert(not okF and whyF=='BlackWater','Filter 4 wheel turned under the film')
+  f:_Publish();assert(m:GetAttribute('TaskTarget')=='SumpLampSwitch','objective does not point at the sump lamp')
+  assert(use(defs,'BW3SumpLamp'));assert(Refs.Find(m,'SumpLure'):GetAttribute('Lit')==true,'sump lamp did not light')
+  f._water:SetHead(r4.id,0);assert(not f:_F4Covered())
+  assert(use(defs,'BW3F4Wheel'));assert(f._stage=='Power' and m:GetAttribute('HallPower')==0,'filter 4 did not trip the hall')
+  -- (R45b) nothing is worked while the Filter 4 cut plays
+  f._cutUntil=os.clock()+5;assert(not defs.BW3Breaker1.canUse(P),'a breaker could start during a camera cut');f._cutUntil=0;assert(defs.BW3Breaker1.canUse(P),'breaker blocked after the cut')
   -- (R45) the hall black water wakes in the blackout
   for _,rr in f._water._reaches do if rr.folder:GetAttribute('Zone')=='Hall' then assert(not rr.folder:GetAttribute('Asleep'),'hall film still asleep in the blackout') end end
   for i=1,4 do assert(use(defs,'BW3Breaker'..i)) end

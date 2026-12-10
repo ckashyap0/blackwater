@@ -45,6 +45,7 @@ function H.Prepare(floor,context)
     context.RegisterInteraction({interactionId='BW3Hide'..s.id,target=door,interactionType='Panel',label='HIDE',holdDuration=HOLD,allowedRunPhases={FloorActive=true},
      canUse=function(player)
       if floor._state~='Active' or s.who or context.IsSuspended() then return false,'Unavailable' end
+      if floor.HideAllowed and not floor:HideAllowed() then return false,'Unavailable' end -- (R45b) a floor can say when hiding makes sense
       if player:GetAttribute('EHInVent') or player:GetAttribute('EHHiding') then return false,'Unavailable' end
       if (player:GetAttribute('EHKnockedUntil') or 0)>workspace:GetServerTimeNow() then return false,'Knocked' end
       return true

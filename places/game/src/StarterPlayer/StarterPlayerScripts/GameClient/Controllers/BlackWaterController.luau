@@ -73,6 +73,8 @@ function Controller:_Film(b,dt,eye)
   r.head+=(target-r.head)*(1-math.exp(-dt*6))
   -- (R44) a wet crawl you can hear while the film is moving, from its head
   local moving=math.abs(target-r.head)>.3
+  -- (R45b playtest) the film's rings stream the way it moves, so a film drawn to a lamp reads as running to it
+  if moving then r.flow=(r.flow or 0)+(target>r.head and 1 or -1)*dt*4 end
   if (moving or r.crawl) and Config.Sounds.crawl~='' then
    local seg,frac=nil,0
    for i,sg in ipairs(r.segs)do
@@ -107,7 +109,7 @@ function Controller:_Film(b,dt,eye)
     if tex then
      budget-=1
      tex.OffsetStudsU=(t*.35+i*1.7)%tex.StudsPerTileU
-     tex.OffsetStudsV=math.sin(t*.6+i)*.4
+     tex.OffsetStudsV=((r.flow or 0)+math.sin(t*.6+i)*.4)%tex.StudsPerTileV
      tex.Transparency=.55+.3*math.sin(t*1.3+i*2.1)
     end
    end

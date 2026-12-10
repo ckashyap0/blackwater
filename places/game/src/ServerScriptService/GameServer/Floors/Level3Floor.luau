@@ -10,7 +10,8 @@
 --            the far end, the film runs there and the valve is free for a while (the light rule).
 --   Samples  Hold at three sample taps (hall west, hall east, pump house), then stay at the lab analyser
 --   Beds     Hold the five running filter stands in the order on the board
---   Filter4  Crank Filter 4's wheel (hunt 1 can start here)
+--   Filter4  Crank Filter 4's wheel (hunt 1 can start here). (R45b) The overflow puts black water over the wheel;
+--            the SUMP LAMP switch on the tank wall lights a lamp by the drain and the film runs back to it.
 --   Vent     Pump the fan primer in the fan room; the extract fan spins up and the fumes thin
 --   Power    Filter 4's overflow trips the hall: four breakers in the dark. (R45) The black water on the breaker
 --            walkway wakes and goes for lit torches.
@@ -125,6 +126,12 @@ function Floor:_SetStage(stage)
   -- (R45) the black water on the breaker walkway wakes in the dark (and stays awake)
   if self._water then for _,r in self._water._reaches do if r.folder:GetAttribute('Zone')=='Hall' then self._water:Wake(r.id) end end end
  end
+ -- (R45b) Filter 4 overflows: the film runs out from the drain over the wheel; once it is shut it sinks back
+ local f4=self:_ReachIn('Filter4')
+ if f4 then
+  if stage=='Filter4' then self._water:Wake(f4.id);self._water:SetRestSpeed(f4.id,f4.max,Config.Light.OverflowSpeed)
+  elseif self:_StageIndex()>(table.find(STAGES,'Filter4') or 5) then self._water:SetRestSpeed(f4.id,2,nil) end
+ end
  if tape[stage] then task.delay(1.2,function()if self._state=='Active' or (stage=='Lift' and self._state=='Completed') then self:_Tape(tape[stage]) end end) end
  -- the beam scare waits client-side for a torch in the hall; sent early in the bed round
  if stage=='Beds' then task.delay(8,function()if self._marty and self._state=='Active' then pcall(self._marty.Scripted,self._marty,'sweep') end end) end
@@ -155,7 +162,10 @@ function Floor:_Publish()
  elseif st=='Beds' then
   text=string.format(Config.Text.Beds,self._bedIdx-1)
   local nxt=self._order[self._bedIdx];if nxt then targets={'BedBoard'} end
- elseif st=='Filter4' then text=Config.Text.Filter4;targets={'F4Wheel'}
+ elseif st=='Filter4' then
+  if self:_F4Covered() then text=Config.Text.Filter4Film;targets={'SumpLampSwitch'}
+  elseif self:_LureLit('SumpLure') then text=Config.Text.Filter4Go;targets={'F4Wheel'}
+  else text=Config.Text.Filter4;targets={'F4Wheel'} end
  elseif st=='Power' then
   text=string.format(Config.Text.Power,self._breakerCount)
   for i=1,4 do if not self._breakers[i] then table.insert(targets,'Breaker'..i) end end
@@ -168,7 +178,7 @@ function Floor:_Publish()
    text=string.format(Config.Text.Wheel,self._turns);targets={'BypassWheel'}
    if self:_Pressure()<Config.Header.WheelNeeds and not self._latched then text=text..'  '..string.format(Config.Text.Header,math.floor(self:_Pressure())) ;table.insert(targets,'HeaderPump') end
   elseif key=='Carried' then text=Config.Text.KeyDown;targets={'BypassStand'}
-  elseif key=='Dropped' then text=Config.Text.KeyDown;targets={'BypassKey'}
+  elseif key=='Dropped' then text=Config.Text.KeyDropped;targets={'BypassKey'}
   else text=Config.Text.KeyOnHook;targets={'BypassKey'} end
  else text=Config.Text.Lift;targets={'ControlBox'} end
  local enable=self._context.SetInteractionEnabled
@@ -180,6 +190,13 @@ function Floor:_Publish()
   enable('BW3Analyse',live and st=='Samples' and self._tapCount>=NEED and not self._analyse)
   for i=1,6 do if i~=4 then enable('BW3Bed'..i,live and st=='Beds' and not self._beds[i]) end end
   enable('BW3F4Wheel',live and st=='Filter4')
+  enable('BW3SumpLamp',live and st=='Filter4' and not self:_LureLit('SumpLure'))
+  -- (R45b playtest) the key stays on its hook until the bypass job; HIDE only shows while Marty can hunt
+  if self:_KeyState()=='AtSpawn' then enable(Config.KeyItemId,live and st=='Bypass') end
+  if self._hideSpots then
+   local on=live and self:HideAllowed()
+   for _,s in self._hideSpots do if not s.who then enable('BW3Hide'..s.id,on) end end
+  end
   enable('BW3FanPrime',live and st=='Vent')
   for i=1,4 do enable('BW3Breaker'..i,live and st=='Power' and not self._breakers[i]) end
   enable('BW3BypassWheel',live and st=='Bypass')
@@ -218,6 +235,26 @@ function Floor:_DosingStep()
  end
  local covered=self:_DosingCovered()
  if covered~=self._wasCovered then self._wasCovered=covered;self:_Publish() end
+end
+-- (R45b) Filter 4: the overflow lies over the wheel until the sump lamp draws it back to the drain
+function Floor:_F4Covered()
+ local r=self:_ReachIn('Filter4');local w=Ref(self.Model,'F4Wheel')
+ return r~=nil and w~=nil and self._water:Covers(r,w.Position,Config.Light.Cover)
+end
+function Floor:_F4Step()
+ if self._stage~='Filter4' then return end
+ local covered=self:_F4Covered()
+ if covered~=self._wasF4Covered then self._wasF4Covered=covered;self:_Publish() end
+end
+-- (R45b) a wrong filter: refused at once (no hold), with a clank loud enough to bring Marty
+function Floor:_WrongBed(player,i)
+ local t=os.clock();self._wrongAt=self._wrongAt or {}
+ if t-(self._wrongAt[player] or 0)<2.5 then return end;self._wrongAt[player]=t
+ local st=Ref(self.Model,'BedStand'..i)
+ self:_Toast(player,Config.Text.WrongBed);self.Model:SetAttribute('WrongBedAt',self:_Now());self:_Noise(st and st.Position,1)
+end
+function Floor:HideAllowed()
+ local i=self:_StageIndex();return i>=(table.find(STAGES,'Filter4') or 5) and self._stage~='Lift'
 end
 function Floor:_LureOut(lamp)
  if self._state=='Stopped' then return end
@@ -309,20 +346,21 @@ function Floor:Prepare(context)
  -- (R45) black water: the reaches, the lure lamps (the near dosing work lamp starts lit)
  self._water=BlackWater.new(m);self._water:Prepare(context)
  self._water.OnLureOut=function(lamp)self:_LureOut(lamp)end
- for name,on in {DosingLure1=true,DosingLure2=false} do
+ for name,on in {DosingLure1=true,DosingLure2=false,SumpLure=false} do
   local l=Ref(m,name);if l then l:SetAttribute('Lit',false);if on then BlackWater.SetLure(l,true) end end
  end
  -- (R45) Marty on the landing: the passage stays shut until a talk with him is over
  local mk=m:FindFirstChild('MartyMarkers');self._npc=mk and mk:FindFirstChild('Marty')
  if self._npc then self._npc:SetAttribute('TalkSets','L3A');self._npc:SetAttribute('NoTurn',false) end
  local barrier=Ref(m,'L3TalkBarrier');if barrier then barrier.CanCollide=self._npc~=nil end
- local HOLD_FOR={Crank=3,Lever=2,Pump=3}
+ local HOLD_FOR={Crank=2,Lever=1.5,Pump=2} -- (R45b phone pass: was 3/2/3, plus InteractionService's .5 s)
  local function job(id,refName,label,def,can,done)
   -- (Dec 6, Ryan: 'remove the circle dot thing, just hold') cranks, levers and pumps are plain holds on Floor 3
   if def.mode and HOLD_FOR[def.mode] then def.holdDuration=def.holdDuration or HOLD_FOR[def.mode];def.mode=nil;def.work=nil;def.rate=nil;def.decay=nil;def.sustain=nil;def.pumpGap=nil end
   def.interactionId=id;def.target=Refs.Get(m,refName);def.label=label;def.allowedRunPhases={FloorActive=true}
   def.canUse=function(player)
    if self._state~='Active' or context.IsSuspended() then return false,'Unavailable' end
+   if self:InCut() then return false,'Unavailable' end -- (R45b) nothing is worked while a camera cut plays
    return can(player)
   end
   def.complete=function(player)
@@ -372,11 +410,13 @@ function Floor:Prepare(context)
  for i=1,6 do
   if i~=4 then
    job('BW3Bed'..i,'BedStand'..i,'SHUT FILTER',{holdDuration=Config.Holds.Bed},
-    function()if not at('Beds') or self._beds[i] then return false,'Unavailable' end;return true end,
+    function(player)
+     if not at('Beds') or self._beds[i] then return false,'Unavailable' end
+     if self._order[self._bedIdx]~=i then self:_WrongBed(player,i);return false,'WrongBed' end
+     return true
+    end,
     function(player)
      self:_Noise(pos('BedStand'..i),.35)
-     -- (R45 playtest) a wrong filter clanks: loud enough to bring Marty (and set off an armed hunt)
-     if self._order[self._bedIdx]~=i then self:_Toast(player,Config.Text.WrongBed);m:SetAttribute('WrongBedAt',self:_Now());self:_Noise(pos('BedStand'..i),1);return false,'WrongBed' end
      self._beds[i]=true;self._bedIdx+=1;m:SetAttribute('Bed'..i..'ShutAt',self:_Now())
      if self._marty and self._bedIdx==3 then pcall(self._marty.Scripted,self._marty,'crawl') end
      if self._bedIdx>#self._order then self:_Next() else self:_Publish() end
@@ -386,8 +426,19 @@ function Floor:Prepare(context)
  end
  -- 4 filter 4 (crank, loud)
  job('BW3F4Wheel','F4Wheel','SHUT FILTER 4',{mode='Crank',work=W.F4Wheel},
-  function()return at('Filter4'),'Unavailable' end,
+  function()
+   if not at('Filter4') then return false,'Unavailable' end
+   if self:_F4Covered() then return false,'BlackWater' end
+   return true
+  end,
   function()m:SetAttribute('Bed4ShutAt',self:_Now());self:_Noise(pos('F4Wheel'),1);self:_Cut('Filter4');self:_Next();return true,'Shut' end)
+ -- 4a (R45b) the sump lamp: the overflow runs back to the drain under it
+ job('BW3SumpLamp','SumpLampSwitch','SUMP LAMP',{holdDuration=Config.Holds.Lamp},
+  function()return at('Filter4') and not self:_LureLit('SumpLure'),'Unavailable' end,
+  function()
+   local l=Ref(m,'SumpLure');if l then l:SetAttribute('LureSeconds',Config.Light.SumpLampSeconds);BlackWater.SetLure(l,true) end
+   m:SetAttribute('LureOn_SumpLure',self:_Now());self:_Publish();return true,'On'
+  end)
  -- 4b power (Floor 4's breakers): the Filter 4 overflow trips the hall; four levers on the cabinets, in the dark
  for i=1,4 do
   job('BW3Breaker'..i,'Breaker'..i,'RESET BREAKER',{mode='Lever',work=W.Breaker},
@@ -410,7 +461,8 @@ function Floor:Prepare(context)
    self:_Next();return true,'Started'
   end)
  -- 6 the bypass: key item + socket, wheel (crank, needs header pressure), header pump (decays)
- context.RegisterItem(Config.KeyItemId,Config.KeyKind,Refs.Get(m,'BypassKey'),{hold=Config.Holds.Key,label='TAKE KEY'})
+ context.RegisterItem(Config.KeyItemId,Config.KeyKind,Refs.Get(m,'BypassKey'),{hold=Config.Holds.Key,label='TAKE KEY',
+  canUse=function()return self._stage=='Bypass','Unavailable' end}) -- (R45b) the key waits on its hook for the bypass job
  context.RegisterSocket(Config.KeySocketId,Config.KeyKind,Refs.Get(m,'BypassStand'),{label='USE KEY'})
  Refs.Get(m,'BypassKey'):SetAttribute('EHInteractionLabel','TAKE KEY')
  self._scope:Add(Refs.Get(m,'BypassStand'):GetAttributeChangedSignal('EHInstalledItem'):Connect(function()self:_Publish() end))
@@ -463,7 +515,7 @@ function Floor:_Step(dt)
  end
  self:_NpcStep()
  if self._water then self._water:Step(dt) end
- self:_DosingStep();self:_ChamberStep();self:_PayoffStep()
+ self:_DosingStep();self:_F4Step();self:_ChamberStep();self:_PayoffStep()
  -- the analyser runs while someone stands close to it
  local a=self._analyse
  if a and self._stage=='Samples' then
@@ -536,6 +588,7 @@ function Floor:Debug(cmd)
   if idx>2 and self._water then local r=self:_ReachIn('Dosing');if r then self._water:SetRest(r.id,0) end end
   if idx>3 then self._tapCount=NEED;for _,i in TAPS do self._taps[i]=self._taps[i] or 0 end;self._analysed=true end
   if idx>4 then for _,i in self._order do self._beds[i]=true end;self._bedIdx=#self._order+1 end
+  if idx>5 and self._water then local r=self:_ReachIn('Filter4');if r then self._water:SetRest(r.id,0) end end
   if idx>6 then for i=1,4 do self._breakers[i]=true end;self._breakerCount=4 end
   if idx>7 then self.Model:SetAttribute('ExtractFanAt',self:_Now()) end
   self:_SetStage(v);return 'Stage '..v

@@ -142,7 +142,7 @@ function Service:_Publish(entry,frame)
 	if frame then p.CFrame=frame end
 	self._interactions:SetEnabled(entry.id,(item.state=="AtSpawn" and not entry.hiddenAtSpawn) or item.state=="Dropped")
 end
--- opts (optional): hold (pick-up seconds, default .18), label, hiddenAtSpawn (not shown or takeable until
+-- opts (optional): hold (pick-up seconds, default .18), label, canUse (an extra check), hiddenAtSpawn (not shown or takeable until
 -- it is first handed to someone with Give - e.g. the keycard you get at the gatehouse)
 function Service:RegisterItem(id,kind,scope,part,opts)
 	local floor=assert(self._floors[scope],"Register floor first")
@@ -155,6 +155,7 @@ function Service:RegisterItem(id,kind,scope,part,opts)
 			local item=self._inventory:Get(id)
 			if player:GetAttribute("EHCarryingMop") then return false,"MopInHand" end
 			if item and item.state=="AtSpawn" and entry.hiddenAtSpawn then return false,"Unavailable" end
+			if opts and opts.canUse then local ok,why=opts.canUse(player);if not ok then return false,why or "Unavailable" end end
 			return item and (item.state=="AtSpawn" or item.state=="Dropped") and not self._inventory:Carried(player.UserId),"AlreadyCarrying"
 		end,
 		complete=function(player) return self:Pickup(player,id) end})
