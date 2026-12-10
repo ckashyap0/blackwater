@@ -196,7 +196,7 @@ function Floor:_Publish()
  local enable=self._context.SetInteractionEnabled
  if enable then
   local live=self._state=='Active'
-  enable('BW3DosingValve',live and st=='Dosing')
+  enable('BW3DosingValve',live and st=='Dosing' and not self:_DosingCovered()) -- (R46) no prompt under the film
   enable('BW3DosingLamp',live and st=='Dosing' and not self:_LureLit('DosingLure2'))
   for _,i in TAPS do enable('BW3Tap'..i,live and st=='Samples' and not self._taps[i]) end
   enable('BW3Analyse',live and st=='Samples' and self._tapCount>=NEED and not self._analyse)
@@ -234,7 +234,11 @@ end
 function Floor:_LureLit(name)local l=Ref(self.Model,name);return l~=nil and l:GetAttribute('Lit')==true end
 function Floor:_DosingCovered()
  local r=self:_ReachIn('Dosing');local valve=Ref(self.Model,'DosingValve')
- return r~=nil and valve~=nil and self._water:Covers(r,valve.Position,Config.Light.Cover)
+ if not (r and valve) then return false end
+ -- (R46: 'the outlines glitch') a stud of slack before the valve counts as clear again, so the prompt,
+ -- the objective and the outline never flick back and forth while the film's edge sits on the valve
+ local wet=self._water:Covers(r,valve.Position,Config.Light.Cover+(self._dosingWet and 1 or 0))
+ self._dosingWet=wet;return wet
 end
 -- the crew comes into the dosing room: the film wakes and goes for the lit work lamp
 function Floor:_DosingStep()

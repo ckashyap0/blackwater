@@ -25,7 +25,7 @@ local HudScale=require(game.ReplicatedStorage.Game.Shared.Utilities.HudScale)
 -- bar, toast, radio subtitle; ControlRoomTasks: the job window and its four job panels) in the
 -- lobby's style. This file only fills them in, shows/hides them and moves them out of the way.
 -- (FONT/MONO/make/label below are only for the in-world screens that draw live graphs.)
-local FONT=Enum.Font.GothamMedium;local MONO=Enum.Font.Code
+local FONT=Enum.Font.Arimo;local MONO=Enum.Font.Code -- (R46) plain facility type on the control room screens
 local CYAN=Color3.fromRGB(90,220,255);local GREEN=Color3.fromRGB(135,226,161);local AMBER=Color3.fromRGB(232,166,64);local RED=Color3.fromRGB(232,84,80)
 -- (Nov 8) the floor's screens and job UI are red and white
 local WHITE=Color3.fromRGB(245,243,240);local WRED=Color3.fromRGB(225,52,46)
@@ -174,7 +174,7 @@ function Controller:_Screen(f,s,now,state)
   if not s.bg then
    s.bg=s.gui:FindFirstChildWhichIsA('Frame') or make('Frame',{Size=UDim2.fromScale(1,1),BorderSizePixel=0},s.gui)
    s.bg:ClearAllChildren()
-   s.text=label(s.bg,'',{TextScaled=true,Font=Enum.Font.GothamBlack})
+   s.text=label(s.bg,'',{TextScaled=true,Font=Enum.Font.ArimoBold})
   end
   local on=math.floor(now*1.6)%2==0
   if state.rebooted then s.bg.BackgroundColor3=Color3.fromRGB(6,20,10);s.text.TextColor3=GREEN;s.text.Text='ALL SYSTEMS\nONLINE'
@@ -239,7 +239,7 @@ function Controller:_Mimic(f,s,now,state)
    label(n,p[1],{TextScaled=true,Font=MONO})
    table.insert(s.nodes,{f=n,s=st})
   end
-  s.order=label(bg,'',{Position=UDim2.fromScale(.03,.74),Size=UDim2.fromScale(.94,.12),TextScaled=true,Font=Enum.Font.GothamBlack,TextColor3=AMBER})
+  s.order=label(bg,'',{Position=UDim2.fromScale(.03,.74),Size=UDim2.fromScale(.94,.12),TextScaled=true,Font=Enum.Font.ArimoBold,TextColor3=AMBER})
   s.status=label(bg,'',{Position=UDim2.fromScale(.03,.87),Size=UDim2.fromScale(.94,.1),TextScaled=true,Font=MONO,TextColor3=INK})
  end
  local blink=math.floor(now*2)%2==0
