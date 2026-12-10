@@ -18,7 +18,7 @@ local RunService = game:GetService('RunService')
 local Players = game:GetService('Players')
 local SoundService = game:GetService('SoundService')
 local ReplicatedStorage = game:GetService('ReplicatedStorage')
-local Config = require(ReplicatedStorage.Game.Shared.Config.Level3R44)
+local Config = require(ReplicatedStorage.Game.Shared.Config.Level3)
 local Refs = require(script.Parent.FloorRefs)
 
 local M = {}
@@ -139,7 +139,7 @@ function M.Start()
 			local env = runtime and runtime:FindFirstChild('DescentEnvironment')
 			if env then
 				for _, floor in env:GetChildren() do
-					local at = floor:GetAttribute('EncounterId') == 'Level3R44' and floor:GetAttribute('GreyFaceAt')
+					local at = floor:GetAttribute('EncounterId') == 'Level3' and floor:GetAttribute('GreyFaceAt')
 					if type(at) == 'number' and played[floor] ~= at then
 						played[floor] = at
 						-- only the crew member in the chamber sees him, and only if they are there in time

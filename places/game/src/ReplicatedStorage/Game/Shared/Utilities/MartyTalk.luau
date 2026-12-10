@@ -54,19 +54,23 @@ M.Sets = {
 	L52 = {
 		{who = 'him', text = "Everything alright? Holler if you need me."},
 	},
-	-- (R44) Level 3, at the landing when the doors open (TalkSets L3A). The last time the crew sees his face on
-	-- this floor: he names the job, sends them to the dosing room and hands them to the intercom. He never vouches
-	-- for the box and says nothing about the town, the booth or the light.
+	-- (R45) Level 3, at the landing when the doors open (TalkSets L3A). The last time the crew sees him as the
+	-- normal man. On Floor 4 he walked at them in the dark and they woke on the floor; here he acts like they
+	-- dreamed it. Small things are off (wet sleeves, he knows about Four). One sentence per line.
 	L3A1 = {
-		{who = 'him', text = "There you are. Beds are fouled. Black stuff came up through the drains."},
-		{who = 'him', text = "We take the filters out of the line and let the water go round them."},
-		{who = 'him', text = "Dosing room first, on your left. Shut the valve on the drum."},
-		{who = 'him', text = "I'll be on the box from the booth."},
-		{who = 'you', text = "The box?"},
-		{who = 'him', text = "The intercom. On the walls. You'll hear me."},
+		{who = 'him', text = "There you are. You took your time on Four."},
+		{who = 'you', text = "Stay back! You came after us in the dark on Four!"},
+		{who = 'him', text = "Came after you? I've been down here all shift."},
+		{who = 'you', text = "Your arms went black. Are you even human?"},
+		{who = 'him', text = "Am I human? Listen to yourself."},
+		{who = 'him', text = "The power cut gets in your head, that's all. Happens to everyone down here."},
+		{who = 'you', text = "...Then why are your sleeves dripping?"},
+		{who = 'him', text = "Leaky pipes. It's a water works."},
+		{who = 'him', text = "Dosing room's on your left, shut the valve on the drum."},
+		{who = 'him', text = "And if the drains go black, keep your torch off it."},
 	},
 	L3A2 = {
-		{who = 'him', text = "Dosing room. On your left."},
+		{who = 'him', text = "Still here? Dosing room, on your left."},
 	},
 	-- (R41) Level 3, at the bypass key hook: cold. He faces the wall and does not turn (model attribute NoTurn),
 	-- and his portrait is not shown for these sets (M.NoPortrait). No names, no warmth. Every line is true.

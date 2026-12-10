@@ -42,15 +42,7 @@ return Freeze({
 		FanStart={letterbox=true,shots={
 			{from='CamFanA',to='CamFanB',dur=3.6,ease='Sine',fov={58,48},shake=.15},
 		}},
-	},
-	-- (Dec 5) the R44 Floor 3, beside the Chemical Plant rebuild (picked with /floor transfer 3b). Same cuts as R44's Level3.
-	Level3R44={
-		Arrival={letterbox=true,shots={
-			{from='CamArrivalA',to='CamArrivalB',dur=5,ease='Sine',fov={55,62},caption='LEVEL 3   FILTRATION'},
-		}},
-		Filter4={letterbox=true,shots={
-			{from='CamF4A',to='CamF4B',dur=4.5,ease='Quad',fov={60,50},shake=.12},
-		}},
+		-- (R45) the payoff: from the mezzanine over the filter beds, then low over bed 2, as the water turns black
 		Payoff={letterbox=true,shots={
 			{from='CamPayA',to='CamPayA',dur=3.2,ease='Linear',fov={58,52}},
 			{from='CamPayB',to='CamPayB',dur=3,ease='Linear',fov={50,44}},

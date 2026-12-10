@@ -3,15 +3,20 @@
 -- FiltrationController + MartyF3Client (client). Vault: "Floor 3 Rebuild Plan (Dec 5)".
 -- Story: after Floor 4 Marty is never seen as the normal man again. The briefings come from the plant's old
 -- operator tapes. He lives in the roof trusses, comes to noise, and hunts twice.
--- Nine jobs (Dec 5 b, the longest floor): Dosing, Samples, Beds, Filter 4, Power (the overflow trips the hall:
--- reset 4 breakers in the dark, Floor 4's idea), Vent, Tanks (shut 3 bulk tank outlets, Floor 5's valves),
--- Pumps (restart the 3 pit pumps down the yellow stair), Bypass. Then the lift.
+-- (Dec 9, R45) One Floor 3: this Chemical Plant plus the best of R44 (owner's picks). Six jobs: Dosing, Samples,
+-- Beds + Filter 4 (+ the Power blackout it causes), Vent, Bypass. Tanks and Pumps are scenery now.
+-- Marty meets the crew on the landing as the normal man one last time (TalkSets L3A, the passage opens when the
+-- talk is over) and laughs off what they saw on Floor 4; after that he only exists in the roof (MartyF3).
+-- Black water (Floors.BlackWaterReach): it runs to light. The dosing valve teaches it (a work lamp draws the film
+-- off), the hall breakers walkway has it in the blackout. The grey face at the booth glass when the bypass opens,
+-- then the payoff cut: the filter beds turn black and the hall lights die from the back.
 local Freeze=require(script.Parent.Parent.Utilities.TableUtil).DeepFreeze
 return Freeze({
-	Stages={'Arrival','Dosing','Samples','Beds','Filter4','Power','Vent','Tanks','Pumps','Bypass','Lift'},
+	Stages={'Arrival','Dosing','Samples','Beds','Filter4','Power','Vent','Bypass','Lift'},
 	KeyItemId='BW3BypassKey',KeySocketId='BW3BypassSocket',KeyKind='BypassKey',
 	Text={
-		Arrival='Listen to the tape',
+		Arrival='Talk to Marty',
+		DosingFilm='Black water is on the valve. Switch on the WORK LAMP to draw it off',
 		Dosing='Shut the dosing valve in the DOSING ROOM',
 		Samples='Take a water sample at each SAMPLE TAP (%d/3)',
 		SamplesLab='Run the samples in the LAB analyser',
@@ -27,24 +32,38 @@ return Freeze({
 		Header='Keep the header pressure up at the MEZZANINE console (%d%%)',
 		Lift='Get back to the lift (stairs up, LEVEL 3 landing)',
 		Power='The hall lost power. Reset the breakers at MOTOR CONTROL (%d/4)',
-		Tanks='Shut the outlet valve on each tank at the TANK FARM (%d/3)',
-		Pumps='Start the pumps in the PUMP PIT in order 1, 2, 3 (%d/3)',
-		WrongPump='Not that one. Start them in order, one to three.',
 		WrongBed='Not that one. Check the board.',
 		NoPressure="It won't move. Someone has to pump the header.",
 		TapDone='This tap is done.',
 		NeedSamples='You need all three samples first.',
+		UnderFilm="It won't turn. The black water is on it.",
 	},
-	Holds={Sample=1.2,Analyse=1,Bed=1.6,Key=.5,Socket=.8,Pump=2.6},
+	Holds={Sample=1.2,Analyse=1,Bed=1.6,Key=.5,Socket=.8,Lamp=.4},
 	-- InteractionService job modes: Crank turns, Pump strokes
-	Work={DosingValve=2,F4Wheel=4,FanPrime=14,BypassWheel=3,Header=20,Breaker=1.2,TankValve=2.5},
+	Work={DosingValve=2,F4Wheel=4,FanPrime=14,BypassWheel=3,Header=20,Breaker=1.2},
 	Header={WheelNeeds=60,Decay=1.1,PumpGap={min=.32,max=1.25}},
 	Analyse={Seconds=14,Range=16},
 	Beds={Running={1,2,3,5,6}},
 	-- the floor's own fog (FiltrationController): dark and long so the lit beds read across the hall
 	Lighting={FogStart=30,FogEnd=230,FogColor=Color3.fromRGB(6,8,8)},
 	-- the dosing room fumes thin once the extract fan runs
-	Fumes={FanSpinUp=3,ThinSeconds=12,HallThin=.45},
+	Fumes={FanSpinUp=3,ThinSeconds=12,HallThin=.45,
+		-- (R45) read by BlackWaterReach / BlackWaterController (the film's haze; this floor has no stamina fume zone)
+		Stamina=18,Haze=.8,HazeEmpty=1,RiseSeconds=1.5,ClearSeconds=3,EmptySpeed=.7,CoughMin=3,CoughMax=5},
+	-- (R45, from R44) THE LIGHT RULE (BlackWaterReach). Distances in studs, speeds in studs per second. Black water
+	-- creeps toward the nearest lit torch and puts it out inside Snuff; lamps tagged BWLure draw it first.
+	Light={
+		Step=.2,SenseHead=45,SensePath=30,Creep=3,Linger=2,Retreat=1.5,
+		Return=1.2,LureSeconds=3,LureSense=80,Cover=3,
+		DosingRest=1,DosingCover=11,
+		Snuff=6,SnuffHeight=6,SnuffSeconds=.8,ClearDistance=14,ClearSeconds=6,
+		FilmStamina=15,FilmHaze=.6,FilmSpeed=.8,
+		RippleParts=12,RipplePartsTouch=6,RippleRange=40,RippleRangeTouch=20,
+	},
+	-- (R45) the arrival: Marty leaves the landing once the talk is over, nobody can see him and nobody is this close
+	Arrival={LeaveDistance=25,LeaveAfter=4},
+	-- (R45) the payoff cut plays once the grey face is over and the crew is out of the chamber (or after this long)
+	Payoff={After=8},
 	-- the operator tapes (job briefings). One sentence each, plain and calm, no names of real people.
 	Tape={
 		-- (Dec 5 b) the story runs through the plant's OLD operator tapes. Years ago a new hire called Marty worked
@@ -55,8 +74,6 @@ return Freeze({
 		T4={who='Shift Tape',text="If four overflows, the wheel's on its stand. Marty keeps saying he hears something in the roof."},
 		TP={who='Shift Tape',text="If four floods the trench the hall trips. Breakers are on the cabinets. Don't wait in the dark."},
 		T5={who='Shift Tape',text="Start the extract fan. If Marty's up on the trusses again, don't shout. Just leave him be."},
-		TK={who='Shift Tape',text="Bund alarm means an outlet's weeping. Shut all three. Marty used to do the bund. He stopped going near it."},
-		TU={who='Shift Tape',text="Pit pumps next, one to three. Mind the stair. He said something sits in the pit and listens."},
 		T6={who='Shift Tape',text="Bypass last, key's on the mezzanine. Nobody's seen Marty on shift since Tuesday."},
 		T7={who='Shift Tape',text="That's the shift. Lift's back the way you came. If anything knocks on the roof, keep going."},
 	},
@@ -65,7 +82,20 @@ return Freeze({
 	-- (kept for shared modules that still read them: RadioLine, KnockSignal, MartyGrey)
 	Grey={Delay=2.7,Hold=4,LineAt=3,Dark=.3,Empty=1.2,End=8,EyesAt=3.2,CompleteAfter=45},
 	Knock={Gap=.38,Pause=1.1,Sound='rbxassetid://9116642648',Speed=.8,Volume=.5},
-	Stands={},
+	-- (R45) Stands.C = the grey face's mark behind the booth glass in the bypass chamber (MartyGrey)
+	Stands={C='MartyMarker_L3Booth'},
+	-- (R45) set pieces (client: SetPieceController). The floor stamps Beat_<name>.
+	Beats={
+		ClearWaterTurns={
+			{fx='Tint',refs={'BedWater1','BedWater2','BedWater3','BedWater4','BedWater5','BedWater6'},color=Color3.fromRGB(9,10,10),reflectance=0,seconds=5,at=1.2,keep=true},
+			{fx='Burst',refs={'BedWater2','BedWater5'},kind='Mist',seconds=8,at=1},
+			{fx='Sound',ref='BedWater2',sound='Gurgle',volume=.7,speed=.6,life=8,at=.8},
+		},
+		LightsDie={
+			{fx='Lights',refs={'HB1','HB2','HB3','HB4','HB5','HB6','HB7','HB8','HB9','HB10','HB11','HB12','HB13','HB14','HB15','HB16','HB17','HB18','HB19','HB20','HB21','HB22','HB23','HB24','StairLamp'},order='distance',from='StairLamp',on=false,gap=.25,sparks=true,keep=true},
+			{fx='Shake',amp=.15,seconds=4},
+		},
+	},
 	Sounds={
 		click='rbxassetid://9118026602',clunk='rbxassetid://9114533169',creak='rbxassetid://9116799448',lever='rbxassetid://9119630180',
 		drip='rbxassetid://9120519525',motor='rbxassetid://9112889325',fan='rbxassetid://9114776167',drone='rbxassetid://9112839813',

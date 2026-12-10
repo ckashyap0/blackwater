@@ -42,7 +42,7 @@ function M.Start()
 			if env then
 				for _, m in env:GetChildren() do
 					local e = m:GetAttribute('EncounterId')
-					if e == 'Level4' or e == 'Level3' or e == 'Level3R44' then task.spawn(lighten, m) end
+					if e == 'Level4' or e == 'Level3' then task.spawn(lighten, m) end
 				end
 			end
 			task.wait(2)

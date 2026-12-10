@@ -3,7 +3,7 @@
 -- KnockSignal.Play(target) plays it at a part (3D) or, with no target, straight in the ear.
 -- KnockSignal.At(target, serverTime) plays it in step with a time the server published, so every
 -- client hears the same knocks together (late arrivals join part-way or skip it).
-local Config = require(game:GetService('ReplicatedStorage').Game.Shared.Config.Level3R44)
+local Config = require(game:GetService('ReplicatedStorage').Game.Shared.Config.Level3)
 local M = {}
 local K = Config.Knock
 M.Length = K.Gap * 4 + K.Pause

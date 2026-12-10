@@ -15,7 +15,7 @@
 --  * Standing on film, or in the dosing room fumes, drains stamina and hazes the view (EHL3Haze).
 --    Nothing here damages or downs anyone.
 local CS=game:GetService('CollectionService')
-local Config=require(game.ReplicatedStorage.Game.Shared.Config.Level3R44)
+local Config=require(game.ReplicatedStorage.Game.Shared.Config.Level3)
 local Refs=require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs)
 local L=Config.Light
 local Reach={};Reach.__index=Reach

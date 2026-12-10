@@ -1,5 +1,6 @@
 --!nonstrict
--- Development checks for Level 3 (Dec 5 rebuild: the chemical plant). Studio only; run with Workspace.RunDevChecks = true.
+-- Development checks for Level 3 (Dec 5 rebuild: the chemical plant; R45 Dec 9: six jobs, Marty on the landing,
+-- black water, grey face, payoff). Studio only; run with Workspace.RunDevChecks = true.
 -- A copy of the Level 3 template and a stand-in floor context, never the live run. The R44 checks are in
 -- ServerStorage.BW_ScriptBackups.Level3Checks_Dec5f3.
 local Checks={}
@@ -29,10 +30,17 @@ function Checks.Run()
   local m=template();Contract.ValidateTemplate(m)
   local names={'DosingValve','Analyser','BedBoard','F4Wheel','FanStarter','ExtractFan','BypassKey','BypassStand','BypassWheel','HeaderPump','StairLamp',
    'CamArrivalA','CamArrivalB','CamF4A','CamF4B','CamFanA','CamFanB','HeaderScreen',
-  'Breaker1','Breaker2','Breaker3','Breaker4','TankValve1','TankValve2','TankValve3','PitPump1','PitPump2','PitPump3'}
+  'Breaker1','Breaker2','Breaker3','Breaker4',
+  -- (R45)
+  'DosingLure1','DosingLure2','DosingLampSwitch','L3TalkBarrier','ChamberZone','CamPayA','CamPayB','BoothBulb','BoothPuddle','MartyArrival'}
+  for i=1,6 do table.insert(names,'BedWater'..i) end
   for i=1,3 do table.insert(names,'SampleTap'..i) end
   for i=1,6 do table.insert(names,'BedStand'..i) end
   for _,n in names do assert(Refs.Find(m,n),'Missing Ref: '..n) end
+  local mk=m:FindFirstChild('MartyMarkers');assert(mk and mk:FindFirstChild('Marty'),'no landing Marty')
+  assert(mk:FindFirstChild(Config.Stands.C),'no booth mark for the grey face')
+  local n=0;for _,f in game:GetService('CollectionService'):GetTagged('BlackWaterReach')do if f:IsDescendantOf(m) then n+=1 end end
+  assert(n==3,'expected 3 black water reaches, found '..n)
   local b=Refs.Find(m,'FloorBounds');local lo=b.Position.Y-b.Size.Y/2
   assert(Refs.Find(m,'BypassWheel').Position.Y>lo,'the bypass chamber is below FloorBounds')
  end)
@@ -45,10 +53,20 @@ function Checks.Run()
    end
   end
  end)
- test('Nine jobs run in order and the lift completes the floor exactly once',function()fixture(function(f,defs,m,count,enabled,work)
+ test('Six jobs run in order, the grey face plays and the lift completes the floor exactly once',function()fixture(function(f,defs,m,count,enabled,work)
   assert(f._stage=='Arrival')
-  f._activeAt-=60;f:_Step(.2);assert(f._stage=='Dosing','arrival never opened dosing')
+  -- (R45) the passage stays shut until a talk with Marty is over
+  f._activeAt-=60;f:_Step(.2);assert(f._stage=='Arrival','arrival opened without the talk')
+  assert(Refs.Find(m,'L3TalkBarrier').CanCollide,'barrier open before the talk')
+  f:_OpenPassage();assert(f._stage=='Dosing' and not Refs.Find(m,'L3TalkBarrier').CanCollide)
   assert(enabled.BW3DosingValve==true and not enabled.BW3F4Wheel)
+  -- (R45) the film over the valve blocks it; the far work lamp draws it off
+  local r=f:_ReachIn('Dosing');assert(r,'no dosing reach')
+  f._water:SetHead(r.id,Config.Light.DosingCover);assert(f:_DosingCovered(),'film at cover length does not cover the valve')
+  local okV,whyV=use(defs,'BW3DosingValve');assert(not okV and whyV=='BlackWater','valve turned under the film')
+  f:_Publish();assert(m:GetAttribute('TaskTarget')=='DosingLampSwitch','objective does not point at the lamp switch')
+  assert(use(defs,'BW3DosingLamp'));assert(Refs.Find(m,'DosingLure2'):GetAttribute('Lit')==true,'work lamp did not light')
+  f._water:SetHead(r.id,0);assert(not f:_DosingCovered())
   assert(use(defs,'BW3DosingValve'));assert(f._stage=='Samples')
   assert(not use(defs,'BW3Analyse'),'analyser ran without samples')
   for i=1,3 do assert(use(defs,'BW3Tap'..i)) end
@@ -58,25 +76,27 @@ function Checks.Run()
   local ok,why=use(defs,'BW3Bed'..order[2]);assert(not ok and why=='WrongBed','out-of-order bed was accepted')
   for _,i in order do assert(use(defs,'BW3Bed'..i)) end
   assert(f._stage=='Filter4');assert(use(defs,'BW3F4Wheel'));assert(f._stage=='Power' and m:GetAttribute('HallPower')==0,'filter 4 did not trip the hall')
+  -- (R45) the hall black water wakes in the blackout
+  for _,rr in f._water._reaches do if rr.folder:GetAttribute('Zone')=='Hall' then assert(not rr.folder:GetAttribute('Asleep'),'hall film still asleep in the blackout') end end
   for i=1,4 do assert(use(defs,'BW3Breaker'..i)) end
   assert(f._stage=='Vent' and m:GetAttribute('HallPower')==1,'hall power did not come back')
-  assert(use(defs,'BW3FanPrime'));assert(f._stage=='Tanks' and m:GetAttribute('ExtractFanAt'))
-  for i=1,3 do assert(use(defs,'BW3TankValve'..i)) end
-  assert(f._stage=='Pumps')
-  local okP,whyP=use(defs,'BW3PitPump2');assert(not okP,'pump 2 started before pump 1')
-  for i=1,3 do assert(use(defs,'BW3PitPump'..i)) end
-  assert(f._stage=='Bypass')
+  assert(use(defs,'BW3FanPrime'));assert(f._stage=='Bypass' and m:GetAttribute('ExtractFanAt'),'vent did not lead to the bypass')
+  assert(defs.BW3TankValve1==nil and defs.BW3PitPump1==nil,'cut jobs are still registered')
   local ok2,why2=use(defs,'BW3BypassWheel');assert(not ok2 and why2=='NeedKey','wheel turned without the key')
   Refs.Get(m,'BypassStand'):SetAttribute('EHInstalledItem',Config.KeyItemId)
-  assert(defs.BW3BypassWheel.rate()==0,'wheel turns with no header pressure')
-  work.BW3Header=defs.BW3Header.work;assert(defs.BW3BypassWheel.rate()==1)
-  assert(use(defs,'BW3BypassWheel'));assert(f._stage=='Lift' and count()==1)
+  assert(not use(defs,'BW3BypassWheel'),'wheel turned with no header pressure')
+  f._latched=true
+  assert(use(defs,'BW3BypassWheel'));assert(f._stage=='Bypass' and type(m:GetAttribute('GreyFaceAt'))=='number','no grey face after the wheel')
+  assert(not use(defs,'BW3BypassWheel'),'wheel turned twice')
+  task.wait(Config.Grey.Delay+Config.Grey.End+.4)
+  assert(f._stage=='Lift' and count()==1,'grey face did not hand over to the lift')
   f:_Step(.2);assert(count()==1,'objective completed twice')
+  assert(type(m:GetAttribute('Beat_ClearWaterTurns'))=='number','payoff did not play with nobody in the chamber')
  end)end)
  test('A solo header latches once it reaches wheel pressure',function()fixture(function(f,defs,m,count,enabled,work)
   f:Debug('Stage=Bypass');assert(f._stage=='Bypass')
   work.BW3Header=defs.BW3Header.work;f:_Step(.2);assert(f._latched)
-  work.BW3Header=0;assert(defs.BW3BypassWheel.rate()==1,'latched header lost pressure')
+  work.BW3Header=0;assert(f:_Pressure()==100,'latched header lost pressure')
  end)end)
  test('Marty stays hidden through arrival and holds still during a camera cut',function()fixture(function(f)
   local mm=f._marty;assert(mm,'no Marty')

@@ -8,9 +8,6 @@ local TemporaryFloor=require(script.Parent.Parent.Floors.TemporaryFloor)
 local Level5Floor=require(script.Parent.Parent.Floors.Level5Floor)
 local Level4Floor=require(script.Parent.Parent.Floors.Level4Floor)
 local Level3Floor=require(script.Parent.Parent.Floors.Level3Floor)
--- (Dec 5) two Floor 3s side by side for testing: Level3 (the Chemical Plant rebuild) and Level3R44 (the R44 rework).
--- "/floor transfer 3a" / "3b" picks one (ServerStorage.GameAssets attribute Floor3Variant, read by FloorRegistry).
-local Level3R44Floor=require(script.Parent.Parent.Floors.Level3R44Floor)
 local CoinStashes=require(script.Parent.Parent.Floors.CoinStashes) -- (Nov 16) hidden coin piles on Floors 5 and 4
 local Intro=require(game.ReplicatedStorage.Game.Shared.Utilities.IntroTimeline)
 local Slots=require(game.ReplicatedStorage.Game.Shared.Utilities.CabinSlots)
@@ -388,7 +385,7 @@ function Service:_Load(snapshot)
 				return result.ok,result.code
 			end}
 		local encounter=model:GetAttribute("EncounterId")
-		local implementation=encounter=="Level5" and Level5Floor or encounter=="Level4" and Level4Floor or encounter=="Level3" and Level3Floor or encounter=="Level3R44" and Level3R44Floor or TemporaryFloor
+		local implementation=encounter=="Level5" and Level5Floor or encounter=="Level4" and Level4Floor or encounter=="Level3" and Level3Floor or TemporaryFloor
 		local tp=os.clock()
 		 floor=implementation.new(model,snapshot.currentFloorNumber);floor:Prepare(context)
 		if encounter=="Level5" or encounter=="Level4" then local okC,errC=pcall(CoinStashes.Place,model,context,self._coins,snapshot.currentFloorNumber);if not okC then warn("[ElevatorHorror] coin stashes: "..tostring(errC)) end end
@@ -1239,9 +1236,6 @@ function Service:_Debug(cmd)
 		if not self._yard or not self._boarding then return "NoYard" end
 		if not self._yard:GetAttribute("CheckedInAt") then self._yard:SetAttribute("CheckedInAt",workspace:GetServerTimeNow()) end
 		self:_AllIntoCar();return "GateDriveAt "..tostring(self._yard:GetAttribute("GateDriveAt"))
-	elseif cmd=="Floor3=A" or cmd=="Floor3=B" then
-		-- (Dec 5) pick which Floor 3 loads next (A = the Chemical Plant, B = R44)
-		self:_SetFloor3Variant(cmd=="Floor3=B" and "R44" or nil);return "Floor3 "..tostring(game.ServerStorage.GameAssets:GetAttribute("Floor3Variant") or "A")
 	elseif type(cmd)=="string" and string.sub(cmd,1,3)=="L3:" then
 		-- (R41) Level 3 test shortcuts (Level3Floor:Debug): "L3:Stage=Bypass", "L3:Sent", "L3:Turn", "L3:Snuff", "L3:Reveal", "L3:State"
 		local f=self._floor;if not f or not f.Debug then return "NoLevel3" end
@@ -1274,19 +1268,8 @@ function Service:_ApplyAdminTarget()
 	self._adminTarget=nil
 	if not self._runs:SetNextFloor(n) then warn("[ElevatorHorror] Floor transfer to "..n.." failed") end
 end
--- (Dec 5) which Floor 3 the next run (and every later one on this server) loads: nil = the Chemical Plant, 'R44'
-function Service:_SetFloor3Variant(v)
-	local assets=game.ServerStorage:FindFirstChild("GameAssets");if not assets then return end
-	if assets:GetAttribute("Floor3Variant")==v then return end
-	assets:SetAttribute("Floor3Variant",v)
-	-- a Floor 3 preloaded during the ride is the other version now: drop it so the right one is built
-	if self._preloaded and self._preloadedNumber==3 then self._preloaded:Destroy();self._preloaded=nil end
-end
-function Service:AdminTransfer(player,n,variant)
+function Service:AdminTransfer(player,n)
 	if not self:_IsAdmin(player) then return false,"Not allowed." end
-	if (variant=="a" or variant=="b") and n~=3 then return false,"Only floor 3 has two versions: /floor transfer 3a or 3b" end
-	-- (the version is switched only once the transfer is accepted, just before each 'Heading to floor' answer)
-	local function pick() if variant=="a" or variant=="b" then self:_SetFloor3Variant(variant=="b" and "R44" or nil) end end
 	if type(n)~="number" or n~=math.floor(n) or n<1 or n>5 then return false,"Use a floor from 1 to 5, e.g. /floor transfer 4" end
 	print("[ElevatorHorror] /floor "..n.." used by "..player.Name) -- (Nov 16) every admin transfer is logged
 	local s=self._runs:GetSnapshot();if not s then return false,"No run is active." end
@@ -1298,15 +1281,15 @@ function Service:AdminTransfer(player,n,variant)
 		end
 	end
 	if self._boarding and not self._boarding.transition then
-		pick();self._adminTarget=n;aboard();self:_CommitDescent("AdminTransfer");return true,"Heading to floor "..n.."..."
+		self._adminTarget=n;aboard();self:_CommitDescent("AdminTransfer");return true,"Heading to floor "..n.."..."
 	end
 	if s.phase=="Intro" then
-		pick();self._adminTarget=n;return true,"Heading to floor "..n.."..."
+		self._adminTarget=n;return true,"Heading to floor "..n.."..."
 	end
 	if not self._floor or self.State~="Open" or (s.phase~="FloorActive" and s.phase~="FinaleActive") then
 		return false,"The lift is moving. Try again in a few seconds."
 	end
-	pick();self._adminTarget=n
+	self._adminTarget=n
 	aboard()
 	local f=self._floor
 	if f.TestLift then f._stage=6;pcall(f.TestLift,f)
@@ -1343,12 +1326,8 @@ function Service:_AdminCommand()
 		local player=source and self._players:GetPlayerByUserId(source.UserId);if not player then return end
 		if not self:_IsAdmin(player) then return end -- (silently ignored for everyone else)
 		if os.clock()-(last[player] or 0)<2 then return end;last[player]=os.clock()
-		local low=string.lower(text or "")
-		local ns,v=string.match(low,"^/floor%s+transfer%s+(%d+)%s*([ab]?)%s*$")
-		if not ns then ns,v=string.match(low,"^/floor%s+(%d+)%s*([ab]?)%s*$") end
-		local n=tonumber(ns)
-		local ok,msg=self:AdminTransfer(player,n,v~="" and v or nil)
-		if ok and n==3 and v=="a" then msg="Heading to floor 3 (version A, the Chemical Plant)..." elseif ok and n==3 and v=="b" then msg="Heading to floor 3 (version B, R44)..." end
+		local n=tonumber(string.match(string.lower(text or ""),"^/floor%s+transfer%s+(%d+)") or string.match(string.lower(text or ""),"^/floor%s+(%d+)"))
+		local ok,msg=self:AdminTransfer(player,n)
 		player:SetAttribute("EHAdminReply",(ok and "" or "! ")..msg)
 		player:SetAttribute("EHAdminReplySerial",(player:GetAttribute("EHAdminReplySerial") or 0)+1)
 	end))
