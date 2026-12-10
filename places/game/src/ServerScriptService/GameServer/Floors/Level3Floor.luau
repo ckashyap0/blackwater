@@ -256,7 +256,7 @@ function Floor:_F4Covered()
 end
 -- (R45c) the hatch film lies over the hatch mouth (torches on the ladder go out)
 function Floor:_HatchCovered()
- local r=self:_ReachIn('Hatch');local h=Ref(self.Model,'HatchLampSwitch') and r and r.pts[#r.pts]
+ local r=self:_ReachIn('Hatch');local h=self._jobs and self._jobs.BW3HatchLamp and r and r.pts[#r.pts]
  return h~=nil and self._water:Covers(r,h,Config.Light.Cover)
 end
 function Floor:_F4Step()
@@ -470,12 +470,15 @@ function Floor:Prepare(context)
    m:SetAttribute('LureOn_SumpLure',self:_Now());self:_Publish();return true,'On'
   end)
  -- 6b (R45c) the hatch lamp: the hatch film runs back to the drain under it (never required)
- job('BW3HatchLamp','HatchLampSwitch','HATCH LAMP',{holdDuration=Config.Holds.Lamp},
-  function()return at('Bypass') and not self._bypassOpen and not self:_LureLit('HatchLure'),'Unavailable' end,
-  function()
-   local l=Ref(m,'HatchLure');if l then l:SetAttribute('LureSeconds',Config.Light.HatchLampSeconds);BlackWater.SetLure(l,true) end
-   m:SetAttribute('LureOn_HatchLure',self:_Now());self:_Publish();return true,'On'
-  end)
+ -- (only when the switch and its lamp are both authored: a template without them still loads)
+ if Ref(m,'HatchLampSwitch') and Ref(m,'HatchLure') then
+  job('BW3HatchLamp','HatchLampSwitch','HATCH LAMP',{holdDuration=Config.Holds.Lamp},
+   function()return at('Bypass') and not self._bypassOpen and not self:_LureLit('HatchLure'),'Unavailable' end,
+   function()
+    local l=Ref(m,'HatchLure');l:SetAttribute('LureSeconds',Config.Light.HatchLampSeconds);BlackWater.SetLure(l,true)
+    m:SetAttribute('LureOn_HatchLure',self:_Now());self:_Publish();return true,'On'
+   end)
+ end
  -- 4b power (Floor 4's breakers): the Filter 4 overflow trips the hall; four levers on the cabinets, in the dark
  for i=1,4 do
   job('BW3Breaker'..i,'Breaker'..i,'RESET BREAKER',{mode='Lever',work=W.Breaker},
@@ -492,6 +495,8 @@ function Floor:Prepare(context)
   function()return at('Vent'),'Unavailable' end,
   function()
    m:SetAttribute('ExtractFanAt',self:_Now()+Cinematic.LEAD+.6);self:_Noise(pos('FanStarter'),1)
+   -- (R45c) the fumes really clear once the fan is up to speed (they drained stamina for the rest of the floor)
+   task.delay(Cinematic.LEAD+.6+Config.Fumes.FanSpinUp,function()if self._state~='Stopped' then m:SetAttribute('FumesActive',false) end end)
    self:_Cut('FanStart')
    -- the scream lands just after the camera hands back
    task.delay(Cinematic.LEAD+CUT.FanStart+.8,function()if self._marty and self._state=='Active' then pcall(self._marty.Scripted,self._marty,'scream') end end)
@@ -625,7 +630,7 @@ function Floor:Debug(cmd)
   local function past(name)return idx>(table.find(STAGES,name) or math.huge) end -- (R45c) by name, so the order can change
   if past('Arrival') then local b=Ref(self.Model,'L3TalkBarrier');if b then b.CanCollide=false end;self._metAt=self._metAt or os.clock() end
   if past('Dosing') and self._water then local r=self:_ReachIn('Dosing');if r then self._water:SetRest(r.id,0) end end
-  if past('Vent') then self.Model:SetAttribute('ExtractFanAt',self:_Now()) end
+  if past('Vent') then self.Model:SetAttribute('ExtractFanAt',self:_Now());self.Model:SetAttribute('FumesActive',false) end
   if past('Samples') then self._tapCount=NEED;for _,i in TAPS do self._taps[i]=self._taps[i] or 0 end;self._analysed=true end
   if past('Beds') then for _,i in self._order do self._beds[i]=true end;self._bedIdx=#self._order+1 end
   if past('Filter4') and self._water then local r=self:_ReachIn('Filter4');if r then self._water:SetRest(r.id,0) end end
