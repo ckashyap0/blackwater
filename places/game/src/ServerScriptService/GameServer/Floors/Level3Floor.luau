@@ -8,17 +8,20 @@
 --   Dosing   Shut the dosing valve on the skid. (R45) The black water film wakes when the crew comes in, runs to
 --            the lit work lamp, puts it out and then lies over the valve; the WORK LAMP switch lights a lamp at
 --            the far end, the film runs there and the valve is free for a while (the light rule).
---   Samples  Hold at three sample taps (hall west, hall east, pump house), then stay at the lab analyser
+--   Vent     (R45c: moved here, next to the dosing room) Prime the fan in the fan room; the extract fan spins up
+--            and the dosing fumes thin
+--   Samples  Hold at the two sample taps (hall west, hall east), then stay at the lab analyser
 --   Beds     Hold the five running filter stands in the order on the board
 --   Filter4  Crank Filter 4's wheel (hunt 1 can start here). (R45b) The overflow puts black water over the wheel;
 --            the SUMP LAMP switch on the tank wall lights a lamp by the drain and the film runs back to it.
---   Vent     Pump the fan primer in the fan room; the extract fan spins up and the fumes thin
 --   Power    Filter 4's overflow trips the hall: four breakers in the dark. (R45) The black water on the breaker
 --            walkway wakes and goes for lit torches.
 --   Bypass   Take the key off the hook, down the hatch, into the stand; crank the wheel 3 turns while the
 --            header is pumped above (a solo player's header latches at WheelNeeds) (hunt 2 can start here)
 --            (Since Ryan's Dec 6 change the header pump is a plain hold: finishing it latches the header for any crew.)
 --            (R45) When it opens: the grey face at the booth glass for whoever is in the chamber (MartyGrey).
+--            (R45c) A job for a third player: black water comes up a drain to the hatch and goes for torches on the
+--            ladder; the HATCH LAMP switch draws it back for a while. It never blocks anything.
 --   Lift     back to the lift. (R45) The payoff cut: the filter beds turn black, the hall lights die from the back.
 -- (R45) Tanks and Pumps were cut for a simpler floor; their valves and pumps stay as scenery.
 local Config=require(game.ReplicatedStorage.Game.Shared.Config.Level3)
@@ -133,6 +136,12 @@ function Floor:_SetStage(stage)
   if stage=='Filter4' then self._water:Wake(f4.id);self._water:SetRestSpeed(f4.id,f4.max,Config.Light.OverflowSpeed);self._water:SetHead(f4.id,f4.max)
   elseif self:_StageIndex()>(table.find(STAGES,'Filter4') or 5) then self._water:SetRestSpeed(f4.id,2,nil) end
  end
+ -- (R45c) the hatch film comes up during the bypass job and sinks back after it
+ local hr=self:_ReachIn('Hatch')
+ if hr then
+  if stage=='Bypass' then self._water:Wake(hr.id);self._water:SetRestSpeed(hr.id,hr.max,Config.Light.HatchSpeed)
+  elseif stage=='Lift' then self._water:SetRestSpeed(hr.id,0,nil) end
+ end
  if tape[stage] then task.delay(1.2,function()if self._state=='Active' or (stage=='Lift' and self._state=='Completed') then self:_Tape(tape[stage]) end end) end
  -- the beam scare waits client-side for a torch in the hall; sent early in the bed round
  if stage=='Beds' then task.delay(8,function()if self._marty and self._state=='Active' then pcall(self._marty.Scripted,self._marty,'sweep') end end) end
@@ -181,6 +190,8 @@ function Floor:_Publish()
   elseif key=='Carried' then text=Config.Text.KeyDown;targets={'BypassStand'}
   elseif key=='Dropped' then text=Config.Text.KeyDropped;targets={'BypassKey'}
   else text=Config.Text.KeyOnHook;targets={'BypassKey'} end
+  -- (R45c) the hatch film: a side job for whoever is free
+  if not self._bypassOpen and self:_HatchCovered() and not self:_LureLit('HatchLure') then text=text..'  '..Config.Text.HatchFilm;table.insert(targets,'HatchLampSwitch') end
  else text=Config.Text.Lift;targets={'ControlBox'} end
  local enable=self._context.SetInteractionEnabled
  if enable then
@@ -192,6 +203,7 @@ function Floor:_Publish()
   for i=1,6 do if i~=4 then enable('BW3Bed'..i,live and st=='Beds' and not self._beds[i]) end end
   enable('BW3F4Wheel',live and st=='Filter4')
   enable('BW3SumpLamp',live and st=='Filter4' and not self:_LureLit('SumpLure'))
+  enable('BW3HatchLamp',live and st=='Bypass' and not self._bypassOpen and not self:_LureLit('HatchLure'))
   -- (R45b playtest) the key stays on its hook until the bypass job; HIDE only shows while Marty can hunt
   if self:_KeyState()=='AtSpawn' then enable(Config.KeyItemId,live and st=='Bypass') end
   if self._hideSpots then
@@ -242,10 +254,20 @@ function Floor:_F4Covered()
  local r=self:_ReachIn('Filter4');local w=Ref(self.Model,'F4Wheel')
  return r~=nil and w~=nil and self._water:Covers(r,w.Position,Config.Light.Cover)
 end
+-- (R45c) the hatch film lies over the hatch mouth (torches on the ladder go out)
+function Floor:_HatchCovered()
+ local r=self:_ReachIn('Hatch');local h=Ref(self.Model,'HatchLampSwitch') and r and r.pts[#r.pts]
+ return h~=nil and self._water:Covers(r,h,Config.Light.Cover)
+end
 function Floor:_F4Step()
  if self._stage~='Filter4' then return end
  local covered=self:_F4Covered()
  if covered~=self._wasF4Covered then self._wasF4Covered=covered;self:_Publish() end
+end
+function Floor:_HatchStep()
+ if self._stage~='Bypass' then return end
+ local covered=self:_HatchCovered()
+ if covered~=self._wasHatchCovered then self._wasHatchCovered=covered;self:_Publish() end
 end
 -- (R45b) a wrong filter: refused at once (no hold), with a clank loud enough to bring Marty
 function Floor:_WrongBed(player,i)
@@ -347,7 +369,7 @@ function Floor:Prepare(context)
  -- (R45) black water: the reaches, the lure lamps (the near dosing work lamp starts lit)
  self._water=BlackWater.new(m);self._water:Prepare(context)
  self._water.OnLureOut=function(lamp)self:_LureOut(lamp)end
- for name,on in {DosingLure1=true,DosingLure2=false,SumpLure=false} do
+ for name,on in {DosingLure1=true,DosingLure2=false,SumpLure=false,HatchLure=false} do
   local l=Ref(m,name)
   if l then
    -- (R45b) a lamp without its tag would light but never draw the film (and never go out): tag it here
@@ -364,6 +386,8 @@ function Floor:Prepare(context)
   -- (Dec 6, Ryan: 'remove the circle dot thing, just hold') cranks, levers and pumps are plain holds on Floor 3
   if def.mode and HOLD_FOR[def.mode] then def.holdDuration=def.holdDuration or HOLD_FOR[def.mode];def.mode=nil;def.work=nil;def.rate=nil;def.decay=nil;def.sustain=nil;def.pumpGap=nil end
   def.interactionId=id;def.target=Refs.Get(m,refName);def.label=label;def.allowedRunPhases={FloorActive=true}
+  -- (R45c phone pass) small switches, taps and valves get aim slack (InteractionController reads EHAimAssist)
+  local sz=def.target.Size;if math.max(sz.X,sz.Y,sz.Z)<2.5 and def.target:GetAttribute('EHAimAssist')==nil then def.target:SetAttribute('EHAimAssist',.8) end
   def.canUse=function(player)
    if self._state~='Active' or context.IsSuspended() then return false,'Unavailable' end
    if self:InCut() then return false,'Unavailable' end -- (R45b) nothing is worked while a camera cut plays
@@ -445,6 +469,13 @@ function Floor:Prepare(context)
    local l=Ref(m,'SumpLure');if l then l:SetAttribute('LureSeconds',Config.Light.SumpLampSeconds);BlackWater.SetLure(l,true) end
    m:SetAttribute('LureOn_SumpLure',self:_Now());self:_Publish();return true,'On'
   end)
+ -- 6b (R45c) the hatch lamp: the hatch film runs back to the drain under it (never required)
+ job('BW3HatchLamp','HatchLampSwitch','HATCH LAMP',{holdDuration=Config.Holds.Lamp},
+  function()return at('Bypass') and not self._bypassOpen and not self:_LureLit('HatchLure'),'Unavailable' end,
+  function()
+   local l=Ref(m,'HatchLure');if l then l:SetAttribute('LureSeconds',Config.Light.HatchLampSeconds);BlackWater.SetLure(l,true) end
+   m:SetAttribute('LureOn_HatchLure',self:_Now());self:_Publish();return true,'On'
+  end)
  -- 4b power (Floor 4's breakers): the Filter 4 overflow trips the hall; four levers on the cabinets, in the dark
  for i=1,4 do
   job('BW3Breaker'..i,'Breaker'..i,'RESET BREAKER',{mode='Lever',work=W.Breaker},
@@ -471,6 +502,7 @@ function Floor:Prepare(context)
   canUse=function()return self._stage=='Bypass' and not self:InCut(),'Unavailable' end}) -- (R45b) the key waits on its hook for the bypass job
  context.RegisterSocket(Config.KeySocketId,Config.KeyKind,Refs.Get(m,'BypassStand'),{label='USE KEY'})
  Refs.Get(m,'BypassKey'):SetAttribute('EHInteractionLabel','TAKE KEY')
+ for _,n in {'BypassKey','BypassStand'} do local t=Refs.Get(m,n);if t:GetAttribute('EHAimAssist')==nil then t:SetAttribute('EHAimAssist',.8) end end
  self._scope:Add(Refs.Get(m,'BypassStand'):GetAttributeChangedSignal('EHInstalledItem'):Connect(function()self:_Publish() end))
  self._scope:Add(Refs.Get(m,'BypassKey'):GetAttributeChangedSignal('EHItemState'):Connect(function()self:_Publish() end))
  job('BW3BypassWheel','BypassWheel','TURN',{mode='Crank',work=W.BypassWheel,
@@ -521,7 +553,7 @@ function Floor:_Step(dt)
  end
  self:_NpcStep()
  if self._water then self._water:Step(dt) end
- self:_DosingStep();self:_F4Step();self:_ChamberStep();self:_PayoffStep()
+ self:_DosingStep();self:_F4Step();self:_HatchStep();self:_ChamberStep();self:_PayoffStep()
  -- the analyser runs while someone stands close to it
  local a=self._analyse
  if a and self._stage=='Samples' then
@@ -590,13 +622,14 @@ function Floor:Debug(cmd)
  local k,v=string.match(cmd,'^(%w+)=(%w+)$')
  if k=='Stage' and table.find(STAGES,v) then
   local idx=table.find(STAGES,v)
-  if idx>1 then local b=Ref(self.Model,'L3TalkBarrier');if b then b.CanCollide=false end;self._metAt=self._metAt or os.clock() end
-  if idx>2 and self._water then local r=self:_ReachIn('Dosing');if r then self._water:SetRest(r.id,0) end end
-  if idx>3 then self._tapCount=NEED;for _,i in TAPS do self._taps[i]=self._taps[i] or 0 end;self._analysed=true end
-  if idx>4 then for _,i in self._order do self._beds[i]=true end;self._bedIdx=#self._order+1 end
-  if idx>5 and self._water then local r=self:_ReachIn('Filter4');if r then self._water:SetRest(r.id,0) end end
-  if idx>6 then for i=1,4 do self._breakers[i]=true end;self._breakerCount=4 end
-  if idx>7 then self.Model:SetAttribute('ExtractFanAt',self:_Now()) end
+  local function past(name)return idx>(table.find(STAGES,name) or math.huge) end -- (R45c) by name, so the order can change
+  if past('Arrival') then local b=Ref(self.Model,'L3TalkBarrier');if b then b.CanCollide=false end;self._metAt=self._metAt or os.clock() end
+  if past('Dosing') and self._water then local r=self:_ReachIn('Dosing');if r then self._water:SetRest(r.id,0) end end
+  if past('Vent') then self.Model:SetAttribute('ExtractFanAt',self:_Now()) end
+  if past('Samples') then self._tapCount=NEED;for _,i in TAPS do self._taps[i]=self._taps[i] or 0 end;self._analysed=true end
+  if past('Beds') then for _,i in self._order do self._beds[i]=true end;self._bedIdx=#self._order+1 end
+  if past('Filter4') and self._water then local r=self:_ReachIn('Filter4');if r then self._water:SetRest(r.id,0) end end
+  if past('Power') then for i=1,4 do self._breakers[i]=true end;self._breakerCount=4 end
   self:_SetStage(v);return 'Stage '..v
  elseif k=='Marty' and self._marty then return tostring(self._marty:Force(v))
  elseif k=='Scare' and self._marty then return tostring(self._marty:Scripted(v,true))

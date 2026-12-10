@@ -12,7 +12,8 @@
 -- then the payoff cut: the filter beds turn black and the hall lights die from the back.
 local Freeze=require(script.Parent.Parent.Utilities.TableUtil).DeepFreeze
 return Freeze({
-	Stages={'Arrival','Dosing','Samples','Beds','Filter4','Power','Vent','Bypass','Lift'},
+	-- (R45c playtest) Vent moved up beside the dosing room: the fumes it clears come from there, and it cut a double-back
+	Stages={'Arrival','Dosing','Vent','Samples','Beds','Filter4','Power','Bypass','Lift'},
 	KeyItemId='BW3BypassKey',KeySocketId='BW3BypassSocket',KeyKind='BypassKey',
 	Text={
 		Arrival='Talk to Marty',
@@ -26,7 +27,8 @@ return Freeze({
 		Filter4='FILTER 4 is overflowing. Shut its wheel by hand',
 		Filter4Film='Black water is on the Filter 4 wheel. Switch on the SUMP LAMP on the tank wall to draw it off',
 		Filter4Go='The sump lamp is pulling the black water off. Shut the wheel now',
-		Vent='Start the extract fan in the FAN ROOM',
+		Vent='Start the extract fan in the FAN ROOM, past the dosing room',
+		HatchFilm='Black water at the hatch: the HATCH LAMP draws it off',
 		KeyOnHook='Take the bypass key from the MEZZANINE',
 		KeyDown='Take the key down the BYPASS HATCH to the stand',
 		KeyDropped='Pick up the dropped bypass key and take it down the BYPASS HATCH',
@@ -64,6 +66,8 @@ return Freeze({
 		DosingRest=1,DosingCover=11,WorkLampSeconds=10,
 		-- (R45b) Filter 4's overflow: how fast it runs out over the wheel, how long the sump lamp holds it
 		OverflowSpeed=5,SumpLampSeconds=10,
+		-- (R45c) the hatch film in the bypass job
+		HatchSpeed=1.5,HatchLampSeconds=12,
 		Snuff=6,SnuffHeight=6,SnuffSeconds=.8,ClearDistance=14,ClearSeconds=6,
 		FilmStamina=15,FilmHaze=.6,FilmSpeed=.8,
 		RippleParts=12,RipplePartsTouch=6,RippleRange=40,RippleRangeTouch=20,
@@ -80,11 +84,11 @@ return Freeze({
 		-- (Dec 5 b) the story runs through the plant's OLD operator tapes. Years ago a new hire called Marty worked
 		-- this floor; the tapes drift from routine to him, up in the roof, to nobody having seen him since.
 		T1={who='Shift Tape, 1974',text="Morning shift, fourth of March 1974. Dosing valve first, it's in the room on your left."},
-		T2={who='Shift Tape, 1974',text="Then the water samples, both taps down in the hall. Run them in the lab."},
+		T5={who='Shift Tape, 1974',text="Then start the extract fan, past the dosing room. The fumes off that drum get in your head."},
+		T2={who='Shift Tape, 1974',text="Next, the water samples, both taps down in the hall. Run them in the lab."},
 		T3={who='Shift Tape, 1974',text="Shut the filters in the order on the board. The new lad, Marty, wrote it out."},
 		T4={who='Shift Tape, 1974',text="If four overflows, the wheel's on its stand. Marty keeps saying he hears something in the roof."},
-		TP={who='Shift Tape, 1974',text="If four floods the trench the hall trips. Breakers are on the cabinets. Don't wait in the dark."},
-		T5={who='Shift Tape, 1974',text="Start the extract fan. If Marty's up on the trusses again, don't shout. Just leave him be."},
+		TP={who='Shift Tape, 1974',text="If four floods, the hall trips. Breakers are on the cabinets. If Marty's up on the trusses, don't shout."},
 		T6={who='Shift Tape, 1974',text="Bypass last, key's on the mezzanine. Nobody's seen Marty on shift since Tuesday."},
 		T7={who='Shift Tape, 1974',text="That's the shift. Lift's back the way you came. If anything knocks on the roof, keep going."},
 	},

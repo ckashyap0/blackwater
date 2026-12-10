@@ -40,7 +40,7 @@ function Checks.Run()
   local mk=m:FindFirstChild('MartyMarkers');assert(mk and mk:FindFirstChild('Marty'),'no landing Marty')
   assert(mk:FindFirstChild(Config.Stands.C),'no booth mark for the grey face')
   local n=0;for _,f in game:GetService('CollectionService'):GetTagged('BlackWaterReach')do if f:IsDescendantOf(m) then n+=1 end end
-  assert(n==4,'expected 4 black water reaches, found '..n)
+  assert(n==5,'expected 5 black water reaches, found '..n)
   local b=Refs.Find(m,'FloorBounds');local lo=b.Position.Y-b.Size.Y/2
   assert(Refs.Find(m,'BypassWheel').Position.Y>lo,'the bypass chamber is below FloorBounds')
  end)
@@ -67,7 +67,9 @@ function Checks.Run()
   f:_Publish();assert(m:GetAttribute('TaskTarget')=='DosingLampSwitch','objective does not point at the lamp switch')
   assert(use(defs,'BW3DosingLamp'));assert(Refs.Find(m,'DosingLure2'):GetAttribute('Lit')==true,'work lamp did not light')
   f._water:SetHead(r.id,0);assert(not f:_DosingCovered())
-  assert(use(defs,'BW3DosingValve'));assert(f._stage=='Samples')
+  assert(use(defs,'BW3DosingValve'));assert(f._stage=='Vent','dosing did not lead to the fan')
+  assert(use(defs,'BW3FanPrime'));assert(f._stage=='Samples' and m:GetAttribute('ExtractFanAt'),'vent did not lead to the samples')
+  f._cutUntil=0
   assert(not use(defs,'BW3Analyse'),'analyser ran without samples')
   for _,i in Config.Samples.Taps do assert(use(defs,'BW3Tap'..i)) end
   assert(not use(defs,'BW3Tap1'),'a tap was taken twice')
@@ -92,8 +94,12 @@ function Checks.Run()
   -- (R45) the hall black water wakes in the blackout
   for _,rr in f._water._reaches do if rr.folder:GetAttribute('Zone')=='Hall' then assert(not rr.folder:GetAttribute('Asleep'),'hall film still asleep in the blackout') end end
   for i=1,4 do assert(use(defs,'BW3Breaker'..i)) end
-  assert(f._stage=='Vent' and m:GetAttribute('HallPower')==1,'hall power did not come back')
-  assert(use(defs,'BW3FanPrime'));assert(f._stage=='Bypass' and m:GetAttribute('ExtractFanAt'),'vent did not lead to the bypass')
+  assert(f._stage=='Bypass' and m:GetAttribute('HallPower')==1,'hall power did not come back')
+  -- (R45c) the hatch film wakes for the bypass job; the hatch lamp draws it off
+  local rh=f:_ReachIn('Hatch');assert(rh and not rh.folder:GetAttribute('Asleep') and rh.rest>0,'hatch film did not wake')
+  f._water:SetHead(rh.id,rh.max);assert(f:_HatchCovered(),'full hatch film does not cover the hatch')
+  f:_Publish();assert(string.find(m:GetAttribute('TaskTargets') or '','HatchLampSwitch',1,true),'objective does not offer the hatch lamp')
+  assert(use(defs,'BW3HatchLamp'));assert(Refs.Find(m,'HatchLure'):GetAttribute('Lit')==true,'hatch lamp did not light')
   assert(defs.BW3TankValve1==nil and defs.BW3PitPump1==nil,'cut jobs are still registered')
   local ok2,why2=use(defs,'BW3BypassWheel');assert(not ok2 and why2=='NeedKey','wheel turned without the key')
   Refs.Get(m,'BypassStand'):SetAttribute('EHInstalledItem',Config.KeyItemId)
