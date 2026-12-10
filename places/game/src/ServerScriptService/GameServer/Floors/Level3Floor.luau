@@ -350,7 +350,7 @@ function Floor:Prepare(context)
    local l=Ref(m,'DosingLure2');if l then l:SetAttribute('LureSeconds',Config.Light.WorkLampSeconds);BlackWater.SetLure(l,true) end
    m:SetAttribute('LureOn_DosingLure2',self:_Now());self:_Publish();return true,'On'
   end)
- -- 2 samples: three taps (hold), then the analyser (stay near it while it runs)
+ -- 2 samples: the taps in TAPS (hold), then the analyser (stay near it while it runs)
  for _,i in TAPS do
   job('BW3Tap'..i,'SampleTap'..i,'TAKE SAMPLE',{holdDuration=Config.Holds.Sample},
    function()if not at('Samples') or self._taps[i] then return false,'Unavailable' end;return true end,

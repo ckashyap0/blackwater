@@ -188,7 +188,7 @@ function Reach:Step(dt)
  -- a lure the film has sat on long enough goes out
  for lamp in sat do
   self._sit[lamp]=(self._sit[lamp] or 0)+dt
-  if self._sit[lamp]>=(lamp:GetAttribute('LureSeconds') or L.LureSeconds) then -- (R45) a lamp can hold the film longer
+  if self._sit[lamp]>=(tonumber(lamp:GetAttribute('LureSeconds')) or L.LureSeconds) then -- (R45) a lamp can hold the film longer
    self._sit[lamp]=nil
    if Reach.SetLure(lamp,false) and self.OnLureOut then task.spawn(self.OnLureOut,lamp) end
   end

@@ -366,17 +366,22 @@ function M:_Kill(p)
  local r=p.Character and p.Character:FindFirstChild('HumanoidRootPart');if not r then return end
  self:_Enter('Kill')
  local t0=now()
+ -- (R45 council) a lone player is not wiped: decided when the catch starts, so a teammate's revive or exit
+ -- during the scare cannot flip it; the push needs the same character, a live floor and a real checkpoint part
+ local crew=self.floor and self.floor._Crew and self.floor:_Crew() or {}
+ local cp=#crew<=1 and require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs).Find(self.model,'SoloCheckpoint')
+ if cp and not cp:IsA('BasePart') then cp=nil end
+ local char=p.Character
  self.model:SetAttribute('MF3KillUserId',p.UserId)
  p:SetAttribute('EHMartyKillAt',t0)
  r.Anchored=true
  task.delay(KILL_SECONDS,function()
   if r.Parent then r.Anchored=false end
-  -- (R45 council) a lone player is not wiped: the catch fades to black and drops them at the foot of the grand stair
-  local crew=self.floor and self.floor._Crew and self.floor:_Crew() or {}
-  local cp=#crew<=1 and require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs).Find(self.model,'SoloCheckpoint')
-  if p.Parent and cp then
-   require(script.Parent.PushBack).Run({p},cp)
-   self.model:SetAttribute('MF3SoloPushAt',now())
+  if cp then
+   if not self.stopped and p.Parent and p.Character==char and cp.Parent then
+    require(script.Parent.PushBack).Run({p},cp)
+    self.model:SetAttribute('MF3SoloPushAt',now())
+   end
   elseif p.Parent and self.context.Damage then
    local ok,code=self.context.Damage({targetUserId=p.UserId,sourceId='MartyF3',damageType='Attack',lethal=true,bypassDowned=true})
    if not ok then warn('[ElevatorHorror] Marty F3 catch not applied: '..tostring(code)) end

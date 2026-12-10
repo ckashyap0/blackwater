@@ -75,7 +75,7 @@ return Freeze({
 		-- (Dec 5 b) the story runs through the plant's OLD operator tapes. Years ago a new hire called Marty worked
 		-- this floor; the tapes drift from routine to him, up in the roof, to nobody having seen him since.
 		T1={who='Shift Tape, 1974',text="Morning shift, fourth of March 1974. Dosing valve first, it's in the room on your left."},
-		T2={who='Shift Tape, 1974',text="Then the water samples, three taps. Run them in the lab."},
+		T2={who='Shift Tape, 1974',text="Then the water samples, both taps down in the hall. Run them in the lab."},
 		T3={who='Shift Tape, 1974',text="Shut the filters in the order on the board. The new lad, Marty, wrote it out."},
 		T4={who='Shift Tape, 1974',text="If four overflows, the wheel's on its stand. Marty keeps saying he hears something in the roof."},
 		TP={who='Shift Tape, 1974',text="If four floods the trench the hall trips. Breakers are on the cabinets. Don't wait in the dark."},
