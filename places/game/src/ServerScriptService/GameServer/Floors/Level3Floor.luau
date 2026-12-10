@@ -140,7 +140,7 @@ function Floor:_SetStage(stage)
  local hr=self:_ReachIn('Hatch')
  if hr then
   if stage=='Bypass' then self._water:Wake(hr.id);self._water:SetRestSpeed(hr.id,hr.max,Config.Light.HatchSpeed)
-  elseif stage=='Lift' then self._water:SetRestSpeed(hr.id,0,nil) end
+  elseif stage=='Lift' then self._water:SetRestSpeed(hr.id,0,nil);self._water:SetHead(hr.id,0);hr.folder:SetAttribute('Head',0) end
  end
  if tape[stage] then task.delay(1.2,function()if self._state=='Active' or (stage=='Lift' and self._state=='Completed') then self:_Tape(tape[stage]) end end) end
  -- the beam scare waits client-side for a torch in the hall; sent early in the bed round
@@ -335,6 +335,8 @@ function Floor:_OpenBypass()
  if self._bypassOpen then return end
  local m=self.Model;local t=self:_Now();local G=Config.Grey
  self._bypassOpen=true;self._turns=Config.Work.BypassWheel
+ -- (R45c) the hatch film drains while the grey face plays (the water loop stops once the floor completes at Lift)
+ local hr=self:_ReachIn('Hatch');if hr and self._water then self._water:SetRestSpeed(hr.id,0,nil) end
  m:SetAttribute('BypassOpenAt',t);m:SetAttribute('GreyFaceAt',t+G.Delay)
  self:_Publish()
  task.delay(G.Delay+G.End,function()
