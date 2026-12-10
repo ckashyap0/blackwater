@@ -108,6 +108,9 @@ function Floor:_Work(id)local get=self._context.GetInteractionProgress;if not ge
 function Floor:_SetWork(id,v)local set=self._context.SetInteractionProgress;if set then set(id,v) end end
 -- noise for Marty (cranks, pumps, metal). Position in world space.
 function Floor:_Noise(pos,amount)if self._marty and pos then pcall(self._marty.Noise,self._marty,pos,amount) end end
+-- (R45 playtest) the sample taps in use (Config.Level3.Samples.Taps); the pump house tap is scenery now
+local TAPS=Config.Samples.Taps
+local NEED=#TAPS
 ------------------------------------------------------------------ stages
 function Floor:_SetStage(stage)
  if self._stage==stage then return end
@@ -122,7 +125,7 @@ function Floor:_SetStage(stage)
   -- (R45) the black water on the breaker walkway wakes in the dark (and stays awake)
   if self._water then for _,r in self._water._reaches do if r.folder:GetAttribute('Zone')=='Hall' then self._water:Wake(r.id) end end end
  end
- if tape[stage] then task.delay(1.2,function()if self._state=='Active' then self:_Tape(tape[stage]) end end) end
+ if tape[stage] then task.delay(1.2,function()if self._state=='Active' or (stage=='Lift' and self._state=='Completed') then self:_Tape(tape[stage]) end end) end
  -- the beam scare waits client-side for a torch in the hall; sent early in the bed round
  if stage=='Beds' then task.delay(8,function()if self._marty and self._state=='Active' then pcall(self._marty.Scripted,self._marty,'sweep') end end) end
  if stage=='Lift' then
@@ -140,11 +143,13 @@ function Floor:_Publish()
  local text,targets='',{}
  if st=='Arrival' then text=Config.Text.Arrival;if self._npc then targets={'MartyArrival'} end
  elseif st=='Dosing' then
-  if self:_DosingCovered() then text=Config.Text.DosingFilm;targets={'DosingLampSwitch'} else text=Config.Text.Dosing;targets={'DosingValve'} end
+  if self:_DosingCovered() then text=Config.Text.DosingFilm;targets={'DosingLampSwitch'}
+  elseif self:_LureLit('DosingLure2') then text=Config.Text.DosingGo;targets={'DosingValve'} -- (R45 playtest) say the lamp buys time
+  else text=Config.Text.Dosing;targets={'DosingValve'} end
  elseif st=='Samples' then
-  if self._tapCount<3 then
-   text=string.format(Config.Text.Samples,self._tapCount)
-   for i=1,3 do if not self._taps[i] then table.insert(targets,'SampleTap'..i) end end
+  if self._tapCount<NEED then
+   text=string.format(Config.Text.Samples,self._tapCount,NEED)
+   for _,i in TAPS do if not self._taps[i] then table.insert(targets,'SampleTap'..i) end end
   elseif self._analyse then text=string.format(Config.Text.Analysing,math.floor(self._analyse.progress));targets={'Analyser'}
   else text=Config.Text.SamplesLab;targets={'Analyser'} end
  elseif st=='Beds' then
@@ -155,11 +160,11 @@ function Floor:_Publish()
   text=string.format(Config.Text.Power,self._breakerCount)
   for i=1,4 do if not self._breakers[i] then table.insert(targets,'Breaker'..i) end end
  elseif st=='Vent' then
-  local p,w=self:_Work('BW3FanPrime')
-  text=p>0 and string.format(Config.Text.VentPump,math.floor(p/w*100)) or Config.Text.Vent;targets={'FanStarter'}
+  text=Config.Text.Vent;targets={'FanStarter'} -- (R45) the primer is a plain hold since Dec 6: no pump percentage
  elseif st=='Bypass' then
   local key=self:_KeyState()
-  if self._turns>0 or key=='Installed' then
+  if self._bypassOpen then text=Config.Text.BypassOpen
+  elseif self._turns>0 or key=='Installed' then
    text=string.format(Config.Text.Wheel,self._turns);targets={'BypassWheel'}
    if self:_Pressure()<Config.Header.WheelNeeds and not self._latched then text=text..'  '..string.format(Config.Text.Header,math.floor(self:_Pressure())) ;table.insert(targets,'HeaderPump') end
   elseif key=='Carried' then text=Config.Text.KeyDown;targets={'BypassStand'}
@@ -171,8 +176,8 @@ function Floor:_Publish()
   local live=self._state=='Active'
   enable('BW3DosingValve',live and st=='Dosing')
   enable('BW3DosingLamp',live and st=='Dosing' and not self:_LureLit('DosingLure2'))
-  for i=1,3 do enable('BW3Tap'..i,live and st=='Samples' and not self._taps[i]) end
-  enable('BW3Analyse',live and st=='Samples' and self._tapCount>=3 and not self._analyse)
+  for _,i in TAPS do enable('BW3Tap'..i,live and st=='Samples' and not self._taps[i]) end
+  enable('BW3Analyse',live and st=='Samples' and self._tapCount>=NEED and not self._analyse)
   for i=1,6 do if i~=4 then enable('BW3Bed'..i,live and st=='Beds' and not self._beds[i]) end end
   enable('BW3F4Wheel',live and st=='Filter4')
   enable('BW3FanPrime',live and st=='Vent')
@@ -230,10 +235,12 @@ function Floor:_ArrivalStep()
   local okT,Talk=pcall(require,game.ReplicatedStorage.Game.Shared.Utilities.MartyTalk)
   for _,p in Players:GetPlayers()do
    local at,set=p:GetAttribute('EHMartyTalkAt'),p:GetAttribute('EHMartyTalkSet')
-   if p:GetAttribute('EHMartyTalkedL3A') and (type(set)~='string' or set:sub(1,3)~='L3A' or type(at)~='number' or not okT or self:_Now()>=at+Talk.Duration(set)) then done=true end
+   -- (R45 playtest) the passage opens when he starts giving directions (line Config.Arrival.OpenAtLine), not at the very end
+   local function opens(t0,s) local tl=Talk.Timelines and Talk.Timelines[s];local l=tl and tl[Config.Arrival.OpenAtLine];return t0+(l and l.start or Talk.Duration(s)) end
+   if p:GetAttribute('EHMartyTalkedL3A') and (type(set)~='string' or set:sub(1,3)~='L3A' or type(at)~='number' or not okT or self:_Now()>=opens(at,set)) then done=true end
    -- (R45) the floor keeps its own clock for the talk, so the passage still opens if the listener leaves mid-talk
    if okT and type(at)=='number' and type(set)=='string' and set:sub(1,3)=='L3A' then
-    local ends=at+Talk.Duration(set);if not self._talkEndsAt or ends<self._talkEndsAt then self._talkEndsAt=ends end
+    local ends=opens(at,set);if not self._talkEndsAt or ends<self._talkEndsAt then self._talkEndsAt=ends end
    end
   end
   if self._talkEndsAt and self:_Now()>=self._talkEndsAt then done=true end
@@ -340,11 +347,11 @@ function Floor:Prepare(context)
  job('BW3DosingLamp','DosingLampSwitch','WORK LAMP',{holdDuration=Config.Holds.Lamp},
   function()return at('Dosing') and not self:_LureLit('DosingLure2'),'Unavailable' end,
   function()
-   local l=Ref(m,'DosingLure2');if l then BlackWater.SetLure(l,true) end
+   local l=Ref(m,'DosingLure2');if l then l:SetAttribute('LureSeconds',Config.Light.WorkLampSeconds);BlackWater.SetLure(l,true) end
    m:SetAttribute('LureOn_DosingLure2',self:_Now());self:_Publish();return true,'On'
   end)
  -- 2 samples: three taps (hold), then the analyser (stay near it while it runs)
- for i=1,3 do
+ for _,i in TAPS do
   job('BW3Tap'..i,'SampleTap'..i,'TAKE SAMPLE',{holdDuration=Config.Holds.Sample},
    function()if not at('Samples') or self._taps[i] then return false,'Unavailable' end;return true end,
    function(player)
@@ -355,7 +362,7 @@ function Floor:Prepare(context)
    end)
  end
  job('BW3Analyse','Analyser','RUN SAMPLES',{holdDuration=Config.Holds.Analyse},
-  function()if not at('Samples') or self._analyse then return false,'Unavailable' end;if self._tapCount<3 then return false,'NeedSamples' end;return true end,
+  function()if not at('Samples') or self._analyse then return false,'Unavailable' end;if self._tapCount<NEED then return false,'NeedSamples' end;return true end,
   function()
    self._analyse={progress=0,started=os.clock()};m:SetAttribute('AnalyseStartedAt',self:_Now())
    if self._marty then pcall(self._marty.Scripted,self._marty,'window') end
@@ -368,7 +375,8 @@ function Floor:Prepare(context)
     function()if not at('Beds') or self._beds[i] then return false,'Unavailable' end;return true end,
     function(player)
      self:_Noise(pos('BedStand'..i),.35)
-     if self._order[self._bedIdx]~=i then self:_Toast(player,Config.Text.WrongBed);m:SetAttribute('WrongBedAt',self:_Now());return false,'WrongBed' end
+     -- (R45 playtest) a wrong filter clanks: loud enough to bring Marty (and set off an armed hunt)
+     if self._order[self._bedIdx]~=i then self:_Toast(player,Config.Text.WrongBed);m:SetAttribute('WrongBedAt',self:_Now());self:_Noise(pos('BedStand'..i),1);return false,'WrongBed' end
      self._beds[i]=true;self._bedIdx+=1;m:SetAttribute('Bed'..i..'ShutAt',self:_Now())
      if self._marty and self._bedIdx==3 then pcall(self._marty.Scripted,self._marty,'crawl') end
      if self._bedIdx>#self._order then self:_Next() else self:_Publish() end
@@ -464,7 +472,10 @@ function Floor:_Step(dt)
   local before=math.floor(a.progress)
   if near then a.progress=math.min(100,a.progress+dt*100/Config.Analyse.Seconds) end
   m:SetAttribute('AnalyseProgress',a.progress)
-  if a.progress>=100 then self._analyse=nil;self._analysed=true;self:_Next()
+  if a.progress>=100 then
+   self._analyse=nil;self._analysed=true
+   local r=Config.AnalyserResult;if r then for _,p in self:_Crew()do self:_Line(p,r.who,'Old',r.text) end end
+   self:_Next()
   elseif math.floor(a.progress)~=before then self:_Publish() end
  end
  -- the header: noise while pumped, a solo player's header latches
@@ -523,7 +534,7 @@ function Floor:Debug(cmd)
   local idx=table.find(STAGES,v)
   if idx>1 then local b=Ref(self.Model,'L3TalkBarrier');if b then b.CanCollide=false end;self._metAt=self._metAt or os.clock() end
   if idx>2 and self._water then local r=self:_ReachIn('Dosing');if r then self._water:SetRest(r.id,0) end end
-  if idx>3 then self._tapCount=3;for i=1,3 do self._taps[i]=self._taps[i] or 0 end;self._analysed=true end
+  if idx>3 then self._tapCount=NEED;for _,i in TAPS do self._taps[i]=self._taps[i] or 0 end;self._analysed=true end
   if idx>4 then for _,i in self._order do self._beds[i]=true end;self._bedIdx=#self._order+1 end
   if idx>6 then for i=1,4 do self._breakers[i]=true end;self._breakerCount=4 end
   if idx>7 then self.Model:SetAttribute('ExtractFanAt',self:_Now()) end

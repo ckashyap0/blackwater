@@ -69,7 +69,7 @@ function Checks.Run()
   f._water:SetHead(r.id,0);assert(not f:_DosingCovered())
   assert(use(defs,'BW3DosingValve'));assert(f._stage=='Samples')
   assert(not use(defs,'BW3Analyse'),'analyser ran without samples')
-  for i=1,3 do assert(use(defs,'BW3Tap'..i)) end
+  for _,i in Config.Samples.Taps do assert(use(defs,'BW3Tap'..i)) end
   assert(not use(defs,'BW3Tap1'),'a tap was taken twice')
   assert(use(defs,'BW3Analyse'));f._analyse.progress=100;f:_Step(.2);assert(f._stage=='Beds')
   local order=f._order;assert(#order==5 and not table.find(order,4))

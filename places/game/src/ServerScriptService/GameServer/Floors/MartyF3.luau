@@ -123,6 +123,8 @@ function M:OnStage(stage)
  -- the two hunts: each stage that allows one arms it, the next loud noise after a short wait sets it off
  -- (Dec 5 b) the dark Power job and the loud pit pumps can set him off too; at most 3 a run, with breathers
  if stage=='Filter4' or stage=='Power' or stage=='Pumps' or stage=='Bypass' then self.huntArmed=os.clock()+(({Filter4=10,Power=6,Pumps=12,Bypass=18})[stage]) end
+ -- (R45 playtest) the blackout is the scariest window: cut any breather short so he is back in the roof for it
+ if stage=='Power' and self.state=='Hidden' and self.data then self.data.until_=math.min(self.data.until_ or 0,os.clock()+4) end
  if stage=='Lift' then self.huntArmed=nil;if self.state~='Kill' then self:_Enter('Hidden',{until_=math.huge}) end end
 end
 -- a scripted scare for the players it concerns (client side, ledger-guarded per player)
@@ -235,8 +237,11 @@ function M:Step(dt)
  end
 end
 function M:_OverheadStep(dt,crew)
- -- the breather: menace at the top -> away for a while
- if self.menace>=100 then self.menace=60;self:_Enter('Hidden',{until_=os.clock()+math.random(60,90)});return end
+ -- the breather: menace at the top -> away for a while (R45: in the blackout he drops instead, while hunts remain)
+ if self.menace>=100 then
+  if self.stage=='Power' and self.hunts<3 then self.menace=60;self:_StartTelegraph();return end
+  self.menace=60;self:_Enter('Hidden',{until_=os.clock()+math.random(60,90)});return
+ end
  -- a beam on him: skitter away out of it
  local litBy=nil;for p,t in self.lit do if os.clock()-t<.4 then litBy=p end end
  local speed=SPEED_CRAWL
@@ -366,7 +371,13 @@ function M:_Kill(p)
  r.Anchored=true
  task.delay(KILL_SECONDS,function()
   if r.Parent then r.Anchored=false end
-  if p.Parent and self.context.Damage then
+  -- (R45 council) a lone player is not wiped: the catch fades to black and drops them at the foot of the grand stair
+  local crew=self.floor and self.floor._Crew and self.floor:_Crew() or {}
+  local cp=#crew<=1 and require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs).Find(self.model,'SoloCheckpoint')
+  if p.Parent and cp then
+   require(script.Parent.PushBack).Run({p},cp)
+   self.model:SetAttribute('MF3SoloPushAt',now())
+  elseif p.Parent and self.context.Damage then
    local ok,code=self.context.Damage({targetUserId=p.UserId,sourceId='MartyF3',damageType='Attack',lethal=true,bypassDowned=true})
    if not ok then warn('[ElevatorHorror] Marty F3 catch not applied: '..tostring(code)) end
   end

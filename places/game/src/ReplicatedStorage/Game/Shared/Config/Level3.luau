@@ -16,26 +16,27 @@ return Freeze({
 	KeyItemId='BW3BypassKey',KeySocketId='BW3BypassSocket',KeyKind='BypassKey',
 	Text={
 		Arrival='Talk to Marty',
-		DosingFilm='Black water is on the valve. Switch on the WORK LAMP to draw it off',
+		DosingFilm='Black water is on the valve. Flip the WORK LAMP switch by the door to draw it off',
 		Dosing='Shut the dosing valve in the DOSING ROOM',
-		Samples='Take a water sample at each SAMPLE TAP (%d/3)',
-		SamplesLab='Run the samples in the LAB analyser',
+		DosingGo='The lamp is pulling the black water off. Shut the valve now',
+		Samples='Take a water sample at each SAMPLE TAP, west and east side rooms of the hall (%d/%d)',
+		SamplesLab='Run the samples at the analyser in the LAB, by the landing',
 		Analysing='Stay at the analyser (%d%%)',
 		Beds='Shut the FILTERS in the order on the FILTER ORDER BOARD (%d/5)',
 		Filter4='FILTER 4 is overflowing. Shut its wheel by hand',
 		Vent='Start the extract fan in the FAN ROOM',
-		VentPump='Prime the fan (keep pumping, %d%%)',
 		KeyOnHook='Take the bypass key from the MEZZANINE',
 		KeyDown='Take the key down the BYPASS HATCH to the stand',
 		KeyIn='Put the key in the bypass stand',
 		Wheel='Turn the bypass wheel (%d/3)',
 		Header='Keep the header pressure up at the MEZZANINE console (%d%%)',
-		Lift='Get back to the lift (stairs up, LEVEL 3 landing)',
+		Lift='Get back to the lift (stairs up to the landing) and press GO DOWN',
+		BypassOpen='The bypass is open. Climb back out of the chamber',
 		Power='The hall lost power. Reset the breakers at MOTOR CONTROL (%d/4)',
 		WrongBed='Not that one. Check the board.',
 		NoPressure="It won't move. Someone has to pump the header.",
 		TapDone='This tap is done.',
-		NeedSamples='You need all three samples first.',
+		NeedSamples='You need both samples first.',
 		UnderFilm="It won't turn. The black water is on it.",
 	},
 	Holds={Sample=1.2,Analyse=1,Bed=1.6,Key=.5,Socket=.8,Lamp=.4},
@@ -43,6 +44,8 @@ return Freeze({
 	Work={DosingValve=2,F4Wheel=4,FanPrime=14,BypassWheel=3,Header=20,Breaker=1.2},
 	Header={WheelNeeds=60,Decay=1.1,PumpGap={min=.32,max=1.25}},
 	Analyse={Seconds=14,Range=16},
+	-- (R45 playtest) taps in use: hall west (1) and hall east (2). Tap 3 in the pump house was a long detour.
+	Samples={Taps={1,2}},
 	Beds={Running={1,2,3,5,6}},
 	-- the floor's own fog (FiltrationController): dark and long so the lit beds read across the hall
 	Lighting={FogStart=30,FogEnd=230,FogColor=Color3.fromRGB(6,8,8)},
@@ -55,27 +58,30 @@ return Freeze({
 	Light={
 		Step=.2,SenseHead=45,SensePath=30,Creep=3,Linger=2,Retreat=1.5,
 		Return=1.2,LureSeconds=3,LureSense=80,Cover=3,
-		DosingRest=1,DosingCover=11,
+		DosingRest=1,DosingCover=11,WorkLampSeconds=10,
 		Snuff=6,SnuffHeight=6,SnuffSeconds=.8,ClearDistance=14,ClearSeconds=6,
 		FilmStamina=15,FilmHaze=.6,FilmSpeed=.8,
 		RippleParts=12,RipplePartsTouch=6,RippleRange=40,RippleRangeTouch=20,
 	},
 	-- (R45) the arrival: Marty leaves the landing once the talk is over, nobody can see him and nobody is this close
-	Arrival={LeaveDistance=25,LeaveAfter=4},
+	Arrival={LeaveDistance=25,LeaveAfter=4,OpenAtLine=7},
 	-- (R45) the payoff cut plays once the grey face is over and the crew is out of the chamber (or after this long)
 	Payoff={After=8},
 	-- the operator tapes (job briefings). One sentence each, plain and calm, no names of real people.
+	-- (R45 playtest) the analyser's result after the samples run: what is wrong with the water
+	AnalyserResult={who='Lab Analyser',text='Result: unknown organic matter. It matches a sample on file from 1974.'},
 	Tape={
+		-- (R45 playtest) dated 1974, so "the new lad, Marty" is the man the crew just met on the landing: he has not aged.
 		-- (Dec 5 b) the story runs through the plant's OLD operator tapes. Years ago a new hire called Marty worked
 		-- this floor; the tapes drift from routine to him, up in the roof, to nobody having seen him since.
-		T1={who='Shift Tape',text="Morning shift. Dosing valve first, it's in the room on your left."},
-		T2={who='Shift Tape',text="Then the water samples, three taps. Run them in the lab."},
-		T3={who='Shift Tape',text="Shut the filters in the order on the board. The new lad, Marty, wrote it out."},
-		T4={who='Shift Tape',text="If four overflows, the wheel's on its stand. Marty keeps saying he hears something in the roof."},
-		TP={who='Shift Tape',text="If four floods the trench the hall trips. Breakers are on the cabinets. Don't wait in the dark."},
-		T5={who='Shift Tape',text="Start the extract fan. If Marty's up on the trusses again, don't shout. Just leave him be."},
-		T6={who='Shift Tape',text="Bypass last, key's on the mezzanine. Nobody's seen Marty on shift since Tuesday."},
-		T7={who='Shift Tape',text="That's the shift. Lift's back the way you came. If anything knocks on the roof, keep going."},
+		T1={who='Shift Tape, 1974',text="Morning shift, fourth of March 1974. Dosing valve first, it's in the room on your left."},
+		T2={who='Shift Tape, 1974',text="Then the water samples, three taps. Run them in the lab."},
+		T3={who='Shift Tape, 1974',text="Shut the filters in the order on the board. The new lad, Marty, wrote it out."},
+		T4={who='Shift Tape, 1974',text="If four overflows, the wheel's on its stand. Marty keeps saying he hears something in the roof."},
+		TP={who='Shift Tape, 1974',text="If four floods the trench the hall trips. Breakers are on the cabinets. Don't wait in the dark."},
+		T5={who='Shift Tape, 1974',text="Start the extract fan. If Marty's up on the trusses again, don't shout. Just leave him be."},
+		T6={who='Shift Tape, 1974',text="Bypass last, key's on the mezzanine. Nobody's seen Marty on shift since Tuesday."},
+		T7={who='Shift Tape, 1974',text="That's the shift. Lift's back the way you came. If anything knocks on the roof, keep going."},
 	},
 	-- (Dec 5 b) Marty no longer speaks over the radio on this floor (he changed). Kept empty for shared readers.
 	Marty={},

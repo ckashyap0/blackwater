@@ -58,16 +58,14 @@ M.Sets = {
 	-- normal man. On Floor 4 he walked at them in the dark and they woke on the floor; here he acts like they
 	-- dreamed it. Small things are off (wet sleeves, he knows about Four). One sentence per line.
 	L3A1 = {
-		{who = 'him', text = "There you are. You took your time on Four."},
-		{who = 'you', text = "Stay back! You came after us in the dark on Four!"},
-		{who = 'him', text = "Came after you? I've been down here all shift."},
-		{who = 'you', text = "Your arms went black. Are you even human?"},
+		{who = 'him', text = "There you are. Everyone get down from Four all right?"},
+		{who = 'you', text = "Stay back! You came at us in the dark up there!"},
+		{who = 'him', text = "Came at you? I've been down here all shift."},
+		{who = 'you', text = "Your arms were black. Are you even human?"},
 		{who = 'him', text = "Am I human? Listen to yourself."},
-		{who = 'him', text = "The power cut gets in your head, that's all. Happens to everyone down here."},
 		{who = 'you', text = "...Then why are your sleeves dripping?"},
-		{who = 'him', text = "Leaky pipes. It's a water works."},
-		{who = 'him', text = "Dosing room's on your left, shut the valve on the drum."},
-		{who = 'him', text = "And if the drains go black, keep your torch off it."},
+		{who = 'him', text = "Leaky pipes. Dosing room's on your left, shut the valve on the drum."},
+		{who = 'him', text = "If the drains go black, it goes for light. Keep your torch off it."},
 	},
 	L3A2 = {
 		{who = 'him', text = "Still here? Dosing room, on your left."},

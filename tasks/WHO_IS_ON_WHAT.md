@@ -6,7 +6,7 @@ Format: `area | who (person / agent and PC) | since | what | status`
 
 | Area | Who | Since | What | Status |
 |---|---|---|---|---|
-| Floor 3 (Level3, Level3Floor, Config.Level3, MartyF3, FiltrationController, Level3Checks, arrival + lab props) | Chinmay's agent (Chinmay's PC) | 2026-12-09 | R45: merge R44 parts into the Chemical Plant (owner OK), cut to 6 jobs, Blender rebuilds of arrival + lab props, retire Level3R44 | IN PROGRESS. Friend's agent: please do not edit Floor 3 until this line says Done. Backup ServerStorage.BackupR45 |
+| Floor 3 (Level3, Level3Floor, Config.Level3, MartyF3, FiltrationController, Level3Checks, arrival + lab props) | Chinmay's agent (Chinmay's PC) | 2026-12-09 | R45: merge R44 parts into the Chemical Plant (owner OK), cut to 6 jobs, Blender rebuilds of arrival + lab props, retire Level3R44 | Done 2026-12-10 (teen playtest council fixes in). Floor 3 is free. Backups ServerStorage.BackupR45, note AgentNotes.2026-12-10_Floor3_R45Done |
 
 ## Done (keep the last few for context)
 | Area | Who | Finished | What |

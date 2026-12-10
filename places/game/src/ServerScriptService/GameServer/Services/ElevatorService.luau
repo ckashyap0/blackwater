@@ -361,7 +361,7 @@ function Service:_Load(snapshot)
 			GetInteractionProgress=function(interactionId)return self._interactions:GetProgress(interactionId)end,
 			SetInteractionProgress=function(interactionId,value)return self._interactions:SetProgress(interactionId,value)end,
 			RegisterItem=function(itemId,kind,part,opts)return self._inventory:RegisterItem(itemId,kind,id,part,opts)end,
-			RegisterSocket=function(itemId,kind,part)return self._inventory:RegisterSocket(itemId,kind,id,part)end,
+			RegisterSocket=function(itemId,kind,part,opts)return self._inventory:RegisterSocket(itemId,kind,id,part,opts)end,
 			EmitNoise=function(event)if live() and not self._survival:IsEncounterSuspended()then noise:Fire(event)end end,
 			Damage=function(damage)
 				if not live() or self.State~="Open" then return false,"FloorInactive" end
