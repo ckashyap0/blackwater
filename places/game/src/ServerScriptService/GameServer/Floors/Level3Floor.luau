@@ -403,7 +403,8 @@ function Floor:Prepare(context)
   function()
    if not at('Bypass') or self._bypassOpen then return false,'Unavailable' end
    if Refs.Get(m,'BypassStand'):GetAttribute('EHInstalledItem')~=Config.KeyItemId then return false,'NeedKey' end
-   if not self._latched then return false,'Unavailable' end
+   -- (R45) a crew holds the header up while one turns (the latch is only for a solo player); rate() stalls it if it drops
+   if not self._latched and self:_Pressure()<Config.Header.WheelNeeds then return false,'NeedPressure' end
    return true
   end,
   function()self:_Noise(pos('BypassWheel'),1);self:_OpenBypass();return true,'Open' end)
@@ -431,6 +432,8 @@ function Floor:Prepare(context)
 end
 ------------------------------------------------------------------ step (5 Hz)
 function Floor:_Step(dt)
+ -- (R45) the objective completes on Lift; the payoff still waits for the crew to leave the chamber
+ if self._state=='Completed' and not self._context.IsSuspended() then self:_ChamberStep();self:_PayoffStep();return end
  if not self:_Live() then return end
  local m=self.Model
  -- (R45) arrival: the passage opens when a talk with Marty is over (no Marty: after a moment, as before)
