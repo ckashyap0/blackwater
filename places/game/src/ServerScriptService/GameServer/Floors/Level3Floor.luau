@@ -16,6 +16,7 @@
 --            walkway wakes and goes for lit torches.
 --   Bypass   Take the key off the hook, down the hatch, into the stand; crank the wheel 3 turns while the
 --            header is pumped above (a solo player's header latches at WheelNeeds) (hunt 2 can start here)
+--            (Since Ryan's Dec 6 change the header pump is a plain hold: finishing it latches the header for any crew.)
 --            (R45) When it opens: the grey face at the booth glass for whoever is in the chamber (MartyGrey).
 --   Lift     back to the lift. (R45) The payoff cut: the filter beds turn black, the hall lights die from the back.
 -- (R45) Tanks and Pumps were cut for a simpler floor; their valves and pumps stay as scenery.
@@ -230,7 +231,12 @@ function Floor:_ArrivalStep()
   for _,p in Players:GetPlayers()do
    local at,set=p:GetAttribute('EHMartyTalkAt'),p:GetAttribute('EHMartyTalkSet')
    if p:GetAttribute('EHMartyTalkedL3A') and (type(set)~='string' or set:sub(1,3)~='L3A' or type(at)~='number' or not okT or self:_Now()>=at+Talk.Duration(set)) then done=true end
+   -- (R45) the floor keeps its own clock for the talk, so the passage still opens if the listener leaves mid-talk
+   if okT and type(at)=='number' and type(set)=='string' and set:sub(1,3)=='L3A' then
+    local ends=at+Talk.Duration(set);if not self._talkEndsAt or ends<self._talkEndsAt then self._talkEndsAt=ends end
+   end
   end
+  if self._talkEndsAt and self:_Now()>=self._talkEndsAt then done=true end
  end
  if done then self:_OpenPassage() end
 end
@@ -251,6 +257,7 @@ end
 ------------------------------------------------------------------ (R45) the grey face, then the payoff
 function Floor:_ChamberStep()
  local zone=Ref(self.Model,'ChamberZone')
+ self._inChamber={} -- (R45) rebuilt each step, so a player who left the game never holds the payoff up
  for _,p in Players:GetPlayers()do
   local r=rootOf(p);local inC=r~=nil and inside(zone,r.Position) and p:GetAttribute('EHLifeState')=='Alive'
   if (p:GetAttribute('EHL3InChamber')==true)~=inC then p:SetAttribute('EHL3InChamber',inC or nil) end
@@ -264,6 +271,8 @@ function Floor:_OpenBypass()
  m:SetAttribute('BypassOpenAt',t);m:SetAttribute('GreyFaceAt',t+G.Delay)
  self:_Publish()
  task.delay(G.Delay+G.End,function()
+  -- (R45) never complete while the run waits for a reconnect: the completion would be refused and lost
+  while self._state=='Active' and self._context.IsSuspended() do task.wait(.5) end
   if self._state~='Active' then return end
   self._greyDoneAt=os.clock();self:_SetStage('Lift')
  end)
@@ -433,7 +442,11 @@ end
 ------------------------------------------------------------------ step (5 Hz)
 function Floor:_Step(dt)
  -- (R45) the objective completes on Lift; the payoff still waits for the crew to leave the chamber
- if self._state=='Completed' and not self._context.IsSuspended() then self:_ChamberStep();self:_PayoffStep();return end
+ if self._state=='Completed' and not self._context.IsSuspended() then
+  -- the black water is done with them: stop it once (clears torch blocks, haze and film slowdowns)
+  if self._water and not self._waterStopped then self._waterStopped=true;pcall(function()self._water:Stop()end) end
+  self:_ChamberStep();self:_PayoffStep();return
+ end
  if not self:_Live() then return end
  local m=self.Model
  -- (R45) arrival: the passage opens when a talk with Marty is over (no Marty: after a moment, as before)

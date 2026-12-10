@@ -1326,7 +1326,7 @@ function Service:_AdminCommand()
 		local player=source and self._players:GetPlayerByUserId(source.UserId);if not player then return end
 		if not self:_IsAdmin(player) then return end -- (silently ignored for everyone else)
 		if os.clock()-(last[player] or 0)<2 then return end;last[player]=os.clock()
-		local n=tonumber(string.match(string.lower(text or ""),"^/floor%s+transfer%s+(%d+)") or string.match(string.lower(text or ""),"^/floor%s+(%d+)"))
+		local n=tonumber(string.match(string.lower(text or ""),"^/floor%s+transfer%s+(%d+)%s*$") or string.match(string.lower(text or ""),"^/floor%s+(%d+)%s*$"))
 		local ok,msg=self:AdminTransfer(player,n)
 		player:SetAttribute("EHAdminReply",(ok and "" or "! ")..msg)
 		player:SetAttribute("EHAdminReplySerial",(player:GetAttribute("EHAdminReplySerial") or 0)+1)

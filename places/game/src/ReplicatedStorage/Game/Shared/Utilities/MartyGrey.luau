@@ -140,12 +140,12 @@ function M.Start()
 			if env then
 				for _, floor in env:GetChildren() do
 					local at = floor:GetAttribute('EncounterId') == 'Level3' and floor:GetAttribute('GreyFaceAt')
-					if type(at) == 'number' and played[floor] ~= at then
+					-- only the crew member in the chamber sees him, and only if they are there in time
+					-- (R45: someone who steps in during the lead time still gets it; marked played only once run)
+					if type(at) == 'number' and played[floor] ~= at and player:GetAttribute('EHL3InChamber')
+						and workspace:GetServerTimeNow() - at < G.Hold - .5 then
 						played[floor] = at
-						-- only the crew member in the chamber sees him, and only if they are there in time
-						if player:GetAttribute('EHL3InChamber') and workspace:GetServerTimeNow() - at < G.Hold - .5 then
-							task.spawn(run, floor, at)
-						end
+						task.spawn(run, floor, at)
 					end
 				end
 			end
