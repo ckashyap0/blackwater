@@ -335,10 +335,10 @@ local function blackoutStep(f,now,dt)
  L.Ambient=amb:Lerp(mood.amb,home);L.OutdoorAmbient=outA:Lerp(mood.out,home);L.FogColor=fog:Lerp(mood.fog,home)
  local g=mood.grade
  local gk=math.max(0,1-home)
- g.Saturation=(-.35*dark+.22*math.clamp(red,0,1))*gk
+ g.Saturation=(-.35*dark-.12*math.clamp(red,0,1))*gk -- (Dec 4 c) never MORE colour in the chase
  g.Contrast=(.08*dark+.1*math.clamp(red,0,1))*gk
  g.Brightness=(-.03*dark)*gk
- g.TintColor=Color3.new(1,1,1):Lerp(Color3.fromRGB(255,212,204),math.clamp(red,0,1)*gk)
+ g.TintColor=Color3.new(1,1,1):Lerp(Color3.fromRGB(246,238,234),math.clamp(red,0,1)*gk)
  -- the torch dips with the lamps
  if type(bl)=='number' and now-bl<DIP and f.lastBlink~=bl then f.lastBlink=bl;player:SetAttribute('EHTorchDipAt',os.clock()-(now-bl)) end
  if back and back>SWEEP+2.5 and not f.restored then
@@ -523,11 +523,15 @@ local function flickerNear(pos,dt)
   end
  end
 end
+local ChaseFx=require(script.Parent.MartyChaseFx) -- (Nov 29) what the chase feels like on screen. (Dec 4 c) moved up here: it was
+-- required BELOW martyStep, so inside martyStep it was nil - every frame he was not chasing, martyStep stopped at
+-- ChaseFx.Clear before posing him (frozen bones), and in the chase everything after his footsteps was skipped
+local Anim=require(script.Parent.MartyAnim) -- (Dec 4 c) one module for his keyframed acting (the lift door)
 local Roar=require(script.Parent.MartyRoar) -- (Dec 2) used by the hunt's roar (martyStep) and the unused hall run
 local function martyStep(floor,now,dt)
  local state=floor:GetAttribute('MartyState')
  local pos=floor:GetAttribute('MartyPos');local yaw=floor:GetAttribute('MartyYaw') or 0
- local visible=(state=='Standing' or state=='Walking' or state=='Frozen' or state=='Grab' or state=='Neck' or state=='Lean' or state=='Glitch' or state=='Chase' or state=='Kill' or state=='Vanish') and typeof(pos)=='Vector3'
+ local visible=(state=='Standing' or state=='Walking' or state=='Frozen' or state=='Grab' or state=='Neck' or state=='Lean' or state=='Glitch' or state=='Chase' or state=='Kill' or state=='Vanish' or state=='Bang') and typeof(pos)=='Vector3'
  local blink=floor:GetAttribute('BlinkAt');local inDip=type(blink)=='number' and now-blink>=0 and now-blink<DIP
  if A then local g=floor:GetAttribute('MartyGlow')==true and floor:GetAttribute('HuntAt')==nil;if A.glow~=g then A.glow=g;A.alpha=nil end end
  if not visible then
@@ -554,8 +558,25 @@ local function martyStep(floor,now,dt)
   A.snapAt=snapAt
   -- standing there in plain view the first time: he comes out of the dark (no pop)
   fade(A,0);A.fadeIn=onScreen(A) and 0 or 1
+  -- (Dec 4 c, the Dark Rayman look) seen arriving: he forms out of a black silhouette with a low dark cloud
+  if A.fadeIn==0 then pcall(GlitchFx.ShadowIn,A.model,1.4,A.feetAtt) end
  end
  A.out=nil;A.holdTill=nil
+ -- (Dec 5, Ryan: 'when you go into the cutscene THEN make him disappear') a cutscene of yours starts (EHCinematic: the
+ -- lift ride, the reactor restart...) while he is on your screen: he poofs (MartyGlitchFx) and stays gone until it ends.
+ -- Not his own death scene (MartyDeathCut draws its own him).
+ do
+  local cine=player:GetAttribute('EHCinematic') and not (player:GetAttribute('EHMartyKillAt'))
+  if cine then
+   if not A.cineFx and not A.cineHidden then local a=A;A.cineFx=GlitchFx.new(A,{att=A.feetAtt,setAlpha=function(k) fade(a,k) end}) end
+   if A.cineFx and A.cineFx:Step(dt) then A.cineFx=nil;A.cineHidden=true end
+   if A.cineHidden then fade(A,0) end
+   return
+  elseif A.cineHidden or A.cineFx then
+   if A.cineFx then A.cineFx:Finish();A.cineFx=nil end
+   A.cineHidden=nil;A.fadeIn=0
+  end
+ end
  if A.fadeIn<1 then A.fadeIn=math.min(1,A.fadeIn+dt/1.6) end
  if state=='Vanish' then
   -- (Nov 22 e, Ryan: 'when Marty is near the elevator... the glitch isn't glitching, it looks horrible') at the lift
@@ -599,7 +620,26 @@ local function martyStep(floor,now,dt)
  if state~='Chase' and A.burst then A.burst:Finish();A.burst=nil end
  if state~='Chase' then A.bob,A.sway,A.lean,A.bank=nil,nil,nil,nil;A.lunge=nil;A.lastYawRun=nil;A.accLean=nil;pcall(ChaseFx.Clear) end
  -- the pose
- if state=='Chase' then
+ if state~='Bang' then A.bangT=nil end
+ if state=='Bang' then
+  -- (Dec 4 c, Ryan: 'make an animation where he bangs on the elevator door') the crew is in the lift and the doors are
+  -- shutting on him: he pounds on them with both fists (Utilities.MartyAnim.Bang - two quick blows, a pause pressed to
+  -- the door, one heavy blow; loops), eased in from where he stood. Each blow: a heavy metal hit on the door, and
+  -- inside the lift the view jolts.
+  local e0=A.bangT or 0
+  A.bangT=e0+dt
+  Anim.Bang.Blend(A,A.bangT,math.clamp(A.bangT/.35,0,1))
+  local door=A.pos+Vector3.new(0,5.2,2.45)
+  for _,h in Anim.Bang.Hits(e0,A.bangT) do
+   Fear.Cue('metal',{at=door,vol=h.heavy and 2.2 or 1.5,speed=h.heavy and .6 or .72,near=10,far=120,life=3,muffle=false})
+   Fear.Cue('impact',{at=door,vol=h.heavy and 1.4 or .9,speed=.8,near=10,far=120,life=3})
+   if h.heavy then Fear.Cue('rattle',{at=door,vol=1,near=8,far=80,life=3}) end
+   local me=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
+   if me and (me.Position-door).Magnitude<16 then jolt(h.heavy and 2 or 1.1);Fear.Beat(h.heavy and 1.4 or .9) end
+  end
+  local me=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
+  if me then local d=(A.pos-me.Position).Magnitude;Fear.Threat('chase',math.clamp(1.15-d/70,.55,1),.4) end
+ elseif state=='Chase' then
   -- (Nov 22) THE FINAL CHASE: the sprint (Config.MartyF4Poses R1..R16), driven by the ground he covers; standing
   -- still for a beat first, head up, looking straight at you
   -- (Nov 22 b, Ryan: 'make his running smooth') the cycle runs off a SMOOTHED ground speed (network updates no
@@ -703,7 +743,12 @@ local function martyStep(floor,now,dt)
   end
   local root=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
   local cam0=workspace.CurrentCamera
-  if root then local d=(A.pos-root.Position).Magnitude;Fear.Threat('chase',math.clamp(1.15-d/70,.55,1),.4);Fear.Music(math.clamp(1.2-d/80,.45,1),.6) end
+  -- (Dec 5, Ryan: 'when you leave the room only play the loud noise once you SEE him') research (Alien: Isolation's
+   -- threat-aware mix, Doors' Rush): an unseen hunter is TOLD by sound - distant, placed, quieter, building - and the
+   -- loud stinger is saved for the moment of contact. So in the core hunt the chase hit + pulse wait until he has been
+   -- on your screen; until then you only hear him coming (his steps, a far-off roar)
+   local huntNow=floor:GetAttribute('HuntAt')~=nil and not floor:GetAttribute('PowerBackAt') and not floor:GetAttribute('ChaseAt')
+   if root then local d=(A.pos-root.Position).Magnitude;Fear.Threat('chase',math.clamp(1.15-d/70,.55,1),.4);if not huntNow or A.huntSeen then Fear.Music(math.clamp(1.2-d/80,.45,1),.6) end end
   -- (Nov 22 c, Ryan: 'the scariest part should be the chase back to the elevator') the lamps fail where he runs: every
   -- light he passes under sags and stutters, and catches again behind him
   flickerNear(A.pos,dt)
@@ -716,7 +761,7 @@ local function martyStep(floor,now,dt)
    -- he glitches near constantly while he hunts (below), and your view flinches when he comes and when you first see him
    if A.huntLight then A.huntLight:Destroy();A.huntLight=nil end
    A.hunting=hunting
-   if hunting and A.roared~=ha then A.roared=ha;A.huntSeen=nil;Fear.Cue('roar',{at=A.feetAtt,vol=1.6,speed=.55,near=10,far=220,life=4,fadeAfter=2.5});jolt(2.2);Fear.Beat(1.6) end
+   if hunting and A.roared~=ha then A.roared=ha;A.huntSeen=nil;Fear.Cue('roar',{at=A.feetAtt,vol=.75,speed=.5,near=14,far=220,life=4,fadeAfter=2.5}) end -- (Dec 5: the far-off telegraph only - no jolt until you see him)
    if hunting and not A.huntSeen and onScreen(A) then A.huntSeen=true;jolt(2.8);hit(.8)
      -- (Dec 2, Ryan: 'he still roars at you') he stops dead and ROARS at you (Utilities.MartyRoar), then glitches forward
      A.roarAt=os.clock();A.roarHold=A.model:GetPivot();A.roarHit=nil;A.gNext=os.clock()+Roar.LEN+.1;A.lookTick=Roar.LEN
@@ -726,7 +771,8 @@ local function martyStep(floor,now,dt)
   -- breaks: wrong poses, a jump sideways, frames dropping, a crackle - then he is running again
   -- (Nov 22 e) the burst is the shared signal-break (Utilities.MartyGlitchFx, keep=true): frozen frame, tearing
   -- sideways, dark afterimages, a crackle - then he snaps back to where he really is, still running
-  if (sp>.5 or A.hunting) and not A.burst then
+  -- (Dec 4 c, Ryan: 'he SHOULD NOT turn different colours while running - complete removal') no bursts while he runs
+  if false and (sp>.5 or A.hunting) and not A.burst then
    A.gNext=A.gNext or os.clock()+2
    if A.hunting and A.gNext-os.clock()>1.2 then A.gNext=os.clock()+.3 end
    if A.hunting and os.clock()>=A.gNext then
@@ -765,11 +811,11 @@ local function martyStep(floor,now,dt)
   
    if looking then
     A.lookTick=(A.lookTick or 0)-dt
-    if (not A.lookWas or A.lookTick<=0) and not A.burst then
+    if false and (not A.lookWas or A.lookTick<=0) and not A.burst then
      A.lookTick=.22+math.random()*.3
      local a=A;A.burst=GlitchFx.new(A,{len=(A.lookWas and (.1+math.random()*.12) or (.3+math.random()*.12)),keep=true,loud=not A.lookWas,quiet=A.lookWas,att=A.feetAtt,setAlpha=function(kk) fade(a,kk) end,onScreen=function() return onScreen(a) end})
     end
-    if not A.lookWas then Fear.Cue('static',{at=A.feetAtt,vol=.9,near=6,far=80,life=1,fadeAfter=.35,fadeTime=.15}) end
+    -- (Dec 4 c) no static when you look back: the glitch is only for vanishing
     A.lookWas=true
    else A.lookWas=false end
   else A.lookT=0 end
@@ -811,7 +857,7 @@ local function martyStep(floor,now,dt)
      if not A.roarHit and re>=Roar.HIT then A.roarHit=true;Roar.Sound(A.feetAtt) end
     else
      A.roarAt=nil;local a=A
-     A.burst=GlitchFx.new(A,{len=.22,keep=true,quiet=false,att=A.feetAtt,setAlpha=function(k) fade(a,k) end,onScreen=function() return onScreen(a) end})
+     A.burst=nil;if false then GlitchFx.new(A,{len=.22,keep=true,quiet=false,att=A.feetAtt,setAlpha=function(k) fade(a,k) end,onScreen=function() return onScreen(a) end}) end
     end
    end
    if math.random()<dt*.35 then Fear.Cue('knock',{at=A.pos+Vector3.new(0,3.5,0),vol=1,speed=.7,near=8,far=90,life=2}) end
@@ -981,8 +1027,21 @@ local function behindStep(floor,now,dt)
  if not root or not cam then return end
  local stage=floor:GetAttribute('Stage');local opened=floor:GetAttribute('ServerDoorOpenAt');local back=floor:GetAttribute('PowerBackAt')
  local a=behind.a
+ -- (Dec 5, Ryan: 'you know how he breathes and looks at you? make him do that on floor 4 AND floor 5') the same scare
+ -- runs on Floor 5 too (once per floor): there it comes while you are working any job, a minute or more in
+ local f5=floor:GetAttribute('EncounterId')=='Level5'
+ if behind.floorRef~=floor then behind.floorRef=floor;behind.count=0;behind.spots={};behind.floorAt=os.clock();behind.last=-999 end
  if not a then
   if behind.count>=MAX_BEHIND or os.clock()-behind.last<BEHIND_GAP or back or player:GetAttribute('EHInVent')~=nil then return end
+  if f5 then
+   local Led=require(RS.Game.Shared.Utilities.ScareLedger)
+   if Led.Used('behind5') or os.clock()-behind.floorAt<60 or player:GetAttribute('EHActiveInteraction')==nil then behind.look=0;return end
+   if root.AssemblyLinearVelocity.Magnitude<3 then behind.look+=dt else behind.look=0 end
+   if behind.look<1.2 then return end
+   behind.look=0
+   behind.ledger='behind5'
+  else
+  behind.ledger='behind'
   -- (Nov 24) jobs only: the red phase has its own three beats and nothing else (server MartyFloor4)
   -- (Nov 26, Ryan: 'the jumpscare at the lever task: make the player look behind, THEN trigger') at the breaker levers
   -- he comes as soon as you are working them (not only 2 minutes into the jobs)
@@ -1004,6 +1063,7 @@ local function behindStep(floor,now,dt)
   if root.AssemblyLinearVelocity.Magnitude<3 then behind.look+=dt else behind.look=math.max(0,behind.look-dt*3) end
   if behind.look<(working and 1.2 or 4) then return end
   behind.look=0
+  end
   local lv=cam.CFrame.LookVector;local bk=Vector3.new(lv.X,0,lv.Z);if bk.Magnitude<.2 then return end;bk=bk.Unit
   -- there has to be room behind you (never inside a wall or a machine)
   local p=RaycastParams.new();p.FilterType=Enum.RaycastFilterType.Exclude;p.FilterDescendantsInstances={char,cam}
@@ -1027,7 +1087,7 @@ local function behindStep(floor,now,dt)
   local ear=math.random()<.5 and -1 or 1
   task.delay(.35,function() Fear.Ear('exhale',ear,{vol=1,life=3}) end)
   task.delay(2.6,function() if behind.a and not behind.a.caught then Fear.Ear('exhale',ear,{vol=.9,life=3,speed=.9}) end end)
-  behind.count+=1;behind.last=os.clock();table.insert(behind.spots,root.Position);require(RS.Game.Shared.Utilities.ScareLedger).Take('behind')
+  behind.count+=1;behind.last=os.clock();table.insert(behind.spots,root.Position);require(RS.Game.Shared.Utilities.ScareLedger).Take(behind.ledger or 'behind')
   return
  end
  local rig=a.rig
@@ -1074,7 +1134,7 @@ local function behindStep(floor,now,dt)
     a.gFace=g and (math.random()<.6 and 1.08 or math.random()*.3) or 1.08
     a.gOff=g and math.random()<.12
     if g then Fear.Static(true,.2+math.random()*.15) end
-    greyHl(rig).FillTransparency=(g and math.random()<.5) and .4 or 1
+    greyHl(rig).FillTransparency=1 -- (Dec 4 c) no grey / colour flashes on him, ever
    end
    aimHead(a.gRot);pcall(Rig.Face,rig,a.gFace);Rig.Eyes(rig,1)
    for _,x in rig.parts do x.LocalTransparencyModifier=a.gOff and 1 or 0 end
@@ -1662,7 +1722,7 @@ end
 -- zone - its own module; it gets this module's helpers here
 local Core=require(script.Parent.MartyF4Core)
 local Scares=require(script.Parent.MartyF4Scares)
-local ChaseFx=require(script.Parent.MartyChaseFx) -- (Nov 29) what the chase feels like on screen -- (Nov 22 f) the sightline scares while you do the jobs
+-- (ChaseFx is required at the top: Dec 4 c) -- (Nov 22 f) the sightline scares while you do the jobs
 local kit={
  hit=hit,jolt=jolt,grounded=grounded,
  dip=function() localDipAt=os.clock();player:SetAttribute('EHTorchDipAt',os.clock()) end,
@@ -1756,6 +1816,12 @@ function M.Start()
  RunService:BindToRenderStep('BlackwaterMartyF4',Enum.RenderPriority.Camera.Value+8,function(dt)
   dt=math.min(dt,1/20)
   local floor=findFloor()
+  -- (Dec 5) Floor 5: only the one behind you runs there (and the fear/shake it needs)
+  if not floor then
+   local rt=workspace:FindFirstChild('Runtime');local env=rt and rt:FindFirstChild('DescentEnvironment')
+   local f5=nil;if env then for _,x in env:GetChildren() do if x:GetAttribute('EncounterId')=='Level5' then f5=x end end end
+   if f5 then pcall(behindStep,f5,workspace:GetServerTimeNow(),dt);pcall(Fear.Step,dt);pcall(shakeStep);return end
+  end
   if not floor then
    pcall(Core.Clear);pcall(Scares.Clear);pcall(moodRestore);pcall(Fear.Clear)
    if reverbSet then SoundService.AmbientReverb=reverbSet;reverbSet=nil end
@@ -1771,7 +1837,7 @@ function M.Start()
   local now=workspace:GetServerTimeNow()
   pcall(blackoutStep,F,now,dt)
   pcall(coreStep,F,now)
-  pcall(martyStep,floor,now,dt)
+  do local okM,errM=pcall(martyStep,floor,now,dt);if not okM and M._lastErr~=errM then M._lastErr=errM;warn('[ElevatorHorror] martyStep: '..tostring(errM)) end end -- (Dec 4 c: errors are reported once, never silent)
   if floor:GetAttribute('MartyState')~='Chase' then pcall(flickerNear,nil,dt) end
   -- (Nov 22 c) the moment the final chase starts: the lamps sag once, a relay clunks somewhere, and under everything
   -- a low hollow rumble that stays until it is over

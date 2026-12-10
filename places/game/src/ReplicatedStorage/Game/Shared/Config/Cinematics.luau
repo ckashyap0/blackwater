@@ -30,15 +30,27 @@ return Freeze({
 		}},
 	},
 	Level3={
-		-- the doors open onto the filter hall: a slow push out over the beds
+		-- (Dec 5 rebuild) the doors open on the concourse: a slow push out over the grand stair into the filter hall
+		Arrival={letterbox=true,shots={
+			{from='CamArrivalA',to='CamArrivalB',dur=5,ease='Sine',fov={55,64},caption='LEVEL 3   CHEMICAL PLANT'},
+		}},
+		-- Filter 4's wheel is shut: its bed drains and the hall goes quiet
+		Filter4={letterbox=true,shots={
+			{from='CamF4A',to='CamF4B',dur=4,ease='Quad',fov={60,50},shake=.08},
+		}},
+		-- the primer catches: the extract fan in the fan room spins up
+		FanStart={letterbox=true,shots={
+			{from='CamFanA',to='CamFanB',dur=3.6,ease='Sine',fov={58,48},shake=.15},
+		}},
+	},
+	-- (Dec 5) the R44 Floor 3, beside the Chemical Plant rebuild (picked with /floor transfer 3b). Same cuts as R44's Level3.
+	Level3R44={
 		Arrival={letterbox=true,shots={
 			{from='CamArrivalA',to='CamArrivalB',dur=5,ease='Sine',fov={55,62},caption='LEVEL 3   FILTRATION'},
 		}},
-		-- the inlets are shut and Filter 4 lifts over its weir: black water starts across the hall
 		Filter4={letterbox=true,shots={
 			{from='CamF4A',to='CamF4B',dur=4.5,ease='Quad',fov={60,50},shake=.12},
 		}},
-		-- the bypass is open: the clean channel in the office turns black, then the panel that says where it goes next
 		Payoff={letterbox=true,shots={
 			{from='CamPayA',to='CamPayA',dur=3.2,ease='Linear',fov={58,52}},
 			{from='CamPayB',to='CamPayB',dur=3,ease='Linear',fov={50,44}},

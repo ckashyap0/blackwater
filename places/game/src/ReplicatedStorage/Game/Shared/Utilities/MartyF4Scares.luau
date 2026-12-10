@@ -96,7 +96,7 @@ local function faceGlitch(e,rig,dt)
 		e.gAcc=0;e.gNext=({1/30,1/20,1/12,1/8})[math.random(1,4)]
 		local r=function(a) return math.rad((math.random()-.5)*2*a) end
 		e.gFrame={rot=CFrame.Angles(r(22),r(30),r(18)),face=math.random()<.55 and (.6+math.random()*.5) or math.random()*.25,off=math.random()<.12,grey=math.random()<.5}
-		greyHl(rig).FillTransparency=e.gFrame.grey and .4 or 1
+		greyHl(rig).FillTransparency=1 -- (Dec 4 c) no colour on him
 		if math.random()<.35 then Fear.Static(true,.18+math.random()*.12) end
 	end
 	local f=e.gFrame

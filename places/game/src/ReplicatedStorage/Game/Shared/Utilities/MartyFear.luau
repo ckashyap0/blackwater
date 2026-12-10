@@ -306,7 +306,12 @@ local function abstract(at,vol,s1)
 		Fear.Cue('screech',{id=POOLS.screech[s1],at=at,vol=.55*vol,speed=1.35,exact=true,near=14,far=160,life=1.5,fadeAfter=.7,fadeTime=.5})
 	end
 end
+-- (Dec 4 c, Ryan: 'ONLY have the gasping noises for intense events, not when you're normally doing things') your
+-- breathing / panting / gasps are heard ONLY during a real chase (Fear.Music on) or for a few seconds after a scare
+local intenseUntil=0
+function Fear.Intense() return music.on or os.clock()<intenseUntil end
 function Fear.Scare(at,vol,id)
+	intenseUntil=os.clock()+5
 	vol=(vol or 1)*GAIN
 	local s=SIG[id or '']
 	if not s then sigN=sigN%#POOLS.screech+1;s={sigN,.95,sigN%#POOLS.metal+1,.75} end
@@ -342,7 +347,7 @@ function Fear.Step(dt)
 		end
 	else heartT=math.min(heartT,.3) end
 	if heart then heart:Destroy();heart=nil end
-	if breathK>.05 or (want>.6 and player and player:GetAttribute('EHSprinting')==true) then
+	if Fear.Intense() and (breathK>.05 or music.on) then
 		if not breath then breath=Instance.new('Sound');breath.SoundId=ID.breath;breath.Looped=true;breath.Volume=0;breath.Parent=SoundService;breath:Play() end
 		breath.Volume=(music.on and .45 or .18)*breathK
 		breath.PlaybackSpeed=1+.12*breathK
@@ -350,10 +355,9 @@ function Fear.Step(dt)
 	-- (Nov 22 d, Ryan: 'when the player sees him: gasping more, sprinting breathing, huffing, puffing') while you are
 	-- truly afraid and SPRINTING, your own panting comes in breath after breath (never the same take twice running)
 	local sprinting=player and player:GetAttribute('EHSprinting')==true
-	if want>.6 and (sprinting or music.on) then
+	if Fear.Intense() and want>.6 then
 		Fear.panT=(Fear.panT or 0)-dt
-		if Fear.panT<=0 then Fear.pantAt=os.clock();Fear.panT=(music.on and .75 or 1.1)+math.random()*.6;Fear.Cue('pant',{vol=.65+.45*want,speed=1.05,life=4,fadeAfter=1.6,fadeTime=.6}) end
-		if breath then breath.Volume=math.max(breath.Volume,.22) end
+		if Fear.panT<=0 then Fear.pantAt=os.clock();Fear.panT=3.5+math.random()*2.5;Fear.Cue('pant',{vol=.65+.45*want,speed=1.05,life=4,fadeAfter=1.6,fadeTime=.6}) end
 	else Fear.panT=math.min(Fear.panT or 0,.4) end
 	-- the Sting's pulse: the view narrows and the colour drains, then it all eases back
 	local g=gui()

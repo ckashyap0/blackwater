@@ -432,6 +432,8 @@ function Controller:Start()
 			if self:_Send("BeginInteraction",id,epoch) then
 				self._holding={id=id,epoch=epoch,mode=mode};self._elapsed=0;self._released=false;self._progressHold=0
 				self:_BeginWork(self._target,mode)
+				-- (Dec 5) Marty's whisper, once per job (not for picking things up)
+				if self._target:GetAttribute("EHInteractionType")~="Pickup" then local t=self._target;pcall(function() require(game.ReplicatedStorage.Game.Shared.Utilities.MartyWhisper).Task(t:GetAttribute("EHInteractionId") or t.Name) end) end
 				if mode=="Pump" then self._work.lastTap=os.clock();self:_Send("ContinueInteraction",id,epoch,1);Work.Pulse(self) end
 			end
 		elseif state=="End" or state=="Cancel" then

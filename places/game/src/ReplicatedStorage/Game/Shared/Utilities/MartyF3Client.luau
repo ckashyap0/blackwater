@@ -1,0 +1,815 @@
+--!nonstrict
+-- MARTY ON FLOOR 3, client side (presentation only; the server owns where he is: Floors.MartyF3).
+-- One rig (Utilities.MartyRig) posed from Config.MartyF3Poses (baked in Blender with IK):
+--   roof (Overhead/Telegraph): upside down on the roof slab, the K cycle (head bent back: his face looks down at you)
+--   floor (Hunt/Search): the C cycle, low and fast;  Drop: a half twist from the roof down to a crouch (Land)
+--   Climb: back up to the roof;  Hidden: gone with the black poof (MartyGlitchFx.Puff + ShadowIn) if anyone sees it
+-- Plus what you HEAR and FEEL: grating creaks when he crawls overhead near you, the telegraph (lamps stutter,
+-- heartbeat, a long groan, drips), the hunt (MartyChaseFx kicks, his footfalls), the angry bang, the death scene
+-- (MartyDeathCut, same as Floor 4), and the scripted scares sent to YOU (EHMF3Scare; ScareLedger once per run).
+local Players=game:GetService('Players')
+local RunService=game:GetService('RunService')
+local SoundService=game:GetService('SoundService')
+local Shared=game.ReplicatedStorage.Game.Shared
+local Rig=require(Shared.Utilities.MartyRig)
+local Poses=require(Shared.Config.MartyF3Poses)
+local Config=require(Shared.Config.Level3)
+local GFX=require(Shared.Utilities.MartyGlitchFx)
+local okL,Ledger=pcall(require,Shared.Utilities.ScareLedger)
+local okC,ChaseFx=pcall(require,Shared.Utilities.MartyChaseFx)
+local okD,DeathCut=pcall(require,Shared.Utilities.MartyDeathCut)
+local player=Players.LocalPlayer
+local M={}
+local A=nil
+local FORCED=false -- Studio debug: a scare sent with force (L3:Scare=<id>) skips the once-per-run ledger
+local S={phase=0,shown=false,pos=nil,yaw=0,roof=true,lastState=nil,stepAt=0,lastLit=0}
+local function now()return workspace:GetServerTimeNow() end
+local function smooth(u)u=math.clamp(u,0,1);return u*u*(3-2*u) end
+local function sound(id,parent,vol,speed,life)
+ local s=Instance.new('Sound');s.SoundId=id;s.Volume=vol or .5;s.PlaybackSpeed=(speed or 1)*(.92+math.random()*.16)
+ s.RollOffMinDistance=8;s.RollOffMaxDistance=120;s.Parent=parent or SoundService;s:Play()
+ game:GetService('Debris'):AddItem(s,life or 6);return s
+end
+local function atPoint(pos)
+ local a=Instance.new('Attachment');a.WorldPosition=pos;a.Parent=workspace.Terrain
+ game:GetService('Debris'):AddItem(a,8);return a
+end
+local function build()
+ if A then return A end
+ local sets={}
+ for k,v in Poses.Poses do sets[k]=v end
+ A=Rig.Build(CFrame.new(0,-1000,0),sets)
+ if not A then return nil end
+ A.model.Name='MartyF3';A.model.Parent=nil
+ return A
+end
+local function place(F) A.model:PivotTo(F*A.feet:Inverse()*A.base) end
+local function show(on)
+ if not A then return end
+ if on and not S.shown then A.model.Parent=workspace;S.shown=true
+ elseif not on and S.shown then A.model.Parent=nil;S.shown=false end
+end
+local function onScreen(pos)
+ local cam=workspace.CurrentCamera;if not cam then return false end
+ local v,vis=cam:WorldToViewportPoint(pos);return vis and v.Z>0
+end
+local function cycle(prefix,phase)
+ local n=Poses.Frames;local f=(phase%1)*n
+ local i=math.floor(f);local u=f-i
+ Rig.Pose(A,prefix..(i%n+1),prefix..((i+1)%n+1),u)
+end
+local function frame(floor,dt)
+ local st=floor:GetAttribute('MF3State') or 'Hidden'
+ local pos=floor:GetAttribute('MF3Pos');local yaw=floor:GetAttribute('MF3Yaw') or 0
+ local speed=floor:GetAttribute('MF3Speed') or 0
+ if not build() then return end
+ local cam=workspace.CurrentCamera;local eye=cam and cam.CFrame.Position or Vector3.zero
+ local visible=(st=='Overhead' or st=='Telegraph' or st=='Drop' or st=='Hunt' or st=='Search' or st=='Climb' or st=='Kill') and typeof(pos)=='Vector3'
+ if not visible then
+  if S.shown and S.pos and onScreen(S.pos) then pcall(GFX.ShadowIn,A.model,.25);pcall(GFX.Puff,CFrame.new(S.pos+(S.roof and Vector3.new(0,-2.5,0) or Vector3.new(0,2,0))),1);sound(Config.Sounds.static,atPoint(S.pos),.35,.7,2) end
+  show(false);S.pos=nil;S.lastState=st
+  if okC and S.chase then S.chase=false;pcall(ChaseFx.Clear) end
+  return
+ end
+ if not S.pos or (S.pos-pos).Magnitude>40 or st~=S.lastState and (st=='Drop' or st=='Climb') then S.pos=pos end
+ S.pos=S.pos:Lerp(pos,1-math.exp(-dt*8))
+ local dy=math.atan2(math.sin(yaw-S.yaw),math.cos(yaw-S.yaw));S.yaw+=dy*(1-math.exp(-dt*10))
+ -- a planted limb slides Stride back over Duty of the cycle, so the body covers Stride/Duty per cycle (no foot slide)
+ local scale=A.scale or 3.57;local strideStuds=Poses.Stride/(Poses.Duty or 1)*scale
+ local F
+ if st=='Overhead' or st=='Telegraph' then
+  S.roof=true
+  F=CFrame.new(S.pos)*CFrame.Angles(0,S.yaw,0)*CFrame.Angles(0,0,math.pi)
+  if speed>.5 then S.phase+=speed*dt/strideStuds;cycle('K',S.phase)
+  else Rig.Pose(A,'KI1','KI2',.5+.5*math.sin(os.clock()*1.6)) end
+ elseif st=='Drop' then
+  local from=floor:GetAttribute('MF3DropFrom');local t=now()-(floor:GetAttribute('MF3At') or now())
+  local u=smooth(t/.9)
+  local p0=typeof(from)=='Vector3' and from or pos+Vector3.new(0,50,0)
+  local p=p0:Lerp(pos,u*u)
+  F=CFrame.new(p)*CFrame.Angles(0,S.yaw,0)*CFrame.Angles(0,0,math.pi*(1-u))
+  if u<.85 then cycle('K',.3) else Rig.Pose(A,'C1','Land',smooth((u-.85)/.15)) end
+  if u>=.98 and not S.landed then S.landed=true;sound(Config.Sounds.clunk,atPoint(pos),.9,.6,3) end
+  S.roof=false
+ elseif st=='Climb' then
+  S.climbAt=S.climbAt or os.clock()
+  local u=smooth((os.clock()-S.climbAt)/1.6)
+  local top=pos+Vector3.new(0,54,0)
+  F=CFrame.new(pos:Lerp(top,u))*CFrame.Angles(0,S.yaw,0)*CFrame.Angles(math.rad(90)*math.min(1,u*3),0,0)*CFrame.Angles(0,0,math.pi*math.max(0,(u-.7)/.3))
+  S.phase+=dt*1.6;cycle('C',S.phase)
+ else
+  S.roof=false;S.landed=nil
+  F=CFrame.new(S.pos)*CFrame.Angles(0,S.yaw,0)
+  if speed>.5 then
+   local before=S.phase
+   S.phase+=speed*dt/strideStuds;cycle('C',S.phase)
+   if math.floor(S.phase*2)~=math.floor(before*2) then
+    sound(Config.Sounds.clunk,atPoint(S.pos),.35,1.6,2)
+    if okC then pcall(ChaseFx.Footfall,(eye-S.pos).Magnitude) end
+   end
+  else Rig.Pose(A,'Land','C1',.2+.1*math.sin(os.clock()*2)) end
+ end
+ if st~='Climb' then S.climbAt=nil end
+ place(F)
+ if not S.shown then show(true);if onScreen(S.pos) then pcall(GFX.ShadowIn,A.model,.8) end end
+ S.lastState=st
+ local root=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
+ local dist=root and (root.Position-S.pos).Magnitude or 999
+ if st=='Overhead' and speed>.5 and dist<60 and os.clock()-S.stepAt>.7+math.random()*.8 then
+  S.stepAt=os.clock();sound(Config.Sounds.creak,atPoint(S.pos),.18+.3*(1-dist/60),.55,3)
+ end
+ if st=='Overhead' and os.clock()-S.lastLit>.15 and player:GetAttribute('EHFlashlightOn')==true and cam then
+  S.lastLit=os.clock()
+  local d=(S.pos+Vector3.new(0,-2.5,0))-cam.CFrame.Position
+  if d.Magnitude<70 and cam.CFrame.LookVector:Dot(d.Unit)>.975 then
+   local net=game.ReplicatedStorage.Game:FindFirstChild('Network');local r=net and net:FindFirstChild('MartyF3Lit')
+   if r then r:FireServer(true) end
+   if okL and Ledger.Take('sweep') then sound(Config.Sounds.crawl,atPoint(S.pos),.7,1.3,3) end
+  end
+ end
+ if st=='Hunt' or st=='Search' then
+  if okC then S.chase=true;pcall(ChaseFx.Step,dist) end
+  if dist<4.5 and root and os.clock()-(S.touchAt or 0)>.3 then
+   S.touchAt=os.clock()
+   local net=game.ReplicatedStorage.Game:FindFirstChild('Network');local r=net and net:FindFirstChild('MartyF3Touch')
+   if r then r:FireServer() end
+  end
+ elseif okC and S.chase then S.chase=false;pcall(ChaseFx.Clear) end
+end
+local function telegraph(floor)
+ local pos=floor:GetAttribute('MF3Pos');if typeof(pos)~='Vector3' then return end
+ local root=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
+ sound(Config.Sounds.creak,atPoint(pos),.9,.35,6)
+ sound(Config.Sounds.heart,SoundService,.55,1,5)
+ local lights={}
+ for _,l in floor:GetDescendants() do if (l:IsA('SpotLight') or l:IsA('PointLight')) and l.Parent:IsA('BasePart') and (l.Parent.Position-pos).Magnitude<70 then table.insert(lights,l) end end
+ task.spawn(function()
+  local t0=os.clock()
+  while os.clock()-t0<4 do for _,l in lights do l.Enabled=math.random()>.45 end;task.wait(.06+math.random()*.12) end
+  for _,l in lights do l.Enabled=true end
+ end)
+ if root and (root.Position-pos).Magnitude<80 then for i=1,3 do task.delay(i*1.1,function()sound(Config.Sounds.drip,atPoint(pos+Vector3.new(0,-50,0)),.6,1,2)end) end end
+end
+-- (Dec 5 b) SCARE CUES: every scripted scare gets a short warning first (research: the fair-warning window, The
+-- Intruder / Alien: Isolation). Lamps near `pos` stutter for `seconds`, then come back.
+local function stutter(floor,pos,radius,seconds)
+ local lights={}
+ for _,l in floor:GetDescendants() do if (l:IsA('SpotLight') or l:IsA('PointLight')) and l.Parent:IsA('BasePart') and (l.Parent.Position-pos).Magnitude<radius then table.insert(lights,l) end end
+ task.spawn(function()
+  local t0=os.clock()
+  while os.clock()-t0<seconds do for _,l in lights do l.Enabled=math.random()>.4 end;task.wait(.05+math.random()*.1) end
+  for _,l in lights do l.Enabled=true end
+ end)
+end
+local function angry(floor)
+ local pos=floor:GetAttribute('MF3Pos');if typeof(pos)~='Vector3' then return end
+ for i=0,2 do task.delay(i*.32+(i==2 and .4 or 0),function()sound(Config.Sounds.clunk,atPoint(pos+Vector3.new(0,3,0)),1,.55,3)end) end
+end
+local function offsetOf(floor)
+ local dock=floor:FindFirstChild('ElevatorDock',true);return dock and (dock.Position-Vector3.new(0,-280,-8)) or Vector3.zero
+end
+local function scareCrawl(floor)
+ -- A "the drip": two drips by your boots, then he is upside down right above you; look up and he skitters off
+ if okL and not FORCED and not Ledger.Take('crawl') then return end
+ local root=player.Character and player.Character:FindFirstChild('HumanoidRootPart');if not root or not build() then return end
+ local base=root.Position
+ sound(Config.Sounds.drip,atPoint(base+Vector3.new(-1,-2.5,0)),.7,1,2)
+ task.wait(2.5)
+ sound(Config.Sounds.drip,atPoint(base+Vector3.new(.4,-2.5,.3)),.8,1,2)
+ local roofY=offsetOf(floor).Y-238.5
+ sound(Config.Sounds.creak,atPoint(Vector3.new(base.X,roofY,base.Z)),.35,.5,3)
+ local m=A.model:Clone();m.Name='MartyF3Scare'
+ local bones={};for _,d in m:GetDescendants() do if d:IsA('Bone') then bones[d.Name]=d end end
+ for n,t in A.tf.KI1 do if bones[n] then bones[n].Transform=t end end
+ local yaw=math.random()*math.pi*2
+ m:PivotTo(CFrame.new(base.X,roofY,base.Z)*CFrame.Angles(0,yaw,0)*CFrame.Angles(0,0,math.pi)*A.feet:Inverse()*A.base)
+ m.Parent=workspace
+ local t0=os.clock();local seenAt=nil
+ while os.clock()-t0<10 do
+  local cam=workspace.CurrentCamera
+  if cam and cam.CFrame.LookVector.Y>.6 and not seenAt then seenAt=os.clock();sound(Config.Sounds.gasp,SoundService,.5,1,3) end
+  if seenAt and os.clock()-seenAt>.6 then break end
+  task.wait()
+ end
+ if seenAt then
+  local p0=m:GetPivot();local dir=CFrame.Angles(0,yaw,0).LookVector
+  local s0=os.clock()
+  sound(Config.Sounds.crawl,atPoint(p0.Position),.8,1.4,3)
+  while os.clock()-s0<1.2 do local u=(os.clock()-s0)/1.2;m:PivotTo(p0+dir*u*u*26);task.wait() end
+  pcall(GFX.Puff,CFrame.new(m:GetPivot().Position),1)
+ end
+ m:Destroy()
+end
+local function scareWindow(floor)
+ -- C "observation window": he slides head-first down into the lab window, looking in; look at him and he snaps up
+ if okL and not FORCED and not Ledger.Take('window') then return end
+ if not build() then return end
+ local off=offsetOf(floor)
+ local x=90+off.X;local zOut=-81.6+off.Z;local finalY=-264.5+off.Y
+ local m=A.model:Clone();m.Name='MartyF3Window'
+ local bones={};for _,d in m:GetDescendants() do if d:IsA('Bone') then bones[d.Name]=d end end
+ for n,t in A.tf.D1 do if bones[n] then bones[n].Transform=t end end
+ local function at(y) m:PivotTo(CFrame.new(x,y,zOut)*CFrame.Angles(0,math.pi,0)*CFrame.Angles(0,0,math.pi)*A.feet:Inverse()*A.base) end
+ -- wait until you are actually in the lab (the analyser keeps you there), then give it a beat
+ local t0w=os.clock()
+ while os.clock()-t0w<90 do
+  local r=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
+  if r and os.clock()-t0w>4 then local l=r.Position-off;if l.X>52 and l.X<128 and l.Z<-32 and l.Z>-79 then break end end
+  task.wait(.2)
+ end
+ -- cue: three soft taps on the glass, the lab lamps stutter
+ for i=0,2 do task.delay(i*.45,function()sound(Config.Sounds.click,atPoint(Vector3.new(x+(i-1)*3,finalY-4,zOut+.4)),.7,.7,2)end) end
+ stutter(floor,Vector3.new(90,-270,-55)+off,40,1.4)
+ task.wait(2.2)
+ at(finalY+9);m.Parent=workspace
+ local s0=os.clock()
+ while os.clock()-s0<3 do local u=smooth((os.clock()-s0)/3);at(finalY+9-u*9);task.wait() end
+ local cam=workspace.CurrentCamera;local t0=os.clock();local look=0
+ while os.clock()-t0<8 do
+  local d=Vector3.new(x,finalY-6.5,zOut)-cam.CFrame.Position
+  if cam.CFrame.LookVector:Dot(d.Unit)>.96 then look+=1/60 end
+  if look>.4 then break end
+  task.wait()
+ end
+ s0=os.clock()
+ while os.clock()-s0<.18 do at(finalY+(os.clock()-s0)/.18*14);task.wait() end
+ m:Destroy()
+ for i=0,2 do task.delay(.2+i*.45,function()sound(Config.Sounds.clunk,atPoint(Vector3.new(x+i*6,finalY+20,zOut-6)),.9-i*.2,.6,3)end) end
+end
+-- a posed copy of the rig (scares never touch the live one)
+local function posed(pose,name)
+ local m=A.model:Clone();m.Name=name
+ local bones={};for _,d in m:GetDescendants() do if d:IsA('Bone') then bones[d.Name]=d end end
+ for n,t in A.tf[pose] do if bones[n] then bones[n].Transform=t end end
+ return m
+end
+local function rootPart()return player.Character and player.Character:FindFirstChild('HumanoidRootPart') end
+local function screech(m)
+ local okR,Roar=pcall(require,Shared.Utilities.MartyRoar)
+ if not(okR and type(Roar.Play)=='function' and pcall(Roar.Play,m)) then sound(Config.Sounds.gasp,SoundService,1,.6,3) end
+end
+local function shake(seconds,amount)
+ local cam=workspace.CurrentCamera;local s1=os.clock()
+ while os.clock()-s1<seconds do if cam then cam.CFrame=cam.CFrame*CFrame.new(math.noise(os.clock()*30)*amount,math.noise(1,os.clock()*30)*amount,0) end;task.wait() end
+end
+local function scareScream(floor)
+ -- D "the corner": walking out of the fan room into dosing, he LUNGES sideways out from behind the door jamb (he was
+ -- crouched against the dosing-room wall the whole time), screams at head height, then is snatched back round the
+ -- jamb (poof). Floor 4's door scare drops from above; this one comes from the side, low.
+ if okL and not FORCED and not Ledger.Take('scream') then return end
+ if not build() then return end
+ local off=offsetOf(floor)
+ local fy=-280+off.Y
+ local door=Vector3.new(-130,fy,-51)+Vector3.new(off.X,0,off.Z)
+ local root
+ local t0=os.clock();local cued=false
+ while os.clock()-t0<90 do
+  root=rootPart()
+  local d=root and (Vector3.new(root.Position.X,fy,root.Position.Z)-door).Magnitude or 1e9
+  -- cue at 15 studs: something scrapes behind the jamb and the doorway lamp stutters
+  if root and not cued and root.Position.X<door.X-.5 and d<15 then
+   cued=true;sound(Config.Sounds.crawl,atPoint(Vector3.new(door.X+2.4,fy+1,door.Z-6.6)),.45,.8,3);stutter(floor,door,22,.9)
+  end
+  -- on the fan-room side, inside 8 studs of the doorway, walking toward it
+  if root and root.Position.X<door.X-.5 and d<8 then break end
+  task.wait(.05)
+ end
+ if not root then return end
+ local m=posed('Land','MartyF3Corner')
+ local hide=Vector3.new(door.X+2.4,fy,door.Z-6.6) -- behind the south jamb, dosing side
+ -- in the opening, facing the fan room (-X), LEAPT up to your eye level (a low arc, not standing on anything)
+ local hit=Vector3.new(door.X-.3,fy+2.4,door.Z-.5)
+ local function at(p,yaw) m:PivotTo(CFrame.new(p)*CFrame.Angles(0,yaw,0)*A.feet:Inverse()*A.base) end
+ local face=math.pi/2
+ at(hide,face);m.Parent=workspace
+ sound(Config.Sounds.crawl,atPoint(hit),.9,1.6,2)
+ local s0=os.clock()
+ while os.clock()-s0<.17 do local u=smooth((os.clock()-s0)/.17);at(hide:Lerp(hit,u)+Vector3.new(0,math.sin(u*math.pi)*.9,0),face);task.wait() end
+ at(hit,face)
+ screech(m)
+ shake(.75,.09)
+ s0=os.clock()
+ while os.clock()-s0<.12 do local u=(os.clock()-s0)/.12;at(hit:Lerp(hide,u),face);task.wait() end
+ pcall(GFX.Puff,CFrame.new(hide+Vector3.new(0,3,0)),1)
+ m:Destroy()
+end
+local function scareReflect(floor)
+ -- B "the black screen": pumping the header you face the dead monitor above the console. In its dark glass you can
+ -- see the mezzanine behind you... and him, crouched right behind your shoulder. Turn round: nothing is there (he is
+ -- on the roof). Keep watching the glass instead and he leans in until the screen cuts out.
+ if okL and not FORCED and not Ledger.Take('reflect') then return end
+ if not build() then return end
+ local scr
+ for _,d in floor:GetDescendants() do if d:GetAttribute('Ref')=='HeaderScreen' then scr=d break end end
+ if not scr then return end
+ local cam=workspace.CurrentCamera
+ -- wait for you to be at the console looking at the screen for a moment
+ local t0=os.clock();local held=0
+ while os.clock()-t0<180 do
+  local r=rootPart()
+  if r and cam and (r.Position-scr.Position).Magnitude<9 and cam.CFrame.LookVector:Dot((scr.Position-cam.CFrame.Position).Unit)>.8 then held+=.1 else held=0 end
+  if held>=1.8 then break end
+  task.wait(.1)
+ end
+ if held<1.8 then return end
+ -- cue: the dead monitor crackles once
+ sound(Config.Sounds.static,atPoint(scr.Position),.3,1.2,2)
+ task.wait(.7)
+ local gui=Instance.new('SurfaceGui');gui.Name='MartyF3Reflect';gui.Adornee=scr;gui.Face=Enum.NormalId.Front
+ gui.LightInfluence=0;gui.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud;gui.PixelsPerStud=120;gui.ResetOnSpawn=false
+ local vp=Instance.new('ViewportFrame');vp.Size=UDim2.fromScale(1,1);vp.BackgroundColor3=Color3.fromRGB(6,7,7);vp.BorderSizePixel=0
+ vp.Ambient=Color3.fromRGB(70,72,72);vp.LightColor=Color3.fromRGB(160,154,140);vp.LightDirection=Vector3.new(0,-1,-.3)
+ vp.ImageTransparency=1;vp.Parent=gui
+ local wm=Instance.new('WorldModel');wm.Parent=vp
+ local vc=Instance.new('Camera');vc.Parent=vp;vp.CurrentCamera=vc
+ gui.Parent=player:FindFirstChildOfClass('PlayerGui')
+ local r=rootPart();local look=Vector3.new(cam.CFrame.LookVector.X,0,cam.CFrame.LookVector.Z).Unit
+ local spot=r.Position-look*5+cam.CFrame.RightVector*1.6;spot=Vector3.new(spot.X,r.Position.Y-r.Size.Y/2-2,spot.Z)
+ local m=posed('Land','MartyF3Reflection')
+ local yaw=math.atan2(-look.X,-look.Z) -- facing the screen, like you
+ m:PivotTo(CFrame.new(spot)*CFrame.Angles(0,yaw,0)*A.feet:Inverse()*A.base);m.Parent=wm
+ local n=scr.CFrame.LookVector;local S=scr.Position
+ local mcf,msz=m:GetBoundingBox()
+ local headOff=(mcf.Position+Vector3.new(0,msz.Y/2-.7,0))-m:GetPivot().Position
+ -- the camera stands where your mirror image would (behind the glass) and looks at HIS face, a touch wider than
+ -- the glass. A real mirror this high would only show the roof behind you; on a dark screen nobody can tell.
+ local function aim()
+  local P=cam.CFrame.Position;local Pm=P-2*((P-S):Dot(n))*n
+  local head=m:GetPivot().Position+headOff
+  local d=(head-Pm).Magnitude
+  vc.CFrame=CFrame.lookAt(Pm,head-Vector3.new(0,.5,0));vc.FieldOfView=math.clamp(math.deg(2*math.atan(2.6/math.max(d,1))),10,40)
+ end
+ local conn=RunService.RenderStepped:Connect(aim);aim()
+ -- fade in slowly, like your eyes picking it out
+ local s0=os.clock();local outcome='stare'
+ while os.clock()-s0<6.5 do
+  local u=os.clock()-s0
+  vp.ImageTransparency=1-math.clamp(u/2.2,0,1)*.72
+  local toHim=(spot-cam.CFrame.Position);toHim=Vector3.new(toHim.X,0,toHim.Z).Unit
+  local lv=Vector3.new(cam.CFrame.LookVector.X,0,cam.CFrame.LookVector.Z).Unit
+  if u>.8 and lv:Dot(toHim)>.35 then outcome='turned' break end
+  if u>3.6 then m:PivotTo(m:GetPivot()+look*(.6*1/60*8)) end -- leaning in
+  task.wait()
+ end
+ if outcome=='turned' then
+  m:Destroy();vp.ImageTransparency=1
+  sound(Config.Sounds.creak,atPoint(Vector3.new(spot.X,offsetOf(floor).Y-238.5,spot.Z)),.5,.7,3) -- above you
+ else
+  for i=1,6 do vp.ImageTransparency=(i%2==0) and .2 or 1;vp.ImageColor3=Color3.fromRGB(255,255,255);task.wait(.05) end
+  sound(Config.Sounds.static,SoundService,.55,.9,2)
+ end
+ conn:Disconnect();task.wait(.3);gui:Destroy()
+end
+local function scareSweep(floor)
+ -- E "in the beam": your flashlight passes over the hall floor and he is just THERE, crouched, looking at you. He only
+ -- exists inside the beam. Sweep away and back: gone. Hold the light on him: he bolts out of it.
+ if okL and not FORCED and not Ledger.Take('sweep') then return end
+ if not build() then return end
+ local off=offsetOf(floor)
+ local fy=-292.5+off.Y
+ local cam=workspace.CurrentCamera
+ local spot=nil;local tries=0
+ while not spot and tries<400 do
+  tries+=1
+  local r=rootPart()
+  local inHall=r and (r.Position.Z-off.Z)<-86 and (r.Position.Z-off.Z)>-275 and math.abs(r.Position.X-off.X)<145 and math.abs(r.Position.Y-(fy+3))<3
+  if inHall and player:GetAttribute('EHFlashlightOn') then
+   -- 30 degrees off to one side, 16-22 studs out, on clear floor nobody can see yet
+   local lv=Vector3.new(cam.CFrame.LookVector.X,0,cam.CFrame.LookVector.Z).Unit
+   local side=math.random()<.5 and 1 or -1
+   local dir=(CFrame.Angles(0,side*math.rad(30),0)*CFrame.new(Vector3.zero,lv)).LookVector
+   local p=Vector3.new(r.Position.X,fy,r.Position.Z)+dir*math.random(16,22)
+   local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.FilterDescendantsInstances={player.Character}
+   local down=workspace:Raycast(p+Vector3.new(0,6,0),Vector3.new(0,-10,0),rp)
+   local clear=down and math.abs(down.Position.Y-fy)<.4 and not workspace:Raycast(cam.CFrame.Position,(p+Vector3.new(0,3,0))-cam.CFrame.Position,rp)
+   if clear then spot=down.Position end
+  end
+  task.wait(.25)
+ end
+ if not spot then return end
+ -- cue: a quick, quiet scuttle from where he is (you hear him a beat before your beam finds him)
+ sound(Config.Sounds.crawl,atPoint(spot+Vector3.new(0,1,0)),.4,1.3,3)
+ local m=posed('Land','MartyF3Beam')
+ local r=rootPart();local f=Vector3.new(r.Position.X-spot.X,0,r.Position.Z-spot.Z).Unit
+ local yaw=math.atan2(-f.X,-f.Z)
+ m:PivotTo(CFrame.new(spot)*CFrame.Angles(0,yaw,0)*A.feet:Inverse()*A.base)
+ local head=spot+Vector3.new(0,3.2,0)
+ local function inBeam()
+  if not player:GetAttribute('EHFlashlightOn') then return false end
+  local d=head-cam.CFrame.Position;return d.Magnitude<40 and cam.CFrame.LookVector:Dot(d.Unit)>.972
+ end
+ local t0=os.clock();local seen=0;local passes=0;local was=false
+ while os.clock()-t0<40 do
+  local now_=inBeam()
+  if now_ then m.Parent=workspace;seen+=1/60
+   if not was and passes==0 then sound(Config.Sounds.gasp,SoundService,.35,1.1,3) end
+   if seen>1.3 then -- you held the light on him: he bolts sideways out of the beam
+    local side=cam.CFrame.RightVector*(math.random()<.5 and 1 or -1);local p0=m:GetPivot();local s0=os.clock()
+    sound(Config.Sounds.crawl,atPoint(spot),.9,1.5,3)
+    while os.clock()-s0<.35 do local u=(os.clock()-s0)/.35;m:PivotTo(p0+side*u*u*14);task.wait() end
+    break
+   end
+  else
+   if was then passes+=1 end
+   m.Parent=nil
+   if passes>=1 then break end -- swept away: when you come back he is gone
+  end
+  was=now_;task.wait()
+ end
+ m:Destroy()
+end
+------------------------------------------------------------------ (Dec 6) FIFTEEN NEW FLOOR 3 SCARES
+-- Research (vault "Research - Jumpscares and Clean Animation (Dec 6)"): quiet first, a fair cue, then a short sharp
+-- reveal; reveal scares (something is simply THERE) beat lunges; most of them are fake-outs or glimpses, he never runs at
+-- you. Each one is self-triggered on THIS screen by what you are doing, once per run (ScareLedger), never during a
+-- hunt or a camera cut, at least 50 s apart and not in the first 75 s. Motion is eased (smootherstep in, quick out)
+-- and every moving piece follows an arc; poses are the Blender-baked IK poses (Config.MartyF3Poses).
+-- No gore: shapes, sound, light and timing only.
+local X={}
+local NEW={'closet','table','duct','peek','phones','rattle','drum','bed','fan','dust','mimic','fingers','objective','arrival','stairs'}
+local function smoother(u)u=math.clamp(u,0,1);return u*u*u*(u*(u*6-15)+10) end
+local function eyeOf()local c=workspace.CurrentCamera;return c and c.CFrame end
+local function lookingAt(pos,dot)local c=workspace.CurrentCamera;if not c then return false end;local d=pos-c.CFrame.Position;return d.Magnitude>.1 and c.CFrame.LookVector:Dot(d.Unit)>(dot or .95) end
+local function busy(floor)
+ local st=floor:GetAttribute('MF3State')
+ return st=='Hunt' or st=='Search' or st=='Kill' or st=='Drop' or st=='Telegraph' or player:GetAttribute('EHCinematic')~=nil
+  or (player:GetAttribute('EHLifeState') or 'Alive')~='Alive'
+end
+local function track(inst)X.spawned=X.spawned or {};table.insert(X.spawned,inst);return inst end
+local function figure(pose,name)if not build() then return nil end;return track(posed(pose,name)) end
+local function put(m,F)if A and m then m:PivotTo(F*A.feet:Inverse()*A.base) end end
+local function floorUnder(pos,ignore)
+ local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.FilterDescendantsInstances=ignore or {player.Character};rp.RespectCanCollide=true
+ local h=workspace:Raycast(pos+Vector3.new(0,2,0),Vector3.new(0,-30,0),rp);return h and h.Position.Y
+end
+local function vanish(m,at)pcall(GFX.Puff,CFrame.new(at or m:GetPivot().Position),1);m:Destroy() end
+local function take(id)if FORCED then return true end;return (okL and Ledger.Take('f3_'..id)) or not okL end
+X.last=0;X.start=nil
+-- one scan of the floor per run (mobile: never walk thousands of parts every tick)
+function X.List(floor,kind)
+ if X.cacheFor~=floor then
+  X.cacheFor=floor;X.cache={closet={},table={},phone={},drum={},column={}}
+  for _,d in floor:GetDescendants() do
+   if d:IsA('Model') then
+    if d:GetAttribute('HideSpot')=='Closet' then table.insert(X.cache.closet,d)
+    elseif d.Name=='F3HideTable' then table.insert(X.cache.table,d)
+    elseif d.Name=='F3WallPhone' then table.insert(X.cache.phone,d)
+    elseif d.Name=='F3Drum' then table.insert(X.cache.drum,d)
+    elseif d:GetAttribute('VentId')~=nil then X.cache.vent=X.cache.vent or {};table.insert(X.cache.vent,d) end
+   elseif d:IsA('BasePart') and (d.Name=='Column' or d.Name=='Pilaster') then table.insert(X.cache.column,d) end
+  end
+ end
+ return X.cache[kind]
+end
+function X.Find(floor,name)
+ X.List(floor,'closet');X.cache.found=X.cache.found or {}
+ local v=X.cache.found[name];if v==nil or not v.Parent then v=floor:FindFirstChild(name,true);X.cache.found[name]=v end
+ return v
+end
+function X.Abort()
+ if X.spawned then for _,i in X.spawned do pcall(function()i:Destroy() end) end end;X.spawned={}
+ if X.restore then for _,f in X.restore do pcall(f) end end;X.restore={}
+end
+function X.Reset()
+ X.gen=(X.gen or 0)+1
+ if X.spawned then for _,i in X.spawned do pcall(function()i:Destroy() end) end end;X.spawned={}
+ if X.restore then for _,f in X.restore do pcall(f) end end;X.restore={}
+ X.cacheFor=nil;X.last=0;X.start=nil;X.running=false;X.arrivalDone=false;X.hideAt=nil;X.stillAt=nil;X.underAt=nil end
+------------------------------------------------------------------ 1 closet: his eye at the louvres while you hide
+function X.closet(floor)
+ local id=player:GetAttribute('EHHiding');if not id then return false end
+ if os.clock()-(X.hideAt or os.clock())<7 then return false end
+ local spot;for _,m in X.List(floor,'closet') do do local s=m:FindFirstChild('HideSeat');local r=rootPart();if s and r and (s.Position-r.Position).Magnitude<4 then spot=m break end end end
+ if not spot or not take('closet') then return false end
+ local door=spot:FindFirstChild('HideDoor');local out=spot.HideSeat.CFrame.LookVector
+ for i=0,3 do task.delay(i*.7,function()sound(Config.Sounds.clunk,atPoint(door.Position+out*(6-i*1.3)-Vector3.new(0,3,0)),.25+i*.08,.55,2)end) end
+ task.wait(3.4)
+ local m=figure('S2','MartyF3Closet');if not m then return true end
+ local stand=door.Position+out*1.9;local fy=floorUnder(stand,{spot,player.Character}) or (stand.Y-4)
+ stand=Vector3.new(stand.X,fy,stand.Z)
+ put(m,CFrame.lookAt(stand,stand-out));m.Parent=workspace
+ local base=m:GetPivot()
+ sound(Config.Sounds.crawl,atPoint(door.Position+out),.5,.6,3)
+ local t0=os.clock()
+ while os.clock()-t0<2.6 do local u=smoother((os.clock()-t0)/2.6);m:PivotTo(base*CFrame.new(0,0,-.3*u)*CFrame.Angles(math.rad(-4*u),0,0));task.wait() end
+ task.wait(1.2)
+ sound(Config.Sounds.static,SoundService,.5,.6,2);vanish(m,door.Position+out)
+ return true
+end
+------------------------------------------------------------------ 2 table: his feet walk past, stop, then he looks under
+function X.table(floor)
+ local r=rootPart();if not r or not player:GetAttribute('EHCrouching') then X.underAt=nil return false end
+ local tbl;for _,m in X.List(floor,'table') do do local l=m:GetPivot():PointToObjectSpace(r.Position);if math.abs(l.X)<3.8 and math.abs(l.Z)<1.8 then tbl=m break end end end
+ if not tbl then X.underAt=nil return false end
+ X.underAt=X.underAt or os.clock();if os.clock()-X.underAt<4 or not take('table') then return false end
+ local piv=tbl:GetPivot()
+ -- which long side of the table you are nearer: he comes to the other one
+ local l=piv:PointToObjectSpace(r.Position);local side=-1 -- the open side (the modesty panel is on +Z)
+ for i=0,5 do local p=(piv*CFrame.new(-10+i*1.9,0,side*3.6)).Position;task.delay(i*.55,function()sound(Config.Sounds.clunk,atPoint(p),.22+i*.03,1.3,2)end) end
+ task.wait(3.6)
+ local m=figure('U1','MartyF3Table');if not m then return true end
+ local stand=(piv*CFrame.new(l.X*.5,0,side*3.9)).Position;local fy=floorUnder(stand,{tbl,player.Character}) or (stand.Y-2)
+ stand=Vector3.new(stand.X,fy,stand.Z)
+ local toward=(piv*CFrame.new(l.X*.5,0,0)).Position;toward=Vector3.new(toward.X,fy,toward.Z)
+ put(m,CFrame.lookAt(stand,toward));m.Parent=workspace
+ local b0=m:GetPivot();local t0=os.clock()
+ while os.clock()-t0<.5 do m:PivotTo(b0*CFrame.new(0,.4*(1-smoother((os.clock()-t0)/.5)),0));task.wait() end
+ task.wait(.7);screech(m);shake(.4,.06)
+ task.wait(.35);vanish(m)
+ return true
+end
+------------------------------------------------------------------ 3 duct: crawling, his face fills the far cover's louvres
+function X.duct(floor)
+ local id=player:GetAttribute('EHInVent');local at=player:GetAttribute('EHVentAt')
+ if not id or type(at)~='number' or now()-at<4 then return false end
+ X.List(floor,'drum');local route;for _,d in X.cache.vent or {} do if d:GetAttribute('VentId')==id then route=d break end end
+ if not route then return false end
+ local r=rootPart();local far,fd;for _,E in {'A','B'} do local f=route:GetAttribute('EntryFrame'..E);if typeof(f)=='CFrame' and r then local d=(f.Position-r.Position).Magnitude;if not fd or d>fd then far,fd=f,d end end end
+ if not far or fd<8 or not take('duct') then return false end
+ local outward=-far.LookVector;local cover=far.Position+outward*2.1
+ sound(Config.Sounds.creak,atPoint(cover),.5,.4,3);task.wait(1.8)
+ local m=figure('U1','MartyF3Duct');if not m then return true end
+ local st=cover+outward*2.6;local fy=floorUnder(st) or (st.Y-2);st=Vector3.new(st.X,fy,st.Z)
+ put(m,CFrame.lookAt(st,st-outward));m.Parent=workspace
+ local t0=os.clock()
+ while os.clock()-t0<5 do if lookingAt(cover,.97) then break end;task.wait() end
+ task.wait(.7);sound(Config.Sounds.clunk,atPoint(cover),1,.5,3);shake(.25,.05);vanish(m,cover+outward)
+ return true
+end
+------------------------------------------------------------------ 4 peek: still at a job, he leans out from a column edge behind you
+function X.peek(floor)
+ local r=rootPart();if not r then return false end
+ local v=r.AssemblyLinearVelocity;if Vector3.new(v.X,0,v.Z).Magnitude>.5 then X.stillAt=nil return false end
+ X.stillAt=X.stillAt or os.clock();if os.clock()-X.stillAt<6 then return false end
+ local cam=eyeOf();if not cam then return false end;local back=-Vector3.new(cam.LookVector.X,0,cam.LookVector.Z).Unit
+ local best;for _,p in X.List(floor,'column') do do local d=p.Position-r.Position;d=Vector3.new(d.X,0,d.Z);if d.Magnitude>9 and d.Magnitude<26 and d.Unit:Dot(back)>.75 and (not best or d.Magnitude<(best.Position-r.Position).Magnitude) then best=p end end end
+ if not best or not take('peek') then return false end
+ local side=best.CFrame.RightVector;local edge=best.Position+side*(best.Size.X/2+.4)
+ local fy=floorUnder(r.Position) or (r.Position.Y-3)
+ local m=figure('S3','MartyF3Peek');if not m then return true end
+ local hidden=CFrame.lookAt(Vector3.new(edge.X,fy,edge.Z)-side*1.4,Vector3.new(r.Position.X,fy,r.Position.Z))
+ put(m,hidden);m.Parent=workspace
+ sound(Config.Sounds.creak,atPoint(edge),.3,.45,3)
+ local b0=m:GetPivot();local t0=os.clock()
+ while os.clock()-t0<1.5 do local u=smoother((os.clock()-t0)/1.5);m:PivotTo(b0*CFrame.new(u*1.5,0,0)*CFrame.Angles(0,0,math.rad(-14*u)));task.wait() end
+ t0=os.clock()
+ while os.clock()-t0<7 do if lookingAt(edge+Vector3.new(0,3,0),.96) then break end;task.wait() end
+ local p1=m:GetPivot();t0=os.clock()
+ while os.clock()-t0<.14 do m:PivotTo(p1:Lerp(b0,(os.clock()-t0)/.14));task.wait() end
+ m:Destroy();return true
+end
+------------------------------------------------------------------ 5 phones: every wall phone near you rings at once, then silence
+function X.phones(floor)
+ local r=rootPart();if not r then return false end
+ local near={};for _,m in X.List(floor,'phone') do if (m:GetPivot().Position-r.Position).Magnitude<120 then table.insert(near,m) end end
+ if #near<3 or not take('phones') then return false end
+ local rings={}
+ for _,m in near do table.insert(rings,m:GetPivot().Position+Vector3.new(0,4.5,0)) end
+ for k=1,4 do for _,p in rings do sound(Config.Sounds.crackle,atPoint(p),.5,2.4,1);sound(Config.Sounds.click,atPoint(p),.6,3.2,1) end;task.wait(.9) end
+ for _,p in rings do sound(Config.Sounds.click,atPoint(p),.8,.8,1) end
+ task.wait(.6);sound(Config.Sounds.heart,SoundService,.45,1,4)
+ return true
+end
+------------------------------------------------------------------ 6 rattle: a closet you walk past shakes violently, then nothing
+function X.rattle(floor)
+ local r=rootPart();if not r or player:GetAttribute('EHHiding') then return false end
+ local c;for _,m in X.List(floor,'closet') do if (m:GetPivot().Position-r.Position).Magnitude<7 then c=m break end end
+ if not c or not take('rattle') then return false end
+ local parts={};for _,p in c:GetDescendants() do if p:IsA('BasePart') and p.Transparency<1 then parts[p]=p.CFrame end end
+ local t0=os.clock()
+ sound(Config.Sounds.clunk,atPoint(c:GetPivot().Position+Vector3.new(0,4,0)),1,.9,2)
+ while os.clock()-t0<1.1 do local k=1-(os.clock()-t0)/1.1;for p,cf in parts do p.CFrame=cf*CFrame.new(math.noise(os.clock()*40,1)*.06*k,0,math.noise(os.clock()*40,2)*.05*k) end
+  if math.random()<.25 then sound(Config.Sounds.clunk,atPoint(c:GetPivot().Position+Vector3.new(0,math.random()*6,0)),.6,1.2,1) end;task.wait() end
+ for p,cf in parts do p.CFrame=cf end
+ return true
+end
+------------------------------------------------------------------ 7 drum: a drum tips and rolls out of a dark aisle toward you (fake-out)
+function X.drum(floor)
+ local r=rootPart();if not r then return false end
+ local d;for _,m in X.List(floor,'drum') do if m.Parent then local dd=(m:GetPivot().Position-r.Position).Magnitude;if dd>14 and dd<30 and not lookingAt(m:GetPivot().Position,.6) then d=m break end end end
+ if not d or not take('drum') then return false end
+ local home=d.Parent
+ local c=d:Clone();for _,p in c:GetDescendants() do if p:IsA('BasePart') then p.CanCollide=false end end
+ c.Parent=workspace;d.Parent=nil
+ local p0=c:GetPivot();local dir=Vector3.new(r.Position.X-p0.X,0,r.Position.Z-p0.Z);local L=math.max(0,dir.Magnitude-5);dir=dir.Unit
+ do local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.FilterDescendantsInstances={c,player.Character};rp.RespectCanCollide=true
+  local hit=workspace:Raycast(p0.Position+Vector3.new(0,1.2,0),dir*(L+1.3),rp);if hit then L=math.max(0,hit.Distance-1.3) end end
+ local axis=dir:Cross(Vector3.yAxis)
+ local tip=CFrame.new(p0.Position)*CFrame.fromAxisAngle(axis,-math.pi/2)*p0.Rotation
+ sound(Config.Sounds.clunk,atPoint(p0.Position),1,.7,2)
+ local t0=os.clock()
+ while os.clock()-t0<.35 do c:PivotTo(p0:Lerp(tip+Vector3.new(0,-.9,0),smoother((os.clock()-t0)/.35)));task.wait() end
+ sound(Config.Sounds.scour or Config.Sounds.drone,atPoint(p0.Position),.5,1.6,4)
+ t0=os.clock();local base=c:GetPivot()
+ while os.clock()-t0<2.2 do local u=(os.clock()-t0)/2.2;local s=L*(1-(1-u)^2);c:PivotTo(CFrame.new(base.Position+dir*s)*CFrame.fromAxisAngle(axis,-s/1.1)*base.Rotation);task.wait() end
+ sound(Config.Sounds.clunk,atPoint(c:GetPivot().Position),.7,.9,2)
+ track(c);X.restore=X.restore or {};local back=function()if c.Parent then c:Destroy() end;if d and not d.Parent and home and home.Parent then d.Parent=home end end
+ table.insert(X.restore,back);task.delay(40,back)
+ return true
+end
+------------------------------------------------------------------ 8 bed: his head and shoulders rise out of a filter bed, then sink
+function X.bed(floor)
+ local r=rootPart();if not r then return false end
+ local beds=X.Find(floor,'Beds');if not beds then return false end
+ local w,spot
+ for _,b in beds:GetChildren() do local wt=b:FindFirstChild('Water')
+  if wt and wt:IsA('BasePart') then
+   local l=wt.CFrame:PointToObjectSpace(r.Position);local hx,hz=wt.Size.X/2-3,wt.Size.Z/2-3
+   local edge=Vector3.new(math.max(0,math.abs(l.X)-hx),0,math.max(0,math.abs(l.Z)-hz)).Magnitude
+   if edge<14 then
+    for _=1,12 do -- a point on the water 12-22 studs from you, a little in from the coping
+     local c=Vector3.new((math.random()*2-1)*hx,0,(math.random()*2-1)*hz)
+     local d=Vector3.new(c.X-l.X,0,c.Z-l.Z).Magnitude
+     if d>12 and d<22 then w=wt;spot=wt.CFrame:PointToWorldSpace(Vector3.new(c.X,wt.Size.Y/2,c.Z));break end
+    end
+   end
+  end
+  if w then break end
+ end
+ if not w or not take('bed') then return false end
+ sound(Config.Sounds.lap or Config.Sounds.drip,atPoint(spot),.8,.7,3)
+ local m=figure('W1','MartyF3Bed');if not m then return true end
+ local F=CFrame.lookAt(spot-Vector3.new(0,9,0),spot-Vector3.new(0,9,0)+Vector3.new(r.Position.X-spot.X,0,r.Position.Z-spot.Z))
+ put(m,F);m.Parent=workspace
+ local b0=m:GetPivot();local t0=os.clock()
+ while os.clock()-t0<3.5 do local u=smoother((os.clock()-t0)/3.5);m:PivotTo(b0*CFrame.new(0,u*5.6,0));task.wait() end
+ t0=os.clock();while os.clock()-t0<5 do if lookingAt(spot+Vector3.new(0,1.5,0),.97) then break end;task.wait() end
+ task.wait(.8);local b1=m:GetPivot();t0=os.clock()
+ while os.clock()-t0<.5 do m:PivotTo(b1*CFrame.new(0,-6*smoother((os.clock()-t0)/.5),0));task.wait() end
+ m:Destroy();sound(Config.Sounds.lap or Config.Sounds.drip,atPoint(spot),1,.5,3)
+ return true
+end
+------------------------------------------------------------------ 9 fan: once the extract fan runs, a figure strobes behind the blades
+function X.fan(floor)
+ local fa=floor:GetAttribute('ExtractFanAt');if type(fa)~='number' or now()-fa<6 then return false end
+ local f=X.Find(floor,'ExtractFan');if f and f:IsA('Model') then f=f.PrimaryPart or f:FindFirstChildWhichIsA('BasePart',true) end
+ local r=rootPart();if not f or not r or (f.Position-r.Position).Magnitude>40 or not lookingAt(f.Position,.85) then return false end
+ if not take('fan') then return false end
+ local m=figure('S1','MartyF3Fan');if not m then return true end
+ local out=f.CFrame.LookVector;if out:Dot(r.Position-f.Position)<0 then out=-out end
+ local fb=f.Position-out*1.4;local fy=floorUnder(fb,{f.Parent}) or (fb.Y-4);fb=Vector3.new(fb.X,fy,fb.Z)
+ put(m,CFrame.lookAt(fb,fb+out));m.Parent=workspace
+ local t0=os.clock()
+ while os.clock()-t0<1.6 do local on=((os.clock()*14)%1<.5);for _,p in m:GetDescendants() do if p:IsA('BasePart') then p.LocalTransparencyModifier=on and 0 or 1 end end;task.wait() end
+ m:Destroy();return true
+end
+------------------------------------------------------------------ 10 dust: across the hall, a figure stands in a lit dust column, then is dust
+function X.dust(floor)
+ local r=rootPart();if not r then return false end
+ local fog=X.Find(floor,'Fog');if not fog then return false end
+ local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.FilterDescendantsInstances={fog,player.Character};rp.RespectCanCollide=true
+ local s,fy;for _,p in fog:GetChildren() do if p:IsA('BasePart') and p.Name:match('^HallFogShaft') then local d=(p.Position-r.Position).Magnitude
+  if d>45 and d<110 and lookingAt(p.Position,.93) then local hit=workspace:Raycast(p.Position,Vector3.new(0,-40,0),rp)
+   if hit and hit.Instance.Name~='Water' and hit.Normal.Y>.9 then s=p;fy=hit.Position.Y break end end end end
+ if not s or not take('dust') then return false end
+ local m=figure('S2','MartyF3Dust');if not m then return true end
+ put(m,CFrame.lookAt(Vector3.new(s.Position.X,fy,s.Position.Z),Vector3.new(r.Position.X,fy,r.Position.Z)));m.Parent=workspace
+ for _,p in m:GetDescendants() do if p:IsA('BasePart') then p.LocalTransparencyModifier=.35 end end
+ task.wait(1.6)
+ local t0=os.clock()
+ while os.clock()-t0<1.2 do local u=(os.clock()-t0)/1.2;for _,p in m:GetDescendants() do if p:IsA('BasePart') then p.LocalTransparencyModifier=.35+.65*u end end;task.wait() end
+ pcall(GFX.Puff,CFrame.new(s.Position),1.6);m:Destroy();return true
+end
+------------------------------------------------------------------ 11 mimic: a crewmate stands facing a wall far away; walk closer and its head turns too far
+function X.mimic(floor)
+ local r=rootPart();if not r then return false end
+ local who;for _,p in Players:GetPlayers() do if p~=player and p.Character and p.Character:FindFirstChild('HumanoidRootPart') then local d=(p.Character.HumanoidRootPart.Position-r.Position).Magnitude;if d>60 then who=p break end end end
+ local spot;for _,p in X.List(floor,'column') do if p.Name=='Pilaster' then local d=(p.Position-r.Position).Magnitude;if d>30 and d<55 and lookingAt(p.Position,.8) then spot=p break end end end
+ if not who or not spot or not who.Character or not take('mimic') then return false end
+ local arch=who.Character.Archivable;who.Character.Archivable=true;local c=who.Character:Clone();who.Character.Archivable=arch
+ if not c then return true end
+ for _,d in c:GetDescendants() do if d:IsA('LuaSourceContainer') or d:IsA('Sound') or d:IsA('Tool') or d:IsA('ParticleEmitter') then d:Destroy() elseif d:IsA('BasePart') then d.Anchored=(d.Name=='HumanoidRootPart');d.CanCollide=false;d.CanQuery=false;d.CanTouch=false end end
+ local h=c:FindFirstChildOfClass('Humanoid');if h then h.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None;h.PlatformStand=true;local an=h:FindFirstChildOfClass('Animator');if an then an:Destroy() end end
+ track(c)
+ local fy=spot.Position.Y-spot.Size.Y/2;local face=spot.CFrame.LookVector;if face:Dot(r.Position-spot.Position)<0 then face=-face end
+ local at=spot.Position+face*(spot.Size.Z/2+1.2);at=Vector3.new(at.X,fy+3,at.Z)
+ c:PivotTo(CFrame.lookAt(at,at-face));c.Parent=workspace
+ local neck=c:FindFirstChild('Neck',true)
+ local t0=os.clock()
+ while os.clock()-t0<25 do if (at-r.Position).Magnitude<16 then break end;task.wait(.1) end
+ if neck and neck:IsA('Motor6D') then local c0=neck.C0;t0=os.clock()
+  sound(Config.Sounds.creak,atPoint(at+Vector3.new(0,2,0)),.7,1.6,2)
+  while os.clock()-t0<1.4 do local u=smoother((os.clock()-t0)/1.4);neck.C0=c0*CFrame.Angles(0,math.pi*u,0);task.wait() end
+ end
+ task.wait(.5);sound(Config.Sounds.static,SoundService,.6,.7,2);vanish(c,at);return true
+end
+------------------------------------------------------------------ 12 fingers: at the mezzanine rail, long hands curl over the deck edge and pull back down
+function X.fingers(floor)
+ local r=rootPart();if not r then return false end
+ local edgeP=X.Find(floor,'MezzEdge')
+ if not edgeP or not edgeP:IsA('BasePart') then return false end
+ local l=edgeP.CFrame:PointToObjectSpace(r.Position)
+ if math.abs(l.X)>edgeP.Size.X/2 or math.abs(l.Z)>6 or math.abs(l.Y)>6 then return false end
+ local out=edgeP.CFrame.LookVector
+ -- a stretch of open edge near you: deck under the hands, a clear drop just outside (no stair, rail post or kit)
+ local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.FilterDescendantsInstances={player.Character};rp.RespectCanCollide=false
+ local edge
+ for _,dx in {3,-3,6,-6,9,-9,12,-12} do
+  local x=math.clamp(l.X+dx,-edgeP.Size.X/2+2,edgeP.Size.X/2-2)
+  local c=edgeP.CFrame*CFrame.new(x,edgeP.Size.Y/2,0)
+  local inside=workspace:Raycast(c.Position-out*.5+Vector3.new(0,2,0),Vector3.new(0,-3,0),rp)
+  local okDrop=true
+  for _,w in {-1.2,0,1.2} do local side=edgeP.CFrame.RightVector*w
+   if workspace:Raycast(c.Position+out*.9+side+Vector3.new(0,2,0),Vector3.new(0,-10,0),rp) then okDrop=false break end end
+  if inside and math.abs(inside.Position.Y-(edgeP.Position.Y+edgeP.Size.Y/2))<.5 and okDrop then edge=CFrame.new(Vector3.new(c.Position.X,inside.Position.Y,c.Position.Z))*edgeP.CFrame.Rotation break end
+ end
+ if not edge or not take('fingers') then return false end
+ sound(Config.Sounds.creak,atPoint(edge.Position),.5,.6,3);task.wait(1.2)
+ local m=figure('H1','MartyF3Fingers');if not m then return true end
+ local hang=edge.Position+out*.6-Vector3.new(0,8.9,0)
+ put(m,CFrame.lookAt(hang,hang-out));m.Parent=workspace
+ local b0=m:GetPivot();local t0=os.clock()
+ while os.clock()-t0<1.6 do m:PivotTo(b0*CFrame.new(0,1.1*smoother((os.clock()-t0)/1.6),0));task.wait() end
+ t0=os.clock();while os.clock()-t0<3 do if lookingAt(edge.Position,.95) then break end;task.wait() end
+ task.wait(.35);local b1=m:GetPivot();t0=os.clock()
+ while os.clock()-t0<.12 do m:PivotTo(b1:Lerp(b0*CFrame.new(0,-3,0),(os.clock()-t0)/.12));task.wait() end
+ m:Destroy();sound(Config.Sounds.clunk,atPoint(edge.Position-Vector3.new(0,10,0)),.9,.6,2);return true
+end
+------------------------------------------------------------------ 13 objective: the task bar glitches to TURN AROUND for a heartbeat (existing authored label)
+function X.objective(floor)
+ local gui=player:FindFirstChild('PlayerGui');local tb=gui and gui:FindFirstChild('TaskBar',true);local lab=tb and tb:FindFirstChild('Objective')
+ if not lab or not lab:IsA('TextLabel') or not lab.Visible or not take('objective') then return false end
+ local old=lab.Text
+ for _,t in {'T','TU','TURN AR','TURN AROUND','TURN AROUND'} do lab.Text=t;sound(Config.Sounds.crackle,SoundService,.15,1.4,1);task.wait(.07) end
+ task.wait(.5);if lab.Text=='TURN AROUND' then lab.Text=old end;return true
+end
+------------------------------------------------------------------ 14 arrival: the lift doors open; down the landing he stands for one lamp flicker
+function X.arrival(floor)
+ if not take('arrival') then return false end
+ local dock=X.Find(floor,'ElevatorDock');if not dock then return true end
+ local fwd=-dock.CFrame.LookVector;local base=dock.Position-Vector3.new(0,dock.Size.Y/2,0)
+ local m=figure('S1','MartyF3Arrival');if not m then return true end
+ local p=base+fwd*55
+ put(m,CFrame.lookAt(p,p-fwd))
+ stutter(floor,base+fwd*30,60,1.2)
+ task.wait(.45);m.Parent=workspace;task.wait(.09);m:Destroy();task.wait(.2)
+ m=figure('S2','MartyF3Arrival2');p=base+fwd*36;put(m,CFrame.lookAt(p,p-fwd));m.Parent=workspace;task.wait(.07);m:Destroy()
+ return true
+end
+------------------------------------------------------------------ 15 stairs: going down a stair, his face looks up at you between the treads
+function X.stairs(floor)
+ local r=rootPart();if not r or r.AssemblyLinearVelocity.Y>-2 then return false end
+ local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.FilterDescendantsInstances={player.Character};rp.RespectCanCollide=true
+ local ray=workspace:Raycast(r.Position,Vector3.new(0,-6,0),rp)
+ if not ray or not ray.Instance or not (ray.Instance.Name=='Step' or ray.Instance.Name=='GalleryStep' or ray.Instance.Name=='StepNose') then return false end
+ if not take('stairs') then return false end
+ local m=figure('H1','MartyF3Stairs');if not m then return true end
+ local fwd=Vector3.new(r.AssemblyLinearVelocity.X,0,r.AssemblyLinearVelocity.Z);fwd=fwd.Magnitude>.1 and fwd.Unit or Vector3.zAxis
+ local p=ray.Position+fwd*3-Vector3.new(0,8.4,0)
+ put(m,CFrame.lookAt(p,p-fwd));m.Parent=workspace
+ sound(Config.Sounds.gasp,SoundService,.35,.8,2)
+ local t0=os.clock();while os.clock()-t0<2.5 do if lookingAt(p+Vector3.new(0,6,0),.93) then break end;task.wait() end
+ task.wait(.25);sound(Config.Sounds.crawl,atPoint(p+Vector3.new(0,6,0)),.8,1.5,2);vanish(m,p+Vector3.new(0,6,0));return true
+end
+------------------------------------------------------------------ director: one at a time, on this screen
+function X.Step(floor)
+ if X.running or busy(floor) then return end
+ X.start=X.start or os.clock()
+ if player:GetAttribute('EHHiding') then X.hideAt=X.hideAt or os.clock() else X.hideAt=nil end
+ local act=floor:GetAttribute('ActivatedAt')
+ if not X.arrivalDone and type(act)=='number' and now()-act>1.2 and now()-act<15 then
+  X.arrivalDone=true;X.running=true
+  task.spawn(function()pcall(X.arrival,floor);X.running=false end)
+  return
+ end
+ if os.clock()-X.start<75 or os.clock()-X.last<50 then return end
+ if os.clock()-(X.tick or 0)<.5 then return end;X.tick=os.clock()
+ for _,id in NEW do
+  if id~='arrival' and not (okL and Ledger.Used('f3_'..id)) then
+   X.running=true
+   local fired=false
+   task.spawn(function()local ok,res=pcall(X[id],floor);fired=ok and res==true;if not ok then warn('[ElevatorHorror] F3 scare '..id..': '..tostring(res)) end;if fired then X.last=os.clock() end;X.running=false end)
+   if X.running or fired then return end
+  end
+ end
+end
+function M.Start(getFloor,scope)
+ local lastTele,lastAngry,lastScare,lastKill=nil,nil,nil,nil
+ X.Reset()
+ scope:Add(RunService.RenderStepped:Connect(function(dt)
+  dt=math.min(dt,1/20)
+  local floor=getFloor()
+  if not floor then if A and S.shown then show(false) end;return end
+  local ok,err=pcall(frame,floor,dt)
+  if not ok and not S.warned then S.warned=true;warn('[ElevatorHorror] Marty F3 client: '..tostring(err)) end
+  local t=floor:GetAttribute('MF3TeleAt');if t and t~=lastTele then lastTele=t;if now()-t<3 then pcall(telegraph,floor) end end
+  local a=floor:GetAttribute('MF3AngryAt');if a and a~=lastAngry then lastAngry=a;if now()-a<3 then pcall(angry,floor) end end
+  local sc=player:GetAttribute('EHMF3Scare')
+  if sc and sc~=lastScare then
+   lastScare=sc
+   local id,at,f=string.match(sc,'^(%w+)|([%d%.]+)(|?f?)$')
+   if id and tonumber(at) and now()-tonumber(at)<5 then
+    FORCED=(f=='|f') and RunService:IsStudio()
+    local fn=({crawl=scareCrawl,window=scareWindow,scream=scareScream,reflect=scareReflect,sweep=scareSweep})[id] or (table.find(NEW,id) and X[id])
+    if fn then local isX=table.find(NEW,id)~=nil;if isX then X.running=true end
+     task.spawn(function()local ok2,e2=pcall(fn,floor);if not ok2 then warn('[ElevatorHorror] F3 scare '..id..': '..tostring(e2)) end;FORCED=false;if isX then X.running=false end end) end
+   end
+  end
+  if X.running and busy(floor) and X.spawned and #X.spawned>0 then X.Abort() end -- a hunt/cutscene/going down wipes a scare figure at once
+  if not X.running then local okS,eS=pcall(X.Step,floor);if not okS and not X.warned then X.warned=true;warn('[ElevatorHorror] F3 scares: '..tostring(eS)) end end
+  local k=player:GetAttribute('EHMartyKillAt')
+  if k and k~=lastKill and floor:GetAttribute('MF3KillUserId')==player.UserId then lastKill=k;if okD then pcall(DeathCut.Play,k) end end
+ end))
+ scope:Add(function()X.Reset();if A then A.model:Destroy();A=nil end end)
+end
+return M

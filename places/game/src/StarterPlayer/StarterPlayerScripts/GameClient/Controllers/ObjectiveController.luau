@@ -498,7 +498,12 @@ function Controller:_Update()
  -- an invisible hit box stands in for the visible control inside it: outline what you can see
  local expanded={}
  for _,target in targets do
-  if target and target:IsA('BasePart') and OUTLINE_AS[target:GetAttribute('Ref') or ''] then
+  -- (Dec 5, Ryan: 'the tasks are unclear - white outlines') a hit box can name the thing to outline with an
+  -- ObjectValue child 'OutlineTarget' (Floor 3's hit boxes sit in a folder, away from their machines)
+  local ov=target and target:FindFirstChild('OutlineTarget')
+  if ov and ov:IsA('ObjectValue') and ov.Value and ov.Value.Parent then
+   table.insert(expanded,ov.Value)
+  elseif target and target:IsA('BasePart') and OUTLINE_AS[target:GetAttribute('Ref') or ''] then
    -- (an authored swap: e.g. the valve's invisible hit box -> the wheel mesh, resolved in objectOf)
    table.insert(expanded,target)
   elseif target and target:IsA('BasePart') and target:GetAttribute('OutlineGroup') and target.Parent and target.Parent:IsA('Model') then

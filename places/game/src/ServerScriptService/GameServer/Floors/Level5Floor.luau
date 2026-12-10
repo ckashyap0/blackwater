@@ -224,7 +224,7 @@ function Floor:Prepare(context)
  assert(not self._context,'Already prepared');self._context=context
  text(Ref(self.Model,'PanelReadout'),'NO POWER')
  -- (R43) the valve is cranked shut (circle the mouse, stick or finger) and the gate lever is pulled down
- context.RegisterInteraction({interactionId='BW5Isolation',target=Refs.Get(self.Model,'IsolationValve'),interactionType='Panel',label='CLOSE VALVE',holdDuration=2.5,mode='Crank',work=Config.Work.Valve,allowedRunPhases={FloorActive=true},
+ context.RegisterInteraction({interactionId='BW5Isolation',target=Refs.Get(self.Model,'IsolationValve'),interactionType='Panel',label='CLOSE VALVE',holdDuration=3,allowedRunPhases={FloorActive=true},
   canUse=function()return self:_Available(1)end,
   complete=function()
    if not self:_Available(1)then return false,'Unavailable'end

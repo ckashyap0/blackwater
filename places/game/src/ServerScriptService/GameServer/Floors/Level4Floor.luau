@@ -384,21 +384,8 @@ function Floor:Prepare(context)
    if self._context.SetStatus then self._context.SetStatus('RESTARTING...') end
    self:_Publish();return true,'Started'
   end})
- -- readable papers (same reader as Level 5)
- for _,part in m:GetDescendants()do
-  local excerpt=part:GetAttribute('LoreExcerpt');local id=part:GetAttribute('LoreId')
-  if part:IsA('BasePart') and type(excerpt)=='string' and type(id)=='string' then
-   context.RegisterInteraction({interactionId=id,target=part,interactionType='Paper',label='READ PAPER',holdDuration=.3,allowedRunPhases={FloorActive=true},
-    canUse=function()return self._state~='Stopped' and not context.IsSuspended(),'Unavailable'end,
-    complete=function(player)
-     if self._state=='Stopped' or context.IsSuspended() then return false,'Unavailable' end
-     player:SetAttribute('EHLoreLevel',4)
-     player:SetAttribute('EHLoreTitle',part:GetAttribute('LoreTitle') or 'Note');player:SetAttribute('EHLoreAuthor',part:GetAttribute('LoreAuthor') or '')
-     player:SetAttribute('EHLoreExcerpt',excerpt);player:SetAttribute('EHLoreBody',part:GetAttribute('LoreBody') or excerpt);player:SetAttribute('EHLoreKind',part:GetAttribute('LoreKind') or 'Paper')
-     player:SetAttribute('EHLoreSerial',(player:GetAttribute('EHLoreSerial') or 0)+1);return true,'Read'
-    end})
-  end
- end
+ -- (Dec 5, Ryan) Floor 4's papers are props only now: they stay in the level, but you can no longer read them
+ -- (no prompt, no reader). The old reader hook is in ServerStorage.BW_ScriptBackups.Level4Floor_Dec5papers.
  -- the job windows report back through this remote
  local network=game.ReplicatedStorage.Game:FindFirstChild('Network')
  if network then

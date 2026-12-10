@@ -506,6 +506,8 @@ EV.neck=function(e,dt,kit)
 end
 -- once, on the way to the core room: the doorway at the end of the hall is in front of you, a good way off, clear
 local function hallStep(floor,now,dt,kit)
+	-- (Dec 4 c, Ryan: 'he shouldn't stand there at the end of the hall - just remove it') the hall stand is gone
+	if true then return false end
 	if S.hallDone then return false end
 	local root=player.Character and player.Character:FindFirstChild('HumanoidRootPart');local cam=workspace.CurrentCamera
 	if not root or not cam then return false end
@@ -781,7 +783,7 @@ local function chaseStep(floor,now,dt,kit,inZone)
 		-- glitching as he runs (a fifth of a second every second or two), his rasp, the building round him
 		c.gNext=c.gNext or os.clock()+1
 		-- (Nov 23 c) calmer: every 3-5.5 s, mostly a silent dropped frame; 1 in 4 a loud tear
-		if not c.burst and os.clock()>=c.gNext then c.gNext=os.clock()+3+math.random()*2.5;local big=math.random()<.25;c.burst=GlitchFx.new(rig,{len=big and .22 or .08,keep=true,loud=big,quiet=not big,att=rig.att,setAlpha=function(k) alpha(rig,k) end,onScreen=function() return inView(c.pos+Vector3.new(0,4,0),.5) end}) end
+		if false and not c.burst and os.clock()>=c.gNext then c.gNext=os.clock()+3+math.random()*2.5;local big=math.random()<.25;c.burst=GlitchFx.new(rig,{len=big and .22 or .08,keep=true,loud=big,quiet=not big,att=rig.att,setAlpha=function(k) alpha(rig,k) end,onScreen=function() return inView(c.pos+Vector3.new(0,4,0),.5) end}) end
 		if c.burst and c.burst:Step(dt) then c.burst=nil end
 		c.rasp=(c.rasp or .5)-dt
 		if c.rasp<=0 then c.rasp=1.2+math.random()*.9;Fear.Cue('growl',{at=rig.att,vol=.9,speed=.5+math.random()*.1,near=6,far=90,life=3,fadeAfter=1.4,fadeTime=.5}) end

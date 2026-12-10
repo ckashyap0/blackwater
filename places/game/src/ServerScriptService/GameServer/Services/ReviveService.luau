@@ -20,6 +20,8 @@ local Shared = game.ReplicatedStorage.Game.Shared
 local Scope = require(Shared.Utilities.CleanupScope)
 local SurvivalConfig = require(Shared.Config.SurvivalConfig)
 local TokenConfig = require(Shared.Config.TokenConfig)
+-- (Dec 4 c) where you stand back up is decided by Floors.ReviveSpot (modular: any floor, checkpoints, waits for Marty)
+local ReviveSpot = require(game.ServerScriptService.GameServer.Floors.ReviveSpot)
 local Service = {}
 Service.__index = Service
 
@@ -34,6 +36,7 @@ function Service.new()
 		_busy = {},
 		_leaving = {},
 		_autoFailed = {},
+		_spot = {}, -- (Dec 4 c) [player] = CFrame where this death happened (Marty's grab spot wins)
 	}, Service)
 end
 function Service:Init(deps)
@@ -181,12 +184,33 @@ function Service:_Revive(p, kind)
 		self._busy[p] = nil
 		return false, kind == 'Pass' and 'PassUnavailable' or 'NeedPurchase'
 	end
-	local frame = self:_Frame(p)
+	-- (Dec 4 c) wait in black (the client covers the screen on EHReviveHold) until the spot where you fell - or the
+	-- nearest checkpoint - is far enough from Marty, then stand up there
+	p:SetAttribute('EHReviveHold', paid) -- (Dec 5) 'Pass' or 'Token': the client shows the right black card
+	local at = p:GetAttribute('EHDeadAt')
+	local okSpot, frame = pcall(ReviveSpot.Choose, self._spot[p] and self._spot[p].cf, function()
+		return p.Parent == Players and p:GetAttribute('EHDeadAt') == at
+			and self._survival:GetLifeState(p.UserId) == 'Dead'
+	end, self:_Frame(p))
+	if not okSpot then
+		warn('[ElevatorHorror] ReviveSpot failed: ' .. tostring(frame))
+		frame = self:_Frame(p)
+	end
+	if p.Parent ~= Players or p:GetAttribute('EHDeadAt') ~= at then
+		frame = nil
+	end
 	local held = p.Character and p.Character:FindFirstChild('HumanoidRootPart')
 	if held and held.Anchored then
 		held.Anchored = false
 	end
-	local done, reason = self._survival:Resurrect(p.UserId, frame)
+	local done, reason = false, 'NoSpot'
+	if frame then
+		done, reason = self._survival:Resurrect(p.UserId, frame)
+	end
+	p:SetAttribute('EHReviveHold', nil)
+	if done then
+		self._spot[p] = nil
+	end
 	if not done then
 		if paid == 'Token' then
 			-- (Dec 4) retried, and saved by user id even if the player has already left
@@ -319,7 +343,10 @@ function Service:Start()
 				self:_PublishPass(p) -- (the screen offers the token instead)
 			end
 		end
-		task.delay(AUTO_BEAT, attempt)
+		-- (Dec 4 c) a Marty catch: let his whole scare play out first (it ends in black at ~3.6 s)
+		local k = p:GetAttribute('EHMartyKillAt')
+		local beat = (type(k) == 'number' and now() - k < 8) and math.max(AUTO_BEAT, 3.8 - (now() - k)) or AUTO_BEAT
+		task.delay(beat, attempt)
 	end
 	-- (Dec 2) a body that dies in mid-air over a drop keeps falling (bodies are only held still once they are on the
 	-- ground) - below the map Roblox deletes it and the revive could never happen (the token was refunded, nothing else).
@@ -344,8 +371,9 @@ function Service:Start()
 				local c = p.Character
 				local r = c and c:FindFirstChild('HumanoidRootPart')
 				if r and r.Position.Y < died.Y - 25 then
-					local safe = self._sessions and self._sessions._lastSafe and self._sessions._lastSafe[p.UserId]
-					local f = safe and typeof(safe.frame) == 'CFrame' and safe.frame or died
+					-- (Dec 4 c) never another floor's 'last safe' spot: back to where you died on THIS floor
+					local s = self._spot[p]
+					local f = s and s.cf or died
 					r.AssemblyLinearVelocity = Vector3.zero
 					c:PivotTo(f)
 					r.Anchored = true
@@ -356,7 +384,20 @@ function Service:Start()
 			end
 		end)
 	end
+	-- (Dec 4 c) remember where this death happened: Marty's grab spot (force) or where the body was when it died
+	local function record(p, grab)
+		local r = p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+		if not r then
+			return
+		end
+		self._spot[p] = { cf = r.CFrame, t = os.clock(), grab = grab == true }
+	end
 	local function watch(p)
+		self._scope:Add(p:GetAttributeChangedSignal('EHMartyHeldAt'):Connect(function()
+			if p:GetAttribute('EHMartyHeldAt') ~= nil then
+				record(p, true)
+			end
+		end))
 		task.spawn(function()
 			self:_OwnsPass(p)
 			if p.Parent then
@@ -364,6 +405,12 @@ function Service:Start()
 			end
 		end)
 		self._scope:Add(p:GetAttributeChangedSignal('EHDeadAt'):Connect(function()
+			if p:GetAttribute('EHDeadAt') ~= nil then
+				local s = self._spot[p]
+				if not (s and s.grab and os.clock() - s.t < 20) then
+					record(p, false)
+				end
+			end
 			autoPass(p)
 			guardBody(p)
 		end))
@@ -380,6 +427,7 @@ function Service:Start()
 		self._owns[p] = nil
 		self._busy[p] = nil
 		self._leaving[p] = nil
+		self._spot[p] = nil
 	end))
 	self._scope:Add(MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(p, passId, bought)
 		if bought and passId == (TokenConfig.LifePassId or 0) and passId > 0 then

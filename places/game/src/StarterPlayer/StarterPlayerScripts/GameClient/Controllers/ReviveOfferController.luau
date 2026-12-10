@@ -80,17 +80,73 @@ function Controller:_Revive()
 	-- (Nov 26, Ryan: 'if i own a revive token it shouldnt prompt to charge me ... if i have more than 0 tokens spend one')
 	-- the SERVER decides: it spends a token if you have one; only when it answers NeedPurchase is the purchase offered
 	self._busy=true
+	-- (Dec 4 c) the token is spent the moment the server starts waiting for a safe spot (EHReviveHold): the -1 plays,
+	-- then the screen goes fully black while Marty moves off, and fades back in once you are standing
+	local shown=false
+	local conn=p:GetAttributeChangedSignal("EHReviveHold"):Connect(function()
+		if p:GetAttribute("EHReviveHold") and not shown then shown=true;self:_MinusOne();task.delay(.55,function() if self._busy then self._panel.Visible=false;self._dim.Visible=true;self._dim.BackgroundTransparency=0 end end) end
+	end)
 	local ok,done,why=pcall(function() return r:InvokeServer("Revive","Token") end)
+	conn:Disconnect()
 	if ok and done then
-		self:_MinusOne()
-		task.wait(.55) -- (the -1 reads before the screen goes)
-		self._busy=false;self._screen.Enabled=false;self._spectating=false
+		if not shown then self:_MinusOne();task.wait(.55) end
+		self._spectating=false
+		self:_FadeOut()
+		self._busy=false
 		return
 	end
+	self._panel.Visible=true
 	self._busy=false
 	-- (Nov 30) only ever offer the purchase when you really have none left
 	local have=p:GetAttribute(LIFE and LIFE.Attr or "EHLifeTokens") or 0
 	if ok and why=="NeedPurchase" and have<=0 and LIFE and (LIFE.ProductId or 0)>0 then MarketplaceService:PromptProductPurchase(p,LIFE.ProductId) end
+end
+-- (Dec 4 c) black -> the world, smoothly (eased, all the way to clear), then the screen is switched off
+function Controller:_FadeOut()
+	self._panel.Visible=false;self._spec.Visible=false;self._dim.Visible=true
+	local d=self._dim;d.BackgroundTransparency=0
+	task.wait(.25)
+	local t0=os.clock()
+	while os.clock()-t0<.9 do local u=(os.clock()-t0)/.9;d.BackgroundTransparency=u*u*(3-2*u);RunService.RenderStepped:Wait() end
+	d.BackgroundTransparency=1;self._screen.Enabled=false;self._panel.Visible=true;d.BackgroundTransparency=0
+end
+-- the Extra Life card: on = black in (.45 s, eased), the words a beat later; off = the words go, then the black lifts
+-- (it is shown at least 1.8 s so it can be read). Everything is one eased curve, all the way to clear.
+function Controller:_Life(on)
+	local pg=self._player:FindFirstChild("PlayerGui");local g=pg and pg:FindFirstChild("LifeNotice");if not g then return end
+	if on then
+		if self._lifeOn then return end
+		self._lifeOn=true;self._lifeAt=os.clock();g.Enabled=true
+		local b,c=g.Black,g.Card
+		local from=b.BackgroundTransparency
+		task.spawn(function()
+			local t0=os.clock()
+			while self._lifeOn and os.clock()-t0<1.05 do
+				local t=os.clock()-t0
+				local u=math.clamp(t/.45,0,1);u=u*u*(3-2*u);b.BackgroundTransparency=from*(1-u)
+				local w=math.clamp((t-.4)/.6,0,1);w=w*w*(3-2*w)
+				c.Title.TextTransparency=1-w;c.Sub.TextTransparency=1-w;c.Line.BackgroundTransparency=1-w
+				RunService.RenderStepped:Wait()
+			end
+			if self._lifeOn then b.BackgroundTransparency=0;c.Title.TextTransparency=0;c.Sub.TextTransparency=0;c.Line.BackgroundTransparency=0 end
+		end)
+	else
+		if not self._lifeOn then return end
+		self._lifeOn=false
+		local b,c=g.Black,g.Card
+		task.spawn(function()
+			local wait=1.8-(os.clock()-(self._lifeAt or 0));if wait>0 then task.wait(wait) end
+			local t0=os.clock()
+			while os.clock()-t0<1.4 and not self._lifeOn do
+				local t=os.clock()-t0
+				local w=math.clamp(t/.4,0,1);w=w*w*(3-2*w)
+				c.Title.TextTransparency=w;c.Sub.TextTransparency=w;c.Line.BackgroundTransparency=w
+				local u=math.clamp((t-.4)/1,0,1);u=u*u*(3-2*u);b.BackgroundTransparency=u
+				RunService.RenderStepped:Wait()
+			end
+			if not self._lifeOn then b.BackgroundTransparency=1;g.Enabled=false end
+		end)
+	end
 end
 function Controller:_Leave(again)
 	-- (Dec 2, Ryan: 'when you go back go a black screen then does the BlackWater . . . loading screen and does NOT show you
@@ -108,6 +164,14 @@ function Controller:_Render(dt)
 		self._leaving=false
 	end
 	local p=self._player;local open,left=self:_Open()
+	-- (Dec 5, Ryan: 'with the Extra Life gamepass it should say EXTRA LIFE USED from the gamepass on a black screen, then
+	-- respawn - too many things go on, make it smoother') the pass revive is ONE calm beat: StarterGui.LifeNotice
+	-- (black, two lines) for as long as the server waits for a safe spot, then you stand up and the black lifts
+	local hold=p:GetAttribute("EHReviveHold")
+	if hold=="Pass" then self._screen.Enabled=false;self:_Life(true);return end
+	if self._lifeOn and not hold then self:_Life(false) end
+	if hold then self._held=true;self._screen.Enabled=true;self._panel.Visible=false;self._spec.Visible=false;self._dim.Visible=true;self._dim.BackgroundTransparency=0;return end
+	if self._held then self._held=false;if p:GetAttribute("EHLifeState")~="Dead" then self._busy=true;task.spawn(function() self:_FadeOut();self._busy=false end);return end;self._panel.Visible=true end
 	if not open then self._spectating=false end
 	self._screen.Enabled=open
 	if p:GetAttribute("EHSpectateUI")~=(open and self._spectating or nil) then p:SetAttribute("EHSpectateUI",(open and self._spectating) or nil) end
@@ -124,6 +188,9 @@ function Controller:_Render(dt)
 	self._third.Text=others and "SPECTATE" or "LOBBY"
 	self._timer.Visible=left~=math.huge
 	if left~=math.huge then self._fill.Size=UDim2.fromScale(math.clamp(left/SurvivalConfig.ReviveOfferSeconds,0,1),1) end
+	-- (Dec 5) the seconds left, under the line (which sits under the buttons)
+	local secs=self._panel:FindFirstChild("Seconds")
+	if secs then secs.Visible=left~=math.huge and left>0;if secs.Visible then secs.Text=math.ceil(left).." s" end end
 	local n=p:GetAttribute(LIFE and LIFE.Attr or "EHLifeTokens") or 0
 	local over=p:GetAttribute("EHContext")=="Results" or left<=0
 	self._revive.Visible=not over -- (Nov 30: every token is a life - no once-per-run limit)

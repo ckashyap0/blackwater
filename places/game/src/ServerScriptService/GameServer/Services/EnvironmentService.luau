@@ -39,8 +39,13 @@ function Service:Init()
 	-- it), only there so the stack reads in Studio. Parked for the run, put back when it stops.
 	if self.Role=="Game" then
 		local authoring=workspace:FindFirstChild("BlackwaterAuthoring")
-		local link=authoring and authoring:FindFirstChild("ShaftLink")
-		if link then link.Parent=game.ServerStorage;self._scope:Add(function()if link.Parent and authoring.Parent then link.Parent=authoring end end) end
+		-- (Dec 6) every shaft stretch (ShaftLink = Level 5 to 4, ShaftLink3 = Level 4 to 3) is parked the same way
+		for _,link in authoring and authoring:GetChildren() or {} do
+			if link.Name:match("^ShaftLink") then
+				link.Parent=game.ServerStorage
+				self._scope:Add(function()if link.Parent and authoring.Parent then link.Parent=authoring end end)
+			end
+		end
 	end
 	-- The surface yard is authored in Workspace.BlackwaterAuthoring.SurfaceYard, raised by its
 	-- AuthoringOffset so it never overlaps Level 5 while editing. Lower it into place and park it as

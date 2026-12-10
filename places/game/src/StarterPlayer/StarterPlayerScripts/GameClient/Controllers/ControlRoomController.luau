@@ -631,7 +631,8 @@ function Controller:_OpenWindow(id)
  local vp=workspace.CurrentCamera.ViewportSize
  -- (Nov 26, Ryan: 'a bit small on mobile - a bit bigger for all UI on floor 4') phones fill more of the screen
  local touch=UIS.PreferredInput==Enum.PreferredInput.Touch
- win.WindowScale.Scale=math.clamp(math.min(vp.X*(touch and .9 or .76)/win.Size.X.Offset,vp.Y*(touch and .86 or .74)/win.Size.Y.Offset),.45,touch and 1.3 or 1.15)
+ -- (Dec 5, Ryan: 'on mobile and other devices decrease the scale of the tasks a tad bit') ~6% smaller everywhere
+ win.WindowScale.Scale=math.clamp(math.min(vp.X*(touch and .85 or .72)/win.Size.X.Offset,vp.Y*(touch and .81 or .70)/win.Size.Y.Offset),.45,touch and 1.22 or 1.08)
  g.Enabled=true
  win.GroupTransparency=1;win.Position=UDim2.new(.5,0,.5,10);g.Dim.BackgroundTransparency=1
  TweenService:Create(win,EASE,{GroupTransparency=0,Position=UDim2.fromScale(.5,.5)}):Play()
@@ -646,6 +647,7 @@ function Controller:_OpenWindow(id)
   w.scope:Add(function()local gs=game:GetService('GuiService');if gs.SelectedObject and gs.SelectedObject:IsDescendantOf(win) then gs.SelectedObject=nil end end)
  end
  self:_Sound('beep',nil,.4,1.3)
+ pcall(function() require(game.ReplicatedStorage.Game.Shared.Utilities.MartyWhisper).Task('L4:'..id) end) -- (Dec 5) his whisper, once per job
 end
 function Controller:_CloseWindow(cancel,instant)
  local w=self._window;if not w then return end
@@ -657,18 +659,20 @@ function Controller:_CloseWindow(cancel,instant)
  local g=w.gui;local win=w.win
  if instant then g.Enabled=false;return end
  self._closeSerial=(self._closeSerial or 0)+1;local s=self._closeSerial
- TweenService:Create(win,EASE_IN,{GroupTransparency=1,Position=UDim2.new(.5,0,.5,8)}):Play()
- TweenService:Create(g.Dim,EASE_IN,{BackgroundTransparency=1}):Play()
- task.delay(.18,function()if self._closeSerial==s and not self._window then g.Enabled=false end end)
+ -- (Dec 5) one smooth eased fade (.4 s) that ends fully clear; the gui is switched off only once it has
+ local FADE=TweenInfo.new(.4,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut)
+ local tw=TweenService:Create(win,FADE,{GroupTransparency=1,Position=UDim2.new(.5,0,.5,8)});tw:Play()
+ TweenService:Create(g.Dim,FADE,{BackgroundTransparency=1}):Play()
+ tw.Completed:Connect(function()if self._closeSerial==s and not self._window then g.Enabled=false end end)
 end
 function Controller:_Success(w,answer)
  if w.done then return end
  w.done=true
  local r=self:_Remote();if r then r:FireServer('Done',w.id,w.serial,answer) end
  self:_Sound('good',nil,.55,1)
- local d=w.win.Done;d.Visible=true;d.GroupTransparency=1
- TweenService:Create(d,EASE,{GroupTransparency=0}):Play()
- task.delay(1,function()if self._window==w then self:_CloseWindow(false) end end)
+ -- (Dec 5, Ryan: 'remove the job complete - just do the noise and fade the task out') no card: the sound, a beat, and
+ -- the window fades all the way out
+ task.delay(.35,function()if self._window==w then self:_CloseWindow(false) end end)
 end
 -- a button that repeats while held (the +/- and < > buttons)
 local function repeater(w,b,step)

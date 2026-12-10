@@ -458,8 +458,21 @@ function M.Play(opts)
   if st==Enum.UserInputState.Begin then askSkip() end
   return Enum.ContextActionResult.Sink end,false,Enum.ContextActionPriority.High.Value+50,Enum.KeyCode.Space,Enum.KeyCode.Return,Enum.KeyCode.ButtonA,Enum.KeyCode.ButtonB,Enum.UserInputType.MouseButton1)
  -- (Nov 13) the prompt always eases out, never just vanishes (Nov 21: slower and softer, about a second)
+ -- (Dec 5, Ryan: 'when pressed the skip button doesn't fade out, it just disappears') the prompt fades on its own
+ -- timer in its own little ScreenGui, so the cutscene's gui being destroyed can never cut it off: .45 s, eased,
+ -- all the way to clear, then it is removed
+ local promptK,promptGone=0,false
  local function unbindSkip()pcall(function()CAS:UnbindAction('BWArrivalSkip')end)
-  if prompt.Parent then local tw=game:GetService('TweenService'):Create(prompt,TweenInfo.new(.9,Enum.EasingStyle.Sine,Enum.EasingDirection.Out),{GroupTransparency=1});tw:Play();tw.Completed:Connect(function()if prompt.Parent then prompt:Destroy() end end) end end
+  if promptGone or not prompt.Parent then return end;promptGone=true
+  local holder=Instance.new('ScreenGui');holder.Name='SkipFade';holder.IgnoreGuiInset=gui.IgnoreGuiInset;holder.DisplayOrder=gui.DisplayOrder+1;holder.ResetOnSpawn=false
+  holder.Parent=gui.Parent;prompt.Parent=holder
+  local from=prompt.GroupTransparency;local t0=os.clock()
+  local c;c=RunService.RenderStepped:Connect(function()
+   local u=math.clamp((os.clock()-t0)/.45,0,1);u=u*u*(3-2*u)
+   if prompt.Parent then prompt.GroupTransparency=from+(1-from)*u end
+   if u>=1 then c:Disconnect();holder:Destroy() end
+  end)
+ end
  local done=false
  local orig,passengers,conn,engine,folder,hid=nil,{},nil,nil,nil,false
  local camera=workspace.CurrentCamera;local fov0=camera.FieldOfView
@@ -592,7 +605,8 @@ function M.Play(opts)
     -- (Nov 13) the prompt stays up through all the lines (it used to blink out between every line) and
     -- eases out as the last line goes, or as soon as the crew has skipped
     local pv=not skipAll and (cur>1 or tx>=lineStart+.25) and not (cur==#M.Lines and tx>=lineEnd)
-    if prompt.Parent then prompt.GroupTransparency+=((pv and 0 or 1)-prompt.GroupTransparency)*(1-math.exp(-dt*(pv and 6 or 3.2))) end
+    if prompt.Parent and not promptGone then promptK=math.clamp(promptK+(pv and dt/.35 or -dt/.45),0,1);prompt.GroupTransparency=1-promptK*promptK*(3-2*promptK) end -- (Dec 5: timed, eased, ends fully clear)
+     if skipAll and not promptGone then unbindSkip() end
     if tx>=lineEnd+T.textFade then
      l.Visible=false;cur+=1;lineEnd=nil;lineStart=tx+T.lineGap
      if skipAll then cur=#M.Lines+1 end -- (skipped: no more lines, straight on to the drive)

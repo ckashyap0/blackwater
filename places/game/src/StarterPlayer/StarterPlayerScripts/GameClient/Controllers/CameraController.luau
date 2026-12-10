@@ -172,7 +172,8 @@ function Controller:_Update(dt)
             self._loreFrame=self._loreFrame or camera.CFrame;camera.CameraType=Enum.CameraType.Scriptable;camera.CFrame=self._loreFrame
 		else self._loreFrame=nil;camera.CameraType=Enum.CameraType.Custom;if h then camera.CameraSubject=h end end
 		local freeCursor=p:GetAttribute("EHLoreOpen")==true or p:GetAttribute("EHCursorFree")==true
-		if freeCursor then UIS.MouseBehavior=Enum.MouseBehavior.Default end
+		-- (Dec 6) a free cursor, any open menu or a text box always gets a mouse that moves
+		if freeCursor or self._menu==true or UIS:GetFocusedTextBox()~=nil then UIS.MouseBehavior=Enum.MouseBehavior.Default end
 		-- no system pointer anywhere in the run (surface boarding, the descent cinematic and every
 		-- floor): only the game's own crosshair. It comes back for lore pages, menus and text boxes,
 		-- and on the results/death screens (handled below). The lobby keeps its normal cursor.

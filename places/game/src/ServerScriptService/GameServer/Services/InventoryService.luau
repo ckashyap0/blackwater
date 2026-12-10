@@ -86,6 +86,8 @@ function Service:_Toss(entry,frame,velocity,fallback,owner)
 	-- lands, scuffs a little and stops instead of rolling away across the floor.
 	p.CustomPhysicalProperties=PhysicalProperties.new(1.4,1.2,.02,100,100)
 	p.Anchored=false;p.CanCollide=true
+	-- (Dec 5) dropped items pass through the invisible 'no standing on tables' blockers (they land on the table itself)
+	pcall(function() p.CollisionGroup='BlackwaterItem';for _,d in p:GetDescendants() do if d:IsA('BasePart') then d.CollisionGroup='BlackwaterItem' end end end)
 	pcall(function()p:SetNetworkOwner(nil)end)
 	p.AssemblyLinearVelocity=velocity
 	p.AssemblyAngularVelocity=Vector3.new(math.random(-10,10)/10,math.random(-6,6)/10,math.random(-10,10)/10)

@@ -24,7 +24,12 @@ end
 function Service:Init(dependencies)
 	self._runs=dependencies.GameRunService
 	self._scope=Scope.new()
-    pcall(function()Physics:RegisterCollisionGroup("BlackwaterCabinCrew")end)
+    -- (Dec 5, Ryan: 'I can still get on top of tables') invisible blockers over every table/desk/bench (LevelN.NoStandBlockers)
+-- stop people, never the items they drop (BlackwaterItem, set by InventoryService on a toss)
+pcall(function()Physics:RegisterCollisionGroup("BlackwaterNoStand")end)
+pcall(function()Physics:RegisterCollisionGroup("BlackwaterItem")end)
+pcall(function()Physics:CollisionGroupSetCollidable("BlackwaterNoStand","BlackwaterItem",false)end)
+pcall(function()Physics:RegisterCollisionGroup("BlackwaterCabinCrew")end)
     Physics:CollisionGroupSetCollidable("BlackwaterCabinCrew","BlackwaterCabinCrew",false)
     -- vents: the duct sheet metal (authored in the BlackwaterVentDuct group) collides as normal
     pcall(function()Physics:RegisterCollisionGroup("BlackwaterVentDuct")end)

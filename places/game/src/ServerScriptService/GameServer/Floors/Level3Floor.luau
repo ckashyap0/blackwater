@@ -1,0 +1,400 @@
+--!nonstrict
+-- LEVEL 3: THE CHEMICAL PLANT (Dec 5 rebuild; the old filtration floor is in ServerStorage.BW_ScriptBackups
+-- Level3Floor_Dec5f3 and the old build in ServerStorage.BW_Level3_Old_Dec5).
+-- One stage machine. Each stage owns its jobs; Marty is a separate machine (MartyF3) that only hears about
+-- noise and stage changes from here (concurrent machines, research note "Research - Horror, Roblox & Code").
+--   Arrival  the lift doors open on an empty landing; the shift tape plays (no Marty, he's changed)
+--   Dosing   Crank the dosing valve on the skid (dosing room)
+--   Samples  Hold at three sample taps (hall west, hall east, pump house), then stay at the lab analyser
+--   Beds     Hold the five running filter stands in the order on the board
+--   Filter4  Crank Filter 4's wheel (hunt 1 can start here)
+--   Vent     Pump the fan primer in the fan room; the extract fan spins up and the fumes thin
+--   Bypass   Take the key off the hook, down the hatch, into the stand; crank the wheel 3 turns while the
+--            header is pumped above (a solo player's header latches at WheelNeeds) (hunt 2 can start here)
+--   Lift     back to the lift
+local Config=require(game.ReplicatedStorage.Game.Shared.Config.Level3)
+local Scope=require(game.ReplicatedStorage.Game.Shared.Utilities.CleanupScope)
+local Refs=require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs)
+local Cinematic=require(game.ReplicatedStorage.Game.Shared.Utilities.Cinematic)
+local CUT={Arrival=5.7,Filter4=4.7,FanStart=4.3} -- shot seconds + fades (Config.Cinematics.Level3)
+local Players=game:GetService('Players')
+local RunService=game:GetService('RunService')
+local function Ref(root,name)return Refs.Find(root,name)end
+local STAGES=Config.Stages
+local Floor={};Floor.__index=Floor
+-- (Dec 6) crawlable vents work exactly as on Levels 5 and 4 (Ventilation routes 31-33: covers, screws, climb)
+local Level5Floor=require(script.Parent.Level5Floor)
+Floor._PrepareVents=Level5Floor._PrepareVents
+Floor._DropCover=Level5Floor._DropCover
+
+function Floor.new(model,number)
+ return setmetatable({Model=model,Number=number,_state='Inactive',_stage='Arrival',_scope=Scope.new(),_rng=Random.new(),
+  _taps={},_tapCount=0,_beds={},_bedIdx=1,_queue=setmetatable({},{__mode='k'}),_said={},_turns=0,
+  _breakers={},_breakerCount=0,_valves={},_valveCount=0,_pumpIdx=1},Floor)
+end
+function Floor:_Now()return workspace:GetServerTimeNow() end
+function Floor:_Live()return self._state=='Active' and not self._context.IsSuspended() end
+function Floor:_StageIndex()return table.find(STAGES,self._stage) or 1 end
+function Floor:_Crew()
+ local out={}
+ for _,p in self._context.GetPlayers()do
+  if typeof(p)=='Instance' and p:IsA('Player') and p:GetAttribute('EHLifeState')=='Alive' and p.Character and p.Character:FindFirstChild('HumanoidRootPart') then table.insert(out,p) end
+ end
+ return out
+end
+local function rootOf(p)return p.Character and p.Character:FindFirstChild('HumanoidRootPart')end
+------------------------------------------------------------------ lines (RadioLine client protocol, same as before)
+function Floor:_Line(player,who,kind,text,urgent)
+ if self._state=='Stopped' or typeof(player)~='Instance' or not player.Parent then return end
+ -- (Dec 6, Ryan) no Marty broadcast box on screen: Marty shows up in scenes instead of talking over the intercom
+ if kind=='Marty' then return end
+ local t=os.clock();local free=self._queue[player] or 0
+ local wait=urgent and 0 or math.max(0,free-t);local len=2.2+#text*.055
+ self._queue[player]=math.max(free,t+wait+len+.4)
+ task.delay(wait,function()
+  if self._state=='Stopped' or not player.Parent then return end
+  player:SetAttribute('EHRadioLine',text);player:SetAttribute('EHRadioWho',who);player:SetAttribute('EHRadioFace',0)
+  player:SetAttribute('EHRadioKind',kind);player:SetAttribute('EHRadioSeconds',len);player:SetAttribute('EHRadioAt',self:_Now())
+ end)
+end
+function Floor:_Tape(key)
+ if self._said[key] then return end;self._said[key]=true
+ local e=Config.Tape[key];if not e then return end
+ for _,p in self:_Crew()do self:_Line(p,e.who or 'Shift Tape','Old',e.text) end
+end
+function Floor:_PA(key)
+ if self._said[key] then return end;self._said[key]=true
+ local e=Config.Marty[key];if not e then return end
+ for _,p in self:_Crew()do self:_Line(p,'PA','Marty',e.text,true) end
+end
+function Floor:_Toast(player,text)
+ if typeof(player)=='Instance' then player:SetAttribute('EHL3Toast',text);player:SetAttribute('EHL3ToastSerial',(player:GetAttribute('EHL3ToastSerial') or 0)+1) end
+end
+function Floor:_Work(id)local get=self._context.GetInteractionProgress;if not get then return 0,1 end;local p,w=get(id);return p or 0,w or 1 end
+function Floor:_SetWork(id,v)local set=self._context.SetInteractionProgress;if set then set(id,v) end end
+-- noise for Marty (cranks, pumps, metal). Position in world space.
+function Floor:_Noise(pos,amount)if self._marty and pos then pcall(self._marty.Noise,self._marty,pos,amount) end end
+------------------------------------------------------------------ stages
+function Floor:_SetStage(stage)
+ if self._stage==stage then return end
+ self._stage=stage
+ self.Model:SetAttribute('Stage',stage);self.Model:SetAttribute('StageAt',self:_Now())
+ if self._marty then pcall(self._marty.OnStage,self._marty,stage) end
+ local tape={Dosing='T1',Samples='T2',Beds='T3',Filter4='T4',Power='TP',Vent='T5',Tanks='TK',Pumps='TU',Bypass='T6',Lift='T7'}
+ -- the hall power: off for the whole Power job (emergency light only), back on when the last breaker is set
+ self.Model:SetAttribute('HallPower',stage=='Power' and 0 or 1)
+ if stage=='Power' then self.Model:SetAttribute('PowerCutAt',self:_Now()) end
+ if tape[stage] then task.delay(1.2,function()if self._state=='Active' then self:_Tape(tape[stage]) end end) end
+ -- the beam scare waits client-side for a torch in the hall; sent early in the bed round
+ if stage=='Beds' then task.delay(8,function()if self._marty and self._state=='Active' then pcall(self._marty.Scripted,self._marty,'sweep') end end) end
+ if stage=='Lift' then
+  local ok,code=self._context.CompleteObjective()
+  if not ok then warn('[ElevatorHorror] Level 3 objective: '..tostring(code)) else self._state='Completed' end
+ end
+ self:_Publish()
+end
+function Floor:_Next()
+ local i=self:_StageIndex();if STAGES[i+1] then self:_SetStage(STAGES[i+1]) end
+end
+------------------------------------------------------------------ publish (objective bar + interaction enables)
+function Floor:_Publish()
+ local m=self.Model;local st=self._stage
+ local text,targets='',{}
+ if st=='Arrival' then text=Config.Text.Arrival
+ elseif st=='Dosing' then text=Config.Text.Dosing;targets={'DosingValve'}
+ elseif st=='Samples' then
+  if self._tapCount<3 then
+   text=string.format(Config.Text.Samples,self._tapCount)
+   for i=1,3 do if not self._taps[i] then table.insert(targets,'SampleTap'..i) end end
+  elseif self._analyse then text=string.format(Config.Text.Analysing,math.floor(self._analyse.progress));targets={'Analyser'}
+  else text=Config.Text.SamplesLab;targets={'Analyser'} end
+ elseif st=='Beds' then
+  text=string.format(Config.Text.Beds,self._bedIdx-1)
+  local nxt=self._order[self._bedIdx];if nxt then targets={'BedBoard'} end
+ elseif st=='Filter4' then text=Config.Text.Filter4;targets={'F4Wheel'}
+ elseif st=='Power' then
+  text=string.format(Config.Text.Power,self._breakerCount)
+  for i=1,4 do if not self._breakers[i] then table.insert(targets,'Breaker'..i) end end
+ elseif st=='Tanks' then
+  text=string.format(Config.Text.Tanks,self._valveCount)
+  for i=1,3 do if not self._valves[i] then table.insert(targets,'TankValve'..i) end end
+ elseif st=='Pumps' then
+  text=string.format(Config.Text.Pumps,self._pumpIdx-1)
+  if self._pumpIdx<=3 then targets={'PitPump'..self._pumpIdx} end
+ elseif st=='Vent' then
+  local p,w=self:_Work('BW3FanPrime')
+  text=p>0 and string.format(Config.Text.VentPump,math.floor(p/w*100)) or Config.Text.Vent;targets={'FanStarter'}
+ elseif st=='Bypass' then
+  local key=self:_KeyState()
+  if self._turns>0 or key=='Installed' then
+   text=string.format(Config.Text.Wheel,self._turns);targets={'BypassWheel'}
+   if self:_Pressure()<Config.Header.WheelNeeds and not self._latched then text=text..'  '..string.format(Config.Text.Header,math.floor(self:_Pressure())) ;table.insert(targets,'HeaderPump') end
+  elseif key=='Carried' then text=Config.Text.KeyDown;targets={'BypassStand'}
+  elseif key=='Dropped' then text=Config.Text.KeyDown;targets={'BypassKey'}
+  else text=Config.Text.KeyOnHook;targets={'BypassKey'} end
+ else text=Config.Text.Lift;targets={'ControlBox'} end
+ local enable=self._context.SetInteractionEnabled
+ if enable then
+  local live=self._state=='Active'
+  enable('BW3DosingValve',live and st=='Dosing')
+  for i=1,3 do enable('BW3Tap'..i,live and st=='Samples' and not self._taps[i]) end
+  enable('BW3Analyse',live and st=='Samples' and self._tapCount>=3 and not self._analyse)
+  for i=1,6 do if i~=4 then enable('BW3Bed'..i,live and st=='Beds' and not self._beds[i]) end end
+  enable('BW3F4Wheel',live and st=='Filter4')
+  enable('BW3FanPrime',live and st=='Vent')
+  for i=1,4 do enable('BW3Breaker'..i,live and st=='Power' and not self._breakers[i]) end
+  for i=1,3 do enable('BW3TankValve'..i,live and st=='Tanks' and not self._valves[i]) end
+  for i=1,3 do enable('BW3PitPump'..i,live and st=='Pumps' and self._pumpIdx<=i) end
+  enable('BW3BypassWheel',live and st=='Bypass')
+  enable('BW3Header',live and st=='Bypass')
+ end
+ m:SetAttribute('TaskText',text)
+ m:SetAttribute('TaskTargets',table.concat(targets,','));m:SetAttribute('TaskTarget',targets[1] or '')
+ m:SetAttribute('TaskCount',#STAGES);m:SetAttribute('TaskIndex',self:_StageIndex())
+ m:SetAttribute('TaskActive',self._state=='Active' or self._state=='Completed');m:SetAttribute('Stage',st)
+ m:SetAttribute('SamplesTaken',self._tapCount);m:SetAttribute('BedsShut',self._bedIdx-1);m:SetAttribute('WheelTurns',self._turns)
+ m:SetAttribute('TaskRevision',(m:GetAttribute('TaskRevision') or 0)+1)
+end
+------------------------------------------------------------------ the bypass key and header
+function Floor:_KeyState()
+ local k=Ref(self.Model,'BypassKey');return k and k:GetAttribute('EHItemState') or 'AtSpawn'
+end
+function Floor:_Pressure()if self._latched then return 100 end;local p,w=self:_Work('BW3Header');return p/math.max(w,1)*100 end
+------------------------------------------------------------------ prepare
+function Floor:Prepare(context)
+ assert(not self._context,'Already prepared');self._context=context
+ local m=self.Model;local W=Config.Work
+ m:SetAttribute('Stage','Arrival');m:SetAttribute('ExtractFanAt',nil);m:SetAttribute('FumesActive',true);m:SetAttribute('HallPower',1)
+ -- this run's filter order (Filter 4 is out of service: it overflows later)
+ self._order=table.clone(Config.Beds.Running)
+ for i=#self._order,2,-1 do local j=self._rng:NextInteger(1,i);self._order[i],self._order[j]=self._order[j],self._order[i] end
+ m:SetAttribute('BedOrder',table.concat(self._order,','))
+ local HOLD_FOR={Crank=3,Lever=2,Pump=3}
+ local function job(id,refName,label,def,can,done)
+  -- (Dec 6, Ryan: 'remove the circle dot thing, just hold') cranks, levers and pumps are plain holds on Floor 3
+  if def.mode and HOLD_FOR[def.mode] then def.holdDuration=def.holdDuration or HOLD_FOR[def.mode];def.mode=nil;def.work=nil;def.rate=nil;def.decay=nil;def.sustain=nil;def.pumpGap=nil end
+  def.interactionId=id;def.target=Refs.Get(m,refName);def.label=label;def.allowedRunPhases={FloorActive=true}
+  def.canUse=function(player)
+   if self._state~='Active' or context.IsSuspended() then return false,'Unavailable' end
+   return can(player)
+  end
+  def.complete=function(player)
+   if self._state~='Active' or context.IsSuspended() then return false,'Unavailable' end
+   local ok,why=can(player);if not ok then return false,why or 'Unavailable' end
+   return done(player)
+  end
+  self._jobs=self._jobs or {};self._jobs[id]=def
+  context.RegisterInteraction(def)
+ end
+ local function at(stage)return self._stage==stage end
+ local function pos(ref)local t=Ref(m,ref);return t and t.Position end
+ -- 1 dosing valve (crank)
+ job('BW3DosingValve','DosingValve','SHUT VALVE',{mode='Crank',work=W.DosingValve},
+  function()return at('Dosing'),'Unavailable' end,
+  function()self:_Noise(pos('DosingValve'),.5);self:_Next();return true,'Shut' end)
+ -- 2 samples: three taps (hold), then the analyser (stay near it while it runs)
+ for i=1,3 do
+  job('BW3Tap'..i,'SampleTap'..i,'TAKE SAMPLE',{holdDuration=Config.Holds.Sample},
+   function()if not at('Samples') or self._taps[i] then return false,'Unavailable' end;return true end,
+   function(player)
+    self._taps[i]=player.UserId;self._tapCount+=1
+    m:SetAttribute('Tap'..i..'At',self:_Now())
+    self:_Noise(pos('SampleTap'..i),.25)
+    self:_Publish();return true,'Taken'
+   end)
+ end
+ job('BW3Analyse','Analyser','RUN SAMPLES',{holdDuration=Config.Holds.Analyse},
+  function()if not at('Samples') or self._analyse then return false,'Unavailable' end;if self._tapCount<3 then return false,'NeedSamples' end;return true end,
+  function()
+   self._analyse={progress=0,started=os.clock()};m:SetAttribute('AnalyseStartedAt',self:_Now())
+   if self._marty then pcall(self._marty.Scripted,self._marty,'window') end
+   self:_Publish();return true,'Started'
+  end)
+ -- 3 beds: hold the running stands in the board's order
+ for i=1,6 do
+  if i~=4 then
+   job('BW3Bed'..i,'BedStand'..i,'SHUT FILTER',{holdDuration=Config.Holds.Bed},
+    function()if not at('Beds') or self._beds[i] then return false,'Unavailable' end;return true end,
+    function(player)
+     self:_Noise(pos('BedStand'..i),.35)
+     if self._order[self._bedIdx]~=i then self:_Toast(player,Config.Text.WrongBed);m:SetAttribute('WrongBedAt',self:_Now());return false,'WrongBed' end
+     self._beds[i]=true;self._bedIdx+=1;m:SetAttribute('Bed'..i..'ShutAt',self:_Now())
+     if self._marty and self._bedIdx==3 then pcall(self._marty.Scripted,self._marty,'crawl') end
+     if self._bedIdx>#self._order then self:_Next() else self:_Publish() end
+     return true,'Shut'
+    end)
+  end
+ end
+ -- 4 filter 4 (crank, loud)
+ job('BW3F4Wheel','F4Wheel','SHUT FILTER 4',{mode='Crank',work=W.F4Wheel},
+  function()return at('Filter4'),'Unavailable' end,
+  function()m:SetAttribute('Bed4ShutAt',self:_Now());self:_Noise(pos('F4Wheel'),1);self:_Cut('Filter4');self:_Next();return true,'Shut' end)
+ -- 4b power (Floor 4's breakers): the Filter 4 overflow trips the hall; four levers on the cabinets, in the dark
+ for i=1,4 do
+  job('BW3Breaker'..i,'Breaker'..i,'RESET BREAKER',{mode='Lever',work=W.Breaker},
+   function()if not at('Power') or self._breakers[i] then return false,'Unavailable' end;return true end,
+   function()
+    self._breakers[i]=true;self._breakerCount+=1;m:SetAttribute('Breaker'..i..'At',self:_Now())
+    self:_Noise(pos('Breaker'..i),.7)
+    if self._breakerCount>=4 then self:_Next() else self:_Publish() end
+    return true,'Reset'
+   end)
+ end
+ -- 5b the bund (Floor 5's valves): shut the outlet wheel on each bulk tank
+ for i=1,3 do
+  job('BW3TankValve'..i,'TankValve'..i,'SHUT OUTLET',{mode='Crank',work=W.TankValve},
+   function()if not at('Tanks') or self._valves[i] then return false,'Unavailable' end;return true end,
+   function()
+    self._valves[i]=true;self._valveCount+=1;m:SetAttribute('TankValve'..i..'At',self:_Now())
+    self:_Noise(pos('TankValve'..i),.6)
+    if self._valveCount>=3 then self:_Next() else self:_Publish() end
+    return true,'Shut'
+   end)
+ end
+ -- 5c the pit pumps: down the yellow stair, start them one to three (each start is loud)
+ for i=1,3 do
+  job('BW3PitPump'..i,'PitPump'..i,'START PUMP',{holdDuration=Config.Holds.Pump},
+   function()if not at('Pumps') then return false,'Unavailable' end;if self._pumpIdx>3 or i<self._pumpIdx then return false,'Unavailable' end;return true end,
+   function(player)
+    if i~=self._pumpIdx then self:_Toast(player,Config.Text.WrongPump);return false,'WrongPump' end
+    self._pumpIdx+=1;m:SetAttribute('PitPump'..i..'At',self:_Now())
+    self:_Noise(pos('PitPump'..i),1)
+    if self._pumpIdx>3 then self:_Next() else self:_Publish() end
+    return true,'Started'
+   end)
+ end
+ -- 5 the extract fan: pump the primer, then the fan spins up and the fumes thin
+ job('BW3FanPrime','FanStarter','PRIME FAN',{mode='Pump',work=W.FanPrime,pumpGap=Config.Header.PumpGap},
+  function()return at('Vent'),'Unavailable' end,
+  function()
+   m:SetAttribute('ExtractFanAt',self:_Now()+Cinematic.LEAD+.6);self:_Noise(pos('FanStarter'),1)
+   self:_Cut('FanStart')
+   -- the scream lands just after the camera hands back
+   task.delay(Cinematic.LEAD+CUT.FanStart+.8,function()if self._marty and self._state=='Active' then pcall(self._marty.Scripted,self._marty,'scream') end end)
+   self:_Next();return true,'Started'
+  end)
+ -- 6 the bypass: key item + socket, wheel (crank, needs header pressure), header pump (decays)
+ context.RegisterItem(Config.KeyItemId,Config.KeyKind,Refs.Get(m,'BypassKey'),{hold=Config.Holds.Key,label='TAKE KEY'})
+ context.RegisterSocket(Config.KeySocketId,Config.KeyKind,Refs.Get(m,'BypassStand'),{label='USE KEY'})
+ Refs.Get(m,'BypassKey'):SetAttribute('EHInteractionLabel','TAKE KEY')
+ self._scope:Add(Refs.Get(m,'BypassStand'):GetAttributeChangedSignal('EHInstalledItem'):Connect(function()self:_Publish() end))
+ self._scope:Add(Refs.Get(m,'BypassKey'):GetAttributeChangedSignal('EHItemState'):Connect(function()self:_Publish() end))
+ job('BW3BypassWheel','BypassWheel','TURN',{mode='Crank',work=W.BypassWheel,
+  rate=function()return (self._latched or self:_Pressure()>=Config.Header.WheelNeeds) and 1 or 0 end},
+  function()
+   if not at('Bypass') then return false,'Unavailable' end
+   if Refs.Get(m,'BypassStand'):GetAttribute('EHInstalledItem')~=Config.KeyItemId then return false,'NeedKey' end
+   if not self._latched then return false,'Unavailable' end
+   return true
+  end,
+  function()self._turns=Config.Work.BypassWheel;self:_Noise(pos('BypassWheel'),1);self:_Next();return true,'Open' end)
+ job('BW3Header','HeaderPump','PUMP',{mode='Pump',work=W.Header,decay=Config.Header.Decay,sustain=true,pumpGap=Config.Header.PumpGap},
+  function()return at('Bypass') and not self._latched,'Unavailable' end,
+  function()self._latched=true;self:_Noise(pos('HeaderPump'),.6);self:_Publish();return true,'Held' end)
+ -- Marty (separate machine)
+ local okM,errM=pcall(function()
+  local MartyF3=require(script.Parent.MartyF3)
+  self._marty=MartyF3.new(self);self._marty:Prepare(context)
+ end)
+ if not okM then warn('[ElevatorHorror] Level 3 Marty unavailable: '..tostring(errM));self._marty=nil end
+ -- side routes: crawlable vents (never part of the job chain; Marty does not target anyone inside)
+ local okV,errV=pcall(function()self:_PrepareVents(context)end)
+ if not okV then warn('[ElevatorHorror] Level 3 vents unavailable: '..tostring(errV)) end
+ -- closets you can hide in (HideSpots; Marty skips anyone hidden)
+ local okH,errH=pcall(function()require(script.Parent.HideSpots).Prepare(self,context)end)
+ if not okH then warn('[ElevatorHorror] Level 3 hide spots unavailable: '..tostring(errH)) end
+ self:_Publish()
+ local acc=0
+ self._scope:Add(RunService.Heartbeat:Connect(function(dt)
+  acc+=dt;if acc<.2 then return end;local step=acc;acc=0
+  local ok,err=pcall(self._Step,self,step);if not ok then warn('[ElevatorHorror] Level 3 step: '..tostring(err)) end
+ end))
+end
+------------------------------------------------------------------ step (5 Hz)
+function Floor:_Step(dt)
+ if not self:_Live() then return end
+ local m=self.Model
+ -- arrival: once the doors have been open a moment and the tape has played, the dosing job opens
+ if self._stage=='Arrival' and os.clock()-(self._activeAt or os.clock())>4 then self:_SetStage('Dosing') end
+ -- the analyser runs while someone stands close to it
+ local a=self._analyse
+ if a and self._stage=='Samples' then
+  local t=Ref(m,'Analyser');local near=false
+  if t then for _,p in self:_Crew()do local r=rootOf(p);if r and (r.Position-t.Position).Magnitude<Config.Analyse.Range then near=true break end end end
+  local before=math.floor(a.progress)
+  if near then a.progress=math.min(100,a.progress+dt*100/Config.Analyse.Seconds) end
+  m:SetAttribute('AnalyseProgress',a.progress)
+  if a.progress>=100 then self._analyse=nil;self._analysed=true;self:_Next()
+  elseif math.floor(a.progress)~=before then self:_Publish() end
+ end
+ -- the header: noise while pumped, a solo player's header latches
+ if self._stage=='Bypass' then
+  local p=self:_Pressure()
+  m:SetAttribute('HeaderPressure',p)
+  if not self._latched and #self:_Crew()<=1 and p>=Config.Header.WheelNeeds then self._latched=true end
+  local turns=select(1,self:_Work('BW3BypassWheel'))
+  if math.floor(turns)~=self._turns then self._turns=math.floor(turns);local w=Ref(m,'BypassWheel');self:_Noise(w and w.Position,.6) end
+  if (self._lastPressure or -1)~=math.floor(p/5) then self._lastPressure=math.floor(p/5);self:_Publish() end
+  -- the black-screen scare: the first time anyone works the header pump
+  if p>5 and not self._reflectSent and self._marty then self._reflectSent=true;pcall(self._marty.Scripted,self._marty,'reflect') end
+  if p>5 and os.clock()-(self._lastPumpNoise or 0)>2 then self._lastPumpNoise=os.clock();local h=Ref(m,'HeaderPump');self:_Noise(h and h.Position,.4) end
+ end
+ if self._stage=='Vent' then
+  local p=self:_Work('BW3FanPrime')
+  if math.floor(p)~=(self._lastPrime or -1) then self._lastPrime=math.floor(p);self:_Publish() end
+ end
+ if self._marty then local ok,err=pcall(self._marty.Step,self._marty,dt);if not ok and not self._martyWarned then self._martyWarned=true;warn('[ElevatorHorror] Level 3 Marty step: '..tostring(err)) end end
+end
+------------------------------------------------------------------ lifecycle
+function Floor:Activate()
+ assert(self._context);self._state='Active';self._activeAt=os.clock()
+ self.Model:SetAttribute('ActivatedAt',self:_Now())
+ if self._context.SetStatus then self._context.SetStatus('LEVEL 3') end
+ if self._marty then pcall(self._marty.Activate,self._marty) end
+ -- (Dec 6, Ryan) no arrival camera cut: the lift doors open straight onto the landing, you keep your own view
+ self:_Publish()
+end
+-- camera cuts (Utilities.Cinematic). Marty holds still while one plays so nothing happens off camera.
+function Floor:_Cut(id)
+ local ok,err=pcall(Cinematic.Play,self.Model,id)
+ if not ok then warn('[ElevatorHorror] Level 3 cut '..id..': '..tostring(err)) return end
+ self._cutUntil=os.clock()+Cinematic.LEAD+(CUT[id] or 5)
+end
+function Floor:InCut()return os.clock()<(self._cutUntil or 0) end
+function Floor:GetObjectiveSnapshot()return {status=self._state,progress=self:_StageIndex()-1}end
+function Floor:OnParticipantStateChanged(snapshot)self._participants=snapshot.participants end
+function Floor:Stop()
+ if self._marty then pcall(self._marty.Stop,self._marty) end
+ self._state='Stopped';self.Model:SetAttribute('TaskActive',false);self._scope:Destroy()
+end
+function Floor:Destroy()self:Stop()end
+-- STUDIO ONLY (ElevatorService's ElevatorDebug BindableFunction: "L3:<cmd>")
+--   Stage=<name>   jump to a stage (earlier jobs count as done)     State   one-line dump
+--   Marty=<state>  force Marty's state (Hunt, Hidden, Overhead)     Scare=<id>  send a scripted scare (crawl, window, scream, reflect, sweep)
+--   Do=<interactionId>  finish that job now (BW3F4Wheel, BW3FanPrime, BW3Bed2...)
+function Floor:Debug(cmd)
+ if not RunService:IsStudio() then return 'StudioOnly' end
+ local k,v=string.match(cmd,'^(%w+)=(%w+)$')
+ if k=='Stage' and table.find(STAGES,v) then
+  local idx=table.find(STAGES,v)
+  if idx>3 then self._tapCount=3;for i=1,3 do self._taps[i]=self._taps[i] or 0 end;self._analysed=true end
+  if idx>4 then for _,i in self._order do self._beds[i]=true end;self._bedIdx=#self._order+1 end
+  if idx>6 then for i=1,4 do self._breakers[i]=true end;self._breakerCount=4 end
+  if idx>7 then self.Model:SetAttribute('ExtractFanAt',self:_Now()) end
+  if idx>8 then for i=1,3 do self._valves[i]=true end;self._valveCount=3 end
+  if idx>9 then self._pumpIdx=4 end
+  self:_SetStage(v);return 'Stage '..v
+ elseif k=='Marty' and self._marty then return tostring(self._marty:Force(v))
+ elseif k=='Scare' and self._marty then return tostring(self._marty:Scripted(v,true))
+ elseif k=='Do' and self._jobs and self._jobs[v] then
+  -- finish a job as the first player (crank/pump work is skipped)
+  local p=Players:GetPlayers()[1];if not p then return 'NoPlayer' end
+  return table.concat({tostring((self._jobs[v].complete(p)))},' ')
+ elseif cmd=='Order' then return table.concat(self._order,',')
+ elseif cmd=='State' then
+  return string.format('stage=%s taps=%d beds=%d/%d turns=%d pressure=%.0f latched=%s marty=%s',self._stage,self._tapCount,self._bedIdx-1,#self._order,self._turns,
+   self._stage=='Bypass' and self:_Pressure() or 0,tostring(self._latched),self._marty and self._marty:Describe() or '-')
+ end
+ return 'Unknown'
+end
+return Floor

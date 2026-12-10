@@ -120,7 +120,8 @@ function Controller:_Exertion(dt)
  if not ok then return end
  local fear=self._fear
  if fear==nil then local good,m=pcall(require,Shared.Utilities.MartyFear);self._fear=good and m or false;fear=self._fear end
- if fear and fear.pantAt and os.clock()-fear.pantAt<2.5 then self._breathT=.6;return end -- the chase's own panting has it
+ if fear and fear.pantAt and os.clock()-fear.pantAt<2.5 then self._breathT=.6;return end
+	if not (fear and fear.Intense and fear.Intense()) then self._breathT=.6;return end -- (Dec 4 c, Ryan: gasping only for intense events, never while just working) -- the chase's own panting has it
  self._breathT=(self._breathT or 0)-dt
  local e=self._exert
  if e<.6 or self._breathT>0 then return end -- (Nov 30 b: only when really winded - no random breaths)

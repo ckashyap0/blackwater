@@ -642,6 +642,26 @@ end
 local function nearLift(feet)
 	return math.abs(feet.X) < 9.5 and feet.Z > -8 - LIFT_GUARD and feet.Y > 12 and feet.Y < 34
 end
+-- (Dec 4 c, Ryan: 'make an animation where he bangs on the elevator door') the lift's DoorState (ElevatorService sets it
+-- on the cabin): once the doors are shutting on the crew he steps up and POUNDS on them (state 'Bang', clients play
+-- Utilities.MartyAnim.Bang) until they open again or the lift leaves
+local BANG_Z = -8 - 2.45 -- his feet: an arm's length from the door leaves (they close on z = -8, facing -Z)
+local liftCabin = nil
+local function liftDoorState()
+	if not (liftCabin and liftCabin.Parent) then
+		liftCabin = nil
+		local rt = workspace:FindFirstChild('Runtime')
+		if rt then
+			for _, d in rt:GetDescendants() do
+				if d:GetAttribute('DoorState') ~= nil then
+					liftCabin = d
+					break
+				end
+			end
+		end
+	end
+	return liftCabin and liftCabin:GetAttribute('DoorState')
+end
 -- can Marty see this crew member? eyes to their head, nothing solid between (other people do not block him)
 local sightParams = RaycastParams.new()
 sightParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -746,16 +766,25 @@ function M:_HuntSpawn()
 	local look = r and flat(r.CFrame.LookVector) or Vector3.zAxis
 	look = look.Magnitude > 0.1 and look.Unit or Vector3.zAxis
 	local best, bs = nil, math.huge
+	-- (Dec 5, Ryan: 'spawn him in the middle where nobody can see him, not behind you - only RARELY behind, like 1 in 10')
+	-- a spot nobody can see, at a MIDDLE distance (~45 studs: far enough to run, near enough to matter), ahead of or
+	-- beside whoever is out; one hunt in ten he comes from behind instead
+	local fromBehind = math.random() < 0.1
 	for _, s in list do
 		local d = math.huge
 		for _, c in crew do
 			d = math.min(d, (c.pos - s.Position).Magnitude)
 		end
 		if d >= 26 and d <= 75 and not self:_AnyoneSees(s.Position) then
-			-- (Nov 30, Ryan: 'spawn where nobody can see him or like in front of you NOT behind you') ahead of whoever is out (out of sight round a corner in front) wins, to the side next, behind only if nothing else is free
 			local rel = flat(s.Position - target.pos)
 			local dot = rel.Magnitude > 0.1 and look:Dot(rel.Unit) or 0
-			local score = d + (dot > 0.35 and 0 or dot > -0.2 and 80 or 400)
+			local dir
+			if fromBehind then
+				dir = dot < -0.35 and 0 or dot < 0.2 and 60 or 120
+			else
+				dir = dot > 0.35 and 0 or dot > -0.2 and 25 or 400
+			end
+			local score = math.abs(d - 45) + dir
 			if score < bs then
 				best, bs = s, score
 			end
@@ -912,15 +941,15 @@ function M:_Kill(victim)
 		p:SetAttribute('EHMartyHeldAt', nil)
 		if p.Parent then
 			local ok, code = false, 'NoContext'
-			-- not bypassing the downed state: you are DOWN, and a teammate can revive you (an Extra Life token, if you
-			-- have one, saves you outright)
+			-- (Dec 4 c, Ryan: 'let him do the scare scene, then show the screen') the scare IS the death: straight to
+			-- the death screen / Extra Life, and the revive waits for him to move off (Floors.ReviveSpot)
 			if self.context.Damage then
 				ok, code = self.context.Damage({
 					targetUserId = p.UserId,
 					sourceId = 'MartyF4',
 					damageType = 'Attack',
 					lethal = true,
-					bypassDowned = false,
+					bypassDowned = true,
 				})
 			end
 			if not ok then
@@ -1000,6 +1029,11 @@ function M:_ChaseStep(dt)
 				self.huntCool = os.clock() + HUNT_COOL
 				self:_Set('Hidden')
 				self.model:SetAttribute('MartyGlow', nil)
+			elseif self.liftGone then
+				-- (Dec 5) gone at the closed lift: he does not come back while the crew rides away
+				self.liftGone = nil
+				self.state = 'Done'
+				self:_Set('Hidden')
 			else
 				self.state = 'ChaseAway'
 				self.awayUntil = os.clock() + CHASE_AWAY
@@ -1148,6 +1182,35 @@ function M:_ChaseStep(dt)
 			end
 		end
 		return
+	end
+	-- (Dec 4 c) everyone is in the lift and the doors are shutting / shut: he walks the last step up to them and bangs
+	if lineGoal and not waitAt then
+		local ds = liftDoorState()
+		local spot = Vector3.new(math.clamp(self.pos.X, -3, 3), self.pos.Y, BANG_Z)
+		-- (Dec 5, Ryan: 'when you go into the cutscene THEN make him disappear') the doors are fully shut and the ride
+		-- begins: one last beat, then he poofs (Vanish) - he never just stands outside a closed lift
+		if ds == 'Closed' and self.model:GetAttribute('MartyState') == 'Bang' then
+			self.closedAt = self.closedAt or os.clock()
+			if os.clock() - self.closedAt > 0.6 then
+				self.closedAt = nil
+				self.liftGone = true
+				self:_Vanish()
+				return
+			end
+		else
+			self.closedAt = nil
+		end
+		if ds ~= nil and ds ~= 'Open' and ds ~= 'Opening' and flat(spot - self.pos).Magnitude < 7 then
+			local d = flat(spot - self.pos)
+			local p = d.Magnitude > 0.05 and self.pos + d.Unit * math.min(d.Magnitude, 5 * dt) or spot
+			self.path = nil
+			self:_Publish(p, math.pi, d.Magnitude > 0.05 and 5 or 0)
+			if self.model:GetAttribute('MartyState') ~= 'Bang' then
+				self.model:SetAttribute('MartyBangAt', now())
+			end
+			self:_Set('Bang')
+			return
+		end
 	end
 	-- anyone in arm's reach is caught
 	for _, c in crew do
@@ -1331,7 +1394,9 @@ function M:Step(dt)
 	-- spot is far enough he keeps trying for a few seconds, then simply does not appear.
 	if st == 'Dark' then
 		local t = os.clock() - self.darkAt
-		if t >= RED_APPEAR and not self.redShown and t < RED_APPEAR + 8 then
+		-- (Dec 4 c, Ryan: 'make it so he doesn't stand there in the red hallways - just remove it, when the camera fades
+		-- and he's at the end of the hall') beat 2 is GONE: the red halls stay empty until the core room
+		if false and t >= RED_APPEAR and not self.redShown and t < RED_APPEAR + 8 then
 			local s = self:_SeenSpawn(RED_FAR)
 			if s then
 				self.redShown = true

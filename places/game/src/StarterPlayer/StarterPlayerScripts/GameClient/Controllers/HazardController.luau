@@ -1446,6 +1446,19 @@ local function inVolume(volume,pos)
  local p=volume.CFrame:PointToObjectSpace(pos);local h=volume.Size/2
  return math.abs(p.X)<=h.X and math.abs(p.Y)<=h.Y and math.abs(p.Z)<=h.Z
 end
+-- (Dec 6) ducts with corners: a route may hold several straight pieces (VentVolume + VentSegment parts,
+-- overlapping at each corner). You crawl along one piece at a time; at a corner, pushing the way the
+-- other piece runs hands you over to it (the body swings round to lie along it).
+local function segAxis(s)
+ local z=s.Size;local cf=s.CFrame
+ local a=(z.X>=z.Y and z.X>=z.Z) and cf.RightVector or (z.Z>=z.Y and cf.LookVector or cf.UpVector)
+ a=Vector3.new(a.X,0,a.Z);return a.Magnitude>1e-3 and a.Unit or Vector3.new(0,0,1)
+end
+local function ventInAny(v,pos)
+ if not v.segs or #v.segs<=1 then return v.volume~=nil and inVolume(v.volume,pos) end
+ for _,s in v.segs do if inVolume(s,pos) then return true end end
+ return false
+end
 function Controller:_FindVent(id)
  local runtime=workspace:FindFirstChild('Runtime')
  for _,d in (runtime and runtime:GetDescendants() or {})do
@@ -1579,6 +1592,7 @@ function Controller:_CrawlSteer(dt)
  -- (touch: the on-screen stick drives the Humanoid directly)
  if UIS.PreferredInput==Enum.PreferredInput.Touch then v.move=nil;return end
  local want=next(self._input._blocks)~=nil and Vector3.zero or heldMove(true)
+ v.want=want
  -- a duct only goes two ways: what you press is taken along the duct only (looking to the side while
  -- you hold W never pushes you sideways into a wall)
  if v.axis then
@@ -1593,6 +1607,20 @@ function Controller:_CrawlSteer(dt)
  if s.Magnitude<.01 and want.Magnitude<.01 then s=Vector3.zero end
  v.move=s
  h:Move(s,false)
+end
+function Controller:_VentSegment(v,root)
+ local segs=v.segs;if not segs or #segs<2 or not v.volume then return end
+ local pos=root.Position;local cur=v.volume
+ local w=v.want or Vector3.zero;w=Vector3.new(w.X,0,w.Z)
+ local function score(s)if w.Magnitude<.35 then return 0 end;return math.abs(w.Unit:Dot(segAxis(s)))end
+ local best,bs=nil,-1
+ for _,s in segs do if s~=cur and inVolume(s,pos) then local sc=score(s);if sc>bs then best,bs=s,sc end end end
+ if not best then return end
+ if inVolume(cur,pos) and (bs<.6 or bs<score(cur)+.25) then return end
+ v.volume=best;v.axis=nil
+ local ax=segAxis(best)
+ v.facing=(w.Magnitude>.35) and (w:Dot(ax)>=0 and 1 or -1) or nil
+ Crawl.volume=best
 end
 function Controller:_CrawlPace(holder,h,dt)
  local M=require(Shared.Config.MovementConfig)
@@ -1663,8 +1691,12 @@ function Controller:_Vent(dt)
  if not h or not root then return end
  if id and not v then
   local route=self:_FindVent(id);if not route then return end
-  local volume;for _,d in route:GetChildren()do if d.Name=='VentVolume' then volume=d end end
+  local volume;local segs={}
+  for _,d in route:GetChildren()do if d:IsA('BasePart') and (d.Name=='VentVolume' or d.Name=='VentSegment') then table.insert(segs,d);if d.Name=='VentVolume' then volume=d end end end
   local to=route:GetAttribute('EntryFrame'..(p:GetAttribute('EHVentEnd') or 'A'));if not to then return end
+  if #segs>1 then -- start in the piece that runs the way you climb in
+   local best=-1;for _,sg in segs do if inVolume(sg,to.Position) then local d=math.abs(segAxis(sg):Dot(to.LookVector));if d>best then best,volume=d,sg end end end
+  end
   local inward=to.LookVector;local lip=to.Position-inward*1.9 -- centre of the opening, at crawl height
   local from=root.Position
   -- key points: start; crouched under the opening; springing up; hands on the lip, hanging;
@@ -1675,7 +1707,7 @@ function Controller:_Vent(dt)
   local spring=Vector3.new(lip.X,lip.Y-1.7,lip.Z)-inward*1.3
   local hang=Vector3.new(lip.X,lip.Y-1.05,lip.Z)-inward*.95
   local over=Vector3.new(lip.X,to.Position.Y+.4,lip.Z)+inward*.35
-  v={id=id,c=c,h=h,route=route,volume=volume,hip=h:GetAttribute('EHStandingHipHeight') or h.HipHeight,proneHip=proneHip(c,root),
+  v={id=id,c=c,h=h,route=route,volume=volume,segs=segs,hip=h:GetAttribute('EHStandingHipHeight') or h.HipHeight,proneHip=proneHip(c,root),
    start=workspace:GetServerTimeNow(),fromRot=root.CFrame.Rotation,to=to,
    keys={from,under,spring,hang,over,to.Position},times={0,.2,.42,.62,.84,1},phase='climb',ventAt=p:GetAttribute('EHVentAt')}
   self._vent=v
@@ -1718,6 +1750,7 @@ function Controller:_Vent(dt)
   for _,n in {'UpperTorso','LowerTorso','Torso','Head'} do local bp=c:FindFirstChild(n);if bp and bp:IsA('BasePart') and bp.CanCollide then bp.CanCollide=false end end
   -- belly drag: no jumping or standing, and the pace surges with each two-arm pull
   self:_CrawlPace(v,h,dt)
+  pcall(self._VentSegment,self,v,root)
   -- the body lies along the duct whatever way you look: looking around turns only the head-cam,
   -- and turning round to crawl back is a slow, heavy shuffle (no body swinging into the walls)
   if v.volume then
@@ -1743,7 +1776,7 @@ function Controller:_Vent(dt)
    local av=root.AssemblyAngularVelocity
    if math.abs(av.X)+math.abs(av.Z)>.01 then root.AssemblyAngularVelocity=Vector3.new(0,av.Y,0) end
   end
-  if v.volume and not inVolume(v.volume,root.Position) then
+  if v.volume and not ventInAny(v,root.Position) then
    -- past one end of the duct: if that end is open, climb out and drop down to the floor below
    local best,bestE
    for _,E in {'A','B'}do local fr=v.route:GetAttribute('EntryFrame'..E);if fr then local d=(fr.Position-root.Position).Magnitude;if not best or d<best then best,bestE=d,E end end end

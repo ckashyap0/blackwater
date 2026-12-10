@@ -11,6 +11,7 @@ Ledger.Plan={
 	-- Floor 4 (Nov 23 b: FOUR a run, high impact, he never runs at you - vault 'Jumpscare Plan (Nov 23)')
 	door='F4',       -- 7/8 the Server Room door: head down from the top, cracks round 180, yanked away
 	behind='F4',     -- 3  breathing in one ear while you work; turn round
+	behind5='F5',    -- 3b (Dec 5, Ryan) the same on Floor 5, once
 	neck='F4',       -- 6  the core doorway: cracking his neck -> head crunch and gone
 	flicker='F4',    -- 5  the core lamps fail; closer every flash; his face (from Ryan's reference video)
 	-- reserved for the floors still to come (never with him running at you)

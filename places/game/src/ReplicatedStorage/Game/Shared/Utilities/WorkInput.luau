@@ -16,6 +16,9 @@ local PUMP_LAPSE=1.35  -- a pump hold lets go this long after the last tap
 local SINK='BlackwaterWorkLook'
 
 local function lookLock(on)
+	-- (Dec 4 c, Ryan: 'when I did the lever task and move back and forth the screen lags and jitters') the look-roll
+	-- (SwayEffect) kept reading the mouse while the view was locked: every pull rolled the camera. It stops now
+	pcall(function() game:GetService('Players').LocalPlayer:SetAttribute('EHWorkLook',on or nil) end)
 	-- the camera and character contexts run on the Input Action System, which ContextActionService can't
 	-- sink, so they are switched off at the source while cranking or pulling (as InputController does)
 	local folder=StarterPlayer:FindFirstChild('PlayerModule');folder=folder and folder:FindFirstChild('InputContexts')
@@ -50,6 +53,9 @@ function M.End(ctrl)
 	local w=ctrl._work
 	if w.conn then w.conn:Disconnect() end
 	if w.mode=='Crank' or w.mode=='Lever' then lookLock(false) end
+	-- (Dec 6) hand the mouse back: the crank/lever held it at LockCenter, which outlived the job and left the
+	-- cursor stuck in menus (CameraController re-locks it in first person every frame anyway)
+	if UIS.MouseBehavior==Enum.MouseBehavior.LockCenter then UIS.MouseBehavior=Enum.MouseBehavior.Default end
 	local d=dial(ctrl);if d then d.Visible=false end
 	table.clear(w)
 end
@@ -108,7 +114,11 @@ function M.Shown(ctrl)
 	if not t then return 0 end
 	local p=t:GetAttribute('EHWorkProgress') or 0
 	local work=t:GetAttribute('EHWork') or 1
-	return math.clamp(p+(w.pending or 0)/work,0,1)
+	local v=math.clamp(p+(w.pending or 0)/work,0,1)
+	-- (Dec 4 c) a pull/turn never goes backwards on screen: between sending effort and the server's answer the bar
+	-- used to drop back, then jump (a jitter every quarter second). Pumps can still drain.
+	if w.mode=='Lever' or w.mode=='Crank' then v=math.max(v,w.peak or 0);w.peak=v end
+	return v
 end
 
 -- the prompt line for a target, by how it is worked

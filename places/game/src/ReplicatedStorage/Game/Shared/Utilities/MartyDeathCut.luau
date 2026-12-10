@@ -29,6 +29,7 @@ local Rig=require(RS.Game.Shared.Utilities.MartyRig)
 local Poses=require(RS.Game.Shared.Config.MartyF4Poses)
 local Order=require(RS.Game.Shared.Config.MartyPeekPoses).Order
 local Fear=require(RS.Game.Shared.Utilities.MartyFear)
+local Anim=require(RS.Game.Shared.Utilities.MartyAnim) -- (Dec 4 c) the scream's face + head, in phases (one module)
 
 local Cut={}
 local player=Players.LocalPlayer
@@ -259,7 +260,7 @@ local mine={};for _,d in char:GetDescendants() do if d:IsA('BasePart') or d:IsA(
 	local gl={nextAt=T_GRIP+.35,untilT=0,static=false}
 	-- (Dec 1, research: a subliminal insert - the Exorcist trick - and misdirection) while he only STARES at you, for one
 	-- or two frames his scream flashes over his face and is gone. The mind registers it before it can name it.
-	local FLASH_AT=.72+math.random()*.3
+	local FLASH_AT=math.huge -- (Dec 4 c: no subliminal flash frame - the scream is one clean animation)
 	local GREY=Color3.fromRGB(92,94,96)
 	RunService:BindToRenderStep(name,Enum.RenderPriority.Camera.Value+40,function(dt)
 		local t=workspace:GetServerTimeNow()-killAt
@@ -280,7 +281,7 @@ local mine={};for _,d in char:GetDescendants() do if d:IsA('BasePart') or d:IsA(
 			-- (Nov 25, Ryan: 'make him scarier, he looks goofy') no head bob: as he looks at you his head tips DOWN and
 			-- a little to one side, eyes on you from under his brows - dead still - then it snaps up into the scream
 			local lookK=smooth((t-T_SMIRK)/.5)*(1-scream)
-			hb.Transform=hb.Transform*CFrame.Angles(math.rad(12*scream-11*lookK)+(math.random()-.5)*sh,(math.random()-.5)*sh,math.rad(6*lookK)+(math.random()-.5)*sh)
+			hb.Transform=hb.Transform*CFrame.Angles(math.rad(-11*lookK),0,math.rad(6*lookK)) -- (Dec 4 c: the scream's head move is MartyAnim.Scream - no random per-frame jitter)
 		end
 		-- his mouth: the smirk on his face; screaming it tears open into a dark mouth (lips only - no teeth)
 		local mcf,mPos,mFace
@@ -304,8 +305,11 @@ local mine={};for _,d in char:GetDescendants() do if d:IsA('BasePart') or d:IsA(
 				-- (Nov 25: no smirk any more - it read goofy) a cold, wide stare from the moment he has you; as he draws
 				-- you in his brows crush down and his lip starts to lift off the fangs; then the scream
 				local stare=smooth(t/.35);local sn=smooth((t-T_SMIRK)/.6)*.75+.25*smooth((t-T_PULL)/.3)
-				local sc=st>=0 and math.max(0,k) or 0
-				Rig.FaceMix(rig,{stare=stare*(1-.5*sn)*(1-math.min(sc,1)),snarl=sn*math.max(0,1-sc),scream=sc/1.08})
+				-- (Dec 4 c, Ryan: 'make his mouth opening better - research how to make a proper animation') Utilities.MartyAnim.Scream:
+				-- the held breath (brows crush, nose wrinkles, head tucks, chest lifts), then the jaw LEADS the drop, the lips
+				-- stretch a beat later, cheeks / lids / brows after; one overshoot that settles; a living hold that pushes twice
+				-- with his breath (with the two yells) and trembles
+				Anim.Scream(rig,st,{stare=stare*(1-.5*sn),snarl=sn})
 			elseif rig.fc and st<0 then
 				-- (Nov 24 c, FACS face) a slow one-sided smirk while he holds you, then it curdles into the snarl
 				local sn=smooth((t-T_PULL)/.3);local sm=smirk*(1-sn);local w={}
@@ -398,13 +402,13 @@ local mine={};for _,d in char:GetDescendants() do if d:IsA('BasePart') or d:IsA(
 				gl.off=Vector3.new((math.random()-.5)*.5*a,(math.random()-.5)*.3*a,0)
 				gl.roll=math.rad((math.random()-.5)*16*a)
 				gl.head=CFrame.Angles(math.rad((math.random()-.5)*34*a),math.rad((math.random()-.5)*40*a),math.rad((math.random()-.5)*28*a))
-				if not sc then Fear.Cue('static',{vol=.55,muffle=false,life=.5,fadeAfter=.12,fadeTime=.08}) end
+				-- (Dec 4 c: silent - no glitch frames)
 			end
-			glitching=t<gl.untilT or tearing or flashOn
+			glitching=tearing -- (Dec 4 c: no broken frames over the scream - only the freeze-tear at the very end)
 		end
 		if glitching then
 			grade.Saturation=-1;grade.Contrast=grade.Contrast+.55;grade.Brightness=grade.Brightness+.015
-			if dim then dim.FillColor=GREY;dim.FillTransparency=tearing and .3 or .5 end
+			if dim then dim.FillColor=Color3.fromRGB(10,9,9);dim.FillTransparency=tearing and .35 or .55 end -- (Dec 4 c) dark, never grey
 			if rig and gl.head then rig.bones.Head.Transform=rig.bones.Head.Transform*gl.head end
 			Fear.Static(true,tearing and .7 or .35);gl.static=true
 		else

@@ -30,6 +30,7 @@ RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Camera.Value + 3, fun
 		and (context == "ActiveFloor" or context == "Transit")
 		and UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 		and Player:GetAttribute("EHInVent") == nil -- (no look-roll while lying in a duct)
+		and Player:GetAttribute("EHWorkLook") == nil -- (Dec 4 c: no look-roll while pulling a lever / turning a crank)
 		and not reducedMotion()
 	local dt = math.clamp(deltaTime, 0, 0.1)
 	local blend = 1 - math.exp(-11 * dt)
