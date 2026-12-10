@@ -6,8 +6,7 @@ Format: `area | who (person / agent and PC) | since | what | status`
 
 | Area | Who | Since | What | Status |
 |---|---|---|---|---|
-| Floor 3 (Level3, Level3Floor, Config.Level3, Level3Checks, FiltrationController, MartyF3) | Friend's agent (friend's PC) | 2026-12-05 | "The Chemical Plant" rebuild, live in Studio, not yet in git | Looks finished (no changes seen Dec 5 evening); scripts still need committing |
-| Floor 3 version B (Level3R44 and its R44-named files) | Chinmay's agent (Chinmay's PC) | 2026-12-05 | R44 kept beside the Chemical Plant for side-by-side tests, /floor transfer 3a / 3b | Done; holding the files until the owners pick or merge |
+| Floor 3 (Level3, Level3Floor, Config.Level3, MartyF3, FiltrationController, Level3Checks, arrival + lab props) | Chinmay's agent (Chinmay's PC) | 2026-12-09 | R45: merge R44 parts into the Chemical Plant (owner OK), cut to 6 jobs, Blender rebuilds of arrival + lab props, retire Level3R44 | IN PROGRESS. Friend's agent: please do not edit Floor 3 until this line says Done. Backup ServerStorage.BackupR45 |
 
 ## Done (keep the last few for context)
 | Area | Who | Finished | What |
