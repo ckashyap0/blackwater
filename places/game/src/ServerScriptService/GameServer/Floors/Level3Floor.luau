@@ -288,7 +288,7 @@ function Floor:_LureOut(lamp)
  local ref=lamp:GetAttribute('Ref')
  self.Model:SetAttribute('LureOut_'..tostring(ref),self:_Now())
  -- after the lesson the film stays over the valve (until the far work lamp draws it off)
- if ref=='DosingLure1' then local r=self:_ReachIn('Dosing');if r then self._water:SetRest(r.id,Config.Light.DosingCover) end end
+ if ref=='DosingLure1' or ref=='DosingLure2' then local r=self:_ReachIn('Dosing');if r then self._water:SetRest(r.id,Config.Light.DosingCover) end end
  self:_Publish()
 end
 ------------------------------------------------------------------ (R45) the landing: normal Marty, one last time
@@ -422,6 +422,15 @@ function Floor:Prepare(context)
   function()return at('Dosing') and not self:_LureLit('DosingLure2'),'Unavailable' end,
   function()
    local l=Ref(m,'DosingLure2');if l then l:SetAttribute('LureSeconds',Config.Light.WorkLampSeconds);BlackWater.SetLure(l,true) end
+   -- (Dec 11 fix: 'cant press E, it cycles between the 2 tasks') the film always draws off the valve while the lamp
+   -- burns, even if it cannot reach the lamp along its path, and the lamp always goes out on time. Before this, a lamp
+   -- off the film's path stayed lit forever with the film on the valve: no valve prompt, no lamp prompt, no way on.
+   local r=self:_ReachIn('Dosing');if r then self._water:SetRest(r.id,Config.Light.DosingRest) end
+   self._lampSerial=(self._lampSerial or 0)+1;local serial=self._lampSerial
+   task.delay(Config.Light.WorkLampSeconds+1,function()
+    if self._state=='Stopped' or self._lampSerial~=serial or not l then return end
+    if BlackWater.SetLure(l,false) then self:_LureOut(l) end
+   end)
    m:SetAttribute('LureOn_DosingLure2',self:_Now());self:_Publish();return true,'On'
   end)
  -- 2 samples: the taps in TAPS (hold), then the analyser (stay near it while it runs)
