@@ -12,6 +12,7 @@ Format: `area | who (person / agent and PC) | since | what | status`
 ## Done (keep the last few for context)
 | Area | Who | Finished | What |
 |---|---|---|---|
+| Yard + F5 duct models (R46d bake) | Chinmay's agent | 2026-12-11 | Block props baked to Blender meshes, place v1488, backups ServerStorage.BackupR46.YardBake/YardBake2/F5Ducts, note AgentNotes.2026-12-11_R46d_YardBake |
 | Floor 3 A/B switch | Chinmay's agent | 2026-12-05 | Both Floor 3s in game, place v1372, note ServerStorage.AgentNotes.2026-12-05_Floor3_BothInGame |
 | Floor 3 | Chinmay's agent | 2026-12-05 | R44 rework, commit 074d5eb, place v1340, backup ServerStorage.BackupR44 |
 | Floor 5 | Chinmay's agent | 2026-12-05 | Talk to Marty objective, commit 4ef82f7 |
