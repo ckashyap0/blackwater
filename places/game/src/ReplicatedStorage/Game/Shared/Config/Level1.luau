@@ -86,6 +86,22 @@ return Freeze({
 		Leave = { who = '%s', text = "Don't leave me down here." },
 	},
 
+	-- the last operator tape (Floor 3's 1974 tapes), on the reel machine by the crew board. It plays once the
+	-- choice opens. It pays off Floor 3's 'new lad, Marty' and Floor 4/2's 1962 record: he has always been new.
+	Tapes = {
+		{ at = 6, who = 'Shift Tape, 1974', text = "Marty's down at the main valve. Says it's his first day." },
+		{ at = 12, who = 'Shift Tape, 1974', text = 'It was his first day in sixty-two, as well.' },
+		{ at = 19, who = 'Shift Tape, 1974', text = "If you're hearing this, don't open it." },
+	},
+
+	-- the crew board in the valve hall: three old crew sheets (1962, 1974, 1996: the same tall man at the back of
+	-- every photo, unaged) and a fresh one, TODAY, that the server fills with the crew's names when the floor opens
+	CrewBoard = { Title = 'NEW CREW  -  TODAY', Max = 4 },
+
+	-- after the reveal, Marty stays at the valve while anyone looks at him. Once nobody has seen him for this long
+	-- he is gone, and he is never seen down here again (the owner arc: he abandons them on Floor 1)
+	MartyLeave = { Unseen = 2.5, NotBefore = 4 },
+
 	-- the reveal cut's captions (Config.Cinematics.Level1.Reveal shows them, in this order)
 	Reveal = {
 		'Last valve, rookies. Then you can all go home.',
@@ -122,9 +138,99 @@ return Freeze({
 			{ fx = 'Sound', ref = 'PodLamp', sound = 'Hiss', volume = 0.5, speed = 0.8, life = 3 },
 		},
 		-- the reveal: every pipe knocks at once, black runs off his chin
+		-- the reveal's second shot: he coughs, black runs off his chin, and the face is the grey one from Floor 3's
+		-- booth glass, in full light now. He stays grey: he has stopped pretending.
+		Cough = {
+			{ fx = 'Hide', refs = { 'MartyStand' }, keep = true },
+			{ fx = 'Show', refs = { 'MartyGrey' }, keep = true },
+			{ fx = 'Burst', ref = 'MartyMouth', kind = 'Drip', seconds = 7 },
+			{ fx = 'Sound', ref = 'MartyMouth', sound = 'Gurgle', volume = 0.5, speed = 1.3, life = 3 },
+		},
+		-- every pipe in the hall knocks at once: three, a pause, three (the signal since Floor 5)
 		Knocks = {
 			{ fx = 'Shake', amp = 0.12, seconds = 1.2 },
-			{ fx = 'Burst', ref = 'MartyMouth', kind = 'Drip', seconds = 6, at = 4.2 },
+			{
+				fx = 'Sound',
+				ref = 'PipeKnock1',
+				sound = 'rbxassetid://9116642648',
+				volume = 0.7,
+				speed = 0.8,
+				life = 3,
+			},
+			{
+				fx = 'Sound',
+				ref = 'PipeKnock2',
+				sound = 'rbxassetid://9116642648',
+				volume = 0.7,
+				speed = 0.75,
+				life = 3,
+				at = 0.38,
+			},
+			{
+				fx = 'Sound',
+				ref = 'PipeKnock3',
+				sound = 'rbxassetid://9116642648',
+				volume = 0.7,
+				speed = 0.8,
+				life = 3,
+				at = 0.76,
+			},
+			{
+				fx = 'Sound',
+				ref = 'PipeKnock1',
+				sound = 'rbxassetid://9116642648',
+				volume = 0.7,
+				speed = 0.8,
+				life = 3,
+				at = 1.86,
+			},
+			{
+				fx = 'Sound',
+				ref = 'PipeKnock2',
+				sound = 'rbxassetid://9116642648',
+				volume = 0.7,
+				speed = 0.75,
+				life = 3,
+				at = 2.24,
+			},
+			{
+				fx = 'Sound',
+				ref = 'PipeKnock3',
+				sound = 'rbxassetid://9116642648',
+				volume = 0.7,
+				speed = 0.8,
+				life = 3,
+				at = 2.62,
+			},
+		},
+		-- ending A: the knocks run away up the town main, fainter each time (the water leaving for town)
+		MainSurge = {
+			{
+				fx = 'Sound',
+				ref = 'MainKnock1',
+				sound = 'rbxassetid://9116642648',
+				volume = 0.8,
+				speed = 0.7,
+				life = 3,
+			},
+			{
+				fx = 'Sound',
+				ref = 'MainKnock2',
+				sound = 'rbxassetid://9116642648',
+				volume = 0.5,
+				speed = 0.7,
+				life = 3,
+				at = 1.1,
+			},
+			{
+				fx = 'Sound',
+				ref = 'MainKnock3',
+				sound = 'rbxassetid://9116642648',
+				volume = 0.3,
+				speed = 0.7,
+				life = 3,
+				at = 2.2,
+			},
 		},
 		-- ending A: the wheels open, the main to the town runs black, the pod hums
 		ValveOpen = {
@@ -137,7 +243,7 @@ return Freeze({
 				keep = true,
 			},
 			{ fx = 'Sound', ref = 'MainValve', sound = 'Roar', volume = 0.9, speed = 0.6, life = 10 },
-			{ fx = 'Hide', refs = { 'MartyStand' }, keep = true },
+			{ fx = 'Hide', refs = { 'MartyStand', 'MartyGrey' }, keep = true },
 			{ fx = 'Show', refs = { 'PodGlow' }, keep = true },
 		},
 		-- ending B: the isolator is pulled. Alarm, red beacons, the hall lights die, Marty is gone
@@ -154,14 +260,14 @@ return Freeze({
 				sparks = true,
 				keep = true,
 			},
-			{ fx = 'Hide', refs = { 'MartyStand' }, keep = true },
+			{ fx = 'Hide', refs = { 'MartyStand', 'MartyGrey' }, keep = true },
 			{ fx = 'Shake', amp = 0.18, seconds = 2 },
 		},
 		-- just before an end cut: the town set (13_Town, hidden all floor) shows, and the kitchen tap's stream
 		-- takes the ending's colour. Hidden again never: the floor is gone a moment after the cut.
 		-- on arrival: the end-cut props stay unseen until their ending (the town itself is sealed away, out of sight)
 		TownHide = {
-			{ fx = 'Hide', refs = { 'TapStream', 'NewCrewVan', 'GateMarty', 'PodGlow' }, keep = true },
+			{ fx = 'Hide', refs = { 'TapStream', 'NewCrewVan', 'GateMarty', 'PodGlow', 'MartyGrey' }, keep = true },
 		},
 		TownA = {
 			{ fx = 'Show', refs = { 'TownSet', 'TapStream' }, keep = true },

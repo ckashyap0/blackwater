@@ -261,6 +261,12 @@ function Floor:_ChooseA(_player)
 	self._choice = 'A'
 	self.Model:SetAttribute('Ending', 'A')
 	self:_Beat('ValveOpen')
+	self:_MartyGone()
+	task.delay(Cinematic.LEAD + 1.2, function()
+		if self._state == 'Active' then
+			self:_Beat('MainSurge')
+		end
+	end)
 	if self._water then
 		self._water:ToStage(Config.Flood.Gone, 8)
 	end
@@ -279,6 +285,7 @@ function Floor:_ChooseB(_player)
 	self._choice = 'B'
 	self.Model:SetAttribute('Ending', 'B')
 	self:_Beat('FloodStart')
+	self:_MartyGone()
 	self:_SetStage('Climb')
 	self._climb = { idx = 1, at = os.clock(), held = false }
 	self:_ClimbTo(1)
@@ -327,6 +334,105 @@ function Floor:_ClimbFail()
 	end)
 end
 
+------------------------------------------------------------------ Marty, the tapes, the crew board
+-- (Floor 3's test) can any of the crew see this point: 65 degree view, clear line, under 140 studs
+local VIEW_COS = math.cos(math.rad(65))
+function Floor:_Seen(point, ignore)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local list = { ignore }
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(list, p.Character)
+		end
+	end
+	params.FilterDescendantsInstances = list
+	params.RespectCanCollide = true
+	for _, p in self:_Crew() do
+		local head = p.Character:FindFirstChild('Head')
+		local root = rootOf(p)
+		if head and root then
+			local d = point - head.Position
+			local flat = Vector3.new(d.X, 0, d.Z)
+			local look = root.CFrame.LookVector
+			local inView = flat.Magnitude < 4 or Vector3.new(look.X, 0, look.Z).Unit:Dot(flat.Unit) > VIEW_COS
+			if d.Magnitude < 140 and inView then
+				local hit = workspace:Raycast(head.Position, d, params)
+				if not hit or (hit.Position - point).Magnitude < 1 then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+-- both valve-room Martys (the normal one and the grey one the cough swaps in) leave the world for good
+function Floor:_MartyGone()
+	if self._martyGone then
+		return
+	end
+	self._martyGone = true
+	self.Model:SetAttribute('MartyGoneAt', self:_Now())
+	for _, name in { 'MartyStand', 'MartyGrey' } do
+		local mk = Ref(self.Model, name)
+		if mk then
+			mk.Parent = nil -- (replicates as gone; the floor model is destroyed with the run, nothing to restore)
+		end
+	end
+	self:_Publish()
+end
+-- during the choice he stays while watched; unseen for MartyLeave.Unseen seconds and he is gone
+function Floor:_MartyWatch()
+	if self._martyGone then
+		return
+	end
+	local L = Config.MartyLeave
+	if os.clock() - (self._choiceAt or os.clock()) < L.NotBefore then
+		return
+	end
+	local mk = Ref(self.Model, 'MartyGrey') or Ref(self.Model, 'MartyStand')
+	if not mk then
+		return
+	end
+	local point = (mk:IsA('Model') and mk:GetPivot().Position or mk.Position) + Vector3.new(0, 2, 0)
+	if self:_Seen(point, mk) then
+		self._martyUnseen = nil
+	else
+		self._martyUnseen = self._martyUnseen or os.clock()
+		if os.clock() - self._martyUnseen >= L.Unseen then
+			self:_MartyGone()
+		end
+	end
+end
+function Floor:_PlayTapes()
+	for i, t in Config.Tapes do
+		task.delay(t.at, function()
+			if self._state ~= 'Active' or self._choice or self._said['Tape' .. i] then
+				return
+			end
+			self._said['Tape' .. i] = true
+			for _, p in self:_Crew() do
+				self:_Line(p, t.who, t.text)
+			end
+		end)
+	end
+end
+-- the TODAY sheet on the crew board: a TextLabel under the CrewBoardToday part (server text replicates)
+function Floor:_FillCrewBoard()
+	local board = Ref(self.Model, 'CrewBoardToday')
+	local label = board and board:FindFirstChildWhichIsA('TextLabel', true)
+	if not label then
+		return
+	end
+	local names = {}
+	for _, p in self._context.GetPlayers() do
+		if typeof(p) == 'Instance' and p:IsA('Player') and #names < Config.CrewBoard.Max then
+			table.insert(names, string.upper(p.DisplayName))
+		end
+	end
+	label.Text = Config.CrewBoard.Title .. '\n\n' .. table.concat(names, '\n')
+end
+
 ------------------------------------------------------------------ the end
 function Floor:_End(ending)
 	if self._ending then
@@ -343,6 +449,15 @@ function Floor:_End(ending)
 	end
 	local seconds = self:_Cut(ending == 'A' and 'EndingA' or 'EndingB')
 	local fade = (CUTS[ending == 'A' and 'EndingA' or 'EndingB'].fade or 0.35)
+	-- ending B: while the first fade is black the crew is set down on the dam (DawnMark), so the dawn shot shows
+	-- them, soaked, watching a new crew's van pull in at the gate below
+	if ending == 'B' then
+		task.delay(Cinematic.LEAD + fade * 0.8, function()
+			if self._state ~= 'Stopped' then
+				self:_Gather('DawnMark')
+			end
+		end)
+	end
 	-- while the last fade is black: everyone to the end room, then the run ends the usual way
 	task.delay(math.max(0, seconds - fade * 0.5), function()
 		if self._state == 'Stopped' then
@@ -357,8 +472,8 @@ function Floor:_End(ending)
 	end)
 end
 -- set every living crew member down around ObjectivePanel (context.Escape counts players within 8 studs of it)
-function Floor:_Gather()
-	local mark = Ref(self.Model, 'ObjectivePanel')
+function Floor:_Gather(markName)
+	local mark = Ref(self.Model, markName or 'ObjectivePanel')
 	if not mark then
 		return
 	end
@@ -656,6 +771,11 @@ function Floor:_Step(dt)
 		if not self._revealAt and self:_CrewIn('ValveHallZone', Config.Valve.WaitForCrew, '_valveFirst') then
 			self._revealAt = os.clock()
 			local seconds = self:_Cut('Reveal')
+			task.delay(Cinematic.LEAD + (CUTS.Reveal.fade or 0.35) + CUTS.Reveal.shots[1].dur + 0.8, function()
+				if self._state == 'Active' then
+					self:_Beat('Cough')
+				end
+			end)
 			task.delay(Cinematic.LEAD + (CUTS.Reveal.jolts and CUTS.Reveal.jolts[1].t or 8.8), function()
 				if self._state == 'Active' then
 					self:_Beat('Knocks')
@@ -665,11 +785,13 @@ function Floor:_Step(dt)
 				if self._state == 'Active' and self._stage == 'Valve' then
 					self._choiceAt = os.clock()
 					self:_SetStage('Choice')
+					self:_PlayTapes()
 				end
 			end)
 			self:_Publish()
 		end
 	elseif st == 'Choice' then
+		self:_MartyWatch()
 		-- with 2+ crew a lone wheel unwinds once the window has passed
 		local a, b = self._wheels.A, self._wheels.B
 		if not self:_Solo() and ((a and not b) or (b and not a)) then
@@ -704,6 +826,7 @@ function Floor:Activate()
 		self._context.SetStatus('LEVEL 1')
 	end
 	self:_Beat('TownHide')
+	self:_FillCrewBoard()
 	task.delay(2, function()
 		if self._state == 'Active' then
 			self:_Radio('Empty')
