@@ -23,6 +23,13 @@ local Debris=game:GetService('Debris')
 local Fear=require(RS.Game.Shared.Utilities.MartyFear)
 local Order=require(RS.Game.Shared.Config.MartyPeekPoses).Order
 
+-- (R48) REALISM: the tear reads as the picture failing, not a VFX slide. A frozen first frame, one sideways jump of a
+-- random size and side on frame 2 or 3, one dropped frame early on (only when the caller gave setAlpha), a shorter
+-- eye flash that is already fading at the pop, and a 2-frame exposure dip on this screen at the pop (not when quiet).
+-- Timings, len, pop, keep and every caller stay the same. false = the Dec 5 poof exactly as before.
+local REALISM=true
+local RunService=game:GetService('RunService')
+
 local GFX={};GFX.__index=GFX
 local SHADOW=Color3.fromRGB(4,4,5)
 local SMOKE='rbxasset://textures/particles/smoke_main.dds'
@@ -121,6 +128,10 @@ function GFX.new(rig,opts)
 	self.hl=shadowHl(rig.model)
 	self.eyes=eyes(rig)
 	self.conn=rig.model.Destroying:Connect(function() self:_Clean() end)
+	if REALISM then
+		self.f=0;self.jf=math.random(2,3);self.jump=(math.random()<.5 and -1 or 1)*(.06+math.random()*.06)
+		self.dropT=.02+math.random()*.02;self.dropped=false
+	end
 	return self
 end
 function GFX:_Clean()
@@ -134,10 +145,20 @@ function GFX:Step(dt)
 	self.t+=dt
 	local t=self.t
 	if t>=self.pop then self:Finish();return true end
-	if self.opts.setAlpha then self.opts.setAlpha(1) end
-	-- the VHS tear: a sideways jump of the whole picture of him for the first ~0.05 s, then he holds still
 	local cf=self.pivot0
-	if t<.05 then cf=cf+cf.RightVector*((t<.025) and .14 or -.07) end
+	if REALISM then
+		self.f+=1
+		-- one dropped frame (he is not drawn for a frame), the rest of the time he is there
+		local drop=self.opts.setAlpha and not self.dropped and self.f>1 and t>=self.dropT and self.f~=self.jf
+		if drop then self.dropped=true end
+		if self.opts.setAlpha then self.opts.setAlpha(drop and 0 or 1) end
+		-- frame 1 is frozen where he stood; one later frame jumps sideways by a random amount, then he holds still
+		if self.f==self.jf then cf=cf+cf.RightVector*self.jump end
+	else
+		if self.opts.setAlpha then self.opts.setAlpha(1) end
+		-- the VHS tear: a sideways jump of the whole picture of him for the first ~0.05 s, then he holds still
+		if t<.05 then cf=cf+cf.RightVector*((t<.025) and .14 or -.07) end
+	end
 	self.rig.model:PivotTo(cf)
 	-- the dark takes him, the eyes burn white
 	local k=smooth((t-.04)/(self.pop-.1))
@@ -149,7 +170,12 @@ function GFX:Step(dt)
 			Fear.Cue('suck',{at=self.opts.att,vol=.8,speed=1.7,exact=true,near=6,far=70,life=.8,fadeAfter=.25,fadeTime=.12})
 		end
 	end
-	eyesStep(self.eyes,smooth((t-.06)/.12))
+	if REALISM then
+		-- the eyes hit full fast, then are already going as he goes: the last thing you see, and briefly
+		eyesStep(self.eyes,smooth((t-.06)/.05)*(1-.65*smooth((t-(self.pop-.06))/.06)))
+	else
+		eyesStep(self.eyes,smooth((t-.06)/.12))
+	end
 	return false
 end
 function GFX:Finish()
@@ -164,5 +190,13 @@ function GFX:Finish()
 		Fear.Cue('whomp',{at=self.opts.att,vol=1.2,speed=.75,exact=true,near=6,far=80,life=1,fadeAfter=.35,fadeTime=.2})
 	end
 	if self.opts.dip then pcall(self.opts.dip) end
+	if REALISM and not self.opts.quiet and RunService:IsClient() then
+		-- the picture's exposure dips for a couple of frames at the pop (this screen only)
+		pcall(function()
+			local cam=workspace.CurrentCamera;if not cam then return end
+			local cc=Instance.new('ColorCorrectionEffect');cc.Name='MartyPoofExposure';cc.Brightness=-.12;cc.Parent=cam
+			task.delay(.1,function() pcall(function() cc:Destroy() end) end)
+		end)
+	end
 end
 return GFX

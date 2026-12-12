@@ -22,6 +22,12 @@ local TweenService = game:GetService('TweenService')
 local Config = require(ReplicatedStorage.Game.Shared.Config.Level3)
 local Refs = require(script.Parent.FloorRefs)
 
+-- (R48) REALISM: his head (and only his head) finds you. A late, slow, clamped turn toward the watcher's eyes, then
+-- one tiny settle-tilt at G.EyesAt. No breathing on purpose: alive enough to watch you, dead enough not to breathe.
+-- false = the R47 mannequin exactly as before.
+local REALISM = true
+local GAZE = {Delay = .35, Force = 1.2, Move = 1, Yaw = math.rad(14), Pitch = math.rad(6), Rate = 2.2, Tilt = math.rad(2), TiltTime = .25}
+
 local M = {}
 M.Active = false -- true while the sequence runs on this screen (other effects duck their sound)
 local G = Config.Grey
@@ -73,6 +79,58 @@ local function build(floor)
 	return m
 end
 
+-- (R48) the head turn: one RenderStepped connection, built in world space around the Head bone's rest pose so it
+-- does not depend on the bone's own axes. Returns the connection (or nil when there is no Head bone).
+local function gaze(model, floor, at)
+	if not model then return nil end
+	local head
+	for _, d in model:GetDescendants() do if d:IsA('Bone') and d.Name == 'Head' then head = d; break end end
+	local markers = floor:FindFirstChild('MartyMarkers')
+	local mk = markers and markers:FindFirstChild(Config.Stands.C)
+	local stand = mk and mk:FindFirstChild('MartyStand')
+	if not (head and stand) then return nil end
+	local flat = stand.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if flat.Magnitude < .01 then return nil end
+	local fwd = flat.Unit
+	local up = Vector3.yAxis
+	local right = fwd:Cross(up)
+	local h0 = head.TransformedWorldCFrame
+	local pos, rot0 = h0.Position, h0 - h0.Position
+	local cam = workspace.CurrentCamera
+	local start = cam and cam.CFrame.Position
+	local t0 = os.clock()
+	local engaged = false
+	local yaw, pitch = 0, 0
+	local ease = function(u) u = math.clamp(u, 0, 1); return 1 - (1 - u) ^ 4 end
+	return RunService.RenderStepped:Connect(function(dt)
+		dt = math.min(dt, 1 / 30)
+		if not head.Parent then return end
+		cam = workspace.CurrentCamera
+		local eye = cam and cam.CFrame.Position
+		if not eye then return end
+		local age = os.clock() - t0
+		-- he has been staring already: he only starts to follow once you move (or after a beat if you hold still)
+		if not engaged and age >= GAZE.Delay and (age >= GAZE.Force or (start and (eye - start).Magnitude >= GAZE.Move)) then engaged = true end
+		local wy, wp = 0, 0
+		if engaged then
+			local d = eye - pos
+			local dh = d * Vector3.new(1, 0, 1)
+			if dh.Magnitude > .05 then
+				wy = math.clamp(math.atan2(fwd:Cross(dh.Unit).Y, fwd:Dot(dh.Unit)), -GAZE.Yaw, GAZE.Yaw)
+				wp = math.clamp(math.atan2(d.Y, dh.Magnitude), -GAZE.Pitch, GAZE.Pitch)
+			end
+		end
+		local k = 1 - math.exp(-GAZE.Rate * dt)
+		yaw += (wy - yaw) * k; pitch += (wp - pitch) * k
+		-- the one non-tracking motion: a small settle of the head to one side, like weight shifting
+		local roll = GAZE.Tilt * ease((workspace:GetServerTimeNow() - at - (G.EyesAt or 3.2)) / GAZE.TiltTime)
+		local want = CFrame.new(pos) * CFrame.fromAxisAngle(up, yaw) * CFrame.fromAxisAngle(right, pitch) * CFrame.fromAxisAngle(fwd, roll) * rot0
+		local par = head.Parent
+		local pw = par:IsA('Bone') and par.TransformedWorldCFrame or par.CFrame
+		head.Transform = (pw * head.CFrame):Inverse() * want
+	end)
+end
+
 local function run(floor, at)
 	local player = Players.LocalPlayer
 	M.Active = true
@@ -95,10 +153,15 @@ local function run(floor, at)
 		return floor.Parent ~= nil
 	end
 	local buzz
+	local look -- (R48) the head-turn connection (REALISM only)
 	local ok, err = pcall(function()
 		if model then model.Parent = workspace.CurrentCamera end
 		if not waitUntil(0) then return end
 		lamp(true)
+		if REALISM and model then
+			local okG, c = pcall(gaze, model, floor, at)
+			if okG then look = c end
+		end
 		buzz = oneShot(S.bulb ~= '' and S.bulb or S.motor, .05, 2.4, bulb, G.End + 2)
 		if buzz then buzz.Looped = true end
 		if not waitUntil(1.6) then return end
@@ -126,6 +189,7 @@ local function run(floor, at)
 		lamp(false)
 		if buzz then buzz.Volume = 0 end
 		task.wait(.06)
+		if look then look:Disconnect(); look = nil end
 		if model then model:Destroy(); model = nil end
 		if puddle then puddle.Transparency = .35 end
 		if not waitUntil(G.Hold + G.Dark) then return end
@@ -141,6 +205,7 @@ local function run(floor, at)
 		waitUntil(G.End)
 	end)
 	if not ok then warn('[ElevatorHorror] grey face: ' .. tostring(err)) end
+	if look then look:Disconnect() end
 	if model then model:Destroy() end
 	if buzz then buzz:Destroy() end
 	for _, l in lights do l.Enabled = false end
