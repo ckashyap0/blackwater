@@ -176,7 +176,9 @@ function Floor:_Publish()
   text=string.format(Config.Text.Beds,self._bedIdx-1)
   local nxt=self._order[self._bedIdx];if nxt then targets={'BedBoard'} end
  elseif st=='Filter4' then
-  if self:_F4Covered() then text=Config.Text.Filter4Film;targets={'SumpLampSwitch'}
+  -- (Dec 11) like the dosing room: once the overflow has covered the wheel, the objective stays on the sump lamp
+  if self:_F4Covered() then self._f4FilmSeen=true end
+  if self._f4FilmSeen and not self:_LureLit('SumpLure') then text=Config.Text.Filter4Film;targets={'SumpLampSwitch'}
   elseif self:_LureLit('SumpLure') then text=Config.Text.Filter4Go;targets={'F4Wheel'}
   else text=Config.Text.Filter4;targets={'F4Wheel'} end
  elseif st=='Power' then
@@ -204,7 +206,7 @@ function Floor:_Publish()
   for _,i in TAPS do enable('BW3Tap'..i,live and st=='Samples' and not self._taps[i]) end
   enable('BW3Analyse',live and st=='Samples' and self._tapCount>=NEED and not self._analyse)
   for i=1,6 do if i~=4 then enable('BW3Bed'..i,live and st=='Beds' and not self._beds[i]) end end
-  enable('BW3F4Wheel',live and st=='Filter4')
+  enable('BW3F4Wheel',live and st=='Filter4' and not self:_F4Covered()) -- (Dec 11) no E prompt under the film
   enable('BW3SumpLamp',live and st=='Filter4' and not self:_LureLit('SumpLure'))
   enable('BW3HatchLamp',live and st=='Bypass' and not self._bypassOpen and not self:_LureLit('HatchLure'))
   -- (R45b playtest) the key stays on its hook until the bypass job; HIDE only shows while Marty can hunt
@@ -259,7 +261,10 @@ end
 -- (R45b) Filter 4: the overflow lies over the wheel until the sump lamp draws it back to the drain
 function Floor:_F4Covered()
  local r=self:_ReachIn('Filter4');local w=Ref(self.Model,'F4Wheel')
- return r~=nil and w~=nil and self._water:Covers(r,w.Position,Config.Light.Cover)
+ if not (r and w) then return false end
+ -- (Dec 11) a stud of slack before the wheel counts as clear again, so the prompt never flickers at the film's edge
+ local wet=self._water:Covers(r,w.Position,Config.Light.Cover+(self._f4Wet and 1 or 0))
+ self._f4Wet=wet;return wet
 end
 -- (R45c) the hatch film lies over the hatch mouth (torches on the ladder go out)
 function Floor:_HatchCovered()
