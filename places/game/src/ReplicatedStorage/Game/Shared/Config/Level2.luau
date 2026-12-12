@@ -44,20 +44,27 @@ return Freeze({
 		-- each high-lift pump: Strokes primer strokes, then START while the sweeping needle is in Window
 		Pump = { Strokes = 2, Sweep = 2.2, Window = { 0.62, 0.92 }, Grace = 0.25 },
 		-- the outlet penstock: two wheels, Turns each. With 2+ crew a wheel slips back one turn if the other wheel has
-		-- not been worked in the last Together seconds while a teammate stands within Near studs of it (the two-man
-		-- rule). Nobody at the other wheel (solo, downed, idle elsewhere): nothing slips.
-		Outlet = { Turns = 4, Together = 6, Near = 10, SpinDeg = 120 },
+		-- not been turned by SOMEONE ELSE in the last Together seconds, while 2+ live crew stand on the gallery. After
+		-- Fallback s in the stage the rule lifts, so an idle or missing player never locks the floor.
+		Outlet = { Turns = 4, Together = 6, Fallback = 45, SpinDeg = 120 },
 	},
 	-- the clearwell level (Floors.RisingWater, folder Ref 'Clearwell'). Stage heights live on the folder's Stages
 	-- attribute ("7;0;2.5;5;8"): 1 full, 2 drained, 3-5 the refill. FailRise sits just under the gallery deck.
 	Water = {
 		DrainSeconds = 24,
-		Refill = { { stage = 3, seconds = 14 }, { stage = 4, seconds = 16 }, {
-			stage = 5,
-			seconds = 18,
-		} },
 		RefillDelay = 4,
+		-- THE COUNT: each refill step can call the level (count), put out a wave of hall lamps behind the crew
+		-- (lamps = a beat name) and, once, name whoever is furthest from the gallery (name = true)
+		Refill = {
+			{ stage = 3, seconds = 14, count = 'Count1', lamps = 'LampsWave1' },
+			{ stage = 4, seconds = 16, count = 'Count2', lamps = 'LampsWave2', name = true },
+			{ stage = 5, seconds = 18, count = 'Count3' },
+		},
 	},
+	-- THE MIRROR: seconds after arrival, the still tank's reflection of the gallery shows one figure too many
+	Mirror = { At = 9, ShowFor = 2.4 },
+	-- THE RECKONING: everyone is on the gallery; Control speaks after LineAt s; the floor moves on after Hold s
+	Reckoning = { LineAt = 2.5, Hold = 8, ShowAt = 1.2, ShowFor = 4.8 },
 	-- the pillar lamps hold the hall film this long (the rest of the light rule is Config.Level3.Light)
 	Light = { LampSeconds = 12 },
 	-- the gallery: when every live crew member is inside GalleryZone during the refill the Flood stage is over
@@ -90,6 +97,12 @@ return Freeze({
 		},
 		C6 = { who = 'Control', text = "Last job. The outlet penstock. Two wheels, two people. That's the city on." },
 		C7 = { who = 'Control', text = 'Good work. Everybody trusts Marty.' },
+		-- THE COUNT (refill) and THE RECKONING (everyone on the gallery)
+		Count1 = { who = 'Control', text = 'One metre.' },
+		Count2 = { who = 'Control', text = 'Two metres. The lamps are going behind you. Keep moving.' },
+		Count3 = { who = 'Control', text = 'Three. Nearly up.' },
+		Last = { who = 'Control', text = "%s. You're the last one down there." },
+		Count = { who = 'Control', text = 'Look down. Count yourselves. Now count again.' },
 		-- refusal and stall lines (once each)
 		Stall = { who = 'Control', text = "Take your time. The water's not going anywhere." },
 		Chlor = { who = 'Control', text = "Ignore the notice. That's old paperwork." },
@@ -111,6 +124,62 @@ return Freeze({
 	},
 	-- set pieces (client: SetPieceController). The floor stamps Beat_<name>.
 	Beats = {
+		-- the reflection under the gallery holds one extra figure (ReflectMarty: a mirrored Marty under the
+		-- surface below the gallery). The server puts it in the world for Mirror.ShowFor s; this beat is its sound.
+		Mirror = {
+			{
+				fx = 'Sound',
+				ref = 'ClearwellSurface',
+				sound = 'rbxassetid://9117060042',
+				volume = 0.35,
+				speed = 0.6,
+				life = 3,
+			},
+		},
+		-- the hall lamps die in two waves from the inlet toward the gallery, behind the crew
+		LampsWave1 = {
+			{
+				fx = 'Lights',
+				folder = 'HallLampsNorth',
+				on = false,
+				order = 'distance',
+				from = 'InletMouth',
+				gap = 0.5,
+				sparks = true,
+				keep = true,
+			},
+		},
+		LampsWave2 = {
+			{
+				fx = 'Lights',
+				folder = 'HallLampsSouth',
+				on = false,
+				order = 'distance',
+				from = 'InletMouth',
+				gap = 0.4,
+				sparks = true,
+				keep = true,
+			},
+		},
+		-- the surface goes still and black; its reflection of the gallery shows the crew and one more behind them
+		Reckoning = {
+			{
+				fx = 'Tint',
+				refs = { 'ClearwellSurface' },
+				color = Color3.fromRGB(8, 9, 9),
+				reflectance = 0.15,
+				seconds = 2.5,
+				keep = true,
+			},
+			{
+				fx = 'Sound',
+				ref = 'ClearwellSurface',
+				sound = 'rbxassetid://9120570661',
+				volume = 0.5,
+				speed = 0.5,
+				life = 6,
+			},
+		},
 		DrainStart = {
 			{ fx = 'Sound', ref = 'DrainValveA', sound = 'Gurgle', volume = 0.8, speed = 0.7, life = 10 },
 			{ fx = 'Sound', ref = 'DrainValveB', sound = 'Gurgle', volume = 0.8, speed = 0.65, life = 10 },

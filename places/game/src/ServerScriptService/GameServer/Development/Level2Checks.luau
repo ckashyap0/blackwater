@@ -93,9 +93,15 @@ function Checks.Run()
 		m:Destroy()
 		assert(ok, err)
 	end
-	local function use(defs, id)
+	-- a press as InteractionService runs it: canUse when the hold starts (StepHold's 'begin' check), complete when
+	-- it lands ('land' check). Player stand-ins are tables, so StepHold never sees them as already holding.
+	local function use(defs, id, who)
 		local d = assert(defs[id], 'no interaction ' .. id)
-		return d.complete(P)
+		local ok, why = d.canUse(who or P)
+		if not ok then
+			return false, why
+		end
+		return d.complete(who or P)
 	end
 	test('Level 2 template has its anchors, every job target, the clearwell and its camera markers', function()
 		local m = template()
@@ -133,6 +139,14 @@ function Checks.Run()
 			'ChlorLamp1',
 			'ChlorLamp2',
 			'ControlBox',
+			'HallBeacon1',
+			'HallBeacon2',
+			'HallBeacon3',
+			'HallBeacon4',
+			'HallLampsNorth',
+			'HallLampsSouth',
+			'ReflectMarty',
+			'ReflectMartyClose',
 			'CamFloodA',
 			'CamFloodB',
 			'CamCityA',
@@ -218,9 +232,16 @@ function Checks.Run()
 				f._stage == 'Flood' and type(m:GetAttribute('Beat_PumpsOn')) == 'number',
 				'pumps did not start the refill'
 			)
-			-- flood: a fail with nobody below hands straight over
+			-- flood: a fail with nobody below goes straight to the Reckoning, which hands over after its hold
 			f:_FloodFail()
-			assert(f._stage == 'Outlet', 'flood fail did not hand over')
+			assert(
+				type(m:GetAttribute('ReckoningAt')) == 'number' and f._stage == 'Flood',
+				'no Reckoning after the flood'
+			)
+			f:_FloodFail()
+			assert(type(m:GetAttribute('Beat_Reckoning')) == 'number', 'Reckoning beat not stamped')
+			task.wait(Config.Reckoning.Hold + 0.3)
+			assert(f._stage == 'Outlet', 'the Reckoning did not hand over')
 			-- outlet: solo (no crew) nothing slips; both wheels open it
 			for _ = 1, Config.Step.Outlet.Turns do
 				assert(use(defs, 'BW2OutletA'))
@@ -236,28 +257,43 @@ function Checks.Run()
 			assert(count() == 1, 'objective completed twice')
 		end)
 	end)
-	test('Two-man rule: a wheel slips back only while a teammate idles at the other wheel', function()
+	test('Two-man rule: with two on the gallery each turn needs the other wheel turned by someone else', function()
 		fixture(function(f, defs)
 			f:Debug('Stage=Outlet')
 			assert(f._stage == 'Outlet')
-			-- a teammate stands at wheel B
-			f._SomeoneAt = function()
-				return true
+			local A, B = { UserId = 11 }, { UserId = 12 }
+			local on = true
+			f._TwoManActive = function()
+				return on
 			end
-			assert(use(defs, 'BW2OutletA'))
-			f._wheelAt.BW2OutletB = f:_Now() - Config.Step.Outlet.Together - 1
-			local ok, why = use(defs, 'BW2OutletA')
-			assert(not ok and why == 'Slip' and f._stepJobs.BW2OutletA.step == 0, 'wheel turned with the other idle')
-			f._wheelAt.BW2OutletB = f:_Now()
+			-- nobody has touched wheel B: A's first turn slips
+			local ok, why = use(defs, 'BW2OutletA', A)
+			assert(not ok and why == 'Slip', 'a turn held with the other wheel never worked')
+			-- B turns wheel B; A's turn on A now holds
+			f._stepJobs.BW2OutletB._kickAt = {}
+			f._wheelAt.BW2OutletA = f:_Now()
+			f._wheelBy.BW2OutletA = A
+			assert(use(defs, 'BW2OutletB', B), 'B refused with A just worked')
 			f._stepJobs.BW2OutletA._kickAt = {}
-			assert(use(defs, 'BW2OutletA'), 'wheel refused with the other worked just now')
-			-- nobody at wheel B (downed, idle elsewhere): nothing slips, so the floor never locks
-			f._SomeoneAt = function()
-				return false
-			end
-			f._wheelAt.BW2OutletB = f:_Now() - Config.Step.Outlet.Together - 1
-			f._stepJobs.BW2OutletA._kickAt = {}
-			assert(use(defs, 'BW2OutletA'), 'wheel slipped with nobody at the other wheel')
+			assert(use(defs, 'BW2OutletA', A) and f._stepJobs.BW2OutletA.step == 1, 'A refused with B just worked')
+			-- one player alternating both wheels: the other wheel was last turned by himself, so it slips
+			f._stepJobs.BW2OutletB._kickAt = {}
+			f._wheelBy.BW2OutletA = B
+			local okS, whyS = use(defs, 'BW2OutletB', B)
+			assert(not okS and whyS == 'Slip', 'one operator worked both wheels')
+			-- stale support slips
+			f._wheelBy.BW2OutletA = A
+			f._wheelAt.BW2OutletA = f:_Now() - Config.Step.Outlet.Together - 1
+			f._stepJobs.BW2OutletB._kickAt = {}
+			assert(not use(defs, 'BW2OutletB', B), 'stale support accepted')
+			-- rule lifted (one crew up, or Fallback passed): nothing slips
+			on = false
+			f._stepJobs.BW2OutletB._kickAt = {}
+			assert(use(defs, 'BW2OutletB', B), 'a turn slipped with the rule lifted')
+			-- the real rule lifts after Fallback seconds
+			f._TwoManActive = nil
+			f._outletFrom = os.clock() - Config.Step.Outlet.Fallback - 1
+			assert(not f:_TwoManActive(), 'the rule did not lift after Fallback')
 		end)
 	end)
 	test('Marty is parked until the tank is drained and the debug jumps work', function()

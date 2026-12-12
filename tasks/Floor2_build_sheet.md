@@ -20,12 +20,14 @@ Nothing here exists in Studio yet. Only the integrator session builds it. Refs a
 ## 3. Refs (every one the scripts read)
 | Ref | Kind | Where / notes |
 |---|---|---|
-| DrainValveA, DrainValveB | Part (valve handwheel) | gallery, west and east ends; `SpinRef` to the wheel prop |
+| DrainValveA, DrainValveB | Part (valve handwheel target) | gallery, west and east ends; attribute `SpinRef=DrainWheelPropA/B` (the visible wheel, its own Ref). The script stamps `SpinDeg` 90 |
+| DrainWheelPropA, DrainWheelPropB | Part/MeshPart | the visible handwheels the drain turns rotate |
 | GaugeDrainA, GaugeDrainB | Part with SurfaceGui `Gauge` | beside each drain valve (StepHold gauge: Title, State, Track with Green, Red, Needle) |
 | Clearwell | Folder, tag `BWRisingWater` | children: `Surface` (the water plane, Ref `ClearwellSurface` too), `Volume` (invisible, covers tank floor up to just under the gallery deck). Attributes `Stages="7;0;2.5;5;8"` (1 full, 2 drained, 3-5 refill), `FailRise=7.5`, `Drain=10`, `Slow=.7`. Author the surface at the drained level (rise 0 = the floor channels' lip) |
 | ClearwellSurface | Part | the surface (Tint target of beat CityOn) |
 | CylinderValve1, CylinderValve2 | small Part | cylinder heads in the chlorine room |
-| ChlorLever | Part | the isolator lever (`LeverRef` to the handle) |
+| ChlorLever | Part | the isolator lever target; attribute `LeverRef=ChlorLeverHandle` |
+| ChlorLeverHandle | Part | the lever's moving handle |
 | ChlorLamp1, ChlorLamp2 | lamp Parts with a Light | chlorine room lights (go out in beat ChlorineOff) |
 | HighLift1..3 | Part | each pump's starter panel |
 | GaugePump1..3 | Part with SurfaceGui `Gauge` | on each starter panel |
@@ -36,8 +38,12 @@ Nothing here exists in Studio yet. Only the integrator session builds it. Refs a
 | GalleryCheckpoint | invisible Part | on the gallery by the ladder, LookVector toward the tank (PushBack target) |
 | GalleryLadder | Part | top of the main ladder (objective marker in Flood) |
 | InletMouth | Part | inlet pipe mouth (Spray burst, Roar loop) |
-| HallBeacon1..4 | amber beacon Parts | round the tank walls (on in InletOpens) |
-| OutletWheelA, OutletWheelB | Part | the two penstock wheels |
+| HallBeacon1..4 | amber beacon Parts | round the tank walls (on in InletOpens). The dev check asserts all four |
+| OutletWheelA, OutletWheelB | Part | the two penstock wheel targets; attribute `SpinRef=OutletWheelPropA/B`; the script stamps `SpinDeg` 120 |
+| OutletWheelPropA, OutletWheelPropB | MeshPart | the visible penstock wheels |
+| ReflectMarty | Model (Ref on the model) | THE MIRROR: a Marty copy mirrored upside down under the full surface, below the gallery, standing among where the crew's reflections fall. Author it visible: the script parks it out of the world at Prepare and puts it back for 2.4 s (THE MIRROR) |
+| ReflectMartyClose | Model | THE RECKONING: a second mirrored Marty under the surface right behind the gallery checkpoint's reflection. Author visible; the script parks it and puts it back for 4.8 s (THE RECKONING) |
+| HallLampsNorth, HallLampsSouth | Folder/Model of lamp parts (with Lights) | the column lamps of the tank's north and south halves (two waves in The Count). Tag them `BWLamp` too so the surface puts them out |
 | GaugeOutletA, GaugeOutletB | Part with SurfaceGui `Gauge` | by each wheel |
 | OutletGauge | Part | TO CITY dial (alarm in CityOn) |
 | CamFloodA, CamFloodB, CamCityA, CamCityB | invisible Parts in `Level2.12_Cameras` | cut markers (`Config.Cinematics.Level2`) |
@@ -59,3 +65,8 @@ Nothing here exists in Studio yet. Only the integrator session builds it. Refs a
 4. `BlackWaterController` hardcodes `ENCOUNTER='Level3'`: make it accept Level2 (film drawing on the client), and `RadioLine` reads Config.Level3 only for timing (check).
 5. `Development` runner: add `Level2Checks` to the checks list if it is explicit.
 6. Lighting: Floor 2 has no client controller yet (fog/grade). Reuse FiltrationController's pattern or add a `ClearwellController`.
+
+## 8. Mirror figures: how to make them read
+- The surface is opaque Plastic, so a real reflection does not exist. Fake it: place each mirrored Marty under the surface plane, upside down (mirrored about the surface height), and make the surface over that spot slightly transparent (a 6 x 6 `ClearwellSurface` window part, Transparency .35, colour matched) so he reads as a reflection only when you look down from the gallery.
+- Lighting: one dim PointLight under the surface at his chest (brightness .4, range 8), parented to the model so it comes and goes with him.
+- Test in Play from the gallery rail: he must be visible for a player looking down, invisible from the lift landing.

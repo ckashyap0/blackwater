@@ -65,6 +65,7 @@ function Floor.new(model, number)
 		_pumps = {},
 		_pumpIdx = 1,
 		_wheelAt = {},
+		_wheelBy = {},
 		_jobs = {},
 		_stepJobs = {},
 	}, Floor)
@@ -81,7 +82,20 @@ end
 function Floor:_Crew()
 	local out = {}
 	for _, p in self._context.GetPlayers() do
-		if typeof(p) == 'Instance' and p:IsA('Player') and p:GetAttribute('EHLifeState') == 'Alive' and rootOf(p) then
+		local rec = self._participants and typeof(p) == 'Instance' and self._participants[tostring(p.UserId)]
+		local admitted = not rec or (rec.connectionState == 'Connected' and rec.lifeState == 'Alive')
+		local hum = typeof(p) == 'Instance'
+			and p:IsA('Player')
+			and p.Character
+			and p.Character:FindFirstChildOfClass('Humanoid')
+		if
+			typeof(p) == 'Instance'
+			and p:IsA('Player')
+			and admitted
+			and p:GetAttribute('EHLifeState') == 'Alive'
+			and rootOf(p)
+			and (not hum or hum.Health > 0)
+		then
 			table.insert(out, p)
 		end
 	end
@@ -149,8 +163,24 @@ function Floor:_Control(key)
 		return
 	end
 	self._said[key] = true
+	self._lastLine = key
 	for _, p in self:_Crew() do
 		self:_Line(p, e.who, 'Old', e.text)
+	end
+end
+-- a line with one name in it (The Count: Control names whoever is furthest behind)
+function Floor:_ControlNamed(key, name)
+	if self._said[key] then
+		return
+	end
+	local e = Config.Control[key]
+	if not e or type(name) ~= 'string' then
+		return
+	end
+	self._said[key] = true
+	local text = string.format(e.text, name)
+	for _, p in self:_Crew() do
+		self:_Line(p, e.who, 'Old', text)
 	end
 end
 function Floor:_Toast(player, text)
@@ -199,7 +229,7 @@ function Floor:_SetStage(stage)
 	local line = { Drain = 'C2', Chlorine = 'C3', Pumps = 'C4', Flood = 'C5', Outlet = 'C6' }
 	if line[stage] then
 		task.delay(1, function()
-			if self._state == 'Active' then
+			if self._state == 'Active' and self._stage == stage then
 				self:_Control(line[stage])
 			end
 		end)
@@ -207,15 +237,36 @@ function Floor:_SetStage(stage)
 	if stage == 'Flood' then
 		self:_StartRefill()
 	end
+	if stage == 'Outlet' then
+		self._outletFrom = os.clock()
+	end
 	if stage == 'Lift' then
 		local ok, code = self._context.CompleteObjective()
 		if not ok then
 			warn('[ElevatorHorror] Level 2 objective: ' .. tostring(code))
 		else
 			self._state = 'Completed'
+			self:_StopHazards()
 		end
 	end
 	self:_Publish()
+end
+-- wading and film effects end with the floor's objective (Level 3 does the same on completion)
+function Floor:_StopHazards()
+	if self._hazardsStopped then
+		return
+	end
+	self._hazardsStopped = true
+	if self._water then
+		pcall(function()
+			self._water:Stop()
+		end)
+	end
+	if self._flood then
+		pcall(function()
+			self._flood:Stop()
+		end)
+	end
 end
 function Floor:_Next()
 	local i = self:_StageIndex()
@@ -278,10 +329,37 @@ function Floor:_StartRefill()
 					return
 				end
 				self._flood:ToStage(s.stage, s.seconds)
+				if self._stage == 'Flood' and s.count then
+					self:_Control(s.count)
+				end
+				if self._stage == 'Flood' and s.lamps then
+					self:_Beat(s.lamps)
+				end
+				if self._stage == 'Flood' and s.name then
+					local who = self:_Straggler()
+					if who then
+						self:_ControlNamed('Last', who.DisplayName)
+					end
+				end
 			end)
 			t += s.seconds
 		end
 	end)
+end
+-- the crew member below the gallery who is furthest from the checkpoint (nil when everyone is up)
+function Floor:_Straggler()
+	local zone, cp = Ref(self.Model, 'GalleryZone'), Ref(self.Model, 'GalleryCheckpoint')
+	local best, far = nil, -1
+	for _, p in self:_Crew() do
+		local r = rootOf(p)
+		if r and cp and not inside(zone, r.Position) then
+			local d = (r.Position - cp.Position).Magnitude
+			if d > far then
+				best, far = p, d
+			end
+		end
+	end
+	return best
 end
 -- the water reached FailRise while someone was still below: fade them up to the gallery (nobody is hurt)
 function Floor:_FloodFail()
@@ -300,13 +378,11 @@ function Floor:_FloodFail()
 	if #below > 0 then
 		PushBack.Run(below, Ref(self.Model, 'GalleryCheckpoint'), {
 			onMoved = function()
-				if self._stage == 'Flood' then
-					self:_Next()
-				end
+				self:_Reckoning()
 			end,
 		})
 	else
-		self:_Next()
+		self:_Reckoning()
 	end
 end
 function Floor:_FloodStep()
@@ -326,11 +402,53 @@ function Floor:_FloodStep()
 	if all then
 		self._allUpAt = self._allUpAt or os.clock()
 		if os.clock() - self._allUpAt >= Config.Gallery.Grace then
-			self:_Next()
+			self:_Reckoning()
 		end
 	else
 		self._allUpAt = nil
 	end
+end
+-- everyone is on the gallery: the surface goes still and black, and in its reflection the crew has one extra
+-- figure standing behind them (ReflectMarty, under the surface, mirrored). Nobody is there on the gallery.
+-- put a parked mirror figure back for `seconds`
+function Floor:_Flash(name, seconds)
+	local e = self._reflect and self._reflect[name]
+	if not e or self._state == 'Stopped' then
+		return
+	end
+	e.inst.Parent = e.parent
+	e.serial = (e.serial or 0) + 1
+	local serial = e.serial
+	task.delay(seconds, function()
+		if e.serial == serial then
+			e.inst.Parent = nil
+		end
+	end)
+end
+function Floor:_Reckoning()
+	if self._stage ~= 'Flood' or self._reckoned then
+		return
+	end
+	self._reckoned = true
+	local R = Config.Reckoning
+	self.Model:SetAttribute('ReckoningAt', self:_Now())
+	self:_Beat('Reckoning')
+	task.delay(Config.Reckoning.ShowAt, function()
+		if self._state == 'Active' then
+			self:_Flash('ReflectMartyClose', Config.Reckoning.ShowFor)
+		end
+	end)
+	task.delay(R.LineAt, function()
+		if self._state == 'Active' then
+			self:_Control('Count')
+		end
+	end)
+	task.delay(R.Hold, function()
+		if self._state == 'Active' and self._stage == 'Flood' then
+			self:_Next()
+		end
+	end)
+	self:_Publish()
 end
 ------------------------------------------------------------------ Marty: one sighting between the pillars
 function Floor:_SightingStep()
@@ -378,18 +496,32 @@ function Floor:_SomeoneAt(refName, except, radius)
 	end
 	return false
 end
--- the two-man rule: a turn slips back only while a teammate is AT the other wheel and leaves it idle. Nobody there
--- (solo, a teammate downed, gone or elsewhere) means nothing slips, so an idle or missing player never locks the floor.
-function Floor:_OutletSlip(id, player)
-	local other = id == 'BW2OutletA' and 'BW2OutletB' or 'BW2OutletA'
-	local oj = self._stepJobs[other]
-	if oj and oj.finished then
+-- the two-man rule: with two or more live crew ON THE GALLERY, a turn holds only if the other wheel was turned
+-- by someone else in the last Together seconds. After Fallback seconds in the stage the rule lifts (an idle or
+-- missing player never locks the floor); one crew member on the gallery never slips.
+function Floor:_TwoManActive()
+	if self._stage ~= 'Outlet' then
 		return false
 	end
-	if
-		not self:_SomeoneAt(other == 'BW2OutletA' and 'OutletWheelA' or 'OutletWheelB', player, Config.Step.Outlet.Near)
-	then
+	if os.clock() - (self._outletFrom or os.clock()) > Config.Step.Outlet.Fallback then
 		return false
+	end
+	local zone, n = Ref(self.Model, 'GalleryZone'), 0
+	for _, p in self:_Crew() do
+		local r = rootOf(p)
+		if r and inside(zone, r.Position) then
+			n += 1
+		end
+	end
+	return n >= 2
+end
+function Floor:_OutletSlip(id, player)
+	if not self:_TwoManActive() then
+		return false
+	end
+	local other = id == 'BW2OutletA' and 'BW2OutletB' or 'BW2OutletA'
+	if self._wheelBy[other] == player then
+		return true
 	end
 	return self:_Now() - (self._wheelAt[other] or -1e9) > Config.Step.Outlet.Together
 end
@@ -403,7 +535,7 @@ function Floor:_OpenOutlet()
 	self:_Cut('CityOn')
 	self:_Beat('CityOn')
 	task.delay(Config.Payoff.After, function()
-		if self._state == 'Active' then
+		if self._state ~= 'Stopped' and (self._stage == 'Outlet' or self._stage == 'Lift') then
 			self:_Control('C7')
 		end
 	end)
@@ -465,7 +597,7 @@ function Floor:_Publish()
 		local b = self._stepJobs.BW2OutletB
 		local N = Config.Step.Outlet.Turns
 		local pa, pb = a and math.floor(a.step / N * 100) or 0, b and math.floor(b.step / N * 100) or 0
-		text = string.format(#self:_Crew() <= 1 and T.OutletSolo or T.Outlet, pa, pb)
+		text = string.format(not self:_TwoManActive() and T.OutletSolo or T.Outlet, pa, pb)
 		if not (a and a.finished) then
 			table.insert(targets, 'OutletWheelA')
 		end
@@ -586,6 +718,16 @@ function Floor:Prepare(context)
 			end,
 		})
 	end
+	-- the mirrored figures under the surface (THE MIRROR, THE RECKONING): authored visible, parked out of the world
+	-- by the server and put back only for their moment, so every client (late joiners too) agrees
+	self._reflect = {}
+	for _, n in { 'ReflectMarty', 'ReflectMartyClose' } do
+		local r = Ref(m, n)
+		if r then
+			self._reflect[n] = { inst = r, parent = r.Parent }
+			r.Parent = nil
+		end
+	end
 	-- Marty, for the sighting (parked out of the world until his moment)
 	local mk = m:FindFirstChild('MartyMarkers')
 	self._npc = mk and mk:FindFirstChild('Marty')
@@ -595,6 +737,19 @@ function Floor:Prepare(context)
 		self._npc.Parent = nil
 	end
 
+	for ref, deg in
+		{
+			DrainValveA = S.Drain.SpinDeg,
+			DrainValveB = S.Drain.SpinDeg,
+			OutletWheelA = S.Outlet.SpinDeg,
+			OutletWheelB = S.Outlet.SpinDeg,
+		}
+	do
+		local t = Ref(m, ref)
+		if t and t:GetAttribute('SpinDeg') == nil then
+			t:SetAttribute('SpinDeg', deg)
+		end
+	end
 	local GREEN, RED = Color3.fromRGB(120, 220, 140), Color3.fromRGB(240, 90, 80)
 	local function job(id, refName, label, def, can, done)
 		def.interactionId = id
@@ -812,7 +967,7 @@ function Floor:Prepare(context)
 				return sweep(j, now), 'START', GREEN
 			end,
 			check = function(j, phase, now)
-				if phase == 'begin' and self._pumpOrder[self._pumpIdx] ~= i then
+				if self._pumpOrder[self._pumpIdx] ~= i then
 					return 'Trip'
 				end
 				if phase == 'land' and j.step == PS.Strokes then
@@ -886,7 +1041,7 @@ function Floor:Prepare(context)
 				return j.step / OS.Turns, string.format('%d/%d', j.step, OS.Turns), GREEN
 			end,
 			check = function(j, phase)
-				if phase == 'land' and j.step > 0 and self:_OutletSlip(id, j._lastPlayer) then
+				if phase == 'land' and self:_OutletSlip(id, j._lastPlayer) then
 					return 'Slip'
 				end
 			end,
@@ -894,12 +1049,14 @@ function Floor:Prepare(context)
 				self:_Toast(player, T.Unwound)
 				return 1
 			end,
-			step = function()
+			step = function(_j, player)
 				self._wheelAt[id] = self:_Now()
+				self._wheelBy[id] = player
 				self:_Publish()
 			end,
-			done = function()
+			done = function(_j, player)
 				self._wheelAt[id] = self:_Now()
+				self._wheelBy[id] = player
 				local a, b = self._stepJobs.BW2OutletA, self._stepJobs.BW2OutletB
 				if a and a.finished and b and b.finished then
 					self:_OpenOutlet()
@@ -960,6 +1117,38 @@ function Floor:_Step(dt)
 		self._hallFilmNear = near
 		self:_Publish()
 	end
+	local crew = self:_Crew()
+	local seen = self._known or {}
+	local changed = false
+	local present = {}
+	for _, p in crew do
+		present[p] = true
+		if not seen[p] then
+			changed = true
+			if self._known and self._lastLine and Config.Control[self._lastLine] then
+				local e = Config.Control[self._lastLine]
+				self:_Line(p, e.who, 'Old', e.text)
+			end
+		end
+	end
+	for p in seen do
+		if not present[p] then
+			changed = true
+		end
+	end
+	self._known = present
+	if changed then
+		self._allUpAt = nil
+		self:_Publish()
+	end
+	-- the outlet's objective text follows the two-man rule (it lifts after Fallback s, or with one crew up)
+	if self._stage == 'Outlet' then
+		local tm = self:_TwoManActive()
+		if tm ~= self._lastTwoMan then
+			self._lastTwoMan = tm
+			self:_Publish()
+		end
+	end
 	self:_SightingStep()
 	self:_FloodStep()
 	-- labels and gauges of the jobs in play
@@ -994,6 +1183,13 @@ function Floor:Activate()
 			self:_Control('C1')
 		end
 	end)
+	-- THE MIRROR: the full tank is a still mirror; for a moment the gallery's reflection holds one figure too many
+	task.delay(Config.Mirror.At, function()
+		if self._state == 'Active' and (self._stage == 'Arrival' or self._stage == 'Drain') and not self._drainAt then
+			self:_Beat('Mirror')
+			self:_Flash('ReflectMarty', Config.Mirror.ShowFor)
+		end
+	end)
 	self:_Publish()
 end
 function Floor:GetObjectiveSnapshot()
@@ -1017,6 +1213,12 @@ function Floor:Stop()
 			self._flood:Stop()
 		end)
 	end
+	for _, e in self._reflect or {} do
+		e.serial = (e.serial or 0) + 1
+		if not e.inst.Parent then
+			e.inst.Parent = e.parent
+		end
+	end
 	if self._npc and self._npcParent and not self._npc.Parent then
 		self._npc.Parent = self._npcParent
 	end
@@ -1038,6 +1240,12 @@ function Floor:Debug(cmd)
 		return 'StudioOnly'
 	end
 	local k, v = string.match(cmd, '^(%w+)=(%w+)$')
+	if self._state ~= 'Active' and cmd ~= 'State' then
+		return 'NotActive'
+	end
+	if k == 'Stage' and table.find(STAGES, v) and table.find(STAGES, v) < self:_StageIndex() then
+		return 'NoBackwards' -- (rebuilding earlier job state is not supported: restart the run)
+	end
 	if k == 'Stage' and table.find(STAGES, v) then
 		local idx = table.find(STAGES, v)
 		local function past(name)
@@ -1062,6 +1270,7 @@ function Floor:Debug(cmd)
 		end
 		if past('Flood') then
 			self._refillSerial = (self._refillSerial or 0) + 1
+			self._reckoned = true
 		end
 		for _, sh in self._stepJobs do
 			local s = sh.id
