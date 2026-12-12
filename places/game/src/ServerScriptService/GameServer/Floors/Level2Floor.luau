@@ -25,9 +25,9 @@ local BlackWater = require(script.Parent.BlackWaterReach)
 local RisingWater = require(script.Parent.RisingWater)
 local PushBack = require(script.Parent.PushBack)
 local StepHold = require(script.Parent.StepHold)
-local Players = game:GetService('Players')
-local RunService = game:GetService('RunService')
-local CS = game:GetService('CollectionService')
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local CS = game:GetService("CollectionService")
 local CUT = { Flood = 4.6, MainPrimed = 6.2 } -- shot seconds + fades (Config.Cinematics.Level2)
 local STAGES = Config.Stages
 local VIEW_COS = math.cos(math.rad(65))
@@ -44,7 +44,7 @@ local function inside(zone, pos)
 	return math.abs(l.X) <= h.X and math.abs(l.Y) <= h.Y and math.abs(l.Z) <= h.Z
 end
 local function rootOf(p)
-	return p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+	return p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 end
 local Floor = {}
 Floor.__index = Floor
@@ -53,11 +53,11 @@ function Floor.new(model, number)
 	return setmetatable({
 		Model = model,
 		Number = number,
-		_state = 'Inactive',
-		_stage = 'Arrival',
+		_state = "Inactive",
+		_stage = "Arrival",
 		_scope = Scope.new(),
 		_rng = Random.new(),
-		_queue = setmetatable({}, { __mode = 'k' }),
+		_queue = setmetatable({}, { __mode = "k" }),
 		_said = {},
 		_drains = {},
 		_cyl = {},
@@ -74,7 +74,7 @@ function Floor:_Now()
 	return workspace:GetServerTimeNow()
 end
 function Floor:_Live()
-	return self._state == 'Active' and not self._context.IsSuspended()
+	return self._state == "Active" and not self._context.IsSuspended()
 end
 function Floor:_StageIndex()
 	return table.find(STAGES, self._stage) or 1
@@ -82,18 +82,18 @@ end
 function Floor:_Crew()
 	local out = {}
 	for _, p in self._context.GetPlayers() do
-		local rec = self._participants and typeof(p) == 'Instance' and self._participants[tostring(p.UserId)]
+		local rec = self._participants and typeof(p) == "Instance" and self._participants[tostring(p.UserId)]
 		local admitted = (self._participants == nil and true)
-			or (rec ~= nil and rec.connectionState == 'Connected' and rec.lifeState == 'Alive')
-		local hum = typeof(p) == 'Instance'
-			and p:IsA('Player')
+			or (rec ~= nil and rec.connectionState == "Connected" and rec.lifeState == "Alive")
+		local hum = typeof(p) == "Instance"
+			and p:IsA("Player")
 			and p.Character
-			and p.Character:FindFirstChildOfClass('Humanoid')
+			and p.Character:FindFirstChildOfClass("Humanoid")
 		if
-			typeof(p) == 'Instance'
-			and p:IsA('Player')
+			typeof(p) == "Instance"
+			and p:IsA("Player")
 			and admitted
-			and p:GetAttribute('EHLifeState') == 'Alive'
+			and p:GetAttribute("EHLifeState") == "Alive"
 			and rootOf(p)
 			and (not hum or hum.Health > 0)
 		then
@@ -115,7 +115,7 @@ function Floor:_Seen(point, ignore)
 	params.FilterDescendantsInstances = list
 	params.RespectCanCollide = true
 	for _, p in self:_Crew() do
-		local head = p.Character:FindFirstChild('Head')
+		local head = p.Character:FindFirstChild("Head")
 		local root = rootOf(p)
 		if head and root then
 			local d = point - head.Position
@@ -134,7 +134,7 @@ function Floor:_Seen(point, ignore)
 end
 ------------------------------------------------------------------ radio (RadioLine client protocol, as Level 3)
 function Floor:_Line(player, who, kind, text, guard)
-	if self._state == 'Stopped' or typeof(player) ~= 'Instance' or not player.Parent then
+	if self._state == "Stopped" or typeof(player) ~= "Instance" or not player.Parent then
 		return
 	end
 	local t = os.clock()
@@ -143,15 +143,15 @@ function Floor:_Line(player, who, kind, text, guard)
 	local len = 2.2 + #text * 0.055
 	self._queue[player] = math.max(free, t + wait + len + 0.4)
 	task.delay(wait, function()
-		if self._state == 'Stopped' or not player.Parent or (guard and not guard()) then
+		if self._state == "Stopped" or not player.Parent or (guard and not guard()) then
 			return
 		end
-		player:SetAttribute('EHRadioLine', text)
-		player:SetAttribute('EHRadioWho', who)
-		player:SetAttribute('EHRadioFace', 0)
-		player:SetAttribute('EHRadioKind', kind)
-		player:SetAttribute('EHRadioSeconds', len)
-		player:SetAttribute('EHRadioAt', self:_Now())
+		player:SetAttribute("EHRadioLine", text)
+		player:SetAttribute("EHRadioWho", who)
+		player:SetAttribute("EHRadioFace", 0)
+		player:SetAttribute("EHRadioKind", kind)
+		player:SetAttribute("EHRadioSeconds", len)
+		player:SetAttribute("EHRadioAt", self:_Now())
 	end)
 end
 -- Control speaks once per key. Kind 'Old' (the plain radio box): Level 3 drops kind 'Marty' on purpose.
@@ -166,7 +166,7 @@ function Floor:_Control(key, guard)
 	self._said[key] = true
 	self._last = { who = e.who, text = e.text }
 	for _, p in self:_Crew() do
-		self:_Line(p, e.who, 'Old', e.text, guard)
+		self:_Line(p, e.who, "Old", e.text, guard)
 	end
 end
 -- a line with one name in it (The Count: Control names whoever is furthest behind)
@@ -175,29 +175,29 @@ function Floor:_ControlNamed(key, name, guard)
 		return
 	end
 	local e = Config.Control[key]
-	if not e or type(name) ~= 'string' then
+	if not e or type(name) ~= "string" then
 		return
 	end
 	self._said[key] = true
 	local text = string.format(e.text, name)
 	self._last = { who = e.who, text = text }
 	for _, p in self:_Crew() do
-		self:_Line(p, e.who, 'Old', text, guard)
+		self:_Line(p, e.who, "Old", text, guard)
 	end
 end
 function Floor:_Toast(player, text)
-	if typeof(player) == 'Instance' then
-		player:SetAttribute('EHL3Toast', text)
-		player:SetAttribute('EHL3ToastSerial', (player:GetAttribute('EHL3ToastSerial') or 0) + 1)
+	if typeof(player) == "Instance" then
+		player:SetAttribute("EHL3Toast", text)
+		player:SetAttribute("EHL3ToastSerial", (player:GetAttribute("EHL3ToastSerial") or 0) + 1)
 	end
 end
 function Floor:_Beat(name)
-	self.Model:SetAttribute('Beat_' .. name, self:_Now())
+	self.Model:SetAttribute("Beat_" .. name, self:_Now())
 end
 function Floor:_Cut(id)
 	local ok, err = pcall(Cinematic.Play, self.Model, id)
 	if not ok then
-		warn('[ElevatorHorror] Level 2 cut ' .. id .. ': ' .. tostring(err))
+		warn("[ElevatorHorror] Level 2 cut " .. id .. ": " .. tostring(err))
 		return
 	end
 	self._cutUntil = os.clock() + Cinematic.LEAD + (CUT[id] or 5)
@@ -207,14 +207,14 @@ function Floor:InCut()
 end
 function Floor:_LureLit(name)
 	local l = Ref(self.Model, name)
-	return l ~= nil and l:GetAttribute('Lit') == true
+	return l ~= nil and l:GetAttribute("Lit") == true
 end
 function Floor:_ReachIn(zone)
 	if not self._water then
 		return nil
 	end
 	for _, r in self._water._reaches do
-		if r.folder:GetAttribute('Zone') == zone then
+		if r.folder:GetAttribute("Zone") == zone then
 			return r
 		end
 	end
@@ -226,28 +226,28 @@ function Floor:_SetStage(stage)
 	end
 	self._stage = stage
 	local m = self.Model
-	m:SetAttribute('Stage', stage)
-	m:SetAttribute('StageAt', self:_Now())
-	local line = { Drain = 'C2', Chlorine = 'C3', Pumps = 'C4', Flood = 'C5', Outlet = 'C6' }
+	m:SetAttribute("Stage", stage)
+	m:SetAttribute("StageAt", self:_Now())
+	local line = { Drain = "C2", Chlorine = "C3", Pumps = "C4", Flood = "C5", Outlet = "C6" }
 	if line[stage] then
 		task.delay(1, function()
-			if self._state == 'Active' and self._stage == stage then
+			if self._state == "Active" and self._stage == stage then
 				self:_Control(line[stage])
 			end
 		end)
 	end
-	if stage == 'Flood' then
+	if stage == "Flood" then
 		self:_StartRefill()
 	end
-	if stage == 'Outlet' then
+	if stage == "Outlet" then
 		self._outletFrom = os.clock()
 	end
-	if stage == 'Lift' then
+	if stage == "Lift" then
 		local ok, code = self._context.CompleteObjective()
 		if not ok then
-			warn('[ElevatorHorror] Level 2 objective: ' .. tostring(code))
+			warn("[ElevatorHorror] Level 2 objective: " .. tostring(code))
 		else
-			self._state = 'Completed'
+			self._state = "Completed"
 			self:_StopHazards()
 		end
 	end
@@ -260,7 +260,7 @@ function Floor:_StopHazards()
 	end
 	self._hazardsStopped = true
 	for n = 1, 2 do
-		local l = Ref(self.Model, 'PillarLure' .. n)
+		local l = Ref(self.Model, "PillarLure" .. n)
 		if l then
 			BlackWater.SetLure(l, false)
 		end
@@ -295,22 +295,22 @@ function Floor:_StartDrain()
 		return
 	end
 	self._drainAt = self:_Now()
-	self.Model:SetAttribute('DrainStartAt', self._drainAt)
+	self.Model:SetAttribute("DrainStartAt", self._drainAt)
 	if self._flood then
 		self._flood:ToStage(2, Config.Water.DrainSeconds)
 	end
-	self:_Beat('DrainStart')
+	self:_Beat("DrainStart")
 	self:_Publish()
 end
 function Floor:_Drained()
-	if self._stage ~= 'Drain' then
+	if self._stage ~= "Drain" then
 		return
 	end
-	self.Model:SetAttribute('DrainedAt', self:_Now())
+	self.Model:SetAttribute("DrainedAt", self:_Now())
 	-- the floor channels of the hall are exposed: their black water wakes
 	if self._water then
 		for _, r in self._water._reaches do
-			if r.folder:GetAttribute('Zone') == 'Hall' then
+			if r.folder:GetAttribute("Zone") == "Hall" then
 				self._water:Wake(r.id)
 			end
 		end
@@ -322,23 +322,23 @@ function Floor:_StartRefill()
 	local W = Config.Water
 	local serial = (self._refillSerial or 0) + 1
 	self._refillSerial = serial
-	self:_Beat('PumpsOn')
+	self:_Beat("PumpsOn")
 	task.delay(W.RefillDelay, function()
-		if self._state ~= 'Active' or self._refillSerial ~= serial then
+		if self._state ~= "Active" or self._refillSerial ~= serial then
 			return
 		end
-		self:_Beat('InletOpens')
-		self:_Cut('Flood')
-		self.Model:SetAttribute('RefillAt', self:_Now())
+		self:_Beat("InletOpens")
+		self:_Cut("Flood")
+		self.Model:SetAttribute("RefillAt", self:_Now())
 		local t = 0
 		for _, s in W.Refill do
 			task.delay(t, function()
-				if self._state == 'Stopped' or self._refillSerial ~= serial or not self._flood then
+				if self._state == "Stopped" or self._refillSerial ~= serial or not self._flood then
 					return
 				end
 				self._flood:ToStage(s.stage, s.seconds)
 				local function counting()
-					return self._stage == 'Flood' and not self._reckoned and self._refillSerial == serial
+					return self._stage == "Flood" and not self._reckoned and self._refillSerial == serial
 				end
 				if counting() and s.count then
 					self:_Control(s.count, counting)
@@ -349,7 +349,7 @@ function Floor:_StartRefill()
 				if counting() and s.name then
 					local who = self:_Straggler()
 					if who then
-						self:_ControlNamed(#self:_Crew() <= 1 and 'LastSolo' or 'Last', who.DisplayName, counting)
+						self:_ControlNamed(#self:_Crew() <= 1 and "LastSolo" or "Last", who.DisplayName, counting)
 					end
 				end
 			end)
@@ -359,7 +359,7 @@ function Floor:_StartRefill()
 end
 -- the crew member below the gallery who is furthest from the checkpoint (nil when everyone is up)
 function Floor:_Straggler()
-	local zone, cp = Ref(self.Model, 'GalleryZone'), Ref(self.Model, 'GalleryCheckpoint')
+	local zone, cp = Ref(self.Model, "GalleryZone"), Ref(self.Model, "GalleryCheckpoint")
 	local best, far = nil, -1
 	for _, p in self:_Crew() do
 		local r = rootOf(p)
@@ -374,11 +374,11 @@ function Floor:_Straggler()
 end
 -- the water reached FailRise while someone was still below: fade them up to the gallery (nobody is hurt)
 function Floor:_FloodFail()
-	if self._stage ~= 'Flood' or self._state ~= 'Active' or self._reckoned or self._failPending then
+	if self._stage ~= "Flood" or self._state ~= "Active" or self._reckoned or self._failPending then
 		return
 	end
 	self._failPending = true
-	local zone = Ref(self.Model, 'GalleryZone')
+	local zone = Ref(self.Model, "GalleryZone")
 	local below = {}
 	for _, p in self:_Crew() do
 		local r = rootOf(p)
@@ -386,9 +386,9 @@ function Floor:_FloodFail()
 			table.insert(below, p)
 		end
 	end
-	self.Model:SetAttribute('FloodFailAt', self:_Now())
+	self.Model:SetAttribute("FloodFailAt", self:_Now())
 	if #below > 0 then
-		PushBack.Run(below, Ref(self.Model, 'GalleryCheckpoint'), {
+		PushBack.Run(below, Ref(self.Model, "GalleryCheckpoint"), {
 			onMoved = function()
 				self:_Reckoning()
 			end,
@@ -398,10 +398,10 @@ function Floor:_FloodFail()
 	end
 end
 function Floor:_FloodStep()
-	if self._stage ~= 'Flood' or not self.Model:GetAttribute('RefillAt') or self._failPending then
+	if self._stage ~= "Flood" or not self.Model:GetAttribute("RefillAt") or self._failPending then
 		return
 	end
-	local zone = Ref(self.Model, 'GalleryZone')
+	local zone = Ref(self.Model, "GalleryZone")
 	local crew = self:_Crew()
 	local all = #crew > 0
 	for _, p in crew do
@@ -425,7 +425,7 @@ end
 -- put a parked mirror figure back for `seconds`
 function Floor:_Flash(name, seconds)
 	local e = self._reflect and self._reflect[name]
-	if not e or self._state == 'Stopped' then
+	if not e or self._state == "Stopped" then
 		return
 	end
 	e.inst.Parent = e.parent
@@ -444,30 +444,30 @@ function Floor:_MirrorStep(dt)
 		return
 	end
 	local M = Config.Mirror
-	local zone = Ref(self.Model, 'MirrorZone')
-	local at = false
+	local zone = Ref(self.Model, "MirrorZone")
+	local dwell, best = {}, 0
 	for _, p in self:_Crew() do
 		local r = rootOf(p)
 		if r and inside(zone, r.Position) then
-			at = true
-			break
+			dwell[p] = ((self._railFor or {})[p] or 0) + dt
+			best = math.max(best, dwell[p])
 		end
 	end
-	self._railFor = at and (self._railFor or 0) + dt or 0
-	if self._railFor >= M.Stand or os.clock() - self._mirrorFrom >= M.Fallback then
+	self._railFor = dwell -- per player: leaving the rail resets only that player's time
+	if best >= M.Stand or os.clock() - self._mirrorFrom >= M.Fallback then
 		self._mirrored = true
-		self:_Beat('MirrorCue')
+		self:_Beat("MirrorCue")
 		task.delay(M.CueLead, function()
-			if self._state == 'Active' and not self._drainAt then
-				self.Model:SetAttribute('MirrorAt', self:_Now())
-				self:_Beat('Mirror')
-				self:_Flash('ReflectMarty', M.ShowFor)
+			if self._state == "Active" and not self._drainAt then
+				self.Model:SetAttribute("MirrorAt", self:_Now())
+				self:_Beat("Mirror")
+				self:_Flash("ReflectMarty", M.ShowFor)
 			end
 		end)
 	end
 end
 function Floor:_Reckoning()
-	if self._stage ~= 'Flood' or self._reckoned then
+	if self._stage ~= "Flood" or self._reckoned then
 		return
 	end
 	self._reckoned = true
@@ -476,20 +476,20 @@ function Floor:_Reckoning()
 		self._flood:ToHeight(self._flood:Rise(), 0)
 	end
 	local R = Config.Reckoning
-	self.Model:SetAttribute('ReckoningAt', self:_Now())
-	self:_Beat('Reckoning')
+	self.Model:SetAttribute("ReckoningAt", self:_Now())
+	self:_Beat("Reckoning")
 	task.delay(Config.Reckoning.ShowAt, function()
-		if self._state == 'Active' and self._stage == 'Flood' then
-			self:_Flash('ReflectMartyClose', Config.Reckoning.ShowFor)
+		if self._state == "Active" and self._stage == "Flood" then
+			self:_Flash("ReflectMartyClose", Config.Reckoning.ShowFor)
 		end
 	end)
 	task.delay(R.LineAt, function()
-		if self._state == 'Active' and self._stage == 'Flood' then
-			self:_Control('Count')
+		if self._state == "Active" and self._stage == "Flood" then
+			self:_Control("Count")
 		end
 	end)
 	task.delay(R.Hold, function()
-		if self._state == 'Active' and self._stage == 'Flood' then
+		if self._state == "Active" and self._stage == "Flood" then
 			self:_Next()
 		end
 	end)
@@ -510,7 +510,7 @@ function Floor:_SightingStep()
 		end
 		npc.Parent = self._npcParent
 		self._shownAt = os.clock()
-		self.Model:SetAttribute('MartySightingAt', self:_Now())
+		self.Model:SetAttribute("MartySightingAt", self:_Now())
 		return
 	end
 	local pos = npc:GetPivot().Position + Vector3.new(0, 3, 0)
@@ -522,7 +522,7 @@ function Floor:_SightingStep()
 		if not self:_Seen(pos, npc) then
 			npc.Parent = nil
 			self._sightDone = true
-			self.Model:SetAttribute('MartyGoneAt', self:_Now())
+			self.Model:SetAttribute("MartyGoneAt", self:_Now())
 		end
 	end
 end
@@ -545,13 +545,13 @@ end
 -- by someone else in the last Together seconds. After Fallback seconds in the stage the rule lifts (an idle or
 -- missing player never locks the floor); one crew member on the gallery never slips.
 function Floor:_TwoManActive()
-	if self._stage ~= 'Outlet' then
+	if self._stage ~= "Outlet" then
 		return false
 	end
 	if os.clock() - (self._outletFrom or os.clock()) > Config.Step.Outlet.Fallback then
 		return false
 	end
-	local zone, n = Ref(self.Model, 'GalleryZone'), 0
+	local zone, n = Ref(self.Model, "GalleryZone"), 0
 	for _, p in self:_Crew() do
 		local r = rootOf(p)
 		if r and inside(zone, r.Position) then
@@ -564,14 +564,16 @@ function Floor:_OutletSlip(id, player)
 	if not self:_TwoManActive() then
 		return false
 	end
-	local other = id == 'BW2OutletA' and 'BW2OutletB' or 'BW2OutletA'
-	if self._wheelAt[other] == nil and self._wheelAt[id] == nil then
-		return false -- the first turn on the penstock starts it
+	local other = id == "BW2OutletA" and "BW2OutletB" or "BW2OutletA"
+	local T = Config.Step.Outlet.Together
+	local now = self:_Now()
+	if now - (self._wheelAt[other] or -1e9) > T and now - (self._wheelAt[id] or -1e9) > T then
+		return false -- the first turn (or the first after both wheels went cold) starts it
 	end
 	if self._wheelBy[other] == player then
 		return true
 	end
-	return self:_Now() - (self._wheelAt[other] or -1e9) > Config.Step.Outlet.Together
+	return now - (self._wheelAt[other] or -1e9) > T
 end
 function Floor:_OpenOutlet()
 	if self._outletOpen then
@@ -579,140 +581,140 @@ function Floor:_OpenOutlet()
 	end
 	self._outletOpen = true
 	local m = self.Model
-	m:SetAttribute('OutletOpenAt', self:_Now())
-	self:_Cut('MainPrimed')
-	self:_Beat('MainPrimed')
+	m:SetAttribute("OutletOpenAt", self:_Now())
+	self:_Cut("MainPrimed")
+	self:_Beat("MainPrimed")
 	task.delay(Config.Payoff.After, function()
-		if self._state ~= 'Stopped' and (self._stage == 'Outlet' or self._stage == 'Lift') then
-			self:_Control('C7')
+		if self._state ~= "Stopped" and (self._stage == "Outlet" or self._stage == "Lift") then
+			self:_Control("C7")
 		end
 	end)
 	task.delay(Config.Payoff.LiftAfter, function()
-		while self._state == 'Active' and self._context.IsSuspended() do
+		while self._state == "Active" and self._context.IsSuspended() do
 			task.wait(0.5)
 		end
-		if self._state == 'Active' and self._stage == 'Outlet' then
-			self:_SetStage('Lift')
+		if self._state == "Active" and self._stage == "Outlet" then
+			self:_SetStage("Lift")
 		end
 	end)
 	self:_Publish()
 end
 ------------------------------------------------------------------ publish (objective bar + interaction enables)
 function Floor:_PumpOrderText()
-	return table.concat(self._pumpOrder, ' - ')
+	return table.concat(self._pumpOrder, " - ")
 end
 function Floor:_Publish()
 	local m = self.Model
 	local st = self._stage
 	local T = Config.Text
-	local text, targets = '', {}
-	if st == 'Arrival' then
+	local text, targets = "", {}
+	if st == "Arrival" then
 		text = T.Arrival
-	elseif st == 'Drain' then
+	elseif st == "Drain" then
 		if self._drainAt then
 			text = string.format(T.DrainWait, math.floor(self:_DrainProgress() * 100))
 		else
 			local n = 0
-			for _, k in { 'A', 'B' } do
+			for _, k in { "A", "B" } do
 				if self._drains[k] then
 					n += 1
 				else
-					table.insert(targets, 'DrainValve' .. k)
+					table.insert(targets, "DrainValve" .. k)
 				end
 			end
 			text = string.format(T.Drain, n)
 		end
-	elseif st == 'Chlorine' then
+	elseif st == "Chlorine" then
 		if self._cylCount < 2 then
 			text = string.format(T.Chlorine, self._cylCount)
 			for i = 1, 2 do
 				if not self._cyl[i] then
-					table.insert(targets, 'CylinderValve' .. i)
+					table.insert(targets, "CylinderValve" .. i)
 				end
 			end
 		else
 			text = T.ChlorineLever
-			targets = { 'ChlorLever' }
+			targets = { "ChlorLever" }
 		end
-	elseif st == 'Pumps' then
+	elseif st == "Pumps" then
 		text = string.format(T.Pumps, self._pumpIdx - 1)
-		targets = { 'PumpCard' }
-	elseif st == 'Flood' then
+		targets = { "PumpCard" }
+	elseif st == "Flood" then
 		text = T.Flood
-		targets = { 'GalleryLadder' }
-	elseif st == 'Outlet' then
+		targets = { "GalleryLadder" }
+	elseif st == "Outlet" then
 		local a = self._stepJobs.BW2OutletA
 		local b = self._stepJobs.BW2OutletB
 		local N = Config.Step.Outlet.Turns
 		local pa, pb = a and a.step or 0, b and b.step or 0
 		text = string.format(not self:_TwoManActive() and T.OutletSolo or T.Outlet, pa, N, pb, N)
 		if not (a and a.finished) then
-			table.insert(targets, 'OutletWheelA')
+			table.insert(targets, "OutletWheelA")
 		end
 		if not (b and b.finished) then
-			table.insert(targets, 'OutletWheelB')
+			table.insert(targets, "OutletWheelB")
 		end
 	else
 		text = T.Lift
-		targets = { 'ControlBox' }
+		targets = { "ControlBox" }
 	end
 	-- the hall film: a side job for whoever is free, while the floor of the tank is walked
 	if
-		(st == 'Chlorine' or st == 'Pumps')
+		(st == "Chlorine" or st == "Pumps")
 		and self._hallFilmNear
-		and not (self:_LureLit('PillarLure1') and self:_LureLit('PillarLure2'))
+		and not (self:_LureLit("PillarLure1") and self:_LureLit("PillarLure2"))
 	then
-		text = text .. '  ' .. T.HallFilm
+		text = text .. "  " .. T.HallFilm
 		for i = 1, 2 do
-			if not self:_LureLit('PillarLure' .. i) then
-				table.insert(targets, 'PillarLamp' .. i)
+			if not self:_LureLit("PillarLure" .. i) then
+				table.insert(targets, "PillarLamp" .. i)
 			end
 		end
 	end
 	local enable = self._context.SetInteractionEnabled
 	if enable then
-		local live = self._state == 'Active'
-		for _, k in { 'A', 'B' } do
-			enable('BW2Drain' .. k, live and st == 'Drain' and not self._drains[k])
+		local live = self._state == "Active"
+		for _, k in { "A", "B" } do
+			enable("BW2Drain" .. k, live and st == "Drain" and not self._drains[k])
 		end
 		for i = 1, 2 do
-			enable('BW2Cylinder' .. i, live and st == 'Chlorine' and not self._cyl[i])
+			enable("BW2Cylinder" .. i, live and st == "Chlorine" and not self._cyl[i])
 		end
-		enable('BW2ChlorLever', live and st == 'Chlorine' and self._cylCount >= 2)
+		enable("BW2ChlorLever", live and st == "Chlorine" and self._cylCount >= 2)
 		for i = 1, 3 do
-			enable('BW2Pump' .. i, live and st == 'Pumps' and not self._pumps[i])
+			enable("BW2Pump" .. i, live and st == "Pumps" and not self._pumps[i])
 		end
 		for i = 1, 2 do
 			enable(
-				'BW2PillarLamp' .. i,
-				live and (st == 'Chlorine' or st == 'Pumps' or st == 'Flood') and not self:_LureLit('PillarLure' .. i)
+				"BW2PillarLamp" .. i,
+				live and (st == "Chlorine" or st == "Pumps" or st == "Flood") and not self:_LureLit("PillarLure" .. i)
 			)
 		end
-		for _, k in { 'A', 'B' } do
-			local j = self._stepJobs['BW2Outlet' .. k]
-			enable('BW2Outlet' .. k, live and st == 'Outlet' and not (j and j.finished))
+		for _, k in { "A", "B" } do
+			local j = self._stepJobs["BW2Outlet" .. k]
+			enable("BW2Outlet" .. k, live and st == "Outlet" and not (j and j.finished))
 		end
 	end
-	m:SetAttribute('TaskText', text)
-	m:SetAttribute('TaskTargets', table.concat(targets, ','))
-	m:SetAttribute('TaskTarget', targets[1] or '')
-	m:SetAttribute('TaskCount', #STAGES)
-	m:SetAttribute('TaskIndex', self:_StageIndex())
-	m:SetAttribute('TaskActive', self._state == 'Active' or self._state == 'Completed')
-	m:SetAttribute('Stage', st)
-	m:SetAttribute('PumpsStarted', self._pumpIdx - 1)
-	m:SetAttribute('TaskRevision', (m:GetAttribute('TaskRevision') or 0) + 1)
+	m:SetAttribute("TaskText", text)
+	m:SetAttribute("TaskTargets", table.concat(targets, ","))
+	m:SetAttribute("TaskTarget", targets[1] or "")
+	m:SetAttribute("TaskCount", #STAGES)
+	m:SetAttribute("TaskIndex", self:_StageIndex())
+	m:SetAttribute("TaskActive", self._state == "Active" or self._state == "Completed")
+	m:SetAttribute("Stage", st)
+	m:SetAttribute("PumpsStarted", self._pumpIdx - 1)
+	m:SetAttribute("TaskRevision", (m:GetAttribute("TaskRevision") or 0) + 1)
 end
 ------------------------------------------------------------------ prepare
 function Floor:Prepare(context)
-	assert(not self._context, 'Already prepared')
+	assert(not self._context, "Already prepared")
 	self._context = context
 	local m = self.Model
 	local S = Config.Step
 	local T = Config.Text
-	m:SetAttribute('Stage', 'Arrival')
+	m:SetAttribute("Stage", "Arrival")
 	for _, a in
-		{ 'DrainStartAt', 'DrainedAt', 'RefillAt', 'FloodFailAt', 'OutletOpenAt', 'MartySightingAt', 'MartyGoneAt' }
+		{ "DrainStartAt", "DrainedAt", "RefillAt", "FloodFailAt", "OutletOpenAt", "MartySightingAt", "MartyGoneAt" }
 	do
 		m:SetAttribute(a, nil)
 	end
@@ -722,11 +724,11 @@ function Floor:Prepare(context)
 		local j = self._rng:NextInteger(1, i)
 		self._pumpOrder[i], self._pumpOrder[j] = self._pumpOrder[j], self._pumpOrder[i]
 	end
-	m:SetAttribute('PumpOrder', table.concat(self._pumpOrder, ','))
-	local card = Ref(m, 'PumpCard')
-	local orderLabel = card and card:FindFirstChild('Order', true)
-	if orderLabel and orderLabel:IsA('TextLabel') then
-		orderLabel.Text = 'START ORDER  ' .. self:_PumpOrderText()
+	m:SetAttribute("PumpOrder", table.concat(self._pumpOrder, ","))
+	local card = Ref(m, "PumpCard")
+	local orderLabel = card and card:FindFirstChild("Order", true)
+	if orderLabel and orderLabel:IsA("TextLabel") then
+		orderLabel.Text = "START ORDER  " .. self:_PumpOrderText()
 	end
 	-- black water in the floor channels (asleep until the tank is drained) and the pillar lamps that draw it
 	self._water = BlackWater.new(m)
@@ -735,14 +737,14 @@ function Floor:Prepare(context)
 		self:_Publish()
 	end
 	for i = 1, 2 do
-		local l = Ref(m, 'PillarLure' .. i)
+		local l = Ref(m, "PillarLure" .. i)
 		if l then
-			CS:AddTag(l, 'BWLure')
-			l:SetAttribute('Lit', false)
+			CS:AddTag(l, "BWLure")
+			l:SetAttribute("Lit", false)
 		end
 	end
 	-- the clearwell level
-	local folder = Ref(m, 'Clearwell')
+	local folder = Ref(m, "Clearwell")
 	if folder then
 		self._flood = RisingWater.new(folder, {
 			now = function()
@@ -758,7 +760,7 @@ function Floor:Prepare(context)
 			end,
 			slow = function(p, mult)
 				if context.SetSpeedModifier then
-					context.SetSpeedModifier(p, 'L2Flood', mult)
+					context.SetSpeedModifier(p, "L2Flood", mult)
 				end
 			end,
 			onFail = function()
@@ -769,7 +771,7 @@ function Floor:Prepare(context)
 	-- the mirrored figures under the surface (THE MIRROR, THE RECKONING): authored visible, parked out of the world
 	-- by the server and put back only for their moment, so every client (late joiners too) agrees
 	self._reflect = {}
-	for _, n in { 'ReflectMarty', 'ReflectMartyClose' } do
+	for _, n in { "ReflectMarty", "ReflectMartyClose" } do
 		local r = Ref(m, n)
 		if r then
 			self._reflect[n] = { inst = r, parent = r.Parent }
@@ -777,8 +779,8 @@ function Floor:Prepare(context)
 		end
 	end
 	-- Marty, for the sighting (parked out of the world until his moment)
-	local mk = m:FindFirstChild('MartyMarkers')
-	self._npc = mk and mk:FindFirstChild('Marty')
+	local mk = m:FindFirstChild("MartyMarkers")
+	self._npc = mk and mk:FindFirstChild("Marty")
 	if self._npc then
 		self._npcParent = self._npc.Parent
 		self._npcPivot = self._npc:GetPivot()
@@ -794,8 +796,8 @@ function Floor:Prepare(context)
 		}
 	do
 		local t = Ref(m, ref)
-		if t and t:GetAttribute('SpinDeg') == nil then
-			t:SetAttribute('SpinDeg', deg)
+		if t and t:GetAttribute("SpinDeg") == nil then
+			t:SetAttribute("SpinDeg", deg)
 		end
 	end
 	local GREEN, RED = Color3.fromRGB(120, 220, 140), Color3.fromRGB(240, 90, 80)
@@ -805,22 +807,22 @@ function Floor:Prepare(context)
 		def.label = label
 		def.allowedRunPhases = { FloorActive = true }
 		local sz = def.target.Size
-		if math.max(sz.X, sz.Y, sz.Z) < 2.5 and def.target:GetAttribute('EHAimAssist') == nil then
-			def.target:SetAttribute('EHAimAssist', 0.8)
+		if math.max(sz.X, sz.Y, sz.Z) < 2.5 and def.target:GetAttribute("EHAimAssist") == nil then
+			def.target:SetAttribute("EHAimAssist", 0.8)
 		end
 		def.canUse = function(player)
-			if self._state ~= 'Active' or context.IsSuspended() or self:InCut() then
-				return false, 'Unavailable'
+			if self._state ~= "Active" or context.IsSuspended() or self:InCut() then
+				return false, "Unavailable"
 			end
 			return can(player)
 		end
 		def.complete = function(player)
-			if self._state ~= 'Active' or context.IsSuspended() then
-				return false, 'Unavailable'
+			if self._state ~= "Active" or context.IsSuspended() then
+				return false, "Unavailable"
 			end
 			local ok, why = can(player)
 			if not ok then
-				return false, why or 'Unavailable'
+				return false, why or "Unavailable"
 			end
 			return done(player)
 		end
@@ -838,7 +840,7 @@ function Floor:Prepare(context)
 		end
 		local sh = StepHold.new(def)
 		self._stepJobs[id] = sh
-		job(id, refName, def.firstLabel or 'USE', { holdDuration = Config.Holds.Step }, function(player)
+		job(id, refName, def.firstLabel or "USE", { holdDuration = Config.Holds.Step }, function(player)
 			local ok, why = can(player)
 			if not ok then
 				return false, why
@@ -859,16 +861,16 @@ function Floor:Prepare(context)
 
 	-- 1 drain valves A and B: turns; each throws the needle up and it settles (a turn in the air lock kicks back)
 	local DS = S.Drain
-	for _, k in { 'A', 'B' } do
+	for _, k in { "A", "B" } do
 		local function needle(j, now)
 			return math.clamp(1 - (now - (j.pushAt or -1e9)) / DS.Settle, 0, 1)
 		end
-		stepJob('BW2Drain' .. k, 'DrainValve' .. k, {
+		stepJob("BW2Drain" .. k, "DrainValve" .. k, {
 			steps = DS.Turns,
 			spin = true,
-			gaugeRef = 'GaugeDrain' .. k,
-			title = 'AIR',
-			firstLabel = 'OPEN DRAIN',
+			gaugeRef = "GaugeDrain" .. k,
+			title = "AIR",
+			firstLabel = "OPEN DRAIN",
 			zones = { green = { 0, DS.RedAt }, red = { DS.RedAt, 1 } },
 			label = function(j, now)
 				if needle(j, now) > DS.RedAt then
@@ -878,17 +880,17 @@ function Floor:Prepare(context)
 			end,
 			read = function(j, now)
 				if j.finished then
-					return 0, 'OPEN', GREEN
+					return 0, "OPEN", GREEN
 				end
 				local v = needle(j, now)
 				if v > DS.RedAt then
-					return v, 'WAIT', RED
+					return v, "WAIT", RED
 				end
-				return v, string.format('TURN %d/%d', math.min(j.step + 1, DS.Turns), DS.Turns), GREEN
+				return v, string.format("TURN %d/%d", math.min(j.step + 1, DS.Turns), DS.Turns), GREEN
 			end,
 			check = function(j, _phase, now)
 				if needle(j, now) > DS.RedAt then
-					return 'TooSoon'
+					return "TooSoon"
 				end
 			end,
 			kick = function(j, player)
@@ -901,32 +903,32 @@ function Floor:Prepare(context)
 			end,
 			done = function()
 				self._drains[k] = true
-				m:SetAttribute('Drain' .. k .. 'OpenAt', self:_Now())
+				m:SetAttribute("Drain" .. k .. "OpenAt", self:_Now())
 				if self._drains.A and self._drains.B then
 					self:_StartDrain()
 				else
 					self:_Publish()
 				end
-				return true, 'Open'
+				return true, "Open"
 			end,
 		}, function()
-			if not at('Drain') or self._drains[k] then
-				return false, 'Unavailable'
+			if not at("Drain") or self._drains[k] then
+				return false, "Unavailable"
 			end
 			return true
 		end)
 	end
 	-- 1b pillar lamps (optional): the hall film runs to the lit lamp and leaves the walkway
 	for i = 1, 2 do
-		job('BW2PillarLamp' .. i, 'PillarLamp' .. i, 'PILLAR LAMP', { holdDuration = Config.Holds.Lamp }, function()
-			if self._stage == 'Arrival' or self._stage == 'Drain' or self:_LureLit('PillarLure' .. i) then
-				return false, 'Unavailable'
+		job("BW2PillarLamp" .. i, "PillarLamp" .. i, "PILLAR LAMP", { holdDuration = Config.Holds.Lamp }, function()
+			if self._stage == "Arrival" or self._stage == "Drain" or self:_LureLit("PillarLure" .. i) then
+				return false, "Unavailable"
 			end
 			return true
 		end, function()
-			local l = Ref(m, 'PillarLure' .. i)
+			local l = Ref(m, "PillarLure" .. i)
 			if l then
-				l:SetAttribute('LureSeconds', Config.Light.LampSeconds)
+				l:SetAttribute("LureSeconds", Config.Light.LampSeconds)
 				BlackWater.SetLure(l, true)
 			end
 			-- (as Level 3's Dec 11 fix) the lamp always goes out on time, even if the film never reaches it
@@ -934,63 +936,66 @@ function Floor:Prepare(context)
 			self._lampSerial[i] = (self._lampSerial[i] or 0) + 1
 			local serial = self._lampSerial[i]
 			task.delay(Config.Light.LampSeconds + 1, function()
-				if self._state == 'Stopped' or self._lampSerial[i] ~= serial or not l then
+				if self._state == "Stopped" or self._lampSerial[i] ~= serial or not l then
 					return
 				end
 				if BlackWater.SetLure(l, false) then
 					self:_Publish()
 				end
 			end)
-			m:SetAttribute('LureOn_PillarLure' .. i, self:_Now())
+			m:SetAttribute("LureOn_PillarLure" .. i, self:_Now())
 			self:_Publish()
-			return true, 'On'
+			return true, "On"
 		end)
 	end
 	-- 2 chlorine: two cylinder valves (holds), then the isolator lever
 	for i = 1, 2 do
 		job(
-			'BW2Cylinder' .. i,
-			'CylinderValve' .. i,
-			'SHUT CYLINDER',
+			"BW2Cylinder" .. i,
+			"CylinderValve" .. i,
+			"SHUT CYLINDER",
 			{ holdDuration = Config.Holds.Cylinder },
 			function()
-				if not at('Chlorine') or self._cyl[i] then
-					return false, 'Unavailable'
+				if not at("Chlorine") or self._cyl[i] then
+					return false, "Unavailable"
 				end
 				return true
 			end,
 			function()
 				self._cyl[i] = true
 				self._cylCount += 1
-				m:SetAttribute('Cylinder' .. i .. 'ShutAt', self:_Now())
+				m:SetAttribute("Cylinder" .. i .. "ShutAt", self:_Now())
 				if self._cylCount == 1 then
-					self:_Control('Chlor')
+					self:_Control("Chlor")
 				elseif self._cylCount == 2 then
-					self:_Beat('ChlorDark')
+					self:_Beat("ChlorDark")
 					task.delay(2.8, function()
-						if self._state == 'Active' and self._stage == 'Chlorine' then
-							self:_Control('Dark')
+						local function inDark()
+							return self._state == "Active" and self._stage == "Chlorine"
+						end
+						if inDark() then
+							self:_Control("Dark", inDark)
 						end
 					end)
 				end
 				self:_Publish()
-				return true, 'Shut'
+				return true, "Shut"
 			end
 		)
 	end
-	stepJob('BW2ChlorLever', 'ChlorLever', {
+	stepJob("BW2ChlorLever", "ChlorLever", {
 		steps = S.Lever.Steps,
 		spin = true,
-		firstLabel = 'ISOLATE',
+		firstLabel = "ISOLATE",
 		done = function()
-			m:SetAttribute('ChlorineOffAt', self:_Now())
-			self:_Beat('ChlorineOff')
+			m:SetAttribute("ChlorineOffAt", self:_Now())
+			self:_Beat("ChlorineOff")
 			self:_Next()
-			return true, 'Isolated'
+			return true, "Isolated"
 		end,
 	}, function()
-		if not at('Chlorine') or self._cylCount < 2 then
-			return false, 'Unavailable'
+		if not at("Chlorine") or self._cylCount < 2 then
+			return false, "Unavailable"
 		end
 		return true
 	end)
@@ -1000,12 +1005,12 @@ function Floor:Prepare(context)
 		return ((now - (j.primedAt or now)) / PS.Sweep) % 1
 	end
 	for i = 1, 3 do
-		stepJob('BW2Pump' .. i, 'HighLift' .. i, {
+		stepJob("BW2Pump" .. i, "HighLift" .. i, {
 			steps = PS.Strokes + 1,
 			spin = true,
-			gaugeRef = 'GaugePump' .. i,
-			title = 'PUMP ' .. i,
-			firstLabel = 'PRIME PUMP',
+			gaugeRef = "GaugePump" .. i,
+			title = "PUMP " .. i,
+			firstLabel = "PRIME PUMP",
 			zones = { green = PS.Window },
 			label = function(j)
 				if j.step < PS.Strokes then
@@ -1015,40 +1020,40 @@ function Floor:Prepare(context)
 			end,
 			read = function(j, now)
 				if j.finished then
-					return 1, 'RUNNING', GREEN
+					return 1, "RUNNING", GREEN
 				end
 				if j.step < PS.Strokes then
-					return 0, string.format('PRIME %d/%d', j.step, PS.Strokes), RED
+					return 0, string.format("PRIME %d/%d", j.step, PS.Strokes), RED
 				end
-				return sweep(j, now), 'START', GREEN
+				return sweep(j, now), "START", GREEN
 			end,
 			check = function(j, phase, now)
 				if self._pumpOrder[self._pumpIdx] ~= i then
-					return 'Trip'
+					return "Trip"
 				end
-				if phase == 'land' and j.step == PS.Strokes then
+				if phase == "land" and j.step == PS.Strokes then
 					local v = sweep(j, now)
 					local lo, hi = PS.Window[1], PS.Window[2]
 					local late = (v - hi) * PS.Sweep
 					if not (v >= lo and v <= hi) and not (late > 0 and late <= PS.Grace) then
-						return 'Misfire'
+						return "Misfire"
 					end
 				end
 			end,
 			kick = function(_j, player, key)
-				if key == 'Trip' then
+				if key == "Trip" then
 					self:_Toast(player, T.PumpTrip)
-					self:_Beat('PumpTrip')
+					self:_Beat("PumpTrip")
 					for n = 1, 3 do
 						self._pumps[n] = nil
-						local o = self._stepJobs['BW2Pump' .. n]
+						local o = self._stepJobs["BW2Pump" .. n]
 						if o then
 							o:Reset()
 						end
 					end
 					self._pumpIdx = 1
-					m:SetAttribute('PumpTripAt', self:_Now())
-					self:_Control('Stall')
+					m:SetAttribute("PumpTripAt", self:_Now())
+					self:_Control("Stall")
 					self:_Publish()
 					return 0
 				end
@@ -1063,43 +1068,43 @@ function Floor:Prepare(context)
 			done = function()
 				self._pumps[i] = true
 				self._pumpIdx += 1
-				m:SetAttribute('Pump' .. i .. 'OnAt', self:_Now())
+				m:SetAttribute("Pump" .. i .. "OnAt", self:_Now())
 				if self._pumpIdx > 3 then
 					self:_Next()
 				else
 					self:_Publish()
 				end
-				return true, 'Running'
+				return true, "Running"
 			end,
 		}, function()
-			if not at('Pumps') or self._pumps[i] then
-				return false, 'Unavailable'
+			if not at("Pumps") or self._pumps[i] then
+				return false, "Unavailable"
 			end
 			return true
 		end)
 	end
 	-- 4 the outlet penstock: two wheels; with 2+ crew each turn needs the other wheel worked recently
 	local OS = S.Outlet
-	for _, k in { 'A', 'B' } do
-		local id = 'BW2Outlet' .. k
-		stepJob(id, 'OutletWheel' .. k, {
+	for _, k in { "A", "B" } do
+		local id = "BW2Outlet" .. k
+		stepJob(id, "OutletWheel" .. k, {
 			steps = OS.Turns,
 			spin = true,
-			gaugeRef = 'GaugeOutlet' .. k,
-			title = 'PENSTOCK ' .. k,
-			firstLabel = 'OPEN OUTLET',
+			gaugeRef = "GaugeOutlet" .. k,
+			title = "PENSTOCK " .. k,
+			firstLabel = "OPEN OUTLET",
 			label = function(j)
 				return string.format(T.WheelTurn, math.min(j.step + 1, OS.Turns), OS.Turns)
 			end,
 			read = function(j)
 				if j.finished then
-					return 1, 'OPEN', GREEN
+					return 1, "OPEN", GREEN
 				end
-				return j.step / OS.Turns, string.format('%d/%d', j.step, OS.Turns), GREEN
+				return j.step / OS.Turns, string.format("%d/%d", j.step, OS.Turns), GREEN
 			end,
 			check = function(j, phase)
-				if phase == 'land' and self:_OutletSlip(id, j._lastPlayer) then
-					return 'Slip'
+				if phase == "land" and self:_OutletSlip(id, j._lastPlayer) then
+					return "Slip"
 				end
 			end,
 			kick = function(_j, player)
@@ -1120,11 +1125,11 @@ function Floor:Prepare(context)
 				else
 					self:_Publish()
 				end
-				return true, 'Open'
+				return true, "Open"
 			end,
 		}, function()
-			if not at('Outlet') then
-				return false, 'Unavailable'
+			if not at("Outlet") then
+				return false, "Unavailable"
 			end
 			return true
 		end)
@@ -1137,17 +1142,17 @@ function Floor:_Step(dt)
 		return
 	end
 	local m = self.Model
-	if self._stage == 'Arrival' and os.clock() - (self._activeAt or os.clock()) > ARRIVAL_SECONDS then
-		self:_SetStage('Drain')
+	if self._stage == "Arrival" and os.clock() - (self._activeAt or os.clock()) > ARRIVAL_SECONDS then
+		self:_SetStage("Drain")
 	end
 	if self._water then
 		self._water:Step(dt)
 	end
 	if self._flood then
 		self._flood:Step(dt)
-		m:SetAttribute('ClearwellRise', self._flood:Rise())
+		m:SetAttribute("ClearwellRise", self._flood:Rise())
 	end
-	if self._stage == 'Drain' and self._drainAt then
+	if self._stage == "Drain" and self._drainAt then
 		local before = self._lastDrainPct
 		local pct = math.floor(self:_DrainProgress() * 20)
 		if pct ~= before then
@@ -1160,8 +1165,8 @@ function Floor:_Step(dt)
 	end
 	-- is a hall film near anyone's path? (only for the objective hint)
 	local near = false
-	local hall = self:_ReachIn('Hall')
-	if hall and not hall.folder:GetAttribute('Asleep') then
+	local hall = self:_ReachIn("Hall")
+	if hall and not hall.folder:GetAttribute("Asleep") then
 		for _, p in self:_Crew() do
 			local r = rootOf(p)
 			if r and self._water:Covers(hall, r.Position, 18) then
@@ -1183,7 +1188,7 @@ function Floor:_Step(dt)
 		if not seen[p] then
 			changed = true
 			if self._known and self._last then
-				self:_Line(p, self._last.who, 'Old', self._last.text)
+				self:_Line(p, self._last.who, "Old", self._last.text)
 			end
 		end
 	end
@@ -1198,7 +1203,7 @@ function Floor:_Step(dt)
 		self:_Publish()
 	end
 	-- the outlet's objective text follows the two-man rule (it lifts after Fallback s, or with one crew up)
-	if self._stage == 'Outlet' then
+	if self._stage == "Outlet" then
 		local tm = self:_TwoManActive()
 		if tm ~= self._lastTwoMan then
 			self._lastTwoMan = tm
@@ -1222,22 +1227,22 @@ end
 ------------------------------------------------------------------ lifecycle
 function Floor:Activate()
 	assert(self._context)
-	self._state = 'Active'
+	self._state = "Active"
 	self._activeAt = os.clock()
-	self.Model:SetAttribute('ActivatedAt', self:_Now())
+	self.Model:SetAttribute("ActivatedAt", self:_Now())
 	if self._context.SetStatus then
-		self._context.SetStatus('LEVEL 2')
+		self._context.SetStatus("LEVEL 2")
 	end
 	self._scope:Add(RunService.Heartbeat:Connect(function(dt)
 		local ok, err = pcall(self._Step, self, math.min(dt, 1 / 15))
 		if not ok and not self._warned then
 			self._warned = true
-			warn('[ElevatorHorror] Level 2 step: ' .. tostring(err))
+			warn("[ElevatorHorror] Level 2 step: " .. tostring(err))
 		end
 	end))
 	task.delay(1.5, function()
-		if self._state == 'Active' then
-			self:_Control('C1')
+		if self._state == "Active" then
+			self:_Control("C1")
 		end
 	end)
 	self._mirrorFrom = os.clock()
@@ -1250,7 +1255,7 @@ function Floor:OnParticipantStateChanged(snapshot)
 	self._participants = snapshot.participants
 end
 function Floor:Stop()
-	if self._state == 'Stopped' then
+	if self._state == "Stopped" then
 		return
 	end
 	self._refillSerial = (self._refillSerial or 0) + 1
@@ -1268,12 +1273,15 @@ function Floor:Stop()
 		e.serial = (e.serial or 0) + 1
 		e.inst.Parent = nil
 	end
+	if self._npc then
+		self._npc.Parent = nil
+	end
 	-- (Marty and the mirror figures stay parked: putting them back would show them on the departing floor)
 	for _, p in Players:GetPlayers() do
-		p:SetAttribute('EHL3Toast', nil)
+		p:SetAttribute("EHL3Toast", nil)
 	end
-	self._state = 'Stopped'
-	self.Model:SetAttribute('TaskActive', false)
+	self._state = "Stopped"
+	self.Model:SetAttribute("TaskActive", false)
 	self._scope:Destroy()
 end
 function Floor:Destroy()
@@ -1284,59 +1292,59 @@ end
 --   Outlet  open the outlet now   State  one-line dump
 function Floor:Debug(cmd)
 	if not RunService:IsStudio() then
-		return 'StudioOnly'
+		return "StudioOnly"
 	end
-	local k, v = string.match(cmd, '^(%w+)=(%w+)$')
-	if self._state ~= 'Active' and cmd ~= 'State' then
-		return 'NotActive'
+	local k, v = string.match(cmd, "^(%w+)=(%w+)$")
+	if self._state ~= "Active" and cmd ~= "State" then
+		return "NotActive"
 	end
-	if k == 'Stage' and v == self._stage then
-		return 'AlreadyThere'
+	if k == "Stage" and v == self._stage then
+		return "AlreadyThere"
 	end
-	if k == 'Stage' and table.find(STAGES, v) and table.find(STAGES, v) < self:_StageIndex() then
-		return 'NoBackwards' -- (rebuilding earlier job state is not supported: restart the run)
+	if k == "Stage" and table.find(STAGES, v) and table.find(STAGES, v) < self:_StageIndex() then
+		return "NoBackwards" -- (rebuilding earlier job state is not supported: restart the run)
 	end
-	if k == 'Stage' and table.find(STAGES, v) then
+	if k == "Stage" and table.find(STAGES, v) then
 		local idx = table.find(STAGES, v)
 		local function past(name)
 			return idx > (table.find(STAGES, name) or math.huge)
 		end
-		if past('Drain') then
+		if past("Drain") then
 			self._drains = { A = true, B = true }
 			self._drainAt = self._drainAt or self:_Now() - Config.Water.DrainSeconds
 			if self._flood then
 				self._flood:ToStage(2, 0)
 			end
 		end
-		if past('Chlorine') then
+		if past("Chlorine") then
 			self._cyl = { true, true }
 			self._cylCount = 2
 		end
-		if past('Pumps') then
+		if past("Pumps") then
 			for i = 1, 3 do
 				self._pumps[i] = true
 			end
 			self._pumpIdx = 4
 		end
-		if past('Flood') then
+		if past("Flood") then
 			self._refillSerial = (self._refillSerial or 0) + 1
 			self._reckoned = true
 		end
 		for _, sh in self._stepJobs do
 			local s = sh.id
-			local done = (s:find('Drain') and past('Drain'))
-				or (s == 'BW2ChlorLever' and past('Chlorine'))
-				or (s:find('Pump') and past('Pumps'))
+			local done = (s:find("Drain") and past("Drain"))
+				or (s == "BW2ChlorLever" and past("Chlorine"))
+				or (s:find("Pump") and past("Pumps"))
 			if done and not sh.finished then
 				sh.step = sh.steps or sh.step
 				sh.finished = true
 				sh:_Spin()
 			end
 		end
-		self._stage = STAGES[idx - 1] or 'Arrival'
+		self._stage = STAGES[idx - 1] or "Arrival"
 		self:_SetStage(v)
-		return 'true'
-	elseif k == 'Do' then
+		return "true"
+	elseif k == "Do" then
 		local sh = self._stepJobs[v]
 		if sh then
 			return tostring((sh:Finish(nil)))
@@ -1345,13 +1353,13 @@ function Floor:Debug(cmd)
 		if d then
 			return tostring((d.complete(Players:GetPlayers()[1] or { UserId = 0 })))
 		end
-		return 'NoJob'
-	elseif cmd == 'Outlet' then
+		return "NoJob"
+	elseif cmd == "Outlet" then
 		self:_OpenOutlet()
-		return 'true'
-	elseif cmd == 'State' then
+		return "true"
+	elseif cmd == "State" then
 		return string.format(
-			'stage=%s state=%s rise=%.1f pumps=%d cyl=%d outlet=%s',
+			"stage=%s state=%s rise=%.1f pumps=%d cyl=%d outlet=%s",
 			self._stage,
 			self._state,
 			self._flood and self._flood:Rise() or -1,
@@ -1360,6 +1368,6 @@ function Floor:Debug(cmd)
 			tostring(self._outletOpen)
 		)
 	end
-	return 'Unknown'
+	return "Unknown"
 end
 return Floor
