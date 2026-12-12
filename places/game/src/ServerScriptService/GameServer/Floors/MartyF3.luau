@@ -46,6 +46,7 @@ function M:Prepare(context)
  if dock and dock:IsA('BasePart') then self._offset=dock.Position-Vector3.new(0,-280,-8) end
  local m=self.model
  m:SetAttribute('MF3State','Hidden');m:SetAttribute('MF3Roof',true)
+ self.floor._scope:Add(m:GetAttributeChangedSignal('Beat_LightsDie'):Connect(function()pcall(self._ShiftTape,self)end)) -- (Dec 11) Shift Change
  local net=game.ReplicatedStorage.Game:FindFirstChild('Network')
  if net then
   local r=net:FindFirstChild('MartyF3Lit') or Instance.new('RemoteEvent');r.Name='MartyF3Lit';r.Parent=net
@@ -63,6 +64,19 @@ function M:Prepare(context)
    local r=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
    if r and self.pos and flat(r.Position-self.pos).Magnitude<=6.5 and math.abs(r.Position.Y-3-self.pos.Y)<5 then self:_Kill(player) end
   end))
+ end
+end
+-- (Dec 11) SHIFT CHANGE (the Floor 3 hook): when the hall lights die (Beat_LightsDie, stamped by Level3Floor after the
+-- payoff cut) the tape speaks in the present tense, through the floor's own tape/RadioLine path. Clients draw the rest
+-- (Utilities.F3ShiftChange). Marty is already Hidden for good at Lift (OnStage), so nothing can hunt during it.
+function M:_ShiftTape()
+ if self._shiftSaid or self.stopped then return end;self._shiftSaid=true
+ local C=require(game.ReplicatedStorage.Game.Shared.Config.Level3)
+ for _,e in (C.ShiftChange and C.ShiftChange.Lines) or {} do
+  task.delay(e.at or 0,function()
+   if self.stopped or not self.floor._Line then return end
+   for _,p in self.floor:_Crew() do pcall(self.floor._Line,self.floor,p,e.who or 'Shift Tape','Old',e.text) end
+  end)
  end
 end
 function M:Activate()self.activeAt=os.clock();self:_Enter('Hidden',{until_=os.clock()+40}) end
@@ -128,7 +142,13 @@ function M:OnStage(stage)
  if stage=='Lift' then self.huntArmed=nil;if self.state~='Kill' then self:_Enter('Hidden',{until_=math.huge}) end end
 end
 -- a scripted scare for the players it concerns (client side, ledger-guarded per player)
+-- (Dec 11) cut beats (vault "Dec11 - Horror Direction"): never sent in a run; a forced Studio scare still plays them.
+-- 'shift' (Studio only) stamps Beat_LightsDie: the hall lamps die and Shift Change runs. Abstract beats (breathe, late,
+-- knock, lie) are normally picked by each client's director; L3:Scare=<id> forces one on the first player.
+local CUT={scream=true,window=true,crawl=true,peek=true,fingers=true,stairs=true,duct=true,fan=true,dust=true,drum=true,rattle=true,arrival=true,table=true,objective=true}
 function M:Scripted(id,force)
+ if id=='shift' then if force then self.model:SetAttribute('Beat_LightsDie',now());return 'Shift' end;return 'ForcedOnly' end
+ if CUT[id] and not force then return 'Cut '..tostring(id) end
  local crew=self:_Crew();if #crew==0 then return 'NoCrew' end
  local pick={}
  if id=='window' then -- whoever stands at the analyser

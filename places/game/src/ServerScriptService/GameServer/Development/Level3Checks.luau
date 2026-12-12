@@ -31,6 +31,9 @@ function Checks.Run()
   local names={'DosingValve','Analyser','BedBoard','F4Wheel','FanStarter','ExtractFan','BypassKey','BypassStand','BypassWheel','HeaderPump','StairLamp',
    'CamArrivalA','CamArrivalB','CamF4A','CamF4B','CamFanA','CamFanB','HeaderScreen',
   'Breaker1','Breaker2','Breaker3','Breaker4',
+  -- (Dec 11 tasks) StepHold gauges (authored SurfaceGuis) and the wheels the steps turn
+  'GaugeDosing','GaugeFan','GaugeF4','GaugeHeader','GaugeWheel','GaugeBreaker1','GaugeBreaker2','GaugeBreaker3','GaugeBreaker4',
+  'DosingWheelProp','F4WheelProp','BypassWheelProp',
   -- (R45)
   'DosingLure1','DosingLure2','DosingLampSwitch','L3TalkBarrier','ChamberZone','CamPayA','CamPayB','BoothBulb','BoothPuddle','MartyArrival'}
   for i=1,6 do table.insert(names,'BedWater'..i) end
@@ -67,8 +70,21 @@ function Checks.Run()
   f:_Publish();assert(m:GetAttribute('TaskTarget')=='DosingLampSwitch','objective does not point at the lamp switch')
   assert(use(defs,'BW3DosingLamp'));assert(Refs.Find(m,'DosingLure2'):GetAttribute('Lit')==true,'work lamp did not light')
   f._water:SetHead(r.id,0);assert(not f:_DosingCovered())
-  assert(use(defs,'BW3DosingValve'));assert(f._stage=='Vent','dosing did not lead to the fan')
-  assert(use(defs,'BW3FanPrime'));assert(f._stage=='Samples' and m:GetAttribute('ExtractFanAt'),'vent did not lead to the samples')
+  -- (Dec 11 tasks) StepHold: three turns; a turn while the needle is in the red kicks back and costs one
+  local dv=f._stepJobs.BW3DosingValve
+  assert(use(defs,'BW3DosingValve') and dv.step==1,'first valve turn')
+  local okK,whyK=use(defs,'BW3DosingValve');assert(not okK and whyK=='TooSoon','a turn in the red was accepted')
+  assert(dv.step==0,'the kickback did not cost a turn')
+  for _=1,Config.Step.Dosing.Turns do dv.pushAt=nil;assert(use(defs,'BW3DosingValve')) end
+  assert(f._stage=='Vent','dosing did not lead to the fan')
+  -- primer strokes, then START only while the sweep is in the green (a misfire costs a stroke)
+  local fp=f._stepJobs.BW3FanPrime;local FS=Config.Step.Fan
+  for _=1,FS.Strokes do assert(use(defs,'BW3FanPrime')) end
+  fp.primedAt=f:_Now()-.3*FS.Sweep -- (the mark well before the green band)
+  local okM,whyM=use(defs,'BW3FanPrime');assert(not okM and whyM=='Misfire' and fp.step==FS.Strokes-1,'a START outside the window was accepted')
+  assert(use(defs,'BW3FanPrime'));fp.primedAt=f:_Now()-(FS.Window[1]+FS.Window[2])/2*FS.Sweep
+  assert(use(defs,'BW3FanPrime'))
+  assert(f._stage=='Samples' and m:GetAttribute('ExtractFanAt'),'vent did not lead to the samples')
   f._cutUntil=0
   assert(not use(defs,'BW3Analyse'),'analyser ran without samples')
   for _,i in Config.Samples.Taps do assert(use(defs,'BW3Tap'..i)) end
@@ -76,6 +92,10 @@ function Checks.Run()
   assert(use(defs,'BW3Analyse'));f._analyse.progress=100;f:_Step(.2);assert(f._stage=='Beds')
   local order=f._order;assert(#order==5 and not table.find(order,4))
   local ok,why=use(defs,'BW3Bed'..order[2]);assert(not ok and why=='WrongBed','out-of-order bed was accepted')
+  -- (Dec 11 tasks) a wrong stand opens every filter again
+  assert(use(defs,'BW3Bed'..order[1]) and f._bedIdx==2)
+  local ok3,why3=use(defs,'BW3Bed'..order[3]);assert(not ok3 and why3=='WrongBed' and f._bedIdx==1 and not f._beds[order[1]],'a wrong filter did not open the others')
+  assert(m:GetAttribute('Bed'..order[1]..'ShutAt')==nil,'a reopened filter still reads shut')
   for _,i in order do assert(use(defs,'BW3Bed'..i)) end
   assert(f._stage=='Filter4')
   assert(f:HideAllowed() and not (function()f._stage='Beds';local a=f:HideAllowed();f._stage='Filter4';return a end)(),'HIDE allowed before Filter 4')
@@ -88,12 +108,21 @@ function Checks.Run()
   f:_Publish();assert(m:GetAttribute('TaskTarget')=='SumpLampSwitch','objective does not point at the sump lamp')
   assert(use(defs,'BW3SumpLamp'));assert(Refs.Find(m,'SumpLure'):GetAttribute('Lit')==true,'sump lamp did not light')
   f._water:SetHead(r4.id,0);assert(not f:_F4Covered())
-  assert(use(defs,'BW3F4Wheel'));assert(f._stage=='Power' and m:GetAttribute('HallPower')==0,'filter 4 did not trip the hall')
+  -- (Dec 11 tasks) heaves between surges: one in a surge clangs back
+  f._f4T0=f:_Now()-Config.Step.Filter4.Surge[1]-.3
+  local okS,whyS=use(defs,'BW3F4Wheel');assert(not okS and whyS=='Surge','a heave in a surge was accepted')
+  f._f4T0=f:_Now()
+  for _=1,Config.Step.Filter4.Heaves do assert(use(defs,'BW3F4Wheel')) end
+  assert(f._stage=='Power' and m:GetAttribute('HallPower')==0,'filter 4 did not trip the hall')
   -- (R45b) nothing is worked while the Filter 4 cut plays
   f._cutUntil=os.clock()+5;assert(not defs.BW3Breaker1.canUse(P),'a breaker could start during a camera cut');f._cutUntil=0;assert(defs.BW3Breaker1.canUse(P),'breaker blocked after the cut')
   -- (R45) the hall black water wakes in the blackout
   for _,rr in f._water._reaches do if rr.folder:GetAttribute('Zone')=='Hall' then assert(not rr.folder:GetAttribute('Asleep'),'hall film still asleep in the blackout') end end
-  for i=1,4 do assert(use(defs,'BW3Breaker'..i)) end
+  -- (Dec 11 tasks) Floor 4's breaker rules: the order, and a wrong one trips the bank back
+  local bo=f._breakerOrder;assert(#bo==4,'no breaker order')
+  assert(use(defs,'BW3Breaker'..bo[1]) and f._breakerCount==1)
+  local okT,whyT=use(defs,'BW3Breaker'..bo[3]);assert(not okT and whyT=='Trip' and f._breakerCount==0 and type(m:GetAttribute('BreakerTripAt'))=='number','a wrong breaker did not trip the bank')
+  for _,i in bo do assert(use(defs,'BW3Breaker'..i)) end
   assert(f._stage=='Bypass' and m:GetAttribute('HallPower')==1,'hall power did not come back')
   -- (R45c) the hatch film wakes for the bypass job; the hatch lamp draws it off
   local rh=f:_ReachIn('Hatch');assert(rh and not rh.folder:GetAttribute('Asleep') and rh.rest>0,'hatch film did not wake')
@@ -105,7 +134,9 @@ function Checks.Run()
   Refs.Get(m,'BypassStand'):SetAttribute('EHInstalledItem',Config.KeyItemId)
   assert(not use(defs,'BW3BypassWheel'),'wheel turned with no header pressure')
   f._latched=true
-  assert(use(defs,'BW3BypassWheel'));assert(f._stage=='Bypass' and type(m:GetAttribute('GreyFaceAt'))=='number','no grey face after the wheel')
+  for _=1,Config.Step.Wheel.Turns do assert(use(defs,'BW3BypassWheel')) end
+  assert(f._stage=='Bypass' and type(m:GetAttribute('GreyFaceAt'))=='number','no grey face after the wheel')
+  for _,sh in f._stepJobs do sh:Refresh() end -- (every gauge and label still draws)
   assert(not use(defs,'BW3BypassWheel'),'wheel turned twice')
   assert(rh.rest==0,'hatch film does not drain once the bypass is open')
   task.wait(Config.Grey.Delay+Config.Grey.End+.4)
@@ -115,12 +146,22 @@ function Checks.Run()
   assert(type(m:GetAttribute('Beat_ClearWaterTurns'))=='number','payoff did not play with nobody in the chamber')
   assert(m:GetAttribute('FumesActive')==false,'the fumes never cleared after the fan')
  end)end)
- test('Holding the header pump latches it and frees the wheel (any crew size)',function()fixture(function(f,defs,m,count,enabled,work)
+ -- (Dec 11 tasks) the header is pumped in strokes; the wheel turns only while it is green; too much trips the relief
+ test('Header strokes free the wheel; overshooting trips the relief valve',function()fixture(function(f,defs,m,count,enabled,work)
   f:Debug('Stage=Bypass');assert(f._stage=='Bypass')
   Refs.Get(m,'BypassStand'):SetAttribute('EHInstalledItem',Config.KeyItemId)
-  assert(not use(defs,'BW3BypassWheel'),'wheel turned before the header was held')
-  assert(use(defs,'BW3Header'));assert(f._latched and f:_Pressure()==100,'header did not latch')
-  assert(use(defs,'BW3BypassWheel'),'wheel refused after the header latched');assert(type(m:GetAttribute('GreyFaceAt'))=='number')
+  local okP,whyP=use(defs,'BW3BypassWheel');assert(not okP and whyP=='NeedPressure','wheel turned before the header was pumped')
+  local H=Config.Step.Header
+  for _=1,math.ceil(Config.Header.WheelNeeds/H.Stroke) do assert(use(defs,'BW3Header')) end
+  assert(f:_Pressure()>=Config.Header.WheelNeeds,'strokes did not fill the header')
+  assert(use(defs,'BW3BypassWheel') and f._turns==1,'wheel refused with the header in the green')
+  f:_SetPressure(100-H.Stroke/2)
+  local okR,whyR=use(defs,'BW3Header');assert(not okR and whyR=='Relief','an overshooting stroke was accepted')
+  assert(math.abs(f:_Pressure()-H.Relief)<1,'the relief valve did not drop the header')
+  local okW=use(defs,'BW3BypassWheel');assert(not okW and f._turns==1,'wheel turned below the green')
+  f._latched=true
+  for _=2,Config.Step.Wheel.Turns do assert(use(defs,'BW3BypassWheel')) end
+  assert(type(m:GetAttribute('GreyFaceAt'))=='number','no grey face after three turns')
  end)end)
  test('Marty stays hidden through arrival and holds still during a camera cut',function()fixture(function(f)
   local mm=f._marty;assert(mm,'no Marty')

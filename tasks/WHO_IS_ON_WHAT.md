@@ -6,6 +6,7 @@ Format: `area | who (person / agent and PC) | since | what | status`
 
 | Area | Who | Since | What | Status |
 |---|---|---|---|---|
+| R47: Floor 3 grey face line + real-input tests, F4/F5 bake colour rebake, yard Horizon/PowerGrid + digester roofs + pod shells | Chinmay's agent (Chinmay's PC) | 2026-12-11 | Studio Dec 11 live edits (StepHold jobs, Shift Change, sound pass) synced to git first | In progress |
 | R46 art pass: Floor 3 (collisions, dosing room, block props), in-world signs + fonts on all floors, worst block props on F4/F5 | Chinmay's agent (Chinmay's PC) | 2026-12-10 | Done: dosing fix, Arimo text, F3 safety signs, collisions, 97 mis-based materials, gallery stairs, logo, F3 roof trusses as Blender meshes, yard water no longer pool-blue, rejected glass maps cleared, yard scenery (pods, basin rails, razor wire, utility poles) as Blender meshes. Open: F5 vent ducts, other yard groups (clarifiers, digesters, pipe bridges) still part-built | Part done, saved v1482 |
 | Floor 3 (Level3, Level3Floor, Config.Level3, MartyF3, FiltrationController, Level3Checks, arrival + lab props) | Chinmay's agent (Chinmay's PC) | 2026-12-09 | R45: merge R44 parts into the Chemical Plant (owner OK), cut to 6 jobs, Blender rebuilds of arrival + lab props, retire Level3R44 | Done 2026-12-10 (R45 + R45b + R45c council fixes in, place v1464+). Floor 3 is free. Backups ServerStorage.BackupR45, notes AgentNotes.2026-12-10_Floor3_R45Done + 2026-12-10_Floor3_R45b |
 

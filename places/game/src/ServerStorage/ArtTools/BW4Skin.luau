@@ -15,8 +15,11 @@ local MAP={
  CableGrey={'MaintCart__P_Rubber',Color3.fromRGB(150,150,150)},
  Brass={'Ext2_Brass'},Copper={'MopSink_Copper'},Green={'GateReleaseHousing'},Yellow={'Gantry_Yellow'},
  Red={'GasCylinders__P_PaintRed'},WhiteDirty={'Batten_Body'},Ceramic={'Kiosk_Plinth'},
- HeavyRust={'OilDrum__P_HeavyRust'},Plate={'Tex_DiamondPlate'},PaintGreen={'GasCylinders__P_PaintGreen'},
+ HeavyRust={'OilDrum__P_HeavyRust'},Plate={'Tex_DiamondPlate'},Label={'Kiosk_Metal'},PaintGreen={'SvcPanel_Dead',Color3.fromRGB(150,170,158)},
  WoodWorn={'ShopChair__P_WoodWorn'},Clad={'Swatch_Clad'},
+ -- (Dec 5 b) Floor 3 huge machinery: yellowed fibreglass tanks, and an old teal vessel paint
+ FRP={'Term4_Plastic',Color3.fromRGB(196,180,122)},FRPDark={'Term4_Plastic',Color3.fromRGB(150,136,92)},
+ VGreen={'SvcPanel_Dead',Color3.fromRGB(140,172,166)},
 }
 local GLOW={Lamp=Color3.fromRGB(255,214,150),Amber=Color3.fromRGB(255,150,40),GreenLamp=Color3.fromRGB(60,230,90),RedLamp=Color3.fromRGB(230,40,30),BlueLamp=Color3.fromRGB(70,150,255)}
 local M={MAP=MAP}
@@ -25,6 +28,8 @@ function M.Skin(root)
  for _,p in root:GetDescendants() do if p:IsA('MeshPart') then
   local k=p.Name:match('__([%w]+)$')
   local e=k and MAP[k]
+  -- (Dec 6) an upright __Plate is a nameplate: brushed aluminium, not diamond tread plate
+  if k=='Plate' and p.Size.Y>math.min(p.Size.X,p.Size.Z) then e=MAP.Label end
   if e then
    for _,c in p:GetChildren() do if c:IsA('SurfaceAppearance') then c:Destroy() end end
    local sa=lib:FindFirstChild(e[1]) if sa then sa:Clone().Parent=p end

@@ -29,6 +29,9 @@ local Scope=require(game.ReplicatedStorage.Game.Shared.Utilities.CleanupScope)
 local Refs=require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs)
 local Cinematic=require(game.ReplicatedStorage.Game.Shared.Utilities.Cinematic)
 local BlackWater=require(script.Parent.BlackWaterReach)
+-- (Dec 11 tasks) Dosing, Vent, Beds, Filter 4, Power and Bypass are StepHold jobs: short holds judged against the
+-- prop's in-world gauge (Level3.07_StepGauges; the dead HeaderScreen is left to MartyF3's reflect scare); a refused step kicks back with noise (Config.Step)
+local StepHold=require(script.Parent.StepHold)
 local CUT={Arrival=5.7,Filter4=4.7,FanStart=4.3,Payoff=6.2} -- shot seconds + fades (Config.Cinematics.Level3)
 local Players=game:GetService('Players')
 local RunService=game:GetService('RunService')
@@ -120,6 +123,8 @@ function Floor:_SetStage(stage)
  if self._stage==stage then return end
  self._stage=stage
  self.Model:SetAttribute('Stage',stage);self.Model:SetAttribute('StageAt',self:_Now())
+ -- (Dec 11 tasks) Filter 4's overflow surges run on this clock (the first one comes Step.Filter4.Surge[1] s in)
+ if stage=='Filter4' then self._f4T0=self:_Now();self.Model:SetAttribute('F4SurgeAt',self._f4T0) end
  if self._marty then pcall(self._marty.OnStage,self._marty,stage) end
  local tape={Dosing='T1',Samples='T2',Beds='T3',Filter4='T4',Power='TP',Vent='T5',Bypass='T6',Lift='T7'}
  -- the hall power: off for the whole Power job (emergency light only), back on when the last breaker is set
@@ -281,12 +286,31 @@ function Floor:_HatchStep()
  local covered=self:_HatchCovered()
  if covered~=self._wasHatchCovered then self._wasHatchCovered=covered;self:_Publish() end
 end
--- (R45b) a wrong filter: refused at once (no hold), with a clank loud enough to bring Marty
+-- (Dec 11 tasks) a wrong filter: the lever is pulled, the stand clanks loud enough to bring Marty and every filter
+-- opens again (the board un-dims, the levers swing back)
 function Floor:_WrongBed(player,i)
- local t=os.clock();self._wrongAt=self._wrongAt or {}
- if t-(self._wrongAt[player] or 0)<2.5 or (typeof(player)=='Instance' and player:GetAttribute('EHInteractionState')=='Holding') then return end;self._wrongAt[player]=t
- local st=Ref(self.Model,'BedStand'..i)
- self:_Toast(player,Config.Text.WrongBed);self.Model:SetAttribute('WrongBedAt',self:_Now());self:_Noise(st and st.Position,1)
+ local m=self.Model
+ self._beds={};self._bedIdx=1
+ for _,k in Config.Beds.Running do
+  m:SetAttribute('Bed'..k..'ShutAt',nil)
+  local j=self._stepJobs and self._stepJobs['BW3Bed'..k];if j then j:Reset() end
+ end
+ local st=Ref(m,'BedStand'..i)
+ self:_Toast(player,Config.Text.WrongBed);m:SetAttribute('WrongBedAt',self:_Now());self:_Beat('BedWrong');self:_Noise(st and st.Position,1)
+ self:_Publish()
+end
+-- (Dec 11 tasks) Floor 4's breaker rule: a breaker out of order trips the whole bank back, with sparks off that one
+function Floor:_BreakerTrip(player,i)
+ local m=self.Model
+ self._breakers={};self._breakerCount=0
+ for k=1,4 do
+  m:SetAttribute('Breaker'..k..'At',nil)
+  local j=self._stepJobs and self._stepJobs['BW3Breaker'..k];if j then j:Reset() end
+ end
+ m:SetAttribute('BreakerTripIndex',i);m:SetAttribute('BreakerTripAt',self:_Now())
+ local b=Ref(m,'Breaker'..i)
+ self:_Toast(player,Config.Text.BreakerTrip);self:_Beat('BreakerTrip'..i);self:_Noise(b and b.Position,1)
+ self:_Publish()
 end
 function Floor:HideAllowed()
  local i=self:_StageIndex();return i>=(table.find(STAGES,'Filter4') or 5) and self._stage~='Lift'
@@ -370,7 +394,15 @@ function Floor:_PayoffStep()
  if self._stage~='Lift' or self._paid or not self._greyDoneAt then return end
  if next(self._inChamber)==nil or os.clock()-self._greyDoneAt>Config.Payoff.After then self:_Payoff() end
 end
-function Floor:_Pressure()if self._latched then return 100 end;local p,w=self:_Work('BW3Header');return p/math.max(w,1)*100 end
+-- (Dec 11 tasks) the header: each pump stroke pushes it up, it drains Step.Header.Decay %/s; latched (solo) it holds
+function Floor:_Pressure()
+ if self._latched then return 100 end
+ local h=self._header;if not h then return 0 end
+ return math.max(0,h.p-Config.Step.Header.Decay*math.max(0,self:_Now()-h.t))
+end
+function Floor:_SetPressure(p)self._header={p=math.clamp(p,0,100),t=self:_Now()} end
+-- a set piece on every screen (SetPieceController plays Config.Level3.Beats[name])
+function Floor:_Beat(name)self.Model:SetAttribute('Beat_'..name,self:_Now()) end
 ------------------------------------------------------------------ prepare
 function Floor:Prepare(context)
  assert(not self._context,'Already prepared');self._context=context
@@ -380,6 +412,12 @@ function Floor:Prepare(context)
  self._order=table.clone(Config.Beds.Running)
  for i=#self._order,2,-1 do local j=self._rng:NextInteger(1,i);self._order[i],self._order[j]=self._order[j],self._order[i] end
  m:SetAttribute('BedOrder',table.concat(self._order,','))
+ -- (Dec 11 tasks) this run's breaker reset order: one cabinet pair, then the other (a single walk across the hall)
+ local pairA,pairB={1,2},{3,4}
+ if self._rng:NextInteger(0,1)==1 then pairA,pairB=pairB,pairA end
+ for _,pr in {pairA,pairB} do if self._rng:NextInteger(0,1)==1 then pr[1],pr[2]=pr[2],pr[1] end end
+ self._breakerOrder={pairA[1],pairA[2],pairB[1],pairB[2]}
+ m:SetAttribute('BreakerOrder',table.concat(self._breakerOrder,','))
  -- (R45) black water: the reaches, the lure lamps (the near dosing work lamp starts lit)
  self._water=BlackWater.new(m);self._water:Prepare(context)
  self._water.OnLureOut=function(lamp)self:_LureOut(lamp)end
@@ -417,14 +455,42 @@ function Floor:Prepare(context)
  end
  local function at(stage)return self._stage==stage end
  local function pos(ref)local t=Ref(m,ref);return t and t.Position end
- -- 1 dosing valve (crank)
- job('BW3DosingValve','DosingValve','SHUT VALVE',{mode='Crank',work=W.DosingValve},
+ -- (Dec 11 tasks) stepped jobs (Floors.StepHold): a few short holds on the real prop, judged against its gauge. can()
+ -- is the job's own gate (stage, film, key); StepHold judges the moment a step starts and the moment it lands.
+ self._stepJobs={}
+ local S=Config.Step;local T=Config.Text
+ local GREEN,AMBER,RED,DIM=Color3.fromRGB(120,220,140),Color3.fromRGB(235,190,90),Color3.fromRGB(240,90,80),Color3.fromRGB(214,208,190)
+ local function stepJob(id,refName,stage,def,can)
+  def.id=id;def.target=Refs.Get(m,refName);def.now=function()return self:_Now() end
+  if def.gaugeRef then def.gauge=Ref(m,def.gaugeRef) end
+  local sh=StepHold.new(def);sh.stage=stage;self._stepJobs[id]=sh
+  job(id,refName,def.firstLabel or 'USE',{holdDuration=Config.Holds.Step},
+   function(player)local ok,why=can(player);if not ok then return false,why end;return sh:Can(player) end,
+   function(player)return sh:Land(player) end)
+  sh:_Spin();sh:Refresh() -- (after RegisterInteraction, which sets the target's label and work attributes)
+  return sh
+ end
+ -- 1 dosing valve: quarter-turns; each throws the pressure needle up and it settles. A turn in the red kicks back.
+ local DS=S.Dosing
+ local function dosingNeedle(j,now)return math.clamp(1-(now-(j.pushAt or -1e9))/DS.Settle,0,1) end
+ stepJob('BW3DosingValve','DosingValve','Dosing',{steps=DS.Turns,spin=true,gaugeRef='GaugeDosing',title='PRESSURE',firstLabel='SHUT VALVE',
+  zones={green={0,DS.RedAt},red={DS.RedAt,1}},
+  label=function(j,now)if dosingNeedle(j,now)>DS.RedAt then return T.ValveWait end;return string.format(T.ValveTurn,math.min(j.step+1,DS.Turns),DS.Turns) end,
+  read=function(j,now)
+   if j.finished then return 0,'SHUT',GREEN end
+   local v=dosingNeedle(j,now)
+   if v>DS.RedAt then return v,'WAIT',RED end
+   return v,string.format('TURN %d/%d',math.min(j.step+1,DS.Turns),DS.Turns),GREEN
+  end,
+  check=function(j,phase,now)if dosingNeedle(j,now)>DS.RedAt then return 'TooSoon' end end,
+  kick=function(j,player)j.pushAt=self:_Now();self:_Toast(player,T.ValveKick);self:_Beat('ValveKick');self:_Noise(pos('DosingValve'),.5);return 1 end,
+  step=function(j)j.pushAt=self:_Now();self:_Beat('StepValve') end,
+  done=function()self:_Noise(pos('DosingValve'),.5);self:_Next();return true,'Shut' end},
   function()
    if not at('Dosing') then return false,'Unavailable' end
    if self:_DosingCovered() then return false,'BlackWater' end
    return true
-  end,
-  function()self:_Noise(pos('DosingValve'),.5);self:_Next();return true,'Shut' end)
+  end)
  -- 1b (R45) the far work lamp: the film runs to it and leaves the valve
  job('BW3DosingLamp','DosingLampSwitch','WORK LAMP',{holdDuration=Config.Holds.Lamp},
   function()return at('Dosing') and not self:_LureLit('DosingLure2'),'Unavailable' end,
@@ -459,32 +525,47 @@ function Floor:Prepare(context)
    if self._marty then pcall(self._marty.Scripted,self._marty,'window') end
    self:_Publish();return true,'Started'
   end)
- -- 3 beds: hold the running stands in the board's order
+ -- 3 beds: a lever pull per running stand, in the board's order. A wrong stand opens every filter again (_WrongBed).
  for i=1,6 do
   if i~=4 then
-   job('BW3Bed'..i,'BedStand'..i,'SHUT FILTER',{holdDuration=Config.Holds.Bed},
-    function(player)
-     if not at('Beds') or self._beds[i] then return false,'Unavailable' end
-     if self._order[self._bedIdx]~=i then self:_WrongBed(player,i);return false,'WrongBed' end
-     return true
-    end,
-    function(player)
+   stepJob('BW3Bed'..i,'BedStand'..i,'Beds',{steps=1,spin=true,firstLabel='SHUT FILTER',
+    check=function(j,phase)if phase=='land' and self._order[self._bedIdx]~=i then return 'WrongBed' end end,
+    kick=function(j,player)self:_WrongBed(player,i);return 0 end,
+    done=function()
      self:_Noise(pos('BedStand'..i),.35)
      self._beds[i]=true;self._bedIdx+=1;m:SetAttribute('Bed'..i..'ShutAt',self:_Now())
-     if self._marty and self._bedIdx==3 then pcall(self._marty.Scripted,self._marty,'crawl') end
+     if self._marty and self._bedIdx==3 and not self._crawlSent then self._crawlSent=true;pcall(self._marty.Scripted,self._marty,'crawl') end
      if self._bedIdx>#self._order then self:_Next() else self:_Publish() end
      return true,'Shut'
-    end)
+    end},
+    function()if not at('Beds') or self._beds[i] then return false,'Unavailable' end;return true end)
   end
  end
- -- 4 filter 4 (crank, loud)
- job('BW3F4Wheel','F4Wheel','SHUT FILTER 4',{mode='Crank',work=W.F4Wheel},
+ -- 4 filter 4: heaves between the overflow surges (a heave started in a surge, or still going when one hits, clangs back)
+ local F4=S.Filter4
+ local function surgeAt(now)local c=(now-(self._f4T0 or now))%F4.Period;return c>=F4.Surge[1] and c<F4.Surge[2],c end
+ local function f4Needle(now)
+  local _,c=surgeAt(now);local a,b=F4.Surge[1],F4.Surge[2]
+  if c<a-1 then return .15 elseif c<a then return .15+.75*(c-(a-1)) elseif c<b then return .95 end
+  return .95-.8*math.clamp((c-b)/math.max(F4.Period-b,.01),0,1)
+ end
+ stepJob('BW3F4Wheel','F4Wheel','Filter4',{steps=F4.Heaves,spin=true,gaugeRef='GaugeF4',title='OVERFLOW',firstLabel='SHUT FILTER 4',
+  zones={red={.75,1}},
+  label=function(j,now)if (surgeAt(now)) then return T.HeaveWait end;return string.format(T.Heave,math.min(j.step+1,F4.Heaves),F4.Heaves) end,
+  read=function(j,now)
+   if j.finished then return .05,'SHUT',GREEN end
+   if (surgeAt(now)) then return f4Needle(now),'SURGE',RED end
+   return f4Needle(now),string.format('HEAVE %d/%d',math.min(j.step+1,F4.Heaves),F4.Heaves),GREEN
+  end,
+  check=function(j,phase,now)local s,c=surgeAt(now);if s and (phase=='begin' or c-F4.Surge[1]>F4.Grace) then return 'Surge' end end,
+  kick=function(j,player)self:_Toast(player,T.Surge);self:_Beat('F4Clang');self:_Noise(pos('F4Wheel'),1);return 1 end,
+  step=function()self:_Beat('StepHeave') end,
+  done=function()m:SetAttribute('Bed4ShutAt',self:_Now());self:_Noise(pos('F4Wheel'),1);self:_Cut('Filter4');self:_Next();return true,'Shut' end},
   function()
    if not at('Filter4') then return false,'Unavailable' end
    if self:_F4Covered() then return false,'BlackWater' end
    return true
-  end,
-  function()m:SetAttribute('Bed4ShutAt',self:_Now());self:_Noise(pos('F4Wheel'),1);self:_Cut('Filter4');self:_Next();return true,'Shut' end)
+  end)
  -- 4a (R45b) the sump lamp: the overflow runs back to the drain under it
  job('BW3SumpLamp','SumpLampSwitch','SUMP LAMP',{holdDuration=Config.Holds.Lamp},
   function()return at('Filter4') and not self:_LureLit('SumpLure'),'Unavailable' end,
@@ -503,20 +584,44 @@ function Floor:Prepare(context)
    end)
  end
  -- 4b power (Floor 4's breakers): the Filter 4 overflow trips the hall; four levers on the cabinets, in the dark
+ -- (Dec 11 tasks) Floor 4's rules: the order on the cards (BreakerOrder), a wrong one trips the bank back (_BreakerTrip)
+ local orderText='RESET ORDER:  '..table.concat(self._breakerOrder,'  >  ')
  for i=1,4 do
-  job('BW3Breaker'..i,'Breaker'..i,'RESET BREAKER',{mode='Lever',work=W.Breaker},
-   function()if not at('Power') or self._breakers[i] then return false,'Unavailable' end;return true end,
-   function()
+  stepJob('BW3Breaker'..i,'Breaker'..i,'Power',{steps=1,gaugeRef='GaugeBreaker'..i,noTrack=true,title=orderText,firstLabel='RESET BREAKER',
+   read=function(j)if j.finished then return nil,'BREAKER '..i..':  ON',GREEN end;return nil,'BREAKER '..i..':  OFF',RED end,
+   check=function(j,phase)if phase=='land' and self._breakerOrder[self._breakerCount+1]~=i then return 'Trip' end end,
+   kick=function(j,player)self:_BreakerTrip(player,i);return 0 end,
+   done=function()
     self._breakers[i]=true;self._breakerCount+=1;m:SetAttribute('Breaker'..i..'At',self:_Now())
     self:_Noise(pos('Breaker'..i),.7)
     if self._breakerCount>=4 then self:_Next() else self:_Publish() end
     return true,'Reset'
-   end)
+   end},
+   function()if not at('Power') or self._breakers[i] then return false,'Unavailable' end;return true end)
  end
  -- 5 the extract fan: pump the primer, then the fan spins up and the fumes thin
- job('BW3FanPrime','FanStarter','PRIME FAN',{mode='Pump',work=W.FanPrime,pumpGap=Config.Header.PumpGap},
-  function()return at('Vent'),'Unavailable' end,
-  function()
+ -- (Dec 11 tasks) primer strokes fill the sight gauge, then START while the sweeping mark is in the green (a misfire
+ -- bangs and costs a stroke)
+ local FS=S.Fan
+ local FAN_PRIME_Z,FAN_START_Z={},{green={FS.Window[1],FS.Window[2]}}
+ local function fanSweep(j,now)return ((now-(j.primedAt or now))/FS.Sweep)%1 end
+ local function fanWindow(j,now)
+  local u=fanSweep(j,now)
+  if u>=FS.Window[1] and u<=FS.Window[2] then return true end
+  return ((u-FS.Window[2])%1)*FS.Sweep<=FS.Grace -- (a press seen just after the band: the screen was a moment behind)
+ end
+ stepJob('BW3FanPrime','FanStarter','Vent',{steps=FS.Strokes+1,gaugeRef='GaugeFan',title='PRIME',firstLabel='PRIME FAN',
+  zones=function(j)return j.step>=FS.Strokes and FAN_START_Z or FAN_PRIME_Z end,
+  label=function(j)if j.step>=FS.Strokes then return T.FanStart end;return string.format(T.FanPrime,j.step+1,FS.Strokes) end,
+  read=function(j,now)
+   if j.finished then return 1,'RUNNING',GREEN end
+   if j.step<FS.Strokes then return j.step/FS.Strokes,string.format('PRIME %d/%d',j.step,FS.Strokes),AMBER end
+   local ok=fanWindow(j,now);return fanSweep(j,now),ok and 'START NOW' or 'WAIT',ok and GREEN or DIM
+  end,
+  check=function(j,phase,now)if phase=='begin' and j.step>=FS.Strokes and not fanWindow(j,now) then return 'Misfire' end end,
+  kick=function(j,player)self:_Toast(player,T.Misfire);self:_Beat('FanMisfire');self:_Noise(pos('FanStarter'),1);return 1 end,
+  step=function(j,player,now)if j.step==FS.Strokes then j.primedAt=now end;if j.step<=FS.Strokes then self:_Beat('StepFan') end end,
+  done=function()
    m:SetAttribute('ExtractFanAt',self:_Now()+Cinematic.LEAD+.6);self:_Noise(pos('FanStarter'),1)
    -- (R45c) the fumes really clear once the fan is up to speed (they drained stamina for the rest of the floor)
    task.delay(Cinematic.LEAD+.6+Config.Fumes.FanSpinUp,function()if self._state~='Stopped' then m:SetAttribute('FumesActive',false) end end)
@@ -524,7 +629,8 @@ function Floor:Prepare(context)
    -- the scream lands just after the camera hands back
    task.delay(Cinematic.LEAD+CUT.FanStart+.8,function()if self._marty and self._state=='Active' then pcall(self._marty.Scripted,self._marty,'scream') end end)
    self:_Next();return true,'Started'
-  end)
+  end},
+  function()return at('Vent'),'Unavailable' end)
  -- 6 the bypass: key item + socket, wheel (crank, needs header pressure), header pump (decays)
  context.RegisterItem(Config.KeyItemId,Config.KeyKind,Refs.Get(m,'BypassKey'),{hold=Config.Holds.Key,label='TAKE KEY',
   canUse=function()return self._stage=='Bypass' and not self:InCut(),'Unavailable' end}) -- (R45b) the key waits on its hook for the bypass job
@@ -533,19 +639,47 @@ function Floor:Prepare(context)
  for _,n in {'BypassKey','BypassStand'} do local t=Refs.Get(m,n);if t:GetAttribute('EHAimAssist')==nil then t:SetAttribute('EHAimAssist',.8) end end
  self._scope:Add(Refs.Get(m,'BypassStand'):GetAttributeChangedSignal('EHInstalledItem'):Connect(function()self:_Publish() end))
  self._scope:Add(Refs.Get(m,'BypassKey'):GetAttributeChangedSignal('EHItemState'):Connect(function()self:_Publish() end))
- job('BW3BypassWheel','BypassWheel','TURN',{mode='Crank',work=W.BypassWheel,
-  rate=function()return (self._latched or self:_Pressure()>=Config.Header.WheelNeeds) and 1 or 0 end},
+ -- (Dec 11 tasks) twin gauges: the header pump fills the console gauge (a stroke over 100 % trips the relief valve
+ -- back to Relief %), the wheel below turns only while its gauge is green (a solo player's header latches, _Step)
+ local HP,WN,WH=S.Header,Config.Header.WheelNeeds,S.Wheel
+ local function pressured()return self._latched or self:_Pressure()>=WN end
+ stepJob('BW3BypassWheel','BypassWheel','Bypass',{steps=WH.Turns,spin=true,gaugeRef='GaugeWheel',title='HEADER',firstLabel='TURN',
+  zones={green={WN/100,1}},
+  label=function(j)return string.format(T.WheelTurn,math.min(j.step+1,WH.Turns),WH.Turns) end,
+  read=function(j)
+   local p=self:_Pressure()
+   if j.finished then return p/100,'OPEN',GREEN end
+   if pressured() then return p/100,string.format('TURN %d/%d',math.min(j.step+1,WH.Turns),WH.Turns),GREEN end
+   return p/100,'NO PRESSURE',RED
+  end,
+  check=function()if not pressured() then return 'NeedPressure' end end,
+  kick=function(j,player)self:_Toast(player,T.NoPressure);self:_Noise(pos('BypassWheel'),.3);return 0 end,
+  step=function(j)self._turns=j.step;self:_Beat('StepWheel');self:_Noise(pos('BypassWheel'),.6);self:_Publish() end,
+  done=function()self:_Noise(pos('BypassWheel'),1);self:_OpenBypass();return true,'Open' end},
   function()
    if not at('Bypass') or self._bypassOpen then return false,'Unavailable' end
    if Refs.Get(m,'BypassStand'):GetAttribute('EHInstalledItem')~=Config.KeyItemId then return false,'NeedKey' end
-   -- (R45) a crew holds the header up while one turns (the latch is only for a solo player); rate() stalls it if it drops
-   if not self._latched and self:_Pressure()<Config.Header.WheelNeeds then return false,'NeedPressure' end
    return true
+  end)
+ stepJob('BW3Header','HeaderPump','Bypass',{gaugeRef='GaugeHeader',title='HEADER PRESSURE',firstLabel='PUMP',
+  zones={green={WN/100,HP.SafeUnder/100},red={HP.SafeUnder/100,1}},
+  label=function()return self:_Pressure()>HP.SafeUnder and T.PumpHigh or T.Pump end,
+  read=function()
+   local p=self:_Pressure()
+   if self._latched then return 1,'LATCHED',GREEN end
+   if p<WN then return p/100,string.format('LOW  %d%%',math.floor(p)),AMBER end
+   if p<=HP.SafeUnder then return p/100,string.format('GOOD  %d%%',math.floor(p)),GREEN end
+   return p/100,string.format('HIGH  %d%%',math.floor(p)),RED
   end,
-  function()self:_Noise(pos('BypassWheel'),1);self:_OpenBypass();return true,'Open' end)
- job('BW3Header','HeaderPump','PUMP',{mode='Pump',work=W.Header,decay=Config.Header.Decay,sustain=true,pumpGap=Config.Header.PumpGap},
-  function()return at('Bypass') and not self._latched,'Unavailable' end,
-  function()self._latched=true;self:_Noise(pos('HeaderPump'),.6);self:_Publish();return true,'Held' end)
+  check=function(j,phase)if phase=='land' and self:_Pressure()+HP.Stroke>100 then return 'Relief' end end,
+  kick=function(j,player)self:_SetPressure(HP.Relief);self:_Toast(player,T.Relief);self:_Beat('HeaderRelief');self:_Noise(pos('HeaderPump'),.6);self:_Publish();return 0 end,
+  step=function()
+   self:_SetPressure(self:_Pressure()+HP.Stroke);self:_Beat('StepPump');self:_Noise(pos('HeaderPump'),.3)
+   -- the black-screen scare: the first time anyone works the header pump
+   if not self._reflectSent and self._marty then self._reflectSent=true;pcall(self._marty.Scripted,self._marty,'reflect') end
+   self:_Publish()
+  end},
+  function()return at('Bypass') and not self._latched,'Unavailable' end)
  -- Marty (separate machine)
  local okM,errM=pcall(function()
   local MartyF3=require(script.Parent.MartyF3)
@@ -563,6 +697,13 @@ function Floor:Prepare(context)
  self._scope:Add(RunService.Heartbeat:Connect(function(dt)
   acc+=dt;if acc<.2 then return end;local step=acc;acc=0
   local ok,err=pcall(self._Step,self,step);if not ok then warn('[ElevatorHorror] Level 3 step: '..tostring(err)) end
+ end))
+ -- (Dec 11 tasks) the current stage's StepHold gauges and prompt labels, about 12 times a second
+ local accG=0
+ self._scope:Add(RunService.Heartbeat:Connect(function(dt)
+  accG+=dt;if accG<1/12 then return end;accG=0
+  if self._state~='Active' then return end
+  for _,sh in self._stepJobs do if sh.stage==self._stage then local ok,err=pcall(sh.Refresh,sh);if not ok and not self._gaugeWarned then self._gaugeWarned=true;warn('[ElevatorHorror] Level 3 gauge: '..tostring(err)) end end end
  end))
 end
 ------------------------------------------------------------------ step (5 Hz)
@@ -596,21 +737,13 @@ function Floor:_Step(dt)
    self:_Next()
   elseif math.floor(a.progress)~=before then self:_Publish() end
  end
- -- the header: noise while pumped, a solo player's header latches
+ -- the header (StepHold strokes, Floor:_Pressure): a solo player's header latches. Wheel turns, pump noise and the
+ -- reflect scare are counted by the StepHold jobs since Dec 11.
  if self._stage=='Bypass' then
   local p=self:_Pressure()
   m:SetAttribute('HeaderPressure',p)
-  if not self._latched and #self:_Crew()<=1 and p>=Config.Header.WheelNeeds then self._latched=true end
-  local turns=select(1,self:_Work('BW3BypassWheel'))
-  if math.floor(turns)~=self._turns then self._turns=math.floor(turns);local w=Ref(m,'BypassWheel');self:_Noise(w and w.Position,.6) end
+  if not self._latched and #self:_Crew()<=1 and p>=Config.Header.WheelNeeds then self._latched=true;self:_Publish() end
   if (self._lastPressure or -1)~=math.floor(p/5) then self._lastPressure=math.floor(p/5);self:_Publish() end
-  -- the black-screen scare: the first time anyone works the header pump
-  if p>5 and not self._reflectSent and self._marty then self._reflectSent=true;pcall(self._marty.Scripted,self._marty,'reflect') end
-  if p>5 and os.clock()-(self._lastPumpNoise or 0)>2 then self._lastPumpNoise=os.clock();local h=Ref(m,'HeaderPump');self:_Noise(h and h.Position,.4) end
- end
- if self._stage=='Vent' then
-  local p=self:_Work('BW3FanPrime')
-  if math.floor(p)~=(self._lastPrime or -1) then self._lastPrime=math.floor(p);self:_Publish() end
  end
  if self._marty then local ok,err=pcall(self._marty.Step,self._marty,dt);if not ok and not self._martyWarned then self._martyWarned=true;warn('[ElevatorHorror] Level 3 Marty step: '..tostring(err)) end end
 end
@@ -664,8 +797,13 @@ function Floor:Debug(cmd)
  elseif k=='Do' and self._jobs and self._jobs[v] then
   -- finish a job as the first player (crank/pump work is skipped)
   local p=Players:GetPlayers()[1];if not p then return 'NoPlayer' end
+  -- (Dec 11 tasks) a StepHold job is finished whole (every step, no gauge checks); the header pump just latches
+  local sh=self._stepJobs and self._stepJobs[v]
+  if v=='BW3Header' then self._latched=true;self:_Publish();return 'Latched' end
+  if sh then return tostring((sh:Finish(p))) end
   return table.concat({tostring((self._jobs[v].complete(p)))},' ')
  elseif cmd=='Order' then return table.concat(self._order,',')
+ elseif cmd=='Breakers' then return table.concat(self._breakerOrder,',')
  elseif cmd=='Open' then self:_OpenBypass();return 'Open'
  elseif cmd=='Payoff' then self._greyDoneAt=self._greyDoneAt or os.clock();self:_Payoff();return 'Payoff'
  elseif cmd=='State' then

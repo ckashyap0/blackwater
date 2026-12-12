@@ -1,9 +1,12 @@
 --!nonstrict
 -- LEVEL 3: THE CHEMICAL PLANT, client side (Dec 5 rebuild; presentation only, the server owns all state).
 -- The old filtration client is in ServerStorage.BW_ScriptBackups.FiltrationController_Dec5f3.
---  * FOG: the floor's own dark, long fog (Config.Level3.Lighting) while you are on it; closer and ochre in the dosing
---    room until the extract fan has run. The station's fog is put back when the floor is gone.
---  * FUMES: the kept fume emitters (00_Kept.Fog) thin out once the fan runs (ExtractFanAt); the hall haze thins less.
+--  * FOG: the floor's own dark fog, grade and specular (Config.Level3.Lighting) while you are on it; closer and ochre
+--    in the FAN ROOM until the extract fan has run. The station's values are put back when the floor is gone.
+--  * FUMES: the only gas on the floor is in the fan room (00_Kept.Fog.FumeSource*); it thins out once the fan runs
+--    (ExtractFanAt). The hall dust motes thin less. You only cough in the fan room.
+--  * LIGHTS (Dec 11 vfx): safe flicker (Config.Level3.Lighting.Flicker: <=8 Hz dips, short bursts, long gaps, none
+--    with EHReduceMotion/EHReduceFlashing); hall dust beams dim with the hall power; sparks when the power goes.
 --  * FAN: the kept extract fan's ROTOR spins about its own shaft (the blade mesh's LookVector: out of the wall). The
 --    old client turned the ExtractFan part about its local Z, which lies in the wall plane - the wrong axis.
 --  * BED BOARD: the authored SurfaceGui on BedBoard shows this run's order (BedOrder) and dims the shut ones.
@@ -54,8 +57,13 @@ function Controller:_Bind(m)
   b.fanAxis=blade and blade.CFrame.LookVector or Vector3.xAxis
   b.fanCentre=blade and blade.Position or b.rotorBase.Position
  end
- b.dosingZone={c=Vector3.new(-90,-272,-55),h=Vector3.new(40,8,25)}
- b.hazeParts={};if fog then for _,p in fog:GetChildren() do if p:IsA('BasePart') and string.find(p.Name,'^HallFog%d') then table.insert(b.hazeParts,p) end end end
+ -- (Dec 11, Ryan: 'the gas ONLY in the fan area') the fume zone is the fan room (01_Shell.FanRoom); the fan clears it
+ b.fanRoomZone={c=Vector3.new(-165,-272,-55),h=Vector3.new(35,8,25)}
+ -- (Dec 11 vfx) fumes run at half rate on low graphics quality
+ local okQ,q=pcall(function()return UserSettings():GetService('UserGameSettings').SavedQualityLevel.Value end)
+ if okQ and q>=1 and q<=3 then for _,e in b.emitters do if e.e.Name=='Fumes' then e.rate*=.5 end end end
+ -- hall dust beams (00_Kept.Fog.HallFogShaft*.DustBeam) follow the hall power
+ b.beams={};if fog then for _,d in fog:GetDescendants() do if d:IsA('Beam') then table.insert(b.beams,{b=d,base=d.Brightness}) end end end
  local shell=m:FindFirstChild('01_Shell');local beds=shell and shell:FindFirstChild('Beds')
  if beds then for i=1,6 do local bf=beds:FindFirstChild('Bed'..i);local w=bf and bf:FindFirstChild('Water');if w then b.bedWater[i]={part=w,base=w.CFrame} end end end
  b.board=Refs.Find(m,'BedBoard')
@@ -63,14 +71,15 @@ function Controller:_Bind(m)
  b.bubbles={};b.flicker={};b.hall={}
  -- hall lights that go out with the hall power (Power job)
  local props=m:FindFirstChild('06_Props');local hb=props and props:FindFirstChild('HighBays')
- b.bulbs={}
+ b.bulbs={};b.live={}
  if hb then for _,l in hb:GetDescendants() do
   if l:IsA('Light') and not l:GetAttribute('BW3Flicker') then table.insert(b.hall,{l=l,base=l.Brightness}) end
+  if l:IsA('Light') and l.Enabled and not l:GetAttribute('BW3Dead') then table.insert(b.live,l) end
   if l:IsA('BasePart') and l.Material==Enum.Material.Neon then table.insert(b.bulbs,{p=l,base=l.Color}) end
  end end
  for _,d in m:GetDescendants() do
   if d.Name=='BedBubbles' and d:GetAttribute('Bed') then local e=d:FindFirstChildOfClass('ParticleEmitter');if e then b.bubbles[d:GetAttribute('Bed')]=e end end
-  if d:IsA('Light') and d:GetAttribute('BW3Flicker') then table.insert(b.flicker,{l=d,base=d.Brightness,seed=math.random()*100}) end
+  if d:IsA('Light') and d:GetAttribute('BW3Flicker') and not d:GetAttribute('BW3Dead') then table.insert(b.flicker,{l=d,base=d.Brightness,next=os.clock()+2+math.random()*10}) end
  end
  self._bound=b
 end
@@ -89,7 +98,7 @@ function Controller:_Fog(floor,b,dt,eye)
   b.thin=thin
   for _,e in b.emitters do local k=e.hall and (Config.Fumes.HallThin+(1-Config.Fumes.HallThin)*thin) or thin;e.e.Rate=e.rate*k;e.e.Enabled=k>.02 end
  end
- local z=b.dosingZone;local p=eye-(z.c+self:_Offset(floor))
+ local z=b.fanRoomZone;local p=eye-(z.c+self:_Offset(floor))
  local inZone=math.abs(p.X)<=z.h.X and math.abs(p.Y)<=z.h.Y and math.abs(p.Z)<=z.h.Z
  -- (Dec 6, Ryan: 'the gas loads in once you get in here') the fume haze builds up as you walk towards the room
  -- (full at the doorway, nothing 35 studs out) instead of snapping on at the door; the room's own fume clouds
@@ -98,16 +107,17 @@ function Controller:_Fog(floor,b,dt,eye)
  local near=1-smooth(out/35)
  local want=thin*(inZone and 1 or .55*near)
  self._fog=(self._fog or 0)+(want-(self._fog or 0))*(1-math.exp(-dt*2.5))
- if not self._fogBase then self._fogBase={Lighting.FogEnd,Lighting.FogColor,Lighting.FogStart} end
  local F=Config.Lighting;local k=self._fog
+ if not self._fogBase then
+  self._fogBase={Lighting.FogEnd,Lighting.FogColor,Lighting.FogStart,Lighting.EnvironmentSpecularScale}
+  if F.EnvironmentSpecularScale then Lighting.EnvironmentSpecularScale=F.EnvironmentSpecularScale end
+  local cc=Lighting:FindFirstChild('BlackwaterGrade')
+  if cc and F.Grade then self._gradeBase={cc,cc.Contrast,cc.Saturation,cc.TintColor};cc.Contrast=F.Grade.Contrast;cc.Saturation=F.Grade.Saturation;cc.TintColor=F.Grade.TintColor end
+ end
  Lighting.FogEnd=F.FogEnd+(45-F.FogEnd)*k;Lighting.FogStart=F.FogStart*(1-k)
  Lighting.FogColor=F.FogColor:Lerp(Color3.fromRGB(88,80,50),k)
- -- (Dec 6) coughing: in the dosing fumes, or low in the hall haze near a fume bank, you cough now and then
- local inHaze=false
- if thin>.3 and b.hazeParts then
-  for _,hp in b.hazeParts do local q=hp.CFrame:PointToObjectSpace(eye);if math.abs(q.X)<hp.Size.X/2+6 and math.abs(q.Z)<hp.Size.Z/2+6 and q.Y<7.5 then inHaze=true break end end
- end
- local dose=inZone and thin or (inHaze and .6*thin or 0)
+ -- (Dec 6 / Dec 11) coughing: only in the fan-room fumes, now and then, until the fan has cleared them
+ local dose=inZone and thin or 0
  self._dose=math.clamp((self._dose or 0)+(dose>0 and dt*.25*dose or -dt*.2),0,1)
  if self._dose>.35 and os.clock()>(self._coughAt or 0) and not self._player:GetAttribute('EHInVent') then
   self._coughAt=os.clock()+5.5+math.random()*6*(1.3-self._dose)
@@ -183,19 +193,45 @@ function Controller:_Beds(floor,b)
  local want=(floor:GetAttribute('HallPower')==0) and .05 or 1
  if b.powerWant~=nil and b.powerWant~=want and want<1 then
   local s=Instance.new('Sound');s.SoundId=Config.Sounds.clunk;s.Volume=1;s.PlaybackSpeed=.45;s.Parent=game:GetService('SoundService');s:Play();game:GetService('Debris'):AddItem(s,4)
+  self:_Sparks(b)
  end
  b.powerWant=want
  b.power=(b.power or 1)+(want-(b.power or 1))*math.min(1,(want<1 and 6 or 1.2)*(1/60))
  for _,h in b.hall do h.l.Brightness=h.base*b.power end
+ for _,e in b.beams do e.b.Brightness=e.base*b.power end
  if b.bulbPower~=math.floor(b.power*50) then b.bulbPower=math.floor(b.power*50)
   for _,u in b.bulbs do u.p.Color=Color3.new(.04,.035,.03):Lerp(u.base,b.power) end
  end
- -- old lamps: mostly steady, now and then a short stutter (never a strobe)
- local t=os.clock()
+ -- old lamps: mostly steady, now and then a short stutter (never a strobe). Photosensitivity: dips (not black-outs)
+ -- at <=8 Hz, bursts <=.6 s, >=8 s apart; steady for players with reduced motion / flashing
+ local t=os.clock();local FL=Config.Lighting.Flicker or {Hz=6,Burst=.5,Gap=8,Low=.35}
+ local calm=self._player:GetAttribute('EHReduceMotion')==true or self._player:GetAttribute('EHReduceFlashing')==true
  for _,f in b.flicker do
-  local n=math.noise(t*1.7,f.seed)
-  local k=(n>.38) and (.15+.85*math.abs(math.noise(t*30,f.seed))) or 1
+  local k=1
+  if not calm then
+   if f.start and t-f.start>math.min(FL.Burst,.6) then f.start=nil;f.next=t+math.max(FL.Gap,8)+math.random()*8 end
+   if not f.start and t>=f.next then f.start=t end
+   if f.start then local hz=math.min(FL.Hz,8);k=(math.floor((t-f.start)*hz*2)%2==0) and (FL.Low or .35) or 1 end
+  end
   f.l.Brightness=f.base*k*b.power
+ end
+end
+-- (Dec 11 vfx) sparks when the hall power goes: a few live high bays spit sparks and flash once (at most every 4 s)
+local SPARKTEX='rbxasset://textures/particles/sparkles_main.dds'
+function Controller:_Sparks(b)
+ local S=Config.Lighting.Sparks or {Emit=12,Flash=.1,MinGap=4}
+ if os.clock()<(self._sparkAt or 0) then return end;self._sparkAt=os.clock()+math.max(S.MinGap,4)
+ local cam=workspace.CurrentCamera;local eye=cam and cam.CFrame.Position or Vector3.zero
+ local list={};for _,l in b.live do local p=l.Parent;if p and p:IsA('BasePart') then table.insert(list,p) end end
+ table.sort(list,function(x,y)return (x.Position-eye).Magnitude<(y.Position-eye).Magnitude end)
+ local calm=self._player:GetAttribute('EHReduceMotion')==true or self._player:GetAttribute('EHReduceFlashing')==true
+ for i=1,math.min(3,#list) do
+  local at=Instance.new('Attachment');at.Name='BW3Sparks';at.WorldPosition=list[i].Position;at.Parent=workspace.Terrain
+  local e=Instance.new('ParticleEmitter');e.Texture=SPARKTEX;e.Enabled=false;e.Color=ColorSequence.new(Color3.fromRGB(255,196,120));e.LightEmission=1;e.LightInfluence=0
+  e.Size=NumberSequence.new(.14,0);e.Lifetime=NumberRange.new(.4,.8);e.Speed=NumberRange.new(6,12);e.SpreadAngle=Vector2.new(70,70);e.EmissionDirection=Enum.NormalId.Bottom
+  e.Acceleration=Vector3.new(0,-60,0);e.Drag=1;e.Parent=at;e:Emit(S.Emit)
+  if not calm and i==1 then local pl=Instance.new('PointLight');pl.Color=Color3.fromRGB(255,196,120);pl.Brightness=3;pl.Range=10;pl.Parent=at;task.delay(math.min(S.Flash,.12),function()pl:Destroy()end) end
+  game:GetService('Debris'):AddItem(at,2)
  end
 end
 function Controller:Start()
@@ -217,13 +253,18 @@ function Controller:Start()
    local ok,err=pcall(function()self:_Fog(floor,b,dt,eye);self:_Fan(floor,b,dt);self:_Board(floor,b);self:_Beds(floor,b)end)
    if not ok and not self._warned then self._warned=true;warn('[ElevatorHorror] Level 3 client: '..tostring(err)) end
   elseif self._fogBase then
-   local base=self._fogBase;self._fogBase=nil;self._fog=0
-   Lighting.FogEnd,Lighting.FogColor,Lighting.FogStart=base[1],base[2],base[3]
+   self:_RestoreLighting()
   end
  end))
 end
+function Controller:_RestoreLighting()
+ local base=self._fogBase;self._fogBase=nil;self._fog=0
+ if base then Lighting.FogEnd,Lighting.FogColor,Lighting.FogStart,Lighting.EnvironmentSpecularScale=base[1],base[2],base[3],base[4] end
+ local g=self._gradeBase;self._gradeBase=nil
+ if g and g[1].Parent then g[1].Contrast,g[1].Saturation,g[1].TintColor=g[2],g[3],g[4] end
+end
 function Controller:Destroy()
- if self._fogBase then local base=self._fogBase;Lighting.FogEnd,Lighting.FogColor,Lighting.FogStart=base[1],base[2],base[3] end
+ if self._fogBase then self:_RestoreLighting() end
  if self._scope then self._scope:Destroy() end
 end
 return table.freeze(Controller)

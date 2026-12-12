@@ -4,5 +4,5 @@ return table.freeze({
  MouseSwayDegrees=7.5,WalkMouseRollDegrees=2.5,StrafeRollDegrees=2.2,WalkRollDegrees=.65,SprintRollDegrees=1.5,
  WalkPitchDegrees=.25,SprintPitchDegrees=.7,
  StepDistance=5.8,StepVolume=.22,StepRange=32,
- ConcreteSound='rbxassetid://87061775498714',MetalSound='rbxassetid://9116887312',
+ ConcreteSound='rbxassetid://9120880314',MetalSound='rbxassetid://9116887312',
 })

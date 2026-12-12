@@ -27,7 +27,10 @@ local function now()return workspace:GetServerTimeNow() end
 local function smooth(u)u=math.clamp(u,0,1);return u*u*(3-2*u) end
 local function sound(id,parent,vol,speed,life)
  local s=Instance.new('Sound');s.SoundId=id;s.Volume=vol or .5;s.PlaybackSpeed=(speed or 1)*(.92+math.random()*.16)
- s.RollOffMinDistance=8;s.RollOffMaxDistance=120;s.Parent=parent or SoundService;s:Play()
+ s.RollOffMinDistance=8;s.RollOffMaxDistance=120
+ -- (Dec 11) Marty's one-shots play in the sound designer's BW_Marty group (BW_Ambience ducks under it), if it exists
+ local g=SoundService:FindFirstChild('BW_Marty');if g and g:IsA('SoundGroup') then s.SoundGroup=g end
+ s.Parent=parent or SoundService;s:Play()
  game:GetService('Debris'):AddItem(s,life or 6);return s
 end
 local function atPoint(pos)
@@ -1018,16 +1021,28 @@ function M.Start(getFloor,scope)
    local id,at,f=string.match(sc,'^(%w+)|([%d%.]+)(|?f?)$')
    if id and tonumber(at) and now()-tonumber(at)<5 then
     FORCED=(f=='|f') and RunService:IsStudio()
-    local fn=({crawl=scareCrawl,window=scareWindow,scream=scareScream,reflect=scareReflect,sweep=scareSweep})[id] or (table.find(NEW,id) and X[id])
-    if fn then local isX=table.find(NEW,id)~=nil;if isX then X.running=true end
-     task.spawn(function()local ok2,e2=pcall(fn,floor);if not ok2 then warn('[ElevatorHorror] F3 scare '..id..': '..tostring(e2)) end;FORCED=false;if isX then X.running=false end end) end
+    local fn=({crawl=scareCrawl,window=scareWindow,scream=scareScream,reflect=scareReflect,sweep=scareSweep})[id] or ((table.find(NEW,id) or table.find(ABSTRACT,id)) and X[id])
+    -- (Dec 11) server-sent beats go through the director's budget (cut list, max 6, Marty shown at most 2);
+    -- a forced Studio scare (L3:Scare=<id>) skips all of it
+    local forced=FORCED
+    if D.floor~=floor then dReset(floor) end
+    if fn and not forced and not allowed(floor,id) then fn=nil end
+    if fn then local isX=(table.find(NEW,id) or table.find(ABSTRACT,id))~=nil;if isX then X.running=true end
+     local isM=MARTY[id] and not forced;if isM then D.marty+=1 end
+     task.spawn(function()local ok2,e2=pcall(fn,floor);if not ok2 then warn('[ElevatorHorror] F3 scare '..id..': '..tostring(e2)) end
+      if not forced then if ok2 and e2==true then beatDone(id) elseif isM then D.marty-=1 end end
+      FORCED=false;if isX then X.running=false end end)
+    else FORCED=false end
    end
   end
-  if X.running and busy(floor) and X.spawned and #X.spawned>0 then X.Abort() end -- a hunt/cutscene/going down wipes a scare figure at once
+  if X.running and busy(floor) and ((X.spawned and #X.spawned>0) or (X.restore and #X.restore>0)) then X.Abort() end -- a hunt/cutscene/going down wipes a scare figure at once
   if not X.running then local okS,eS=pcall(X.Step,floor);if not okS and not X.warned then X.warned=true;warn('[ElevatorHorror] F3 scares: '..tostring(eS)) end end
   local k=player:GetAttribute('EHMartyKillAt')
   if k and k~=lastKill and floor:GetAttribute('MF3KillUserId')==player.UserId then lastKill=k;if okD then pcall(DeathCut.Play,k) end end
  end))
  scope:Add(function()X.Reset();if A then A.model:Destroy();A=nil end end)
+ -- (Dec 11) SHIFT CHANGE, the Floor 3 hook set-piece (its own module; starts on the floor's Beat_LightsDie stamp)
+ local okSC,Shift=pcall(require,Shared.Utilities.F3ShiftChange)
+ if okSC then pcall(Shift.Start,getFloor,scope) else warn('[ElevatorHorror] F3 shift change: '..tostring(Shift)) end
 end
 return M

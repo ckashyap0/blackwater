@@ -22,7 +22,7 @@ local SOUNDS = {
 	{'rbxassetid://9125474229', 1.3, 1.15},       -- short creature screech
 	{'rbxassetid://9120188288', .9, .7},          -- metal hit, low
 }
-local CRACKLE = 'rbxassetid://87751901232664'   -- electrical crackle under the glitch
+local CRACKLE = 'rbxassetid://9116279339'   -- electrical crackle under the glitch
 
 local played = {}
 local active = nil

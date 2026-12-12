@@ -154,6 +154,13 @@ function M.Build(feet, sets)
 	local root = m.PrimaryPart
 	local rest = {}
 	for _, n in Poses.Order do rest[n] = bones[n].WorldCFrame end
+	-- (Dec 11) each body bone's own axes for small layered turns (M.Rot): X = his right, Y = up, Z = back, in the
+	-- bone's rest frame, so a head roll is always about his nose line whatever the pose
+	local axes = {}
+	for _, n in Poses.Order do
+		local r = rest[n]
+		axes[n] = {X = r:VectorToObjectSpace(feet.RightVector), Y = r:VectorToObjectSpace(feet.UpVector), Z = r:VectorToObjectSpace(-feet.LookVector)}
+	end
 	local inv = feet:Inverse()
 	local tf = {}
 	for name, pose in sets or {} do
@@ -229,7 +236,7 @@ function M.Build(feet, sets)
 			face.order = {'Jaw', 'UpperLip', 'LipCornerL', 'LipCornerR', 'BrowL', 'BrowR', 'UpperTeeth', 'LowerTeeth'}
 		end
 	end
-	return {model = m, bones = bones, tf = tf, base = m:GetPivot(), feet = feet, scale = s, eyes = eyes, face = face, fc = fc, fp = fp}
+	return {model = m, bones = bones, tf = tf, base = m:GetPivot(), feet = feet, scale = s, eyes = eyes, face = face, fc = fc, fp = fp, axes = axes}
 end
 
 -- (Nov 24 d) his face from the Blender poses: weights = {pose = w, ...} (stare, smirk, snarl, scream, jaw, funnel;
@@ -328,9 +335,287 @@ function M.Expr(a, want, k)
 	return true
 end
 
-function M.Pose(a, from, to, u)
+------------------------------------------------------------------ (Dec 11) EASING, PER-BONE DELAY, GAIT, LAYERS
+-- Research "Dec11 - Rig and Animation" (the eight upgrades). All opt-in: M.Pose(a, from, to, u) with no 5th
+-- argument is exactly the old straight Lerp, so Floor 4 (Set/Build/Face only) and every older caller are untouched.
+local Order, Parents = Poses.Order, Poses.Parents
+local function clamp01(x) return x < 0 and 0 or (x > 1 and 1 or x) end
+local Ease = {}
+Ease.linear = function(x) return x end
+Ease.smooth = function(x) x = clamp01(x); return x * x * (3 - 2 * x) end
+Ease.smoother = function(x) x = clamp01(x); return x * x * x * (x * (x * 6 - 15) + 10) end
+Ease.inOut = function(x) x = clamp01(x); return .5 - .5 * math.cos(math.pi * x) end
+Ease.out = function(x) x = clamp01(x); local y = 1 - x; return 1 - y * y * y end -- fast start, soft finish
+Ease['in'] = function(x) x = clamp01(x); return x * x * x end -- soft start, fast finish
+Ease.outQuad = function(x) x = clamp01(x); return 1 - (1 - x) * (1 - x) end
+Ease.inQuad = function(x) x = clamp01(x); return x * x end
+M.Ease = Ease
+local function easeFn(e) if type(e) == 'function' then return e end; return e and Ease[e] or nil end
+local ARMS = {'LeftUpperArm', 'RightUpperArm'}
+M.ARMS = ARMS
+-- stand-up / unfold (#7, 1.6 s): hips and legs lead, chest and arms 0.2 s behind, head 0.4 s behind. Use as the
+-- `delay` of M.Pose / M.BlendFrom (fractions of the move, so it scales to any length).
+M.STAND = {UpperTorso = .125, LeftUpperArm = .125, LeftLowerArm = .125, LeftHand = .125,
+	RightUpperArm = .125, RightLowerArm = .125, RightHand = .125, Head = .25}
+
+-- opts (all optional): ease = a name in M.Ease or a function (per bone, after its delay); delay = {Bone = 0..<1}
+-- (that bone starts later and still lands at u = 1); only = {Bone = true} (pose just those bones)
+function M.Pose(a, from, to, u, opts)
 	local A, B = a.tf[from], a.tf[to]
-	for _, n in Poses.Order do a.bones[n].Transform = A[n]:Lerp(B[n], u) end
+	if not opts then
+		for _, n in Order do a.bones[n].Transform = A[n]:Lerp(B[n], u) end
+		return
+	end
+	local e, delay, only = easeFn(opts.ease), opts.delay, opts.only
+	for _, n in Order do
+		if not only or only[n] then
+			local v = u
+			local d = delay and delay[n]
+			if d and d > 0 then v = clamp01((u - d) / (1 - d)) end
+			if e then v = e(v) end
+			a.bones[n].Transform = A[n]:Lerp(B[n], v)
+		end
+	end
+end
+
+-- what the body bones hold right now (for a crossfade with M.BlendFrom)
+function M.Snapshot(a)
+	local s = {}
+	for _, n in Order do s[n] = a.bones[n].Transform end
+	return s
+end
+-- crossfade FROM a pose name (or a Snapshot) INTO what the bones hold now: w = 0 (all `from`) .. 1 (all now).
+-- opts as M.Pose (ease, delay: M.STAND makes the hips lead an unfold)
+function M.BlendFrom(a, from, w, opts)
+	local A = type(from) == 'string' and a.tf[from] or from
+	if not A then return end
+	local e = easeFn(opts and opts.ease)
+	local delay = opts and opts.delay
+	for _, n in Order do
+		local v = clamp01(w)
+		local d = delay and delay[n]
+		if d and d > 0 then v = clamp01((w - d) / (1 - d)) end
+		if e then v = e(v) end
+		if v < 1 and A[n] then local b = a.bones[n]; b.Transform = A[n]:Lerp(b.Transform, v) end
+	end
+end
+
+-- a small turn about one of the bone's own axes ('X' his right, 'Y' up, 'Z' back), as a CFrame for M.Nudge
+function M.Rot(a, name, axis, angle)
+	local ax = a.axes and a.axes[name] and a.axes[name][axis]
+	if not ax or angle == 0 then return CFrame.identity end
+	return CFrame.fromAxisAngle(ax, angle)
+end
+-- turn one bone by `delta` (in its own posed frame, about its joint). Each child named in `keep` is turned back, so
+-- that child and everything below it (a planted hand) stays exactly where it was.
+function M.Nudge(a, name, delta, keep)
+	local b = a.bones[name]
+	if not b or delta == CFrame.identity then return end
+	b.Transform = b.Transform * delta
+	if keep then
+		local inv = delta:Inverse()
+		for _, c in keep do
+			local cb = a.bones[c]
+			if cb then cb.Transform = cb.CFrame:Inverse() * inv * cb.CFrame * cb.Transform end
+		end
+	end
+end
+
+-- (#1) GAIT. For a baked cycle prefix..1..n this finds each limb's planted frames from the poses themselves (hand or
+-- foot at its lowest), then per limb: while planted, the cycle is re-timed so the hand/foot travels at an even rate
+-- (the body moves evenly, so it stays stuck to the floor: no slide); in the air the step is eased (peels off slowly,
+-- quick through the air, settles onto the floor). Torso and head keep the plain phase. Cached per rig and cycle.
+local ENDS = {LeftArm = 'LeftHand', RightArm = 'RightHand', LeftLeg = 'LeftFoot', RightLeg = 'RightFoot'}
+local LIMB = {LeftUpperArm = 'LeftArm', LeftLowerArm = 'LeftArm', LeftHand = 'LeftArm',
+	RightUpperArm = 'RightArm', RightLowerArm = 'RightArm', RightHand = 'RightArm',
+	LeftUpperLeg = 'LeftLeg', LeftLowerLeg = 'LeftLeg', LeftFoot = 'LeftLeg',
+	RightUpperLeg = 'RightLeg', RightLowerLeg = 'RightLeg', RightFoot = 'RightLeg'}
+local function fk(a, T)
+	local W = {}
+	for _, n in Order do
+		local par = Parents[n]
+		W[n] = (par and W[par] or CFrame.identity) * a.bones[n].CFrame * T[n]
+	end
+	return W
+end
+M.FK = fk
+local function gait(a, prefix, n)
+	a._gait = a._gait or {}
+	local key = prefix .. n
+	if a._gait[key] ~= nil then return a._gait[key] end
+	local g = {}
+	local W = {}
+	for k = 1, n do
+		local T = a.tf[prefix .. k]
+		if not T then a._gait[key] = false; return false end
+		W[k] = fk(a, T)
+	end
+	for limb, e in ENDS do
+		local ys, zs, lo = {}, {}, math.huge
+		for k = 1, n do local p = W[k][e].Position; ys[k] = p.Y; zs[k] = p.Z; lo = math.min(lo, p.Y) end
+		local st = {}
+		for k = 1, n do st[k] = ys[k] <= lo + .02 end
+		local s = nil
+		for k = 1, n do if st[k] and not st[((k - 2) % n) + 1] then s = k break end end
+		if s then
+			local len = 0
+			while len < n and st[((s - 1 + len) % n) + 1] do len += 1 end
+			local z = {}
+			for j = 0, len - 1 do z[j] = zs[((s - 1 + j) % n) + 1] end
+			if len >= 2 and len < n then g[limb] = {f0 = s - 1, sl = len - 1, z = z, len = len} end
+		end
+	end
+	a._gait[key] = g
+	return g
+end
+M.Gait = gait
+local function remap(L, f, n, k)
+	local rel = (f - L.f0) % n
+	if rel <= L.sl then
+		-- planted: even travel
+		local z, sl = L.z, L.sl
+		local z0, z1 = z[0], z[sl]
+		if math.abs(z1 - z0) < 1e-4 then return f end
+		local want = z0 + (z1 - z0) * rel / sl
+		for j = 0, sl - 1 do
+			local za, zb = z[j], z[j + 1]
+			if (want - za) * (want - zb) <= 0 and za ~= zb then
+				return (L.f0 + j + (want - za) / (zb - za)) % n
+			end
+		end
+		return f
+	end
+	-- in the air: eased
+	local sw = n - L.sl
+	local x = (rel - L.sl) / sw
+	x = x + k * (Ease.smooth(x) - x)
+	return (L.f0 + L.sl + x * sw) % n
+end
+-- one frame of a baked cycle at `phase` (0..1 loops). opts: gait = false (plain, like the old cycle), swing = 0..1
+-- (how eased the step in the air is; default .7)
+function M.Cycle(a, prefix, n, phase, opts)
+	local f = (phase % 1) * n
+	local g = not (opts and opts.gait == false) and gait(a, prefix, n) or nil
+	local k = opts and opts.swing or .7
+	local fl = {}
+	if g then for limb, L in g do fl[limb] = remap(L, f, n, k) end end
+	for _, b in Order do
+		local fb = fl[LIMB[b] or ''] or f
+		local i = math.floor(fb)
+		local u = fb - i
+		a.bones[b].Transform = a.tf[prefix .. (i % n + 1)][b]:Lerp(a.tf[prefix .. ((i + 1) % n + 1)][b], u)
+	end
+end
+
+-- (#2) head and chest trail the limbs by about 2 frames (30 fps), and every 4-6 s his head freezes for 0.4 s, then
+-- catches up softly (no snap). Call AFTER the frame's pose, with dt. The chest lag is rotation only, and the arms
+-- are turned back so planted hands never move. opts: lag (s), freeze = false, freezeTime (s)
+function M.Settle(a, dt, opts)
+	opts = opts or {}
+	local L = a._lag
+	if not L then L = {}; a._lag = L end
+	local t = os.clock()
+	if L.at and t - L.at > .25 then L.ut = nil; L.hd = nil; L.freezeUntil = nil end -- not used for a while: start fresh
+	L.at = t
+	if opts.freeze ~= false then
+		L.nextFreeze = L.nextFreeze or t + 4 + math.random() * 2
+		if not L.freezeUntil and t >= L.nextFreeze then
+			L.freezeUntil = t + (opts.freezeTime or .4); L.nextFreeze = L.freezeUntil + 4 + math.random() * 2
+		end
+		if L.freezeUntil and t >= L.freezeUntil then L.freezeUntil = nil; L.resumeAt = t end
+	else
+		L.freezeUntil = nil
+	end
+	local ut, hd = a.bones.UpperTorso, a.bones.Head
+	if not (ut and hd) then return end
+	local tau = opts.lag or (2 / 30)
+	local k = 1 - math.exp(-math.max(dt, 0) / tau)
+	local kh = k
+	if L.freezeUntil then kh = 0
+	elseif L.resumeAt and t - L.resumeAt < .35 then kh = 1 - math.exp(-math.max(dt, 0) / .12) end
+	local cu = ut.Transform
+	L.ut = L.ut and L.ut:Lerp(cu.Rotation, k) or cu.Rotation
+	M.Nudge(a, 'UpperTorso', cu:Inverse() * (CFrame.new(cu.Position) * L.ut), ARMS)
+	local ch = hd.Transform
+	L.hd = L.hd and L.hd:Lerp(ch, kh) or ch
+	hd.Transform = L.hd
+end
+
+-- (#6) head-tilt cadence: a quick tick to 60 % (0.12 s), a 0.3 s hold, then the rest over 0.8 s. t in s -> 0..1
+function M.TiltK(t)
+	if t <= 0 then return 0 end
+	if t < .12 then return .6 * Ease.outQuad(t / .12) end
+	if t < .42 then return .6 end
+	return .6 + .4 * Ease.inOut((t - .42) / .8)
+end
+-- (#5) peek: lean in over 0.9 s (ease-out), hold `hold` s (1.2-2), snap back out in 0.25 s (ease-in).
+-- t in s -> amount 0..1 and whether it is over
+function M.PeekK(t, hold)
+	hold = hold or 1.6
+	if t < .9 then return Ease.outQuad(t / .9), false end
+	if t < .9 + hold then return 1, false end
+	local x = (t - .9 - hold) / .25
+	return 1 - Ease.inQuad(x), x >= 1
+end
+
+-- (#3 #6 #8) a still, living hold. o: from, to, u (the base pose, as M.Pose); breath = degrees of chest rise on a
+-- `period` s sine (2.4; arms turned back so hands stay put); roll = degrees (#3: hold 1.5-3 s, then a head roll
+-- over 1.2 s, next time back to level); tilt = degrees (#6: the tilt cadence, 3-5 s still between); twitch = true
+-- (#8: a 0.06 s head twitch, at most one per 8 s). Turning a feature off eases the head back level.
+function M.Idle(a, dt, o)
+	local t = os.clock()
+	local I = a._idle
+	if not I or t - I.at > .5 then I = {t0 = t, ang = 0}; a._idle = I end
+	I.at = t
+	if o.from then M.Pose(a, o.from, o.to or o.from, o.u or 0) end
+	local br = o.breath or 0
+	if br ~= 0 then
+		M.Nudge(a, 'UpperTorso', M.Rot(a, 'UpperTorso', 'X', math.rad(br) * math.sin((t - I.t0) * 2 * math.pi / (o.period or 2.4))), o.keep or ARMS)
+	end
+	-- one head event at a time: roll (slow, even) or tilt (the tick cadence); each goes out, holds, comes back
+	local want = o.roll or o.tilt
+	if not I.evNext then I.evNext = t + 1.5 + math.random() * 1.5 end
+	if want and t >= I.evNext and not I.ev then
+		local to = (math.abs(I.ang) < .5) and ((math.random() < .5 and -1 or 1) * want) or 0
+		I.ev = {from = I.ang, to = to, at = t, tick = (o.roll == nil) and to ~= 0}
+	end
+	if not want and math.abs(I.ang) > .01 and not (I.ev and I.ev.to == 0) then
+		I.ev = {from = I.ang, to = 0, at = t}
+	end
+	if I.ev then
+		local e = I.ev
+		local x = t - e.at
+		local k, done
+		if e.tick then k = M.TiltK(x); done = x >= 1.22
+		else local len = o.roll and 1.2 or 1; k = Ease.inOut(x / len); done = x >= len end
+		I.ang = e.from + (e.to - e.from) * k
+		if done then I.ev = nil; I.ang = e.to; I.evNext = t + (o.roll and (1.5 + math.random() * 1.5) or (3 + math.random() * 2)) end
+	end
+	if math.abs(I.ang) > .01 then M.Nudge(a, 'Head', M.Rot(a, 'Head', 'Z', math.rad(I.ang))) end
+	if o.twitch then
+		I.twNext = I.twNext or t + 8 + math.random() * 6
+		if t >= I.twNext then I.twAt = t; I.twAxis = math.random() < .5 and 'X' or 'Y'; I.twSign = math.random() < .5 and -1 or 1; I.twNext = t + 8 + math.random() * 6 end
+		if I.twAt and t - I.twAt < .06 then
+			M.Nudge(a, 'Head', M.Rot(a, 'Head', I.twAxis, I.twSign * math.rad(6) * math.sin(math.pi * (t - I.twAt) / .06)))
+		end
+	end
+end
+
+-- crawl or hold, crossfaded (no pop when he stops and starts). o: prefix, n, phase, moving, idle (M.Idle opts),
+-- settle (M.Settle opts)
+function M.Locomote(a, dt, o)
+	local L = a._loco
+	if not L or L.prefix ~= o.prefix or os.clock() - L.at > .5 then L = {w = o.moving and 1 or 0, prefix = o.prefix}; a._loco = L end
+	L.at = os.clock()
+	L.w += ((o.moving and 1 or 0) - L.w) * (1 - math.exp(-math.max(dt, 0) / .12))
+	local w = Ease.smooth(L.w)
+	if w < .999 then M.Idle(a, dt, o.idle or {}) end
+	if w > .001 then
+		local snap = w < .999 and M.Snapshot(a) or nil
+		M.Cycle(a, o.prefix, o.n, o.phase, o.cycle)
+		M.Settle(a, dt, o.settle)
+		if snap then M.BlendFrom(a, snap, w) end
+	end
 end
 
 function M.Set(a, name)

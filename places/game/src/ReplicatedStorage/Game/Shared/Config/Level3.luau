@@ -38,13 +38,39 @@ return Freeze({
 		Lift='Get back to the lift (stairs up to the landing) and press GO DOWN',
 		BypassOpen='The bypass is open. Climb back out of the chamber',
 		Power='The hall lost power. Reset the breakers at MOTOR CONTROL (%d/4)',
-		WrongBed='Not that one. Check the board.',
+		WrongBed='Not that one! Every filter opened again. Check the board.',
+		-- (Dec 11 tasks) StepHold jobs: prompt labels and what a refused step says (toast)
+		ValveTurn='TURN VALVE (%d/%d)',ValveWait='WAIT FOR THE NEEDLE',
+		ValveKick='It kicked back. Wait for the needle to drop before the next turn.',
+		FanPrime='PRIME (%d/%d)',FanStart='START',
+		Misfire='Misfire! Press START while the needle is in the green.',
+		Heave='HEAVE (%d/%d)',HeaveWait='WAIT - SURGE',
+		Surge='The surge threw the wheel back. Heave between surges.',
+		Pump='PUMP',PumpHigh='PUMP (PRESSURE HIGH)',
+		Relief='Too much pressure. The relief valve blew.',
+		WheelTurn='TURN (%d/%d)',
+		BreakerTrip='Wrong order! The breakers tripped. Check the order card.',
 		NoPressure="It won't move. Someone has to pump the header.",
 		TapDone='This tap is done.',
 		NeedSamples='You need both samples first.',
 		UnderFilm="It won't turn. The black water is on it.",
 	},
-	Holds={Sample=1.2,Analyse=1,Bed=1.6,Key=.5,Socket=.8,Lamp=.4},
+	Holds={Sample=1.2,Analyse=1,Bed=1.6,Key=.5,Socket=.8,Lamp=.4,Step=.3},
+	-- (Dec 11 tasks) StepHold jobs (Floors.StepHold): each step is a Holds.Step hold (+ InteractionService's .5 s).
+	-- Fractions are of the gauge track (0-1); seconds are server time.
+	Step={
+		-- 3 quarter-turns; each turn throws the needle to the top and it settles over Settle s. A turn in the red kicks back.
+		Dosing={Turns=3,Settle=2.2,RedAt=.45,SpinDeg=90},
+		-- 3 primer strokes, then START while the sweeping needle is in Window (Grace s late is still fine)
+		Fan={Strokes=3,Sweep=2.4,Window={.6,.95},Grace=.25},
+		-- 4 heaves; an overflow surge comes every Period s and lasts Surge={from,to} s of it. Heaving in one kicks back.
+		Filter4={Heaves=4,Period=5,Surge={3,4.4},Grace=.2,SpinDeg=90},
+		-- the header pump: each stroke adds Stroke %, it drains Decay %/s; a stroke over 100 % trips it back to Relief %
+		Header={Stroke=22,Decay=4,Relief=40,SafeUnder=78},
+		-- the bypass wheel: Turns turns, each only while the header is at Header.WheelNeeds or more (or latched)
+		Wheel={Turns=3,SpinDeg=120},
+		Bed={SpinDeg=180},
+	},
 	-- InteractionService job modes: Crank turns, Pump strokes
 	Work={DosingValve=2,F4Wheel=4,FanPrime=14,BypassWheel=3,Header=20,Breaker=1.2},
 	Header={WheelNeeds=60,Decay=1.1,PumpGap={min=.32,max=1.25}},
@@ -53,7 +79,13 @@ return Freeze({
 	Samples={Taps={1,2}},
 	Beds={Running={1,2,3,5,6}},
 	-- the floor's own fog (FiltrationController): dark and long so the lit beds read across the hall
-	Lighting={FogStart=30,FogEnd=230,FogColor=Color3.fromRGB(6,8,8)},
+	-- (Dec 11 vfx) closer, cooler fog; a floor grade and wetter specular applied by FiltrationController while on the floor
+	-- (brief asked 12/140; 140 hid the hall dust beams past ~60 studs, and the owner wants them seen from far away)
+	Lighting={FogStart=16,FogEnd=190,FogColor=Color3.fromRGB(12,15,15),EnvironmentSpecularScale=.25,
+		Grade={Contrast=.22,Saturation=-.2,TintColor=Color3.fromRGB(236,242,238)},
+		-- safe flicker: dips to Low (never black) at most 8 Hz, bursts at most .6 s, at least 8 s apart (steady with EHReduceMotion)
+		Flicker={Hz=6,Burst=.5,Gap=8,Low=.35},
+		Sparks={Emit=12,Flash=.1,MinGap=4}},
 	-- the dosing room fumes thin once the extract fan runs
 	Fumes={FanSpinUp=3,ThinSeconds=12,HallThin=.45,
 		-- (R45) read by BlackWaterReach / BlackWaterController (the film's haze; this floor has no stamina fume zone)
@@ -92,10 +124,23 @@ return Freeze({
 		T6={who='Shift Tape, 1974',text="Bypass last, key's on the mezzanine. Nobody's seen Marty on shift since Tuesday."},
 		T7={who='Shift Tape, 1974',text="That's the shift. Lift's back the way you came. If anything knocks on the roof, keep going."},
 	},
+	-- (Dec 11) SHIFT CHANGE, the Floor 3 hook (MartyF3:_ShiftTape + Utilities.F3ShiftChange). The tape stops being a
+	-- recording: it talks in the present tense, about the crew. Delay/Seconds: the black water's run to the stairs.
+	ShiftChange={
+		Lines={
+			{at=1.5,who='Shift Tape, 1974',text="Shift change. They're putting the hall lights out, back to front. You're still down there."},
+			{at=13,who='Shift Tape, 1974',text="The water's coming in behind the dark. Keep to the lamps. Walk to the lift. Don't stop."},
+		},
+		Delay=5,Seconds=40,
+	},
+	-- (Dec 11) abstract scare texts (MartyF3Client): the objective lies once
+	Scares={Lie='Go back to the lift'},
 	-- (Dec 5 b) Marty no longer speaks over the radio on this floor (he changed). Kept empty for shared readers.
 	Marty={},
 	-- (kept for shared modules that still read them: RadioLine, KnockSignal, MartyGrey)
-	Grey={Delay=2.7,Hold=4,LineAt=3,Dark=.3,Empty=1.2,End=8,EyesAt=3.2,CompleteAfter=45},
+	Grey={Delay=2.7,Hold=4,LineAt=3,Dark=.3,Empty=1.2,End=8,EyesAt=3.2,CompleteAfter=45,
+		-- (R47) his one line, caption only (static from the booth, no radio box)
+		Line={Text="That's it open, so go back up to the lift.",Seconds=3.2}},
 	Knock={Gap=.38,Pause=1.1,Sound='rbxassetid://9116642648',Speed=.8,Volume=.5},
 	-- (R45) Stands.C = the grey face's mark behind the booth glass in the bypass chamber (MartyGrey)
 	Stands={C='MartyMarker_L3Booth'},
@@ -110,13 +155,31 @@ return Freeze({
 			{fx='Lights',refs={'HB1','HB2','HB3','HB4','HB5','HB6','HB7','HB8','HB9','HB10','HB11','HB12','HB13','HB14','HB15','HB16','HB17','HB18','HB19','HB20','HB21','HB22','HB23','HB24','StairLamp'},order='distance',from='StairLamp',on=false,gap=.25,sparks=true,keep=true},
 			{fx='Shake',amp=.15,seconds=4},
 		},
+		-- (Dec 11 tasks) StepHold cues: a good step, and every refused one (sounds from Sounds below)
+		StepValve={{fx='Sound',ref='DosingValve',sound='rbxassetid://9116799448',volume=.6,speed=1.05,life=2}},
+		ValveKick={{fx='Burst',ref='DosingValve',kind='Steam',seconds=.8},{fx='Sound',ref='DosingValve',sound='rbxassetid://9119380766',volume=.9,speed=1,life=3}},
+		StepFan={{fx='Sound',ref='FanStarter',sound='rbxassetid://9119630180',volume=.6,speed=1,life=2}},
+		FanMisfire={{fx='Burst',ref='FanStarter',kind='Sparks',seconds=.25},{fx='Sound',ref='FanStarter',sound='rbxassetid://9114533169',volume=1,speed=.7,life=3},{fx='Shake',ref='FanStarter',amp=.25,seconds=.5}},
+		StepHeave={{fx='Sound',ref='F4Wheel',sound='rbxassetid://9116799448',volume=.7,speed=.8,life=2}},
+		F4Clang={{fx='Burst',ref='F4Wheel',kind='Spray',seconds=.6},{fx='Sound',ref='F4Wheel',sound='rbxassetid://9114533169',volume=1,speed=.55,life=3},{fx='Shake',ref='F4Wheel',amp=.2,seconds=.4}},
+		StepPump={{fx='Sound',ref='HeaderPump',sound='rbxassetid://9119630180',volume=.6,speed=.9,life=2}},
+		HeaderRelief={{fx='Burst',ref='HeaderPump',kind='Steam',seconds=1.2},{fx='Sound',ref='HeaderPump',sound='rbxassetid://9119380766',volume=1,speed=.8,life=3}},
+		StepWheel={{fx='Sound',ref='BypassWheel',sound='rbxassetid://9116799448',volume=.7,speed=.9,life=2}},
+		BedWrong={{fx='Sound',ref='BedBoard',sound='rbxassetid://9114533169',volume=1,speed=.5,life=3},{fx='Shake',ref='BedBoard',amp=.15,seconds=.4}},
+		BreakerTrip1={{fx='Burst',ref='Breaker1',kind='Sparks',seconds=.25},{fx='Sound',ref='Breaker1',sound='rbxassetid://9116279339',volume=1,speed=1,life=3},{fx='Shake',ref='Breaker1',amp=.2,seconds=.4}},
+		BreakerTrip2={{fx='Burst',ref='Breaker2',kind='Sparks',seconds=.25},{fx='Sound',ref='Breaker2',sound='rbxassetid://9116279339',volume=1,speed=1,life=3},{fx='Shake',ref='Breaker2',amp=.2,seconds=.4}},
+		BreakerTrip3={{fx='Burst',ref='Breaker3',kind='Sparks',seconds=.25},{fx='Sound',ref='Breaker3',sound='rbxassetid://9116279339',volume=1,speed=1,life=3},{fx='Shake',ref='Breaker3',amp=.2,seconds=.4}},
+		BreakerTrip4={{fx='Burst',ref='Breaker4',kind='Sparks',seconds=.25},{fx='Sound',ref='Breaker4',sound='rbxassetid://9116279339',volume=1,speed=1,life=3},{fx='Shake',ref='Breaker4',amp=.2,seconds=.4}},
 	},
+	-- (Dec 11 sound pass) every id here is ProSoundEffects/APMOfficial-licensed. heart = PSE Synth Whomps 8 (was an
+	-- unknown uploader), crackle = PSE Quick Electrical Bursts 52, bulb = PSE Light Bulb Buzz 1 (was empty). Room tones:
+	-- Level3.07_Audio (SoundService.BW_Ambience, ducked by BW_Marty). Original F3 set waiting to upload: Assets/Audio/F3.
 	Sounds={
 		click='rbxassetid://9118026602',clunk='rbxassetid://9114533169',creak='rbxassetid://9116799448',lever='rbxassetid://9119630180',
 		drip='rbxassetid://9120519525',motor='rbxassetid://9112889325',fan='rbxassetid://9114776167',drone='rbxassetid://9112839813',
-		static='rbxassetid://9117060042',torchOn='rbxassetid://9116283749',torchOff='rbxassetid://9116283546',heart='rbxassetid://176554627',
+		static='rbxassetid://9117060042',torchOn='rbxassetid://9116283749',torchOff='rbxassetid://9116283546',heart='rbxassetid://9119872797',
 		crawl='rbxassetid://9120570661',gasp='rbxassetid://9114555843',
-		squelch='rbxassetid://9118023324',crackle='rbxassetid://87751901232664',lap='rbxassetid://9120570661',fizz='rbxassetid://9119380766',
-		cough='rbxassetid://9116457892',bulb='',scour='rbxassetid://9125741935',lurePop='rbxassetid://9114592817',
+		squelch='rbxassetid://9118023324',crackle='rbxassetid://9116279339',lap='rbxassetid://9120570661',fizz='rbxassetid://9119380766',
+		cough='rbxassetid://9116457892',bulb='rbxassetid://9112823811',scour='rbxassetid://9125741935',lurePop='rbxassetid://9114592817',
 	},
 })

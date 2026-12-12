@@ -18,6 +18,7 @@ local RunService = game:GetService('RunService')
 local Players = game:GetService('Players')
 local SoundService = game:GetService('SoundService')
 local ReplicatedStorage = game:GetService('ReplicatedStorage')
+local TweenService = game:GetService('TweenService')
 local Config = require(ReplicatedStorage.Game.Shared.Config.Level3)
 local Refs = require(script.Parent.FloorRefs)
 
@@ -73,6 +74,7 @@ local function build(floor)
 end
 
 local function run(floor, at)
+	local player = Players.LocalPlayer
 	M.Active = true
 	local bulb = Refs.Find(floor, 'BoothBulb')
 	-- (R43) every light in the bulb: the bulb itself and the warm fill in front of his face (BoothFill)
@@ -103,6 +105,23 @@ local function run(floor, at)
 		oneShot(S.drip, .7, .9, bulb, 3)
 		local chin = model and model:FindFirstChild('ChinDrip', true)
 		if chin and chin:IsA('ParticleEmitter') then chin:Emit(1) end
+		-- (R47) his one line: a burst of static from the booth and a bottom caption (no radio box, Ryan's Dec 6 rule).
+		-- His mouth stays shut. Uses the Cinematic caption label, which sits hidden outside cuts.
+		if not waitUntil(G.LineAt) then return end
+		local crackle = oneShot(S.static, .35, 1.1, bulb, 3)
+		if crackle then task.delay(G.Line.Seconds + .3, function() if crackle.Parent then crackle:Stop() end end) end
+		local pg = player.Parent and player:FindFirstChild('PlayerGui')
+		local cin = pg and pg:FindFirstChild('Cinematic')
+		local cap = cin and cin:FindFirstChild('Caption')
+		if cap and cap:IsA('TextLabel') then
+			cap.Text = G.Line.Text
+			TweenService:Create(cap, TweenInfo.new(.35, Enum.EasingStyle.Quart), {TextTransparency = 0}):Play()
+			task.delay(G.Line.Seconds, function()
+				if cap.Text == G.Line.Text then
+					TweenService:Create(cap, TweenInfo.new(.6, Enum.EasingStyle.Quart), {TextTransparency = 1}):Play()
+				end
+			end)
+		end
 		if not waitUntil(G.Hold) then return end
 		lamp(false)
 		if buzz then buzz.Volume = 0 end

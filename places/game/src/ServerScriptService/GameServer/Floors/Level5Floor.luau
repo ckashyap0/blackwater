@@ -314,7 +314,7 @@ function Floor:Prepare(context)
      local lever=Ref(self.Model,'CompressorLever');self:_Swing(lever,60,.35,'x');self:_Sound(lever,'lever')
      self:_Lamp('LampCompressor',LAMP_AMBER,true)
      local hum=compressor:FindFirstChild('CompressorRun')
-     if not hum then hum=Instance.new('Sound');hum.Name='CompressorRun';hum.SoundId='rbxassetid://127510969655408';hum.Looped=true;hum.Volume=.18;hum.PlaybackSpeed=1.35;hum.RollOffMinDistance=5;hum.RollOffMaxDistance=40;hum.Parent=compressor end
+     if not hum then hum=Instance.new('Sound');hum.Name='CompressorRun';hum.SoundId='rbxassetid://9112825161';hum.Looped=true;hum.Volume=.18;hum.PlaybackSpeed=1.35;hum.RollOffMinDistance=5;hum.RollOffMaxDistance=40;hum.Parent=compressor end
      hum:Play()
      self:_AirReadout()
     end)

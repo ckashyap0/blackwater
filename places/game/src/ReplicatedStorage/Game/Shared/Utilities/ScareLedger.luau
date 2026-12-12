@@ -21,6 +21,12 @@ Ledger.Plan={
 	scream='F3',     -- 12 sudden scream at a door/corner
 	crawl='F3',      -- 17 crawl or scuttle
 	sweep='F3',      -- 5b flashlight sweep (slow-burn: he is just there in the beam)
+	-- (Dec 11) Floor 3 abstract beats (MartyF3Client director, ledger ids f3_<id>); cut on F3 (dormant): shoulder/peek,
+	-- scream, window, crawl, fingers, stairs, duct, fan, dust, drum, rattle, table, arrival
+	f3_breathe='F3', -- lamps breathing in step
+	f3_late='F3',    -- your own footsteps a beat late; one more after you stop
+	f3_knock='F3',   -- silence drop, one knock above you
+	f3_lie='F3',     -- the objective lies once
 	footsync='F2',   -- 14 footstep sync (they stop right behind you - nothing when you turn... until later)
 	npc='F2',        -- 9  blends-in NPC
 	whisper='F2',    -- 11 fake-out whisper

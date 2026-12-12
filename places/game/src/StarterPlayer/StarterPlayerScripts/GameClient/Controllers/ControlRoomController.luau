@@ -16,8 +16,8 @@ local Config=require(game.ReplicatedStorage.Game.Shared.Config.Level4)
 local Controller={};Controller.__index=Controller
 local SND={
  static='rbxassetid://9117060042',squelch='rbxassetid://9118023324',click='rbxassetid://9118026602',voices='rbxassetid://9120457641',
- beep='rbxassetid://9113880475',good='rbxassetid://9113867249',bad='rbxassetid://99071431420752',scroll='rbxassetid://9114647751',
- flip='rbxassetid://9120098454',trip='rbxassetid://87751901232664',door='rbxassetid://9119727134',
+ beep='rbxassetid://9113880475',good='rbxassetid://9113867249',bad='rbxassetid://9119592127',scroll='rbxassetid://9114647751',
+ flip='rbxassetid://9120098454',trip='rbxassetid://9116279339',door='rbxassetid://9119727134',
 }
 local AuthoredGui=require(game.ReplicatedStorage.Game.Shared.Utilities.AuthoredGui)
 local HudScale=require(game.ReplicatedStorage.Game.Shared.Utilities.HudScale)

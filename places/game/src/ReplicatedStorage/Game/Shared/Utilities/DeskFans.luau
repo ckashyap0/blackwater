@@ -8,7 +8,7 @@
 -- Server: the floor registers TURN OFF / TURN ON on each fan and sets the model's FanOn attribute.
 -- Client (this): Step(floor, dt) every frame - spin up / run down, and the motor hum follows the speed.
 local M={}
-local HUM='rbxassetid://127510969655408' -- (the hum already used for the Level 5 gallery fans)
+local HUM='rbxassetid://9112825161' -- (the hum already used for the Level 5 gallery fans)
 local MAX_SPIN=24  -- rad/s at full speed
 local cache=setmetatable({},{__mode='k'})
 local function fansOf(floor)

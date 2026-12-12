@@ -72,7 +72,7 @@ local function chandelier(parent,x,y,z,brightness,range)
 	bulb.Shape=Enum.PartType.Ball
 	local base=brightness or 1.4
 	local l=Instance.new("PointLight");l.Color=bulb.Color;l.Brightness=base;l.Range=range or 26;l.Shadows=true;l.Parent=bulb
-	local buzz=Instance.new("Sound");buzz.Name="FlickerBuzz";buzz.SoundId="rbxassetid://99071431420752"
+	local buzz=Instance.new("Sound");buzz.Name="FlickerBuzz";buzz.SoundId="rbxassetid://9112823811"
 	buzz.Volume=.35;buzz.RollOffMaxDistance=40;buzz.Parent=bulb
 	-- Dedicated flicker for this fixture (distinct from the shared flicker() used by strip()):
 	-- one sparse dim-and-recover "breath" per cycle, stretched to the buzz asset's length

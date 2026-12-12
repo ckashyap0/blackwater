@@ -170,7 +170,7 @@ end
 -- strain, through the fall and the black; breath: heavy, ragged recovery breathing while you lie
 -- on the floor. The panting slows and gives way to the heavy breaths as you come round, and both
 -- ride the same long fade as the heartbeat and the ringing.
-local CRASH={heart={'rbxassetid://176554627',1.3,.9},ring={'rbxassetid://105803704355846',.15,1},
+local CRASH={heart={'rbxassetid://9043365842',1.3,.9},ring={'rbxassetid://105803704355846',.15,1},
  pant={'rbxassetid://94952921557556',.6,.95},breath={'rbxassetid://8258601662',.78,.84},
  -- the aftermath bed (dystopian): a deep, hollow drone of the dead shaft and the sick hum of failing
  -- electrics, rising out of the crash and hanging under everything until the doors open
@@ -378,7 +378,7 @@ function Controller:_Thuds(cabin,t)
    fired[i]=true
    if t-at<.3 then -- never replay thuds that a skip jumped over
     local src=cabin and cabin:FindFirstChild('CabinImpact',true)
-    local s=Instance.new('Sound');s.Name='DescentThud';s.SoundId=src and src.SoundId or 'rbxassetid://131524195375919'
+    local s=Instance.new('Sound');s.Name='DescentThud';s.SoundId=src and src.SoundId or 'rbxassetid://9125661443'
     s.Volume=math.min(.25+.5*th[2],1.3);s.PlaybackSpeed=.6+.1*math.min(th[2],1)+(math.random()-.5)*.06
     s.Parent=game:GetService('SoundService');s:Play();game:GetService('Debris'):AddItem(s,5)
    end

@@ -21,7 +21,7 @@ local SOUNDS = {
 	drone = { 'rbxassetid://9112839813', 0.16, 0.62, true }, -- distant plant machinery bed
 	hum = { 'rbxassetid://9112889325', 0.07, 0.5, true }, -- electrical hum under it
 	arrivalClunk = { 'rbxassetid://9114533169', 0.5, 1, false },
-	arrivalHum = { 'rbxassetid://127510969655408', 0.22, 0.45, true },
+	arrivalHum = { 'rbxassetid://9125767745', 0.22, 0.45, true },
 	outdoors = { 'rbxassetid://9113444476', 0.42, 0.82, true }, -- surface wind: the old outdoor bed with its mids/highs (birdsong) cut away
 	surfaceDrone = { 'rbxassetid://9112839813', 0.1, 0.5, true }, -- the works humming in the dark around the yard
 }

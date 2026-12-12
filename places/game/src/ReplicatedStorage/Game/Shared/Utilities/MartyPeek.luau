@@ -32,9 +32,9 @@ local Poses = require(game:GetService('ReplicatedStorage').Game.Shared.Config.Ma
 local M = {}
 local started = false
 local STING = 'rbxassetid://130018094603454' -- "Horror Stinger" (Daily Sounds, free)
-local BEAT = 'rbxassetid://176554627' -- "Slow Heartbeat" (free; one 1 s beat)
+local BEAT = 'rbxassetid://9119872797' -- PSE "Synth Whomps 8" (licensed low thump, same as MartyFear heart; Dec 11 sound pass)
 local STATIC = 'rbxassetid://9117060042' -- "Nasa Static Burst 2" (ProSoundEffects), already used by the control room
-local CRACKLE = 'rbxassetid://87751901232664' -- the lift's ElectricalFault crackle
+local CRACKLE = 'rbxassetid://9116279339' -- PSE Lightning Flashes Quick Electrical Bursts 52 (Dec 11 sound pass)
 
 -- timings (seconds)
 local OUT_T, HOLD_T = .55, 1.25
