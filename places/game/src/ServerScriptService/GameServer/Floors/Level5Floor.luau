@@ -577,7 +577,12 @@ function Floor:_MartyTalkStep()
   for _,p in game:GetService('Players'):GetPlayers() do
    local at,set=p:GetAttribute('EHMartyTalkAt'),p:GetAttribute('EHMartyTalkSet')
    if p:GetAttribute('EHMartyTalkedL5') and (type(set)~='string' or set:sub(1,2)~='L5' or type(at)~='number' or not okT or now>=at+Talk.Duration(set)) then done=true end
+   -- (MP audit) the floor keeps its own clock for the talk, so the valve still unlocks if the listener leaves mid-talk
+   if okT and type(at)=='number' and type(set)=='string' and set:sub(1,2)=='L5' then
+    local ends=at+Talk.Duration(set);if not self._talkEndsAt or ends<self._talkEndsAt then self._talkEndsAt=ends end
+   end
   end
+  if self._talkEndsAt and now>=self._talkEndsAt then done=true end
  end
  if not done then return end
  self._metMarty=true;self:_Publish()

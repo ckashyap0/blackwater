@@ -42,7 +42,10 @@ function M.Begin(ctrl,target,mode)
 	if mode=='Crank' or mode=='Lever' then
 		lookLock(true)
 		w.conn=UIS.InputChanged:Connect(function(input)
-			if input.UserInputType==Enum.UserInputType.Touch then w.touch=(w.touch or Vector2.zero)+Vector2.new(input.Delta.X,input.Delta.Y)
+			if input.UserInputType==Enum.UserInputType.Touch then
+				-- (MP/phone audit) the movement thumbstick finger (left part of the screen) must not turn the crank or pull the lever
+				local cam=workspace.CurrentCamera;if cam and input.Position.X<cam.ViewportSize.X*.35 then return end
+				w.touch=(w.touch or Vector2.zero)+Vector2.new(input.Delta.X,input.Delta.Y)
 			elseif input.KeyCode==Enum.KeyCode.Thumbstick2 then w.stick=Vector2.new(input.Position.X,-input.Position.Y) end
 		end)
 	end
