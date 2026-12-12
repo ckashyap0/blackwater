@@ -80,6 +80,7 @@ Every entry is a part with attribute `Ref` set to the name (a `Model` is fine wh
 | `MartyStand` | Model: the valve-room Marty (an M6 copy posed standing, ankle deep, head slightly down; no `MartyNPC` tag: he does not talk or turn). Hidden by both endings |
 | `MartyMouth` | a small invisible part at his chin (the cough drip comes out of it) |
 | `MartyGrey` | Model: the grey-face copy of Marty (GreyRig look) in the same pose, hidden at start; the Cough beat swaps it in |
+| `PoolReflect` | Model: an upside-down M6 Marty in normal clothes just under the `ValvePool` surface, placed so in `CamRevealE/F` he reads as standing just behind the crew's reflection (one too many). Same look as Floor 2's `ReflectMarty`. Hidden at start; shown by `Knocks` during the wide shot, hidden by `ReflectGone` when the cut ends. Only `CamRevealE/F` should see it. The water is opaque, so no real reflection of the crew exists: fake one (faint mirrored silhouettes for each crew slot plus Marty) or rely on the lone figure among their feet [UNCLEAR, look in Play] |
 | `CrewBoardToday` | the crew board by the landing: a part with a SurfaceGui and a TextLabel; the script writes `NEW CREW  -  TODAY` and the crew's names. Older sheets pinned around it (1962, 1974, 1996) are static decals |
 | `PipeKnock1`..`PipeKnock3` | parts on the sump gallery pipes (the knocks answer the pumps) |
 | `MainKnock1`..`MainKnock3` | parts along the town main, each farther away (MainSurge runs the knocks up toward the town) |

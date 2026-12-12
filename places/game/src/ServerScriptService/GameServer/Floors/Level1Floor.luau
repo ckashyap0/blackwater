@@ -923,6 +923,7 @@ function Floor:_Step(dt)
 			task.delay(seconds, function()
 				if self._state == 'Active' and self._stage == 'Valve' then
 					self._choiceAt = os.clock()
+					self:_Beat('ReflectGone')
 					self:_SetStage('Choice')
 				end
 			end)

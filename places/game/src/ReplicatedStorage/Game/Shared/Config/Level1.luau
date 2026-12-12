@@ -170,6 +170,9 @@ return Freeze({
 		},
 		-- every pipe in the hall knocks at once: three, a pause, three (the signal since Floor 5)
 		Knocks = {
+			-- (Floor 2's Mirror paid off) in the wide shot the black pool reflects the crew and one more:
+			-- Marty in his normal clothes, just behind them (the same figure as F2's ReflectMarty)
+			{ fx = 'Show', refs = { 'PoolReflect' } },
 			{ fx = 'Shake', amp = 0.12, seconds = 1.2 },
 			{
 				fx = 'Sound',
@@ -287,7 +290,15 @@ return Freeze({
 		-- takes the ending's colour. Hidden again never: the floor is gone a moment after the cut.
 		-- on arrival: the end-cut props stay unseen until their ending (the town itself is sealed away, out of sight)
 		TownHide = {
-			{ fx = 'Hide', refs = { 'TapStream', 'NewCrewVan', 'GateMarty', 'PodGlow', 'MartyGrey' }, keep = true },
+			{
+				fx = 'Hide',
+				refs = { 'TapStream', 'NewCrewVan', 'GateMarty', 'PodGlow', 'MartyGrey', 'PoolReflect' },
+				keep = true,
+			},
+		},
+		-- the reflection is gone when the cut hands the room back
+		ReflectGone = {
+			{ fx = 'Hide', refs = { 'PoolReflect' }, keep = true },
 		},
 		TownA = {
 			{ fx = 'Show', refs = { 'TownSet', 'TapStream' }, keep = true },
