@@ -29,6 +29,17 @@ return Freeze({
 			{t=7.4,sat=.02,con=.24,bri=-.01,tint={214,226,226},bloom=.3},
 		}},
 	},
+	-- (Floor 2 design, branch claude/floor2) the Clearwell. Markers CamFloodA/B, CamCityA/B in Level2.12_Cameras.
+	Level2={
+		-- the pumps run and the inlet opens by itself: the black water pours into the drained pillar hall
+		Flood={letterbox=true,shots={
+			{from='CamFloodA',to='CamFloodB',dur=4,ease='Quad',fov={60,52},shake=.1},
+		}},
+		-- the outlet opens: the TO CITY needle climbs, then wide over the clearwell as it turns black
+		CityOn={letterbox=true,shots={
+			{from='CamCityA',to='CamCityB',dur=5.6,ease='Sine',fov={50,62},caption='TO CITY'},
+		}},
+	},
 	Level3={
 		-- (Dec 5 rebuild) the doors open on the concourse: a slow push out over the grand stair into the filter hall
 		Arrival={letterbox=true,shots={

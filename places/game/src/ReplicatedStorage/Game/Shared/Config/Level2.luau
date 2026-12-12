@@ -1,0 +1,163 @@
+--!strict
+-- LEVEL 2: THE CLEARWELL (design: vault Floors/Floor 2.md). Read by Floors.Level2Floor (server) and, once wired,
+-- the client set-piece code (SetPieceController plays Beats by EncounterId).
+-- The clearwell is the last stop before the city: a pillared tank hall that holds the finished water, the chlorine
+-- room that keeps it safe, the high-lift pumps that push it up the trunk main, and the outlet penstock to town.
+-- Story: after Floor 3 Marty is never met in person. On this floor he is "Control", a calm voice on the radio that
+-- gives the crew every job. Each job is real maintenance, and each one moves the black water closer to the city:
+-- drain the tank, isolate the chlorine, start the pumps, open the outlet. The crew finds out at the outlet.
+-- Black water keeps Floor 3's light rule (Floors.BlackWaterReach still reads Config.Level3.Light for its numbers).
+local Freeze = require(script.Parent.Parent.Utilities.TableUtil).DeepFreeze
+return Freeze({
+	Stages = { 'Arrival', 'Drain', 'Chlorine', 'Pumps', 'Flood', 'Outlet', 'Lift' },
+	Text = {
+		Arrival = 'Wait for Control on the radio',
+		Drain = 'Open the DRAIN VALVES at both ends of the gallery (%d/2)',
+		DrainWait = 'The clearwell is draining. Wait for the level to drop (%d%%)',
+		HallFilm = 'Black water in the floor channels. Switch on the PILLAR LAMPS to draw it off',
+		Chlorine = 'Isolate the chlorinator in the CHLORINE ROOM: shut both cylinder valves (%d/2)',
+		ChlorineLever = 'Pull the CHLORINATOR ISOLATOR lever',
+		Pumps = 'Start the HIGH-LIFT PUMPS in the order on the PUMP CARD (%d/3)',
+		Flood = 'The clearwell is refilling. Get up to the GALLERY',
+		Outlet = 'Open the OUTLET PENSTOCK: both wheels together (%d%% / %d%%)',
+		OutletSolo = 'Open the OUTLET PENSTOCK wheels (%d%% / %d%%)',
+		Lift = 'Get back to the lift and press GO DOWN',
+		-- StepHold prompt labels and refusals (toasts)
+		DrainTurn = 'TURN (%d/%d)',
+		DrainWait2 = 'WAIT - AIR LOCK',
+		AirLock = 'The valve gulped air. Wait for the gauge to settle.',
+		Prime = 'PRIME (%d/%d)',
+		Start = 'START',
+		Misfire = 'Misfire! Press START while the needle is in the green.',
+		PumpTrip = 'Wrong order! The pumps tripped. Check the pump card.',
+		WheelTurn = 'TURN (%d/%d)',
+		Unwound = 'The other wheel is not held. This one slipped back.',
+		UnderFilm = "It won't move. The black water is on it.",
+		Done = 'This one is done.',
+	},
+	Holds = { Lamp = 0.4, Cylinder = 1.2, Step = 0.3 },
+	Step = {
+		-- the two drain valves: Turns turns each; each turn throws the needle up (air lock) and it settles over Settle s
+		Drain = { Turns = 3, Settle = 1.8, RedAt = 0.5, SpinDeg = 90 },
+		-- the chlorinator isolator: one long pull
+		Lever = { Steps = 1 },
+		-- each high-lift pump: Strokes primer strokes, then START while the sweeping needle is in Window
+		Pump = { Strokes = 2, Sweep = 2.2, Window = { 0.62, 0.92 }, Grace = 0.25 },
+		-- the outlet penstock: two wheels, Turns each. With 2+ crew a wheel slips back one turn if the other wheel has
+		-- not been worked in the last Together seconds (the two-man rule). Solo, nothing slips.
+		Outlet = { Turns = 4, Together = 6, SpinDeg = 120 },
+	},
+	-- the clearwell level (Floors.RisingWater, folder Ref 'Clearwell'). Stage heights live on the folder's Stages
+	-- attribute ("7;0;2.5;5;8"): 1 full, 2 drained, 3-5 the refill. FailRise sits just under the gallery deck.
+	Water = {
+		DrainSeconds = 24,
+		Refill = { { stage = 3, seconds = 14 }, { stage = 4, seconds = 16 }, {
+			stage = 5,
+			seconds = 18,
+		} },
+		RefillDelay = 4,
+	},
+	-- the pillar lamps hold the hall film this long (the rest of the light rule is Config.Level3.Light)
+	Light = { LampSeconds = 12 },
+	-- the gallery: when every live crew member is inside GalleryZone during the refill the Flood stage is over
+	Gallery = { Grace = 1 },
+	-- Marty: one sighting between the pillars once the tank is drained; he goes when seen for SeenFor s, or after Max s
+	Sighting = { After = 6, SeenFor = 1.2, Max = 40 },
+	-- the payoff: the outlet opens, the cut shows the TO CITY flow needle rise and the clearwell turn black
+	Payoff = { After = 2, LiftAfter = 7 },
+	-- the radio. "Control" is Marty: calm, polite, never named. Each line is under 120 characters, plain words.
+	Control = {
+		C1 = {
+			who = 'Control',
+			text = "Welcome down. You're on the clearwell. Everything that leaves here goes to town, so be careful.",
+		},
+		C2 = {
+			who = 'Control',
+			text = 'Open both drain valves on the gallery. Take the level down so you can walk the floor.',
+		},
+		C3 = {
+			who = 'Control',
+			text = 'The chlorinator is overdosing. Isolate it in the chlorine room. Two cylinder valves, then the lever.',
+		},
+		C4 = {
+			who = 'Control',
+			text = "Good. Now the high-lift pumps. Start them in the order on the card. Don't rush the primer.",
+		},
+		C5 = {
+			who = 'Control',
+			text = "It's refilling faster than it should. Up to the gallery. Don't stop for anything.",
+		},
+		C6 = { who = 'Control', text = "Last job. The outlet penstock. Two wheels, two people. That's the city on." },
+		C7 = { who = 'Control', text = 'Good work. Everybody trusts Marty.' },
+		-- refusal and stall lines (once each)
+		Stall = { who = 'Control', text = "Take your time. The water's not going anywhere." },
+		Chlor = { who = 'Control', text = "Ignore the notice. That's old paperwork." },
+	},
+	-- the old plant notices answer him (papers, read on the walls)
+	Paper = {
+		P1 = {
+			title = 'CHLORINE ROOM - NOTICE, 1962',
+			text = 'The chlorinator must never be isolated while the clearwell is in supply. No exceptions. No verbal permits.',
+		},
+		P2 = {
+			title = 'SHIFT LOG, 3 MARCH 1962',
+			text = 'Control rang down at 3:12 and told us to open the outlet. Control was not manned that night.',
+		},
+		P3 = {
+			title = 'PUMP CARD',
+			text = 'Start order is set each shift by the duty engineer. If the card is blank, do not start.',
+		},
+	},
+	-- set pieces (client: SetPieceController). The floor stamps Beat_<name>.
+	Beats = {
+		DrainStart = {
+			{ fx = 'Sound', ref = 'DrainValveA', sound = 'Gurgle', volume = 0.8, speed = 0.7, life = 10 },
+			{ fx = 'Sound', ref = 'DrainValveB', sound = 'Gurgle', volume = 0.8, speed = 0.65, life = 10 },
+		},
+		ChlorineOff = {
+			{ fx = 'Lights', refs = { 'ChlorLamp1', 'ChlorLamp2' }, on = false, gap = 0.4, keep = true },
+			{ fx = 'Burst', ref = 'ChlorLever', kind = 'Steam', seconds = 1.5 },
+		},
+		PumpTrip = {
+			{ fx = 'Burst', ref = 'PumpCard', kind = 'Sparks', seconds = 0.3 },
+			{
+				fx = 'Shake',
+				amp = 0.15,
+				seconds = 0.5,
+			},
+		},
+		PumpsOn = {
+			{ fx = 'Shake', amp = 0.12, seconds = 3 },
+			{ fx = 'Sound', ref = 'HighLift2', sound = 'Rumble', volume = 0.8, speed = 0.8, life = 12, loop = true },
+		},
+		InletOpens = {
+			{ fx = 'Burst', refs = { 'InletMouth' }, kind = 'Spray', seconds = 10 },
+			{ fx = 'Sound', ref = 'InletMouth', sound = 'Roar', volume = 1, speed = 0.8, life = 40, loop = true },
+			{
+				fx = 'Beacons',
+				refs = { 'HallBeacon1', 'HallBeacon2', 'HallBeacon3', 'HallBeacon4' },
+				on = true,
+				keep = true,
+			},
+		},
+		CityOn = {
+			{
+				fx = 'Tint',
+				refs = { 'ClearwellSurface' },
+				color = Color3.fromRGB(9, 10, 10),
+				reflectance = 0,
+				seconds = 6,
+				at = 1,
+				keep = true,
+			},
+			{ fx = 'Sound', ref = 'OutletGauge', sound = 'Alarm', volume = 0.5, speed = 0.7, life = 6, at = 2 },
+		},
+	},
+	Sounds = {
+		click = 'rbxassetid://9118026602',
+		clunk = 'rbxassetid://9114533169',
+		creak = 'rbxassetid://9116799448',
+		static = 'rbxassetid://9117060042',
+		lap = 'rbxassetid://9120570661',
+	},
+})
