@@ -236,7 +236,9 @@ function Floor:_RebootStep(dt)
    local o=root.Position-zone.Position;local b=Config.RebootRoom
    inside=b and (o.X>=b[1] and o.Y>=b[2] and o.Z>=b[3] and o.X<=b[4] and o.Y<=b[5] and o.Z<=b[6]) or (not b and o.Magnitude<=radius)
   end
-  if root and h and h.Health>0 and inside then anyone=true;break end
+  -- (MP audit) a downed or dead body in the room is not an operator (same rule as _CrewInCore)
+  local life=p:GetAttribute('EHLifeState')
+  if root and h and h.Health>0 and (life==nil or life=='Alive') and inside then anyone=true;break end
  end
  local before=math.floor(r.progress);local wasNear=r.near
  r.near=anyone

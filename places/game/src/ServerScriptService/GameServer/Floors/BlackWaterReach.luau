@@ -231,8 +231,13 @@ function Reach:Step(dt)
   if s.speed~=speed then s.speed=speed;self._context.SetSpeedModifier(p,'L3Hazard',speed) end
  end
  for p,s in self._players do
-  if not seen[p] and (s.haze~=0 or s.speed) and p.Parent then
-   s.haze,s.kind,s.speed=0,nil,nil;p:SetAttribute('EHL3Haze',nil);p:SetAttribute('EHL3HazeKind',nil);self._context.SetSpeedModifier(p,'L3Hazard',nil)
+  if not p.Parent then self._players[p]=nil -- (MP audit) a player who left: drop their state
+  elseif not seen[p] then
+   if s.haze~=0 or s.speed then
+    s.haze,s.kind,s.speed=0,nil,nil;p:SetAttribute('EHL3Haze',nil);p:SetAttribute('EHL3HazeKind',nil);self._context.SetSpeedModifier(p,'L3Hazard',nil)
+   end
+   -- (MP audit) downed or dead: the torch block goes too, so a revived player is not left with a dead light
+   if s.blocked then s.blocked=false;s.clear=0;p:SetAttribute('EHLightBlocked',nil) end
   end
  end
 end

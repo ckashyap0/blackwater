@@ -577,7 +577,8 @@ function Service:_Step(dt)
 		end
 	elseif self.State=="Closing" then
 		local allowed=self:CanDepart();local crossed=false
-		for id,position in self:_Positions()do if s.participants[tostring(id)] and Policy.InThreshold(position)then crossed=true end end
+		-- (MP audit) only a standing, connected crew member in the doorway reopens it: a body lying there kept the doors from ever shutting
+		for id,position in self:_Positions()do local pp=s.participants[tostring(id)];if pp and pp.lifeState=="Alive" and pp.connectionState=="Connected" and Policy.InThreshold(position)then crossed=true end end
 		if not allowed or crossed then self:_State("Opening","DOORS BLOCKED")
 		else self:_Doors(self._alpha-dt/2);if self._alpha<=0 then self:_Seal()end end
 	elseif self.State=="Opening" then
