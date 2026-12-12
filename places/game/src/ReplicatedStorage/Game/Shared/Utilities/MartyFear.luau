@@ -236,7 +236,10 @@ local function thump(v,speed)
 	local eq=Instance.new('EqualizerSoundEffect');eq.LowGain=8;eq.MidGain=-4;eq.HighGain=-18;eq.Parent=s
 	s.Parent=SoundService;s:Play();task.delay(1.6,function() s:Destroy() end)
 end
-function Fear.Beat(k) beatBoost=math.max(beatBoost,math.clamp((k or 1)/2.4,0,1));heartT=0 end
+-- (R48) called every frame by the death cut: only a fresh call (none in the last .5 s) restarts the beat at once,
+-- repeats just raise the pulse, so it never makes a heartbeat sound per frame
+local lastBeatCall=-math.huge
+function Fear.Beat(k) beatBoost=math.max(beatBoost,math.clamp((k or 1)/2.4,0,1));if os.clock()-lastBeatCall>.5 then heartT=0 end;lastBeatCall=os.clock() end
 local pulse=nil -- the current Sting's screen pulse
 function Fear.Threat(key,k,seconds)
 	local cur=threats[key]
@@ -544,7 +547,8 @@ function Fear.Step(dt)
 		throb*=math.exp(-dt*12)
 		local tunnel=player:GetAttribute('EHCinematic') and 0 or math.clamp((hk-.6)/.4,0,1)
 		local a=math.min(.85,.75*pu+(.05+.1*throb)*tunnel)
-		if a>.01 then
+		if player:GetAttribute('EHCinematic') then -- (R48) a camera cut (the death cut) owns the vignette: leave it alone
+		elseif a>.01 then
 			vigShown=true
 			if g then g.Enabled=true;g.Vignette.Visible=true;for _,e in g.Vignette:GetChildren() do if e:IsA('Frame') then e.BackgroundTransparency=1-a end end end
 		elseif vigShown then

@@ -340,7 +340,8 @@ local function stepReal(dt,kit)
 		local r=root()
 		if r and (r.Position-e.info.pos):Dot(e.info.n)*e.side<NEAR_DOOR then e.t=YANK end
 	end
-	if os.clock()-e.born>5.5 and not e.yank then e.t=YANK end
+	-- (R48) the fail-safe counts animation time (dt is capped at 1/30, so a slow phone would otherwise lose the end), with a wall-time backstop
+	if not e.yank and (e.t>5.5 or os.clock()-e.born>9) then e.t=YANK end
 	if not e.yank and e.t>=YANK then
 		e.yank=os.clock()
 		e.yankFrom=e.lastDrop or (SHOW+.4)

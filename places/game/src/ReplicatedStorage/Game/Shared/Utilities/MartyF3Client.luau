@@ -597,7 +597,9 @@ local function scareSweep(floor)
   -- (R48) lit, he holds dead still .4 s, then one listening head tilt. Keep the light on him: he gathers (.12 s),
   -- turns and CRAWLS out of the beam on a slight arc (the baked skitter, not a sliding statue), hands ticking.
   local bones=cloneBones(m);local base=cloneBase(bones)
+  local offR=A.feet:Inverse()*A.base;local scl=A.scale or 3.57 -- (A can go nil if the floor ends mid-scare)
   local t0=os.clock();local last=t0;local seen=0;local passes=0;local was=false
+  local okRun=pcall(function()
   while os.clock()-t0<40 do
    local tn=os.clock();local dts=math.min(tn-last,1/30);last=tn
    local lit=inBeam()
@@ -607,7 +609,7 @@ local function scareSweep(floor)
     if seen>1.3 then
      local sv=cam.CFrame.RightVector*(math.random()<.5 and 1 or -1);sv=Vector3.new(sv.X,0,sv.Z).Unit
      local away=-f;local yaw1=math.atan2(-sv.X,-sv.Z)
-     local function at(p,y)m:PivotTo(CFrame.new(p)*CFrame.Angles(0,y,0)*A.feet:Inverse()*A.base) end
+     local function at(p,y)m:PivotTo(CFrame.new(p)*CFrame.Angles(0,y,0)*offR) end
      sound(Config.Sounds.crawl,atPoint(spot),.9,1.5,3)
      local s0=os.clock()
      while os.clock()-s0<.12 do -- gather: drops a touch, chest curls, turns toward where he will go
@@ -616,7 +618,7 @@ local function scareSweep(floor)
       cloneReset(bones,base,BREATH);cloneNudge(bones,'UpperTorso',rot('UpperTorso','X',math.rad(-9)*u),ARMS)
       task.wait()
      end
-     local stride=(Poses.Stride/(Poses.Duty or 1))*(A.scale or 3.57)*1.8;local qPrev=nil;local tick=0
+     local stride=(Poses.Stride/(Poses.Duty or 1))*scl*1.8;local qPrev=nil;local tick=0
      s0=os.clock()
      while os.clock()-s0<.5 do
       local u=(os.clock()-s0)/.5;local s=14*u^1.6
@@ -635,7 +637,9 @@ local function scareSweep(floor)
    end
    was=lit;task.wait()
   end
+  end)
   m:Destroy()
+  if not okRun then return false end
   return passes>0 or seen>0
  end
  local t0=os.clock();local seen=0;local passes=0;local was=false
@@ -1257,7 +1261,7 @@ function M.Start(getFloor,scope)
  scope:Add(RunService.RenderStepped:Connect(function(dt)
   dt=math.min(dt,1/20)
   local floor=getFloor()
-  if not floor then if A and S.shown then show(false) end;return end
+  if not floor then if A and S.shown then show(false) end;if okC and S.chase then S.chase=false;pcall(ChaseFx.Clear) end;return end -- (R48) no stuck chase grade after the floor ends
   local ok,err=pcall(frame,floor,dt)
   if not ok and not S.warned then S.warned=true;warn('[ElevatorHorror] Marty F3 client: '..tostring(err)) end
   local t=floor:GetAttribute('MF3TeleAt');if t and t~=lastTele then lastTele=t;if now()-t<3 then pcall(telegraph,floor) end end
