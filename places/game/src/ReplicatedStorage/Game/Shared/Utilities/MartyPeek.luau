@@ -30,6 +30,11 @@ local SoundService = game:GetService('SoundService')
 local Poses = require(game:GetService('ReplicatedStorage').Game.Shared.Config.MartyPeekPoses)
 
 local M = {}
+-- (R48) REALISM: a slower, more human peek. Fingers reach the frame first, then half his face eases out while you
+-- are NOT looking straight at the corner; he freezes the instant you do, holds your stare, gives a small tilt and
+-- pulls back head first with his hands sliding off last. The sting and heartbeat play only when you catch him
+-- straight on: seen only from the corner of your eye, he slips away with no sound. false = the R40-R47 peek, unchanged.
+local REALISM = true
 local started = false
 local STING = 'rbxassetid://130018094603454' -- "Horror Stinger" (Daily Sounds, free)
 local BEAT = 'rbxassetid://9119872797' -- PSE "Synth Whomps 8" (licensed low thump, same as MartyFear heart; Dec 11 sound pass)
@@ -180,8 +185,258 @@ local function otherMarty(marker)
 	return false
 end
 
+------------------------------------------------------------------ (R48) REALISM PATH
+local TUNE = {
+	CREEP_T = {1.6, 2.4}, -- s for the whole creep (fingers, then half the face) at full speed
+	HALF = {.45, .6}, -- how far toward pose A he leans while creeping (D = 0, A = 1): one eye, cheek and fingers
+	STARE = {.6, 1.4}, -- s he holds your stare once caught
+	STARE2 = {.5, .9}, -- s of the second stare after he leaned all the way out while you looked away
+	SLIP = {1.5, 3}, -- s he waits half out when nobody looks straight at him, then slips back with no sound
+	RETREAT_T = {.35, .5}, -- s for the pull back (a rush makes it 0.6x)
+	OLD_STYLE_CHANCE = .25, -- this share of peeks uses the old quick full lean (CREEP_FAST, half = 1)
+	CREEP_FAST = {.75, .95},
+	PERIPH_DEG = 65, -- the corner may be this far off the centre of view for the creep to start
+	STRAIGHT_SPD = .3, -- creep speed while you look straight at the corner before he is caught (so it still plays)
+	OFF_SPD = .5, -- creep speed while the corner is outside PERIPH_DEG
+	CATCH_T = .15, -- s of looking straight at him (once his fingers show) before he freezes
+	CATCH_MIN = .3, -- creep progress before he can be caught (something must be showing)
+	AWAY_T = .3, -- s of looking away during the stare before he leans all the way out
+	EXTEND_T = .9,
+	TILT_T = .22, TILT_DEG = 4, -- the small head tilt before he goes
+	MAX_T = 9, -- s from the first move: after this he always pulls back
+	BREATH_DEG = .8, BREATH_HZ = .25, DRIFT_DEG = 1.6, -- micro motion so a still man is never perfectly still
+	BED_VOL = .035, STARE_VOL = .09, FLICK_VOL = .34, STING_VOL = .4,
+	MUFFLE = {High = -30, Mid = -12, Low = 0}, -- the static bed is low-passed while he creeps, opens when caught
+}
+local PERIPH_COS = math.cos(math.rad(TUNE.PERIPH_DEG))
+-- reveal: arms and hands lead, hips follow, chest a fifth behind, head a third behind (shares of the move)
+local LEAD = {HumanoidRootPart = .15, LowerTorso = .15, UpperTorso = .2, Head = .35,
+	LeftUpperLeg = .15, LeftLowerLeg = .15, LeftFoot = .15, RightUpperLeg = .15, RightLowerLeg = .15, RightFoot = .15}
+-- retreat: head first, chest and hips just behind, hands slide off the edge last
+local TRAIL = {Head = 0, UpperTorso = .08, LowerTorso = .12, HumanoidRootPart = .12,
+	LeftUpperLeg = .12, LeftLowerLeg = .12, LeftFoot = .12, RightUpperLeg = .12, RightLowerLeg = .12, RightFoot = .12,
+	LeftUpperArm = .3, RightUpperArm = .3, LeftLowerArm = .38, RightLowerArm = .38, LeftHand = .45, RightHand = .45}
+local LAYERS = type(Rig.Nudge) == 'function' and type(Rig.Rot) == 'function'
+
+local function inOut(x) x = math.clamp(x, 0, 1) return .5 - .5 * math.cos(math.pi * x) end
+local function quartInOut(x)
+	x = math.clamp(x, 0, 1)
+	if x < .5 then return 8 * x * x * x * x end
+	local y = -2 * x + 2
+	return 1 - y * y * y * y / 2
+end
+local function roll(rng, r) return r[1] + (r[2] - r[1]) * rng:NextNumber() end
+local function approach(cur, want, rate, dt) return cur + (want - cur) * (1 - math.exp(-dt * rate)) end
+
+-- blend every bone from `src` to `dst` (tables of bone Transforms) at progress u, each bone after its share of delay;
+-- remembers the base pose in a.cur (before the micro layers) and returns the chest's own progress (drives place())
+local function blendReal(a, src, dst, u, delays, ease)
+	local chest = 0
+	for _, n in Poses.Order do
+		local dl = delays[n] or 0
+		local v = ease(math.clamp((u - dl) / (1 - dl), 0, 1))
+		local cf = src[n]:Lerp(dst[n], v)
+		a.cur[n] = cf
+		a.bones[n].Transform = cf
+		if n == 'UpperTorso' then chest = v end
+	end
+	return chest
+end
+local function holdPose(a) for _, n in Poses.Order do a.bones[n].Transform = a.cur[n] end end
+local function copyPose(t) return table.clone(t) end
+-- what the bones show right now, micro layers and tilt included (so a new move starts without a jump)
+local function liveSnap(a) local c = {} for _, n in Poses.Order do c[n] = a.bones[n].Transform end return c end
+
+local function eyes(a, k)
+	if a.eyeK and math.abs(k - a.eyeK) < .01 then return end
+	a.eyeK = k; Rig.Eyes(a, k)
+end
+
+-- slow breath in the chest (hands kept planted on the frame) and a slow head drift: k = 0 (none) .. 1
+local function micro(a, now, k)
+	if not LAYERS or k <= 0 then return end
+	pcall(function()
+		local t = now - a.bornAt
+		local v = a.v
+		local br = math.rad(TUNE.BREATH_DEG) * k * math.sin(2 * math.pi * TUNE.BREATH_HZ * t + v.ph)
+		Rig.Nudge(a, 'UpperTorso', Rig.Rot(a, 'UpperTorso', 'X', br), {'LeftUpperArm', 'RightUpperArm'})
+		local dy = math.rad(TUNE.DRIFT_DEG) * k * 2 * math.noise(t * .35, v.seed)
+		local dx = math.rad(TUNE.DRIFT_DEG * .6) * k * 2 * math.noise(v.seed, t * .3)
+		Rig.Nudge(a, 'Head', Rig.Rot(a, 'Head', 'Y', dy) * Rig.Rot(a, 'Head', 'X', dx))
+	end)
+end
+
+-- (R48) a peek never plays over a Floor 4 scare
+local f4 = nil
+local function f4Busy()
+	if f4 == nil then
+		local m = script.Parent:FindFirstChild('MartyF4Scares')
+		local ok, r = false, nil
+		if m then ok, r = pcall(require, m) end
+		f4 = (ok and type(r) == 'table' and type(r.Busy) == 'function') and r or false
+	end
+	if not f4 then return false end
+	local ok, busy = pcall(f4.Busy)
+	return ok and busy == true
+end
+
+local function setupReal(a, marker)
+	local p = marker.Position
+	local rng = Random.new(math.floor(os.clock() * 1000) % 1000003 + math.floor(p.X * 7 + p.Y * 3 + p.Z * 13))
+	local v = {creep = roll(rng, TUNE.CREEP_T), half = roll(rng, TUNE.HALF), stare = roll(rng, TUNE.STARE),
+		retreat = roll(rng, TUNE.RETREAT_T), slip = roll(rng, TUNE.SLIP), seed = rng:NextNumber() * 100 + .37,
+		ph = rng:NextNumber() * math.pi * 2}
+	if rng:NextNumber() < TUNE.OLD_STYLE_CHANCE then v.creep = roll(rng, TUNE.CREEP_FAST); v.half = 1 end
+	a.v = v; a.rng = rng
+	a.half = {}
+	for _, n in Poses.Order do a.half[n] = a.tf.D[n]:Lerp(a.tf.A[n], v.half) end
+	a.cur = copyPose(a.tf.D); a.hide = 1; a.bornAt = os.clock(); a.eyeK = nil
+end
+
+local function bodyHiddenFrom(a, cam, char)
+	for _, p in a.mustHide do if sight(cam, p, {char, a.model}) then return false end end
+	return true
+end
+
+local function beginRetreat(a, now, fast)
+	a.src = liveSnap(a); a.hide0 = a.hide; a.eye0 = a.eyeK or 0
+	a.phase = 'retreat'; a.t0 = now
+	a.rt = a.v.retreat * (fast and .6 or 1)
+	a.sTarget = 0; a.flickOn = false
+end
+
+local function caught(a, now)
+	a.caught = true; a.phase = 'stare'; a.t0 = now; a.caughtAt = now; a.stareEnd = now + a.v.stare; a.awayFor = 0
+	oneShot(STING, TUNE.STING_VOL, .95, 6)
+	heartbeat()
+	a.sTarget = TUNE.STARE_VOL; a.open = true
+	-- his own smirk, eyes a little wider (only if this rig has face controls)
+	if type(Rig.HasFace) == 'function' and type(Rig.Expr) == 'function' and type(Rig.Expressions) == 'table' then
+		pcall(function()
+			if not Rig.HasFace(a) then return end
+			local want = table.clone(Rig.Expressions.smirk or {})
+			want.LeftEyeUpperLidRaiser = .55; want.RightEyeUpperLidRaiser = .55
+			Rig.Expr(a, want)
+		end)
+	end
+	-- one or two eye cut-outs during the stare (a crackle each), at random times
+	a.flicks = {}
+	for _ = 1, a.rng:NextInteger(1, 2) do table.insert(a.flicks, now + .15 + a.rng:NextNumber() * math.max(.05, a.v.stare - .3)) end
+	table.sort(a.flicks)
+	a.flickN = 1
+end
+
+local function audioReal(a, dt, now)
+	local s = a.static
+	if not s or not s.Parent then return end
+	s.Volume = approach(s.Volume, a.flickOn and TUNE.FLICK_VOL or (a.sTarget or 0), a.flickOn and 40 or 9, dt)
+	s.PlaybackSpeed = .92 + .1 * math.noise(now * 3, 1.7)
+	local eq = a.eq
+	if eq and eq.Parent then
+		local r = a.open and 6 or 20
+		eq.HighGain = approach(eq.HighGain, a.open and 0 or TUNE.MUFFLE.High, r, dt)
+		eq.MidGain = approach(eq.MidGain, a.open and 0 or TUNE.MUFFLE.Mid, r, dt)
+	end
+end
+
+local function stepReal(a, cam, root, char, dt, now)
+	local marker = a.marker
+	local d = (root.Position - marker.Position).Magnitude
+	local minD = marker:GetAttribute('ViewMin') or 15
+	local maxD = marker:GetAttribute('ViewMax') or 60
+	local seeDeg = marker:GetAttribute('SeeDeg') or 30
+	if a.phase == 'hidden' then
+		if d < minD * .5 then finish(a) return end -- you got right up to the corner first: he was never seen
+		local vis, dot = sight(cam, a.peekHead, {char, a.model})
+		local hidden = true
+		if vis and dot > PERIPH_COS then hidden = bodyHiddenFrom(a, cam, char) end
+		-- the corner only has to be somewhere in view (not dead centre): people notice movement at the edge first
+		if d >= minD and d <= maxD and vis and dot > PERIPH_COS and hidden and inZone(marker, root) then a.seenFor += dt else a.seenFor = math.max(0, a.seenFor - dt) end
+		if a.seenFor > .1 then
+			a.phase = 'creep'; a.cu = 0; a.spd = 1; a.startAt = now; a.catchT = 0; a.caught = false
+			-- a low, muffled static bed (almost nothing) while he creeps
+			a.static = newSound(STATIC, 0, .92, true)
+			local eq = Instance.new('EqualizerSoundEffect')
+			eq.HighGain = TUNE.MUFFLE.High; eq.MidGain = TUNE.MUFFLE.Mid; eq.LowGain = TUNE.MUFFLE.Low
+			eq.Parent = a.static
+			a.eq = eq; a.open = false; a.sTarget = TUNE.BED_VOL
+			a.static:Play()
+		end
+		return
+	end
+	local vis, dot = sight(cam, a.peekHead, {char, a.model})
+	local ang = math.deg(math.acos(math.clamp(dot, -1, 1)))
+	local straight = vis and ang < seeDeg
+	if a.phase ~= 'retreat' then
+		if d < minD * RUSH then beginRetreat(a, now, true) -- running up on him: he pulls back at once
+		elseif now - a.startAt > TUNE.MAX_T then beginRetreat(a, now, false) end
+	end
+	audioReal(a, dt, now)
+	local ph = a.phase
+	if ph == 'creep' then
+		-- full speed while the corner sits at the edge of your view, slow while you look straight at it
+		local want = straight and TUNE.STRAIGHT_SPD or (ang <= TUNE.PERIPH_DEG and 1 or TUNE.OFF_SPD)
+		a.spd = approach(a.spd, want, 6, dt)
+		a.cu = math.min(1, a.cu + dt / a.v.creep * a.spd)
+		local chest = blendReal(a, a.tf.D, a.half, a.cu, LEAD, inOut)
+		a.hide = 1 - a.v.half * chest; place(a, a.hide)
+		eyes(a, a.v.half * chest * EYE * .4)
+		micro(a, now, .5)
+		if straight and a.cu >= TUNE.CATCH_MIN then a.catchT += dt else a.catchT = math.max(0, a.catchT - dt) end
+		if a.catchT >= TUNE.CATCH_T then caught(a, now)
+		elseif a.cu >= 1 then a.phase = 'lurk'; a.t0 = now end
+	elseif ph == 'lurk' then
+		holdPose(a); micro(a, now, 1)
+		if straight then a.catchT += dt else a.catchT = math.max(0, a.catchT - dt) end
+		if a.catchT >= TUNE.CATCH_T then caught(a, now)
+		elseif now - a.t0 > a.v.slip then beginRetreat(a, now, false) end -- never caught: he slips away, no sting
+	elseif ph == 'stare' then
+		holdPose(a); micro(a, now, 1)
+		-- the eyes come up as he is caught, and cut out for a frame or two on each flick
+		local on = false
+		for _, ft in a.flicks do if now >= ft and now < ft + FLICK_LEN then on = true end end
+		local f = a.flicks[a.flickN]
+		if f and now >= f then
+			a.flickN += 1
+			local c = oneShot(CRACKLE, .32, .9 + math.random() * .25, .5)
+			pcall(function() c.TimePosition = math.random() * 3.5 end)
+			task.delay(.14, function() if c.Parent then for _ = 1, 5 do c.Volume *= .55; task.wait(.02) end; c:Stop() end end)
+		end
+		a.flickOn = on
+		eyes(a, on and 0 or EYE * inOut((now - a.caughtAt) / .35))
+		-- look away and he leans the rest of the way out (once, and only if his hips and legs would stay hidden)
+		if straight then a.awayFor = 0 else a.awayFor += dt end
+		if a.awayFor > TUNE.AWAY_T and not a.extended and a.v.half < .98 and bodyHiddenFrom(a, cam, char) then
+			a.src = liveSnap(a); a.hide0 = a.hide; a.phase = 'extend'; a.t0 = now; a.flickOn = false
+		elseif now >= a.stareEnd then
+			a.phase = 'tilt'; a.t0 = now; a.flickOn = false
+		end
+	elseif ph == 'extend' then
+		local u = (now - a.t0) / TUNE.EXTEND_T
+		local chest = blendReal(a, a.src, a.tf.A, u, LEAD, inOut)
+		a.hide = a.hide0 * (1 - chest); place(a, a.hide)
+		micro(a, now, .4)
+		if u >= 1 then a.extended = true; a.phase = 'stare'; a.t0 = now; a.stareEnd = now + roll(a.rng, TUNE.STARE2) end
+	elseif ph == 'tilt' then
+		-- he knows you saw him: a small tilt of the head, then he goes
+		holdPose(a); micro(a, now, 1)
+		if LAYERS then
+			local k = inOut((now - a.t0) / TUNE.TILT_T)
+			pcall(function() Rig.Nudge(a, 'Head', Rig.Rot(a, 'Head', 'Z', math.rad(TUNE.TILT_DEG) * k)) end)
+		end
+		if now - a.t0 >= TUNE.TILT_T then beginRetreat(a, now, false) end
+	elseif ph == 'retreat' then
+		local u = (now - a.t0) / a.rt
+		local chest = blendReal(a, a.src, a.tf.D, u, TRAIL, quartInOut)
+		a.hide = a.hide0 + (1 - a.hide0) * chest; place(a, a.hide)
+		eyes(a, a.eye0 * (1 - math.clamp(u / .4, 0, 1)))
+		if u >= 1 then finish(a) end -- back at D behind the wall: removed out of your sight
+	end
+end
+
 local function tryPlace(marker, cam, root, char)
 	if otherMarty(marker) then return end -- (Nov 16) never two of him
+	if REALISM and f4Busy() then return end
 	local maxD = marker:GetAttribute('ViewMax') or 60
 	local minD = marker:GetAttribute('ViewMin') or 15
 	local d = (root.Position - marker.Position).Magnitude
@@ -202,9 +457,11 @@ local function tryPlace(marker, cam, root, char)
 	a.mustHide = {pointAt(a, 'A', 'LowerTorso', .05), pointAt(a, 'A', 'RightLowerLeg'), pointAt(a, 'A', 'LeftLowerLeg')}
 	done[marker] = true
 	active = a
+	if REALISM then setupReal(a, marker) end
 end
 
 local function step(a, cam, root, char, dt, now)
+	if REALISM then stepReal(a, cam, root, char, dt, now) return end
 	local marker = a.marker
 	local d = (root.Position - marker.Position).Magnitude
 	if a.phase == 'hidden' then
