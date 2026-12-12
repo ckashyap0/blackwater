@@ -14,7 +14,7 @@
 --   Flood     the clearwell refills in stages; the crew climbs to the gallery. Everyone in GalleryZone ends it.
 --             If the water reaches FailRise first, Floors.PushBack fades the crew stuck below up to GalleryCheckpoint.
 --   Outlet    two penstock wheels on the gallery. With 2+ crew a wheel slips back if the other is not worked
---             (the two-man rule); solo nothing slips. Open: cut 'CityOn', the clearwell turns black, Control's last line.
+--             (the two-man rule); solo nothing slips. Open: cut 'MainPrimed', the clearwell turns black, Control's last line.
 --   Lift      back to the lift (objective completes on entering this stage, as on Level 3).
 -- Nothing here hurts anyone: wading drains stamina and slows, black water snuffs torches.
 local Config = require(game.ReplicatedStorage.Game.Shared.Config.Level2)
@@ -28,7 +28,7 @@ local StepHold = require(script.Parent.StepHold)
 local Players = game:GetService('Players')
 local RunService = game:GetService('RunService')
 local CS = game:GetService('CollectionService')
-local CUT = { Flood = 4.6, CityOn = 6.2 } -- shot seconds + fades (Config.Cinematics.Level2)
+local CUT = { Flood = 4.6, MainPrimed = 6.2 } -- shot seconds + fades (Config.Cinematics.Level2)
 local STAGES = Config.Stages
 local VIEW_COS = math.cos(math.rad(65))
 local ARRIVAL_SECONDS = 7
@@ -532,8 +532,8 @@ function Floor:_OpenOutlet()
 	self._outletOpen = true
 	local m = self.Model
 	m:SetAttribute('OutletOpenAt', self:_Now())
-	self:_Cut('CityOn')
-	self:_Beat('CityOn')
+	self:_Cut('MainPrimed')
+	self:_Beat('MainPrimed')
 	task.delay(Config.Payoff.After, function()
 		if self._state ~= 'Stopped' and (self._stage == 'Outlet' or self._stage == 'Lift') then
 			self:_Control('C7')

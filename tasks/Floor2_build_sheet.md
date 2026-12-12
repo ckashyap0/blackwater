@@ -15,7 +15,7 @@ Nothing here exists in Studio yet. Only the integrator session builds it. Refs a
 3. CHLORINE ROOM: off the tank floor, west side, behind a gas-tight door. Two cylinders on scales, the chlorinator cabinet, the isolator lever. The 1962 notice (Paper P1) beside the lever.
 4. HIGH-LIFT PUMP HALL: east side, down a short corridor from the tank floor. Three big horizontal pumps on plinths, the pump card on a post in front.
 5. INLET: the north wall of the tank, a big pipe mouth (`InletMouth`) above the floor.
-6. OUTLET: two penstock wheels on the gallery, at the far east and far west ends (about 40 studs apart: one person cannot work both). The `OutletGauge` (TO CITY flow dial) between them over the outlet pipe.
+6. OUTLET: two penstock wheels on the gallery, at the far east and far west ends (about 40 studs apart: one person cannot work both). The `OutletGauge` (TRUNK MAIN pressure dial) between them over the outlet pipe.
 
 ## 3. Refs (every one the scripts read)
 | Ref | Kind | Where / notes |
@@ -24,7 +24,7 @@ Nothing here exists in Studio yet. Only the integrator session builds it. Refs a
 | DrainWheelPropA, DrainWheelPropB | Part/MeshPart | the visible handwheels the drain turns rotate |
 | GaugeDrainA, GaugeDrainB | Part with SurfaceGui `Gauge` | beside each drain valve (StepHold gauge: Title, State, Track with Green, Red, Needle) |
 | Clearwell | Folder, tag `BWRisingWater` | children: `Surface` (the water plane, Ref `ClearwellSurface` too), `Volume` (invisible, covers tank floor up to just under the gallery deck). Attributes `Stages="7;0;2.5;5;8"` (1 full, 2 drained, 3-5 refill), `FailRise=7.5`, `Drain=10`, `Slow=.7`. Author the surface at the drained level (rise 0 = the floor channels' lip) |
-| ClearwellSurface | Part | the surface (Tint target of beat CityOn) |
+| ClearwellSurface | Part | the surface (Tint target of beat MainPrimed) |
 | CylinderValve1, CylinderValve2 | small Part | cylinder heads in the chlorine room |
 | ChlorLever | Part | the isolator lever target; attribute `LeverRef=ChlorLeverHandle` |
 | ChlorLeverHandle | Part | the lever's moving handle |
@@ -45,8 +45,8 @@ Nothing here exists in Studio yet. Only the integrator session builds it. Refs a
 | ReflectMartyClose | Model | THE RECKONING: a second mirrored Marty under the surface right behind the gallery checkpoint's reflection. Author visible; the script parks it and puts it back for 4.8 s (THE RECKONING) |
 | HallLampsNorth, HallLampsSouth | Folder/Model of lamp parts (with Lights) | the column lamps of the tank's north and south halves (two waves in The Count). Tag them `BWLamp` too so the surface puts them out |
 | GaugeOutletA, GaugeOutletB | Part with SurfaceGui `Gauge` | by each wheel |
-| OutletGauge | Part | TO CITY dial (alarm in CityOn) |
-| CamFloodA, CamFloodB, CamCityA, CamCityB | invisible Parts in `Level2.12_Cameras` | cut markers (`Config.Cinematics.Level2`) |
+| OutletGauge | Part | TRUNK MAIN pressure dial (alarm in MainPrimed) |
+| CamFloodA, CamFloodB, CamMainA, CamMainB | invisible Parts in `Level2.12_Cameras` | cut markers (`Config.Cinematics.Level2`) |
 
 ## 4. Black water
 - At least one reach Folder tagged `BlackWaterReach`, attribute `Zone=Hall`, `Asleep=true`, `ReachId` unique, `Points` along the floor channels (about 4 studs apart, in-game coordinates), film parts `Seg1..SegN`. Two reaches is the target: one along the walkway to the chlorine room, one toward the pump hall.
@@ -56,7 +56,7 @@ Nothing here exists in Studio yet. Only the integrator session builds it. Refs a
 - `Level2.MartyMarkers.Marty`: the M6 Marty model standing between two pillars on the far side of the tank floor, about 50 studs from the gallery stair, facing the stair. No `TalkSets`, no `MartyNPC` talk. The script parks him outside the world at Prepare and puts him back for one sighting.
 
 ## 6. Papers (StarterGui.PocketRecords or wall SurfaceGuis, owner's choice)
-- P1 chlorine notice (beside ChlorLever), P2 shift log 1962 (gallery desk by the outlet), P3 pump card text (on PumpCard). Text in `Config.Level2.Paper`.
+- P1 chlorine notice (beside ChlorLever), P2 shift log 1962 (gallery desk by the outlet), P3 pump card text (on PumpCard), P4 Voss note (a locker in the chlorine room, door ajar; Floor 1 points back to it). Text in `Config.Level2.Paper`.
 
 ## 7. Integration (other files the integrator must touch; not done on this branch)
 1. `ElevatorService` line ~388: route `encounter=="Level2" and model:GetAttribute("L2Built") and Level2Floor`, plus `require` and an `L2:` ElevatorDebug prefix like `L3:`.

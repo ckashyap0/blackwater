@@ -149,8 +149,8 @@ function Checks.Run()
 			'ReflectMartyClose',
 			'CamFloodA',
 			'CamFloodB',
-			'CamCityA',
-			'CamCityB',
+			'CamMainA',
+			'CamMainB',
 		}
 		for _, n in names do
 			assert(Refs.Find(m, n), 'Missing Ref: ' .. n)
@@ -250,7 +250,7 @@ function Checks.Run()
 			for _ = 1, Config.Step.Outlet.Turns do
 				assert(use(defs, 'BW2OutletB'))
 			end
-			assert(f._outletOpen and type(m:GetAttribute('Beat_CityOn')) == 'number', 'outlet did not open')
+			assert(f._outletOpen and type(m:GetAttribute('Beat_MainPrimed')) == 'number', 'outlet did not open')
 			task.wait(Config.Payoff.LiftAfter + 0.5)
 			assert(f._stage == 'Lift' and count() == 1, 'outlet did not hand over to the lift')
 			f:_Step(0.1)

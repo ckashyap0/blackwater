@@ -2,9 +2,10 @@
 -- LEVEL 2: THE CLEARWELL (design: vault Floors/Floor 2.md). Read by Floors.Level2Floor (server) and, once wired,
 -- the client set-piece code (SetPieceController plays Beats by EncounterId).
 -- The clearwell is the last stop before the city: a pillared tank hall that holds the finished water, the chlorine
--- room that keeps it safe, the high-lift pumps that push it up the trunk main, and the outlet penstock to town.
+-- room that keeps it safe, the high-lift pumps that push it up the trunk main, and the outlet penstock that fills
+-- the main. (Floor 1 owns the moment the water reaches town: its main valve. Floor 2 ends with the main primed black.)
 -- Story: after Floor 3 Marty is never met in person. On this floor he is "Control", a calm voice on the radio that
--- gives the crew every job. Each job is real maintenance, and each one moves the black water closer to the city:
+-- gives the crew every job. Each job is real maintenance, and each one moves the black water closer to town:
 -- drain the tank, isolate the chlorine, start the pumps, open the outlet. The crew finds out at the outlet.
 -- Black water keeps Floor 3's light rule (Floors.BlackWaterReach still reads Config.Level3.Light for its numbers).
 local Freeze = require(script.Parent.Parent.Utilities.TableUtil).DeepFreeze
@@ -71,7 +72,7 @@ return Freeze({
 	Gallery = { Grace = 1 },
 	-- Marty: one sighting between the pillars once the tank is drained; he goes when seen for SeenFor s, or after Max s
 	Sighting = { After = 6, SeenFor = 1.2, Max = 40 },
-	-- the payoff: the outlet opens, the cut shows the TO CITY flow needle rise and the clearwell turn black
+	-- the payoff: the outlet opens, the cut shows the TRUNK MAIN needle climb to PRIMED and the clearwell turn black
 	Payoff = { After = 2, LiftAfter = 7 },
 	-- the radio. "Control" is Marty: calm, polite, never named. Each line is under 120 characters, plain words.
 	Control = {
@@ -95,7 +96,10 @@ return Freeze({
 			who = 'Control',
 			text = "It's refilling faster than it should. Up to the gallery. Don't stop for anything.",
 		},
-		C6 = { who = 'Control', text = "Last job. The outlet penstock. Two wheels, two people. That's the city on." },
+		C6 = {
+			who = 'Control',
+			text = 'Last job. The outlet penstock. Two wheels, two people. That primes the trunk main.',
+		},
 		C7 = { who = 'Control', text = 'Good work. Everybody trusts Marty.' },
 		-- THE COUNT (refill) and THE RECKONING (everyone on the gallery)
 		Count1 = { who = 'Control', text = 'One metre.' },
@@ -120,6 +124,11 @@ return Freeze({
 		P3 = {
 			title = 'PUMP CARD',
 			text = 'Start order is set each shift by the duty engineer. If the card is blank, do not start.',
+		},
+		-- (Floor 1 points back to this: the setup for its choice) in a locker in the chlorine room
+		P4 = {
+			title = 'NOTE IN A LOCKER, M. VOSS, 1962',
+			text = "It can't turn a valve. It needs us to. Don't finish the job.",
 		},
 	},
 	-- set pieces (client: SetPieceController). The floor stamps Beat_<name>.
@@ -210,7 +219,7 @@ return Freeze({
 				keep = true,
 			},
 		},
-		CityOn = {
+		MainPrimed = {
 			{
 				fx = 'Tint',
 				refs = { 'ClearwellSurface' },
