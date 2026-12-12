@@ -91,8 +91,9 @@ function Controller:_Revive()
 	conn:Disconnect()
 	if ok and done then
 		self._spectating=false
-		-- (a quick answer: let the card come up first, so it is always seen and never starts after this)
-		if shown and not self._lifeOn then task.wait(math.max(0,.6-(os.clock()-shownAt))) end
+		-- (a quick answer: let the card come all the way up first (.55 s wait + 1.05 s fade in), so it is always read
+		-- whole and never starts after this)
+		if shown then task.wait(math.max(0,1.65-(os.clock()-shownAt))) end
 		if self._lifeOn then
 			self._screen.Enabled=false;self:_Life(false)
 		else

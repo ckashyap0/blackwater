@@ -115,9 +115,14 @@ function Service:Init(deps)
 					while p.Parent==Players and not self._data[p] and os.clock()-t0<10 do task.wait(.25) end
 					if not self._data[p] or not self._store then return false end
 					local key="box:"..tostring(info.PurchaseId)
+					-- one box receipt at a time per player: two paid boxes rolled side by side could both pick the same
+					-- unowned item (each sees it unowned) and pay for one item twice
 					if self._boxBusy[key] then return false end
 					self._boxBusy[key]=true
+					while self._boxBusy[p] do task.wait() end
+					self._boxBusy[p]=true
 					local okR,r=pcall(self._BoxReceipt,self,p,box,key)
+					self._boxBusy[p]=nil
 					self._boxBusy[key]=nil
 					if not okR then warn("[ElevatorHorror] Box delivery error: "..tostring(r));return false end
 					if not r then return false end -- (Roblox retries the receipt)
