@@ -13,15 +13,15 @@ return Freeze({
 	Stages = { 'Arrival', 'Drain', 'Chlorine', 'Pumps', 'Flood', 'Outlet', 'Lift' },
 	Text = {
 		Arrival = 'Wait for Control on the radio',
-		Drain = 'Open the DRAIN VALVES at both ends of the gallery (%d/2)',
-		DrainWait = 'The clearwell is draining. Wait for the level to drop (%d%%)',
-		HallFilm = 'Black water in the floor channels. Switch on the PILLAR LAMPS to draw it off',
-		Chlorine = 'Isolate the chlorinator in the CHLORINE ROOM: shut both cylinder valves (%d/2)',
-		ChlorineLever = 'Pull the CHLORINATOR ISOLATOR lever',
-		Pumps = 'Start the HIGH-LIFT PUMPS in the order on the PUMP CARD (%d/3)',
-		Flood = 'The clearwell is refilling. Get up to the GALLERY',
-		Outlet = 'Open the OUTLET PENSTOCK: both wheels together (%d%% / %d%%)',
-		OutletSolo = 'Open the OUTLET PENSTOCK wheels (%d%% / %d%%)',
+		Drain = 'Open both DRAIN VALVES on the gallery (%d/2)',
+		DrainWait = 'The clearwell is draining (%d%%)',
+		HallFilm = 'Black water near. Switch on a PILLAR LAMP',
+		Chlorine = 'Shut the CYLINDER VALVES in the CHLORINE ROOM (%d/2)',
+		ChlorineLever = 'Pull the CHLORINATOR lever',
+		Pumps = 'Start the PUMPS in the PUMP CARD order (%d/3)',
+		Flood = 'Get up to the GALLERY',
+		Outlet = 'Turn both OUTLET WHEELS together (%d/%d, %d/%d)',
+		OutletSolo = 'Turn the OUTLET WHEELS (%d/%d, %d/%d)',
 		Lift = 'Get back to the lift and press GO DOWN',
 		-- StepHold prompt labels and refusals (toasts)
 		DrainTurn = 'TURN (%d/%d)',
@@ -52,7 +52,7 @@ return Freeze({
 	-- the clearwell level (Floors.RisingWater, folder Ref 'Clearwell'). Stage heights live on the folder's Stages
 	-- attribute ("7;0;2.5;5;8"): 1 full, 2 drained, 3-5 the refill. FailRise sits just under the gallery deck.
 	Water = {
-		DrainSeconds = 24,
+		DrainSeconds = 16,
 		RefillDelay = 4,
 		-- THE COUNT: each refill step can call the level (count), put out a wave of hall lamps behind the crew
 		-- (lamps = a beat name) and, once, name whoever is furthest from the gallery (name = true)
@@ -62,10 +62,11 @@ return Freeze({
 			{ stage = 5, seconds = 18, count = 'Count3' },
 		},
 	},
-	-- THE MIRROR: seconds after arrival, the still tank's reflection of the gallery shows one figure too many
-	Mirror = { At = 9, ShowFor = 2.4 },
+	-- THE MIRROR: once a crew member has stood Stand s at the rail (MirrorZone) or after Fallback s, a drip pulls eyes
+	-- to the water (CueLead s before) and the still tank's reflection of the gallery shows one figure too many
+	Mirror = { Stand = 1.5, Fallback = 20, CueLead = 1, ShowFor = 2.4 },
 	-- THE RECKONING: everyone is on the gallery; Control speaks after LineAt s; the floor moves on after Hold s
-	Reckoning = { LineAt = 2.5, Hold = 8, ShowAt = 1.2, ShowFor = 4.8 },
+	Reckoning = { LineAt = 2.5, Hold = 6, ShowAt = 1.2, ShowFor = 4.8 },
 	-- the pillar lamps hold the hall film this long (the rest of the light rule is Config.Level3.Light)
 	Light = { LampSeconds = 12 },
 	-- the gallery: when every live crew member is inside GalleryZone during the refill the Flood stage is over
@@ -78,48 +79,51 @@ return Freeze({
 	Control = {
 		C1 = {
 			who = 'Control',
-			text = "Welcome down. You're on the clearwell. Everything that leaves here goes to town, so be careful.",
+			text = "Control to clearwell crew. Marty asked me to see you through. He's gone up for his tea.",
 		},
 		C2 = {
 			who = 'Control',
-			text = 'Open both drain valves on the gallery. Take the level down so you can walk the floor.',
+			text = 'Drain valves, both ends of the gallery. Bring her down so you can walk it.',
 		},
 		C3 = {
 			who = 'Control',
-			text = 'The chlorinator is overdosing. Isolate it in the chlorine room. Two cylinder valves, then the lever.',
+			text = "Chlorine's leaking in there. Shut the cylinders and pull the lever. I'll restart it after.",
 		},
 		C4 = {
 			who = 'Control',
-			text = "Good. Now the high-lift pumps. Start them in the order on the card. Don't rush the primer.",
+			text = "Good. High-lift pumps next. Go by the card, and don't rush the primer.",
 		},
 		C5 = {
 			who = 'Control',
-			text = "It's refilling faster than it should. Up to the gallery. Don't stop for anything.",
+			text = "That's not me. Get up top. Now.",
 		},
 		C6 = {
 			who = 'Control',
-			text = 'Last job. The outlet penstock. Two wheels, two people. That primes the trunk main.',
+			text = "Last job. Two wheels, two of you. Then the main's full and you can go home.",
 		},
 		C7 = { who = 'Control', text = 'Good work. Everybody trusts Marty.' },
 		-- THE COUNT (refill) and THE RECKONING (everyone on the gallery)
-		Count1 = { who = 'Control', text = 'One metre.' },
-		Count2 = { who = 'Control', text = 'Two metres. The lamps are going behind you. Keep moving.' },
-		Count3 = { who = 'Control', text = 'Three. Nearly up.' },
+		Count1 = { who = 'Control', text = 'Ankle deep.' },
+		Count2 = { who = 'Control', text = 'Knees. The lamps are going behind you. Keep moving.' },
+		Count3 = { who = 'Control', text = 'Waist. Nearly up.' },
 		Last = { who = 'Control', text = "%s. You're the last one down there." },
+		LastSolo = { who = 'Control', text = "%s. Nobody's coming back for you." },
 		Count = { who = 'Control', text = 'Look down. Count yourselves. Now count again.' },
 		-- refusal and stall lines (once each)
-		Stall = { who = 'Control', text = "Take your time. The water's not going anywhere." },
+		Stall = { who = 'Control', text = "Take your time. The water's not going anywhere." }, -- after a pump trip
 		Chlor = { who = 'Control', text = "Ignore the notice. That's old paperwork." },
+		-- the chlorine room goes dark while the crew is in it (beat ChlorDark): something moves in the corner
+		Dark = { who = 'Control', text = "Lights'll be the leak. Keep going." },
 	},
 	-- the old plant notices answer him (papers, read on the walls)
 	Paper = {
 		P1 = {
 			title = 'CHLORINE ROOM - NOTICE, 1962',
-			text = 'The chlorinator must never be isolated while the clearwell is in supply. No exceptions. No verbal permits.',
+			text = 'Chlorinator NOT to be isolated while in supply. No verbal permits. Works Engineer, 1962.',
 		},
 		P2 = {
 			title = 'SHIFT LOG, 3 MARCH 1962',
-			text = 'Control rang down at 3:12 and told us to open the outlet. Control was not manned that night.',
+			text = '3:12. Control rang down for the outlet. Nobody was in Control. Jim opened it anyway.',
 		},
 		P3 = {
 			title = 'PUMP CARD',
@@ -171,12 +175,33 @@ return Freeze({
 			},
 		},
 		-- the surface goes still and black; its reflection of the gallery shows the crew and one more behind them
+		MirrorCue = {
+			{
+				fx = 'Sound',
+				ref = 'ClearwellSurface',
+				sound = 'rbxassetid://9120519525',
+				volume = 0.8,
+				speed = 0.9,
+				life = 3,
+			},
+		},
 		Reckoning = {
+			{ fx = 'Lights', refs = { 'GalleryLampFar' }, on = false, at = 4.5 },
+			{ fx = 'Lights', refs = { 'GalleryLampFar' }, on = true, at = 5.3 },
+			{
+				fx = 'Sound',
+				ref = 'GalleryLampFar',
+				sound = 'rbxassetid://9118026602',
+				volume = 0.6,
+				speed = 0.8,
+				life = 2,
+				at = 4.5,
+			},
 			{
 				fx = 'Tint',
 				refs = { 'ClearwellSurface' },
-				color = Color3.fromRGB(8, 9, 9),
-				reflectance = 0.15,
+				color = Color3.fromRGB(28, 40, 40),
+				reflectance = 0.3,
 				seconds = 2.5,
 				keep = true,
 			},
@@ -193,8 +218,29 @@ return Freeze({
 			{ fx = 'Sound', ref = 'DrainValveA', sound = 'Gurgle', volume = 0.8, speed = 0.7, life = 10 },
 			{ fx = 'Sound', ref = 'DrainValveB', sound = 'Gurgle', volume = 0.8, speed = 0.65, life = 10 },
 		},
+		ChlorDark = {
+			{ fx = 'Lights', refs = { 'ChlorLamp1', 'ChlorLamp2' }, on = false, gap = 0.3, keep = true },
+			{
+				fx = 'Sound',
+				ref = 'ChlorCorner',
+				sound = 'rbxassetid://9118023324',
+				volume = 0.7,
+				speed = 0.7,
+				life = 3,
+				at = 1.2,
+			},
+			{
+				fx = 'Sound',
+				ref = 'ChlorCorner',
+				sound = 'rbxassetid://9120570661',
+				volume = 0.5,
+				speed = 0.6,
+				life = 4,
+				at = 2.4,
+			},
+		},
 		ChlorineOff = {
-			{ fx = 'Lights', refs = { 'ChlorLamp1', 'ChlorLamp2' }, on = false, gap = 0.4, keep = true },
+			{ fx = 'Lights', refs = { 'ChlorLamp1', 'ChlorLamp2' }, on = true, gap = 0.6, keep = true },
 			{ fx = 'Burst', ref = 'ChlorLever', kind = 'Steam', seconds = 1.5 },
 		},
 		PumpTrip = {

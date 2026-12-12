@@ -338,7 +338,7 @@ function Floor:_StartRefill()
 				if self._stage == 'Flood' and s.name then
 					local who = self:_Straggler()
 					if who then
-						self:_ControlNamed('Last', who.DisplayName)
+						self:_ControlNamed(#self:_Crew() <= 1 and 'LastSolo' or 'Last', who.DisplayName)
 					end
 				end
 			end)
@@ -424,6 +424,35 @@ function Floor:_Flash(name, seconds)
 			e.inst.Parent = nil
 		end
 	end)
+end
+-- THE MIRROR: the full tank is a still mirror. Once someone has stood at the rail (MirrorZone) for Mirror.Stand s, or
+-- after Mirror.Fallback s, a drip pulls eyes down and the reflection holds one figure too many for ShowFor s.
+function Floor:_MirrorStep(dt)
+	if self._mirrored or not self._mirrorFrom or self._drainAt then
+		return
+	end
+	local M = Config.Mirror
+	local zone = Ref(self.Model, 'MirrorZone')
+	local at = false
+	for _, p in self:_Crew() do
+		local r = rootOf(p)
+		if r and inside(zone, r.Position) then
+			at = true
+			break
+		end
+	end
+	self._railFor = at and (self._railFor or 0) + dt or 0
+	if self._railFor >= M.Stand or os.clock() - self._mirrorFrom >= M.Fallback then
+		self._mirrored = true
+		self:_Beat('MirrorCue')
+		task.delay(M.CueLead, function()
+			if self._state == 'Active' and not self._drainAt then
+				self.Model:SetAttribute('MirrorAt', self:_Now())
+				self:_Beat('Mirror')
+				self:_Flash('ReflectMarty', M.ShowFor)
+			end
+		end)
+	end
 end
 function Floor:_Reckoning()
 	if self._stage ~= 'Flood' or self._reckoned then
@@ -596,8 +625,8 @@ function Floor:_Publish()
 		local a = self._stepJobs.BW2OutletA
 		local b = self._stepJobs.BW2OutletB
 		local N = Config.Step.Outlet.Turns
-		local pa, pb = a and math.floor(a.step / N * 100) or 0, b and math.floor(b.step / N * 100) or 0
-		text = string.format(not self:_TwoManActive() and T.OutletSolo or T.Outlet, pa, pb)
+		local pa, pb = a and a.step or 0, b and b.step or 0
+		text = string.format(not self:_TwoManActive() and T.OutletSolo or T.Outlet, pa, N, pb, N)
 		if not (a and a.finished) then
 			table.insert(targets, 'OutletWheelA')
 		end
@@ -916,6 +945,13 @@ function Floor:Prepare(context)
 				m:SetAttribute('Cylinder' .. i .. 'ShutAt', self:_Now())
 				if self._cylCount == 1 then
 					self:_Control('Chlor')
+				elseif self._cylCount == 2 then
+					self:_Beat('ChlorDark')
+					task.delay(2.8, function()
+						if self._state == 'Active' and self._stage == 'Chlorine' then
+							self:_Control('Dark')
+						end
+					end)
 				end
 				self:_Publish()
 				return true, 'Shut'
@@ -992,6 +1028,7 @@ function Floor:Prepare(context)
 					end
 					self._pumpIdx = 1
 					m:SetAttribute('PumpTripAt', self:_Now())
+					self:_Control('Stall')
 					self:_Publish()
 					return 0
 				end
@@ -1149,6 +1186,7 @@ function Floor:_Step(dt)
 			self:_Publish()
 		end
 	end
+	self:_MirrorStep(dt)
 	self:_SightingStep()
 	self:_FloodStep()
 	-- labels and gauges of the jobs in play
@@ -1183,13 +1221,7 @@ function Floor:Activate()
 			self:_Control('C1')
 		end
 	end)
-	-- THE MIRROR: the full tank is a still mirror; for a moment the gallery's reflection holds one figure too many
-	task.delay(Config.Mirror.At, function()
-		if self._state == 'Active' and (self._stage == 'Arrival' or self._stage == 'Drain') and not self._drainAt then
-			self:_Beat('Mirror')
-			self:_Flash('ReflectMarty', Config.Mirror.ShowFor)
-		end
-	end)
+	self._mirrorFrom = os.clock()
 	self:_Publish()
 end
 function Floor:GetObjectiveSnapshot()
