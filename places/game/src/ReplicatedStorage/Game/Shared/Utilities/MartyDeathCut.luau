@@ -20,6 +20,12 @@
 --   3.60  hard cut to black on the peak of the scream
 --   4.50  the server drops you - you come to on the floor, DOWNED (SurvivalService)
 -- (ReplicatedStorage.MartyStages.MartyMaw is no longer used: it sat inside his head and never showed.)
+-- (R48, Dec 12) REALISM: a grounded catch. The grab lands with a hit-stop and a whiplash bump, the hold chokes you
+-- (blur creeps in, the vignette pulses with your heart), he re-tilts his head once while he studies you, the pull-in
+-- has a tell and a lag, the scream shake is heavy and rides his two breath pushes, and the black cuts in on his face
+-- surging at the lens with every cut sound stopped dead. false = the Dec 4 c cut. The T_ timings never change
+-- (the server's KILL_SECONDS / HOLD_IN match them).
+local REALISM=true
 local RunService=game:GetService('RunService')
 local Players=game:GetService('Players')
 local SoundService=game:GetService('SoundService')
@@ -56,6 +62,20 @@ local UP_L=Vector3.new(-.243,.912,.332)
 local function smooth(u) u=math.clamp(u,0,1);return u*u*(3-2*u) end
 local function smoother(u) u=math.clamp(u,0,1);return u*u*u*(u*(u*6-15)+10) end
 local function flat(v) return Vector3.new(v.X,0,v.Z) end
+-- (R48 helpers) Quart in/out; one damped overshoot that starts at 1 and settles to 0 (~1% undershoot, never bouncy);
+-- a short push: sharp rise into x=0, then it dies away
+local function quart(u) u=math.clamp(u,0,1);return u<.5 and 8*u^4 or 1-(-2*u+2)^4/2 end
+local function settle(u) u=math.clamp(u,0,1);return math.exp(-5*u)*math.cos(u*math.pi*1.5)*(1-u) end
+local function push(x) return x<0 and math.exp(-(x/.04)^2) or math.exp(-x*5) end
+-- trauma shake (Eiserloh, GDC 2016): amplitude = trauma^2, slow noise (~5 Hz, a little 11 Hz grit), mostly rotation.
+-- Returns a camera-space CFrame offset; rotOnly keeps the eye where it is (his grip stays under the view)
+local function traumaShake(t,tr,rotOnly)
+	local a=math.clamp(tr,0,1);a=a*a;if a<.0005 then return CFrame.identity end
+	local function n(f,s) return math.clamp(2*math.noise(t*f,s)+.6*math.noise(t*f*2.3,s+40),-1,1) end
+	local rot=CFrame.Angles(math.rad(5)*n(5,21)*a,math.rad(5)*n(4.6,22)*a,math.rad(7)*n(3.4,23)*a)
+	if rotOnly then return rot end
+	return CFrame.new(n(6,24)*.06*a,n(5.5,25)*.06*a,0)*rot
+end
 
 function Cut.Busy() return playing~=nil end
 
@@ -235,9 +255,24 @@ local mine={};for _,d in char:GetDescendants() do if d:IsA('BasePart') or d:IsA(
 		return eyeS
 	end
 	local grade=Instance.new('ColorCorrectionEffect');grade.Name='MartyDeathGrade';grade.Parent=Lighting
+	-- (R48) hypoxia: a blur of our own creeps in while he chokes you (gone in the held breath; destroyed in finish)
+	local blur=nil
+	if REALISM then blur=Instance.new('BlurEffect');blur.Name='MartyDeathBlur';blur.Size=0;blur.Parent=Lighting end
+	-- (R48) every sound the cut starts is kept, so the black can stop them all dead (Fear.Clear does not stop cues).
+	-- track(fn) runs fn and keeps any new Sound it made in SoundService or on the Terrain (Fear.Cue / Fear.Ear holders)
+	local cutSounds={}
+	local function track(fn)
+		if not REALISM then fn();return end
+		local before={}
+		for _,s in SoundService:GetDescendants() do before[s]=true end
+		for _,s in workspace.Terrain:GetDescendants() do before[s]=true end
+		fn()
+		for _,s in SoundService:GetDescendants() do if not before[s] and s:IsA('Sound') then table.insert(cutSounds,s) end end
+		for _,s in workspace.Terrain:GetDescendants() do if not before[s] and s:IsA('Sound') then table.insert(cutSounds,s) end end
+	end
 	-- sound
 	Fear.Clear()
-	Fear.Cue('impact',{vol=.7,speed=.8,muffle=false,life=3})
+	track(function() Fear.Cue('impact',{vol=.7,speed=.8,muffle=false,life=3}) end)
 	task.delay(.1,function() Fear.Gasp(1.3) end)
 	local rumble=Instance.new('Sound');rumble.SoundId=Fear.POOLS.rumble[math.random(1,#Fear.POOLS.rumble)];rumble.Looped=true;rumble.Volume=0;rumble.PlaybackSpeed=.5;rumble.Parent=SoundService;rumble:Play()
 	-- (Dec 1, research: low-frequency sound is felt as unease and a sense of presence) the bed under the hold is pitched
@@ -245,7 +280,12 @@ local mine={};for _,d in char:GetDescendants() do if d:IsA('BasePart') or d:IsA(
 	do local eq=Instance.new('EqualizerSoundEffect');eq.LowGain=9;eq.MidGain=-5;eq.HighGain=-28;eq.Parent=rumble end
 	player:SetAttribute('EHTorchDipAt',os.clock())
 	local events={}
-	local function once(key,fn) if not events[key] then events[key]=true;fn() end end
+	local function once(key,fn) if not events[key] then events[key]=true;if key~='black' then track(fn) else fn() end end end
+	-- (R48) state for the realism path: the hit-stop frame, the eye's spring (lag behind his grip on the pull), the
+	-- heart phase for the vignette pulse
+	local hitCF=nil
+	local eyeSp,eyeV=nil,Vector3.zero
+	local heartPh=0
 	local name='BlackwaterMartyDeathCut'
 	local sway=math.random()*10
 	local look=nil
@@ -262,7 +302,34 @@ local mine={};for _,d in char:GetDescendants() do if d:IsA('BasePart') or d:IsA(
 	-- or two frames his scream flashes over his face and is gone. The mind registers it before it can name it.
 	local FLASH_AT=math.huge -- (Dec 4 c: no subliminal flash frame - the scream is one clean animation)
 	local GREY=Color3.fromRGB(92,94,96)
-	RunService:BindToRenderStep(name,Enum.RenderPriority.Camera.Value+40,function(dt)
+	-- the end of the cut, in one place: the normal end (LEN+.4) and the error path both come here, once
+	local finished=false
+	local function finish()
+		if finished then return end;finished=true
+		RunService:UnbindFromRenderStep(name)
+		pcall(restoreOthers);pcall(restoreGuis);pcall(restoreWorld)
+		grade:Destroy()
+		if blur then blur:Destroy();blur=nil end
+		-- (only left over if the scene broke before the black)
+		if rig then rig.model:Destroy();rig=nil end
+		if mouthLight then mouthLight:Destroy();mouthLight=nil end
+		if rumble.Parent then rumble:Destroy() end
+		if gl.static then gl.static=false;Fear.Static(false) end
+		for _,e in mine do if e.d.Parent then e.d.LocalTransparencyModifier=0 end end
+		local okI,IC=pcall(require,RS.Game.Shared.Config.ImmersionConfig) -- (Nov 25: the standing FOV - no zoom after)
+		cam.FieldOfView=okI and IC.IdleFOV or fov0;cam.CameraType=Enum.CameraType.Custom
+		player:SetAttribute('EHCinematic',nil)
+		if g then
+			local t1=os.clock()
+			local c;c=RunService.RenderStepped:Connect(function()
+				local u=math.clamp((os.clock()-t1)/1.6,0,1);g.Black.BackgroundTransparency=u
+				if u>=1 then c:Disconnect();g.Enabled=false end
+			end)
+		end
+		playing=nil
+	end
+	local function step(dt)
+		dt=math.min(dt,1/30)
 		local t=workspace:GetServerTimeNow()-killAt
 		if RunService:IsStudio() and type(workspace:GetAttribute('BWDebugCutT'))=='number' then t=workspace:GetAttribute('BWDebugCutT') end -- (Studio only: hold one moment for screenshots)
 		local flashOn=t>=FLASH_AT and t<FLASH_AT+.055
@@ -280,8 +347,20 @@ local mine={};for _,d in char:GetDescendants() do if d:IsA('BasePart') or d:IsA(
 			local sh=scream*math.rad(2.5)
 			-- (Nov 25, Ryan: 'make him scarier, he looks goofy') no head bob: as he looks at you his head tips DOWN and
 			-- a little to one side, eyes on you from under his brows - dead still - then it snaps up into the scream
+			if REALISM then
+				-- (R48) a predator studying you, not a frozen rig: the head tips down and to one side, then once, slowly,
+				-- re-tilts to the other side (a person deciding), with a sub-degree drift that stops dead in the held
+				-- breath. Never a bob. Gone as the scream takes the head (MartyAnim.Scream owns it after).
+				local a=smooth((t-T_SMIRK)/.5)
+				local re=quart((t-(T_SMIRK+.55))/(T_PULL+.1-T_SMIRK-.55))
+				local live=a*(1-smooth((t-(T_SIL-.12))/.12))
+				local dp=math.noise(t*.6,11)*1.6*live;local dy=math.noise(t*.6,12)*1.6*live
+				local k=1-scream
+				hb.Transform=hb.Transform*CFrame.Angles(math.rad((-11*a+dp)*k),math.rad(dy*k),math.rad((6*a-10*re)*k))
+			else
 			local lookK=smooth((t-T_SMIRK)/.5)*(1-scream)
 			hb.Transform=hb.Transform*CFrame.Angles(math.rad(-11*lookK),0,math.rad(6*lookK)) -- (Dec 4 c: the scream's head move is MartyAnim.Scream - no random per-frame jitter)
+			end
 		end
 		-- his mouth: the smirk on his face; screaming it tears open into a dark mouth (lips only - no teeth)
 		local mcf,mPos,mFace
@@ -331,7 +410,49 @@ local mine={};for _,d in char:GetDescendants() do if d:IsA('BasePart') or d:IsA(
 		local eye=eyePos(dt)
 		local target=headPos()
 		if mPos then target=target:Lerp(mPos,smooth((t-T_SMIRK)/.5)) end
-		if t<T_GRIP then
+		if REALISM then
+			local st=t-T_SCREAM
+			-- (R48) whiplash: late in the lift your head swings up past his face, the hit-stop holds it there as his
+			-- hand closes, then it settles back (one damped bump)
+			local whip=t<T_GRIP and smooth((t-(T_GRIP-.12))/.12) or settle((t-T_GRIP-.05)/.18)
+			if t<T_GRIP then
+				-- the grip: hauled up, faster and faster (ease-in), to land hard on his hand
+				local x=math.clamp(t/T_GRIP,0,1);local u=x*x
+				local p=eye0.Position:Lerp(eye,u)
+				local at=(eye0.Position+eye0.LookVector*4):Lerp(target,u)
+				cf=CFrame.lookAt(p,at)*CFrame.Angles(math.rad(3.5)*whip,0,0)
+				if t>T_GRIP-.05 then once('land',function() Fear.Threat('kill',1,6) end) end
+			else
+				-- the eye stays rigid on his grip (Ryan: his hand never rocks). On the pull it has a tell - it eases
+				-- back and down a hair - then lags the yank a touch (critically damped spring, exact step) and the
+				-- faces meet with a small jolt
+				local antic=math.sin(math.clamp((t-T_PULL)/.16,0,1)*math.pi)
+				local away=flat(eye-headPos());away=away.Magnitude>.05 and away.Unit or Vector3.zero
+				local want=eye+(away*.06-Vector3.new(0,.03,0))*antic
+				if not eyeSp then eyeSp=want;eyeV=Vector3.zero end
+				do local w=30;local y=eyeSp-want;local tmp=(eyeV+y*w)*dt;local ex=math.exp(-w*dt);eyeV=(eyeV-tmp*w)*ex;eyeSp=want+(y+tmp)*ex end
+				eye=eyeSp
+				look=look and look:Lerp(target,1-math.exp(-dt*10)) or target
+				local z=smoother(st/.2)
+				-- the loom never stops coming; in the last .14 s his face surges at the lens and the black cuts in on it
+				local surge=math.clamp((t-(T_BLACK-.14))/.14,0,1)
+				local cd=1.55-.75*smooth(st/(T_BLACK-T_SCREAM))-.4*surge*surge
+				local close=(mPos and mFace) and (mPos+mFace*cd) or eye
+				eye=eye:Lerp(close,dolly*.38)
+				-- the startle: at the first blast your head jerks BACK for ~80 ms before the loom carries you in
+				local flinch=(mFace and st>=0) and mFace*(.15*math.sin(math.clamp(st/.16,0,1)*math.pi)) or Vector3.zero
+				cf=CFrame.lookAt(eye:Lerp(close,z)+flinch,look)*CFrame.Angles(math.rad(3.5)*whip,0,math.rad(8*(1-z)))
+				-- trauma: the grab's impact and the pull's jolt turn the view only (his grip stays put under it); the
+				-- scream hits at full, settles to a heavy rumble and swells on his two breath pushes (MartyAnim.ScreamWeights
+				-- .55 / 1.15 s, with the yells)
+				local impact=t>=T_GRIP+.05 and .45*(1-math.clamp((t-T_GRIP-.05)/.25,0,1)) or 0
+				local jolt=t>=T_PULL+.3 and .35*(1-math.clamp((t-T_PULL-.3)/.2,0,1)) or 0
+				local scr=st>=0 and scream*math.min(1,.55+.45*math.exp(-st*2.5)+.25*push(st-.55)+.25*push(st-1.15)) or 0
+				cf=cf*traumaShake(t,math.max(impact,jolt,scr,surge),st<0)
+			end
+			-- the hit-stop: the frame his hand closes is held for .05 s (the pause reads as weight)
+			if t>=T_GRIP and t<T_GRIP+.05 then hitCF=hitCF or cf;cf=hitCF end
+		elseif t<T_GRIP then
 			-- the grip: your view jerks up off the floor towards him
 			local u=smoother(t/T_GRIP)
 			local p=eye0.Position:Lerp(eye,u)
@@ -380,8 +501,8 @@ local mine={};for _,d in char:GetDescendants() do if d:IsA('BasePart') or d:IsA(
 			-- as the first breaks, so it never drops out while his mouth is open
 			local Y=Fear.POOLS.yell
 			Fear.Cue('yell',{id=Y[1],vol=3,speed=.74,exact=true,life=2,muffle=false,fadeAfter=1.2,fadeTime=.3})
-			task.delay(.55,function() if playing then Fear.Cue('yell',{id=Y[2],vol=2.6,speed=.7,exact=true,life=2,muffle=false,fadeAfter=1.1,fadeTime=.3}) end end)
-			task.delay(1.15,function() if playing then Fear.Ear('yell',1,{id=Y[1],vol=1.6,speed=.66,exact=true,life=2,fadeAfter=.9,fadeTime=.4});Fear.Ear('yell',-1,{id=Y[3],vol=1.6,speed=.68,exact=true,life=2,fadeAfter=.9,fadeTime=.4}) end end)
+			task.delay(.55,function() if playing then track(function() Fear.Cue('yell',{id=Y[2],vol=2.6,speed=.7,exact=true,life=2,muffle=false,fadeAfter=1.1,fadeTime=.3}) end) end end)
+			task.delay(1.15,function() if playing then track(function() Fear.Ear('yell',1,{id=Y[1],vol=1.6,speed=.66,exact=true,life=2,fadeAfter=.9,fadeTime=.4});Fear.Ear('yell',-1,{id=Y[3],vol=1.6,speed=.68,exact=true,life=2,fadeAfter=.9,fadeTime=.4}) end) end end)
 		end) end
 		-- the colour drains; then the dark (only his face, lit from below)
 		local drain=smooth(t/.8)
@@ -389,8 +510,10 @@ local mine={};for _,d in char:GetDescendants() do if d:IsA('BasePart') or d:IsA(
 		grade.Saturation=-1*drain
 		grade.Contrast=.18*drain+.3*dark
 		grade.Brightness=-.04*drain-.12*dark
+		-- (R48) hypoxia blur: creeps in while he chokes you, gone for the clean held breath and the scream
+		if blur then blur.Size=t<T_SIL and 2.5*smooth((t-.4)/1) or 0 end
 		-- the grey glitch frames (see gl above)
-		local glitching,tearing=false,t>=T_BLACK-.24
+		local glitching,tearing=false,(not REALISM) and t>=T_BLACK-.24 -- (R48: no freeze-tear - the black cuts in on motion)
 		if t>=T_GRIP and t<T_BLACK then
 			if t>=gl.nextAt then
 				local sc=t>=T_SCREAM
@@ -421,12 +544,19 @@ local mine={};for _,d in char:GetDescendants() do if d:IsA('BasePart') or d:IsA(
 		if t<T_SIL then Fear.Beat(1.6+1.2*smooth((t-T_PULL)/.4)) end
 		fov=fov0+(55-fov0)*smooth((t-.3)/.8)-(8*dark)
 		do local w=math.min(80,math.deg(2*math.atan(math.tan(math.rad(fov)/2)/math.max(.5,1-dolly*.38))));fov=fov+(w-fov)*(1-dark) end
+		if REALISM and t>=T_SCREAM then fov-=3*math.exp(-(t-T_SCREAM)*4) end -- (R48) a 3-degree punch-in on the blast that eases back
 		-- (Nov 26 b, Ryan: 'a clean scream, not just switching with frames') no dropped black frames: one continuous shot
 		if g and t<T_BLACK then g.Black.BackgroundTransparency=1 end
 		if light then light.Brightness=1.6*dark end
 		if rig then Rig.Eyes(rig,.35+.65*math.max(dolly,dark)) end
 		if g then
-			for _,e in g.Vignette:GetChildren() do if e:IsA('Frame') then e.BackgroundTransparency=1-(.45*drain+.5*dark) end end
+			local pulse=0
+			if REALISM and t<T_SIL then
+				-- (R48) hypoxia: the edges close in with every heartbeat (lub-dub at the Fear.Beat rate)
+				heartPh=(heartPh+dt*(1.6+1.2*smooth((t-T_PULL)/.4)))%1
+				pulse=.06*smooth((t-.3)/.5)*(math.exp(-heartPh*9)+.6*(heartPh>.18 and math.exp(-(heartPh-.18)*9) or 0))
+			end
+			for _,e in g.Vignette:GetChildren() do if e:IsA('Frame') then e.BackgroundTransparency=math.clamp(1-(.45*drain+.5*dark)-pulse,0,1) end end
 		end
 		if t>=T_BLACK then
 			once('black',function()
@@ -436,34 +566,37 @@ local mine={};for _,d in char:GetDescendants() do if d:IsA('BasePart') or d:IsA(
 				if maw then maw.model:Destroy();maw=nil end
 				if sm then sm.model:Destroy();sm=nil end
 				if mouthLight then mouthLight:Destroy();mouthLight=nil end
+				if REALISM then
+					-- (R48) smash cut to silence: every sound the cut started stops dead with the picture (no fade)
+					for _,s in cutSounds do if s.Parent then pcall(function() s:Stop();s:Destroy() end) end end
+					table.clear(cutSounds)
+					if blur then blur.Size=0 end
+					rumble:Stop();rumble:Destroy()
+				else
 				Fear.FadeOut(rumble,.1)
+				end
 				-- (Dec 1) in the dark after the cut: one slow breath of his, right at your ear - he is still there
 				task.delay(.55,function() pcall(Fear.Ear,'exhale',math.random()<.5 and -1 or 1,{vol=1.1,speed=.85,life=3,fadeAfter=1.6,fadeTime=.6}) end)
+				-- (R48) then, muffled in the dark, you hit the floor
+				if REALISM then task.delay(1,function() pcall(Fear.Cue,'impact',{vol=.5,speed=.6,life=3}) end) end
 			end)
 			-- (you come to on the floor, downed: SurvivalService takes it from here)
-			if t>LEN+.4 then
-				RunService:UnbindFromRenderStep(name)
-				restoreOthers();restoreGuis();restoreWorld()
-				grade:Destroy()
-				for _,e in mine do if e.d.Parent then e.d.LocalTransparencyModifier=0 end end
-				local okI,IC=pcall(require,RS.Game.Shared.Config.ImmersionConfig) -- (Nov 25: the standing FOV - no zoom after)
-				cam.FieldOfView=okI and IC.IdleFOV or fov0;cam.CameraType=Enum.CameraType.Custom
-				player:SetAttribute('EHCinematic',nil)
-				if g then
-					local t1=os.clock()
-					local c;c=RunService.RenderStepped:Connect(function()
-						local u=math.clamp((os.clock()-t1)/1.6,0,1);g.Black.BackgroundTransparency=u
-						if u>=1 then c:Disconnect();g.Enabled=false end
-					end)
-				end
-				playing=nil
-			end
+			if t>LEN+.4 then finish() end
 			return
 		end
 		-- a broken frame jumps sideways and rolls; tearing at the end, the picture FREEZES on the last frame
 		if tearing then gl.frozen=gl.frozen or cf;cf=gl.frozen*CFrame.new(gl.off*.6)*CFrame.Angles(0,0,gl.roll*.5)
 		elseif glitching and gl.off then cf=cf*CFrame.new(gl.off)*CFrame.Angles(0,0,gl.roll) end
 		cam.CFrame=cf;cam.FieldOfView=math.max(20,fov)
+	end
+	-- (R48) one error (a bone gone, a GUI destroyed) must never strand you in a Scriptable camera with input locked
+	local warned=false
+	RunService:BindToRenderStep(name,Enum.RenderPriority.Camera.Value+40,function(dt)
+		local ok,err=pcall(step,dt)
+		if not ok then
+			if not warned then warned=true;warn('[MartyDeathCut] scene error, restoring: '..tostring(err)) end
+			pcall(finish)
+		end
 	end)
 end
 
