@@ -8,6 +8,10 @@ local RS = game:GetService('ReplicatedStorage')
 local Poses = require(RS.Game.Shared.Config.MartyPeekPoses)
 
 local M = {}
+-- (Dec 11, R48) REALISM: a living body on top of the baked poses (springy chest/head follow in Settle, an uneven
+-- breath with lagging shoulders, sub-degree noise, a slow hip weight shift and a steadied head in Idle, crossfades and
+-- a faint breath on poses held with M.Set every frame). false = every function runs its old code unchanged.
+local REALISM = true
 
 -- Blender armature space -> the feet frame (Roblox: X = his right, Y = up, -Z = the way he faces)
 local BLEND = CFrame.fromMatrix(Vector3.zero, Vector3.new(-1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(0, 1, 0))
@@ -507,6 +511,97 @@ function M.Cycle(a, prefix, n, phase, opts)
 	end
 end
 
+------------------------------------------------------------------ (Dec 11, R48) REALISM helpers
+-- quart in/out (the house fade)
+local function quart(x) x = clamp01(x); if x < .5 then return 8 * x * x * x * x end; local y = 2 - 2 * x; return 1 - y * y * y * y / 2 end
+-- a rotation as an axis * angle vector (radians), and back
+local function rotvec(c)
+	local ax, ang = c:ToAxisAngle()
+	if ang > math.pi then ang -= 2 * math.pi end
+	if ang ~= ang or math.abs(ang) < 1e-7 or ax.X ~= ax.X then return Vector3.zero end
+	return ax * ang
+end
+local function rotOf(v) local m = v.Magnitude; if m < 1e-9 or m ~= m then return CFrame.identity end; return CFrame.fromAxisAngle(v / m, m) end
+-- second-order follow of a rotation (t3ssel8r's f / zeta / r, semi-implicit Euler, in the follower's own frame): it
+-- trails the target like a mass on a spring, with one small overshoot at zeta .7-.8 instead of a dead lag. S keeps
+-- y (where it is), w (spin), xp (last target). dt is capped at 1/30 and k2 kept inside the stable range.
+local function spring(S, x, dt, f, z, r)
+	if not S.y then S.y = x; S.w = Vector3.zero; S.xp = x; return x end
+	dt = math.min(math.max(dt or 0, 0), 1 / 30)
+	if dt <= 0 then return S.y end
+	local e = rotvec(S.y:Inverse() * x)
+	if e.Magnitude > 1 then S.y = x; S.w = Vector3.zero; S.xp = x; return x end -- (a cut or a jump: never swing across it)
+	local w2 = 2 * math.pi * f
+	local k1, k2, k3 = z / (math.pi * f), 1 / (w2 * w2), r * z / w2
+	k2 = math.max(k2, dt * dt / 2 + dt * k1 / 2, dt * k1)
+	local xd = rotvec(S.xp:Inverse() * x) / dt
+	S.xp = x
+	local w = S.w + dt * (e + k3 * xd - k1 * S.w) / k2
+	if w.Magnitude > 40 then w = w.Unit * 40 end
+	S.w = w
+	S.y = S.y * rotOf(w * dt)
+	return S.y
+end
+-- the breath: in over 40 % (eased), out quicker over 35 %, then a still 25 % before the next one. x 0..1 -> 0..1
+local function breathCurve(x)
+	if x < .4 then return Ease.smooth(x / .4) end
+	if x < .75 then return 1 - Ease.smooth((x - .4) / .35) end
+	return 0
+end
+-- slow drift with no period the eye can find: two octaves (about 0.3 and 1.1 Hz), roughly -0.7..0.7
+local function drift(t, seed) return math.noise(t * .3, seed, .5) * 1.3 + math.noise(t * 1.1, seed, 2.5) * .7 end
+local HIPKEEP = {'UpperTorso', 'LeftUpperLeg', 'RightUpperLeg'}
+local SHOULDER = {LeftUpperArm = {'LeftLowerArm'}, RightUpperArm = {'RightLowerArm'}}
+-- one frame of life on whatever pose the bones hold. L = state table, br = breath size in degrees (as M.Idle),
+-- keep = bones the chest turns back (planted hands), k = overall amount, period = mean seconds per breath.
+-- Layers: hips roll toward one leg every 7-11 s (legs and chest held exactly, the chest counters a little);
+-- chest breath (uneven, period jittered +-12 % per breath) + drift; shoulders rise ~0.15 s behind the chest
+-- (forearms held, so hands stay put); the head is held still through all of it and given back only 30 % (his
+-- stare stays on you while his body breathes), plus its own drift. All sub-degree apart from the breath itself.
+local function life(a, L, dt, br, keep, k, period)
+	dt = math.min(math.max(dt or 0, 0), 1 / 30)
+	local t = os.clock()
+	local b = a.bones
+	if not (b.LowerTorso and b.UpperTorso and b.Head) then return end
+	if not L.seed then L.seed = math.random() * 50 + .37; L.bp = math.random(); L.per = period * (.88 + math.random() * .24) end
+	L.bp += dt / L.per
+	if L.bp >= 1 then L.bp -= 1; L.per = period * (.88 + math.random() * .24) end
+	-- weight shift
+	L.wsNext = L.wsNext or t + 2 + math.random() * 4
+	if t >= L.wsNext then
+		local to = L.wsTo or 0
+		L.wsFrom = L.ws or 0
+		L.wsTo = (to == 0) and (math.random() < .5 and -1 or 1) or (math.random() < .75 and -to or 0)
+		L.wsAt = t; L.wsLen = 1.2 + math.random() * .6; L.wsNext = t + 7 + math.random() * 4
+	end
+	if L.wsAt then L.ws = L.wsFrom + (L.wsTo - L.wsFrom) * quart((t - L.wsAt) / L.wsLen) end
+	local s = math.rad(br) * k
+	local seed = L.seed
+	local ws = math.rad(math.min(math.abs(br), 1.5) * 1.4) * k * (L.ws or 0)
+	local hipRoll = ws + s * .2 * drift(t, seed + 1)
+	local hipYaw = .35 * ws + s * .15 * drift(t, seed + 2)
+	M.Nudge(a, 'LowerTorso', M.Rot(a, 'LowerTorso', 'Z', hipRoll) * M.Rot(a, 'LowerTorso', 'Y', hipYaw), HIPKEEP)
+	local chestX = s * (breathCurve(L.bp) * 2 - 1) + s * .3 * drift(t, seed + 3)
+	local chestZ = -.4 * ws + s * .25 * drift(t, seed + 4)
+	if L.kSrc ~= keep then
+		L.kSrc = keep; L.kH = {'Head'}
+		for _, n in keep do if n ~= 'Head' then table.insert(L.kH, n) end end
+	end
+	M.Nudge(a, 'UpperTorso', M.Rot(a, 'UpperTorso', 'X', chestX) * M.Rot(a, 'UpperTorso', 'Z', chestZ), L.kH)
+	-- shoulders: a lift along his chest's up, a beat behind the chest, a third of its size (about 0.8 cm at breath 1)
+	local lift = (a.scale or 4) * .008 * math.min(math.abs(br), 1.5) * k * breathCurve((L.bp - .15 / L.per) % 1)
+	if lift > 1e-4 and a.axes and a.axes.UpperTorso then
+		local up = b.UpperTorso.TransformedWorldCFrame:VectorToWorldSpace(a.axes.UpperTorso.Y)
+		for arm, ks in SHOULDER do
+			local ab = b[arm]
+			if ab then M.Nudge(a, arm, CFrame.new(ab.TransformedWorldCFrame:VectorToObjectSpace(up) * lift), ks) end
+		end
+	end
+	local headX = .3 * chestX + s * .35 * drift(t, seed + 5)
+	local headY = s * .4 * drift(t, seed + 6)
+	M.Nudge(a, 'Head', M.Rot(a, 'Head', 'X', headX) * M.Rot(a, 'Head', 'Y', headY) * M.Rot(a, 'Head', 'Z', .3 * chestZ))
+end
+
 -- (#2) head and chest trail the limbs by about 2 frames (30 fps), and every 4-6 s his head freezes for 0.4 s, then
 -- catches up softly (no snap). Call AFTER the frame's pose, with dt. The chest lag is rotation only, and the arms
 -- are turned back so planted hands never move. opts: lag (s), freeze = false, freezeTime (s)
@@ -528,6 +623,24 @@ function M.Settle(a, dt, opts)
 	end
 	local ut, hd = a.bones.UpperTorso, a.bones.Head
 	if not (ut and hd) then return end
+	if REALISM then
+		-- (R48) the chest and head follow like real mass (second order: a short trail, one small overshoot, settle).
+		-- opts.lag maps to the spring rate (f = 1 / (2 pi lag)); the head freeze and soft resume are kept.
+		if L.su and L.sat and t - L.sat > .25 then L.su = nil; L.sh = nil end
+		L.sat = t
+		local base = opts.lag and opts.lag > 0 and 1 / (2 * math.pi * opts.lag) or nil
+		local fu, fh = base and base * 1.34 or 3.2, base and base * 1.09 or 2.6
+		L.su = L.su or {}; L.sh = L.sh or {}
+		local cu = ut.Transform
+		local yu = spring(L.su, cu.Rotation, dt, fu, .75, .5)
+		M.Nudge(a, 'UpperTorso', cu:Inverse() * (CFrame.new(cu.Position) * yu), ARMS)
+		local ch = hd.Transform
+		local yh
+		if L.freezeUntil and L.sh.y then L.sh.xp = ch.Rotation; L.sh.w = Vector3.zero; yh = L.sh.y
+		else yh = spring(L.sh, ch.Rotation, dt, fh, .7, 0) end
+		hd.Transform = CFrame.new(ch.Position) * yh
+		return
+	end
 	local tau = opts.lag or (2 / 30)
 	local k = 1 - math.exp(-math.max(dt, 0) / tau)
 	local kh = k
@@ -569,7 +682,9 @@ function M.Idle(a, dt, o)
 	I.at = t
 	if o.from then M.Pose(a, o.from, o.to or o.from, o.u or 0) end
 	local br = o.breath or 0
-	if br ~= 0 then
+	if br ~= 0 and REALISM then
+		life(a, I, dt, br, o.keep or ARMS, 1, o.period or 2.8)
+	elseif br ~= 0 then
 		M.Nudge(a, 'UpperTorso', M.Rot(a, 'UpperTorso', 'X', math.rad(br) * math.sin((t - I.t0) * 2 * math.pi / (o.period or 2.4))), o.keep or ARMS)
 	end
 	-- one head event at a time: roll (slow, even) or tilt (the tick cadence); each goes out, holds, comes back
@@ -618,7 +733,46 @@ function M.Locomote(a, dt, o)
 	end
 end
 
+-- (R48) M.Set called every frame on a held pose (Floor 4's CCTV figure: Stand behind your friend, Wall1/Wall2 on
+-- the wall feed). One-shot Sets, the first frame of a hold, glitch frames (G1..Gn) and a rig that just jumped
+-- (moved over 3 studs) stay the old instant write. While held: switching to another pose after 1 s on the old one
+-- crossfades over .4 s (quart, hips first, head last) instead of popping, and after .5 s a faint life layer fades
+-- in (half of M.Idle's at breath 1: breath, drift, weight shift, steady head; hands kept where the pose put them).
+local SETFADE = {ease = quart, delay = M.STAND}
+local function setReal(a, name)
+	if type(name) ~= 'string' or not a.tf[name] or string.match(name, '^G%d+$') then a._set = nil; return false end
+	local t = os.clock()
+	local S = a._set
+	local m = a.model
+	local piv = m and m:GetPivot().Position or Vector3.zero
+	if not S or t - S.last > .25 or (piv - S.piv).Magnitude > 3 then
+		a._set = {name = name, at = t, last = t, held = t, piv = piv, life = {}}
+		return false
+	end
+	local dt = t - S.last
+	if dt < .004 then -- (called twice in one frame: plain write, no fade)
+		if name ~= S.name then S.name = name; S.at = t; S.from = nil end
+		S.piv = piv
+		return false
+	end
+	S.last = t; S.piv = piv
+	if name ~= S.name then
+		if t - S.at > 1 then S.from = M.Snapshot(a); S.fadeAt = t else S.from = nil end
+		S.name = name; S.at = t
+	end
+	local A = a.tf[name]
+	for _, n in Order do a.bones[n].Transform = A[n] end
+	if S.from then
+		local w = (t - S.fadeAt) / .4
+		if w >= 1 then S.from = nil else M.BlendFrom(a, S.from, w, SETFADE) end
+	end
+	local k = .5 * Ease.smooth((t - S.held - .5) / .6)
+	if k > 0 then life(a, S.life, dt, 1, ARMS, k, 3.2) end
+	return true
+end
+
 function M.Set(a, name)
+	if REALISM and setReal(a, name) then return end
 	local A = a.tf[name]
 	for _, n in Poses.Order do a.bones[n].Transform = A[n] end
 end

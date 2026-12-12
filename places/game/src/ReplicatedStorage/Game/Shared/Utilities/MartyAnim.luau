@@ -18,6 +18,10 @@
 --                               tucks), then the JAW leads the drop, the lips stretch a beat after, the brows and lids
 --                               after that; an overshoot that settles; a held scream that pulses with his breath (two
 --                               pushes, in time with the two yells) and trembles - never a frozen face.
+-- (Dec 11, R48) REALISM: clips get sub-degree drift on hips/chest/head, and the door Bang gets a recoil through the body on
+-- every blow (from the same HITS table, so the sounds stay in step) plus a per-cycle size and head-side change (no time
+-- warp: the blows land at the same times). false = the old apply, unchanged. Scream is untouched.
+local REALISM=true
 local RS=game:GetService('ReplicatedStorage')
 local Rig=require(RS.Game.Shared.Utilities.MartyRig)
 local Order=require(RS.Game.Shared.Config.MartyPeekPoses).Order
@@ -65,11 +69,64 @@ end
 function Clip:apply(rig,t,base,weight)
 	base=base or rig.tf.Stand;if not base then return end
 	weight=weight or 1
+	if REALISM then return self:applyReal(rig,t,base,weight) end
 	for _,n in Order do
 		local b=rig.bones[n]
 		if b and base[n] then
 			local r=self:rot(n,t)
 			if weight<1 then r=CFrame.identity:Lerp(r,weight) end
+			b.Transform=base[n]*r
+		end
+	end
+end
+
+------------------------------------------------------------------ (R48) REALISM layer for clips
+local ID=CFrame.new()
+local function hash(c,k) local x=math.sin(c*12.9898+k*78.233)*43758.5453;return x-math.floor(x) end
+-- a damped push: 0 at the blow, peaks after T, gone ~4T later (no step at the start)
+local function kick(tau,T) if tau<=0 then return 0 end;local x=tau/T;return x*math.exp(1-x) end
+-- recoil per bone on each blow: {delay s, degrees on X normal, degrees heavy}. The fists bounce off the door (wrists
+-- flick back, elbows give), the chest is pushed back a little, the head whips a beat behind it.
+local RECOIL={LowerTorso={0,.6,1.2},UpperTorso={0,1.8,3.2},Head={.03,-1.5,-2.6},
+	LeftLowerArm={.04,3,5},RightLowerArm={.045,3,5},LeftHand={.05,-4,-6},RightHand={.06,-4,-6}}
+-- drift per bone: {X degrees, Y degrees, seed} (two octaves, never a period you can read)
+local DRIFT={LowerTorso={.12,.1,3.7},UpperTorso={.3,.22,1.1},Head={.35,.4,2.3}}
+local function drift(t,seed) return math.noise(t*.3,seed,.5)*1.3+math.noise(t*1.1,seed,2.5)*.7 end
+-- size and head side for the cycle at t, blended over the last 15 % of each cycle (the settle into READY, after the
+-- last blow), so the seam never pops
+function Clip:vary(t)
+	local L=self.T[#self.T];local c=math.floor(t/L);local w=smooth((t/L-c-.85)/.15)
+	local m0,m1=.92+.14*hash(c,1),.92+.14*hash(c+1,1)
+	local s0,s1=hash(c,2)<.5 and -1 or 1,hash(c+1,2)<.5 and -1 or 1
+	return m0+(m1-m0)*w,s0+(s1-s0)*w
+end
+function Clip:recoil(n,t)
+	local R0=RECOIL[n];if not R0 or not self.HITS then return 0 end
+	local L=self.T[#self.T];local out=0
+	for i,h in self.HITS do
+		local tau=(t-R0[1]-h)%L
+		if tau<.6 then out+=kick(tau,.05)*((self.HEAVY and self.HEAVY[i]) and R0[3] or R0[2]) end
+	end
+	return out
+end
+function Clip:applyReal(rig,t,base,weight)
+	local hits=self.HITS~=nil and self.loop
+	for _,n in Order do
+		local b=rig.bones[n]
+		if b and base[n] then
+			local tl=t-(self.LAG and self.LAG[n] or 0)
+			local a=self:sample(n,tl)
+			local x,y,z=a[1],a[2],a[3]
+			if hits then
+				local m,side=self:vary(tl)
+				x*=m;y*=m;z*=m
+				if n=='Head' then y*=side;z*=side end
+				x+=self:recoil(n,t)
+			end
+			local q=DRIFT[n]
+			if q then x+=q[1]*drift(t,q[3]);y+=q[2]*drift(t,q[3]+9.1) end
+			local r=R(d(x),d(y),d(z))
+			if weight<1 then r=ID:Lerp(r,weight) end
 			b.Transform=base[n]*r
 		end
 	end
