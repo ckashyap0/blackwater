@@ -22,8 +22,10 @@ return Freeze({
 		Power = 'Restore the escape pod feed  %d/2',
 		Valve = 'Go to the main valve',
 		Reveal = '',
-		Choice = 'Open the main valve together  or  pull the isolator',
-		ChoiceOne = 'Wheel %s turned. The other wheel, now',
+		-- (critic panel) neutral: the bar never tells the crew which way is right; the warnings are in the world
+		Choice = 'Main valve',
+		ChoiceOne = 'Main valve  %d/2',
+		ValveFilm = 'The water is on the wheels. Light the valve lamp',
 		Pod = 'Get in the escape pod',
 		Climb = 'Climb out through the overflow shaft',
 		Ending = '',
@@ -42,13 +44,19 @@ return Freeze({
 		-- ending B: how the flood climbs the overflow shaft (stage, seconds to reach it, seconds held there)
 		Climb = { { 4, 6, 8 }, { 5, 10, 10 }, { 6, 12, 12 }, { 7, 14, 999 } },
 		PushBackDrop = 1, -- after a push-back the water falls back this many stages
+		-- after this many push-backs the water stops climbing (a slow crew never loops forever)
+		MaxPushBacks = 2,
+		-- the choice has a clock: the water in the valve hall rises a stage every `every` seconds, to these stages
+		-- (knee, then chest deep; it never reaches the push-back line here)
+		ChoiceRise = { every = 30, stages = { 3, 4 } },
 	},
 
 	Work = {
 		SumpPump = 2.5, -- hold seconds
 		PodFeed = 3,
 		Wheel = 3,
-		Isolator = 1.5,
+		Isolator = 3, -- (critic panel) as long as one wheel: a race both sides can lose
+		ValveLamp = 1,
 	},
 
 	Choice = {
@@ -110,17 +118,31 @@ return Freeze({
 	},
 
 	EndingCards = {
-		A = { title = 'EMPLOYEE OF THE MONTH', line = "The town's water runs black." },
-		B = { title = 'FIRED ON DAY ONE', line = "The town's water stays clean." },
+		-- (critic panel) plain words at the end; the joke names stay for the badges
+		A = { title = 'Work order complete.', line = "The town's water runs black.", badge = 'Employee of the Month' },
+		B = { title = 'Work order not completed.', line = "The town's water stays clean.", badge = 'Fired on Day One' },
 	},
 
 	-- the black water in the pod feed gallery (Floors.BlackWaterReach; tuning shared with Floor 3's Config.Light)
-	Reaches = { Gallery = true },
+	-- Zone Valve: the film that climbs the two wheels during the choice; the VALVE LAMP (lure ValveLure) draws it off
+	Reaches = { Gallery = true, Valve = true },
+	-- how close a film head must be to a wheel to cover it (studs)
+	WheelCover = 3.5,
 
 	-- client effects per beat (SetPieceController reads Config.<EncounterId>.Beats). Sound keys: Config.FX.Sounds.
 	Beats = {
 		-- the sump pumps take the landing down
 		PumpsOn = {
+			-- something deep in the plant knocks back, once, as the pumps catch
+			{
+				fx = 'Sound',
+				ref = 'DeepKnock',
+				sound = 'rbxassetid://9116642648',
+				volume = 0.6,
+				speed = 0.6,
+				life = 3,
+				at = 2.5,
+			},
 			{ fx = 'Sound', ref = 'SumpPump1', sound = 'Gurgle', volume = 0.8, speed = 0.7, life = 6 },
 			{ fx = 'Sound', ref = 'SumpPump2', sound = 'Gurgle', volume = 0.8, speed = 0.65, life = 6, at = 0.4 },
 		},
@@ -243,7 +265,6 @@ return Freeze({
 				keep = true,
 			},
 			{ fx = 'Sound', ref = 'MainValve', sound = 'Roar', volume = 0.9, speed = 0.6, life = 10 },
-			{ fx = 'Hide', refs = { 'MartyStand', 'MartyGrey' }, keep = true },
 			{ fx = 'Show', refs = { 'PodGlow' }, keep = true },
 		},
 		-- ending B: the isolator is pulled. Alarm, red beacons, the hall lights die, Marty is gone
@@ -260,7 +281,6 @@ return Freeze({
 				sparks = true,
 				keep = true,
 			},
-			{ fx = 'Hide', refs = { 'MartyStand', 'MartyGrey' }, keep = true },
 			{ fx = 'Shake', amp = 0.18, seconds = 2 },
 		},
 		-- just before an end cut: the town set (13_Town, hidden all floor) shows, and the kitchen tap's stream

@@ -53,13 +53,14 @@ return Freeze({
 		EndingA={letterbox=true,fade=.6,shots={
 			{from='CamShaftA',to='CamShaftB',dur=3.4,ease='Quad',fov={60,66},shake=.1,caption='Good work, rookies. See you tomorrow.',sound={id='rbxassetid://9120549625',volume=.5,speed=.8}},
 			{from='CamTownA',to='CamTownB',dur=6.5,ease='Sine',fov={48,42},caption='Blackwater. 6:12 a.m.'},
-			{from='CamTapA',to='CamTapB',dur=5.5,ease='Linear',fov={40,36},caption='EMPLOYEE OF THE MONTH'},
+			{from='CamBoardA',to='CamBoardB',dur=2.6,ease='Linear',fov={44,40}}, -- (critic panel) the TODAY sheet, their names, the tall man at the back
+			{from='CamTapA',to='CamTapB',dur=5.5,ease='Linear',fov={40,36},caption='Work order complete.'},
 		},
 		grade={
 			{t=0,sat=-.3,con=.2,bri=-.05,tint={190,200,210},bloom=.1},
 			{t=3.4,sat=.08,con=.12,bri=.06,tint={255,226,196},bloom=.45},
 			{t=9.9,sat=-.05,con=.18,bri=0,tint={235,228,220},bloom=.2},
-			{t=15.4,sat=-.15,con=.2,bri=-.02,tint={225,225,222},bloom=.15},
+			{t=18,sat=-.15,con=.2,bri=-.02,tint={225,225,222},bloom=.15},
 		}},
 		-- ending B: dawn at the surface. The gate stands open, a new crew's van pulls in, and Marty is behind the gate.
 		-- Then the town, and the same kitchen tap running clear.
@@ -67,7 +68,7 @@ return Freeze({
 			{from='CamDawnA',to='CamDawnB',dur=5,ease='Sine',fov={55,50},caption='Blackwater. 6:12 a.m.'},
 			{from='CamGateA',to='CamGateB',dur=4.2,ease='Linear',fov={40,34},caption='Rookies. Good.'},
 			{from='CamTownA',to='CamTownB',dur=5,ease='Sine',fov={48,42}},
-			{from='CamTapA',to='CamTapB',dur=4.5,ease='Linear',fov={40,36},caption='FIRED ON DAY ONE'},
+			{from='CamTapA',to='CamTapB',dur=4.5,ease='Linear',fov={40,36},caption='Work order not completed.'},
 		},
 		grade={
 			{t=0,sat=.05,con=.12,bri=.05,tint={255,228,200},bloom=.4},

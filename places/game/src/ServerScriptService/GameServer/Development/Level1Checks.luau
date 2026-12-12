@@ -144,18 +144,28 @@ function Checks.Run()
 			SetSpeedModifier = function()
 				return true
 			end,
-			AwardMilestone = function(name, amount, ids)
-				table.insert(awards, { name = name, amount = amount, ids = ids })
-				return true
-			end,
-			Escape = function(p)
+			-- (ElevatorService's Escape: pays the ending bonus to the accepted crew and returns their ids)
+			Escape = function(p, bonus)
 				table.insert(escapes, p)
-				return true, 'Test'
+				local ids = {}
+				for _, c in crew do
+					table.insert(ids, c.UserId)
+				end
+				if bonus then
+					table.insert(awards, { name = bonus.name, amount = bonus.amount, ids = ids })
+				end
+				return true, 'Test', ids
 			end,
 		})
 		f._Crew = function()
 			return crew
 		end -- (fake players: the floor never sees real Player objects here)
+		-- (PushBack moves real characters a moment later: the stand-in only records who it was asked to move)
+		f._pushBack = {
+			Run = function(players)
+				f._pushedCount = #players
+			end,
+		}
 		f:Activate()
 		local ok, err = xpcall(function()
 			fn(f, defs, m, crew, enabled, escapes, awards)
@@ -179,7 +189,8 @@ function Checks.Run()
 		assert(f._stage == 'Power', 'pumps did not lead to Power')
 		assert(use(defs, 'L1PodFeed1'))
 		assert(use(defs, 'L1PodFeed2'))
-		assert(f._stage == 'Valve', 'feeds did not lead to Valve')
+		assert(f._stage == 'Power' and m:GetAttribute('FeedsOnAt'), 'the feeds did not start the blackout')
+		f:_SetStage('Valve') -- (the floor does this 3 s later)
 		for _, p in crew do
 			p:at(Refs.Get(m, 'ValveHallZone'))
 		end
@@ -257,7 +268,20 @@ function Checks.Run()
 		for _, c in Config.Flood.Climb do
 			assert(c[1] <= n and heights[c[1]] ~= nil, 'climb stage out of range')
 		end
-		for _, b in { 'PumpsOn', 'PowerUp', 'Knocks', 'ValveOpen', 'FloodStart', 'TownHide', 'TownA', 'TownB' } do
+		for _, b in
+			{
+				'PumpsOn',
+				'PowerUp',
+				'Cough',
+				'Knocks',
+				'MainSurge',
+				'ValveOpen',
+				'FloodStart',
+				'TownHide',
+				'TownA',
+				'TownB',
+			}
+		do
 			assert(Config.Beats[b], 'no beat ' .. b)
 		end
 	end)
@@ -301,6 +325,22 @@ function Checks.Run()
 				'TapBasin',
 				'NewCrewVan',
 				'GateMarty',
+				'MartyGrey',
+				'CrewBoardToday',
+				'DawnMark',
+				'PipeKnock1',
+				'PipeKnock2',
+				'PipeKnock3',
+				'MainKnock1',
+				'MainKnock2',
+				'MainKnock3',
+				'VH2',
+				'VH3',
+				'VH4',
+				'VH5',
+				'Beacon2',
+				'Beacon3',
+				'Beacon4',
 			}
 		do
 			table.insert(names, r)
@@ -343,7 +383,10 @@ function Checks.Run()
 			assert(f._water and f._water:Stage() == Config.Flood.Drained, 'the pumps did not take the flood down')
 			assert(use(defs, 'L1PodFeed1'))
 			assert(use(defs, 'L1PodFeed2'))
-			assert(f._stage == 'Valve')
+			assert(not use(defs, 'L1PodFeed1'), 'a feed worked again during the blackout')
+			assert(f._stage == 'Power' and m:GetAttribute('FeedsOnAt'), 'no blackout after the feeds')
+			task.wait(3.2)
+			assert(f._stage == 'Valve', 'the blackout did not lead to Valve')
 			assert(m:GetAttribute('Beat_PowerUp'), 'no PowerUp beat')
 			-- one crew member in the hall: no reveal until the other comes or WaitForCrew passes
 			crew[1]:at(Refs.Get(m, 'ValveHallZone'))
@@ -363,7 +406,12 @@ function Checks.Run()
 			assert(enabled.L1WheelA and enabled.L1WheelB and enabled.L1Isolator)
 			assert(use(defs, 'L1WheelA', crew[1]))
 			assert(f._choice == nil, 'one wheel chose an ending')
-			assert(m:GetAttribute('TaskText'):find('Wheel A'), 'no "other wheel" text')
+			assert(m:GetAttribute('TaskText'):find('1/2'), 'no 1/2 on the task bar')
+			-- one person cannot turn both wheels when the crew is 2+
+			assert(use(defs, 'L1WheelB', crew[1]))
+			assert(f._choice == nil and f._wheels.A == nil, 'one player turned both wheels')
+			f._wheels = {}
+			f._wheelBy = {}
 			-- the lone wheel unwinds after the window
 			f._wheels.A = os.clock() - Config.Choice.SyncWindow - 1
 			f:_Step(0.1)

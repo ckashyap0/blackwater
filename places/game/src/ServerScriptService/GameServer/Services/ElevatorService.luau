@@ -374,7 +374,9 @@ function Service:_Load(snapshot)
 				if result.ok then logDescent(snapshot.currentFloorNumber,true) end
 				return result.ok,result.code
 			end,
-			Escape=function(player)
+			-- (Floor 1) bonus = {name=, amount=}: a one-off ending bonus paid to exactly the crew this escape accepts,
+			-- once per run, after the run accepts it (amount from server config, capped at 100)
+			Escape=function(player,bonus)
 				if not live() or self.State~="Open" then return false,"FloorInactive" end
 				local ids={}
 				for _,p in self._players:GetPlayers()do
@@ -382,15 +384,14 @@ function Service:_Load(snapshot)
 					local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 					if record and record.connectionState=="Connected" and record.lifeState=="Alive" and root and (root.Position-Refs.Get(model,"ObjectivePanel").Position).Magnitude<=8 then table.insert(ids,p.UserId)end
 				end
-				local result=self:_Command("Escape",{escapedUserIds=ids});if result.ok then self:_Command("Resolve")end
-				return result.ok,result.code
-			end,
-			-- (Floor 1 ending) a one-off bonus for this run (e.g. "EndingB"), paid like floor pay: once per run per
-			-- milestone, connected and not dead, only the listed crew. Amounts come from server config only.
-			AwardMilestone=function(milestone,amount,onlyIds)
-				if not live() or type(milestone)~="string" or #milestone>24 then return false end
-				amount=math.clamp(math.floor(tonumber(amount) or 0),0,100);if amount<=0 then return false end
-				self:_PayCrew(self._runs:GetSnapshot(),amount,milestone,onlyIds);return true
+				local before=self._runs:GetSnapshot()
+				local result=self:_Command("Escape",{escapedUserIds=ids})
+				if result.ok and type(bonus)=="table" and type(bonus.name)=="string" and #bonus.name<=24 then
+					local amount=math.clamp(math.floor(tonumber(bonus.amount) or 0),0,100)
+					if amount>0 then self:_PayCrew(before,amount,bonus.name,ids) end
+				end
+				if result.ok then self:_Command("Resolve")end
+				return result.ok,result.code,ids
 			end}
 		local encounter=model:GetAttribute("EncounterId")
 		local implementation=encounter=="Level5" and Level5Floor or encounter=="Level4" and Level4Floor or encounter=="Level3" and Level3Floor or encounter=="Level1" and Level1Floor or TemporaryFloor

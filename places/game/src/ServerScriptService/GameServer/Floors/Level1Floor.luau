@@ -75,6 +75,7 @@ end
 
 function Floor.new(model, number)
 	return setmetatable({
+		_pushBack = PushBack, -- (dev checks swap in a stand-in)
 		Model = model,
 		Number = number,
 		_state = 'Inactive',
@@ -82,6 +83,7 @@ function Floor.new(model, number)
 		_scope = Scope.new(),
 		_rng = Random.new(),
 		_pumps = {},
+		_wheelBy = {},
 		_feeds = {},
 		_wheels = {},
 		_choice = nil,
@@ -173,22 +175,64 @@ function Floor:_SetStage(stage)
 	local m = self.Model
 	m:SetAttribute('Stage', stage)
 	m:SetAttribute('StageAt', self:_Now())
-	if stage == 'Power' and self._reach then
-		for _, r in self._reach._reaches do
-			if r.folder:GetAttribute('Zone') == 'Gallery' then
-				self._reach:Wake(r.id)
-			end
-		end
+	if stage == 'Power' then
+		self:_Reaches('Gallery', 'Wake')
 	end
 	if stage == 'Valve' then
-		if self._reach then
-			for _, r in self._reach._reaches do
+		self:_Reaches('Gallery', 'Settle')
+		self:_Beat('PowerUp')
+		-- (critic panel) the last tape plays on the walk to the valve, so nobody chooses before it ends
+		self:_PlayTapes()
+	end
+	if stage == 'Choice' then
+		task.delay(Config.Choice.IsolatorLockSeconds + 0.1, function()
+			if self._state == 'Active' then
+				self:_Publish()
+			end
+		end)
+		self:_Reaches('Valve', 'Wake')
+		self._riseIdx = 0
+		self._riseAt = os.clock()
+	end
+	if stage == 'Pod' or stage == 'Climb' or stage == 'Ending' then
+		self:_Reaches('Valve', 'Settle')
+	end
+	self:_Publish()
+end
+-- wake or settle every reach in a zone (Gallery, Valve)
+function Floor:_Reaches(zone, what)
+	if not self._reach then
+		return
+	end
+	for _, r in self._reach._reaches do
+		if r.folder:GetAttribute('Zone') == zone then
+			if what == 'Wake' then
+				self._reach:Wake(r.id)
+			else
 				self._reach:SetRest(r.id, 0)
 			end
 		end
-		self:_Beat('PowerUp')
 	end
-	self:_Publish()
+end
+-- is a valve wheel under the film right now?
+function Floor:_WheelCovered(k)
+	if not self._reach or self._stage ~= 'Choice' then
+		return false
+	end
+	local w = Ref(self.Model, 'MainWheel' .. k)
+	if not w then
+		return false
+	end
+	for _, r in self._reach._reaches do
+		if r.folder:GetAttribute('Zone') == 'Valve' and self._reach:Covers(r, w.Position, Config.WheelCover) then
+			return true
+		end
+	end
+	return false
+end
+function Floor:_LureLit(name)
+	local l = Ref(self.Model, name)
+	return l ~= nil and l:GetAttribute('Lit') == true
 end
 function Floor:_Next()
 	local i = self:_StageIndex()
@@ -205,7 +249,7 @@ function Floor:_Cut(id)
 		return 0
 	end
 	local seconds = Floor.CutSeconds(id)
-	self._cutUntil = os.clock() + seconds
+	self._cutUntil = os.clock() + seconds + 0.8 -- (Codex) a client is busy for a moment after a cut ends
 	return seconds
 end
 function Floor:InCut()
@@ -233,6 +277,8 @@ function Floor:_CrewIn(zoneName, wait, key)
 	end
 	if any and not self[key] then
 		self[key] = os.clock()
+	elseif not any then
+		self[key] = nil -- (Codex) an old entry never ends the floor after everyone left the zone
 	end
 	return all or (self[key] ~= nil and os.clock() - self[key] >= wait)
 end
@@ -245,7 +291,17 @@ function Floor:_Solo()
 	return #self:_Crew() <= 1
 end
 function Floor:_WheelDone(player, key)
+	local other = key == 'A' and 'B' or 'A'
+	local solo = Config.Choice.SoloNoWindow and self:_Solo()
+	-- (Codex) with 2+ crew the two wheels need two different people, and a wheel turned too late starts over
+	-- instead of locking both
+	local t = self._wheels[other]
+	if t and not solo and (self._wheelBy[other] == player or os.clock() - t > Config.Choice.SyncWindow) then
+		self._wheels[other] = nil
+		self._wheelBy[other] = nil
+	end
 	self._wheels[key] = os.clock()
+	self._wheelBy[key] = player
 	local a, b = self._wheels.A, self._wheels.B
 	if a and b and (math.abs(a - b) <= Config.Choice.SyncWindow or (Config.Choice.SoloNoWindow and self:_Solo())) then
 		self:_ChooseA(player)
@@ -261,7 +317,12 @@ function Floor:_ChooseA(_player)
 	self._choice = 'A'
 	self.Model:SetAttribute('Ending', 'A')
 	self:_Beat('ValveOpen')
-	self:_MartyGone()
+	-- (critic panel) never vanish in plain view: he goes while ValveA's first shot looks down the main
+	task.delay(Cinematic.LEAD + (CUTS.ValveA.fade or 0.35) + 0.3, function()
+		if self._state == 'Active' then
+			self:_MartyGone()
+		end
+	end)
 	task.delay(Cinematic.LEAD + 1.2, function()
 		if self._state == 'Active' then
 			self:_Beat('MainSurge')
@@ -285,7 +346,12 @@ function Floor:_ChooseB(_player)
 	self._choice = 'B'
 	self.Model:SetAttribute('Ending', 'B')
 	self:_Beat('FloodStart')
-	self:_MartyGone()
+	-- (critic panel) he goes once the light chain has put his end of the hall in the dark
+	task.delay(1.8, function()
+		if self._state == 'Active' then
+			self:_MartyGone()
+		end
+	end)
 	self:_SetStage('Climb')
 	self._climb = { idx = 1, at = os.clock(), held = false }
 	self:_ClimbTo(1)
@@ -308,7 +374,7 @@ function Floor:_ClimbTo(idx)
 end
 function Floor:_ClimbStep()
 	local c = self._climb
-	if not c or self._ending then
+	if not c or self._ending or c.held then
 		return
 	end
 	local step = Config.Flood.Climb[c.idx]
@@ -324,12 +390,31 @@ function Floor:_ClimbFail()
 	if self._choice ~= 'B' or self._ending or self._state ~= 'Active' then
 		return
 	end
-	local crew = self:_Crew()
-	PushBack.Run(crew, Ref(self.Model, 'ClimbCheckpoint'))
+	-- (Codex) one flood failure is one push-back: the water is still above the line while it falls back
+	if os.clock() < (self._pushLock or 0) then
+		return
+	end
+	self._pushLock = os.clock() + PushBack.FadeIn + PushBack.Hold + 4
+	-- (critic panel) nobody already out (in the exit zone) is pulled back down
+	local exit = Ref(self.Model, 'ShaftExitZone')
+	local crew = {}
+	for _, p in self:_Crew() do
+		if not inside(exit, rootOf(p).Position) then
+			table.insert(crew, p)
+		end
+	end
+	self._pushBacks = (self._pushBacks or 0) + 1
+	if #crew > 0 then
+		self._pushBack.Run(crew, Ref(self.Model, 'ClimbCheckpoint'))
+	end
 	local back = math.max(1, (self._climb and self._climb.idx or 1) - Config.Flood.PushBackDrop)
 	task.delay(PushBack.FadeIn, function()
 		if self._state == 'Active' then
 			self:_ClimbTo(back)
+			-- after MaxPushBacks the water holds where it is now: no endless loop for a slow crew
+			if self._pushBacks >= Config.Flood.MaxPushBacks and self._climb then
+				self._climb.held = true
+			end
 		end
 	end)
 end
@@ -407,7 +492,7 @@ end
 function Floor:_PlayTapes()
 	for i, t in Config.Tapes do
 		task.delay(t.at, function()
-			if self._state ~= 'Active' or self._choice or self._said['Tape' .. i] then
+			if self._state ~= 'Active' or self._ending or self._said['Tape' .. i] then
 				return
 			end
 			self._said['Tape' .. i] = true
@@ -442,11 +527,6 @@ function Floor:_End(ending)
 	self._state = 'Ending'
 	self:_SetStage('Ending')
 	self:_Beat(ending == 'A' and 'TownA' or 'TownB')
-	for _, p in self._context.GetPlayers() do
-		if typeof(p) == 'Instance' and p:IsA('Player') then
-			p:SetAttribute('EHEnding', ending)
-		end
-	end
 	local seconds = self:_Cut(ending == 'A' and 'EndingA' or 'EndingB')
 	local fade = (CUTS[ending == 'A' and 'EndingA' or 'EndingB'].fade or 0.35)
 	-- ending B: while the first fade is black the crew is set down on the dam (DawnMark), so the dawn shot shows
@@ -480,7 +560,9 @@ function Floor:_Gather(markName)
 	local crew = self:_Crew()
 	local ignore = {}
 	for _, p in crew do
-		table.insert(ignore, p.Character)
+		if typeof(p.Character) == 'Instance' then
+			table.insert(ignore, p.Character)
+		end
 	end
 	for i, p in crew do
 		local angle = (i - 1) / math.max(1, #crew) * math.pi * 2
@@ -499,31 +581,42 @@ function Floor:_Escape(attempt)
 	if self._state == 'Completed' or self._state == 'Stopped' then
 		return false
 	end
-	local crew = self:_Crew()
-	-- the ending bonus (Config.Level1.EndingBonus), once per run, only for those leaving now (ElevatorService's key)
-	local bonus = Config.EndingBonus[self._ending] or 0
-	if bonus > 0 and self._context.AwardMilestone and attempt == 1 then
-		local ids = {}
-		for _, p in crew do
-			table.insert(ids, p.UserId)
+	local function retry(nextAttempt)
+		-- (Codex) a suspended run (the last player reconnecting, a revive vote) never uses up the retries:
+		-- keep trying every second until it resumes, for up to two minutes
+		if nextAttempt > 120 then
+			warn('[ElevatorHorror] Level 1 escape: gave up')
+			return
 		end
-		pcall(self._context.AwardMilestone, 'Ending' .. self._ending, bonus, ids)
-	end
-	local ok, code = self._context.Escape(crew[1])
-	if ok then
-		self._state = 'Completed'
-		return true
-	end
-	-- (nobody near the mark yet, or the lift mid-state: gather again and retry a few times)
-	warn('[ElevatorHorror] Level 1 escape: ' .. tostring(code))
-	if attempt < 6 then
 		task.delay(1, function()
 			if self._state ~= 'Stopped' and self._state ~= 'Completed' then
 				self:_Gather()
-				self:_Escape(attempt + 1)
+				self:_Escape(nextAttempt)
 			end
 		end)
 	end
+	local crew = self:_Crew()
+	if #crew == 0 or self._context.IsSuspended() then
+		retry(attempt + 1)
+		return false
+	end
+	-- the ending bonus (Config.Level1.EndingBonus) rides on the escape itself: ElevatorService pays it to exactly
+	-- the crew the run accepts, once per run (a key per run and ending)
+	local amount = Config.EndingBonus[self._ending] or 0
+	local bonus = amount > 0 and { name = 'Ending' .. self._ending, amount = amount } or nil
+	local ok, code, ids = self._context.Escape(crew[1], bonus)
+	if ok then
+		self._state = 'Completed'
+		-- the ending marker, only for those who left (results screen, badges)
+		for _, p in self._context.GetPlayers() do
+			if typeof(p) == 'Instance' and p:IsA('Player') and (not ids or table.find(ids, p.UserId)) then
+				p:SetAttribute('EHEnding', self._ending)
+			end
+		end
+		return true
+	end
+	warn('[ElevatorHorror] Level 1 escape: ' .. tostring(code))
+	retry(attempt + 1)
 	return false
 end
 
@@ -557,9 +650,13 @@ function Floor:_Publish()
 	elseif st == 'Choice' then
 		local a, b = self._wheels.A, self._wheels.B
 		if (a or b) and not (a and b) then
-			text = string.format(T.ChoiceOne, a and 'A' or 'B')
+			text = string.format(T.ChoiceOne, 1)
 		else
 			text = T.Choice
+		end
+		if (self:_WheelCovered('A') or self:_WheelCovered('B')) and not self:_LureLit('ValveLure') then
+			text = T.ValveFilm
+			table.insert(targets, 'ValveLampSwitch')
 		end
 		if not a then
 			table.insert(targets, 'MainWheelA')
@@ -567,7 +664,6 @@ function Floor:_Publish()
 		if not b then
 			table.insert(targets, 'MainWheelB')
 		end
-		table.insert(targets, 'Isolator')
 	elseif st == 'Pod' then
 		text = T.Pod
 		targets = { 'PodDoor' }
@@ -588,9 +684,10 @@ function Floor:_Publish()
 			enable('L1PodFeed' .. i, live and st == 'Power' and not self._feeds[i])
 		end
 		local open = live and self:_ChoiceOpen()
-		enable('L1WheelA', open and not self._wheels.A)
-		enable('L1WheelB', open and not self._wheels.B)
-		enable('L1Isolator', open)
+		enable('L1WheelA', open and not self._wheels.A and not self:_WheelCovered('A'))
+		enable('L1WheelB', open and not self._wheels.B and not self:_WheelCovered('B'))
+		enable('L1Isolator', open and os.clock() >= (self._choiceAt or 0) + Config.Choice.IsolatorLockSeconds)
+		enable('L1ValveLamp', open and not self:_LureLit('ValveLure'))
 	end
 	m:SetAttribute('TaskText', text)
 	m:SetAttribute('TaskTargets', table.concat(targets, ','))
@@ -610,6 +707,12 @@ function Floor:Prepare(context)
 	local W = Config.Work
 	m:SetAttribute('Stage', 'Arrival')
 	m:SetAttribute('Ending', nil)
+	-- (Codex) a marker from an earlier run never carries into this one
+	for _, p in context.GetPlayers() do
+		if typeof(p) == 'Instance' and p:IsA('Player') then
+			p:SetAttribute('EHEnding', nil)
+		end
+	end
 	-- the flood: the authored Flood folder (tagged BWRisingWater), with Config defaults for any attribute not set
 	local folder = RisingWater.All(m)[1]
 	if folder then
@@ -701,14 +804,26 @@ function Floor:Prepare(context)
 			return true, 'Started'
 		end)
 		job('L1PodFeed' .. i, 'PodFeed' .. i, 'Close breaker', W.PodFeed, function()
-			if self._stage ~= 'Power' or self._feeds[i] then
+			if self._stage ~= 'Power' or self._feeds[i] or self:_Count(self._feeds) >= 2 then
 				return false, 'Unavailable'
 			end
 			return true
 		end, function()
 			self._feeds[i] = true
 			if self:_Count(self._feeds) >= 2 then
-				self:_SetStage('Valve')
+				-- (critic panel) every torch on the floor dies at once; three seconds of dark, then the hall lights
+				if self._reach then
+					for _, p in self:_Crew() do
+						self._reach:Snuff(p)
+					end
+				end
+				self.Model:SetAttribute('FeedsOnAt', self:_Now())
+				self:_Publish()
+				task.delay(3, function()
+					if self._state == 'Active' and self._stage == 'Power' then
+						self:_SetStage('Valve')
+					end
+				end)
 			else
 				self:_Publish()
 			end
@@ -720,11 +835,27 @@ function Floor:Prepare(context)
 			if not self:_ChoiceOpen() or self._wheels[k] then
 				return false, 'Unavailable'
 			end
+			if self:_WheelCovered(k) then
+				return false, 'BlackWater'
+			end
 			return true
 		end, function(player)
 			return self:_WheelDone(player, k)
 		end)
 	end
+	job('L1ValveLamp', 'ValveLampSwitch', 'Valve lamp', W.ValveLamp, function()
+		if not self:_ChoiceOpen() or self:_LureLit('ValveLure') then
+			return false, 'Unavailable'
+		end
+		return true
+	end, function()
+		local lamp = Ref(m, 'ValveLure')
+		if lamp then
+			BlackWater.SetLure(lamp, true)
+		end
+		self:_Publish()
+		return true, 'Lit'
+	end)
 	job('L1Isolator', 'Isolator', 'Pull isolator', W.Isolator, function()
 		if not self:_ChoiceOpen() then
 			return false, 'Unavailable'
@@ -759,8 +890,16 @@ function Floor:_Step(dt)
 	if self._state == 'Ending' then
 		return
 	end
-	if self._reach and (self._stage == 'Power' or self._stage == 'Drain') then
+	if self._reach then
 		self._reach:Step(dt)
+		-- (the film moves: re-publish when a wheel's cover or the valve lamp changes)
+		local cover = tostring(self:_WheelCovered('A'))
+			.. tostring(self:_WheelCovered('B'))
+			.. tostring(self:_LureLit('ValveLure'))
+		if cover ~= self._lastCover then
+			self._lastCover = cover
+			self:_Publish()
+		end
 	end
 	local st = self._stage
 	if st == 'Arrival' then
@@ -785,19 +924,31 @@ function Floor:_Step(dt)
 				if self._state == 'Active' and self._stage == 'Valve' then
 					self._choiceAt = os.clock()
 					self:_SetStage('Choice')
-					self:_PlayTapes()
 				end
 			end)
 			self:_Publish()
 		end
 	elseif st == 'Choice' then
 		self:_MartyWatch()
+		-- (critic panel) the choice has a clock: the hall floods a stage at a time, never to the push-back line
+		local R = Config.Flood.ChoiceRise
+		if
+			self._water
+			and self._riseAt
+			and R.stages[(self._riseIdx or 0) + 1]
+			and os.clock() - self._riseAt >= R.every
+		then
+			self._riseIdx = (self._riseIdx or 0) + 1
+			self._riseAt = os.clock()
+			self._water:ToStage(R.stages[self._riseIdx], 10)
+		end
 		-- with 2+ crew a lone wheel unwinds once the window has passed
 		local a, b = self._wheels.A, self._wheels.B
 		if not self:_Solo() and ((a and not b) or (b and not a)) then
 			local t = a or b
 			if os.clock() - t > Config.Choice.SyncWindow then
 				self._wheels = {}
+				self._wheelBy = {}
 				self:_Publish()
 			end
 		end
@@ -913,6 +1064,8 @@ function Floor:Debug(cmd)
 		self._choice = v
 		self:_End(v)
 		return 'End ' .. v
+	elseif (cmd == 'A' or cmd == 'B') and self._choice then
+		return 'AlreadyChose ' .. self._choice
 	elseif cmd == 'A' then
 		self:_SetStage('Choice')
 		self:_ChooseA()
