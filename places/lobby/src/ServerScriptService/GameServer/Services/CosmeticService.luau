@@ -179,6 +179,7 @@ function Service:_Load(p)
 	self._data[p]=clean(ok and raw or nil)
 	self:_Apply(p)
 	self:_CheckPasses(p)
+	self:_CheckGroups(p) -- (Nov 13) the group flashlight + title
 	-- paid random items (mystery boxes - bought with Robux, or with coins that can be bought with Robux)
 	-- are not allowed for every player: PolicyService says who. Restricted players can still buy every
 	-- cosmetic directly in the shop; only the box purchase path is closed for them.
@@ -256,23 +257,35 @@ end
 -- ===== mystery boxes =====
 -- everything a box can give, grouped by rarity: only the box exclusives (Box = true - flashlights and
 -- colours never sold in the shop; a "Jackpot" item is only ever won by its jackpot roll) and the tokens
-local function boxPool()
+-- (Nov 13) one prize pool per case: the shared box pool plus that case's own exclusives (Box = its Id), or
+-- ONLY its exclusives (+ Extra) for an Only case like the Flame Case. Matches MysteryBoxConfig.Contents.
+local function boxPool(box)
 	local pool={}
 	local function add(r,item)pool[r]=pool[r] or {};table.insert(pool[r],item) end
 	for _,slot in {"Flashlight","Beam","Title"} do
 		for _,e in Config[slot] do
-			if e.Box==true then add(BoxConfig.Rarity(slot,e),{slot=slot,e=e}) end
+			if (e.Box==true and not box.Only) or e.Box==box.Id then add(BoxConfig.Rarity(slot,e),{slot=slot,e=e}) end
 		end
 	end
-	for _,t in BoxConfig.Tokens or {} do add(t.Rarity,{slot="Token",e={Id=t.Id}}) end
-	for _,c in BoxConfig.CoinPrizes or {} do add(c.Rarity,{slot="Coins",e=c}) end
+	for _,x in box.Extra or {} do
+		local list=Config[x[1]] or {}
+		for _,e in list do if e.Id==x[2] then add(x[3],{slot=x[1],e=e}) end end
+	end
+	local tok,coin={},{}
+	for _,id in box.Tokens or {} do tok[id]=true end
+	for _,id in box.CoinIds or {} do coin[id]=true end
+	for _,t in BoxConfig.Tokens or {} do if (not box.Only) or tok[t.Id] then add(t.Rarity,{slot="Token",e={Id=t.Id}}) end end
+	for _,c in BoxConfig.CoinPrizes or {} do if (not box.Only and not box.CoinIds) or coin[c.Id] then add(c.Rarity,{slot="Coins",e=c}) end end
 	return pool
 end
 -- roll a box: the jackpot first (if the box has one), then a rarity by the box's odds and any item of that
 -- rarity. A new item is unlocked; one they already own pays back part of its coin value instead; a token
 -- is simply added to the ones they have. force = {slot,id} (Studio testing only) skips the rolls.
 function Service:_OpenBox(p,box,force)
-	self._pool=self._pool or boxPool()
+	self._pools=self._pools or {}
+	local id=box.Id
+	if not self._pools[id] then self._pools[id]=boxPool(box) end
+	self._pool=self._pools[id]
 	self._rng=self._rng or Random.new()
 	local pick,tier
 	if force then
@@ -307,6 +320,7 @@ function Service:_OpenBox(p,box,force)
 		return {slot="Token",id=pick.e.Id,refund=0,tier=tier}
 	end
 	tier=BoxConfig.Rarity(pick.slot,pick.e)
+	for _,x in box.Extra or {} do if x[1]==pick.slot and x[2]==pick.e.Id then tier=x[3] end end
 	local refund=0
 	if self:Owns(p,pick.slot,pick.e.Id) then
 		refund=math.floor((pick.e.Price or pick.e.Value or 0)*BoxConfig.Refund)
@@ -329,6 +343,32 @@ function Service:BuyBox(p,boxId)
 end
 
 -- ===== gamepasses =====
+-- (Nov 13) group rewards (Config.Groups): members get the items on every join
+function Service:_CheckGroups(p)
+	for _,spec in Config.Groups or {} do
+		task.spawn(function()
+			for attempt=1,3 do
+				local ok,isIn=pcall(function()return p:IsInGroup(spec.GroupId)end)
+				if ok then
+					if isIn and p.Parent==Players then self:Grant(p,spec.Grants) end
+					return
+				end
+				task.wait(attempt*2)
+			end
+		end)
+	end
+end
+-- a player who joins the group while in the lobby (GroupController tells us) gets the items straight away;
+-- membership is re-read fresh from GroupService so it can't be faked from the client
+function Service:_GroupJoined(p)
+	if os.clock()-((self._groupAsk or {})[p] or 0)<5 then return end
+	self._groupAsk=self._groupAsk or setmetatable({},{__mode="k"});self._groupAsk[p]=os.clock()
+	local ok,groups=pcall(function()return game:GetService("GroupService"):GetGroupsAsync(p.UserId)end)
+	if not ok or type(groups)~="table" then return end
+	for _,spec in Config.Groups or {} do
+		for _,g in groups do if g.Id==spec.GroupId and p.Parent==Players then self:Grant(p,spec.Grants) end end
+	end
+end
 function Service:_CheckPasses(p)
 	for _,spec in Config.GamePasses do
 		task.spawn(function()
@@ -394,6 +434,8 @@ function Service:_SetupPickups()
 end
 
 function Service:Start()
+	do local gp=game.ReplicatedStorage.Game:WaitForChild("Network"):FindFirstChild("GroupPrompt")
+		if gp and gp:IsA("RemoteEvent") then self._scope:Add(gp.OnServerEvent:Connect(function(p,what)if what=="Joined" then task.spawn(function()self:_GroupJoined(p)end) end end)) end end
 	self._scope:Add(self._remote.OnServerEvent:Connect(function(p,action,slot,id)
 		if os.clock()-(self._last[p] or 0)<.25 then return end
 		self._last[p]=os.clock()
