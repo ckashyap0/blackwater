@@ -5,6 +5,18 @@
 -- idea from Ryan's list of 20, so later floors (3, 2, 1) get their own and never re-run Floor 4's.
 local Ledger={}
 local used={}
+-- (Dec 12, R48) pacing on top of the once-per-run rule. REALISM=false: Ready() is just 'not Used', nothing else changes.
+-- Take/Used/Count/Plan keep their exact behaviour; Take only records WHEN a scare ran so Ready() can space them out.
+local REALISM=true
+local Players=game:GetService('Players')
+local lastAny,lastJump,beganAt=-math.huge,-math.huge,nil
+local tension,tensionAt=0,os.clock()
+local HALF_LIFE=40     -- s: tension halves this fast with no scares (relief after a peak)
+local GAP_DREAD=25     -- s since ANY scare before a glimpse
+local GAP_JUMP=90      -- s since the last JUMP before another jump
+local MAX_TENSION=.45  -- a jump waits until the screen has calmed below this
+local GRACE_JUMP=60    -- s after Ledger.Begin() before the first jump
+local CRITICAL_AT=.85  -- job progress where a scare would only cost the player the task
 
 -- id -> the floor that owns it (the number is Ryan's list)
 Ledger.Plan={
@@ -35,8 +47,74 @@ Ledger.Plan={
 	ambush='F1',     -- 20 early ambush
 	alarm='F1',      -- 15 false alarm
 }
+-- (R48) jump = a shock aimed at you; dread = a glimpse or a wrong detail. Unknown ids count as dread.
+Ledger.Kind={door='jump',neck='jump',flicker='jump',scream='jump',behind='jump',behind5='jump',ambush='jump',alarm='jump'}
+Ledger.Weight={jump=1,dread=.35}
+local function kindOf(id) return Ledger.Kind[id] or 'dread' end
+local function decayed(now) return tension*.5^((now-tensionAt)/HALF_LIFE) end
+-- pacing bookkeeping for a scare that just played (Take calls it; Note is for scares with no ledger claim)
+local function stamp(id)
+	local now=os.clock();local k=kindOf(id)
+	tension=math.min(1,decayed(now)+(Ledger.Weight[k] or .35));tensionAt=now
+	lastAny=now;if k=='jump' then lastJump=now end
+end
 function Ledger.Used(id) return used[id]~=nil end
 -- claim a scare: true the first time, false ever after (this run, this screen)
-function Ledger.Take(id) if used[id] then return false end;used[id]=os.clock();return true end
+function Ledger.Take(id) if used[id] then return false end;used[id]=os.clock();if REALISM then stamp(id) end;return true end
 function Ledger.Count() local n=0;for _ in used do n+=1 end;return n end
+
+-- 0..1, how wound up this screen is right now (decays on its own, computed on demand: no loop)
+function Ledger.Tension() return decayed(os.clock()) end
+-- optional: the floor has started (gives the first jump a grace period)
+function Ledger.Begin() beganAt=os.clock() end
+function Ledger.Note(id) if REALISM then stamp(id) end end
+
+-- the target a player is working on, found once per interaction id and cached (only on the current floor)
+local targets=setmetatable({},{__mode='v'})
+local function targetOf(id)
+	local t=targets[id];if t and t.Parent then return t end
+	local env=workspace:FindFirstChild('Runtime');env=env and env:FindFirstChild('DescentEnvironment')
+	if not env then return nil end
+	for _,d in env:GetDescendants() do if d:GetAttribute('EHInteractionId')==id then targets[id]=d;return d end end
+	return nil
+end
+-- true when a scare now would land on a moment that matters more: a camera cut, a downed player, or a job nearly done
+function Ledger.Critical(player)
+	player=player or Players.LocalPlayer
+	if not player then return false end
+	if player:GetAttribute('EHCinematic') then return true end
+	if (player:GetAttribute('EHLifeState') or 'Alive')~='Alive' then return true end
+	local id=player:GetAttribute('EHActiveInteraction')
+	if id==nil or player:GetAttribute('EHInteractionState')~='Holding' then return false end
+	local dur,st=player:GetAttribute('EHInteractionDuration'),player:GetAttribute('EHInteractionStarted')
+	if type(dur)=='number' and dur>0 and type(st)=='number' then return (workspace:GetServerTimeNow()-st)/dur>=CRITICAL_AT end
+	local ok,t=pcall(targetOf,id)
+	local f=ok and t and t:GetAttribute('EHWorkProgress')
+	return type(f)=='number' and f>=CRITICAL_AT
+end
+-- may this scare play now? (bool, reason). Does not claim it: call Take after, or use TakeIfReady.
+function Ledger.Ready(id,player)
+	if used[id] then return false,'used' end
+	if not REALISM then return true end
+	local now=os.clock()
+	if Ledger.Critical(player) then return false,'critical' end
+	if now-lastAny<GAP_DREAD then return false,'gap' end
+	if kindOf(id)=='jump' then
+		if now-lastJump<GAP_JUMP then return false,'jumpgap' end
+		if decayed(now)>=MAX_TENSION then return false,'tension' end
+		if beganAt and now-beganAt<GRACE_JUMP then return false,'grace' end
+	end
+	return true
+end
+function Ledger.TakeIfReady(id,player) if not Ledger.Ready(id,player) then return false end;return Ledger.Take(id) end
+-- a copy of list in an order of its own for this player (same every call), so two players on one floor get different
+-- first beats. REALISM=false or no player: the list as given.
+function Ledger.Order(list,player)
+	local out=table.clone(list)
+	player=player or Players.LocalPlayer
+	if not REALISM or not player then return out end
+	local r=Random.new(player.UserId+#out)
+	for i=#out,2,-1 do local j=r:NextInteger(1,i);out[i],out[j]=out[j],out[i] end
+	return out
+end
 return Ledger
