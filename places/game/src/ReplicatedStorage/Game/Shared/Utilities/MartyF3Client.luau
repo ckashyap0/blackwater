@@ -19,12 +19,19 @@ local okL,Ledger=pcall(require,Shared.Utilities.ScareLedger)
 local okC,ChaseFx=pcall(require,Shared.Utilities.MartyChaseFx)
 local okD,DeathCut=pcall(require,Shared.Utilities.MartyDeathCut)
 local player=Players.LocalPlayer
+-- (R48) REALISM: stop-start roof crawl, head that tracks you in quick glances, weight on every plant, plant-synced grating
+-- ticks, an escalating telegraph, and living scare copies (breath, head turns, crawling bolt). false = the Dec 11 code.
+local REALISM=true
+local ARMS=Rig.ARMS or {'LeftUpperArm','RightUpperArm'}
 local M={}
 local A=nil
 local FORCED=false -- Studio debug: a scare sent with force (L3:Scare=<id>) skips the once-per-run ledger
 local S={phase=0,shown=false,pos=nil,yaw=0,roof=true,lastState=nil,stepAt=0,lastLit=0}
 local function now()return workspace:GetServerTimeNow() end
 local function smooth(u)u=math.clamp(u,0,1);return u*u*(3-2*u) end
+local function eInQuad(u)u=math.clamp(u,0,1);return u*u end -- (R48) local eases (no new dependency on MartyRig.Ease)
+local function eIn(u)u=math.clamp(u,0,1);return u*u*u end
+local function eOut(u)u=1-math.clamp(u,0,1);return 1-u*u*u end
 local function sound(id,parent,vol,speed,life)
  local s=Instance.new('Sound');s.SoundId=id;s.Volume=vol or .5;s.PlaybackSpeed=(speed or 1)*(.92+math.random()*.16)
  s.RollOffMinDistance=8;s.RollOffMaxDistance=120
@@ -60,6 +67,82 @@ local function cycle(prefix,phase)
  -- (Dec 11 anim) planted hands/feet re-timed so they never slide, eased steps, head and chest trailing (MartyRig)
  Rig.Cycle(A,prefix,Poses.Frames,phase);Rig.Settle(A,S.dt or 1/60)
 end
+-- (R48) ROOF CRAWL REALISM. A crawler reads as alive when it stops dead mid-reach, holds, then bursts on (a constant
+-- cadence reads as a loop). Visual only: the server position stays the truth; the drawn body lags it by at most 6 studs,
+-- only on the roof (never in Hunt/Search, where the touch check runs).
+local ROOF={near=40,maxLag=6,burst=1.3,burstFor=.9,look=35,lookYaw=math.rad(35),lookPitch=math.rad(20)}
+local function rnd(a,b)return a+math.random()*(b-a) end
+local function roofMotion(st,pos,yaw,speed,dt)
+ dt=math.min(dt,1/30)
+ local t=os.clock()
+ local H=S.halt;if not H then H={next=t+rnd(4,9)};S.halt=H end
+ local root=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
+ local near=root and (root.Position-S.pos).Magnitude<ROOF.near
+ local moving=speed>.5 and st=='Overhead'
+ if H.untilT then
+  if t>=H.untilT or not moving or (S.pos-pos).Magnitude>ROOF.maxLag then
+   H.untilT=nil;H.next=t+rnd(4,9)
+   if moving then H.burstUntil=t+ROOF.burstFor;sound(Config.Sounds.creak,atPoint(S.pos),.2,.38,4) end -- moves off: one long low creak
+  end
+ elseif moving and near and t>=H.next then
+  H.untilT=t+rnd(.6,1.4);sound(Config.Sounds.creak,atPoint(S.pos),.1,.75,3) -- stops dead: the grating settles under him
+ end
+ local halted=H.untilT~=nil
+ local burst=not halted and H.burstUntil and t<H.burstUntil
+ S.mul=halted and 0 or (burst and ROOF.burst or 1)
+ if not halted then S.pos=S.pos:Lerp(pos,1-math.exp(-dt*(burst and 14 or 8))) end
+ -- turns: the head goes first (roofExtras), the body follows a beat later and slower
+ local dy=math.atan2(math.sin(yaw-S.yaw),math.cos(yaw-S.yaw))
+ if math.abs(dy)>math.rad(25) and not S.turnAt then S.turnAt=t end
+ if S.turnAt and math.abs(dy)<math.rad(8) then S.turnAt=nil end
+ local rate=halted and 0 or ((S.turnAt and t-S.turnAt<.15) and 3 or 10)
+ local step=dy*(1-math.exp(-dt*rate));S.yaw+=step;S.yawRate=step/math.max(dt,1e-3)
+ return true
+end
+-- after the pose and place(): weight on each plant, chest drag on turns, the head glancing at you, plant-synced sound
+local function roofExtras(speed,yaw,dt,dist,cam)
+ dt=math.min(dt,1/30)
+ local t=os.clock()
+ if t-(S.extrasAt or 0)>.5 then S.look=nil;S.drag=0;S.plantQ=nil;S.dipAt=nil end;S.extrasAt=t -- back on the roof: start fresh
+ local q=math.floor(S.phase*4) -- a hand or a knee lands every quarter cycle
+ if S.plantQ and q~=S.plantQ and speed>.5 and (S.mul or 1)>0 then
+  S.dipAt=t
+  if dist<60 and t-(S.tickAt or 0)>.25 then -- at most 4 a second
+   S.tickAt=t;local f=1-dist/60
+   if q%2==0 then sound(Config.Sounds.creak,atPoint(S.pos),.05+.16*f,1.15,2) -- a hand: light, high grating tick
+   else sound(Config.Sounds.clunk,atPoint(S.pos),.07+.2*f,.5,2) end -- a knee: heavy, low
+   if math.random()<.08 then sound(Config.Sounds.crawl,atPoint(S.pos),.05+.1*f,.8,3) end -- now and then a scrape
+  end
+ end
+ S.plantQ=q
+ local x=S.dipAt and t-S.dipAt or 9
+ if x<.35 then local k=x<.04 and x/.04 or math.exp(-(x-.04)/.07);Rig.Nudge(A,'UpperTorso',Rig.Rot(A,'UpperTorso','X',math.rad(1.5)*k),ARMS) end
+ -- chest drags behind the body's turn (about world up, so it reads the same upside down)
+ local want=math.clamp(-(S.yawRate or 0)*.08,-math.rad(8),math.rad(8))
+ S.drag=(S.drag or 0)+(want-(S.drag or 0))*(1-math.exp(-dt/.1))
+ local ut=A.bones.UpperTorso
+ if ut and math.abs(S.drag)>1e-3 then Rig.Nudge(A,'UpperTorso',CFrame.fromAxisAngle(ut.TransformedWorldCFrame:VectorToObjectSpace(Vector3.yAxis),S.drag),ARMS) end
+ -- head: quick re-target (~0.12 s), then hold 0.5-1.5 s while the body carries it; leads every sharp turn
+ local hd=A.bones.Head;local ax=A.axes and A.axes.Head
+ if not (hd and ax) then return end
+ local L=S.look;if not L then L={y=0,p=0,ty=0,tp=0,next=0};S.look=L end
+ local target
+ if S.turnAt then target=S.pos+CFrame.Angles(0,yaw,0).LookVector*12
+ elseif cam and dist<ROOF.look and (S.gather or 0)==0 then target=cam.CFrame.Position end
+ if (S.turnAt~=nil)~=(L.turning==true) then L.next=0 end;L.turning=S.turnAt~=nil
+ if t>=L.next then
+  if target then
+   local W=hd.TransformedWorldCFrame;local d=W:VectorToObjectSpace(target-W.Position)
+   local fx,fy,fz=d:Dot(ax.X),d:Dot(ax.Y),-d:Dot(ax.Z)
+   L.ty=math.clamp(-math.atan2(fx,fz),-ROOF.lookYaw,ROOF.lookYaw)
+   L.tp=math.clamp(math.atan2(fy,math.sqrt(fx*fx+fz*fz)),-ROOF.lookPitch,ROOF.lookPitch)
+   L.next=t+(S.turnAt and .15 or rnd(.5,1.5))
+  else L.ty=0;L.tp=0;L.next=t+.3 end
+ end
+ local k=1-math.exp(-dt/(target and .035 or .25))
+ L.y+=(L.ty-L.y)*k;L.p+=(L.tp-L.p)*k
+ if math.abs(L.y)+math.abs(L.p)>1e-3 then Rig.Nudge(A,'Head',Rig.Rot(A,'Head','Y',L.y)*Rig.Rot(A,'Head','X',L.p)) end
+end
 local function frame(floor,dt)
  local st=floor:GetAttribute('MF3State') or 'Hidden'
  local pos=floor:GetAttribute('MF3Pos');local yaw=floor:GetAttribute('MF3Yaw') or 0
@@ -75,17 +158,25 @@ local function frame(floor,dt)
   return
  end
  if not S.pos or (S.pos-pos).Magnitude>40 or st~=S.lastState and (st=='Drop' or st=='Climb') then S.pos=pos end
+ local roofReal=REALISM and (st=='Overhead' or st=='Telegraph')
+ if roofReal and not S.xfail then local okM,eM=pcall(roofMotion,st,pos,yaw,speed,dt);if not okM then S.xfail=true;warn('[ElevatorHorror] Marty F3 realism off: '..tostring(eM)) end end
+ if not roofReal or S.xfail then S.mul=1
  S.pos=S.pos:Lerp(pos,1-math.exp(-dt*8))
  local dy=math.atan2(math.sin(yaw-S.yaw),math.cos(yaw-S.yaw));S.yaw+=dy*(1-math.exp(-dt*10))
+ end
  -- a planted limb slides Stride back over Duty of the cycle, so the body covers Stride/Duty per cycle (no foot slide)
  local scale=A.scale or 3.57;local strideStuds=Poses.Stride/(Poses.Duty or 1)*scale
  local F
  if st=='Overhead' or st=='Telegraph' then
   S.roof=true
   F=CFrame.new(S.pos)*CFrame.Angles(0,S.yaw,0)*CFrame.Angles(0,0,math.pi)
+  if REALISM then -- (R48) the body rolls a touch from side to side with the stride (weight moving hand to hand)
+   S.rollW=(S.rollW or 0)+((speed>.5 and 1 or 0)-(S.rollW or 0))*(1-math.exp(-dt/.2))
+   F=F*CFrame.Angles(0,0,math.rad(2)*S.rollW*math.sin(S.phase*2*math.pi))
+  end
   -- (Dec 11 anim) crawl (crossfaded with the hang, never a pop), or the hang: still, breathing, now and then a slow
   -- head roll. The last 0.25 s of the telegraph he gathers (chest and head curl in) before he lets go.
-  if speed>.5 then S.phase+=speed*dt/strideStuds end
+  if speed>.5 then S.phase+=speed*dt/strideStuds*(REALISM and S.mul or 1) end
   Rig.Locomote(A,dt,{prefix='K',n=Poses.Frames,phase=S.phase,moving=speed>.5,idle={from='KI1',to='KI2',u=.5,breath=1.5,roll=st=='Overhead' and 25 or nil}})
   local tele=st=='Telegraph' and now()-(floor:GetAttribute('MF3TeleAt') or now()) or 0
   S.gather=tele>3.75 and Rig.Ease.inOut((tele-3.75)/.25) or 0
@@ -123,7 +214,12 @@ local function frame(floor,dt)
    local before=S.phase
    S.phase+=speed*dt/strideStuds
    if math.floor(S.phase*2)~=math.floor(before*2) then
+    if REALISM then -- (R48) a heavy plant, then a light one (never the same clunk twice), now and then a low scrape
+     S.foot=not S.foot;sound(Config.Sounds.clunk,atPoint(S.pos),S.foot and .42 or .22,S.foot and 1.35 or 1.9,2)
+     if math.random()<.12 then sound(Config.Sounds.crawl,atPoint(S.pos),.18,1.2,2) end
+    else
     sound(Config.Sounds.clunk,atPoint(S.pos),.35,1.6,2)
+    end
     if okC then pcall(ChaseFx.Footfall,(eye-S.pos).Magnitude) end
    end
   end
@@ -139,7 +235,8 @@ local function frame(floor,dt)
  S.lastState=st
  local root=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
  local dist=root and (root.Position-S.pos).Magnitude or 999
- if st=='Overhead' and speed>.5 and dist<60 and os.clock()-S.stepAt>.7+math.random()*.8 then
+ if roofReal and not S.xfail then local okX,eX=pcall(roofExtras,speed,yaw,dt,dist,cam);if not okX then S.xfail=true;warn('[ElevatorHorror] Marty F3 realism off: '..tostring(eX)) end end
+ if (not roofReal or S.xfail) and st=='Overhead' and speed>.5 and dist<60 and os.clock()-S.stepAt>.7+math.random()*.8 then
   S.stepAt=os.clock();sound(Config.Sounds.creak,atPoint(S.pos),.18+.3*(1-dist/60),.55,3)
  end
  if st=='Overhead' and os.clock()-S.lastLit>.15 and player:GetAttribute('EHFlashlightOn')==true and cam then
@@ -163,6 +260,33 @@ end
 local function telegraph(floor)
  local pos=floor:GetAttribute('MF3Pos');if typeof(pos)~='Vector3' then return end
  local root=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
+ if REALISM then
+  -- (R48) the 4 s build ESCALATES: lamps sparse then dense (never faster than ~8 Hz), the heartbeat speeds up, the
+  -- drips come closer together, then the last 0.3 s: lamps steady, the heart drops away, one faint creak. Then he drops.
+  sound(Config.Sounds.creak,atPoint(pos),.9,.35,6)
+  local hb=sound(Config.Sounds.heart,SoundService,.55,.85,5)
+  local lights={}
+  for _,l in floor:GetDescendants() do if (l:IsA('SpotLight') or l:IsA('PointLight')) and l.Parent:IsA('BasePart') and (l.Parent.Position-pos).Magnitude<70 then table.insert(lights,l) end end
+  task.spawn(function()
+   local t0=os.clock();local hushed=false
+   while true do
+    local e=os.clock()-t0;if e>=4 then break end
+    local k=math.clamp(e/3.7,0,1)
+    if hb.Parent then hb.PlaybackSpeed=.85+.35*k;if e>3.7 then hb.Volume=.55*(1-smooth((e-3.7)/.2))+.04 end end
+    if e<3.7 then
+     local pOn=.85-.45*k
+     for _,l in lights do l.Enabled=math.random()<pOn end
+     task.wait(math.max(.125,.22-.09*k)+math.random()*.04)
+    else
+     if not hushed then hushed=true;for _,l in lights do l.Enabled=true end;sound(Config.Sounds.creak,atPoint(pos),.16,.5,3) end
+     task.wait(.05)
+    end
+   end
+   for _,l in lights do l.Enabled=true end
+  end)
+  if root and (root.Position-pos).Magnitude<80 then for _,at in {1.4,2.4,3.1} do task.delay(at,function()sound(Config.Sounds.drip,atPoint(pos+Vector3.new(0,-50,0)),.6,1,2)end) end end
+  return
+ end
  sound(Config.Sounds.creak,atPoint(pos),.9,.35,6)
  sound(Config.Sounds.heart,SoundService,.55,1,5)
  local lights={}
@@ -267,6 +391,24 @@ local function posed(pose,name)
  for n,t in A.tf[pose] do if bones[n] then bones[n].Transform=t end end
  return m
 end
+-- (R48) living scare copies: the same layered turns as MartyRig (Nudge / Rot / Pose / Cycle), done on a copy's own
+-- bones, so a scare figure can breathe, turn its head and crawl without touching the live rig
+local function cloneBones(m)local b={};for _,d in m:GetDescendants() do if d:IsA('Bone') then b[d.Name]=d end end;return b end
+local function cloneBase(bones)local t={};for n,b in bones do t[n]=b.Transform end;return t end
+local function cloneReset(bones,base,names)for _,n in names do local b=bones[n];if b and base[n] then b.Transform=base[n] end end end
+local function cloneNudge(bones,name,delta,keep)
+ local b=bones[name];if not b or delta==CFrame.identity then return end
+ b.Transform=b.Transform*delta
+ if keep then local inv=delta:Inverse();for _,c in keep do local cb=bones[c];if cb then cb.Transform=cb.CFrame:Inverse()*inv*cb.CFrame*cb.Transform end end end
+end
+local function clonePose(bones,from,to,u)
+ local P,Q=A.tf[from],A.tf[to];if not (P and Q) then return end
+ for n,t in P do local b=bones[n];if b and Q[n] then b.Transform=t:Lerp(Q[n],u) end end
+end
+local function cloneCycle(bones,prefix,phase)local n=Poses.Frames;local f=(phase%1)*n;local i=math.floor(f);clonePose(bones,prefix..(i%n+1),prefix..((i+1)%n+1),f-i) end
+local function rot(name,axis,ang)local ok,r=pcall(Rig.Rot,A,name,axis,ang);return ok and r or CFrame.identity end
+local function tiltK(t)local ok,v=pcall(Rig.TiltK,t);return ok and type(v)=='number' and v or math.clamp(t,0,1) end
+local BREATH={'UpperTorso','LeftUpperArm','RightUpperArm','Head'}
 local function rootPart()return player.Character and player.Character:FindFirstChild('HumanoidRootPart') end
 local function screech(m)
  local okR,Roar=pcall(require,Shared.Utilities.MartyRoar)
@@ -366,18 +508,46 @@ local function scareReflect(floor)
  local conn=RunService.RenderStepped:Connect(aim);aim()
  -- fade in slowly, like your eyes picking it out
  local s0=os.clock();local outcome='stare'
+ -- (R48) he breathes; his head starts turned past you and, at 3 s, turns (tick, hold, finish) to meet your eyes in the
+ -- glass while a faint hiss rises; the lean is timed (not per frame) and starts slow
+ local rb=REALISM and cloneBones(m);local rbase=rb and cloneBase(rb);local p0=m:GetPivot();local F0=CFrame.new(spot)*CFrame.Angles(0,yaw,0)
+ local side=math.random()<.5 and 1 or -1;local hiss=nil
  while os.clock()-s0<6.5 do
   local u=os.clock()-s0
   vp.ImageTransparency=1-math.clamp(u/2.2,0,1)*.72
   local toHim=(spot-cam.CFrame.Position);toHim=Vector3.new(toHim.X,0,toHim.Z).Unit
   local lv=Vector3.new(cam.CFrame.LookVector.X,0,cam.CFrame.LookVector.Z).Unit
   if u>.8 and lv:Dot(toHim)>.35 then outcome='turned' break end
-  if u>3.6 then m:PivotTo(m:GetPivot()+look*(.6*1/60*8)) end -- leaning in
+  if REALISM then
+   local lean=look*7*eInQuad((u-3.6)/2.9)
+   m:PivotTo(p0+lean)
+   if rb then
+    cloneReset(rb,rbase,BREATH)
+    cloneNudge(rb,'UpperTorso',rot('UpperTorso','X',math.rad(2.2)*math.sin(u*2*math.pi/3.1)),ARMS)
+    local P=cam.CFrame.Position;local Pm=P-2*((P-S):Dot(n))*n
+    local l=F0:VectorToObjectSpace(Pm-(p0.Position+lean+headOff))
+    local th=math.clamp(-math.atan2(l.X,-l.Z),-math.rad(40),math.rad(40))
+    local ph=math.clamp(math.atan2(l.Y,math.sqrt(l.X*l.X+l.Z*l.Z)),-math.rad(15),math.rad(15))
+    local k=u>=3 and tiltK(u-3) or 0
+    if rb.Head then rb.Head.Transform=rb.Head.Transform*rot('Head','Y',th+side*math.rad(32)*(1-k))*rot('Head','X',ph*k) end
+   end
+   if u>=3 then
+    if not hiss then hiss=sound(Config.Sounds.static,atPoint(scr.Position),0,.75,10);hiss.Looped=true end
+    hiss.Volume=.14*smooth((u-3)/2)
+   end
+  elseif u>3.6 then m:PivotTo(m:GetPivot()+look*(.6*1/60*8)) end -- leaning in
   task.wait()
  end
+ if hiss then hiss:Destroy() end
  if outcome=='turned' then
   m:Destroy();vp.ImageTransparency=1
+  if REALISM then -- (R48) two creaks overhead, moving off behind you: you can hear where he went
+   local up=Vector3.new(spot.X,offsetOf(floor).Y-238.5,spot.Z)
+   sound(Config.Sounds.creak,atPoint(up),.5,.7,3)
+   task.delay(.5,function()sound(Config.Sounds.creak,atPoint(up-look*9),.32,.62,3)end)
+  else
   sound(Config.Sounds.creak,atPoint(Vector3.new(spot.X,offsetOf(floor).Y-238.5,spot.Z)),.5,.7,3) -- above you
+  end
  else
   for i=1,6 do vp.ImageTransparency=(i%2==0) and .2 or 1;vp.ImageColor3=Color3.fromRGB(255,255,255);task.wait(.07) end -- (Dec 11) <= 8 Hz
   sound(Config.Sounds.static,SoundService,.55,.9,2)
@@ -422,6 +592,51 @@ local function scareSweep(floor)
  local function inBeam()
   if not player:GetAttribute('EHFlashlightOn') then return false end
   local d=head-cam.CFrame.Position;return d.Magnitude<40 and cam.CFrame.LookVector:Dot(d.Unit)>.972
+ end
+ if REALISM then
+  -- (R48) lit, he holds dead still .4 s, then one listening head tilt. Keep the light on him: he gathers (.12 s),
+  -- turns and CRAWLS out of the beam on a slight arc (the baked skitter, not a sliding statue), hands ticking.
+  local bones=cloneBones(m);local base=cloneBase(bones)
+  local t0=os.clock();local last=t0;local seen=0;local passes=0;local was=false
+  while os.clock()-t0<40 do
+   local tn=os.clock();local dts=math.min(tn-last,1/30);last=tn
+   local lit=inBeam()
+   if lit then m.Parent=workspace;seen+=dts
+    if not was and passes==0 then sound(Config.Sounds.gasp,SoundService,.35,1.1,3) end
+    if bones.Head and base.Head then bones.Head.Transform=base.Head*rot('Head','Z',math.rad(13)*tiltK(seen-.4)) end
+    if seen>1.3 then
+     local sv=cam.CFrame.RightVector*(math.random()<.5 and 1 or -1);sv=Vector3.new(sv.X,0,sv.Z).Unit
+     local away=-f;local yaw1=math.atan2(-sv.X,-sv.Z)
+     local function at(p,y)m:PivotTo(CFrame.new(p)*CFrame.Angles(0,y,0)*A.feet:Inverse()*A.base) end
+     sound(Config.Sounds.crawl,atPoint(spot),.9,1.5,3)
+     local s0=os.clock()
+     while os.clock()-s0<.12 do -- gather: drops a touch, chest curls, turns toward where he will go
+      local u=(os.clock()-s0)/.12;local dyw=math.atan2(math.sin(yaw1-yaw),math.cos(yaw1-yaw))
+      at(spot-Vector3.new(0,.2*u,0),yaw+dyw*smooth(u))
+      cloneReset(bones,base,BREATH);cloneNudge(bones,'UpperTorso',rot('UpperTorso','X',math.rad(-9)*u),ARMS)
+      task.wait()
+     end
+     local stride=(Poses.Stride/(Poses.Duty or 1))*(A.scale or 3.57)*1.8;local qPrev=nil;local tick=0
+     s0=os.clock()
+     while os.clock()-s0<.5 do
+      local u=(os.clock()-s0)/.5;local s=14*u^1.6
+      local p=spot+sv*s+away*math.sin(math.pi*u)*1.4
+      cloneCycle(bones,'C',s/stride);at(p,yaw1)
+      local q=math.floor(s/stride*4)
+      if qPrev and q~=qPrev and os.clock()-tick>.09 then tick=os.clock();sound(Config.Sounds.click,atPoint(p),.22,1.6,1) end
+      qPrev=q;task.wait()
+     end
+     break
+    end
+   else
+    if was then passes+=1 end
+    m.Parent=nil
+    if passes>=1 then break end
+   end
+   was=lit;task.wait()
+  end
+  m:Destroy()
+  return passes>0 or seen>0
  end
  local t0=os.clock();local seen=0;local passes=0;local was=false
  while os.clock()-t0<40 do
@@ -518,8 +733,19 @@ function X.closet(floor)
  local base=m:GetPivot()
  sound(Config.Sounds.crawl,atPoint(door.Position+out),.5,.6,3)
  local t0=os.clock()
+ if REALISM then -- (R48) same lean, but he breathes through it, and halfway his head tilts once, slowly (tick, hold, finish)
+  local cb=cloneBones(m);local cbase=cloneBase(cb)
+  while os.clock()-t0<3.8 do
+   local x=os.clock()-t0;local u=smoother(x/2.6)
+   m:PivotTo(base*CFrame.new(0,0,-.3*u)*CFrame.Angles(math.rad(-4*u),0,0))
+   cloneReset(cb,cbase,BREATH);cloneNudge(cb,'UpperTorso',rot('UpperTorso','X',math.rad(1.6)*math.sin(x*2*math.pi/3.4)),ARMS)
+   if cb.Head then cb.Head.Transform=cb.Head.Transform*rot('Head','Z',math.rad(9)*tiltK(x-1.6)) end
+   task.wait()
+  end
+ else
  while os.clock()-t0<2.6 do local u=smoother((os.clock()-t0)/2.6);m:PivotTo(base*CFrame.new(0,0,-.3*u)*CFrame.Angles(math.rad(-4*u),0,0));task.wait() end
  task.wait(1.2)
+ end
  sound(Config.Sounds.static,SoundService,.5,.6,2);vanish(m,door.Position+out)
  return true
 end
@@ -659,10 +885,21 @@ function X.bed(floor)
  local F=CFrame.lookAt(spot-Vector3.new(0,9,0),spot-Vector3.new(0,9,0)+Vector3.new(r.Position.X-spot.X,0,r.Position.Z-spot.Z))
  put(m,F);m.Parent=workspace
  local b0=m:GetPivot();local t0=os.clock()
+ if REALISM then -- (R48) two stages: the head breaks the water and stops (lapping), then the shoulders come up
+  local function rise(a,b,dur)local s0=os.clock();while os.clock()-s0<dur do m:PivotTo(b0*CFrame.new(0,a+(b-a)*smoother((os.clock()-s0)/dur),0));task.wait() end;m:PivotTo(b0*CFrame.new(0,b,0)) end
+  rise(0,4,1.4);sound(Config.Sounds.lap or Config.Sounds.drip,atPoint(spot),.4,.9,3)
+  t0=os.clock();while os.clock()-t0<.8 do task.wait() end
+  rise(4,5.6,1.2)
+ else
  while os.clock()-t0<3.5 do local u=smoother((os.clock()-t0)/3.5);m:PivotTo(b0*CFrame.new(0,u*5.6,0));task.wait() end
+ end
  t0=os.clock();while os.clock()-t0<5 do if lookingAt(spot+Vector3.new(0,1.5,0),.97) then break end;task.wait() end
  task.wait(.8);local b1=m:GetPivot();t0=os.clock()
+ if REALISM then -- (R48) sinks slowly at first, then is gone quickly
+  while os.clock()-t0<.7 do m:PivotTo(b1*CFrame.new(0,-6*eIn((os.clock()-t0)/.7),0));task.wait() end
+ else
  while os.clock()-t0<.5 do m:PivotTo(b1*CFrame.new(0,-6*smoother((os.clock()-t0)/.5),0));task.wait() end
+ end
  m:Destroy();sound(Config.Sounds.lap or Config.Sounds.drip,atPoint(spot),1,.5,3)
  return true
 end
@@ -716,7 +953,17 @@ function X.mimic(floor)
  while os.clock()-t0<25 do if (at-r.Position).Magnitude<16 then break end;task.wait(.1) end
  if neck and neck:IsA('Motor6D') then local c0=neck.C0;t0=os.clock()
   sound(Config.Sounds.creak,atPoint(at+Vector3.new(0,2,0)),.7,1.6,2)
+  if REALISM then -- (R48) the turn catches twice (quick, stop; quick, stop), then grinds slowly the rest of the way
+   local a=0
+   for i,seg in {{.22,40},{.3,40},{.22,112},{.38,112},{1.05,180}} do
+    local s0=os.clock();local a0=a;local a1=math.rad(seg[2])
+    if a1~=a0 and i>1 then sound(Config.Sounds.click,atPoint(at+Vector3.new(0,2,0)),.35,.6,1) end
+    while os.clock()-s0<seg[1] do local u=(os.clock()-s0)/seg[1];a=a0+(a1-a0)*(i==5 and Rig.Ease.inOut(u) or eOut(u));neck.C0=c0*CFrame.Angles(0,a,0);task.wait() end
+    a=a1;neck.C0=c0*CFrame.Angles(0,a,0)
+   end
+  else
   while os.clock()-t0<1.4 do local u=smoother((os.clock()-t0)/1.4);neck.C0=c0*CFrame.Angles(0,math.pi*u,0);task.wait() end
+  end
  end
  task.wait(.5);sound(Config.Sounds.static,SoundService,.6,.7,2);vanish(c,at);return true
 end
