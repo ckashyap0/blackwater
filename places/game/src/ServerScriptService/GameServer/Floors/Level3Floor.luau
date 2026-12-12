@@ -160,7 +160,10 @@ function Floor:_Publish()
  local text,targets='',{}
  if st=='Arrival' then text=Config.Text.Arrival;if self._npc then targets={'MartyArrival'} end
  elseif st=='Dosing' then
-  if self:_DosingCovered() then text=Config.Text.DosingFilm;targets={'DosingLampSwitch'}
+  -- (Dec 11: 'it just cycles between the 2 tasks') the film chases torches back and forth across the valve, so once it
+  -- has covered the valve the objective stays on the lamp until the lamp is lit, instead of flipping with every pass
+  if self:_DosingCovered() then self._dosingFilmSeen=true end
+  if self._dosingFilmSeen and not self:_LureLit('DosingLure2') then text=Config.Text.DosingFilm;targets={'DosingLampSwitch'}
   elseif self:_LureLit('DosingLure2') then text=Config.Text.DosingGo;targets={'DosingValve'} -- (R45 playtest) say the lamp buys time
   else text=Config.Text.Dosing;targets={'DosingValve'} end
  elseif st=='Samples' then
