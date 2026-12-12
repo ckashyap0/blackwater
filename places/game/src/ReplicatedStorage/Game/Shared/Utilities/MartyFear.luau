@@ -25,6 +25,13 @@
 -- thump that speeds up as he closes (Fear.Music now drives it), a loud hit the moment it starts, and you - loud
 -- panting, gasps, your heart.
 --   Fear.Scare(at, vol, id)       the sudden sound for scare `id` (its own stinger speed / screech take / hit)
+-- (Dec 12, R48) REALISM: the body reacts like a startled person, not a camera. No FOV kick: a small flinch (head dips
+-- ~2 deg, a hair back, a 2.5 deg narrowing), scaled by how close he is and whether you SAW him; unseen, a small
+-- involuntary turn toward where it came from and a heart that takes longer to settle. Your hands stiffen for a moment
+-- (mouse look slows, then eases back), the world goes dull at the loudest scares (ambient beds lose their top end) and
+-- at high fear the edges of the view darken a little on each heartbeat. Reduced motion keeps everything but the camera.
+-- false = the Dec 11 behaviour, line for line.
+local REALISM=true
 local RunService=game:GetService('RunService')
 local Players=game:GetService('Players')
 local SoundService=game:GetService('SoundService')
@@ -151,6 +158,24 @@ function Fear.Duck(sec,level)
 	for _,s in SoundService:GetDescendants() do
 		if s:IsA('Sound') and s.Looped and not s:GetAttribute('Fear') and not ducked[s] then
 			local base=s.Volume;ducked[s]=base
+			-- (R48) at the deepest hush (a scare, not the plant's routine quiet) the bed loses its top end too: your ears shut
+			-- the world out and your own heart stays clear. Ours, named, gone when the bed is back.
+			if REALISM and level<=.15 then
+				task.spawn(function()
+					local eq=Instance.new('EqualizerSoundEffect');eq.Name='MartyFearMuffle';eq.HighGain=-10;eq.MidGain=-3;eq.LowGain=0;eq.Parent=s
+					for i=1,8 do if not s.Parent then break end;s.Volume=base*(1-(1-level)*i/8);task.wait(.03) end
+					task.wait(sec)
+					for i=1,40 do
+						if not s.Parent then break end
+						local u=i/40;s.Volume=base*(level+(1-level)*u)
+						if eq.Parent then eq.HighGain=-10*(1-u);eq.MidGain=-3*(1-u) end
+						task.wait(.03)
+					end
+					eq:Destroy()
+					if s.Parent then s.Volume=base end;ducked[s]=nil
+				end)
+				continue
+			end
 			task.spawn(function()
 				for i=1,8 do if not s.Parent then break end;s.Volume=base*(1-(1-level)*i/8);task.wait(.03) end
 				task.wait(sec)
@@ -204,6 +229,8 @@ local heartK,breathK=0,0
 -- PSE whomps, bass-heavy and dead centre (inside your head on headphones), 70 bpm calm -> 160 bpm terrified.
 -- Fear.Beat(k) makes it jump (a scare): an instant beat and a racing heart that slows back down over a few seconds.
 local heartT,beatBoost=0,0
+local dreadUntil=0 -- (R48) after an unseen scare the racing heart settles more slowly
+local throb,vigShown=0,false -- (R48) the view's edges darkening on each heartbeat at high fear
 local function thump(v,speed)
 	local s=Instance.new('Sound');s.SoundId=POOLS.whomp[1];s.Volume=v;s.PlaybackSpeed=speed*(.98+math.random()*.04);s:SetAttribute('Fear',true)
 	local eq=Instance.new('EqualizerSoundEffect');eq.LowGain=8;eq.MidGain=-4;eq.HighGain=-18;eq.Parent=s
@@ -261,7 +288,135 @@ local sigN=0
 -- drops away for a beat, the screech is doubled (a second take a fifth lower), the stinger and metal are much
 -- louder, a deep sub-drop sits under it, and the view punches in (a hard FOV kick, out of cutscenes)
 local GAIN=2.1
+------------------------------------------------------------------ (R48) the startled body (REALISM only)
+-- A startle is a reflex in stages: the head ducks and the shoulders come up in under a tenth of a second, you hold
+-- for a beat, then you come back slowly; if you did not see what made the sound, you turn a little toward it. The
+-- offsets are tiny and live only for the frame they are drawn in: added after every other camera script
+-- (Camera+9: after Immersion, CameraController, SetPieceFX, MartyChaseFx, MartyFloor4) and taken off at the start of
+-- the next frame, so nothing else ever reads them back (and ImmersionController's FOV easing never sees ours).
+local UIS=game:GetService('UserInputService')
+local FLINCH={pitch=math.rad(2.2),back=.12,fov=2.5,yaw=math.rad(2),attack=.08,hold=.12,release=.7,yawAttack=.18,yawHold=.1,yawRelease=1}
+local flinches={} -- {t0, k, yaw}
+local body={bound=false,idleSince=0,base=nil,out=nil,fovApplied=0,fovOut=nil}
+local function quartOut(u) return 1-(1-u)^4 end
+local function quartInOut(u) if u<.5 then return 8*u^4 end;return 1-(-2*u+2)^4/2 end
+local function envelope(t,a,h,r)
+	if t<0 then return 0 end
+	if t<a then return quartOut(t/a) end
+	if t<a+h then return 1 end
+	local u=(t-a-h)/r;if u>=1 then return 0 end
+	return 1-quartInOut(u)
+end
+local function reducedMotion()
+	if player:GetAttribute('EHReduceMotion')==true then return true end
+	local ok,pref=pcall(function() return game:GetService('GuiService').ReducedMotionEnabled end)
+	return ok and pref==true
+end
+local function bodyUndo()
+	local cam=workspace.CurrentCamera;if not cam then body.base=nil;body.out=nil;body.fovApplied=0;body.fovOut=nil;return end
+	-- only take back what is still ours: if another undo (SetPieceFX's) already put the camera back further, leave it
+	if body.base and body.out then
+		local c=cam.CFrame
+		if (c.Position-body.out.Position).Magnitude<1e-3 and c.LookVector:Dot(body.out.LookVector)>.99999 then cam.CFrame=body.base end
+	end
+	if body.fovOut and math.abs(cam.FieldOfView-body.fovOut)<1e-3 then cam.FieldOfView-=body.fovApplied end
+	body.base=nil;body.out=nil;body.fovApplied=0;body.fovOut=nil
+end
+local function bodyStep()
+	local cam=workspace.CurrentCamera
+	local now=os.clock()
+	if not cam or cam.CameraType~=Enum.CameraType.Custom or player:GetAttribute('EHCinematic') or reducedMotion() then table.clear(flinches) end
+	local pitch,yaw,back,fov=0,0,0,0
+	for i=#flinches,1,-1 do
+		local f=flinches[i];local t=now-f.t0
+		if t>FLINCH.attack+FLINCH.hold+FLINCH.release and t>FLINCH.yawAttack+FLINCH.yawHold+FLINCH.yawRelease then table.remove(flinches,i)
+		else
+			local e=envelope(t,FLINCH.attack,FLINCH.hold,FLINCH.release)*f.k
+			pitch-=FLINCH.pitch*e;back+=FLINCH.back*e;fov-=FLINCH.fov*e
+			if f.yaw~=0 then yaw+=f.yaw*envelope(t,FLINCH.yawAttack,FLINCH.yawHold,FLINCH.yawRelease) end
+		end
+	end
+	pitch=math.max(pitch,-FLINCH.pitch*1.4);back=math.min(back,FLINCH.back*1.4);fov=math.max(fov,-FLINCH.fov*1.4);yaw=math.clamp(yaw,-FLINCH.yaw,FLINCH.yaw)
+	if #flinches==0 then
+		if now-body.idleSince>2 then
+			body.bound=false
+			RunService:UnbindFromRenderStep('MartyFearBody');RunService:UnbindFromRenderStep('MartyFearUndo')
+		end
+		return
+	end
+	body.idleSince=now
+	if math.abs(pitch)<1e-4 and math.abs(yaw)<1e-4 and back<1e-4 and math.abs(fov)<1e-3 then return end
+	body.base=cam.CFrame
+	cam.CFrame=cam.CFrame*CFrame.new(0,0,back)*CFrame.Angles(0,yaw,0)*CFrame.Angles(pitch,0,0) -- (no roll)
+	body.out=cam.CFrame
+	if math.abs(fov)>=1e-3 then cam.FieldOfView+=fov;body.fovApplied=fov;body.fovOut=cam.FieldOfView end
+end
+local function bindBody()
+	body.idleSince=os.clock()
+	if body.bound then return end
+	body.bound=true
+	RunService:BindToRenderStep('MartyFearUndo',Enum.RenderPriority.First.Value,function() pcall(bodyUndo) end)
+	RunService:BindToRenderStep('MartyFearBody',Enum.RenderPriority.Camera.Value+9,function() local ok=pcall(bodyStep);if not ok then table.clear(flinches) end end)
+end
+-- where the scare came from: (closeness 0..1, seen, horizontal angle off your nose in radians, + = to your right)
+local function sense(at)
+	if typeof(at)=='Instance' then
+		if at:IsA('Attachment') then at=at.WorldPosition elseif at:IsA('BasePart') then at=at.Position else at=nil end
+	end
+	local cam=workspace.CurrentCamera
+	if typeof(at)~='Vector3' or not cam then return 1,true,0 end -- (no place given: in your face, as before)
+	local cf=cam.CFrame;local to=at-cf.Position;local d=to.Magnitude
+	local near=math.clamp(1-(d-10)/35,0,1)
+	local seen=false
+	if d<.5 then seen=true
+	elseif cf.LookVector:Dot(to.Unit)>math.cos(math.rad(35)) then
+		local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances={player.Character}
+		local hit=workspace:Raycast(cf.Position,to,rp)
+		seen=(not hit) or (hit.Position-cf.Position).Magnitude>=d-3 -- (his own body around the head counts as seeing him)
+	end
+	local lp=cf:PointToObjectSpace(at)
+	return near,seen,math.atan2(lp.X,-lp.Z)
+end
+local function flinch(k,at)
+	if player:GetAttribute('EHCinematic') then return end
+	local near,seen,ang=sense(at)
+	local i=math.clamp((k or 1)*near*(seen and 1 or .6),0,1.2)
+	if i<.05 then return end
+	local yaw=0
+	if not seen and math.abs(ang)>math.rad(5) then yaw=-math.sign(ang)*FLINCH.yaw*math.clamp(math.abs(ang)/math.rad(60),0,1)*math.min(1,i/.6) end
+	table.insert(flinches,{t0=os.clock(),k=i,yaw=yaw})
+	bindBody()
+end
+-- the freeze: for a moment your hands do not answer (mouse look slows to about half, then eases back). One saved value
+-- for any number of overlapping scares; always given back (end of the ease, Fear.Clear, a cut starting, a watchdog).
+local stiff={saved=nil,t0=0,k=0,conn=nil}
+local function stiffRelease()
+	if stiff.conn then stiff.conn:Disconnect();stiff.conn=nil end
+	if stiff.saved then local v=stiff.saved;stiff.saved=nil;pcall(function() UIS.MouseDeltaSensitivity=v end) end
+	stiff.k=0
+end
+local function stiffDepth(t) if t<.3 then return 1 end;local u=(t-.3)/.8;if u>=1 then return 0 end;return 1-quartInOut(u) end
+local function freeze(i)
+	if i<.05 or player:GetAttribute('EHCinematic') then return end
+	if not stiff.saved then
+		local ok,v=pcall(function() return UIS.MouseDeltaSensitivity end);if not ok then return end
+		stiff.saved=v
+	end
+	stiff.k=math.max(math.clamp(i,0,1),stiff.k*stiffDepth(os.clock()-stiff.t0));stiff.t0=os.clock()
+	if not stiff.conn then
+		stiff.conn=RunService.RenderStepped:Connect(function()
+			local t=os.clock()-stiff.t0
+			if t>=1.1 or player:GetAttribute('EHCinematic') or not stiff.saved then stiffRelease();return end
+			local v=stiff.saved*(1-.45*stiff.k*stiffDepth(t))
+			pcall(function() UIS.MouseDeltaSensitivity=v end)
+		end)
+	end
+	local mine=stiff.t0
+	task.delay(2.2,function() if stiff.saved and stiff.t0==mine then stiffRelease() end end)
+end
 punch=function(k)
+	if REALISM then return flinch(k,nil) end
 	if player:GetAttribute('EHCinematic') or Fear.punching then return end
 	local cam=workspace.CurrentCamera;if not cam then return end
 	Fear.punching=true
@@ -322,11 +477,24 @@ function Fear.Scare(at,vol,id)
 	local sub=Fear.Cue('whomp',{vol=1.3*vol,speed=.42,life=2.5,exact=true})
 	if sub then local eq=Instance.new('EqualizerSoundEffect');eq.LowGain=10;eq.MidGain=-2;eq.HighGain=-20;eq.Parent=sub end
 	Fear.Cue('whomp',{vol=vol,speed=.6,life=2})
+	if REALISM then
+		-- (R48) seen and close: the full jolt. Unseen or far: less of a jolt, a longer, slower dread
+		local k=math.clamp((vol/GAIN)/1.4,.5,1.2)
+		local ok,near,seen=pcall(sense,at);if not ok then near,seen=1,true end
+		local i=near*(seen and 1 or .6)
+		if not seen then dreadUntil=os.clock()+8 end
+		Fear.Beat(1.4+1*i)
+		Fear.Sting(.65+.35*math.max(i,near*.6),{silent=true,len=2.6-.6*i})
+		pcall(flinch,k,at)
+		pcall(freeze,math.min(1,k*i))
+		return
+	end
 	Fear.Beat(2.4) -- (the heart jumps)
 	Fear.Sting(1,{silent=true,len=2})
 	pcall(punch,math.clamp((vol/GAIN)/1.4,.5,1.2))
 end
 function Fear.Step(dt)
+	if REALISM then dt=math.clamp(dt or 0,0,1/30) end
 	pcall(musicStep,dt)
 	local want=0
 	for key,t in threats do if os.clock()>t.untilT then threats[key]=nil elseif t.k>want then want=t.k end end
@@ -336,14 +504,15 @@ function Fear.Step(dt)
 	breathK+=(bw-breathK)*(1-math.exp(-dt*(bw>breathK and 2 or .5)))
 	-- (Nov 22 c) only heard once it matters, and always quiet: it sits under the room, you feel it more than hear it
 	local hk=math.max(heartK,beatBoost)
-	beatBoost=math.max(0,beatBoost-dt*.22)
+	beatBoost=math.max(0,beatBoost-dt*((REALISM and os.clock()<dreadUntil) and .13 or .22))
 	if hk>.25 then
 		heartT-=dt
 		if heartT<=0 then
 			heartT=60/(70+90*hk)
 			local v=(music.on and 1.2 or .85)*math.clamp((hk-.25)/.55,.35,1)
 			thump(v,.56)
-			task.delay(.2-.07*hk,function() thump(v*.62,.64) end)
+			task.delay(.2-.07*hk,function() thump(v*.62,.64);if REALISM then throb=math.max(throb,.6) end end)
+			if REALISM then throb=1 end
 		end
 	else heartT=math.min(heartT,.3) end
 	if heart then heart:Destroy();heart=nil end
@@ -361,6 +530,33 @@ function Fear.Step(dt)
 	else Fear.panT=math.min(Fear.panT or 0,.4) end
 	-- the Sting's pulse: the view narrows and the colour drains, then it all eases back
 	local g=gui()
+	if REALISM then
+		-- (R48) same pulse; and at high fear the edges close in a few percent on every lub-dub (never during a cut:
+		-- MartyDeathCut drives this vignette itself)
+		local pu=0
+		if pulse then
+			local t=os.clock()-pulse.t0
+			local u=t<.12 and t/.12 or math.max(0,1-(t-.12)/pulse.len)
+			u=u*u*(3-2*u)*pulse.k
+			setGrade(-.55*u,.12*u,-.05*u);pu=u
+			if t>.12+pulse.len then pulse=nil;pu=0;setGrade(0,0,0) end
+		end
+		throb*=math.exp(-dt*12)
+		local tunnel=player:GetAttribute('EHCinematic') and 0 or math.clamp((hk-.6)/.4,0,1)
+		local a=math.min(.85,.75*pu+(.05+.1*throb)*tunnel)
+		if a>.01 then
+			vigShown=true
+			if g then g.Enabled=true;g.Vignette.Visible=true;for _,e in g.Vignette:GetChildren() do if e:IsA('Frame') then e.BackgroundTransparency=1-a end end end
+		elseif vigShown then
+			vigShown=false
+			if g then
+				g.Vignette.Visible=false
+				local st=g:FindFirstChild('Static')
+				if (not g.Black.Visible or g.Black.BackgroundTransparency>.99) and not (st and st.Visible) then g.Enabled=false end
+			end
+		end
+		return
+	end
 	if pulse then
 		local t=os.clock()-pulse.t0
 		local u=t<.12 and t/.12 or math.max(0,1-(t-.12)/pulse.len)
@@ -382,6 +578,10 @@ function Fear.Clear()
 	if breath then breath:Destroy();breath=nil end
 	heartK,breathK=0,0
 	pulse=nil;setGrade(0,0,0)
+	if REALISM then
+		table.clear(flinches);pcall(stiffRelease);throb=0;dreadUntil=0
+		if vigShown then vigShown=false;local g=gui();if g then g.Vignette.Visible=false end end
+	end
 end
 
 ------------------------------------------------------------------ a quick scare (subtle)
