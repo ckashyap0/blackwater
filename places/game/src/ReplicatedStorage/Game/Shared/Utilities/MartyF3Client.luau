@@ -54,15 +54,15 @@ local function onScreen(pos)
  local v,vis=cam:WorldToViewportPoint(pos);return vis and v.Z>0
 end
 local function cycle(prefix,phase)
- local n=Poses.Frames;local f=(phase%1)*n
- local i=math.floor(f);local u=f-i
- Rig.Pose(A,prefix..(i%n+1),prefix..((i+1)%n+1),u)
+ -- (Dec 11 anim) planted hands/feet re-timed so they never slide, eased steps, head and chest trailing (MartyRig)
+ Rig.Cycle(A,prefix,Poses.Frames,phase);Rig.Settle(A,S.dt or 1/60)
 end
 local function frame(floor,dt)
  local st=floor:GetAttribute('MF3State') or 'Hidden'
  local pos=floor:GetAttribute('MF3Pos');local yaw=floor:GetAttribute('MF3Yaw') or 0
  local speed=floor:GetAttribute('MF3Speed') or 0
  if not build() then return end
+ S.dt=dt
  local cam=workspace.CurrentCamera;local eye=cam and cam.CFrame.Position or Vector3.zero
  local visible=(st=='Overhead' or st=='Telegraph' or st=='Drop' or st=='Hunt' or st=='Search' or st=='Climb' or st=='Kill') and typeof(pos)=='Vector3'
  if not visible then
@@ -80,16 +80,31 @@ local function frame(floor,dt)
  if st=='Overhead' or st=='Telegraph' then
   S.roof=true
   F=CFrame.new(S.pos)*CFrame.Angles(0,S.yaw,0)*CFrame.Angles(0,0,math.pi)
-  if speed>.5 then S.phase+=speed*dt/strideStuds;cycle('K',S.phase)
-  else Rig.Pose(A,'KI1','KI2',.5+.5*math.sin(os.clock()*1.6)) end
+  -- (Dec 11 anim) crawl (crossfaded with the hang, never a pop), or the hang: still, breathing, now and then a slow
+  -- head roll. The last 0.25 s of the telegraph he gathers (chest and head curl in) before he lets go.
+  if speed>.5 then S.phase+=speed*dt/strideStuds end
+  Rig.Locomote(A,dt,{prefix='K',n=Poses.Frames,phase=S.phase,moving=speed>.5,idle={from='KI1',to='KI2',u=.5,breath=1.5,roll=st=='Overhead' and 25 or nil}})
+  local tele=st=='Telegraph' and now()-(floor:GetAttribute('MF3TeleAt') or now()) or 0
+  S.gather=tele>3.75 and Rig.Ease.inOut((tele-3.75)/.25) or 0
+  if S.gather>0 then Rig.Nudge(A,'UpperTorso',Rig.Rot(A,'UpperTorso','X',math.rad(-12)*S.gather),Rig.ARMS);Rig.Nudge(A,'Head',Rig.Rot(A,'Head','X',math.rad(-10)*S.gather)) end
  elseif st=='Drop' then
+  -- (Dec 11 anim) STRAIGHT down (never toward anyone): falls .55 s under gravity with the half twist, a .08 s
+  -- compress on landing, then holds; the unfold (.6 s, hips first) plays as the hunt starts. The server allows .9 s.
   local from=floor:GetAttribute('MF3DropFrom');local t=now()-(floor:GetAttribute('MF3At') or now())
-  local u=smooth(t/.9)
-  local p0=typeof(from)=='Vector3' and from or pos+Vector3.new(0,50,0)
-  local p=p0:Lerp(pos,u*u)
-  F=CFrame.new(p)*CFrame.Angles(0,S.yaw,0)*CFrame.Angles(0,0,math.pi*(1-u))
-  if u<.85 then cycle('K',.3) else Rig.Pose(A,'C1','Land',smooth((u-.85)/.15)) end
-  if u>=.98 and not S.landed then S.landed=true;sound(Config.Sounds.clunk,atPoint(pos),.9,.6,3) end
+  local top=typeof(from)=='Vector3' and from.Y or pos.Y+50
+  local TF=.55;local u=math.clamp(t/TF,0,1)
+  local p=Vector3.new(pos.X,top+(pos.Y-top)*u*u,pos.Z)
+  F=CFrame.new(p)*CFrame.Angles(0,S.yaw,0)*CFrame.Angles(0,0,math.pi*(1-Rig.Ease.inOut(u/.8)))
+  if t<TF then
+   Rig.Pose(A,'KI1','KI2',.5);local snap=Rig.Snapshot(A);Rig.Set(A,'Land');Rig.BlendFrom(A,snap,Rig.Ease.inOut(u))
+   local k=(S.gather or 0)*(1-Rig.Ease.outQuad(u/.4))
+   if k>0 then Rig.Nudge(A,'UpperTorso',Rig.Rot(A,'UpperTorso','X',math.rad(-12)*k),Rig.ARMS);Rig.Nudge(A,'Head',Rig.Rot(A,'Head','X',math.rad(-10)*k)) end
+  else
+   local x=t-TF;local c=x<.08 and Rig.Ease.outQuad(x/.08) or 1-Rig.Ease.inOut((x-.08)/.25)
+   Rig.Idle(A,dt,{from='Land',breath=1})
+   if c>0 then Rig.Nudge(A,'UpperTorso',Rig.Rot(A,'UpperTorso','X',math.rad(-9)*c),Rig.ARMS);Rig.Nudge(A,'Head',Rig.Rot(A,'Head','X',math.rad(-6)*c)) end
+  end
+  if t>=TF and not S.landed then S.landed=true;sound(Config.Sounds.clunk,atPoint(pos),.9,.6,3) end
   S.roof=false
  elseif st=='Climb' then
   S.climbAt=S.climbAt or os.clock()
@@ -98,16 +113,22 @@ local function frame(floor,dt)
   F=CFrame.new(pos:Lerp(top,u))*CFrame.Angles(0,S.yaw,0)*CFrame.Angles(math.rad(90)*math.min(1,u*3),0,0)*CFrame.Angles(0,0,math.pi*math.max(0,(u-.7)/.3))
   S.phase+=dt*1.6;cycle('C',S.phase)
  else
+  if S.lastState=='Drop' then S.unfoldAt=os.clock() end
   S.roof=false;S.landed=nil
   F=CFrame.new(S.pos)*CFrame.Angles(0,S.yaw,0)
   if speed>.5 then
    local before=S.phase
-   S.phase+=speed*dt/strideStuds;cycle('C',S.phase)
+   S.phase+=speed*dt/strideStuds
    if math.floor(S.phase*2)~=math.floor(before*2) then
     sound(Config.Sounds.clunk,atPoint(S.pos),.35,1.6,2)
     if okC then pcall(ChaseFx.Footfall,(eye-S.pos).Magnitude) end
    end
-  else Rig.Pose(A,'Land','C1',.2+.1*math.sin(os.clock()*2)) end
+  end
+  -- (Dec 11 anim) skitter (crossfaded with the crouch), or the crouch: still, breathing, a rare twitch (at most one
+  -- per 8 s), and while searching the listening head-tilt (quick tick, hold, finish). After the drop he unfolds
+  -- out of the landing crouch over .6 s, hips first, chest and head after.
+  Rig.Locomote(A,dt,{prefix='C',n=Poses.Frames,phase=S.phase,moving=speed>.5,idle={from='Land',to='C1',u=.2,breath=1,twitch=true,tilt=st=='Search' and 16 or nil}})
+  if S.unfoldAt then local w=(os.clock()-S.unfoldAt)/.6;if w>=1 then S.unfoldAt=nil else Rig.BlendFrom(A,'Land',w,{ease='inOut',delay=Rig.STAND}) end end
  end
  if st~='Climb' then S.climbAt=nil end
  place(F)
@@ -145,7 +166,7 @@ local function telegraph(floor)
  for _,l in floor:GetDescendants() do if (l:IsA('SpotLight') or l:IsA('PointLight')) and l.Parent:IsA('BasePart') and (l.Parent.Position-pos).Magnitude<70 then table.insert(lights,l) end end
  task.spawn(function()
   local t0=os.clock()
-  while os.clock()-t0<4 do for _,l in lights do l.Enabled=math.random()>.45 end;task.wait(.06+math.random()*.12) end
+  while os.clock()-t0<4 do for _,l in lights do l.Enabled=math.random()>.45 end;task.wait(.07+math.random()*.11) end
   for _,l in lights do l.Enabled=true end
  end)
  if root and (root.Position-pos).Magnitude<80 then for i=1,3 do task.delay(i*1.1,function()sound(Config.Sounds.drip,atPoint(pos+Vector3.new(0,-50,0)),.6,1,2)end) end end
@@ -157,7 +178,7 @@ local function stutter(floor,pos,radius,seconds)
  for _,l in floor:GetDescendants() do if (l:IsA('SpotLight') or l:IsA('PointLight')) and l.Parent:IsA('BasePart') and (l.Parent.Position-pos).Magnitude<radius then table.insert(lights,l) end end
  task.spawn(function()
   local t0=os.clock()
-  while os.clock()-t0<seconds do for _,l in lights do l.Enabled=math.random()>.4 end;task.wait(.05+math.random()*.1) end
+  while os.clock()-t0<seconds do for _,l in lights do l.Enabled=math.random()>.4 end;task.wait(.07+math.random()*.1) end
   for _,l in lights do l.Enabled=true end
  end)
 end
@@ -355,10 +376,11 @@ local function scareReflect(floor)
   m:Destroy();vp.ImageTransparency=1
   sound(Config.Sounds.creak,atPoint(Vector3.new(spot.X,offsetOf(floor).Y-238.5,spot.Z)),.5,.7,3) -- above you
  else
-  for i=1,6 do vp.ImageTransparency=(i%2==0) and .2 or 1;vp.ImageColor3=Color3.fromRGB(255,255,255);task.wait(.05) end
+  for i=1,6 do vp.ImageTransparency=(i%2==0) and .2 or 1;vp.ImageColor3=Color3.fromRGB(255,255,255);task.wait(.07) end -- (Dec 11) <= 8 Hz
   sound(Config.Sounds.static,SoundService,.55,.9,2)
  end
  conn:Disconnect();task.wait(.3);gui:Destroy()
+ return true
 end
 local function scareSweep(floor)
  -- E "in the beam": your flashlight passes over the hall floor and he is just THERE, crouched, looking at you. He only
@@ -417,6 +439,7 @@ local function scareSweep(floor)
   was=now_;task.wait()
  end
  m:Destroy()
+ return passes>0 or seen>0 -- (Dec 11) true only if he was really in your beam (the director's Marty budget)
 end
 ------------------------------------------------------------------ (Dec 6) FIFTEEN NEW FLOOR 3 SCARES
 -- Research (vault "Research - Jumpscares and Clean Animation (Dec 6)"): quiet first, a fair cue, then a short sharp
@@ -448,7 +471,7 @@ X.last=0;X.start=nil
 -- one scan of the floor per run (mobile: never walk thousands of parts every tick)
 function X.List(floor,kind)
  if X.cacheFor~=floor then
-  X.cacheFor=floor;X.cache={closet={},table={},phone={},drum={},column={}}
+  X.cacheFor=floor;X.cache={closet={},table={},phone={},drum={},column={},light={}}
   for _,d in floor:GetDescendants() do
    if d:IsA('Model') then
     if d:GetAttribute('HideSpot')=='Closet' then table.insert(X.cache.closet,d)
@@ -456,7 +479,8 @@ function X.List(floor,kind)
     elseif d.Name=='F3WallPhone' then table.insert(X.cache.phone,d)
     elseif d.Name=='F3Drum' then table.insert(X.cache.drum,d)
     elseif d:GetAttribute('VentId')~=nil then X.cache.vent=X.cache.vent or {};table.insert(X.cache.vent,d) end
-   elseif d:IsA('BasePart') and (d.Name=='Column' or d.Name=='Pilaster') then table.insert(X.cache.column,d) end
+   elseif d:IsA('BasePart') and (d.Name=='Column' or d.Name=='Pilaster') then table.insert(X.cache.column,d)
+    elseif d:IsA('Light') and d.Parent and d.Parent:IsA('BasePart') then table.insert(X.cache.light,d) end
   end
  end
  return X.cache[kind]
@@ -650,7 +674,7 @@ function X.fan(floor)
  local fb=f.Position-out*1.4;local fy=floorUnder(fb,{f.Parent}) or (fb.Y-4);fb=Vector3.new(fb.X,fy,fb.Z)
  put(m,CFrame.lookAt(fb,fb+out));m.Parent=workspace
  local t0=os.clock()
- while os.clock()-t0<1.6 do local on=((os.clock()*14)%1<.5);for _,p in m:GetDescendants() do if p:IsA('BasePart') then p.LocalTransparencyModifier=on and 0 or 1 end end;task.wait() end
+ while os.clock()-t0<1.6 do local on=((os.clock()*6)%1<.5);for _,p in m:GetDescendants() do if p:IsA('BasePart') then p.LocalTransparencyModifier=on and 0 or 1 end end;task.wait() end
  m:Destroy();return true
 end
 ------------------------------------------------------------------ 10 dust: across the hall, a figure stands in a lit dust column, then is dust
@@ -761,8 +785,8 @@ function X.stairs(floor)
  local t0=os.clock();while os.clock()-t0<2.5 do if lookingAt(p+Vector3.new(0,6,0),.93) then break end;task.wait() end
  task.wait(.25);sound(Config.Sounds.crawl,atPoint(p+Vector3.new(0,6,0)),.8,1.5,2);vanish(m,p+Vector3.new(0,6,0));return true
 end
------------------------------------------------------------------- director: one at a time, on this screen
-function X.Step(floor)
+------------------------------------------------------------------ (Dec 11) the old fixed-order, 50 s director: DORMANT (kept for reference)
+function X.StepLegacy(floor)
  if X.running or busy(floor) then return end
  X.start=X.start or os.clock()
  if player:GetAttribute('EHHiding') then X.hideAt=X.hideAt or os.clock() else X.hideAt=nil end
@@ -783,6 +807,200 @@ function X.Step(floor)
   end
  end
 end
+------------------------------------------------------------------ (Dec 11) ABSTRACT SCARES (vault "Dec11 - Horror Direction")
+-- The building breaking its own rules: no figure, nothing to point at. Per player, client side, once a run (ScareLedger
+-- f3_<id>), and each one puts back exactly what it touched (only if nobody else changed it meanwhile). A hunt, a cut or
+-- leaving the floor runs X.Abort, which runs the same restore at once. No flashing: every change is slow (< 1 Hz).
+local function guard(fn) -- a restore that runs once, from the scare's end or from X.Abort
+ local done=false;local r
+ r=function()
+  if done then return end;done=true;pcall(fn)
+  local i=X.restore and table.find(X.restore,r);if i then table.remove(X.restore,i) end
+ end
+ X.restore=X.restore or {};table.insert(X.restore,r)
+ return r,function()return done end
+end
+------------------------------------------------------------------ A1 breathe: every lamp around you dims and swells together, like breathing
+function X.breathe(floor)
+ local r=rootPart();if not r or floor:GetAttribute('HallPower')==0 then return false end
+ local set={}
+ for _,l in X.List(floor,'light') do
+  if l.Parent and l.Enabled and l.Brightness>0 and (l.Parent.Position-r.Position).Magnitude<85 then table.insert(set,{l=l,b=l.Brightness,w=l.Brightness}) end
+ end
+ if #set<4 or not take('breathe') then return false end
+ local hum=sound(Config.Sounds.drone,SoundService,0,.42,40);hum.Looped=true
+ local restore,over=guard(function()
+  for _,e in set do if not e.skip and e.l.Parent then e.l.Brightness=e.b end end
+  if hum then hum:Destroy() end
+ end)
+ local function setK(k)
+  for _,e in set do if not e.skip and e.l.Parent then
+   if math.abs(e.l.Brightness-e.w)>1e-3 then e.skip=true -- someone else (a blackout, a set piece) owns it now
+   else e.w=e.b*k;e.l.Brightness=e.w end
+  end end
+ end
+ local T,N=3.6,3;local t0=os.clock()
+ while not over() and os.clock()-t0<T*N do
+  if busy(floor) or floor:GetAttribute('HallPower')==0 then break end
+  local u=(os.clock()-t0)/T
+  local d=.5-.5*math.cos(u*2*math.pi) -- 0 -> 1 -> 0 each breath (0.28 Hz, every lamp in step)
+  setK(1-.78*d);hum.Volume=.22*d
+  task.wait()
+ end
+ -- the last breath out... and it holds. Then the lamps simply come back (one step up, no flicker).
+ if not over() and not busy(floor) then
+  local t1=os.clock();while os.clock()-t1<1.2 and not over() do local u=smooth((os.clock()-t1)/1.2);setK(1-.8*u);hum.Volume=.22*(1-u);task.wait() end
+  local t2=os.clock();while os.clock()-t2<2.2 and not over() and not busy(floor) do task.wait(.1) end
+  if not over() then sound(Config.Sounds.click,SoundService,.25,.7,1) end
+ end
+ restore();return true
+end
+------------------------------------------------------------------ A2 late: your own footsteps, a beat behind you; one more after you stop
+function X.late(floor)
+ local r=rootPart();if not r then return false end
+ local v=r.AssemblyLinearVelocity
+ if Vector3.new(v.X,0,v.Z).Magnitude<7 then X.walkAt=nil return false end
+ X.walkAt=X.walkAt or os.clock();if os.clock()-X.walkAt<2.5 or not take('late') then return false end
+ local restore,over=guard(function()end)
+ local function step(vol,back)
+  local rr=rootPart();if not rr then return end
+  local lv=rr.CFrame.LookVector;lv=Vector3.new(lv.X,0,lv.Z);lv=lv.Magnitude>.01 and lv.Unit or Vector3.zAxis
+  local p=rr.Position-lv*back-Vector3.new(0,2.6,0)
+  sound(Config.Sounds.clunk,atPoint(p),vol,1.8,2) -- a boot on metal
+ end
+ local last=r.Position;local acc=0;local t0=os.clock();local stopAt=nil
+ while not over() and os.clock()-t0<14 do
+  if busy(floor) then break end
+  local rr=rootPart();if not rr then break end
+  local d=Vector3.new(rr.Position.X-last.X,0,rr.Position.Z-last.Z).Magnitude;last=rr.Position
+  local vv=rr.AssemblyLinearVelocity
+  if Vector3.new(vv.X,0,vv.Z).Magnitude>3 then
+   acc+=d;stopAt=nil
+   if acc>=4.4 then acc=0;task.delay(.42,function()if not over() then step(.2,7) end end) end -- your stride, late
+  else
+   stopAt=stopAt or os.clock()
+   if os.clock()-stopAt>.2 and os.clock()-t0>3.5 then break end
+  end
+  task.wait()
+ end
+ -- you stopped. it takes one more step. then nothing.
+ task.wait(.75)
+ if not over() and not busy(floor) then step(.36,4) end
+ task.wait(.5);restore();return true
+end
+------------------------------------------------------------------ A3 knock: the floor goes silent, then ONE knock right above you
+function X.knock(floor)
+ local r=rootPart();local head=player.Character and player.Character:FindFirstChild('Head')
+ if not r or not head or floor:GetAttribute('HallPower')==0 or not take('knock') then return false end
+ local list={}
+ local function grab(root)for _,s in root:GetDescendants() do
+  if s:IsA('Sound') and s.Playing and s.Looped and s.Volume>0 and not (player.Character and s:IsDescendantOf(player.Character)) then table.insert(list,{s=s,v=s.Volume,w=s.Volume}) end
+ end end
+ grab(floor);grab(SoundService)
+ local function setK(k)
+  for _,e in list do if not e.skip and e.s.Parent then
+   if math.abs(e.s.Volume-e.w)>1e-3 then e.skip=true else e.w=e.v*k;e.s.Volume=e.w end
+  end end
+ end
+ local restore,over=guard(function()for _,e in list do if not e.skip and e.s.Parent then e.s.Volume=e.v end end end)
+ local function ramp(a,b,sec)local t0=os.clock();while os.clock()-t0<sec and not over() do setK(a+(b-a)*smooth((os.clock()-t0)/sec));task.wait() end;if not over() then setK(b) end end
+ local function hold(sec)local t0=os.clock();while os.clock()-t0<sec and not over() and not busy(floor) do task.wait(.05) end end
+ ramp(1,.05,.9);hold(2.6)
+ if not over() and not busy(floor) then
+  local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.FilterDescendantsInstances={player.Character}
+  local up=workspace:Raycast(head.Position,Vector3.new(0,80,0),rp)
+  local at=up and (up.Position-Vector3.new(0,.4,0)) or (head.Position+Vector3.new(0,14,0))
+  local K=Config.Knock;local s=sound(K and K.Sound or Config.Sounds.clunk,atPoint(at),1,K and K.Speed or .8,4);s.RollOffMinDistance=14
+ end
+ hold(2.4);ramp(.05,1,2.5)
+ restore();return true
+end
+------------------------------------------------------------------ A4 lie: the objective says to go back to the lift. Once. Then it is right again.
+function X.lie(floor)
+ local gui=player:FindFirstChild('PlayerGui');local tb=gui and gui:FindFirstChild('TaskBar',true);local lab=tb and tb:FindFirstChild('Objective')
+ if not lab or not lab:IsA('TextLabel') or not lab.Visible or lab.Text=='' then return false end
+ local st=floor:GetAttribute('Stage')
+ if st=='Arrival' or st=='Lift' or string.find(string.lower(lab.Text),'lift',1,true) then return false end
+ local LIE=(Config.Scares and Config.Scares.Lie) or 'Go back to the lift'
+ if not take('lie') then return false end
+ local old=lab.Text
+ -- put back only if the bar still shows the lie (a real new objective always wins)
+ local restore,over=guard(function()if lab.Parent and lab.Text==LIE then lab.Text=old end end)
+ sound(Config.Sounds.crackle,SoundService,.12,1.3,1);lab.Text=LIE
+ local t0=os.clock();while not over() and os.clock()-t0<6 and lab.Text==LIE and not busy(floor) do task.wait(.1) end
+ if not over() and lab.Text==LIE then sound(Config.Sounds.crackle,SoundService,.12,.8,1) end
+ restore();return true
+end
+------------------------------------------------------------------ (Dec 11) THE DIRECTOR: menace, not a clock
+-- Per run: 3 of the 6 POOL beats, shuffled. Nothing for 90 s after arrival. Menace builds while it is quiet (faster
+-- alone or in the dark; Marty's own pressure holds it down); when it is due the director plays the next beat that
+-- fits the moment, or once a floor decides 'nothing happens' and lets the quiet go on. After any beat: 40-60 s
+-- forced quiet. At most 6 beats a floor, at most 2 that SHOW Marty (1 before the Bypass, so the black screen keeps
+-- its slot). Server-sent beats (reflect, sweep) go through the same budget. Cut beats stay in the file, dormant.
+local POOL={'breathe','late','knock','lie','phones','bed'}
+local REACT={'closet','mimic'} -- only when the moment offers itself (hiding a while; a crewmate far off)
+local ABSTRACT={'breathe','late','knock','lie'}
+local MARTY={reflect=true,sweep=true,closet=true,bed=true,crawl=true,window=true,table=true,arrival=true,scream=true,peek=true,duct=true,fan=true,dust=true,fingers=true,stairs=true}
+local CUT={peek=true,fingers=true,stairs=true,duct=true,fan=true,dust=true,scream=true,drum=true,rattle=true, -- the brief's cut list
+ arrival=true,table=true,crawl=true,window=true,objective=true} -- not on the keep list (objective -> the lie)
+local MAX_BEATS=6
+local D={}
+local function dReset(floor)
+ D={floor=floor,pick={},used={},count=0,marty=0,menace=0,need=math.random(30,55),quiet=0,nothing=1,rolled=false}
+ local bag=table.clone(POOL)
+ for i=#bag,2,-1 do local j=math.random(i);bag[i],bag[j]=bag[j],bag[i] end
+ for i=1,3 do D.pick[i]=bag[i] end
+end
+local function martyCap(floor)local st=floor:GetAttribute('Stage');return (st=='Bypass' or st=='Lift') and 2 or 1 end
+local function allowed(floor,id)
+ if CUT[id] then return false end
+ if MARTY[id] and D.marty>=martyCap(floor) then return false end
+ return D.count<MAX_BEATS
+end
+local function beatDone(id)
+ D.used[id]=true;D.count+=1;D.rolled=false;D.menace=0;D.need=math.random(30,55)
+ D.quiet=os.clock()+math.random(40,60);X.last=os.clock()
+end
+function X.Step(floor)
+ if X.running or busy(floor) then return end
+ if D.floor~=floor then dReset(floor) end
+ if player:GetAttribute('EHHiding') then X.hideAt=X.hideAt or os.clock() else X.hideAt=nil end
+ local dt=math.min(os.clock()-(D.tickAt or os.clock()),.5);D.tickAt=os.clock()
+ local act=floor:GetAttribute('ActivatedAt')
+ if type(act)~='number' or now()-act<90 then return end
+ if os.clock()<D.quiet or D.count>=MAX_BEATS then return end
+ local r=rootPart();if not r then return end
+ local rate=1
+ local alone=true
+ for _,p in Players:GetPlayers() do local h=p~=player and p.Character and p.Character:FindFirstChild('HumanoidRootPart');if h and (h.Position-r.Position).Magnitude<35 then alone=false break end end
+ if alone then rate+=.6 end
+ if floor:GetAttribute('HallPower')==0 then rate+=.5 end
+ if (floor:GetAttribute('MF3Menace') or 0)>35 or floor:GetAttribute('MF3State')=='Climb' then rate=-2 end
+ D.menace=math.clamp(D.menace+rate*dt,0,100)
+ if D.menace<D.need then return end
+ if os.clock()-(X.tick or 0)<.5 then return end;X.tick=os.clock()
+ if not D.rolled then
+  D.rolled=true
+  if D.nothing>0 and math.random()<.33 then D.nothing-=1;D.rolled=false;D.menace=0;D.quiet=os.clock()+math.random(20,35);return end
+ end
+ local tries={}
+ for _,id in REACT do table.insert(tries,id) end
+ for _,id in D.pick do table.insert(tries,id) end
+ for _,id in tries do
+  if not D.used[id] and X[id] and allowed(floor,id) then
+   X.running=true
+   local isM=MARTY[id];if isM then D.marty+=1 end -- reserved while it plays, refunded if it never showed
+   task.spawn(function()
+    local ok,res=pcall(X[id],floor)
+    if not ok then warn('[ElevatorHorror] F3 scare '..id..': '..tostring(res)) end
+    if ok and res==true then beatDone(id) elseif isM then D.marty-=1 end
+    X.running=false
+   end)
+   if X.running then return end
+  end
+ end
+end
+function X.Director()return D end -- (Studio debug: inspect from the command bar)
 function M.Start(getFloor,scope)
  local lastTele,lastAngry,lastScare,lastKill=nil,nil,nil,nil
  X.Reset()
