@@ -78,3 +78,5 @@ Nothing here exists in Studio yet. Only the integrator session builds it. Refs a
 - The surface is opaque Plastic, so a real reflection does not exist. Fake it: place each mirrored Marty under the surface plane, upside down (mirrored about the surface height), and make the surface over that spot slightly transparent: a 6 x 6 `Surface*` child of the `Clearwell` folder with attribute `BWSurfaceTr=.35` (SetPieceController rewrites a surface's Transparency every frame, so a plain Transparency value is lost) so he reads as a reflection only when you look down from the gallery.
 - Lighting: one dim PointLight under the surface at his chest (brightness .4, range 8), parented to the model so it comes and goes with him.
 - Test in Play from the gallery rail: he must be visible for a player looking down, invisible from the lift landing.
+
+- Floor 1 reuses this figure: Ref `PoolReflect` (branch claude/floor1-ending-cf5290, 9e87555) under the black valve pool. Build it from the same ReflectMarty model, so players recognise him.
