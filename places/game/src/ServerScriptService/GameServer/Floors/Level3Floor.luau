@@ -98,7 +98,11 @@ function Floor:_Line(player,who,kind,text,urgent)
   player:SetAttribute('EHRadioKind',kind);player:SetAttribute('EHRadioSeconds',len);player:SetAttribute('EHRadioAt',self:_Now())
  end)
 end
+-- (Dec 11, Ryan: 'way less text, only for the radio') the radio keeps only the story beats; job instructions
+-- live in the task bar alone
+local RADIO_KEEP={T1=true,T6=true,T7=true}
 function Floor:_Tape(key)
+ if not RADIO_KEEP[key] then return end
  if self._said[key] then return end;self._said[key]=true
  local e=Config.Tape[key];if not e then return end
  for _,p in self:_Crew()do self:_Line(p,e.who or 'Shift Tape','Old',e.text) end
@@ -163,7 +167,7 @@ end
 function Floor:_Publish()
  local m=self.Model;local st=self._stage
  local text,targets='',{}
- if st=='Arrival' then text=Config.Text.Arrival;if self._npc then targets={'MartyArrival'} end
+ if st=='Arrival' then text=Config.Text.Arrival -- (R47, owner) no outline on Marty: no outline on people, same as Floors 5 and 4
  elseif st=='Dosing' then
   -- (Dec 11: 'it just cycles between the 2 tasks') the film chases torches back and forth across the valve, so once it
   -- has covered the valve the objective stays on the lamp until the lamp is lit, instead of flipping with every pass

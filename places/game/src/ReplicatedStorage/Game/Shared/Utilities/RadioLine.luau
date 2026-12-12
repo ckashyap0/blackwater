@@ -65,6 +65,8 @@ function M.Start()
 		local text = player:GetAttribute('EHRadioLine')
 		local total = player:GetAttribute('EHRadioSeconds') or 4
 		local t = (type(at) == 'number' and type(text) == 'string') and (workspace:GetServerTimeNow() - at) or -1
+		-- (R47) tape lines ('Old') play in the Hale/Marty talk panel instead (Utilities.MartyTalk)
+		if player:GetAttribute('EHRadioKind') == 'Old' then t = -1 end
 		if t < 0 or t > total then
 			if gui.Enabled then gui.Enabled = false; static:Stop() end
 			shownAt = nil

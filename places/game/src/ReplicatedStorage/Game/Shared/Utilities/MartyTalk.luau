@@ -263,12 +263,54 @@ function M.Start()
 		player:SetAttribute('EHMartyTalkSet', 'Gone'); player:SetAttribute('EHMartyTalkAt', now + .5)
 	end)
 	local Guard = require(script.Parent.TalkGuard)
+	-- (R47, owner: 'put the shift tape in the dialogue box we use for hale and marty') a Floor 3 tape line
+	-- (RadioLine protocol, EHRadioKind 'Old': the 1974 tapes, the Shift Change lines, the analyser result) plays in
+	-- this panel with no portrait. RadioLine skips those lines. A Marty talk always wins over a tape line.
+	local function tapeStep()
+		local at, txt = player:GetAttribute('EHRadioAt'), player:GetAttribute('EHRadioLine')
+		if player:GetAttribute('EHRadioKind') ~= 'Old' or type(at) ~= 'number' or type(txt) ~= 'string' then return false end
+		local total = player:GetAttribute('EHRadioSeconds') or 4
+		-- a tape that starts during a Marty talk (Floor 3 moves on at his line 7) waits and plays right after it
+		local tat, tset = player:GetAttribute('EHMartyTalkAt'), player:GetAttribute('EHMartyTalkSet')
+		local tlen = type(tat) == 'number' and M.Durations[tset]
+		if tlen and at < tat + tlen and at + total > tat then at = tat + tlen + .4 end
+		local t = workspace:GetServerTimeNow() - at
+		if t < 0 or t > total then return false end
+		if player:GetAttribute('EHCinematic') then
+			if gui.Enabled then gui.Enabled = false end
+			return true
+		end
+		if not gui.Enabled then gui.Enabled = true end
+		local key = 'tape:' .. tostring(at)
+		if key ~= lastKey then
+			lastKey = key
+			fitting = false
+			line.RichText = false
+			line.Text = txt
+			task.spawn(Fit.Fit, box, line, txt, baseH, baseTS, 54)
+			speaker.Text = player:GetAttribute('EHRadioWho') or 'Shift Tape'
+			portrait.Visible = false
+		end
+		local n = utf8.len(line.ContentText) or #txt
+		local k = math.clamp((t - .3) / math.max(n / 30, .1), 0, 1)
+		fitStep()
+		line.MaxVisibleGraphemes = (k >= 1) and -1 or math.floor(n * k + .5)
+		Tick.Step(key, (k >= 1) and n or math.floor(n * k + .5), line.ContentText)
+		local a = smooth(t / .3) * smooth((total - t) / .8)
+		box.GroupTransparency = 1 - a
+		box.Position = boxPos
+		line.Position = basePos
+		line.TextTransparency, line.TextStrokeTransparency = baseT, baseS
+		speaker.TextTransparency = baseSp
+		return true
+	end
 	RunService.RenderStepped:Connect(function()
 		if Guard.Blocked() then if gui.Enabled then gui.Enabled = false end; lastKey = nil; return end -- (Nov 16) never over a scene change
 		local at, set = player:GetAttribute('EHMartyTalkAt'), player:GetAttribute('EHMartyTalkSet')
 		local timeline = M.Timelines[set]
 		local t = (type(at) == 'number' and timeline) and (workspace:GetServerTimeNow() - at) or -1
 		if not timeline or t < 0 or t > M.Durations[set] then
+			if tapeStep() then return end
 			if gui.Enabled then gui.Enabled = false end
 			lastKey = nil
 			return
@@ -294,6 +336,7 @@ function M.Start()
 			line.Text = (string.gsub(l.text, '{name}', player.Name))
 			task.spawn(Fit.Fit, box, line, line.Text, baseH, baseTS, 54) -- (54 = the box's 22 px inset + the 32 px speaker row above the line)
 			speaker.Text = (string.gsub(M.Speakers[l.who] or '', '{name}', player.Name))
+			portrait.Visible = true -- (R47) a tape line hides it
 			local hideHim = M.NoPortrait[set] == true
 			if l.who == 'him' and not hideHim then buildMarty() end
 			face.Visible = l.who == 'you'; npcView.Visible = l.who == 'him' and not hideHim
