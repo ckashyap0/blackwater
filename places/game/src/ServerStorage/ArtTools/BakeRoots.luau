@@ -97,4 +97,27 @@ function M.BatchF4()
 		{ inst = L4.Architecture, pre = "A" },
 	}, 16)
 end
+-- R47: distant yard scenery (Horizon, Outskirts, PowerGrid). Power lines in 256-stud cells, the rest by child.
+function M.BatchR47()
+	local Y = workspace.BlackwaterAuthoring.SurfaceYard
+	local H, O = Y["20_Horizon"], Y["18_Outskirts"]
+	-- (a MeshPart is at most 2048 studs on any axis, so long runs are cut into cells too)
+	local roots = M.Cells({
+		{ inst = H.PowerGrid.WestLine, pre = "PW" },
+		{ inst = H.PowerGrid.SouthEastLine, pre = "PS" },
+		{ inst = H.PowerGrid.NorthLine, pre = "PN" },
+		{ inst = H.CitySkyline, pre = "HC" },
+		{ inst = H.Viaducts, pre = "HV" },
+		{ inst = O.HighwayFurniture, pre = "FH" },
+	}, 256)
+	local spec = { { inst = H.ProcessingPlants, pre = "H" } }
+	table.insert(spec, { inst = H.GridSubstation, pre = "G", mode = "self" })
+	for _, n in { "DistantIndustry", "SiteFence", "OutsideSubstation" } do
+		table.insert(spec, { inst = O[n], pre = "O", mode = "self" })
+	end
+	for _, r in M.Build(spec) do
+		table.insert(roots, r)
+	end
+	return roots
+end
 return M
