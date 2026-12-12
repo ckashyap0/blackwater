@@ -126,12 +126,13 @@ local function realSound(at,vol)
 		dist=(cam.CFrame.Position-pos).Magnitude
 		blocked=occluded(cam.CFrame.Position,pos,at)
 	end
+	local lag=pos and math.min(dist*.0008,.12) or 0
 	-- three layers: chest (the roar), the voice catching (scream), the throat rasping (screech); each lets go a little
 	-- earlier the later it started, so all three still release together near the 1.12 s release key
 	local function layer(pool,delay,v,speed,far,life,fadeAfter)
 		task.delay(delay,function()
 			if typeof(at)=='Instance' and not at.Parent then at=pos end -- (he was cleaned up: stay where he was)
-			local fa=math.max(.5,fadeAfter-delay+(math.random()*2-1)*.08)
+			local fa=math.max(.5,fadeAfter-(delay-lag)+(math.random()*2-1)*.08)
 			local s=Fear.Cue(pool,{at=at,vol=v,speed=speed,near=10,far=far,life=life,fadeAfter=fa,fadeTime=.3})
 			if not s then return end
 			if blocked then
@@ -141,7 +142,6 @@ local function realSound(at,vol)
 			if dist>40 then addFx(s,'ReverbSoundEffect',{DecayTime=1.6,Density=.85,Diffusion=.9,WetLevel=-10,DryLevel=0}) end
 		end)
 	end
-	local lag=pos and math.min(dist*.0008,.12) or 0
 	layer('roar',lag,1.6*vol,.62,200,3,1.1)
 	layer('scream',lag+.03+math.random()*.03,1.1*vol,.72,200,3,1)
 	layer('screech',lag+.08+math.random()*.03,.45*vol,.55,160,2.5,.9)
