@@ -364,13 +364,31 @@ function Floor:_SightingStep()
 	end
 end
 ------------------------------------------------------------------ the outlet (two-man rule)
-function Floor:_OutletSlip(id)
-	if #self:_Crew() <= 1 then
+-- is a live crew member other than `except` standing within `radius` studs of a Ref?
+function Floor:_SomeoneAt(refName, except, radius)
+	local t = Ref(self.Model, refName)
+	if not t then
 		return false
 	end
+	for _, p in self:_Crew() do
+		local r = rootOf(p)
+		if p ~= except and r and (r.Position - t.Position).Magnitude <= radius then
+			return true
+		end
+	end
+	return false
+end
+-- the two-man rule: a turn slips back only while a teammate is AT the other wheel and leaves it idle. Nobody there
+-- (solo, a teammate downed, gone or elsewhere) means nothing slips, so an idle or missing player never locks the floor.
+function Floor:_OutletSlip(id, player)
 	local other = id == 'BW2OutletA' and 'BW2OutletB' or 'BW2OutletA'
 	local oj = self._stepJobs[other]
 	if oj and oj.finished then
+		return false
+	end
+	if
+		not self:_SomeoneAt(other == 'BW2OutletA' and 'OutletWheelA' or 'OutletWheelB', player, Config.Step.Outlet.Near)
+	then
 		return false
 	end
 	return self:_Now() - (self._wheelAt[other] or -1e9) > Config.Step.Outlet.Together
@@ -622,8 +640,10 @@ function Floor:Prepare(context)
 			if not ok then
 				return false, why
 			end
+			sh._lastPlayer = player
 			return sh:Can(player)
 		end, function(player)
+			sh._lastPlayer = player
 			return sh:Land(player)
 		end)
 		sh:_Spin()
@@ -706,6 +726,17 @@ function Floor:Prepare(context)
 				l:SetAttribute('LureSeconds', Config.Light.LampSeconds)
 				BlackWater.SetLure(l, true)
 			end
+			-- (as Level 3's Dec 11 fix) the lamp always goes out on time, even if the film never reaches it
+			self._lampSerial = (self._lampSerial or 0) + 1
+			local serial = self._lampSerial
+			task.delay(Config.Light.LampSeconds + 1, function()
+				if self._state == 'Stopped' or self._lampSerial ~= serial or not l then
+					return
+				end
+				if BlackWater.SetLure(l, false) then
+					self:_Publish()
+				end
+			end)
 			m:SetAttribute('LureOn_PillarLure' .. i, self:_Now())
 			self:_Publish()
 			return true, 'On'
@@ -855,7 +886,7 @@ function Floor:Prepare(context)
 				return j.step / OS.Turns, string.format('%d/%d', j.step, OS.Turns), GREEN
 			end,
 			check = function(j, phase)
-				if phase == 'land' and j.step > 0 and self:_OutletSlip(id) then
+				if phase == 'land' and j.step > 0 and self:_OutletSlip(id, j._lastPlayer) then
 					return 'Slip'
 				end
 			end,

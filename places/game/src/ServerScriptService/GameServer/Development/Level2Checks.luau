@@ -236,12 +236,13 @@ function Checks.Run()
 			assert(count() == 1, 'objective completed twice')
 		end)
 	end)
-	test('Two-man rule: with a crew a wheel slips back when the other wheel is idle', function()
+	test('Two-man rule: a wheel slips back only while a teammate idles at the other wheel', function()
 		fixture(function(f, defs)
 			f:Debug('Stage=Outlet')
 			assert(f._stage == 'Outlet')
-			f._Crew = function()
-				return { 1, 2 }
+			-- a teammate stands at wheel B
+			f._SomeoneAt = function()
+				return true
 			end
 			assert(use(defs, 'BW2OutletA'))
 			f._wheelAt.BW2OutletB = f:_Now() - Config.Step.Outlet.Together - 1
@@ -250,6 +251,13 @@ function Checks.Run()
 			f._wheelAt.BW2OutletB = f:_Now()
 			f._stepJobs.BW2OutletA._kickAt = {}
 			assert(use(defs, 'BW2OutletA'), 'wheel refused with the other worked just now')
+			-- nobody at wheel B (downed, idle elsewhere): nothing slips, so the floor never locks
+			f._SomeoneAt = function()
+				return false
+			end
+			f._wheelAt.BW2OutletB = f:_Now() - Config.Step.Outlet.Together - 1
+			f._stepJobs.BW2OutletA._kickAt = {}
+			assert(use(defs, 'BW2OutletA'), 'wheel slipped with nobody at the other wheel')
 		end)
 	end)
 	test('Marty is parked until the tank is drained and the debug jumps work', function()

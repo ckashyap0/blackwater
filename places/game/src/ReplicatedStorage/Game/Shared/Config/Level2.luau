@@ -44,8 +44,9 @@ return Freeze({
 		-- each high-lift pump: Strokes primer strokes, then START while the sweeping needle is in Window
 		Pump = { Strokes = 2, Sweep = 2.2, Window = { 0.62, 0.92 }, Grace = 0.25 },
 		-- the outlet penstock: two wheels, Turns each. With 2+ crew a wheel slips back one turn if the other wheel has
-		-- not been worked in the last Together seconds (the two-man rule). Solo, nothing slips.
-		Outlet = { Turns = 4, Together = 6, SpinDeg = 120 },
+		-- not been worked in the last Together seconds while a teammate stands within Near studs of it (the two-man
+		-- rule). Nobody at the other wheel (solo, downed, idle elsewhere): nothing slips.
+		Outlet = { Turns = 4, Together = 6, Near = 10, SpinDeg = 120 },
 	},
 	-- the clearwell level (Floors.RisingWater, folder Ref 'Clearwell'). Stage heights live on the folder's Stages
 	-- attribute ("7;0;2.5;5;8"): 1 full, 2 drained, 3-5 the refill. FailRise sits just under the gallery deck.
