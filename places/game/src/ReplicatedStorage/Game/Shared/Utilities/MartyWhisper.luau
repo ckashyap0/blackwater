@@ -7,12 +7,19 @@
 -- off to one side - it says 'someone is right next to you' without a jump. So: one short take of the licensed PSE
 -- 'Eerie Whispering' (Roblox's own library), a slice of 2-3 s from a random point, in ONE ear just behind your head,
 -- quiet, with a small room around it; never during a chase, never two within 25 s, not every job (65%).
+-- (Dec 11, R48) REALISM: a person leaning in, not a file pinned to your head. Set false for the old fixed whisper.
+--   * the plant hushes a moment first (the quiet before it), and about one time in three he breathes in your ear
+--   * the voice starts behind you, a little off to one side, and comes forward to beside your ear (Quart ease)
+--   * dry and close: less low cut, less room (a mouth an inch away has no reverb and a little warmth)
+local REALISM=true
+local RunService=game:GetService('RunService')
 local RS=game:GetService('ReplicatedStorage')
 local Players=game:GetService('Players')
 local Fear=require(RS.Game.Shared.Utilities.MartyFear)
 local M={}
 local done={}
 local last=-999
+local lean -- (REALISM, below)
 local function floorId()
 	local rt=workspace:FindFirstChild('Runtime');local env=rt and rt:FindFirstChild('DescentEnvironment')
 	if not env then return nil end
@@ -30,6 +37,7 @@ function M.Task(key)
 	local p=Players.LocalPlayer
 	if p:GetAttribute('EHCinematic') then return end
 	last=os.clock()
+	if REALISM then task.delay(.7+math.random()*1.6,function() pcall(lean) end);return end
 	-- a beat after you start (you are already concentrating), in one ear, from just behind
 	task.delay(1.2+math.random()*1.6,function()
 		local side=math.random()<.5 and -1 or 1
@@ -39,6 +47,45 @@ function M.Task(key)
 			local eq=Instance.new('EqualizerSoundEffect');eq.LowGain=-6;eq.MidGain=0;eq.HighGain=2;eq.Parent=s
 		end
 	end)
+end
+-- (REALISM) the lean-in. Timeline from t=0: maybe a breath (t=0), the hush (t=.1), the words (t=.5); the voice moves
+-- from behind to beside your ear over the first 3 s, riding on the camera so it stays put whichever way you turn
+local function quart(u) u=math.clamp(u,0,1);return u<.5 and 8*u^4 or 1-(-2*u+2)^4/2 end
+lean=function()
+	local cam=workspace.CurrentCamera;if not cam then return end
+	local side=math.random()<.5 and -1 or 1
+	local from=Vector3.new(side*.45,-.05,.85) -- behind, slightly off your shoulder
+	local to=Vector3.new(side*.8,-.05,.15)    -- beside the ear
+	local MOVE=3
+	local LIFE=3.2
+	local holder=Instance.new('Attachment');holder.Name='MartyWhisperMouth';holder.WorldPosition=cam.CFrame*from;holder.Parent=workspace.Terrain
+	local t=0
+	local s=nil
+	local started=false
+	local conn
+	conn=RunService.RenderStepped:Connect(function(dt)
+		if not holder.Parent or (started and (not s or not s.Parent)) then
+			conn:Disconnect();if holder.Parent then holder:Destroy() end;return
+		end
+		t+=math.min(dt,1/30)
+		local c=workspace.CurrentCamera
+		if c then holder.WorldPosition=c.CFrame*from:Lerp(to,quart(t/MOVE)) end
+	end)
+	task.delay(.5+LIFE+.6,function() if conn.Connected then conn:Disconnect() end;if holder.Parent then holder:Destroy() end end) -- (safety)
+	if math.random()<.35 then
+		pcall(Fear.Cue,'exhale',{at=holder,vol=.3,near=1.2,far=14,muffle=false,life=1.6,fadeAfter=.9,fadeTime=.5})
+	end
+	task.wait(.1)
+	pcall(Fear.Duck,2.4,.55)
+	task.wait(.4)
+	if not holder.Parent then return end
+	s=Fear.Cue('whisper',{at=holder,near=1.2,far=14,muffle=false,vol=.48+math.random()*.12,speed=.9+math.random()*.08,
+		startAt=math.random()*3.5,life=LIFE,fadeAfter=2.2,fadeTime=.9})
+	started=true
+	if s then
+		local rv=Instance.new('ReverbSoundEffect');rv.DecayTime=1.1;rv.Density=.8;rv.Diffusion=.9;rv.WetLevel=-19;rv.DryLevel=0;rv.Parent=s
+		local eq=Instance.new('EqualizerSoundEffect');eq.LowGain=-2;eq.MidGain=1;eq.HighGain=2;eq.Parent=s
+	end
 end
 -- a new run: every job may whisper again
 function M.Reset() table.clear(done);last=-999 end

@@ -13,6 +13,12 @@
 -- 60 fps, on the forearm at the throw). Face and eye light are continuous curves.
 --   Roar.Step(rig, e)  pose him at e seconds into the roar (call every frame, after any body pose)
 --   Roar.Sound(at)     the roar itself (call once, at Roar.HIT)
+-- (Dec 11, R48) REALISM: the roar is placed in the space around you. Set false for the old one-chord roar.
+--   * it arrives late by distance (sound is slow: ~0.8 ms a stud, at most .12 s), so a far roar lands a beat late
+--   * through a wall it is dull and quieter (one ray from your camera to his mouth at the hit)
+--   * chest, then voice, then throat: the three layers start a few hundredths apart
+--   * far away the hall rings after it; close up it stays dry, and he breathes out as he lets it go
+local REALISM=true
 local RS=game:GetService('ReplicatedStorage')
 local Rig=require(RS.Game.Shared.Utilities.MartyRig)
 local Order=require(RS.Game.Shared.Config.MartyPeekPoses).Order
@@ -92,8 +98,67 @@ function Roar.Step(rig,e)
 	pcall(Rig.Face,rig,face+.035*shake*math.noise(e*11,4))
 	Rig.Eyes(rig,.5+.5*kp) -- the eye light swells with the roar instead of switching
 end
+-- (REALISM) where the roar comes from: a Vector3, an Attachment or a part; nil = no place (plays flat)
+local function sourcePos(at)
+	if typeof(at)=='Vector3' then return at end
+	if typeof(at)=='Instance' and at.Parent then
+		if at:IsA('Attachment') then return at.WorldPosition end
+		if at:IsA('BasePart') then return at.Position end
+	end
+	return nil
+end
+-- (REALISM) is a wall between your camera and him? Only collidable parts count (the baked meshes have no collision,
+-- their old parts stay as invisible colliders, so those are the real walls); characters never block
+local function occluded(from,to,at)
+	local skip={}
+	for _,p in game:GetService('Players'):GetPlayers() do if p.Character then table.insert(skip,p.Character) end end
+	if typeof(at)=='Instance' then local m=at:FindFirstAncestorOfClass('Model');if m then table.insert(skip,m) end end
+	local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.FilterDescendantsInstances=skip;rp.RespectCanCollide=true
+	local dir=to-from;if dir.Magnitude<1 then return false end
+	return workspace:Raycast(from,dir*(1-.6/dir.Magnitude),rp)~=nil -- (stop just short of his mouth)
+end
+local function addFx(s,class,props) if not s or not s.Parent then return end;local e=Instance.new(class);for k,v in props do e[k]=v end;e.Parent=s end
+local function realSound(at,vol)
+	local pos=sourcePos(at)
+	local cam=workspace.CurrentCamera
+	local dist,blocked=0,false
+	if pos and cam then
+		dist=(cam.CFrame.Position-pos).Magnitude
+		blocked=occluded(cam.CFrame.Position,pos,at)
+	end
+	local lag=pos and math.min(dist*.0008,.12) or 0
+	-- three layers: chest (the roar), the voice catching (scream), the throat rasping (screech); each lets go a little
+	-- earlier the later it started, so all three still release together near the 1.12 s release key
+	local function layer(pool,delay,v,speed,far,life,fadeAfter)
+		task.delay(delay,function()
+			if typeof(at)=='Instance' and not at.Parent then at=pos end -- (he was cleaned up: stay where he was)
+			local fa=math.max(.5,fadeAfter-(delay-lag)+(math.random()*2-1)*.08)
+			local s=Fear.Cue(pool,{at=at,vol=v,speed=speed,near=10,far=far,life=life,fadeAfter=fa,fadeTime=.3})
+			if not s then return end
+			if blocked then
+				s.Volume*=.7
+				addFx(s,'EqualizerSoundEffect',{LowGain=1,MidGain=-4,HighGain=-14})
+			end
+			if dist>40 then addFx(s,'ReverbSoundEffect',{DecayTime=1.6,Density=.85,Diffusion=.9,WetLevel=-10,DryLevel=0}) end
+		end)
+	end
+	layer('roar',lag,1.6*vol,.62,200,3,1.1)
+	layer('scream',lag+.03+math.random()*.03,1.1*vol,.72,200,3,1)
+	layer('screech',lag+.08+math.random()*.03,.45*vol,.55,160,2.5,.9)
+	-- close and in sight: he empties his lungs as he lets go (a person, after the monster noise)
+	if pos and dist<14 and not blocked then
+		task.delay(lag+1.15,function()
+			local where=(typeof(at)=='Instance' and at.Parent) and at or pos
+			Fear.Cue('exhale',{at=where,vol=.3*vol,near=4,far=30,muffle=false,life=3,fadeAfter=1.8,fadeTime=.9})
+		end)
+	end
+end
 function Roar.Sound(at,vol)
 	vol=vol or 1
+	if REALISM then
+		local ok=pcall(realSound,at,vol)
+		if ok then return end -- (anything odd falls through to the old roar, so a roar always plays)
+	end
 	Fear.Cue('roar',{at=at,vol=1.6*vol,speed=.62,near=10,far=200,life=3,fadeAfter=1.1,fadeTime=.3})
 	Fear.Cue('scream',{at=at,vol=1.1*vol,speed=.72,near=10,far=200,life=3,fadeAfter=1,fadeTime=.3})
 	Fear.Cue('screech',{at=at,vol=.5*vol,speed=.55,near=10,far=160,life=2.5,fadeAfter=.9,fadeTime=.3})
