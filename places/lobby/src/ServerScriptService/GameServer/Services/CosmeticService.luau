@@ -107,9 +107,14 @@ function Service:Init(deps)
 					local p=Players:GetPlayerByUserId(info.PlayerId)
 					if not p or not self._data[p] then return false end
 					local key=tostring(info.PurchaseId)
-					if self._boxReceipts[key] then return true end
-					self._boxReceipts[key]=true
+					if self._boxReceipts[key] then return self._boxReceipts[key]==true end
+					-- (Dec 11, R47 shop) a receipt in progress is not delivered yet (a second call while it saves says no),
+					-- and the purchase is only granted once the prize is SAVED: before, the prize saved in the background
+					-- after Roblox was told "granted", so a failed save lost a paid box
+					self._boxReceipts[key]="busy"
 					local r=self:_OpenBox(p,box)
+					if not r.saved then self._boxReceipts[key]=nil;return false end -- (Roblox retries the receipt)
+					self._boxReceipts[key]=true
 					if p.Parent==Players then self._remote:FireClient(p,"BoxResult",box.Id,r.slot,r.id,r.refund,r.tier) end
 					return true
 				end)
@@ -281,6 +286,7 @@ end
 -- roll a box: the jackpot first (if the box has one), then a rarity by the box's odds and any item of that
 -- rarity. A new item is unlocked; one they already own pays back part of its coin value instead; a token
 -- is simply added to the ones they have. force = {slot,id} (Studio testing only) skips the rolls.
+-- (Dec 11, R47 shop) yields until the prize is written; the result's `saved` says whether that went through.
 function Service:_OpenBox(p,box,force)
 	self._pools=self._pools or {}
 	local id=box.Id
@@ -310,26 +316,28 @@ function Service:_OpenBox(p,box,force)
 	end
 	if pick.slot=="Coins" then
 		-- a pile of coins: paid straight in
+		-- (Give keeps the coins in the pending merge, which is retried every SaveInterval and on leave)
 		if self._coins then self._coins:Give(p,pick.e.Amount,"Box") end
-		return {slot="Coins",id=pick.e.Id,refund=0,tier=pick.e.Rarity}
+		return {slot="Coins",id=pick.e.Id,refund=0,tier=pick.e.Rarity,saved=self._coins~=nil}
 	end
 	if pick.slot=="Token" then
 		for _,t in BoxConfig.Tokens or {} do if t.Id==pick.e.Id then tier=t.Rarity end end
-		local tokens=self._tokens
-		if tokens then task.spawn(function()tokens:Add(p,pick.e.Id,1) end) end
-		return {slot="Token",id=pick.e.Id,refund=0,tier=tier}
+		local saved=self._tokens~=nil and self._tokens:Add(p,pick.e.Id,1)==true
+		return {slot="Token",id=pick.e.Id,refund=0,tier=tier,saved=saved}
 	end
 	tier=BoxConfig.Rarity(pick.slot,pick.e)
 	for _,x in box.Extra or {} do if x[1]==pick.slot and x[2]==pick.e.Id then tier=x[3] end end
-	local refund=0
+	local refund,saved=0,true
 	if self:Owns(p,pick.slot,pick.e.Id) then
 		refund=math.floor((pick.e.Price or pick.e.Value or 0)*BoxConfig.Refund)
 		if self._coins and refund>0 then self._coins:Give(p,refund,"Box") end
 	else
-		task.spawn(function()self:Grant(p,{{pick.slot,pick.e.Id}}) end)
-		-- (Grant marks it owned straight away, before it saves)
+		-- (marked owned in the live copy straight away; the save is waited for. A failed save stays in the live copy
+		-- and rides along with the next cosmetics write)
+		local key=pick.slot..":"..pick.e.Id
+		saved=self:_Write(p,function(d)d.owned[key]=true end)
 	end
-	return {slot=pick.slot,id=pick.e.Id,refund=refund,tier=tier}
+	return {slot=pick.slot,id=pick.e.Id,refund=refund,tier=tier,saved=saved}
 end
 -- a coin box from the shop. Returns the result, or nil + "Funds" | "Unavailable".
 function Service:BuyBox(p,boxId)
@@ -339,7 +347,13 @@ function Service:BuyBox(p,boxId)
 	if not box or type(box.Coins)~="number" then return nil,"Unavailable" end
 	if p:GetAttribute("EHPaidRandomRestricted")~=false then return nil,"Restricted" end -- (unknown yet counts as restricted)
 	if not self._coins:Spend(p,box.Coins,"Box:"..tostring(box.Id)) then return nil,"Funds" end
-	return self:_OpenBox(p,box)
+	local r=self:_OpenBox(p,box)
+	-- (Dec 11, R47 shop) a token that could not be saved is not a prize: the coins go back
+	if r.slot=="Token" and not r.saved then
+		self._coins:Give(p,box.Coins,"BoxRefund")
+		return nil,"Unavailable"
+	end
+	return r
 end
 
 -- ===== gamepasses =====

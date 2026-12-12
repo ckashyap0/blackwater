@@ -67,9 +67,16 @@ local function trim(receipts)
 end
 
 function Service.new()
-	-- CoinService (which routes purchases) only exists in the Lobby, so this file stays the same in both places
+	-- CoinService routes Developer Product purchases (both places have it since R33); the file stays the same in both
 	local deps = script.Parent:FindFirstChild('CoinService') and { 'CoinService' } or {}
-	return setmetatable({ Name = 'TokenService', Dependencies = deps, _data = {}, _saving = {} }, Service)
+	-- (Dec 11, R47 shop) the Spook Token is spent in the Game place only. It used to be gated on "no CoinService",
+	-- but the Game place got CoinService in R33, so the J / SPOOK button never reached a handler. ReviveService
+	-- exists only in the Game place.
+	local isGame = script.Parent:FindFirstChild('ReviveService') ~= nil
+	return setmetatable(
+		{ Name = 'TokenService', Dependencies = deps, _data = {}, _saving = {}, _isGame = isGame },
+		Service
+	)
 end
 function Service:Init(deps)
 	self._coins = deps.CoinService
@@ -157,8 +164,29 @@ function Service:Add(p, id, n)
 	if not byId[id] or n <= 0 or not self._data[p] then
 		return false
 	end
-	return self:_Write(p, function(d)
+	local before = self._data[p]
+	local ok = self:_Write(p, function(d)
 		d.tokens[id] = (d.tokens[id] or 0) + n
+	end)
+	if not ok then
+		-- (Dec 11, R47 shop) nothing was saved: take the n back off the live copy, so the player is never shown (or
+		-- able to spend) a token that does not exist. Only if the live copy is still the one we added to.
+		local d = self._data[p]
+		if d and d == before then
+			d.tokens[id] = math.max(0, (d.tokens[id] or 0) - n)
+			self:_Apply(p)
+		end
+	end
+	return ok
+end
+-- (Dec 4 c) take up to n away (admin /taketokens, /settokens in the Lobby); never below 0
+function Service:Take(p, id, n)
+	n = math.floor(tonumber(n) or 0)
+	if not byId[id] or n <= 0 or not self._data[p] then
+		return false
+	end
+	return self:_Write(p, function(d)
+		d.tokens[id] = math.max(0, (d.tokens[id] or 0) - n)
 	end)
 end
 -- true only when the SAVED balance had a token and the save went through. `spent` ends up describing the saved
@@ -197,15 +225,9 @@ function Service:Refund(p, id)
 	local userId = p.UserId
 	for attempt = 1, 4 do
 		if p.Parent == Players and self._data[p] then
-			local before = self._data[p]
+			-- (a failed Add takes its +1 back off the live copy itself)
 			if self:Add(p, id, 1) then
 				return true
-			end
-			-- (the failed Add already put +1 on the live copy: take it back, or each retry would show one more)
-			local d = self._data[p]
-			if d and d == before then
-				d.tokens[id] = math.max(0, (d.tokens[id] or 0) - 1)
-				self:_Apply(p)
 			end
 		elseif self._store then
 			local ok = pcall(function()
@@ -342,10 +364,10 @@ function Service:Start()
 			end)
 		end
 	end))
-	-- (Nov 30) SPOOK TOKEN (Game place; the Lobby has CoinService): Network.Tokens:FireServer("Spook") spends one to
+	-- (Nov 30) SPOOK TOKEN (Game place only): Network.Tokens:FireServer("Spook") spends one to
 	-- give a random teammate who is out on the floor with you a short scare (SpookController). Nothing is spent if
 	-- nobody can be spooked; at most one every 12 s.
-	if not self._coins then
+	if self._isGame then
 		local last = {}
 		self._scope:Add(self._remote.OnServerEvent:Connect(function(p, action)
 			if action ~= 'Spook' then
