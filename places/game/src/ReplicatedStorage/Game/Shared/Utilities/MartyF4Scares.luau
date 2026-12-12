@@ -16,6 +16,12 @@
 --         looking straight at you, upside down; his eyes come up
 --   2.8   he is YANKED up out of the doorway in a tenth of a second - the hit (his own sound), the view kicks.
 --         Gone before you have taken a step (Nov 23 d)
+-- (Dec 11, R48) REALISM: the same beats and the same 2.8 s, played as a body instead of a prop. He falls (gravity, not
+-- a lift), overshoots the end of his drop and settles, then hangs with a slow pendulum sway and a breath in his chest.
+-- Each crack winds up a few degrees the other way, snaps past its mark and settles back; in the holds the neck
+-- trembles with strain. His eyes come up a beat after the head lands. The yank: a small tug down, then torn up.
+-- He waits while another scare or the real Marty is on screen. false = the old scare exactly as it was.
+local REALISM=true
 local Players=game:GetService('Players')
 local RS=game:GetService('ReplicatedStorage')
 local Rig=require(RS.Game.Shared.Utilities.MartyRig)
@@ -132,7 +138,7 @@ local function spawnRig()
 	local rig=newRig(cfH);if not rig then P=nil;return end
 	alpha(rig,0)
 	if not Ledger.Take('door') then rig.model:Destroy();P=nil;return end
-	D={rig=rig,t=0,hidden=cfH,cracked={},info=info,side=side,born=os.clock()}
+	D={rig=rig,t=0,hidden=cfH,cracked={},info=info,side=side,born=os.clock(),seed=math.random()*100}
 	P=nil
 	Fear.Duck(5,.1)
 	Fear.Threat('door',.6,5)
@@ -212,16 +218,151 @@ local function step(dt,kit)
 	end
 end
 
+------------------------------------------------------------------ the server door, as a body (REALISM)
+-- Same keys as above (DROP_AT, TURN, LOOK_AT, GLITCH_AT, YANK): only the motion between them changes.
+local OVER,SETTLE=.3,.07                 -- he falls this far past his rest depth, and that dies away this fast (s)
+local SWAY_DEG,SWAY_PERIOD=1.5,2.3       -- pendulum: 2*pi*sqrt(L/g) for a ~7-stud hang. ~0.19 studs at his head
+local WIND,WIND_DEG=.05,6                -- each crack first winds up this far the other way
+local OVERSHOOT_DEG,CRACK_SETTLE=5,.035  -- ...snaps past its mark and settles back (exponential, gone in ~0.1 s)
+local TREMOR_DEG=1.2                     -- strain in the neck while he holds a turn (smooth noise, not per frame)
+local BREATH_DEG,BREATH_PERIOD=1.5,2.6
+local EYES_LAG,EYES_RAMP=.15,.12         -- the eyes come up this long after the last turn lands
+local LOOK_OVER=.07                      -- the face tips up ~7% past you and settles onto you
+local TUG,TUG_TIME,RISE_TIME,LOSE=.25,.05,.12,.15 -- yank: pulled down first, then torn up (ease in); dropped frames
+local function quartOut(u) u=math.clamp(u,0,1);local y=1-u;return 1-y*y*y*y end
+local CATCH=DROP_AT+DROP_TIME
+-- how far below the doorway top he hangs: falls (gravity, faster all the way), catches past his depth, settles
+local function dropDepth(t)
+	local R=SHOW+.4
+	if t<DROP_AT then return 0 end
+	if t<CATCH then local u=(t-DROP_AT)/DROP_TIME;return (R+OVER)*u*u end
+	local s=t-CATCH
+	return R+OVER*math.exp(-s/SETTLE)*math.cos(2*math.pi*s/.3)
+end
+-- head yaw for the three cracks, and how far into a still hold he is (0..1, for the tremor)
+local function crackYaw(t)
+	local yaw,hold=0,0
+	for i,k in TURN do
+		local prev=i>1 and TURN[i-1][2] or 0
+		if t>=k[1]-WIND then
+			local dir=k[2]>=prev and 1 or -1
+			local from=prev-dir*WIND_DEG
+			hold=0
+			if t<k[1] then yaw=prev-dir*WIND_DEG*smooth((t-(k[1]-WIND))/WIND)
+			else
+				local u=(t-k[1])/TURN_TIME
+				if u<1 then yaw=from+(k[2]+dir*OVERSHOOT_DEG-from)*smooth(u)
+				else local s=t-k[1]-TURN_TIME;yaw=k[2]+dir*OVERSHOOT_DEG*math.exp(-s/CRACK_SETTLE);hold=smooth((s-.06)/.15) end
+			end
+		end
+	end
+	return yaw,hold
+end
+local function stepReal(dt,kit)
+	local e=D;local rig=e.rig;e.t+=dt
+	local drop
+	if e.yank then
+		local y=os.clock()-e.yank
+		local from=e.yankFrom or (SHOW+.4)
+		if y<TUG_TIME then
+			-- the tell: a short tug down before he goes
+			drop=from+TUG*smooth(y/TUG_TIME)
+			alpha(rig,from>.05 and 1 or 0)
+		else
+			if not e.hit then
+				e.hit=true
+				Fear.Scare(head(rig),1.4,'door')
+				if kit and kit.jolt then pcall(kit.jolt,3) end
+			end
+			local u=(y-TUG_TIME)/RISE_TIME
+			local c=math.clamp(u,0,1)
+			drop=(from+TUG)*(1-c*c*c)
+			alpha(rig,(from<=.05 or math.random()<LOSE) and 0 or 1)
+			if u>=1.6 then rig.model:Destroy();D=nil;return end
+		end
+	else
+		drop=dropDepth(e.t)
+		e.lastDrop=drop
+		alpha(rig,drop>.05 and 1 or 0)
+		-- the thump when the drop catches him (the body hitting the end of it), not while he is still falling
+		if e.t>=CATCH and not e.dropped then e.dropped=true;Fear.Cue('thump',{at=head(rig),vol=1.2,speed=.8,near=6,far=80,life=2}) end
+	end
+	local cf=e.hidden-Vector3.new(0,drop,0)
+	if e.t>CATCH then
+		-- hanging: a slow pendulum about his feet, up above the doorway. Strongest just after the catch, never gone
+		local s=e.t-CATCH
+		local amp=math.rad(SWAY_DEG)*(.6+.4*math.exp(-s/1.5))
+		local n=e.info.n;local m=n:Cross(Vector3.yAxis)
+		if m.Magnitude>.1 then
+			m=m.Unit
+			local a1=amp*math.sin(2*math.pi*s/SWAY_PERIOD)
+			local a2=amp*.35*math.sin(2*math.pi*s/(SWAY_PERIOD*1.13)+.9)
+			local p=cf.Position
+			cf=CFrame.new(p)*CFrame.fromAxisAngle(n,a1)*CFrame.fromAxisAngle(m,a2)*CFrame.new(-p)*cf
+		end
+	end
+	place(rig,cf)
+	setPose(rig,'Stand')
+	-- a breath in his chest (arms kept where they hang); the face below still finds you every frame
+	if not e.yank then
+		local b=math.rad(BREATH_DEG)*math.sin(2*math.pi*e.t/BREATH_PERIOD)
+		pcall(function() Rig.Nudge(rig,'UpperTorso',Rig.Rot(rig,'UpperTorso','X',b),Rig.ARMS) end)
+	end
+	-- the head: three cracks round to face you, each wound up, snapped past and settled; strain in the holds
+	local yaw,hold=crackYaw(e.t)
+	for i,k in TURN do
+		if e.t>=k[1] and not e.cracked[i] then e.cracked[i]=true;crack(head(rig),k[3]=='long') end
+	end
+	local tremor=0
+	if hold>0 and not e.yank then tremor=TREMOR_DEG*hold*(math.noise(e.t*7,e.seed)*1.4+math.noise(e.t*13,e.seed+7.3)*.6) end
+	turnYaw(rig,yaw+tremor)
+	if not e.yank and e.t>=GLITCH_AT then
+		if not e.glitched then
+			e.glitched=true
+			Fear.Cue('static',{at=head(rig),vol=1,near=5,far=70,life=(YANK-GLITCH_AT)+.4,fadeAfter=YANK-GLITCH_AT,fadeTime=.1})
+			Fear.Cue('elec',{at=head(rig),vol=.8,near=5,far=70,life=2})
+			Fear.Beat(1.3)
+		end
+		faceGlitch(e,rig,dt)
+	else
+		if e.t>=LOOK_AT then
+			if not e.looked then e.looked=true;crack(head(rig),false) end
+			local u=(e.t-LOOK_AT)/LOOK_TIME
+			local k=u<1 and quartOut(u)*(1+LOOK_OVER) or 1+LOOK_OVER*math.exp(-(e.t-LOOK_AT-LOOK_TIME)/.04)
+			lookUp(rig,k)
+		end
+		-- the eyes find you a beat after the head has landed
+		local land=TURN[#TURN][1]+TURN_TIME+EYES_LAG
+		Rig.Eyes(rig,EYE+(.95-EYE)*smooth((e.t-land)/EYES_RAMP))
+	end
+	-- walk up to the doorway while he hangs there: gone at once (he is never there when you step in)
+	if not e.yank and e.t<YANK then
+		local r=root()
+		if r and (r.Position-e.info.pos):Dot(e.info.n)*e.side<NEAR_DOOR then e.t=YANK end
+	end
+	if os.clock()-e.born>5.5 and not e.yank then e.t=YANK end
+	if not e.yank and e.t>=YANK then
+		e.yank=os.clock()
+		e.yankFrom=e.lastDrop or (SHOW+.4)
+		Fear.Static(false)
+		-- (the hit and the view kick land when he is torn up, TUG_TIME later)
+	end
+end
+
 ------------------------------------------------------------------ every frame (Utilities.MartyFloor4)
 local S={floor=nil,stage=nil}
 function Scares.Busy() return D~=nil end
 function Scares.Clear() if D and D.glitched then pcall(Fear.Static,false) end;if D and D.rig.model.Parent then D.rig.model:Destroy() end;D=nil;P=nil;S={floor=nil,stage=nil} end
 function Scares.Step(floor,now,dt,kit,allowed)
+	if REALISM then dt=math.min(dt,1/30) end
 	if S.floor~=floor then Scares.Clear();S.floor=floor;S.stage=floor:GetAttribute('Stage') end
 	local stage=floor:GetAttribute('Stage')
 	if S.stage=='Keycard' and stage~='Keycard' and not D and not P and not Ledger.Used('door') then pcall(arm,floor) end
 	S.stage=stage
-	if P and not D then local ok,err=pcall(waitStep);if not ok then warn('[MartyF4Scares] door wait: '..tostring(err));P=nil end end
-	if D then local ok,err=pcall(step,dt,kit);if not ok then warn('[MartyF4Scares] door: '..tostring(err));if D and D.rig.model.Parent then D.rig.model:Destroy() end;D=nil end end
+	if P and not D and REALISM and allowed==false then
+		-- (R48) another scare, or the real Marty, is on screen: never stack on it. Keep waiting inside the same window.
+		if workspace:GetServerTimeNow()-P.openAt>WAIT_MAX then P=nil end
+	elseif P and not D then local ok,err=pcall(waitStep);if not ok then warn('[MartyF4Scares] door wait: '..tostring(err));P=nil end end
+	if D then local ok,err=pcall(REALISM and stepReal or step,dt,kit);if not ok then warn('[MartyF4Scares] door: '..tostring(err));if D and D.rig.model.Parent then D.rig.model:Destroy() end;D=nil end end
 end
 return Scares

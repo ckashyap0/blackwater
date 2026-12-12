@@ -27,6 +27,10 @@
 --                 he comes for you (a natural run, 13.5 studs/s - slower than your sprint). Back inside the room: he
 --                 stops and is gone in the dark. If he reaches you: the view sinks to black and you come to inside.
 -- Never while the real Marty (the server's) is on your screen or close, never on top of another local scare.
+-- (Dec 11, R48) REALISM: frame time capped at 1/30 s; each flicker flash finds him a little further cocked and at
+-- another point in his breath (motion you never see between flashes); the neck's cracks wind up the other way first,
+-- snap a few degrees past and settle. All of it is still dormant behind RED_QUIET. false = the old code exactly.
+local REALISM=true
 local Pitch=require(game:GetService('ReplicatedStorage').Game.Shared.Utilities.SoundPitch) -- (Nov 23) 0.92-1.08 on every hit/step/pickup
 local Players=game:GetService('Players')
 local SoundService=game:GetService('SoundService')
@@ -342,6 +346,11 @@ EV.flicker=function(e,dt,kit)
 			if idx<=#e.spots then
 				local sp=e.spots[idx]
 				place(rig,standCF(sp,(root and root.Position or sp)-sp));setPose(rig,'Stand');blendPose(rig,'Stand','Tilt',.35*idx)
+				if REALISM then pcall(function()
+					-- between flashes he has moved: the head a little further over, the chest somewhere else in a breath
+					Rig.Nudge(rig,'UpperTorso',Rig.Rot(rig,'UpperTorso','X',math.rad(1.4)*math.sin(idx*2.1+math.random())),Rig.ARMS)
+					Rig.Nudge(rig,'Head',Rig.Rot(rig,'Head','Z',math.rad(3*idx)*(e.cock or 1)))
+				end) end
 				-- each flash: the lamp catching, and your heart
 				Fear.Cue('elec',{at=sp+Vector3.new(0,9,0),vol=.7+.15*idx,near=8,far=80,life=1.5});Fear.Beat(1+idx*.45)
 			else
@@ -424,12 +433,22 @@ local NECK_KEYS={ -- {time, roll deg, pitch deg, crack?}
 	{0,0,0},{1.5,7,-4},{1.85,33,-9,'short'},{3.3,35,-10},{4.9,-27,-4,'long'},{5.5,-37,-12,'short'},{6.9,-35,-11},
 	{7.9,-12,6},{8.15,24,-14,'short'},{9.6,26,-13},{11.2,-30,-6,'long'},{12.4,-30,-6},
 }
+-- (R48) the joint gives on a crack: right as he arrives at a crack key (the frame its sound plays) the head jerks a
+-- few degrees on past the mark and settles back over ~0.2 s (a fast give, an exponential settle; no bounce)
+local function crackGive(s) if s<0 then return 0 end;return (1-math.exp(-s/.015))*math.exp(-s/.07)*.16 end
 local function neckAt(t)
 	local L=NECK_KEYS[#NECK_KEYS][1]
 	if t>L then t=1.85+(t-1.85)%(L-1.85) end
 	for i=1,#NECK_KEYS-1 do
 		local a,b=NECK_KEYS[i],NECK_KEYS[i+1]
-		if t>=a[1] and t<b[1] then local u=smooth((t-a[1])/(b[1]-a[1]));return a[2]+(b[2]-a[2])*u,a[3]+(b[3]-a[3])*u,i end
+		if t>=a[1] and t<b[1] then
+			local u=smooth((t-a[1])/(b[1]-a[1]))
+			if REALISM and a[4] and i>1 then
+				local p,g=NECK_KEYS[i-1],crackGive(t-a[1])
+				return a[2]+(b[2]-a[2])*u+(a[2]-p[2])*g,a[3]+(b[3]-a[3])*u+(a[3]-p[3])*g,i
+			end
+			return a[2]+(b[2]-a[2])*u,a[3]+(b[3]-a[3])*u,i
+		end
 	end
 	return NECK_KEYS[#NECK_KEYS][2],NECK_KEYS[#NECK_KEYS][3],#NECK_KEYS
 end
@@ -844,6 +863,7 @@ end
 
 ------------------------------------------------------------------ every frame
 function Core.Step(floor,now,dt,kit)
+	if REALISM then dt=math.min(dt,1/30) end
 	if S.floorRef~=floor then reset(floor) end
 	if not S.framed then local z=Refs.Find(floor,'RebootZone');if not z then return end;setFrame(z);S.framed=true end
 	local stage=floor:GetAttribute('Stage')
