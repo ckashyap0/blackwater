@@ -195,14 +195,17 @@ function Service:AwardOnce(p,amount,reason,key)
 		local ok,res=false,nil
 		if self._store then
 			for attempt=1,3 do
-				ok,res=pcall(function()
-					return self._store:UpdateAsync(self:_Key(userId),function(old)
-						local d=clean(old)
-						if d.receipts[key] then return nil end
-						d.coins+=given
-						d.receipts[key]=os.time()
-						trim(d.receipts)
-						return d
+				-- (Dec 11, R47 shop) in turn with the player's other writes, so the saved number lands in order
+				ok,res=self:_Locked(p,function()
+					return pcall(function()
+						return self._store:UpdateAsync(self:_Key(userId),function(old)
+							local d=clean(old)
+							if d.receipts[key] then return nil end
+							d.coins+=given
+							d.receipts[key]=os.time()
+							trim(d.receipts)
+							return d
+						end)
 					end)
 				end)
 				if ok then break end
@@ -210,9 +213,7 @@ function Service:AwardOnce(p,amount,reason,key)
 			end
 		end
 		self._unsaved[p]=math.max(0,(self._unsaved[p] or 0)-given)
-		if ok then
-			if self._base[p]~=nil and res then self._base[p]=clean(res).coins end
-		else
+		if not ok then
 			warn("[ElevatorHorror] Floor pay save failed, merging later: "..tostring(res))
 			self._pending[p]=(self._pending[p] or 0)+given
 			if p.Parent~=Players then self:_Flush(p,userId) end

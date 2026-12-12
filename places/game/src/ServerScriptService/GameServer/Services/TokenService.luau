@@ -356,8 +356,9 @@ function Service:_Grant(userId, id, n, key)
 		return false, false
 	end
 	self._granted[userId] = (self._granted[userId] or 0) + 1
-	local p = Players:GetPlayerByUserId(userId)
-	if p and not already and self._data[p] and res then
+	-- (only onto the player object this write waited behind: after a rejoin the new one loaded its own copy)
+	local p = here
+	if p and p.Parent == Players and not already and self._data[p] and res then
 		self._data[p] = clean(res)
 		self:_Apply(p)
 	end
