@@ -29,6 +29,52 @@ return Freeze({
 			{t=7.4,sat=.02,con=.24,bri=-.01,tint={214,226,226},bloom=.3},
 		}},
 	},
+	-- (Floor 1 + ending, design vault Floors/Floor 1.md; markers in Level1.12_Cameras, see tasks/Floor1_build_sheet.md)
+	-- The town is shown ONLY in EndingA / EndingB (owner rule: the town reveal belongs to the Floor 1 ending).
+	-- Floors.Level1Floor times its steps from these with Cinematic.Length, so edit lengths here only.
+	Level1={
+		-- Marty at the main valve, ankle deep in black water. Three lines, the cough, every pipe knocking.
+		Reveal={letterbox=true,shots={
+			{from='CamRevealA',to='CamRevealB',dur=4.2,ease='Sine',fov={52,46},caption='Last valve, rookies. Then you can all go home.'},
+			{from='CamRevealC',to='CamRevealD',dur=4.4,ease='Linear',fov={38,34},caption='Sorry. Been down here a while.'},
+			{from='CamRevealE',to='CamRevealF',dur=4.2,ease='Sine',fov={58,62},shake=.06,caption='Open it. Everyone up there is thirsty.'},
+		},
+		jolts={{t=8.8,amp=.12,len=.6}},
+		grade={
+			{t=0,sat=-.35,con=.18,bri=-.06,tint={190,200,205},bloom=.05},
+			{t=12.8,sat=-.45,con=.22,bri=-.08,tint={180,192,200},bloom=.05},
+		}},
+		-- ending A, part 1: the wheels open. Down the main to the town, the sight glass goes black; the pod wakes.
+		ValveA={letterbox=true,shots={
+			{from='CamMainA',to='CamMainB',dur=4,ease='Quad',fov={50,40},shake=.08},
+			{from='CamPodA',to='CamPodB',dur=3.2,ease='Sine',fov={56,50}},
+		}},
+		-- ending A, part 2: the pod rises; sunrise over the works and the town; a kitchen tap runs black.
+		EndingA={letterbox=true,fade=.6,shots={
+			{from='CamShaftA',to='CamShaftB',dur=3.4,ease='Quad',fov={60,66},shake=.1,caption='Good work, rookies. See you tomorrow.',sound={id='rbxassetid://9120549625',volume=.5,speed=.8}},
+			{from='CamTownA',to='CamTownB',dur=6.5,ease='Sine',fov={48,42},caption='Blackwater. 6:12 a.m.'},
+			{from='CamTapA',to='CamTapB',dur=5.5,ease='Linear',fov={40,36},caption='EMPLOYEE OF THE MONTH'},
+		},
+		grade={
+			{t=0,sat=-.3,con=.2,bri=-.05,tint={190,200,210},bloom=.1},
+			{t=3.4,sat=.08,con=.12,bri=.06,tint={255,226,196},bloom=.45},
+			{t=9.9,sat=-.05,con=.18,bri=0,tint={235,228,220},bloom=.2},
+			{t=15.4,sat=-.15,con=.2,bri=-.02,tint={225,225,222},bloom=.15},
+		}},
+		-- ending B: dawn at the surface. The gate stands open, a new crew's van pulls in, and Marty is behind the gate.
+		-- Then the town, and the same kitchen tap running clear.
+		EndingB={letterbox=true,fade=.6,shots={
+			{from='CamDawnA',to='CamDawnB',dur=5,ease='Sine',fov={55,50},caption='Blackwater. 6:12 a.m.'},
+			{from='CamGateA',to='CamGateB',dur=4.2,ease='Linear',fov={40,34},caption='Rookies. Good.'},
+			{from='CamTownA',to='CamTownB',dur=5,ease='Sine',fov={48,42}},
+			{from='CamTapA',to='CamTapB',dur=4.5,ease='Linear',fov={40,36},caption='FIRED ON DAY ONE'},
+		},
+		grade={
+			{t=0,sat=.05,con=.12,bri=.05,tint={255,228,200},bloom=.4},
+			{t=9.2,sat=-.2,con=.2,bri=-.03,tint={200,206,214},bloom=.15},
+			{t=18.7,sat=0,con=.14,bri=.02,tint={240,236,228},bloom=.2},
+		}},
+	},
 	Level3={
 		-- (Dec 5 rebuild) the doors open on the concourse: a slow push out over the grand stair into the filter hall
 		Arrival={letterbox=true,shots={

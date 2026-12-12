@@ -8,6 +8,7 @@ local TemporaryFloor=require(script.Parent.Parent.Floors.TemporaryFloor)
 local Level5Floor=require(script.Parent.Parent.Floors.Level5Floor)
 local Level4Floor=require(script.Parent.Parent.Floors.Level4Floor)
 local Level3Floor=require(script.Parent.Parent.Floors.Level3Floor)
+local Level1Floor=require(script.Parent.Parent.Floors.Level1Floor) -- (Floor 1 + ending) the main valve and the bail-or-continue choice
 local CoinStashes=require(script.Parent.Parent.Floors.CoinStashes) -- (Nov 16) hidden coin piles on Floors 5 and 4
 local Intro=require(game.ReplicatedStorage.Game.Shared.Utilities.IntroTimeline)
 local Slots=require(game.ReplicatedStorage.Game.Shared.Utilities.CabinSlots)
@@ -383,9 +384,16 @@ function Service:_Load(snapshot)
 				end
 				local result=self:_Command("Escape",{escapedUserIds=ids});if result.ok then self:_Command("Resolve")end
 				return result.ok,result.code
+			end,
+			-- (Floor 1 ending) a one-off bonus for this run (e.g. "EndingB"), paid like floor pay: once per run per
+			-- milestone, connected and not dead, only the listed crew. Amounts come from server config only.
+			AwardMilestone=function(milestone,amount,onlyIds)
+				if not live() or type(milestone)~="string" or #milestone>24 then return false end
+				amount=math.clamp(math.floor(tonumber(amount) or 0),0,100);if amount<=0 then return false end
+				self:_PayCrew(self._runs:GetSnapshot(),amount,milestone,onlyIds);return true
 			end}
 		local encounter=model:GetAttribute("EncounterId")
-		local implementation=encounter=="Level5" and Level5Floor or encounter=="Level4" and Level4Floor or encounter=="Level3" and Level3Floor or TemporaryFloor
+		local implementation=encounter=="Level5" and Level5Floor or encounter=="Level4" and Level4Floor or encounter=="Level3" and Level3Floor or encounter=="Level1" and Level1Floor or TemporaryFloor
 		local tp=os.clock()
 		 floor=implementation.new(model,snapshot.currentFloorNumber);floor:Prepare(context)
 		if encounter=="Level5" or encounter=="Level4" then local okC,errC=pcall(CoinStashes.Place,model,context,self._coins,snapshot.currentFloorNumber);if not okC then warn("[ElevatorHorror] coin stashes: "..tostring(errC)) end end
@@ -1236,7 +1244,7 @@ function Service:_Debug(cmd)
 		if not self._yard or not self._boarding then return "NoYard" end
 		if not self._yard:GetAttribute("CheckedInAt") then self._yard:SetAttribute("CheckedInAt",workspace:GetServerTimeNow()) end
 		self:_AllIntoCar();return "GateDriveAt "..tostring(self._yard:GetAttribute("GateDriveAt"))
-	elseif type(cmd)=="string" and string.sub(cmd,1,3)=="L3:" then
+	elseif type(cmd)=="string" and (string.sub(cmd,1,3)=="L3:" or string.sub(cmd,1,3)=="L1:") then
 		-- (R41) Level 3 test shortcuts (Level3Floor:Debug): "L3:Stage=Bypass", "L3:Sent", "L3:Turn", "L3:Snuff", "L3:Reveal", "L3:State"
 		local f=self._floor;if not f or not f.Debug then return "NoLevel3" end
 		return f:Debug(string.sub(cmd,4))
