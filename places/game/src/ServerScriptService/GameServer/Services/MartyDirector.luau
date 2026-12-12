@@ -12,6 +12,13 @@ local Players = game:GetService('Players')
 local CS = game:GetService('CollectionService')
 
 local M = {}
+-- (Dec 12, R48) REALISM: he counts as seen if ANY of head, chest or knees is in view (a sliver over a rail is still
+-- him), and he only moves or leaves after nobody has seen him for DWELL s in a row (+ a random 0-.6 s per model), so
+-- server lag never pops him off a screen that still shows him, and a quick glance back doesn't learn the trick.
+-- false = the old one-point, one-sample checks.
+local REALISM = true
+local DWELL = 1.2
+local JITTER = .6
 
 local ORDER = {
 	{marker = 'MartyMarker_GatePlaza', sets = 'Gate'},
@@ -86,6 +93,24 @@ end
 
 local function chest(marty) return marty.PrimaryPart.Position + Vector3.new(0, 5.2, 0) end
 
+-- (R48) head, chest, knees: seen if any of them is
+local BODY = {Vector3.new(0, 6.4, 0), Vector3.new(0, 5.2, 0), Vector3.new(0, 1.5, 0)}
+local function seenAny(marty)
+	local base = marty.PrimaryPart.Position
+	for _, o in BODY do if seen(base + o, marty) then return true end end
+	return false
+end
+-- (R48) how long he has gone unseen, per model; true once that run is long enough. Call once per tick per model.
+local unseenSince = setmetatable({}, {__mode = 'k'})
+local jitter = setmetatable({}, {__mode = 'k'})
+local function clearFor(marty, alsoSeen)
+	if alsoSeen or seenAny(marty) then unseenSince[marty] = nil return false end
+	local now = os.clock()
+	if not unseenSince[marty] then unseenSince[marty] = now end
+	if not jitter[marty] then jitter[marty] = math.random() * JITTER end
+	return now - unseenSince[marty] >= DWELL + jitter[marty]
+end
+
 local function moveTo(marty, stand, sets)
 	local f = standFrame(stand, marty)
 	marty:PivotTo(f * marty.PrimaryPart.CFrame:ToObjectSpace(marty:GetPivot()))
@@ -125,7 +150,15 @@ function M.Start(service)
 						if i == 1 and type(closed) ~= 'number' then onward = false end
 						-- (Nov 16, Ryan) he does not turn up again on the surface: when the gate shuts he is gone for good
 						if duringGate then marty:Destroy();yardState[yard]=#ORDER+1 continue end
-						if duringGate or (onward and not talking(now) and not seen(chest(marty), marty) and not seen(stand.Position + Vector3.new(0, 3, 0), marty)) then
+						local clear
+						if REALISM then
+							-- (the unseen clock runs every tick, so a crew that moved on while not looking moves him at once)
+							clear = clearFor(marty, seen(stand.Position + Vector3.new(0, 3, 0), marty))
+						else
+							clear = not seen(chest(marty), marty) and not seen(stand.Position + Vector3.new(0, 3, 0), marty)
+						end
+						if duringGate or (onward and not talking(now) and clear) then
+							unseenSince[marty] = nil;jitter[marty] = nil
 							moveTo(marty, stand, nextSpot.sets)
 							yardState[yard] = i + 1
 						end
@@ -143,7 +176,9 @@ function M.Start(service)
 					while floor and floor ~= workspace and floor:GetAttribute('EncounterId') == nil do floor = floor.Parent end
 					local dark = floor and floor:GetAttribute('BlackoutAt') ~= nil
 					-- (Nov 24) talking to him is now the floor's first objective: he never leaves before someone has
-					if not talking(now) and ((m:GetAttribute('Met') and talked('L4') and not nearAny(c, 25) and not seen(c, m) and not seen(m.PrimaryPart.Position + Vector3.new(0, 1, 0), m)) or dark) then
+					local clear
+					if REALISM then clear = clearFor(m) else clear = not seen(c, m) and not seen(m.PrimaryPart.Position + Vector3.new(0, 1, 0), m) end
+					if not talking(now) and ((m:GetAttribute('Met') and talked('L4') and not nearAny(c, 25) and clear) or dark) then
 						m:Destroy()
 					end
 				end
@@ -153,7 +188,9 @@ function M.Start(service)
 				if m.PrimaryPart and m:GetAttribute('TalkSets') == 'L5' and m:IsDescendantOf(workspace) then
 					local floor = m.Parent
 					while floor and floor ~= workspace and floor:GetAttribute('EncounterId') == nil do floor = floor.Parent end
-					if floor and floor:GetAttribute('GateReleased') and not talking(now) and not seen(chest(m), m) then
+					local clear
+					if REALISM then clear = clearFor(m) else clear = not seen(chest(m), m) end
+					if floor and floor:GetAttribute('GateReleased') and not talking(now) and clear then
 						m:Destroy()
 					end
 				end
