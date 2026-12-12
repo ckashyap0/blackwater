@@ -148,6 +148,11 @@ function Checks.Run()
 			'ReflectMarty',
 			'ReflectMartyClose',
 			'MirrorZone',
+			'DrainWheelPropA',
+			'DrainWheelPropB',
+			'OutletWheelPropA',
+			'OutletWheelPropB',
+			'ChlorLeverHandle',
 			'ChlorCorner',
 			'GalleryLampFar',
 			'CamFloodA',
@@ -245,6 +250,13 @@ function Checks.Run()
 			assert(type(m:GetAttribute('Beat_Reckoning')) == 'number', 'Reckoning beat not stamped')
 			task.wait(Config.Reckoning.Hold + 0.3)
 			assert(f._stage == 'Outlet', 'the Reckoning did not hand over')
+			for _ = 1, 40 do
+				if not f:InCut() then
+					break
+				end
+				task.wait(0.25)
+			end
+			assert(not f:InCut(), 'the flood cut never ended')
 			-- outlet: solo (no crew) nothing slips; both wheels open it
 			for _ = 1, Config.Step.Outlet.Turns do
 				assert(use(defs, 'BW2OutletA'))
@@ -269,9 +281,18 @@ function Checks.Run()
 			f._TwoManActive = function()
 				return on
 			end
-			-- nobody has touched wheel B: A's first turn slips
+			-- the very first turn on the penstock starts it
+			assert(
+				use(defs, 'BW2OutletA', A) and f._stepJobs.BW2OutletA.step == 1,
+				'the first turn on untouched wheels slipped'
+			)
+			-- A again, with B never worked: slips
+			f._stepJobs.BW2OutletA._kickAt = {}
 			local ok, why = use(defs, 'BW2OutletA', A)
-			assert(not ok and why == 'Slip', 'a turn held with the other wheel never worked')
+			assert(
+				not ok and why == 'Slip' and f._stepJobs.BW2OutletA.step == 0,
+				'a turn held with the other wheel never worked'
+			)
 			-- B turns wheel B; A's turn on A now holds
 			f._stepJobs.BW2OutletB._kickAt = {}
 			f._wheelAt.BW2OutletA = f:_Now()

@@ -83,7 +83,8 @@ function Floor:_Crew()
 	local out = {}
 	for _, p in self._context.GetPlayers() do
 		local rec = self._participants and typeof(p) == 'Instance' and self._participants[tostring(p.UserId)]
-		local admitted = not rec or (rec.connectionState == 'Connected' and rec.lifeState == 'Alive')
+		local admitted = (self._participants == nil and true)
+			or (rec ~= nil and rec.connectionState == 'Connected' and rec.lifeState == 'Alive')
 		local hum = typeof(p) == 'Instance'
 			and p:IsA('Player')
 			and p.Character
@@ -132,7 +133,7 @@ function Floor:_Seen(point, ignore)
 	return false
 end
 ------------------------------------------------------------------ radio (RadioLine client protocol, as Level 3)
-function Floor:_Line(player, who, kind, text)
+function Floor:_Line(player, who, kind, text, guard)
 	if self._state == 'Stopped' or typeof(player) ~= 'Instance' or not player.Parent then
 		return
 	end
@@ -142,7 +143,7 @@ function Floor:_Line(player, who, kind, text)
 	local len = 2.2 + #text * 0.055
 	self._queue[player] = math.max(free, t + wait + len + 0.4)
 	task.delay(wait, function()
-		if self._state == 'Stopped' or not player.Parent then
+		if self._state == 'Stopped' or not player.Parent or (guard and not guard()) then
 			return
 		end
 		player:SetAttribute('EHRadioLine', text)
@@ -154,7 +155,7 @@ function Floor:_Line(player, who, kind, text)
 	end)
 end
 -- Control speaks once per key. Kind 'Old' (the plain radio box): Level 3 drops kind 'Marty' on purpose.
-function Floor:_Control(key)
+function Floor:_Control(key, guard)
 	if self._said[key] then
 		return
 	end
@@ -163,13 +164,13 @@ function Floor:_Control(key)
 		return
 	end
 	self._said[key] = true
-	self._lastLine = key
+	self._last = { who = e.who, text = e.text }
 	for _, p in self:_Crew() do
-		self:_Line(p, e.who, 'Old', e.text)
+		self:_Line(p, e.who, 'Old', e.text, guard)
 	end
 end
 -- a line with one name in it (The Count: Control names whoever is furthest behind)
-function Floor:_ControlNamed(key, name)
+function Floor:_ControlNamed(key, name, guard)
 	if self._said[key] then
 		return
 	end
@@ -179,8 +180,9 @@ function Floor:_ControlNamed(key, name)
 	end
 	self._said[key] = true
 	local text = string.format(e.text, name)
+	self._last = { who = e.who, text = text }
 	for _, p in self:_Crew() do
-		self:_Line(p, e.who, 'Old', text)
+		self:_Line(p, e.who, 'Old', text, guard)
 	end
 end
 function Floor:_Toast(player, text)
@@ -257,6 +259,12 @@ function Floor:_StopHazards()
 		return
 	end
 	self._hazardsStopped = true
+	for n = 1, 2 do
+		local l = Ref(self.Model, 'PillarLure' .. n)
+		if l then
+			BlackWater.SetLure(l, false)
+		end
+	end
 	if self._water then
 		pcall(function()
 			self._water:Stop()
@@ -329,16 +337,19 @@ function Floor:_StartRefill()
 					return
 				end
 				self._flood:ToStage(s.stage, s.seconds)
-				if self._stage == 'Flood' and s.count then
-					self:_Control(s.count)
+				local function counting()
+					return self._stage == 'Flood' and not self._reckoned and self._refillSerial == serial
 				end
-				if self._stage == 'Flood' and s.lamps then
+				if counting() and s.count then
+					self:_Control(s.count, counting)
+				end
+				if counting() and s.lamps then
 					self:_Beat(s.lamps)
 				end
-				if self._stage == 'Flood' and s.name then
+				if counting() and s.name then
 					local who = self:_Straggler()
 					if who then
-						self:_ControlNamed(#self:_Crew() <= 1 and 'LastSolo' or 'Last', who.DisplayName)
+						self:_ControlNamed(#self:_Crew() <= 1 and 'LastSolo' or 'Last', who.DisplayName, counting)
 					end
 				end
 			end)
@@ -363,9 +374,10 @@ function Floor:_Straggler()
 end
 -- the water reached FailRise while someone was still below: fade them up to the gallery (nobody is hurt)
 function Floor:_FloodFail()
-	if self._stage ~= 'Flood' or self._state ~= 'Active' then
+	if self._stage ~= 'Flood' or self._state ~= 'Active' or self._reckoned or self._failPending then
 		return
 	end
+	self._failPending = true
 	local zone = Ref(self.Model, 'GalleryZone')
 	local below = {}
 	for _, p in self:_Crew() do
@@ -386,7 +398,7 @@ function Floor:_FloodFail()
 	end
 end
 function Floor:_FloodStep()
-	if self._stage ~= 'Flood' or not self.Model:GetAttribute('RefillAt') then
+	if self._stage ~= 'Flood' or not self.Model:GetAttribute('RefillAt') or self._failPending then
 		return
 	end
 	local zone = Ref(self.Model, 'GalleryZone')
@@ -459,16 +471,20 @@ function Floor:_Reckoning()
 		return
 	end
 	self._reckoned = true
+	self._refillSerial = (self._refillSerial or 0) + 1
+	if self._flood then
+		self._flood:ToHeight(self._flood:Rise(), 0)
+	end
 	local R = Config.Reckoning
 	self.Model:SetAttribute('ReckoningAt', self:_Now())
 	self:_Beat('Reckoning')
 	task.delay(Config.Reckoning.ShowAt, function()
-		if self._state == 'Active' then
+		if self._state == 'Active' and self._stage == 'Flood' then
 			self:_Flash('ReflectMartyClose', Config.Reckoning.ShowFor)
 		end
 	end)
 	task.delay(R.LineAt, function()
-		if self._state == 'Active' then
+		if self._state == 'Active' and self._stage == 'Flood' then
 			self:_Control('Count')
 		end
 	end)
@@ -549,6 +565,9 @@ function Floor:_OutletSlip(id, player)
 		return false
 	end
 	local other = id == 'BW2OutletA' and 'BW2OutletB' or 'BW2OutletA'
+	if self._wheelAt[other] == nil and self._wheelAt[id] == nil then
+		return false -- the first turn on the penstock starts it
+	end
 	if self._wheelBy[other] == player then
 		return true
 	end
@@ -911,10 +930,11 @@ function Floor:Prepare(context)
 				BlackWater.SetLure(l, true)
 			end
 			-- (as Level 3's Dec 11 fix) the lamp always goes out on time, even if the film never reaches it
-			self._lampSerial = (self._lampSerial or 0) + 1
-			local serial = self._lampSerial
+			self._lampSerial = self._lampSerial or {}
+			self._lampSerial[i] = (self._lampSerial[i] or 0) + 1
+			local serial = self._lampSerial[i]
 			task.delay(Config.Light.LampSeconds + 1, function()
-				if self._state == 'Stopped' or self._lampSerial ~= serial or not l then
+				if self._state == 'Stopped' or self._lampSerial[i] ~= serial or not l then
 					return
 				end
 				if BlackWater.SetLure(l, false) then
@@ -1162,9 +1182,8 @@ function Floor:_Step(dt)
 		present[p] = true
 		if not seen[p] then
 			changed = true
-			if self._known and self._lastLine and Config.Control[self._lastLine] then
-				local e = Config.Control[self._lastLine]
-				self:_Line(p, e.who, 'Old', e.text)
+			if self._known and self._last then
+				self:_Line(p, self._last.who, 'Old', self._last.text)
 			end
 		end
 	end
@@ -1247,13 +1266,9 @@ function Floor:Stop()
 	end
 	for _, e in self._reflect or {} do
 		e.serial = (e.serial or 0) + 1
-		if not e.inst.Parent then
-			e.inst.Parent = e.parent
-		end
+		e.inst.Parent = nil
 	end
-	if self._npc and self._npcParent and not self._npc.Parent then
-		self._npc.Parent = self._npcParent
-	end
+	-- (Marty and the mirror figures stay parked: putting them back would show them on the departing floor)
 	for _, p in Players:GetPlayers() do
 		p:SetAttribute('EHL3Toast', nil)
 	end
@@ -1274,6 +1289,9 @@ function Floor:Debug(cmd)
 	local k, v = string.match(cmd, '^(%w+)=(%w+)$')
 	if self._state ~= 'Active' and cmd ~= 'State' then
 		return 'NotActive'
+	end
+	if k == 'Stage' and v == self._stage then
+		return 'AlreadyThere'
 	end
 	if k == 'Stage' and table.find(STAGES, v) and table.find(STAGES, v) < self:_StageIndex() then
 		return 'NoBackwards' -- (rebuilding earlier job state is not supported: restart the run)

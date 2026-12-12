@@ -75,6 +75,6 @@ Nothing here exists in Studio yet. Only the integrator session builds it. Refs a
 - Hang Paper P2 (shift log) in the pump hall, not by the chlorine room, so suspicion turns to certainty late.
 
 ## 8. Mirror figures: how to make them read
-- The surface is opaque Plastic, so a real reflection does not exist. Fake it: place each mirrored Marty under the surface plane, upside down (mirrored about the surface height), and make the surface over that spot slightly transparent (a 6 x 6 `ClearwellSurface` window part, Transparency .35, colour matched) so he reads as a reflection only when you look down from the gallery.
+- The surface is opaque Plastic, so a real reflection does not exist. Fake it: place each mirrored Marty under the surface plane, upside down (mirrored about the surface height), and make the surface over that spot slightly transparent: a 6 x 6 `Surface*` child of the `Clearwell` folder with attribute `BWSurfaceTr=.35` (SetPieceController rewrites a surface's Transparency every frame, so a plain Transparency value is lost) so he reads as a reflection only when you look down from the gallery.
 - Lighting: one dim PointLight under the surface at his chest (brightness .4, range 8), parented to the model so it comes and goes with him.
 - Test in Play from the gallery rail: he must be visible for a player looking down, invisible from the lift landing.
