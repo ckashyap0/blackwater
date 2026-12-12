@@ -12,6 +12,14 @@ local Players = game:GetService('Players')
 local SoundService = game:GetService('SoundService')
 local Rig = require(script.Parent.MartyRig)
 
+-- (R48) REALISM: the flash reads as a failure of the picture, not a game effect. He is simply standing there (one held
+-- human frame of the glitch data), staring straight at you with dim wet eyes and one tiny lip-corner twitch; he
+-- arrives on a 2-frame exposure dip and leaves on one dropped black frame. One stinger and a low metal hit, no
+-- screech. false = the Nov 16 glitch exactly as before.
+local REALISM = true
+local REAL = {Frame = 9, Eyes = .35, HeadClamp = math.rad(18), Dip = -.12, DipFrames = 2, Twitch = {.15, .35}, TwitchW = .18,
+	TwitchFrames = 2, Crackle = .3}
+
 local M = {}
 M.FROM_FLOOR = 5
 M.AT = 3.2          -- seconds into the ride
@@ -61,8 +69,79 @@ end
 
 local function finish(a)
 	if a.conn then a.conn:Disconnect() end
+	if a.cc then pcall(function() a.cc:Destroy() end) end
 	if a.model and a.model.Parent then a.model:Destroy() end
 	active = nil
+end
+
+-- (R48) a local exposure change on this screen only (CurrentCamera children never replicate)
+local function exposure(cam)
+	local cc = Instance.new('ColorCorrectionEffect')
+	cc.Name = 'MartyFlashExposure'; cc.Brightness = 0; cc.Enabled = true; cc.Parent = cam
+	return cc
+end
+
+local function playReal(a, cam)
+	local G = 'G' .. (order[REAL.Frame] or order[1])
+	pcall(Rig.Set, a, G)
+	for _, d in a.model:GetDescendants() do if d:IsA('BasePart') then d.CastShadow = false end end
+	local parts = {}
+	for _, d in a.model:GetDescendants() do if d:IsA('BasePart') and d.Name ~= 'RootPart' then table.insert(parts, d) end end
+	local hb = a.bones and a.bones.Head
+	local base = hb and hb.Transform
+	local face = Rig.HasFace(a)
+	local fwd = a.feet and (a.feet.LookVector * Vector3.new(1, 0, 1))
+	if fwd and fwd.Magnitude > .01 then fwd = fwd.Unit else fwd = nil end
+	local cc = exposure(cam)
+	a.cc = cc
+	a.model.Parent = cam -- (local only)
+	a.t0 = os.clock()
+	active = a
+	pcall(Rig.Eyes, a, REAL.Eyes)
+	sound(SOUNDS[1][1], .9, SOUNDS[1][3])
+	sound(SOUNDS[3][1], .7, SOUNDS[3][3])
+	local c = sound(CRACKLE, .3, 1.1, REAL.Crackle + .2); pcall(function() c.TimePosition = math.random() * 3 end)
+	task.delay(REAL.Crackle, function() if c.Parent then c:Stop() end end)
+	local twitchAt = REAL.Twitch[1] + math.random() * (REAL.Twitch[2] - REAL.Twitch[1])
+	local frames, twitchLeft, gone = 0, nil, false
+	a.conn = RunService.RenderStepped:Connect(function()
+		if active ~= a then return end
+		frames += 1
+		local t = os.clock() - a.t0
+		if gone then finish(a); return end
+		if t >= M.SHOW then
+			-- the picture drops one frame to black, and when it comes back he is not there
+			gone = true
+			for _, part in parts do part.LocalTransparencyModifier = 1 end
+			if cc.Parent then cc.Brightness = -1; cc.Contrast = 0 end
+			return
+		end
+		-- he arrives on a short exposure dip, like the lens catching up
+		if cc.Parent then cc.Brightness = frames <= REAL.DipFrames and REAL.Dip or 0 end
+		-- his head finds your eyes (clamped, so the neck never looks broken)
+		if hb and base and fwd then
+			hb.Transform = base
+			local h = hb.TransformedWorldCFrame
+			local d = cam.CFrame.Position - h.Position
+			local dh = d * Vector3.new(1, 0, 1)
+			if dh.Magnitude > .05 then
+				local yaw = math.clamp(math.atan2(fwd:Cross(dh.Unit).Y, fwd:Dot(dh.Unit)), -REAL.HeadClamp, REAL.HeadClamp)
+				local pitch = math.clamp(math.atan2(d.Y, dh.Magnitude), -REAL.HeadClamp, REAL.HeadClamp)
+				local want = CFrame.new(h.Position) * CFrame.fromAxisAngle(Vector3.yAxis, yaw)
+					* CFrame.fromAxisAngle(fwd:Cross(Vector3.yAxis), pitch) * (h - h.Position)
+				local par = hb.Parent
+				local pw = par:IsA('Bone') and par.TransformedWorldCFrame or par.CFrame
+				hb.Transform = (pw * hb.CFrame):Inverse() * want
+			end
+		end
+		-- a stare, and once, too fast to be sure of, one corner of his mouth
+		if face then
+			if not twitchLeft and t >= twitchAt then twitchLeft = REAL.TwitchFrames end
+			local w = {stare = 1}
+			if twitchLeft and twitchLeft > 0 then w.smirk = REAL.TwitchW; twitchLeft -= 1 end
+			pcall(Rig.FaceMix, a, w)
+		end
+	end)
 end
 
 function M.Showing() return active ~= nil end
@@ -94,6 +173,7 @@ function M.Play(cabin)
 	local feet = CFrame.lookAt(p, Vector3.new(head.Position.X, p.Y, head.Position.Z))
 	if not sets then sets, order, fps = Rig.GlitchSets() end
 	local a = Rig.Build(feet, sets); if not a then return end
+	if REALISM then playReal(a, cam); return end
 	Rig.Set(a, 'G' .. order[1])
 	for _, d in a.model:GetDescendants() do if d:IsA('BasePart') then d.CastShadow = false end end
 	a.model.Parent = cam -- (local only)

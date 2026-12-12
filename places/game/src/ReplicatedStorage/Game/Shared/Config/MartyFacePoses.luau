@@ -3,7 +3,9 @@
 -- - the same format as Config.MartyScreamPose. MartyRig.FaceMix blends them; MartyDeathCut plays the Blender timeline
 -- (stare -> smirk -> snarl -> breath -> SCREAM -> trembling hold). scream = the reference: jaw wide, both fang rows
 -- bared, lips peeled back, brows crushed down and in, nose wrinkled, eyes wide.
-return {
+-- (R48) REALISM: false drops the hand-derived blink pose below, leaving the Blender export exactly as it was.
+local REALISM = true
+local P = {
 	stare={
 		LowerLipL={0,0,0,1,0,0,0.0008},
 		LowerLipR={0,0,0,1,0,0,0.0008},
@@ -90,4 +92,17 @@ return {
 		UpperLipL={0,0,0,1,-0.003,-0.006,-0.001},
 		UpperLipR={0,0,0,1,0.003,-0.006,-0.001},
 	},
+	-- (R48, hand-derived, NOT keyed in Blender) one closed blink. Every lid key above turns about the same pivot,
+	-- worked back from their rotation and translation (t = p - R*p): y -0.1500, z 1.9484 in armature space (eye height).
+	-- Positive X turns move the front of a lid DOWN (smirk's squint is +5 on the upper lid), so the upper lids turn +26
+	-- to close and the lower lids -5 to rise a little to meet them. Nothing weights 'blink' yet: a caller opts in with
+	-- Rig.FaceMix(a,{blink=w}) (close ~0.14 s, hold ~0.08, open ~0.22). Check it in Blender before relying on it.
+	blink={
+		LidUpperL={0.22495,0,0,0.97437,0,0.83894,0.26295},
+		LidUpperR={0.22495,0,0,0.97437,0,0.83894,0.26295},
+		LidLowerL={-0.04362,0,0,0.99905,0,-0.17039,-0.00566},
+		LidLowerR={-0.04362,0,0,0.99905,0,-0.17039,-0.00566},
+	},
 }
+if not REALISM then P.blink = nil end
+return P
