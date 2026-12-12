@@ -99,22 +99,28 @@ function Service:Init(deps)
 	if not remote then remote=Instance.new("RemoteEvent");remote.Name="Cosmetics";remote.Parent=network end
 	self._remote=remote
 	-- the Robux mystery box is a Developer Product; CoinService owns ProcessReceipt and routes it here
-	self._boxReceipts={}
+	-- (Dec 11, R47 shop) a Robux box is granted only once its prize is SAVED, and one purchase id gives one prize
+	-- across servers and retries: the roll is saved first under "Roll_box:<purchaseId>" in this store (a retry, here or
+	-- on another server, finds it and delivers that same prize), then delivered with the purchase id as the receipt key
+	-- in the coin / token record, so coins and tokens land once. Items are owned-or-not, so they land once anyway.
+	self._boxBusy={}
 	if BoxConfig and self._coins then
 		for _,box in BoxConfig.Boxes do
 			if (box.ProductId or 0)>0 then
 				self._coins:RegisterProduct(box.ProductId,function(info)
 					local p=Players:GetPlayerByUserId(info.PlayerId)
-					if not p or not self._data[p] then return false end
-					local key=tostring(info.PurchaseId)
-					if self._boxReceipts[key] then return self._boxReceipts[key]==true end
-					-- (Dec 11, R47 shop) a receipt in progress is not delivered yet (a second call while it saves says no),
-					-- and the purchase is only granted once the prize is SAVED: before, the prize saved in the background
-					-- after Roblox was told "granted", so a failed save lost a paid box
-					self._boxReceipts[key]="busy"
-					local r=self:_OpenBox(p,box)
-					if not r.saved then self._boxReceipts[key]=nil;return false end -- (Roblox retries the receipt)
-					self._boxReceipts[key]=true
+					if not p then return false end
+					-- (a receipt can arrive while the cosmetics are still loading after a join)
+					local t0=os.clock()
+					while p.Parent==Players and not self._data[p] and os.clock()-t0<10 do task.wait(.25) end
+					if not self._data[p] or not self._store then return false end
+					local key="box:"..tostring(info.PurchaseId)
+					if self._boxBusy[key] then return false end
+					self._boxBusy[key]=true
+					local okR,r=pcall(self._BoxReceipt,self,p,box,key)
+					self._boxBusy[key]=nil
+					if not okR then warn("[ElevatorHorror] Box delivery error: "..tostring(r));return false end
+					if not r then return false end -- (Roblox retries the receipt)
 					if p.Parent==Players then self._remote:FireClient(p,"BoxResult",box.Id,r.slot,r.id,r.refund,r.tier) end
 					return true
 				end)
@@ -190,7 +196,8 @@ function Service:_Load(p)
 	-- cosmetic directly in the shop; only the box purchase path is closed for them.
 	task.spawn(function()
 		local okP,info=pcall(function()return game:GetService("PolicyService"):GetPolicyInfoForPlayerAsync(p)end)
-		if p.Parent==Players then p:SetAttribute("EHPaidRandomRestricted",okP and type(info)=="table" and info.ArePaidRandomItemsRestricted==true or false) end
+		-- (Dec 11, R47 shop) a failed lookup stays unknown (nil), which the box checks treat as restricted
+		if p.Parent==Players and okP and type(info)=="table" then p:SetAttribute("EHPaidRandomRestricted",info.ArePaidRandomItemsRestricted==true) end
 	end)
 end
 -- merge a change into the saved record and the live copy; returns true when the save went through
@@ -286,8 +293,8 @@ end
 -- roll a box: the jackpot first (if the box has one), then a rarity by the box's odds and any item of that
 -- rarity. A new item is unlocked; one they already own pays back part of its coin value instead; a token
 -- is simply added to the ones they have. force = {slot,id} (Studio testing only) skips the rolls.
--- (Dec 11, R47 shop) yields until the prize is written; the result's `saved` says whether that went through.
-function Service:_OpenBox(p,box,force)
+-- (Dec 11, R47 shop) _Roll only picks (nothing is given); _Deliver gives a roll, keyed so a repeat gives nothing more.
+function Service:_Roll(p,box,force)
 	self._pools=self._pools or {}
 	local id=box.Id
 	if not self._pools[id] then self._pools[id]=boxPool(box) end
@@ -315,29 +322,49 @@ function Service:_OpenBox(p,box,force)
 		pick=list[self._rng:NextInteger(1,#list)]
 	end
 	if pick.slot=="Coins" then
-		-- a pile of coins: paid straight in
-		-- (Give keeps the coins in the pending merge, which is retried every SaveInterval and on leave)
-		if self._coins then self._coins:Give(p,pick.e.Amount,"Box") end
-		return {slot="Coins",id=pick.e.Id,refund=0,tier=pick.e.Rarity,saved=self._coins~=nil}
+		return {slot="Coins",id=pick.e.Id,refund=0,tier=pick.e.Rarity,amount=pick.e.Amount}
 	end
 	if pick.slot=="Token" then
 		for _,t in BoxConfig.Tokens or {} do if t.Id==pick.e.Id then tier=t.Rarity end end
-		local saved=self._tokens~=nil and self._tokens:Add(p,pick.e.Id,1)==true
-		return {slot="Token",id=pick.e.Id,refund=0,tier=tier,saved=saved}
+		return {slot="Token",id=pick.e.Id,refund=0,tier=tier}
 	end
 	tier=BoxConfig.Rarity(pick.slot,pick.e)
 	for _,x in box.Extra or {} do if x[1]==pick.slot and x[2]==pick.e.Id then tier=x[3] end end
-	local refund,saved=0,true
-	if self:Owns(p,pick.slot,pick.e.Id) then
-		refund=math.floor((pick.e.Price or pick.e.Value or 0)*BoxConfig.Refund)
-		if self._coins and refund>0 then self._coins:Give(p,refund,"Box") end
-	else
-		-- (marked owned in the live copy straight away; the save is waited for. A failed save stays in the live copy
-		-- and rides along with the next cosmetics write)
-		local key=pick.slot..":"..pick.e.Id
-		saved=self:_Write(p,function(d)d.owned[key]=true end)
-	end
-	return {slot=pick.slot,id=pick.e.Id,refund=refund,tier=tier,saved=saved}
+	local refund=0
+	if self:Owns(p,pick.slot,pick.e.Id) then refund=math.floor((pick.e.Price or pick.e.Value or 0)*BoxConfig.Refund) end
+	return {slot=pick.slot,id=pick.e.Id,refund=refund,tier=tier}
+end
+-- gives a roll; key = the receipt key for coins and tokens. true once it is saved.
+function Service:_Deliver(p,r,key)
+	if r.slot=="Coins" then return self._coins~=nil and self._coins:GiveOnce(p,r.amount,"Box",key) end
+	if r.slot=="Token" then return self._tokens~=nil and self._tokens:AddOnce(p,r.id,1,key) end
+	if (r.refund or 0)>0 then return self._coins~=nil and self._coins:GiveOnce(p,r.refund,"Box",key) end
+	if not known(r.slot,r.id) then return false end
+	-- (marked owned in the live copy at once; a failed save stays there and rides along with the next cosmetics write,
+	-- and a retry of the same roll writes it again)
+	local owned=r.slot..":"..r.id
+	return self:_Write(p,function(d)d.owned[owned]=true end)
+end
+-- roll + give in one go (coin boxes, Studio BoxDebug). The result's `saved` says whether the prize was written.
+function Service:_OpenBox(p,box,force)
+	local r=self:_Roll(p,box,force)
+	r.saved=self:_Deliver(p,r,"cbox:"..game:GetService("HttpService"):GenerateGUID(false))==true
+	return r
+end
+-- a Robux box receipt: the saved roll for this purchase (made now if there is none), then delivered. nil = retry later.
+function Service:_BoxReceipt(p,box,key)
+	local fresh=self:_Roll(p,box)
+	local roll
+	local ok,err=pcall(function()
+		self._store:UpdateAsync("Roll_"..key,function(old)
+			if type(old)=="table" and type(old.slot)=="string" and type(old.id)=="string" then roll=old;return nil end
+			roll={slot=fresh.slot,id=fresh.id,refund=fresh.refund,tier=fresh.tier,amount=fresh.amount}
+			return roll
+		end)
+	end)
+	if not ok or not roll then warn("[ElevatorHorror] Box roll save failed (will retry): "..tostring(err));return nil end
+	if not self:_Deliver(p,roll,key) then return nil end
+	return roll
 end
 -- a coin box from the shop. Returns the result, or nil + "Funds" | "Unavailable".
 function Service:BuyBox(p,boxId)
@@ -348,9 +375,18 @@ function Service:BuyBox(p,boxId)
 	if p:GetAttribute("EHPaidRandomRestricted")~=false then return nil,"Restricted" end -- (unknown yet counts as restricted)
 	if not self._coins:Spend(p,box.Coins,"Box:"..tostring(box.Id)) then return nil,"Funds" end
 	local r=self:_OpenBox(p,box)
-	-- (Dec 11, R47 shop) a token that could not be saved is not a prize: the coins go back
-	if r.slot=="Token" and not r.saved then
-		self._coins:Give(p,box.Coins,"BoxRefund")
+	-- (Dec 11, R47 shop) coins or a token that could not be saved are not a prize: the box's coins go back, saved by
+	-- user id (also after the player left). An item stays owned in the live copy (see _Deliver).
+	if (r.slot=="Token" or r.slot=="Coins" or (r.refund or 0)>0) and not r.saved then
+		local userId=p.UserId
+		local key="cboxrefund:"..game:GetService("HttpService"):GenerateGUID(false)
+		task.spawn(function()
+			for attempt=1,4 do
+				if self._coins:GiveOnce(p,box.Coins,"BoxRefund",key) then return end
+				task.wait(attempt*2)
+			end
+			warn("[ElevatorHorror] Coin box refund failed for "..userId)
+		end)
 		return nil,"Unavailable"
 	end
 	return r

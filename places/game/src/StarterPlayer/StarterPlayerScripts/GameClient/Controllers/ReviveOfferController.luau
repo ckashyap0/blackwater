@@ -82,15 +82,17 @@ function Controller:_Revive()
 	self._busy=true
 	-- (Dec 4 c) the token is spent the moment the server starts waiting for a safe spot (EHReviveHold): the -1 plays,
 	-- then the screen goes fully black while Marty moves off, and fades back in once you are standing
-	local shown=false
+	local shown,shownAt=false,0
 	local conn=p:GetAttributeChangedSignal("EHReviveHold"):Connect(function()
 		-- (Dec 11, R47 shop) after the -1, the same calm card as the pass: EXTRA LIFE USED, and how many tokens are left
-		if p:GetAttribute("EHReviveHold") and not shown then shown=true;self:_MinusOne();task.delay(.55,function() if self._busy then self._screen.Enabled=false;self:_Life(true,self:_TokenLine()) end end) end
+		if p:GetAttribute("EHReviveHold") and not shown then shown=true;shownAt=os.clock();self:_MinusOne();task.delay(.55,function() if self._busy then self._screen.Enabled=false;self:_Life(true,self:_TokenLine()) end end) end
 	end)
 	local ok,done,why=pcall(function() return r:InvokeServer("Revive","Token") end)
 	conn:Disconnect()
 	if ok and done then
 		self._spectating=false
+		-- (a quick answer: let the card come up first, so it is always seen and never starts after this)
+		if shown and not self._lifeOn then task.wait(math.max(0,.6-(os.clock()-shownAt))) end
 		if self._lifeOn then
 			self._screen.Enabled=false;self:_Life(false)
 		else

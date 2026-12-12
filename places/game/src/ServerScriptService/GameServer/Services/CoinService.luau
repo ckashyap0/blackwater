@@ -13,6 +13,8 @@
 --   CoinService:Award(player,amount,reason) -> coins given (x2 with the gamepass); for in-game rewards
 --   CoinService:AwardOnce(player,amount,reason,key) -> pays once per key, written straight away; for floor pay
 --   CoinService:Give(player,amount,reason) -> gives coins as they are (no x2); refunds
+--   CoinService:GiveOnce(player,amount,reason,key) -> no x2, once per key, saved before it returns true (also after
+--                                                     the player left); for paid prizes and refunds that must not be lost
 --   CoinService:Spend(player,amount)        -> true if they could afford it (and it was taken)
 --   CoinService:Get(player)                 -> balance
 --   CoinService:RegisterProduct(productId,function(receiptInfo)->granted end) for other Developer Products
@@ -207,6 +209,32 @@ function Service:Give(p,amount,reason)
 	self._remote:FireClient(p,"Earned",amount,reason)
 	task.spawn(function()self:_Flush(p) end)
 	return amount
+end
+-- (Dec 11, R47 shop) coins that must land exactly once (a Robux box prize, a refund): written straight away with the
+-- key in the same UpdateAsync, by user id, so it works after the player has left. true = saved (or paid before).
+function Service:GiveOnce(p,amount,reason,key)
+	amount=math.floor(tonumber(amount) or 0)
+	if amount<=0 or type(key)~="string" or not self._store then return false end
+	local userId=p.UserId
+	local already=false
+	local ok,res=pcall(function()
+		return self._store:UpdateAsync(self:_Key(userId),function(old)
+			local d=clean(old)
+			if d.receipts[key] then already=true;return nil end
+			d.coins+=amount
+			d.receipts[key]=os.time()
+			trim(d.receipts)
+			return d
+		end)
+	end)
+	if not ok then warn("[ElevatorHorror] Coin give failed (will retry): "..tostring(res));return false end
+	if not already and p.Parent==Players then
+		if self._base[p]~=nil and res then self._base[p]=clean(res).coins end
+		self:_Apply(p)
+		logEconomy(p,Enum.AnalyticsEconomyFlowType.Source,amount,self:Get(p),T.Gameplay,"Give:"..tostring(reason or "Give"))
+		self._remote:FireClient(p,"Earned",amount,reason)
+	end
+	return true
 end
 -- take coins if the player can afford it
 function Service:Spend(p,amount,sku)

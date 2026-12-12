@@ -9,6 +9,7 @@
 --   TokenService:Get(player,id)    -> how many they have
 --   TokenService:Add(player,id,n)  -> gives n (saved straight away)
 --   TokenService:Use(player,id)    -> true if they had one (it is taken and saved)
+--   TokenService:AddOnce(player,id,n,key) -> gives n once per key (a Robux box prize), saved before it returns true
 --
 -- Buying (Lobby): each token is a Developer Product. CoinService owns MarketplaceService.ProcessReceipt and
 -- hands these product ids to this service; every purchase id is remembered so one is never delivered twice.
@@ -73,10 +74,14 @@ function Service.new()
 	-- but the Game place got CoinService in R33, so the J / SPOOK button never reached a handler. ReviveService
 	-- exists only in the Game place.
 	local isGame = script.Parent:FindFirstChild('ReviveService') ~= nil
-	return setmetatable(
-		{ Name = 'TokenService', Dependencies = deps, _data = {}, _saving = {}, _isGame = isGame },
-		Service
-	)
+	return setmetatable({
+		Name = 'TokenService',
+		Dependencies = deps,
+		_data = {},
+		_saving = {},
+		_isGame = isGame,
+		_granted = {}, -- [userId] = receipt grants written for them (a load that raced one reads again)
+	}, Service)
 end
 function Service:Init(deps)
 	self._coins = deps.CoinService
@@ -254,14 +259,22 @@ function Service:_Load(p)
 	if self._store then
 		local fresh = Instance.new('DataStoreGetOptions')
 		fresh.UseCache = false
-		for attempt = 1, 3 do
-			ok, raw = pcall(function()
-				return self._store:GetAsync(self:_Key(p.UserId), fresh)
-			end)
-			if ok then
+		-- (Dec 11, R47 shop) a purchase delivered while this read was out would be missing from it (and the live copy
+		-- did not exist yet to take it): read again until no grant landed in between
+		for _ = 1, 4 do
+			local seen = self._granted[p.UserId] or 0
+			for attempt = 1, 3 do
+				ok, raw = pcall(function()
+					return self._store:GetAsync(self:_Key(p.UserId), fresh)
+				end)
+				if ok then
+					break
+				end
+				task.wait(attempt)
+			end
+			if not ok or (self._granted[p.UserId] or 0) == seen then
 				break
 			end
-			task.wait(attempt)
 		end
 	end
 	if p.Parent ~= Players then
@@ -304,21 +317,20 @@ function Service:_GiveVipGift(p)
 		end
 	end)
 end
--- a Developer Product purchase (Lobby). Returns true once it's safely saved.
-function Service:_Purchase(info, t)
-	if not self._store then
-		return false
+-- n tokens once per receipt key, by user id (the player may have left). Returns ok, fresh (false = given before).
+function Service:_Grant(userId, id, n, key)
+	if not self._store or not byId[id] then
+		return false, false
 	end
-	local key = tostring(info.PurchaseId)
 	local already = false
 	local ok, res = pcall(function()
-		return self._store:UpdateAsync(self:_Key(info.PlayerId), function(old)
+		return self._store:UpdateAsync(self:_Key(userId), function(old)
 			local d = clean(old)
 			if d.receipts[key] then
 				already = true
 				return nil
 			end
-			d.tokens[t.Id] = (d.tokens[t.Id] or 0) + (t.Amount or 1)
+			d.tokens[id] = (d.tokens[id] or 0) + n
 			d.receipts[key] = os.time()
 			trim(d.receipts)
 			return d
@@ -326,17 +338,32 @@ function Service:_Purchase(info, t)
 	end)
 	if not ok then
 		warn('[ElevatorHorror] Token delivery failed (will retry): ' .. tostring(res))
+		return false, false
+	end
+	self._granted[userId] = (self._granted[userId] or 0) + 1
+	local p = Players:GetPlayerByUserId(userId)
+	if p and not already and self._data[p] and res then
+		self._data[p] = clean(res)
+		self:_Apply(p)
+	end
+	return true, not already
+end
+-- (Dec 11, R47 shop) a token prize that must land exactly once (a Robux mystery box): true once saved
+function Service:AddOnce(p, id, n, key)
+	n = math.floor(tonumber(n) or 0)
+	if n <= 0 or type(key) ~= 'string' then
 		return false
 	end
-	local p = Players:GetPlayerByUserId(info.PlayerId)
-	if p and not already then
-		if self._data[p] and res then
-			self._data[p] = clean(res)
-			self:_Apply(p)
-		end
+	return (self:_Grant(p.UserId, id, n, key))
+end
+-- a Developer Product purchase (Lobby). Returns true once it's safely saved.
+function Service:_Purchase(info, t)
+	local ok, fresh = self:_Grant(info.PlayerId, t.Id, t.Amount or 1, tostring(info.PurchaseId))
+	local p = ok and fresh and Players:GetPlayerByUserId(info.PlayerId)
+	if p then
 		self._remote:FireClient(p, 'Bought', t.Id, t.Amount or 1)
 	end
-	return true
+	return ok
 end
 
 function Service:Start()
@@ -348,6 +375,7 @@ function Service:Start()
 			if p.Parent ~= Players then
 				self._data[p] = nil
 				self._saving[p] = nil
+				self._granted[p.UserId] = nil
 			end
 		end)
 	end))
@@ -410,7 +438,14 @@ function Service:Start()
 			local th = target.Parent == Players
 				and target.Character
 				and target.Character:FindFirstChildOfClass('Humanoid')
-			if not (th and th.Health > 0 and target:GetAttribute('EHContext') == 'ActiveFloor') then
+			if
+				not (
+					th
+					and th.Health > 0
+					and target:GetAttribute('EHContext') == 'ActiveFloor'
+					and not target:GetAttribute('EHCinematic')
+				)
+			then
 				task.spawn(self.Refund, self, p, 'Scare')
 				self._remote:FireClient(p, 'SpookNone')
 				return
