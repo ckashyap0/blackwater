@@ -28,7 +28,7 @@ local MartyGrey=require(Shared.Utilities.MartyGrey)
 local Controller={};Controller.__index=Controller
 local EASE=TweenInfo.new(.3,Enum.EasingStyle.Quart,Enum.EasingDirection.Out)
 local L=Config.Light
-local ENCOUNTER='Level3'
+local ENCOUNTERS={Level3=true,Level1=true} -- (Floor 1) the gallery and valve film use the same reaches
 function Controller.new(player,gui)return setmetatable({Name='BlackWaterController',Dependencies={},_player=player,_gui=gui},Controller)end
 local function smooth(u)u=math.clamp(u,0,1);return u*u*(3-2*u)end
 local function touch()return UIS.TouchEnabled and not UIS.KeyboardEnabled end
@@ -42,10 +42,10 @@ function Controller:Init()
 end
 function Controller:_Floor()
  local f=self._floor
- if f and f.Parent and f:GetAttribute('EncounterId')==ENCOUNTER then return f end
+ if f and f.Parent and ENCOUNTERS[f:GetAttribute('EncounterId')] then return f end
  self._floor=nil;self._bound=nil
  local runtime=workspace:FindFirstChild('Runtime');local env=runtime and runtime:FindFirstChild('DescentEnvironment')
- if env then for _,m in env:GetChildren()do if m:GetAttribute('EncounterId')==ENCOUNTER then self._floor=m;self:_Bind(m);return m end end end
+ if env then for _,m in env:GetChildren()do if ENCOUNTERS[m:GetAttribute('EncounterId')] then self._floor=m;self:_Bind(m);return m end end end
  return nil
 end
 ------------------------------------------------------------------ bind a floor copy
