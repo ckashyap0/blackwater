@@ -42,7 +42,15 @@ function M.Begin(ctrl,target,mode)
 	if mode=='Crank' or mode=='Lever' then
 		lookLock(true)
 		w.conn=UIS.InputChanged:Connect(function(input)
-			if input.UserInputType==Enum.UserInputType.Touch then w.touch=(w.touch or Vector2.zero)+Vector2.new(input.Delta.X,input.Delta.Y)
+			if input.UserInputType==Enum.UserInputType.Touch then
+				-- (MP/phone audit) the movement thumbstick finger must not turn the crank or pull the lever. Each finger is
+				-- judged once, where it is first seen: one on the left 35% of the screen is the stick and never counts,
+				-- even after it drifts right (and a crank finger that drifts left keeps counting)
+				w.fingers=w.fingers or setmetatable({},{__mode='k'})
+				local side=w.fingers[input]
+				if side==nil then local cam=workspace.CurrentCamera;side=not (cam and input.Position.X<cam.ViewportSize.X*.35);w.fingers[input]=side end
+				if not side then return end
+				w.touch=(w.touch or Vector2.zero)+Vector2.new(input.Delta.X,input.Delta.Y)
 			elseif input.KeyCode==Enum.KeyCode.Thumbstick2 then w.stick=Vector2.new(input.Position.X,-input.Position.Y) end
 		end)
 	end

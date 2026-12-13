@@ -78,7 +78,7 @@ function StepHold:Land(player)
 	return true,'Step'
 end
 function StepHold:Kick(player,key)
-	local t=os.clock();local who=typeof(player)=='Instance' and player or 'any'
+	local t=os.clock();local who=typeof(player)=='Instance' and player.UserId or 'any' -- (MP audit) by UserId: no Player kept after leaving
 	if t-(self._kickAt[who] or -1e9)<StepHold.KickGap then return end
 	self._kickAt[who]=t
 	self.lastKickAt=self.now();self.lastKick=key

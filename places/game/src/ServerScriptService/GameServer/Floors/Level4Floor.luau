@@ -236,7 +236,9 @@ function Floor:_RebootStep(dt)
    local o=root.Position-zone.Position;local b=Config.RebootRoom
    inside=b and (o.X>=b[1] and o.Y>=b[2] and o.Z>=b[3] and o.X<=b[4] and o.Y<=b[5] and o.Z<=b[6]) or (not b and o.Magnitude<=radius)
   end
-  if root and h and h.Health>0 and inside then anyone=true;break end
+  -- (MP audit) a downed or dead body in the room is not an operator (same rule as _CrewInCore)
+  local life=p:GetAttribute('EHLifeState')
+  if root and h and h.Health>0 and (life==nil or life=='Alive') and inside then anyone=true;break end
  end
  local before=math.floor(r.progress);local wasNear=r.near
  r.near=anyone
@@ -442,7 +444,12 @@ function Floor:_MartyTalkStep()
   for _,p in Players:GetPlayers() do
    local at,set=p:GetAttribute('EHMartyTalkAt'),p:GetAttribute('EHMartyTalkSet')
    if p:GetAttribute('EHMartyTalkedL4') and (type(set)~='string' or set:sub(1,2)~='L4' or type(at)~='number' or not okT or self:_Now()>=at+Talk.Duration(set)) then done=true end
+   -- (MP audit) the floor keeps its own clock for the talk, so the 4-way still opens if the listener leaves mid-talk
+   if okT and type(at)=='number' and type(set)=='string' and set:sub(1,2)=='L4' then
+    local ends=at+Talk.Duration(set);if not self._talkEndsAt or ends<self._talkEndsAt then self._talkEndsAt=ends end
+   end
   end
+  if self._talkEndsAt and self:_Now()>=self._talkEndsAt then done=true end
  end
  if not done then return end
  self._metMarty=true
