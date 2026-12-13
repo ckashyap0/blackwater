@@ -204,7 +204,10 @@ function Service:_Load(p)
 				local okR,again=pcall(function()local o=Instance.new("DataStoreGetOptions");o.UseCache=false;return self._store:GetAsync(self:_Key(p),o)end)
 				if okR then
 					if p.Parent~=Players then return end
-					self._data[p]=clean(again);self._degraded[p]=nil;self:_Apply(p);return
+					-- ownership only grows: keep anything granted while this read was in flight (Codex R49 review)
+					local live=self._data[p];local d=clean(again)
+					if live then for k in live.owned do d.owned[k]=true end end
+					self._data[p]=d;self._degraded[p]=nil;self:_Apply(p);return
 				end
 			end
 		end) end
@@ -395,14 +398,22 @@ function Service:BuyBox(p,boxId)
 	for _,b in BoxConfig.Boxes do if b.Id==boxId then box=b end end
 	if not box or type(box.Coins)~="number" then return nil,"Unavailable" end
 	if p:GetAttribute("EHPaidRandomRestricted")~=false then return nil,"Restricted" end -- (unknown yet counts as restricted)
-	if not self._coins:Spend(p,box.Coins,"Box:"..tostring(box.Id)) then return nil,"Funds" end
 	-- (R49, Codex audit) the same per-player lock as the Robux box receipts, so a coin box and a Robux box can't both
-	-- roll the same unowned item. An error counts as not saved, which refunds the coins below.
-	while self._boxBusy[p] do task.wait() end
+	-- roll the same unowned item. Taken before the coins are spent, so a player who left while waiting pays nothing.
+	-- An error counts as not saved, which refunds the coins below.
+	local t0=os.clock()
+	while self._boxBusy[p] do
+		if p.Parent~=Players or os.clock()-t0>15 then return nil,"Unavailable" end
+		task.wait()
+	end
+	if p.Parent~=Players or not self._data[p] then return nil,"Unavailable" end
 	self._boxBusy[p]=true
+	if not self._coins:Spend(p,box.Coins,"Box:"..tostring(box.Id)) then self._boxBusy[p]=nil;return nil,"Funds" end
 	local okO,r=pcall(self._OpenBox,self,p,box)
 	self._boxBusy[p]=nil
 	if not okO then warn("[ElevatorHorror] Coin box error: "..tostring(r));r={slot="Coins",saved=false} end
+	-- an item that could not be saved for a player who has gone is lost with the live copy: refund it too
+	if not r.saved and p.Parent~=Players then r.slot="Coins" end
 	-- (Dec 11, R47 shop) coins or a token that could not be saved are not a prize: the box's coins go back, saved by
 	-- user id (also after the player left). An item stays owned in the live copy (see _Deliver).
 	if (r.slot=="Token" or r.slot=="Coins" or (r.refund or 0)>0) and not r.saved then
