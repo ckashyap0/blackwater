@@ -211,6 +211,8 @@ function Service:_Revive(p, kind)
 		done, reason = self._survival:Resurrect(p.UserId, frame)
 	end
 	p:SetAttribute('EHReviveHold', nil)
+	-- (R49) false when a shutdown already gave the token back (BindToClose below): never refund it twice
+	local tokenHeld = self._heldToken[p] == true
 	self._heldToken[p] = nil
 	if done then
 		self._spot[p] = nil
@@ -218,7 +220,9 @@ function Service:_Revive(p, kind)
 	if not done then
 		if paid == 'Token' then
 			-- (Dec 4) retried, and saved by user id even if the player has already left
-			task.spawn(self._tokens.Refund, self._tokens, p, 'Life')
+			if tokenHeld then
+				task.spawn(self._tokens.Refund, self._tokens, p, 'Life')
+			end
 			self._tokenUsed[p] = nil
 		else
 			self._passUsed[p] = nil
