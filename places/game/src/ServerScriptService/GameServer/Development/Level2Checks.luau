@@ -138,7 +138,7 @@ function Checks.Run()
 			"InletMouth",
 			"ChlorLamp1",
 			"ChlorLamp2",
-			"ControlBox",
+			-- (R49) no ControlBox here: GO DOWN is the lift's own box (Elevator.Controls), as on Level 3
 			"HallBeacon1",
 			"HallBeacon2",
 			"HallBeacon3",

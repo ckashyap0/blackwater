@@ -9,6 +9,16 @@
 -- drain the tank, isolate the chlorine, start the pumps, open the outlet. The crew finds out at the outlet.
 -- Black water keeps Floor 3's light rule (Floors.BlackWaterReach still reads Config.Level3.Light for its numbers).
 local Freeze = require(script.Parent.Parent.Utilities.TableUtil).DeepFreeze
+-- (R49) the clearwell surface is cut round the two mirror patches: a tint turns every piece
+local SURFACES = {
+	"ClearwellSurface",
+	"ClearwellSurfaceS",
+	"ClearwellSurfaceM1",
+	"ClearwellSurfaceM2",
+	"ClearwellSurfaceM3",
+	"ClearwellPatch1",
+	"ClearwellPatch2",
+}
 return Freeze({
 	Stages = { "Arrival", "Drain", "Chlorine", "Pumps", "Flood", "Outlet", "Lift" },
 	Text = {
@@ -199,9 +209,9 @@ return Freeze({
 			},
 			{
 				fx = "Tint",
-				refs = { "ClearwellSurface" },
+				refs = SURFACES,
 				color = Color3.fromRGB(28, 40, 40),
-				reflectance = 0.3,
+				reflectance = 0.12, -- (R49) above ~.2 the sky shows blue in a dark hall
 				seconds = 2.5,
 				keep = true,
 			},
@@ -268,7 +278,7 @@ return Freeze({
 		MainPrimed = {
 			{
 				fx = "Tint",
-				refs = { "ClearwellSurface" },
+				refs = SURFACES,
 				color = Color3.fromRGB(9, 10, 10),
 				reflectance = 0,
 				seconds = 6,
