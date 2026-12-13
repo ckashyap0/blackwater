@@ -21,6 +21,16 @@ local SURFACES = {
 }
 return Freeze({
 	Stages = { "Arrival", "Drain", "Chlorine", "Pumps", "Flood", "Outlet", "Lift" },
+	-- (R49) the floor's own fog and grade while you are on it (Controllers.ClearwellController); the station's values
+	-- come back when the floor is gone. Cold and green-grey: water and tile, not Floor 3's chemical ochre.
+	Lighting = {
+		FogStart = 12,
+		FogEnd = 150,
+		FogColor = Color3.fromRGB(10, 14, 15),
+		EnvironmentSpecularScale = 0.2,
+		Grade = { Contrast = 0.2, Saturation = -0.25, TintColor = Color3.fromRGB(228, 240, 240) },
+		Fade = 1.5, -- seconds to ease in and out
+	},
 	Text = {
 		Arrival = "Wait for Control on the radio",
 		Drain = "Open both DRAIN VALVES on the gallery (%d/2)",
