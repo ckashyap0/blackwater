@@ -82,19 +82,28 @@ function Controller:_Revive()
 	self._busy=true
 	-- (Dec 4 c) the token is spent the moment the server starts waiting for a safe spot (EHReviveHold): the -1 plays,
 	-- then the screen goes fully black while Marty moves off, and fades back in once you are standing
-	local shown=false
+	local shown,shownAt=false,0
 	local conn=p:GetAttributeChangedSignal("EHReviveHold"):Connect(function()
-		if p:GetAttribute("EHReviveHold") and not shown then shown=true;self:_MinusOne();task.delay(.55,function() if self._busy then self._panel.Visible=false;self._dim.Visible=true;self._dim.BackgroundTransparency=0 end end) end
+		-- (Dec 11, R47 shop) after the -1, the same calm card as the pass: EXTRA LIFE USED, and how many tokens are left
+		if p:GetAttribute("EHReviveHold") and not shown then shown=true;shownAt=os.clock();self:_MinusOne();task.delay(.55,function() if self._busy then self._screen.Enabled=false;self:_Life(true,self:_TokenLine()) end end) end
 	end)
 	local ok,done,why=pcall(function() return r:InvokeServer("Revive","Token") end)
 	conn:Disconnect()
 	if ok and done then
-		if not shown then self:_MinusOne();task.wait(.55) end
 		self._spectating=false
-		self:_FadeOut()
+		-- (a quick answer: let the card come all the way up first (.55 s wait + 1.05 s fade in), so it is always read
+		-- whole and never starts after this)
+		if shown then task.wait(math.max(0,1.65-(os.clock()-shownAt))) end
+		if self._lifeOn then
+			self._screen.Enabled=false;self:_Life(false)
+		else
+			if not shown then self:_MinusOne();task.wait(.55) end
+			self:_FadeOut()
+		end
 		self._busy=false
 		return
 	end
+	if self._lifeOn then self._screen.Enabled=true;self:_Life(false) end
 	self._panel.Visible=true
 	self._busy=false
 	-- (Nov 30) only ever offer the purchase when you really have none left
@@ -112,10 +121,17 @@ function Controller:_FadeOut()
 end
 -- the Extra Life card: on = black in (.45 s, eased), the words a beat later; off = the words go, then the black lifts
 -- (it is shown at least 1.8 s so it can be read). Everything is one eased curve, all the way to clear.
-function Controller:_Life(on)
+-- the Extra Life card's second line for a token revive (the authored line names the gamepass)
+function Controller:_TokenLine()
+	local n=self._player:GetAttribute(LIFE and LIFE.Attr or "EHLifeTokens") or 0
+	return "EXTRA LIFE TOKEN  ·  "..(n>0 and (n.." LEFT") or "NONE LEFT")
+end
+-- sub: the second line (nil = the authored gamepass line)
+function Controller:_Life(on,sub)
 	local pg=self._player:FindFirstChild("PlayerGui");local g=pg and pg:FindFirstChild("LifeNotice");if not g then return end
 	if on then
 		if self._lifeOn then return end
+		local line=g.Card.Sub;self._lifeSub=self._lifeSub or line.Text;line.Text=sub or self._lifeSub
 		self._lifeOn=true;self._lifeAt=os.clock();g.Enabled=true
 		local b,c=g.Black,g.Card
 		local from=b.BackgroundTransparency

@@ -13,6 +13,8 @@
 --   CoinService:Award(player,amount,reason) -> coins given (x2 with the gamepass); for in-game rewards
 --   CoinService:AwardOnce(player,amount,reason,key) -> pays once per key, written straight away; for floor pay
 --   CoinService:Give(player,amount,reason) -> gives coins as they are (no x2); refunds
+--   CoinService:GiveOnce(player,amount,reason,key) -> no x2, once per key, saved before it returns true (also after
+--                                                     the player left); for paid prizes and refunds that must not be lost
 --   CoinService:Spend(player,amount)        -> true if they could afford it (and it was taken)
 --   CoinService:Get(player)                 -> balance
 --   CoinService:RegisterProduct(productId,function(receiptInfo)->granted end) for other Developer Products
@@ -49,10 +51,14 @@ local function clean(raw)
 	end
 	return d
 end
+local KEEP_CBOX_RECEIPTS=20 -- ("cbox" keys: coin-box prizes and refunds, so they never push out a purchase id either)
 local function trim(receipts)
-	local bought,runs={},{}
-	for k,t in receipts do table.insert(string.sub(k,1,4)=="run:" and runs or bought,{k,t}) end
-	for _,e in {{bought,KEEP_RECEIPTS},{runs,KEEP_RUN_RECEIPTS}} do
+	local bought,runs,cbox={},{},{}
+	for k,t in receipts do
+		local list=string.sub(k,1,4)=="run:" and runs or string.sub(k,1,4)=="cbox" and cbox or bought
+		table.insert(list,{k,t})
+	end
+	for _,e in {{bought,KEEP_RECEIPTS},{runs,KEEP_RUN_RECEIPTS},{cbox,KEEP_CBOX_RECEIPTS}} do
 		local list,keep=e[1],e[2]
 		if #list>keep then
 			table.sort(list,function(a,b)return a[2]>b[2] end)
@@ -62,7 +68,7 @@ local function trim(receipts)
 end
 
 function Service.new()
-	return setmetatable({Name="CoinService",Dependencies={},_base={},_pending={},_ready={},_mult={},_saving={},_products={},_unsaved={},_paid={}},Service)
+	return setmetatable({Name="CoinService",Dependencies={},_base={},_pending={},_ready={},_mult={},_saving={},_products={},_unsaved={},_paid={},_granted={}},Service)
 end
 function Service:Init()
 	self._scope=Scope.new()
@@ -93,10 +99,15 @@ function Service:_Load(p)
 	local raw,ok=nil,false
 	if self._store then
 		local fresh=Instance.new("DataStoreGetOptions");fresh.UseCache=false
-		for attempt=1,3 do
-			ok,raw=pcall(function()return self._store:GetAsync(self:_Key(p.UserId),fresh)end)
-			if ok then break end
-			task.wait(attempt)
+		-- (Dec 11, R47 shop) a purchase written while this read was out would be missing from it: read again
+		for _=1,4 do
+			local seen=self._granted[p.UserId] or 0
+			for attempt=1,3 do
+				ok,raw=pcall(function()return self._store:GetAsync(self:_Key(p.UserId),fresh)end)
+				if ok then break end
+				task.wait(attempt)
+			end
+			if not ok or (self._granted[p.UserId] or 0)==seen then break end
 		end
 	end
 	if p.Parent~=Players then return end
@@ -112,6 +123,19 @@ function Service:_Load(p)
 			task.wait(attempt*2)
 		end
 	end)
+end
+-- (Dec 11, R47 shop) one write at a time per player for writes that replace _base with the saved number, so an
+-- older answer can never land after a newer one. fn() returns ok,res; res (the saved record) updates _base.
+function Service:_Locked(p,fn)
+	local here=p.Parent==Players
+	if here then while self._saving[p] do task.wait() end;self._saving[p]=true end
+	local ok,res=fn()
+	if here then self._saving[p]=nil end
+	if ok then
+		self._granted[p.UserId]=(self._granted[p.UserId] or 0)+1
+		if self._base[p]~=nil and res then self._base[p]=clean(res).coins end
+	end
+	return ok,res
 end
 -- merge pending earned/spent coins into the saved balance
 function Service:_Flush(p,userId)
@@ -171,14 +195,17 @@ function Service:AwardOnce(p,amount,reason,key)
 		local ok,res=false,nil
 		if self._store then
 			for attempt=1,3 do
-				ok,res=pcall(function()
-					return self._store:UpdateAsync(self:_Key(userId),function(old)
-						local d=clean(old)
-						if d.receipts[key] then return nil end
-						d.coins+=given
-						d.receipts[key]=os.time()
-						trim(d.receipts)
-						return d
+				-- (Dec 11, R47 shop) in turn with the player's other writes, so the saved number lands in order
+				ok,res=self:_Locked(p,function()
+					return pcall(function()
+						return self._store:UpdateAsync(self:_Key(userId),function(old)
+							local d=clean(old)
+							if d.receipts[key] then return nil end
+							d.coins+=given
+							d.receipts[key]=os.time()
+							trim(d.receipts)
+							return d
+						end)
 					end)
 				end)
 				if ok then break end
@@ -186,9 +213,7 @@ function Service:AwardOnce(p,amount,reason,key)
 			end
 		end
 		self._unsaved[p]=math.max(0,(self._unsaved[p] or 0)-given)
-		if ok then
-			if self._base[p]~=nil and res then self._base[p]=clean(res).coins end
-		else
+		if not ok then
 			warn("[ElevatorHorror] Floor pay save failed, merging later: "..tostring(res))
 			self._pending[p]=(self._pending[p] or 0)+given
 			if p.Parent~=Players then self:_Flush(p,userId) end
@@ -207,6 +232,33 @@ function Service:Give(p,amount,reason)
 	self._remote:FireClient(p,"Earned",amount,reason)
 	task.spawn(function()self:_Flush(p) end)
 	return amount
+end
+-- (Dec 11, R47 shop) coins that must land exactly once (a Robux box prize, a refund): written straight away with the
+-- key in the same UpdateAsync, by user id, so it works after the player has left. true = saved (or paid before).
+function Service:GiveOnce(p,amount,reason,key)
+	amount=math.floor(tonumber(amount) or 0)
+	if amount<=0 or type(key)~="string" or not self._store then return false end
+	local userId=p.UserId
+	local already=false
+	local ok,res=self:_Locked(p,function()
+		return pcall(function()
+			return self._store:UpdateAsync(self:_Key(userId),function(old)
+				local d=clean(old)
+				if d.receipts[key] then already=true;return nil end
+				d.coins+=amount
+				d.receipts[key]=os.time()
+				trim(d.receipts)
+				return d
+			end)
+		end)
+	end)
+	if not ok then warn("[ElevatorHorror] Coin give failed (will retry): "..tostring(res));return false end
+	if not already and p.Parent==Players then
+		self:_Apply(p)
+		logEconomy(p,Enum.AnalyticsEconomyFlowType.Source,amount,self:Get(p),T.Gameplay,"Give:"..tostring(reason or "Give"))
+		self._remote:FireClient(p,"Earned",amount,reason)
+	end
+	return true
 end
 -- take coins if the player can afford it
 function Service:Spend(p,amount,sku)
@@ -227,20 +279,23 @@ function Service:_GrantPack(info,pack)
 	if not self._store then return false end
 	local key=tostring(info.PurchaseId)
 	local already=false
-	local ok,res=pcall(function()
-		return self._store:UpdateAsync(self:_Key(info.PlayerId),function(old)
-			local d=clean(old)
-			if d.receipts[key] then already=true;return nil end
-			d.coins+=pack.Coins
-			d.receipts[key]=os.time()
-			trim(d.receipts)
-			return d
+	local function write()
+		return pcall(function()
+			return self._store:UpdateAsync(self:_Key(info.PlayerId),function(old)
+				local d=clean(old)
+				if d.receipts[key] then already=true;return nil end
+				d.coins+=pack.Coins
+				d.receipts[key]=os.time()
+				trim(d.receipts)
+				return d
+			end)
 		end)
-	end)
-	if not ok then warn("[ElevatorHorror] Coin pack delivery failed (will retry): "..tostring(res));return false end
+	end
 	local p=Players:GetPlayerByUserId(info.PlayerId)
+	local ok,res
+	if p then ok,res=self:_Locked(p,write) else ok,res=write() end
+	if not ok then warn("[ElevatorHorror] Coin pack delivery failed (will retry): "..tostring(res));return false end
 	if p and not already then
-		if self._base[p]~=nil and res then self._base[p]=clean(res).coins end
 		self:_Apply(p)
 		logEconomy(p,Enum.AnalyticsEconomyFlowType.Source,pack.Coins,self:Get(p),T.IAP,"Pack:"..tostring(pack.Id))
 		self._remote:FireClient(p,"Bought",pack.Coins,pack.Id)

@@ -99,17 +99,33 @@ function Service:Init(deps)
 	if not remote then remote=Instance.new("RemoteEvent");remote.Name="Cosmetics";remote.Parent=network end
 	self._remote=remote
 	-- the Robux mystery box is a Developer Product; CoinService owns ProcessReceipt and routes it here
-	self._boxReceipts={}
+	-- (Dec 11, R47 shop) a Robux box is granted only once its prize is SAVED, and one purchase id gives one prize
+	-- across servers and retries: the roll is saved first under "Roll_box:<purchaseId>" in this store (a retry, here or
+	-- on another server, finds it and delivers that same prize), then delivered with the purchase id as the receipt key
+	-- in the coin / token record, so coins and tokens land once. Items are owned-or-not, so they land once anyway.
+	self._boxBusy={}
 	if BoxConfig and self._coins then
 		for _,box in BoxConfig.Boxes do
 			if (box.ProductId or 0)>0 then
 				self._coins:RegisterProduct(box.ProductId,function(info)
 					local p=Players:GetPlayerByUserId(info.PlayerId)
-					if not p or not self._data[p] then return false end
-					local key=tostring(info.PurchaseId)
-					if self._boxReceipts[key] then return true end
-					self._boxReceipts[key]=true
-					local r=self:_OpenBox(p,box)
+					if not p then return false end
+					-- (a receipt can arrive while the cosmetics are still loading after a join)
+					local t0=os.clock()
+					while p.Parent==Players and not self._data[p] and os.clock()-t0<10 do task.wait(.25) end
+					if not self._data[p] or not self._store then return false end
+					local key="box:"..tostring(info.PurchaseId)
+					-- one box receipt at a time per player: two paid boxes rolled side by side could both pick the same
+					-- unowned item (each sees it unowned) and pay for one item twice
+					if self._boxBusy[key] then return false end
+					self._boxBusy[key]=true
+					while self._boxBusy[p] do task.wait() end
+					self._boxBusy[p]=true
+					local okR,r=pcall(self._BoxReceipt,self,p,box,key)
+					self._boxBusy[p]=nil
+					self._boxBusy[key]=nil
+					if not okR then warn("[ElevatorHorror] Box delivery error: "..tostring(r));return false end
+					if not r then return false end -- (Roblox retries the receipt)
 					if p.Parent==Players then self._remote:FireClient(p,"BoxResult",box.Id,r.slot,r.id,r.refund,r.tier) end
 					return true
 				end)
@@ -179,12 +195,14 @@ function Service:_Load(p)
 	self._data[p]=clean(ok and raw or nil)
 	self:_Apply(p)
 	self:_CheckPasses(p)
+	self:_CheckGroups(p) -- (Nov 13) the group flashlight + title
 	-- paid random items (mystery boxes - bought with Robux, or with coins that can be bought with Robux)
 	-- are not allowed for every player: PolicyService says who. Restricted players can still buy every
 	-- cosmetic directly in the shop; only the box purchase path is closed for them.
 	task.spawn(function()
 		local okP,info=pcall(function()return game:GetService("PolicyService"):GetPolicyInfoForPlayerAsync(p)end)
-		if p.Parent==Players then p:SetAttribute("EHPaidRandomRestricted",okP and type(info)=="table" and info.ArePaidRandomItemsRestricted==true or false) end
+		-- (Dec 11, R47 shop) a failed lookup stays unknown (nil), which the box checks treat as restricted
+		if p.Parent==Players and okP and type(info)=="table" then p:SetAttribute("EHPaidRandomRestricted",info.ArePaidRandomItemsRestricted==true) end
 	end)
 end
 -- merge a change into the saved record and the live copy; returns true when the save went through
@@ -256,23 +274,36 @@ end
 -- ===== mystery boxes =====
 -- everything a box can give, grouped by rarity: only the box exclusives (Box = true - flashlights and
 -- colours never sold in the shop; a "Jackpot" item is only ever won by its jackpot roll) and the tokens
-local function boxPool()
+-- (Nov 13) one prize pool per case: the shared box pool plus that case's own exclusives (Box = its Id), or
+-- ONLY its exclusives (+ Extra) for an Only case like the Flame Case. Matches MysteryBoxConfig.Contents.
+local function boxPool(box)
 	local pool={}
 	local function add(r,item)pool[r]=pool[r] or {};table.insert(pool[r],item) end
 	for _,slot in {"Flashlight","Beam","Title"} do
 		for _,e in Config[slot] do
-			if e.Box==true then add(BoxConfig.Rarity(slot,e),{slot=slot,e=e}) end
+			if (e.Box==true and not box.Only) or e.Box==box.Id then add(BoxConfig.Rarity(slot,e),{slot=slot,e=e}) end
 		end
 	end
-	for _,t in BoxConfig.Tokens or {} do add(t.Rarity,{slot="Token",e={Id=t.Id}}) end
-	for _,c in BoxConfig.CoinPrizes or {} do add(c.Rarity,{slot="Coins",e=c}) end
+	for _,x in box.Extra or {} do
+		local list=Config[x[1]] or {}
+		for _,e in list do if e.Id==x[2] then add(x[3],{slot=x[1],e=e}) end end
+	end
+	local tok,coin={},{}
+	for _,id in box.Tokens or {} do tok[id]=true end
+	for _,id in box.CoinIds or {} do coin[id]=true end
+	for _,t in BoxConfig.Tokens or {} do if (not box.Only) or tok[t.Id] then add(t.Rarity,{slot="Token",e={Id=t.Id}}) end end
+	for _,c in BoxConfig.CoinPrizes or {} do if (not box.Only and not box.CoinIds) or coin[c.Id] then add(c.Rarity,{slot="Coins",e=c}) end end
 	return pool
 end
 -- roll a box: the jackpot first (if the box has one), then a rarity by the box's odds and any item of that
 -- rarity. A new item is unlocked; one they already own pays back part of its coin value instead; a token
 -- is simply added to the ones they have. force = {slot,id} (Studio testing only) skips the rolls.
-function Service:_OpenBox(p,box,force)
-	self._pool=self._pool or boxPool()
+-- (Dec 11, R47 shop) _Roll only picks (nothing is given); _Deliver gives a roll, keyed so a repeat gives nothing more.
+function Service:_Roll(p,box,force)
+	self._pools=self._pools or {}
+	local id=box.Id
+	if not self._pools[id] then self._pools[id]=boxPool(box) end
+	self._pool=self._pools[id]
 	self._rng=self._rng or Random.new()
 	local pick,tier
 	if force then
@@ -296,26 +327,49 @@ function Service:_OpenBox(p,box,force)
 		pick=list[self._rng:NextInteger(1,#list)]
 	end
 	if pick.slot=="Coins" then
-		-- a pile of coins: paid straight in
-		if self._coins then self._coins:Give(p,pick.e.Amount,"Box") end
-		return {slot="Coins",id=pick.e.Id,refund=0,tier=pick.e.Rarity}
+		return {slot="Coins",id=pick.e.Id,refund=0,tier=pick.e.Rarity,amount=pick.e.Amount}
 	end
 	if pick.slot=="Token" then
 		for _,t in BoxConfig.Tokens or {} do if t.Id==pick.e.Id then tier=t.Rarity end end
-		local tokens=self._tokens
-		if tokens then task.spawn(function()tokens:Add(p,pick.e.Id,1) end) end
 		return {slot="Token",id=pick.e.Id,refund=0,tier=tier}
 	end
 	tier=BoxConfig.Rarity(pick.slot,pick.e)
+	for _,x in box.Extra or {} do if x[1]==pick.slot and x[2]==pick.e.Id then tier=x[3] end end
 	local refund=0
-	if self:Owns(p,pick.slot,pick.e.Id) then
-		refund=math.floor((pick.e.Price or pick.e.Value or 0)*BoxConfig.Refund)
-		if self._coins and refund>0 then self._coins:Give(p,refund,"Box") end
-	else
-		task.spawn(function()self:Grant(p,{{pick.slot,pick.e.Id}}) end)
-		-- (Grant marks it owned straight away, before it saves)
-	end
+	if self:Owns(p,pick.slot,pick.e.Id) then refund=math.floor((pick.e.Price or pick.e.Value or 0)*BoxConfig.Refund) end
 	return {slot=pick.slot,id=pick.e.Id,refund=refund,tier=tier}
+end
+-- gives a roll; key = the receipt key for coins and tokens. true once it is saved.
+function Service:_Deliver(p,r,key)
+	if r.slot=="Coins" then return self._coins~=nil and self._coins:GiveOnce(p,r.amount,"Box",key) end
+	if r.slot=="Token" then return self._tokens~=nil and self._tokens:AddOnce(p,r.id,1,key) end
+	if (r.refund or 0)>0 then return self._coins~=nil and self._coins:GiveOnce(p,r.refund,"Box",key) end
+	if not known(r.slot,r.id) then return false end
+	-- (marked owned in the live copy at once; a failed save stays there and rides along with the next cosmetics write,
+	-- and a retry of the same roll writes it again)
+	local owned=r.slot..":"..r.id
+	return self:_Write(p,function(d)d.owned[owned]=true end)
+end
+-- roll + give in one go (coin boxes, Studio BoxDebug). The result's `saved` says whether the prize was written.
+function Service:_OpenBox(p,box,force)
+	local r=self:_Roll(p,box,force)
+	r.saved=self:_Deliver(p,r,"cbox:"..game:GetService("HttpService"):GenerateGUID(false))==true
+	return r
+end
+-- a Robux box receipt: the saved roll for this purchase (made now if there is none), then delivered. nil = retry later.
+function Service:_BoxReceipt(p,box,key)
+	local fresh=self:_Roll(p,box)
+	local roll
+	local ok,err=pcall(function()
+		self._store:UpdateAsync("Roll_"..key,function(old)
+			if type(old)=="table" and type(old.slot)=="string" and type(old.id)=="string" then roll=old;return nil end
+			roll={slot=fresh.slot,id=fresh.id,refund=fresh.refund,tier=fresh.tier,amount=fresh.amount}
+			return roll
+		end)
+	end)
+	if not ok or not roll then warn("[ElevatorHorror] Box roll save failed (will retry): "..tostring(err));return nil end
+	if not self:_Deliver(p,roll,key) then return nil end
+	return roll
 end
 -- a coin box from the shop. Returns the result, or nil + "Funds" | "Unavailable".
 function Service:BuyBox(p,boxId)
@@ -325,10 +379,51 @@ function Service:BuyBox(p,boxId)
 	if not box or type(box.Coins)~="number" then return nil,"Unavailable" end
 	if p:GetAttribute("EHPaidRandomRestricted")~=false then return nil,"Restricted" end -- (unknown yet counts as restricted)
 	if not self._coins:Spend(p,box.Coins,"Box:"..tostring(box.Id)) then return nil,"Funds" end
-	return self:_OpenBox(p,box)
+	local r=self:_OpenBox(p,box)
+	-- (Dec 11, R47 shop) coins or a token that could not be saved are not a prize: the box's coins go back, saved by
+	-- user id (also after the player left). An item stays owned in the live copy (see _Deliver).
+	if (r.slot=="Token" or r.slot=="Coins" or (r.refund or 0)>0) and not r.saved then
+		local userId=p.UserId
+		local key="cboxrefund:"..game:GetService("HttpService"):GenerateGUID(false)
+		task.spawn(function()
+			for attempt=1,4 do
+				if self._coins:GiveOnce(p,box.Coins,"BoxRefund",key) then return end
+				task.wait(attempt*2)
+			end
+			warn("[ElevatorHorror] Coin box refund failed for "..userId)
+		end)
+		return nil,"Unavailable"
+	end
+	return r
 end
 
 -- ===== gamepasses =====
+-- (Nov 13) group rewards (Config.Groups): members get the items on every join
+function Service:_CheckGroups(p)
+	for _,spec in Config.Groups or {} do
+		task.spawn(function()
+			for attempt=1,3 do
+				local ok,isIn=pcall(function()return p:IsInGroup(spec.GroupId)end)
+				if ok then
+					if isIn and p.Parent==Players then self:Grant(p,spec.Grants) end
+					return
+				end
+				task.wait(attempt*2)
+			end
+		end)
+	end
+end
+-- a player who joins the group while in the lobby (GroupController tells us) gets the items straight away;
+-- membership is re-read fresh from GroupService so it can't be faked from the client
+function Service:_GroupJoined(p)
+	if os.clock()-((self._groupAsk or {})[p] or 0)<5 then return end
+	self._groupAsk=self._groupAsk or setmetatable({},{__mode="k"});self._groupAsk[p]=os.clock()
+	local ok,groups=pcall(function()return game:GetService("GroupService"):GetGroupsAsync(p.UserId)end)
+	if not ok or type(groups)~="table" then return end
+	for _,spec in Config.Groups or {} do
+		for _,g in groups do if g.Id==spec.GroupId and p.Parent==Players then self:Grant(p,spec.Grants) end end
+	end
+end
 function Service:_CheckPasses(p)
 	for _,spec in Config.GamePasses do
 		task.spawn(function()
@@ -394,6 +489,8 @@ function Service:_SetupPickups()
 end
 
 function Service:Start()
+	do local gp=game.ReplicatedStorage.Game:WaitForChild("Network"):FindFirstChild("GroupPrompt")
+		if gp and gp:IsA("RemoteEvent") then self._scope:Add(gp.OnServerEvent:Connect(function(p,what)if what=="Joined" then task.spawn(function()self:_GroupJoined(p)end) end end)) end end
 	self._scope:Add(self._remote.OnServerEvent:Connect(function(p,action,slot,id)
 		if os.clock()-(self._last[p] or 0)<.25 then return end
 		self._last[p]=os.clock()
