@@ -28,7 +28,7 @@ local ok,err=xpcall(function()
 	for _,name in {"Lifecycle","CleanupScope","TableUtil","Validation"} do need(utilities,name) end
 	for _,name in {"ServiceContract","RunContract","NetworkContract","CharacterContract"} do need(contracts,name) end
 	-- Parents may replicate before their ModuleScript children on live clients.
- for _,name in {"GameConfig","MovementConfig","InputConfig","PlaceConfig","ImmersionConfig","Level5","Level4","Level3","CosmeticsConfig","Cinematics","FX"}do need(configFolder,name)end
+ for _,name in {"GameConfig","MovementConfig","InputConfig","PlaceConfig","ImmersionConfig","Level5","Level4","Level3","Level2","Level1","CosmeticsConfig","Cinematics","FX"}do need(configFolder,name)end
  for _,name in {"CleanupScope","TableUtil","Validation","Lifecycle","SprintModel","SpectatorPolicy","IntroTimeline","RouteGuide","HeldItemMotion","ObjectiveVisibility","MobileLayout","FloorRefs","SoundFade","AuthoredGui","ControlLock","ScreenFade","HudReveal","CrawlState","SinkCurve","KnockSignal","RadioLine","MartyGrey","WorkInput","Cinematic","SetPieceFX"}do need(utilities,name)end
  for _,name in {"ServiceContract","RunContract","NetworkContract","CharacterContract"}do need(contracts,name)end
  local controllers=need(root,"Controllers")

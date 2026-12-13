@@ -32,6 +32,7 @@ function Service.new()
 		_declined = {},
 		_passUsed = {},
 		_tokenUsed = {},
+		_heldToken = {}, -- (R49) [player] = true while a spent Life token waits for its revive
 		_owns = {},
 		_busy = {},
 		_leaving = {},
@@ -174,6 +175,7 @@ function Service:_Revive(p, kind)
 		local used, useWhy = self._tokens:Use(p, 'Life')
 		if used then
 			paid = 'Token'
+			self._heldToken[p] = true
 		elseif useWhy == 'SaveFailed' or p:GetAttribute('EHTokensFailed') then
 			-- (Dec 4) the balance could not be read or saved: never answer NeedPurchase (that prompts a Robux buy)
 			self._busy[p] = nil
@@ -189,7 +191,8 @@ function Service:_Revive(p, kind)
 	p:SetAttribute('EHReviveHold', paid) -- (Dec 5) 'Pass' or 'Token': the client shows the right black card
 	local at = p:GetAttribute('EHDeadAt')
 	local okSpot, frame = pcall(ReviveSpot.Choose, self._spot[p] and self._spot[p].cf, function()
-		return p.Parent == Players and p:GetAttribute('EHDeadAt') == at
+		return p.Parent == Players
+			and p:GetAttribute('EHDeadAt') == at
 			and self._survival:GetLifeState(p.UserId) == 'Dead'
 	end, self:_Frame(p))
 	if not okSpot then
@@ -208,6 +211,7 @@ function Service:_Revive(p, kind)
 		done, reason = self._survival:Resurrect(p.UserId, frame)
 	end
 	p:SetAttribute('EHReviveHold', nil)
+	self._heldToken[p] = nil
 	if done then
 		self._spot[p] = nil
 	end
@@ -419,6 +423,25 @@ function Service:Start()
 		watch(p)
 	end
 	self._scope:Add(Players.PlayerAdded:Connect(watch))
+	-- (R49, Codex audit) a server that shuts down while a spent Life token waits for its revive gives it back
+	game:BindToClose(function()
+		local list = {}
+		for p in self._heldToken do
+			table.insert(list, p)
+		end
+		self._heldToken = {}
+		local left = #list
+		for _, p in list do
+			task.spawn(function()
+				pcall(self._tokens.Refund, self._tokens, p, 'Life')
+				left -= 1
+			end)
+		end
+		local t0 = os.clock()
+		while left > 0 and os.clock() - t0 < 20 do
+			task.wait(0.2)
+		end
+	end)
 	self._scope:Add(Players.PlayerRemoving:Connect(function(p)
 		self._declined[p] = nil
 		self._passUsed[p] = nil

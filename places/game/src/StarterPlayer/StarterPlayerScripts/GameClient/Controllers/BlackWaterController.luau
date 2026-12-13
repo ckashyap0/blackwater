@@ -28,7 +28,7 @@ local MartyGrey=require(Shared.Utilities.MartyGrey)
 local Controller={};Controller.__index=Controller
 local EASE=TweenInfo.new(.3,Enum.EasingStyle.Quart,Enum.EasingDirection.Out)
 local L=Config.Light
-local ENCOUNTERS={Level3=true,Level1=true} -- (Floor 1) the gallery and valve film use the same reaches
+local ENCOUNTERS={Level3=true,Level2=true,Level1=true} -- (Floor 1) the gallery and valve film use the same reaches
 function Controller.new(player,gui)return setmetatable({Name='BlackWaterController',Dependencies={},_player=player,_gui=gui},Controller)end
 local function smooth(u)u=math.clamp(u,0,1);return u*u*(3-2*u)end
 local function touch()return UIS.TouchEnabled and not UIS.KeyboardEnabled end

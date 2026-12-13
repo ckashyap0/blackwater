@@ -104,6 +104,7 @@ function Service:Init(deps)
 	-- on another server, finds it and delivers that same prize), then delivered with the purchase id as the receipt key
 	-- in the coin / token record, so coins and tokens land once. Items are owned-or-not, so they land once anyway.
 	self._boxBusy={}
+	self._degraded={} -- (R49) [player]=true while their cosmetics could not be read: no purchases until a reload works
 	if BoxConfig and self._coins then
 		for _,box in BoxConfig.Boxes do
 			if (box.ProductId or 0)>0 then
@@ -113,7 +114,7 @@ function Service:Init(deps)
 					-- (a receipt can arrive while the cosmetics are still loading after a join)
 					local t0=os.clock()
 					while p.Parent==Players and not self._data[p] and os.clock()-t0<10 do task.wait(.25) end
-					if not self._data[p] or not self._store then return false end
+					if not self._data[p] or not self._store or self._degraded[p] then return false end
 					local key="box:"..tostring(info.PurchaseId)
 					-- one box receipt at a time per player: two paid boxes rolled side by side could both pick the same
 					-- unowned item (each sees it unowned) and pay for one item twice
@@ -191,7 +192,23 @@ function Service:_Load(p)
 		end
 	end
 	if p.Parent~=Players then return end
-	if not ok then warn("[ElevatorHorror] Cosmetics load failed for "..p.UserId.."; using an empty set this session") end
+	if not ok then
+		warn("[ElevatorHorror] Cosmetics load failed for "..p.UserId.."; using an empty set and retrying")
+		-- (R49, Codex audit) an empty set must not pass for the real one: owned items would roll as new and be bought
+		-- again. Purchases and box receipts wait (receipts are retried by Roblox) until a read works.
+		self._degraded[p]=true
+		if self._store then task.spawn(function()
+			for _=1,30 do
+				task.wait(10)
+				if p.Parent~=Players then return end
+				local okR,again=pcall(function()local o=Instance.new("DataStoreGetOptions");o.UseCache=false;return self._store:GetAsync(self:_Key(p),o)end)
+				if okR then
+					if p.Parent~=Players then return end
+					self._data[p]=clean(again);self._degraded[p]=nil;self:_Apply(p);return
+				end
+			end
+		end) end
+	end
 	self._data[p]=clean(ok and raw or nil)
 	self:_Apply(p)
 	self:_CheckPasses(p)
@@ -262,7 +279,7 @@ end
 -- coin-shop purchase: takes the price, unlocks the item and equips it. Returns ok, reason.
 function Service:Buy(p,slot,id)
 	local e=known(slot,id)
-	if not e or type(e.Price)~="number" or e.Pass or not self._coins or not self._data[p] then return false,"Unavailable" end
+	if not e or type(e.Price)~="number" or e.Pass or not self._coins or not self._data[p] or self._degraded[p] then return false,"Unavailable" end
 	if self:Owns(p,slot,id) then return false,"Owned" end
 	if not self._coins:Spend(p,e.Price,"Cosmetic:"..slot..":"..id) then return false,"Funds" end
 	-- ownership lands in the live copy before anything yields, so a double click can't pay twice
@@ -373,13 +390,19 @@ function Service:_BoxReceipt(p,box,key)
 end
 -- a coin box from the shop. Returns the result, or nil + "Funds" | "Unavailable".
 function Service:BuyBox(p,boxId)
-	if not BoxConfig or not self._coins or not self._data[p] then return nil,"Unavailable" end
+	if not BoxConfig or not self._coins or not self._data[p] or self._degraded[p] then return nil,"Unavailable" end
 	local box
 	for _,b in BoxConfig.Boxes do if b.Id==boxId then box=b end end
 	if not box or type(box.Coins)~="number" then return nil,"Unavailable" end
 	if p:GetAttribute("EHPaidRandomRestricted")~=false then return nil,"Restricted" end -- (unknown yet counts as restricted)
 	if not self._coins:Spend(p,box.Coins,"Box:"..tostring(box.Id)) then return nil,"Funds" end
-	local r=self:_OpenBox(p,box)
+	-- (R49, Codex audit) the same per-player lock as the Robux box receipts, so a coin box and a Robux box can't both
+	-- roll the same unowned item. An error counts as not saved, which refunds the coins below.
+	while self._boxBusy[p] do task.wait() end
+	self._boxBusy[p]=true
+	local okO,r=pcall(self._OpenBox,self,p,box)
+	self._boxBusy[p]=nil
+	if not okO then warn("[ElevatorHorror] Coin box error: "..tostring(r));r={slot="Coins",saved=false} end
 	-- (Dec 11, R47 shop) coins or a token that could not be saved are not a prize: the box's coins go back, saved by
 	-- user id (also after the player left). An item stays owned in the live copy (see _Deliver).
 	if (r.slot=="Token" or r.slot=="Coins" or (r.refund or 0)>0) and not r.saved then
@@ -525,7 +548,7 @@ function Service:Start()
 	end
 	for _,p in Players:GetPlayers() do watch(p) end
 	self._scope:Add(Players.PlayerAdded:Connect(function(p)watch(p);self:_Load(p)end))
-	self._scope:Add(Players.PlayerRemoving:Connect(function(p)self._data[p]=nil;self._last[p]=nil;self._saving[p]=nil end))
+	self._scope:Add(Players.PlayerRemoving:Connect(function(p)self._data[p]=nil;self._last[p]=nil;self._saving[p]=nil;self._degraded[p]=nil end))
 	for _,p in Players:GetPlayers() do task.spawn(function()self:_Load(p)end) end
 	if self._env.Role=="Lobby" then self:_SetupPickups() end
 	-- Studio only: ServerStorage.BoxDebug:Invoke(player,boxId,slot?,id?) opens a box for free (slot/id force
