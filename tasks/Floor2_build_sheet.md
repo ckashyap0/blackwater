@@ -80,3 +80,21 @@ Nothing here exists in Studio yet. Only the integrator session builds it. Refs a
 - Test in Play from the gallery rail: he must be visible for a player looking down, invisible from the lift landing.
 
 - Floor 1 reuses this figure: Ref `PoolReflect` (branch claude/floor1-ending-cf5290, 9e87555) under the black valve pool. Build it from the same ReflectMarty model, so players recognise him.
+
+
+## Owner decisions (2026-12-13)
+These answer the open questions above. They win over any earlier recommendation.
+1. Theme: the Clearwell, centred on one thing. Every job must be purposeful and new (no repeated holds). The whole floor is hyperdetailed, and the jobs must fit together and be fun.
+2. Marty is "Control": a muffled intercom voice that does not sound flat. The owner has no paid voice plan. Voice sources, in order: a real person reads the lines, or a free local text-to-speech model with an open licence (Kokoro or Piper), tested in 2 or 3 voices for the owner to pick. Make the muffle and the tape hiss in Roblox with sound effects (Equalizer, Distortion), not in the file. Use the same route for the shift tapes and any other voice.
+3. A player the refill catches fades out and wakes on the gallery unhurt (PushBack). Nobody goes down.
+4. The chlorine job is forced. The crew cannot refuse, because a refuse path would need a second ending. The 1962 notice stays beside the lever.
+Quality bar: no block-built props, nothing floating or sunk, no awkward movement anywhere. The floor must clearly beat the Floor 3 dosing room.
+
+
+## Room targets (vivid brief, owner 2026-12-13)
+Read Floors/Floor Quality Bar.md in the vault first. It holds the bar and the proof list.
+- Arrival landing: a clean painted corridor that feels wrong after the floors above. Cream gloss walls to waist height, a green floor with a worn walking line, a CONTROL intercom box with a grille and a red call lamp, a framed 1962 commissioning photo, and a fire point with a dented extinguisher. Quiet except a deep water hum.
+- Clearwell (centrepiece): a vast dim cathedral of concrete columns standing in still, glass-clear water. Rows of columns fade into darkness. Mirrored column bases under the surface, slow caustic light on the ceiling, depth markers painted on columns (0.5 m steps), a gallery walkway with galvanised grating and yellow handrails, condensation drips plinking into the water. After draining: wet sheen on the floor, silt in the corners, puddles, a lost torch and a 1974 glove on the floor.
+- Chlorine room: tiled walls, ton cylinders on a weighing scale, cylinder valves with yokes, a gas detector reading 0.0 ppm with a green lamp, PPE lockers, an emergency shower, the 1962 DO NOT ISOLATE notice in a frame beside the lever, yellow-stained grout. Goes dark on cue.
+- High-lift pump hall: three big blue pumps on plinths, motors with fan cowls, pressure gauges, priming cups, a mimic panel with lamps, cable trays overhead, an overhead crane rail, a drip tray under every gland. Vibration and a rising whine as pumps start.
+- Inlet mouth and outlet: a huge penstock gate with a geared wheel, rusty guides, a staff gauge, and a flow that roars when open. The two outlet wheels are 40 studs apart and lit by one lamp each, so the crew is split between two pools of light.

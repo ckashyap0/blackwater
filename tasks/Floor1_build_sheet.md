@@ -136,3 +136,24 @@ Camera markers are invisible anchored 1-stud parts with a `Ref`. Each one's CFra
 3. Playtest: `ElevatorDebug` `SkipIntro` x2, then `SkipFloor` until Floor 1 loads. `L1:State`, `L1:Stage=Valve`, walk in, watch the reveal. `L1:A` and `L1:B` for the endings, `L1:End=A|B` for the end cuts alone.
 4. Check the run ends: phase `Completed`, crew in the lift, results screen, `EHEnding` set, coins (Floor 1 35, escape 40, ending B bonus 25 paid inside `Escape` to escaped crew only; `EHEnding` set only on escaped crew).
 5. 2 players: the wheels inside 8 s, one wheel alone unwinding, the isolator overruling one wheel.
+
+
+## Owner decisions (2026-12-13)
+These answer the open questions above. They win over any earlier recommendation.
+1. Marty is gone after the choice in both endings. No third chase.
+2. One player can break the valve against the crew.
+3. Coins on top of the normal escape bonus: ending A (open, pod) +10, ending B (break, climb) +30.
+4. Town ending, both endings: a detailed town scene at dawn with mist, held on a weathered green road sign reading BLACKWATER / CITY LIMITS / POP 2,724 / ELEV 412 (about 3 s). Then cut to a kitchen at sunrise: someone half awake fills a glass at the tap. In ending A the glass fills with black water and the shot cuts to black before they notice. In ending B the same shot fills the glass with clear water.
+5. Water must look realistic: layered animated surfaces, Blender ripple and caustic textures, lighting. Roblox has no fluid simulation, and Reflectance only mirrors the sky, so fake reflections with mirrored geometry under the surface.
+Voice (tape, radio mimic): same route as Floor 2: a real person reads the lines, or a free local text-to-speech model (Kokoro or Piper). Make the muffle and hiss in Roblox.
+
+
+## Room targets (vivid brief, owner 2026-12-13)
+Read Floors/Floor Quality Bar.md in the vault first. It holds the bar and the proof list.
+- Landing: knee-deep water, oily and dark, with floating debris (a hard hat, paper, a foam cup). The crew board on a cork panel holds four sheets: 1962, 1974, 1996, and a fresh NEW CREW - TODAY sheet with the players own names. Marty clipboard lies face down on a dry crate. A flickering tube, a broken clock stopped at 3:12.
+- Sump gallery: two sump pumps with discharge hoses, float switches, oily rainbow sheen on the water, rust tears down the walls. Pumping visibly lowers the water and leaves a wet tide line.
+- Feed gallery: low, dark, a tangle of cable trays and old switchgear with brass labels, ozone smell implied by blue arcs. Black water moves along floor channels toward torches. Breakers are heavy throw levers that clunk.
+- Valve hall (centrepiece, 60x30x50): a cathedral of iron. The main valve is huge, two storeys of flange and bolts, two great handwheels 24 studs apart, painted 1962 red now chipped to grey primer, a brass plate BLACKWATER TOWN MAIN. Lamps come up bank by bank for the reveal. Black water ankle deep around the base. An isolator lever in a caged wall box with a broken seal.
+- Pod bay: a small rusted escape car on rails, a dim amber lamp, a seat for four, a lever with a worn grip.
+- Overflow shaft: a tall wet concrete shaft with steel stairs bolted to the wall, rising water lit from below by sinking lamps, an alarm horn and spinning beacon, a gate at the top.
+- Town (ending): a small American town at dawn in mist: wet road, power lines, porches, a water tower reading BLACKWATER. The green CITY LIMITS sign is crisp, slightly bent, with bullet dings and a sticker. Kitchen: morning light through blinds, a dish rack, a radio, a hand filling a glass at the tap; macro shot of the glass filling.
