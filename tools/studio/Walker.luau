@@ -279,13 +279,16 @@ function Walker.Run(spec: Spec)
 	end)
 end
 
-local function structure(part: BasePart, root: Instance): boolean
+local function structure(part: BasePart, root: Instance, names: { [string]: boolean }): boolean
 	if part:GetAttribute('Structure') == true then
 		return true
 	end
 	local node = part.Parent
 	while node do
-		if (node.Name == '01_Shell' or node.Name == '02_Gallery') and (node:IsA('Folder') or node:IsA('Model')) then
+		if
+			(node.Name == '01_Shell' or node.Name == '02_Gallery' or names[node.Name])
+			and (node:IsA('Folder') or node:IsA('Model'))
+		then
 			return true
 		end
 		if node == root then
@@ -360,14 +363,24 @@ local function cluster(marks: Marks, kind: string, stride: number, output: { Clu
 	end
 end
 
-function Walker.SnagScan(root: Instance, area: { min: Vector3, max: Vector3 }, step: number?): string
+-- structureNames: extra folder names that hold walkable structure (Floors 5/4: Architecture).
+function Walker.SnagScan(
+	root: Instance,
+	area: { min: Vector3, max: Vector3 },
+	step: number?,
+	structureNames: { string }?
+): string
 	assert(RunService:IsStudio() and not RunService:IsRunning(), 'Studio Edit only')
+	local names: { [string]: boolean } = {}
+	for _, name in structureNames or {} do
+		names[name] = true
+	end
 	local spacing = step or 1
 	local span = area.max - area.min
 	assert(spacing > 0 and span.Y > 0 and span.X >= 0 and span.Z >= 0, 'Invalid grid')
 	local floors: { Instance } = {}
 	for i, part in root:GetDescendants() do
-		if part:IsA('BasePart') and (part.Transparency < 1 or part.CanCollide) and structure(part, root) then
+		if part:IsA('BasePart') and (part.Transparency < 1 or part.CanCollide) and structure(part, root, names) then
 			table.insert(floors, part)
 		end
 		if i % 300 == 0 then

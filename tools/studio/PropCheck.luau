@@ -5,7 +5,18 @@
 
 local RunService = game:GetService('RunService')
 
-export type Opts = { maxItems: number?, gap: number?, overlap: number?, ignore: { Instance }? }
+-- structure: extra folder/model names treated like 01_Shell (Floors 5/4 use Architecture).
+-- structureAttrs: parts carrying any of these attributes count as structure (R46Built, R46Collider).
+-- bytes: report size cap (default 5930, the MCP return limit); raise it when storing the report.
+export type Opts = {
+	maxItems: number?,
+	gap: number?,
+	overlap: number?,
+	ignore: { Instance }?,
+	structure: { string }?,
+	structureAttrs: { string }?,
+	bytes: number?,
+}
 type Box = { part: BasePart, centre: Vector3, axes: { Vector3 }, half: { number }, extent: Vector3 }
 type Hit = { a: BasePart, b: BasePart, depth: number, uncertain: boolean }
 type Group = { owner: Instance, id: number, gap: number, sunk: { [BasePart]: Hit }, overlaps: { [Instance]: Hit } }
@@ -95,8 +106,19 @@ local function meshContact(a: Box, b: Box, limit: number): boolean
 	return false
 end
 
-local function classify(p: BasePart, root: Instance, ignored: { [Instance]: boolean }): (Instance?, boolean, string?)
+local function classify(
+	p: BasePart,
+	root: Instance,
+	ignored: { [Instance]: boolean },
+	names: { [string]: boolean },
+	attrs: { string }
+): (Instance?, boolean, string?)
 	local structure = p:GetAttribute('Structure') == true
+	for _, attr in attrs do
+		if p:GetAttribute(attr) ~= nil then
+			structure = true
+		end
+	end
 	local room = p:GetAttribute('Room')
 	local zone = if typeof(room) == 'string' and room ~= '' then room else nil
 	local owner: Instance = p
@@ -107,7 +129,7 @@ local function classify(p: BasePart, root: Instance, ignored: { [Instance]: bool
 			return nil, false, nil
 		end
 		if node:IsA('Folder') or node:IsA('Model') then
-			if node.Name == '01_Shell' or node.Name == '02_Gallery' then
+			if node.Name == '01_Shell' or node.Name == '02_Gallery' or names[node.Name] then
 				structure = true
 			end
 			if node ~= root and not inProps then
@@ -258,7 +280,13 @@ local function reachable(b: Box, floorParams: RaycastParams): boolean
 	return hit ~= nil and hit.Normal.Y > 0.5 and hit.Position.Y <= b.centre.Y + b.extent.Y + EPS
 end
 
-local function report(header: string, rooms: { [string]: Counts }, findings: { Finding }, maxItems: number): string
+local function report(
+	header: string,
+	rooms: { [string]: Counts },
+	findings: { Finding },
+	maxItems: number,
+	limit: number
+): string
 	table.sort(findings, function(a: Finding, b: Finding)
 		if a.rank == b.rank then
 			return a.line < b.line
@@ -273,7 +301,7 @@ local function report(header: string, rooms: { [string]: Counts }, findings: { F
 	local lines = { header, 'Room counts (MeshPart / Block / other / UnionOperation)' }
 	local bytes = #header + #lines[2] + 1
 	local function append(line: string): boolean
-		if bytes + #line + 1 > 5930 then
+		if bytes + #line + 1 > limit then
 			return false
 		end
 		table.insert(lines, line)
@@ -309,6 +337,12 @@ local function run(root: Instance, opts: Opts?): string
 	local overlap = if opts and opts.overlap then opts.overlap else 0.1
 	local maxItems = if opts and opts.maxItems then opts.maxItems else math.huge
 	assert(gap >= 0 and gap < math.huge and overlap >= 0 and maxItems >= 0, 'Invalid thresholds')
+	local limit = if opts and opts.bytes then opts.bytes else 5930
+	local names: { [string]: boolean } = {}
+	for _, name in if opts and opts.structure then opts.structure else {} do
+		names[name] = true
+	end
+	local attrs: { string } = if opts and opts.structureAttrs then opts.structureAttrs else {}
 	local ignored: { [Instance]: boolean } = {}
 	if opts and opts.ignore then
 		for _, item in opts.ignore do
@@ -337,7 +371,7 @@ local function run(root: Instance, opts: Opts?): string
 		end
 		visited += 1
 		pause(visited)
-		local owner, structure, room = classify(p, root, ignored)
+		local owner, structure, room = classify(p, root, ignored, names, attrs)
 		if room then
 			table.insert(zones, { name = room, part = p })
 			rooms[room] = { mesh = 0, block = 0, other = 0, union = 0 }
@@ -520,7 +554,7 @@ local function run(root: Instance, opts: Opts?): string
 		blocks,
 		fallbackCount
 	)
-	return report(header, rooms, findings, maxItems)
+	return report(header, rooms, findings, maxItems, limit)
 end
 
 return { Run = run }
