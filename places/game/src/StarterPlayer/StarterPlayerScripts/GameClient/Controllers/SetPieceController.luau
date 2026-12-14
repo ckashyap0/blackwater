@@ -62,7 +62,7 @@ function Controller:_Effect(floor,entry,old)
 				local pa=a:IsA('BasePart') and a.Position or a:GetPivot().Position;local pb=b:IsA('BasePart') and b.Position or b:GetPivot().Position
 				return (pa-o.Position).Magnitude<(pb-o.Position).Magnitude end) end
 		end
-		FX.Lights(parts,entry.on==true,old and 0 or entry.gap,{flicker=not old,pop=not old,sparks=entry.sparks})
+		FX.Lights(parts,entry.on==true,old and 0 or entry.gap,{flicker=not old and not entry.quiet,pop=not old and not entry.quiet,sparks=entry.sparks})
 	elseif kind=='Burst' then for _,p in parts do FX.Burst(p,entry.kind or 'Steam',entry.seconds,entry.props) end
 	elseif kind=='Beacons' then FX.Beacons(parts,entry.seconds or 10)
 	elseif kind=='Shake' then FX.Shake(entry.amp or .3,entry.seconds or 1,parts[1] and parts[1].Position)
@@ -98,7 +98,11 @@ function Controller:_Watch(floor)
 		if type(at)=='number' and seen[attr]~=at then seen[attr]=at;self:_Beat(floor,attr:sub(6),at) end
 	end
 	self._scope:Add(floor.AttributeChanged:Connect(check))
-	for k in floor:GetAttributes() do check(k) end
+	-- (R50) replay old beats in the order they happened, so a late joiner sees lights off, then on, then off
+	local keys={}
+	for k,v in floor:GetAttributes() do if k:sub(1,5)=='Beat_' and type(v)=='number' then table.insert(keys,k) end end
+	table.sort(keys,function(a,b) return floor:GetAttribute(a)<floor:GetAttribute(b) end)
+	for _,k in keys do check(k) end
 	floor.Destroying:Connect(function()self._floors[floor]=nil end)
 end
 

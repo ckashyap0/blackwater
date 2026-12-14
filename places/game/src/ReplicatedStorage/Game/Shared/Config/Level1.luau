@@ -295,6 +295,15 @@ return Freeze({
 				refs = { 'TapStream', 'NewCrewVan', 'GateMarty', 'PodGlow', 'MartyGrey', 'PoolReflect' },
 				keep = true,
 			},
+			-- the valve hall is dark until the pod feed is live (PowerUp brings these up); quiet: no flicker, no pop
+			{
+				fx = 'Lights',
+				refs = { 'VH1', 'VH2', 'VH3', 'VH4', 'VH5', 'VH6', 'PodLamp' },
+				on = false,
+				gap = 0,
+				quiet = true,
+				keep = true,
+			},
 		},
 		-- the reflection is gone when the cut hands the room back
 		ReflectGone = {

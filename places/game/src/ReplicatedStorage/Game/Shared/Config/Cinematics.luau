@@ -3,6 +3,8 @@
 -- with Cinematic.Play(floorModel, id). Marker parts are invisible parts in the floor's authoring model with a
 -- Ref attribute; their CFrame is the camera pose. Keep cuts short (3-8 s): the player loses control meanwhile.
 local Freeze=require(script.Parent.Parent.Utilities.TableUtil).DeepFreeze
+-- (R50) the town at sunrise, for Floor 1's end cuts (Utilities.Cinematic applies a shot's sky, then puts it back)
+local DAWN={clock=6.25,fogStart=40,fogEnd=1100,fogColor={196,188,182},ambient={78,74,72},outdoor={128,120,116},brightness=1.4,exposure=-.1}
 return Freeze({
 	-- (R43 phase 4) the core restart: a slow push in on the core as it comes back on, then a wide of the room
 	Level4={
@@ -63,9 +65,9 @@ return Freeze({
 		-- ending A, part 2: the pod rises; sunrise over the works and the town; a kitchen tap runs black.
 		EndingA={letterbox=true,fade=.6,shots={
 			{from='CamShaftA',to='CamShaftB',dur=3.4,ease='Quad',fov={60,66},shake=.1,caption='Good work, rookies. See you tomorrow.',sound={id='rbxassetid://9120549625',volume=.5,speed=.8}},
-			{from='CamTownA',to='CamTownB',dur=6.5,ease='Sine',fov={48,42},caption='Blackwater. 6:12 a.m.'},
+			{sky=DAWN,from='CamTownA',to='CamTownB',dur=6.5,ease='Sine',fov={48,42},caption='Blackwater. 6:12 a.m.'},
 			{from='CamBoardA',to='CamBoardB',dur=2.6,ease='Linear',fov={44,40}}, -- (critic panel) the TODAY sheet, their names, the tall man at the back
-			{from='CamTapA',to='CamTapB',dur=5.5,ease='Linear',fov={40,36},caption='Work order complete.'},
+			{sky=DAWN,from='CamTapA',to='CamTapB',dur=5.5,ease='Linear',fov={40,36},caption='Work order complete.'},
 		},
 		grade={
 			{t=0,sat=-.3,con=.2,bri=-.05,tint={190,200,210},bloom=.1},
@@ -76,10 +78,10 @@ return Freeze({
 		-- ending B: dawn at the surface. The gate stands open, a new crew's van pulls in, and Marty is behind the gate.
 		-- Then the town, and the same kitchen tap running clear.
 		EndingB={letterbox=true,fade=.6,shots={
-			{from='CamDawnA',to='CamDawnB',dur=5,ease='Sine',fov={55,50},caption='Blackwater. 6:12 a.m.'},
-			{from='CamGateA',to='CamGateB',dur=4.2,ease='Linear',fov={40,34},caption='Rookies. Good.'},
-			{from='CamTownA',to='CamTownB',dur=5,ease='Sine',fov={48,42}},
-			{from='CamTapA',to='CamTapB',dur=4.5,ease='Linear',fov={40,36},caption='Work order not completed.'},
+			{sky=DAWN,from='CamDawnA',to='CamDawnB',dur=5,ease='Sine',fov={55,50},caption='Blackwater. 6:12 a.m.'},
+			{sky=DAWN,from='CamGateA',to='CamGateB',dur=4.2,ease='Linear',fov={40,34},caption='Rookies. Good.'},
+			{sky=DAWN,from='CamTownA',to='CamTownB',dur=5,ease='Sine',fov={48,42}},
+			{sky=DAWN,from='CamTapA',to='CamTapB',dur=4.5,ease='Linear',fov={40,36},caption='Work order not completed.'},
 		},
 		grade={
 			{t=0,sat=.05,con=.12,bri=.05,tint={255,228,200},bloom=.4},

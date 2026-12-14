@@ -125,6 +125,26 @@ local function play(floor,def,at)
 		local ta,tb=a.tint or {255,255,255},b.tint or {255,255,255}
 		return lerp(a.sat or 0,b.sat or 0,k),lerp(a.con or 0,b.con or 0,k),lerp(a.bri or 0,b.bri or 0,k),Color3.fromRGB(lerp(ta[1],tb[1],k),lerp(ta[2],tb[2],k),lerp(ta[3],tb[3],k)),lerp(a.bloom or 0,b.bloom or 0,k)
 	end
+	-- (R50, Floor 1 endings) a shot can carry its own sky: the town at dawn is shown under these Lighting values,
+	-- put back the moment the shot (or the cut) ends. sky = {clock, fogStart, fogEnd, fogColor, ambient, outdoor,
+	-- brightness, exposure}, colours as {r,g,b}. Written every frame, so nothing else's lighting fights it.
+	local Lighting=game:GetService('Lighting')
+	local skySave
+	local function applySky(sky)
+		if sky then
+			if not skySave then
+				skySave={}
+				for _,k in {'ClockTime','FogStart','FogEnd','FogColor','Ambient','OutdoorAmbient','Brightness','ExposureCompensation'} do skySave[k]=Lighting[k] end
+			end
+			local function c3(rgb,dflt) return rgb and Color3.fromRGB(rgb[1],rgb[2],rgb[3]) or dflt end
+			Lighting.ClockTime=sky.clock or skySave.ClockTime;Lighting.FogStart=sky.fogStart or skySave.FogStart;Lighting.FogEnd=sky.fogEnd or skySave.FogEnd
+			Lighting.FogColor=c3(sky.fogColor,skySave.FogColor);Lighting.Ambient=c3(sky.ambient,skySave.Ambient);Lighting.OutdoorAmbient=c3(sky.outdoor,skySave.OutdoorAmbient)
+			Lighting.Brightness=sky.brightness or skySave.Brightness;Lighting.ExposureCompensation=sky.exposure or skySave.ExposureCompensation
+		elseif skySave then
+			for k,v in skySave do (Lighting::any)[k]=v end
+			skySave=nil
+		end
+	end
 	local started={}
 	local name='BlackwaterCinematic'
 	RunService:BindToRenderStep(name,Enum.RenderPriority.Camera.Value+4,function()
@@ -183,6 +203,7 @@ local function play(floor,def,at)
 			cf*=CFrame.new(math.noise(n,1)*d.shake,math.noise(n,2)*d.shake,0)*CFrame.Angles(0,0,math.noise(n,3)*d.shake*.03)
 		end
 		cam.CFrame=cf
+		applySky(d.sky)
 		local fov=d.fov
 		if type(fov)=='table' then cam.FieldOfView=fov[1]+(fov[2]-fov[1])*k elseif type(fov)=='number' then cam.FieldOfView=fov else cam.FieldOfView=60 end
 	end)
@@ -198,6 +219,7 @@ local function play(floor,def,at)
 	end
 	task.wait(fade)
 	RunService:UnbindFromRenderStep(name)
+	applySky(nil)
 	for _,k in {'cc','bloom','dof'} do if fx[k] then fx[k]:Destroy() end end -- (only the effects: fx.focus is the floor's own part)
 	-- (Nov 25, Ryan: 'after the core reactor cutscene it zooms into your screen a bit after') the cut used to put back
 	-- the FOV from when it started - 76 if you ran in sprinting - and the motion camera then eased that down to 70:
