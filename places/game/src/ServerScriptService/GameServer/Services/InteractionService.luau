@@ -237,6 +237,18 @@ function Service:_Validate(player, d, epoch)
 		params.RespectCanCollide = true
 		local toTarget = d.target.Position - origin
 		local hit = workspace:Raycast(origin, toTarget, params)
+		-- (Dec 12, Ryan: 'the tasks do NOT work at all') nothing you cannot see blocks a job, same rule as the client's
+		-- aim: fully invisible solid parts (the NoStand table blockers over every bench, invisible colliders) are looked
+		-- straight through. CanQuery=false is ignored by Roblox on a CanCollide part, so those used to say 'Occluded'.
+		for _ = 1, 6 do
+			local i = hit and hit.Instance
+			if not (i and i ~= d.target and not i:IsDescendantOf(d.target) and i.Transparency >= 0.95) then
+				break
+			end
+			table.insert(ignore, i)
+			params.FilterDescendantsInstances = ignore
+			hit = workspace:Raycast(origin, toTarget, params)
+		end
 		if
 			hit
 			and hit.Instance ~= d.target

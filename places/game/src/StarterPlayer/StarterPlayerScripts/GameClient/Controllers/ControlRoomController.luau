@@ -413,7 +413,7 @@ function Controller:_Living(dt)
  end
  -- radio calls
  local at=floor:GetAttribute('RadioAt')
- if at and at~=self._lastRadio then self._lastRadio=at;if workspace:GetServerTimeNow()-at<10 then self:_RadioCall(f,floor) end end
+ if at and at~=self._lastRadio then self._lastRadio=at end -- (Dec 13, Ryan: no radio outside floor 3) Floor 4 radio calls off; _RadioCall kept
  -- lights flicker
  local fl=floor:GetAttribute('FlickerAt')
  if fl and fl~=self._lastFlicker then self._lastFlicker=fl;if workspace:GetServerTimeNow()-fl<5 then self:_Flicker(floor) end end

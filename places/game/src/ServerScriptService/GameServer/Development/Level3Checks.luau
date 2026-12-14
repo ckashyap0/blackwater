@@ -122,6 +122,7 @@ function Checks.Run()
   local bo=f._breakerOrder;assert(#bo==4,'no breaker order')
   assert(use(defs,'BW3Breaker'..bo[1]) and f._breakerCount==1)
   local okT,whyT=use(defs,'BW3Breaker'..bo[3]);assert(not okT and whyT=='Trip' and f._breakerCount==0 and type(m:GetAttribute('BreakerTripAt'))=='number','a wrong breaker did not trip the bank')
+  f._Crew=function()return {{},{},{}} end -- (Dec 12) the hatch film only comes up for crews of 3+
   for _,i in bo do assert(use(defs,'BW3Breaker'..i)) end
   assert(f._stage=='Bypass' and m:GetAttribute('HallPower')==1,'hall power did not come back')
   -- (R45c) the hatch film wakes for the bypass job; the hatch lamp draws it off
@@ -129,6 +130,7 @@ function Checks.Run()
   f._water:SetHead(rh.id,rh.max);assert(f:_HatchCovered(),'full hatch film does not cover the hatch')
   f:_Publish();assert(string.find(m:GetAttribute('TaskTargets') or '','HatchLampSwitch',1,true),'objective does not offer the hatch lamp')
   assert(use(defs,'BW3HatchLamp'));assert(Refs.Find(m,'HatchLure'):GetAttribute('Lit')==true,'hatch lamp did not light')
+  f._Crew=nil
   assert(defs.BW3TankValve1==nil and defs.BW3PitPump1==nil,'cut jobs are still registered')
   local ok2,why2=use(defs,'BW3BypassWheel');assert(not ok2 and why2=='NeedKey','wheel turned without the key')
   Refs.Get(m,'BypassStand'):SetAttribute('EHInstalledItem',Config.KeyItemId)

@@ -28,6 +28,8 @@ end
 function M.Task(key)
 	local id,floor=floorId()
 	if id~='Level4' and id~='Level5' then return end
+	-- (Dec 12, Ryan: 'only scares on floor 5 are in the lift to floor 4, keep the peek') Config.Level5.TaskScares
+	if id=='Level5' and not require(RS.Game.Shared.Config.Level5).TaskScares then return end
 	key=tostring(id)..':'..tostring(key)
 	if done[key] then return end
 	done[key]=true

@@ -908,18 +908,10 @@ function X.bed(floor)
  return true
 end
 ------------------------------------------------------------------ 9 fan: once the extract fan runs, a figure strobes behind the blades
+-- (Dec 13, pkg A) REMOVED: it blinked a figure at 6 Hz (a photosensitivity risk; WCAG 2.3.1 allows <= 3 flashes/s).
+-- It is on the cut list and now can never play, not even forced (L3:Scare=fan). Old code: BW_ScriptBackups.MartyF3Client_Dec13A.
 function X.fan(floor)
- local fa=floor:GetAttribute('ExtractFanAt');if type(fa)~='number' or now()-fa<6 then return false end
- local f=X.Find(floor,'ExtractFan');if f and f:IsA('Model') then f=f.PrimaryPart or f:FindFirstChildWhichIsA('BasePart',true) end
- local r=rootPart();if not f or not r or (f.Position-r.Position).Magnitude>40 or not lookingAt(f.Position,.85) then return false end
- if not take('fan') then return false end
- local m=figure('S1','MartyF3Fan');if not m then return true end
- local out=f.CFrame.LookVector;if out:Dot(r.Position-f.Position)<0 then out=-out end
- local fb=f.Position-out*1.4;local fy=floorUnder(fb,{f.Parent}) or (fb.Y-4);fb=Vector3.new(fb.X,fy,fb.Z)
- put(m,CFrame.lookAt(fb,fb+out));m.Parent=workspace
- local t0=os.clock()
- while os.clock()-t0<1.6 do local on=((os.clock()*6)%1<.5);for _,p in m:GetDescendants() do if p:IsA('BasePart') then p.LocalTransparencyModifier=on and 0 or 1 end end;task.wait() end
- m:Destroy();return true
+ return false
 end
 ------------------------------------------------------------------ 10 dust: across the hall, a figure stands in a lit dust column, then is dust
 function X.dust(floor)
@@ -1295,5 +1287,6 @@ function M.Start(getFloor,scope)
  -- (Dec 11) SHIFT CHANGE, the Floor 3 hook set-piece (its own module; starts on the floor's Beat_LightsDie stamp)
  local okSC,Shift=pcall(require,Shared.Utilities.F3ShiftChange)
  if okSC then pcall(Shift.Start,getFloor,scope) else warn('[ElevatorHorror] F3 shift change: '..tostring(Shift)) end
+ local okA,Anom=pcall(require,Shared.Utilities.F3Anomalies);if okA then pcall(Anom.Start,getFloor,scope) else warn('[ElevatorHorror] F3 anomalies: '..tostring(Anom)) end -- (Dec 13 A) hook clock + F3Beats
 end
 return M

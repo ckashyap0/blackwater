@@ -186,7 +186,9 @@ function Controller:_Board(floor,b)
 end
 function Controller:_Beds(floor,b)
  for i,w in b.bedWater do
-  if floor:GetAttribute('Bed'..i..'ShutAt') and not w.sunk then w.sunk=true;TweenService:Create(w.part,TweenInfo.new(8,Enum.EasingStyle.Sine),{CFrame=w.base*CFrame.new(0,-.6,0)}):Play() end
+  if floor:GetAttribute('Bed'..i..'ShutAt') and not w.sunk then w.sunk=true;TweenService:Create(w.part,TweenInfo.new(8,Enum.EasingStyle.Sine),{CFrame=w.base*CFrame.new(0,-.6,0)}):Play()
+  -- (Dec 12 QA) a wrong filter opens every bed again: the water comes back up
+  elseif not floor:GetAttribute('Bed'..i..'ShutAt') and w.sunk then w.sunk=false;TweenService:Create(w.part,TweenInfo.new(2.5,Enum.EasingStyle.Sine),{CFrame=w.base}):Play() end
  end
  for i,e in b.bubbles do e.Enabled=not floor:GetAttribute('Bed'..i..'ShutAt') end
  -- hall power: out for the Power job (a heavy clunk), back on with the last breaker

@@ -122,6 +122,7 @@ end
 
 ------------------------------------------------------------------ radio (RadioLine client protocol, as on Floor 3)
 function Floor:_Line(player, who, text)
+	do return end -- (Dec 13, Ryan: 'remove the whole radio thing, I only want it on floor 3 and ONLY once at the beginning')
 	if self._state == 'Stopped' or typeof(player) ~= 'Instance' or not player.Parent then
 		return
 	end

@@ -20,16 +20,18 @@ return Freeze({
 		DosingFilm='Black water is on the valve. Flip the WORK LAMP switch by the door to draw it off',
 		Dosing='Shut the dosing valve in the DOSING ROOM',
 		DosingGo='The lamp is pulling the black water off. Shut the valve now',
-		Samples='Take a water sample at each SAMPLE TAP, west and east side rooms of the hall (%d/%d)',
+		Samples='Take a sample at each SAMPLE TAP: CHEMICAL STORE (west) and PUMP ROOM (east) (%d/%d)',
 		SamplesLab='Run the samples at the analyser in the LAB, by the landing',
 		Analysing='Stay at the analyser (%d%%)',
-		Beds='Shut the FILTERS in the order on the FILTER ORDER BOARD (%d/5)',
+		Beds='Shut FILTER %d next (order on the FILTER ORDER BOARD) (%d/5)',
 		Filter4='FILTER 4 is overflowing. Shut its wheel by hand',
 		Filter4Film='Black water is on the Filter 4 wheel. Switch on the SUMP LAMP on the tank wall to draw it off',
 		Filter4Go='The sump lamp is pulling the black water off. Shut the wheel now',
 		Vent='Start the extract fan in the FAN ROOM, past the dosing room',
 		HatchFilm='Black water at the hatch: the HATCH LAMP draws it off',
 		KeyOnHook='Take the bypass key from the MEZZANINE',
+		-- (Dec 12 QA) a solo player pumps the header first (it latches), so the key trip is not a double-back
+		KeyOnHookSolo='Pump the HEADER at the MEZZANINE console, then take the bypass key',
 		KeyDown='Take the key down the BYPASS HATCH to the stand',
 		KeyDropped='Pick up the dropped bypass key and take it down the BYPASS HATCH',
 		KeyIn='Put the key in the bypass stand',
@@ -37,19 +39,19 @@ return Freeze({
 		Header='Keep the header pressure up at the MEZZANINE console (%d%%)',
 		Lift='Get back to the lift (stairs up to the landing) and press GO DOWN',
 		BypassOpen='The bypass is open. Climb back out of the chamber',
-		Power='The hall lost power. Reset the breakers at MOTOR CONTROL (%d/4)',
+		Power='The hall lost power. Reset the breakers at MOTOR CONTROL in the order on the panels (%d/4)',
 		WrongBed='Not that one! Every filter opened again. Check the board.',
 		-- (Dec 11 tasks) StepHold jobs: prompt labels and what a refused step says (toast)
 		ValveTurn='TURN VALVE (%d/%d)',ValveWait='WAIT FOR THE NEEDLE',
 		ValveKick='It kicked back. Wait for the needle to drop before the next turn.',
-		FanPrime='PRIME (%d/%d)',FanStart='START',
+		FanPrime='PRIME (%d/%d)',FanStart='START NOW',FanWait='WAIT',
 		Misfire='Misfire! Press START while the needle is in the green.',
 		Heave='HEAVE (%d/%d)',HeaveWait='WAIT - SURGE',
 		Surge='The surge threw the wheel back. Heave between surges.',
-		Pump='PUMP',PumpHigh='PUMP (PRESSURE HIGH)',
+		Pump='PUMP',PumpHigh='WAIT - PRESSURE HIGH',
 		Relief='Too much pressure. The relief valve blew.',
 		WheelTurn='TURN (%d/%d)',
-		BreakerTrip='Wrong order! The breakers tripped. Check the order card.',
+		BreakerTrip='Wrong order! The breakers tripped. Follow the RESET ORDER on the panels.',
 		NoPressure="It won't move. Someone has to pump the header.",
 		TapDone='This tap is done.',
 		NeedSamples='You need both samples first.',
@@ -64,7 +66,7 @@ return Freeze({
 		-- 3 primer strokes, then START while the sweeping needle is in Window (Grace s late is still fine)
 		Fan={Strokes=3,Sweep=2.4,Window={.6,.95},Grace=.25},
 		-- 4 heaves; an overflow surge comes every Period s and lasts Surge={from,to} s of it. Heaving in one kicks back.
-		Filter4={Heaves=4,Period=5,Surge={3,4.4},Grace=.2,SpinDeg=90},
+		Filter4={Heaves=4,Period=5,Surge={3,4.4},Grace=.45,SpinDeg=90},
 		-- the header pump: each stroke adds Stroke %, it drains Decay %/s; a stroke over 100 % trips it back to Relief %
 		Header={Stroke=22,Decay=4,Relief=40,SafeUnder=78},
 		-- the bypass wheel: Turns turns, each only while the header is at Header.WheelNeeds or more (or latched)
@@ -84,7 +86,9 @@ return Freeze({
 	Lighting={FogStart=16,FogEnd=190,FogColor=Color3.fromRGB(12,15,15),EnvironmentSpecularScale=.25,
 		Grade={Contrast=.22,Saturation=-.2,TintColor=Color3.fromRGB(236,242,238)},
 		-- safe flicker: dips to Low (never black) at most 8 Hz, bursts at most .6 s, at least 8 s apart (steady with EHReduceMotion)
-		Flicker={Hz=6,Burst=.5,Gap=8,Low=.35},
+		-- (Dec 13 D, photosensitivity / WCAG 2.3.1) was Hz=6 Low=.35: now 2 Hz (one soft dip per burst, <=3 flashes/s) and a
+		-- gentle dip to 75% brightness, never black. Keep Hz<=3 and Low>=.7.
+		Flicker={Hz=2,Burst=.5,Gap=8,Low=.75},
 		Sparks={Emit=12,Flash=.1,MinGap=4}},
 	-- the dosing room fumes thin once the extract fan runs
 	Fumes={FanSpinUp=3,ThinSeconds=12,HallThin=.45,
@@ -131,7 +135,7 @@ return Freeze({
 			{at=1.5,who='Shift Tape, 1974',text="Shift change. They're putting the hall lights out, back to front. You're still down there."},
 			{at=13,who='Shift Tape, 1974',text="The water's coming in behind the dark. Keep to the lamps. Walk to the lift. Don't stop."},
 		},
-		Delay=5,Seconds=40,
+		Delay=2,Seconds=18, -- (Dec 12 QA: was 5/40, it played out behind the crew)
 	},
 	-- (Dec 11) abstract scare texts (MartyF3Client): the objective lies once
 	Scares={Lie='Go back to the lift'},
@@ -140,7 +144,7 @@ return Freeze({
 	-- (kept for shared modules that still read them: RadioLine, KnockSignal, MartyGrey)
 	Grey={Delay=2.7,Hold=4,LineAt=3,Dark=.3,Empty=1.2,End=8,EyesAt=3.2,CompleteAfter=45,
 		-- (R47) his one line, caption only (static from the booth, no radio box)
-		Line={Text="That's it open, so go back up to the lift.",Seconds=3.2}},
+		Line={Text="It's open. Go back up to the lift.",Seconds=3.2}},
 	Knock={Gap=.38,Pause=1.1,Sound='rbxassetid://9116642648',Speed=.8,Volume=.5},
 	-- (R45) Stands.C = the grey face's mark behind the booth glass in the bypass chamber (MartyGrey)
 	Stands={C='MartyMarker_L3Booth'},
@@ -181,5 +185,25 @@ return Freeze({
 		crawl='rbxassetid://9120570661',gasp='rbxassetid://9114555843',
 		squelch='rbxassetid://9118023324',crackle='rbxassetid://9116279339',lap='rbxassetid://9120570661',fizz='rbxassetid://9119380766',
 		cough='rbxassetid://9116457892',bulb='rbxassetid://9112823811',scour='rbxassetid://9125741935',lurePop='rbxassetid://9114592817',
+		-- (Dec 13 D) STAND-INS (licensed ids already in this table) until the owner uploads the original set in
+		-- Assets/Audio/F3 (file names in PendingAudio below): tick = click, dripRev = lap, rain = scour, plantRun = drone
+		tick='rbxassetid://9118026602',dripRev='rbxassetid://9120570661',rain='rbxassetid://9125741935',plantRun='rbxassetid://9112839813',
+	},
+	-- (Dec 13 D) the original audio waiting for upload (Assets/Audio/F3). Swap the Sounds ids above once uploaded.
+	PendingAudio={tick='BW3_F3_ClockTick.ogg',dripRev='BW3_F3_DripReversed.ogg',rain='BW3_F3_RoofRain.ogg',plantRun='BW3_F3_PlantRunning.ogg'},
+	-- (Dec 13 D) L1: the 1974 shift-log pages (Floors.F3LogPages). 3 of the 8 lie on the floor each run (LogAnchors),
+	-- read in the paper reader (never the radio); every page found is saved for the player (all 8 = the long-term set).
+	LogPages={
+		Title='Shift log, 4 March 1974',Author='Morning shift',
+		Pages={
+			{at='06:05',text='Clocks on this floor lose ten minutes a shift. Nobody can find out why.'},
+			{at='06:20',text='Bed water came up clean this morning. Cleaner than the tap.'},
+			{at='06:40',text='Hung my hat on the rail at six. It was wet when I came back for it.'},
+			{at='06:55',text='Marty counted seven filters on the board. There are six.'},
+			{at='07:05',text='The extract fan was turning when I got in. Nobody had started it.'},
+			{at='07:15',text='If the hall goes dark, listen. The plant keeps running.'},
+			{at='07:25',text='Walked the same corridor twice this morning. The foreman laughed.'},
+			{at='07:38',text="Shift change is at 7:40. Don't be down here for it."},
+		},
 	},
 })

@@ -1,6 +1,10 @@
 --!strict
 local Freeze=require(script.Parent.Parent.Utilities.TableUtil).DeepFreeze
 return Freeze({
+ -- (Dec 12, Ryan: 'only scares on floor 5 are in the lift to floor 4, keep the peek')
+ -- false = no Marty scares while you work the jobs on Floor 5 (his whisper, the one behind you). Kept: the
+ -- peek (Utilities.MartyPeek) and the lift flash on the ride down to Floor 4 (Utilities.MartyFlash). true = Dec 5 behaviour.
+ TaskScares=false,
  IntroSeconds=44,SwitchHoldSeconds=.65,InputCooldown=.3,MonsterEnabled=false,
  SwitchIds={'A','B','C'},CircuitStage=3,
  TrippedMessage='POWER LOST',RestoredMessage='POWER ON',

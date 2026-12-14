@@ -14,7 +14,7 @@
 --   Climb     back up to the roof, then Hidden for a breather
 --   Kill      the catch (same death scene + revive flow as Floor 4: EHMartyKillAt, context.Damage)
 -- MENACE (the director): rises while he is near / in view of / right above someone; at the top he retreats
--- (Hidden 60-90 s). Hunts: at most two (Filter 4, Bypass) and never in the first 3 minutes.
+-- (Hidden 60-90 s). Hunts: at most two (Filter 4, Power; Dec 12 QA: none in Bypass, cap 2) and never in the first 3 minutes.
 -- Scripted scares (ScareLedger F3 keys, per player, client side): the server only says who gets which one and when
 -- (player attribute EHMF3Scare = 'id|serverTime').
 -- Replicated floor attributes: MF3State, MF3Pos (feet: on the roof he hangs below it), MF3Yaw, MF3Speed, MF3At,
@@ -70,6 +70,7 @@ end
 -- payoff cut) the tape speaks in the present tense, through the floor's own tape/RadioLine path. Clients draw the rest
 -- (Utilities.F3ShiftChange). Marty is already Hidden for good at Lift (OnStage), so nothing can hunt during it.
 function M:_ShiftTape()
+ do return end -- (Dec 13, Ryan: radio only once at the start of floor 3) the Shift Change tape lines are off; the set-piece itself still plays
  if self._shiftSaid or self.stopped then return end;self._shiftSaid=true
  local C=require(game.ReplicatedStorage.Game.Shared.Config.Level3)
  for _,e in (C.ShiftChange and C.ShiftChange.Lines) or {} do
@@ -136,7 +137,7 @@ function M:OnStage(stage)
  self.stage=stage
  -- the two hunts: each stage that allows one arms it, the next loud noise after a short wait sets it off
  -- (Dec 5 b) the dark Power job and the loud pit pumps can set him off too; at most 3 a run, with breathers
- if stage=='Filter4' or stage=='Power' or stage=='Pumps' or stage=='Bypass' then self.huntArmed=os.clock()+(({Filter4=10,Power=6,Pumps=12,Bypass=18})[stage]) end
+ if stage=='Filter4' or stage=='Power' or stage=='Pumps' then self.huntArmed=os.clock()+(({Filter4=10,Power=6,Pumps=12,Bypass=18})[stage]) end
  -- (R45 playtest) the blackout is the scariest window: cut any breather short so he is back in the roof for it
  if stage=='Power' and self.state=='Hidden' and self.data then self.data.until_=math.min(self.data.until_ or 0,os.clock()+4) end
  if stage=='Lift' then self.huntArmed=nil;if self.state~='Kill' then self:_Enter('Hidden',{until_=math.huge}) end end
@@ -259,7 +260,7 @@ end
 function M:_OverheadStep(dt,crew)
  -- the breather: menace at the top -> away for a while (R45: in the blackout he drops instead, while hunts remain)
  if self.menace>=100 then
-  if self.stage=='Power' and self.hunts<3 then self.menace=60;self:_StartTelegraph();return end
+  if self.stage=='Power' and self.hunts<2 then self.menace=60;self:_StartTelegraph();return end
   self.menace=60;self:_Enter('Hidden',{until_=os.clock()+math.random(60,90)});return
  end
  -- a beam on him: skitter away out of it
@@ -292,7 +293,7 @@ function M:_OverheadStep(dt,crew)
  if stepX~=0 then self.yaw=stepX>0 and -math.pi/2 or math.pi/2 end
  self:_Pub(math.abs(stepX)/math.max(dt,1e-3))
  -- a hunt: armed by the stage, set off by a loud noise (or after a while anyway)
- if self.huntArmed and os.clock()>=self.huntArmed and self.hunts<3 and os.clock()-self.activeAt>180 then
+ if self.huntArmed and os.clock()>=self.huntArmed and self.hunts<2 and os.clock()-self.activeAt>180 then
   if (self.noise and os.clock()-self.noise.at<3 and self.noise.amount>=.5) or os.clock()-self.huntArmed>25 then self:_StartTelegraph() end
  end
 end

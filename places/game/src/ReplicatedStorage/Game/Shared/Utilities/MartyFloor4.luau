@@ -1034,6 +1034,8 @@ local function behindStep(floor,now,dt)
  if not a then
   if behind.count>=MAX_BEHIND or os.clock()-behind.last<BEHIND_GAP or back or player:GetAttribute('EHInVent')~=nil then return end
   if f5 then
+   -- (Dec 12, Ryan: 'only scares on floor 5 are in the lift to floor 4, keep the peek') Config.Level5.TaskScares
+   if not require(RS.Game.Shared.Config.Level5).TaskScares then behind.look=0;return end
    local Led=require(RS.Game.Shared.Utilities.ScareLedger)
    if Led.Used('behind5') or os.clock()-behind.floorAt<60 or player:GetAttribute('EHActiveInteraction')==nil then behind.look=0;return end
    if root.AssemblyLinearVelocity.Magnitude<3 then behind.look+=dt else behind.look=0 end
