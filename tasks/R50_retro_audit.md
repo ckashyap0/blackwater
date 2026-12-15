@@ -41,3 +41,17 @@ Blocks near the floor by group. Many are mesh bodies with small block fixings (s
 - F3: `MartysRadio`, clocks (`Clock_Landing/Office/Lab`, anomaly clocks), `FireExtinguisher` mounts, `Chemicals`, eyewash stations.
 - Vent ends on all three floors (16 parts each): scripted covers and screws (Level5Floor `_PrepareVents`), so any rebuild keeps those parts.
 - Part layouts of 23 of these designs are exported to `Downloads/BlackWaterModels/BW_Retro/kitA/parts_export.json`. `render_parts.py` renders them in background Blender; magenta boxes stand for existing MeshParts.
+
+## Screenshot critic (12 shots, runtime lighting applied in Edit, temporary torch where the room is unlit)
+Verdicts: F5 fuse panel, breaker, manifold, terminal: polish. F5 transformer: rebuild. F4 control room: polish. F4 breaker bank: rebuild (black front, flat display, sticker beacon). F4 upload terminal: rebuild, but it holds `BW28_*` meshes, so it stays untouched. F3 radio: rebuild, but it lies face down on purpose (a dropped radio); owner call. F3 clocks: rebuild (one hand, no numerals). F4 main desk and F3 eyewash: too dark to judge. Across floors: neon indicator lamps, coarse plaster tiling on F5/F3 walls, sacks that read as pillows.
+
+## Fixed after the critic (Game place saved after v1563)
+- F5 `DiagnosticTerminal` x8: the screen text wrapped mid-line. TextScaled off, fixed size 19-20, PixelsPerStud 60 -> 200 (old values in `R50TextFrom`, `R50PpsuFrom`). Font left Inconsolata.
+- F4 `F4CRTBank` x3 (control room left and right, Monitoring Room): the Nov 26 Blender bank had no screens, so all 18 monitors were blank glass. Each bank now has `R50Screens` (6 `Screen` parts with a SurfaceGui, `L4Screen` Cam/Static/Graph, `CamName` from the old Nov 6 CCTV wall), drawn by `ControlRoomController` at runtime. Fitted by screenshot to the bezel openings. Not yet seen running in a playtest. `MartyFloor4` picks its CCTV screen by the name `F4CRT2__Screen`, so it does not take these.
+
+## Checked, no change
+- F5 manifold "floating black strip": it is Ryan's `RF_NaturalWires` (three dark cables hanging tight from a ceiling box), seen edge-on in torchlight. Attached, not floating. Restoring the pre-bake cable parts looked identical, so the bake stays.
+
+## Being rebuilt in Blender (background agents)
+- F5 `Transformer` + plinth, F3 slave clocks (separate hands and glass): `Downloads/BlackWaterModels/BW_Retro/kitA/out`.
+- Still to brief: F4 breaker bank front and display, F4 desk gauge faces.
