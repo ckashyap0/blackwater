@@ -98,3 +98,9 @@ Read Floors/Floor Quality Bar.md in the vault first. It holds the bar and the pr
 - Chlorine room: tiled walls, ton cylinders on a weighing scale, cylinder valves with yokes, a gas detector reading 0.0 ppm with a green lamp, PPE lockers, an emergency shower, the 1962 DO NOT ISOLATE notice in a frame beside the lever, yellow-stained grout. Goes dark on cue.
 - High-lift pump hall: three big blue pumps on plinths, motors with fan cowls, pressure gauges, priming cups, a mimic panel with lamps, cable trays overhead, an overhead crane rail, a drip tray under every gland. Vibration and a rising whine as pumps start.
 - Inlet mouth and outlet: a huge penstock gate with a geared wheel, rusty guides, a staff gauge, and a flow that roars when open. The two outlet wheels are 40 studs apart and lit by one lamp each, so the crew is split between two pools of light.
+
+## R50 Room 1 kit B (2026-12-15). Game saved v1582, not published
+- Blender kit B (Downloads/BlackWaterModels/BW2/arrival_b, model 104693458795460): `MaterialService.BW2.BW2_FloorTile` on the three Room 1 floors, `BW2_Soffit` on six ceilings (old values in `R50VariantFrom`, `R50ColorFrom`); 23 parts re-meshed in place (`R50KitB`); `06_Props.Arrival.Grime` (edge grime, tide line, rust, limescale, weep, hand and frame grime, ceiling damp); `ControlRoomSet.KitB` and `Arrival.LandingKitB` props.
+- Gap tile back under the landing recess; `LandingFluoro1` moved to x 0 (`R50KitBMovedFrom`). Backups `ServerStorage.BackupR50.Room1_PreKitB`. AgentNote `2026-12-15_R50_Room1KitB`.
+- PropCheck: 34 props, FLOATING 0, OVERLAP 0, SUNK 1 (known pipe hanger). SnagScan: no snags. Not seen on screen: Studio viewport not rendering for screen_capture.
+- Next: screenshots of the 9 critic spots, critic round 2, owner review, then Room 2.
