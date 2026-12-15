@@ -1,0 +1,43 @@
+# R51: models and lighting to the reference bar (started 2026-12-15)
+
+Owner order (2026-12-15): every model in the game must reach the quality of the 7 reference shots (vault `Attachments/QualityBar_2026-12-15/`), lighting must get much better with real shadows and light while running smoothly on every device, and no prop may collide, float or sit in the wrong place. Floor 2 first, then every other floor.
+
+## Why ours look soft today
+- About 190 props in Floor 2 Room 1 share three 2048 atlases (128 props on one). Roblox keeps at most 1024 px per map, so each prop gets very few pixels. That is the fuzz on every edge, not the screenshots.
+- Props are low on geometry detail at hand distance (hard hat, jacket, clipboard, kettle).
+- Lighting is flat in places and too dark in others (one tube per room, black shadows under shelves).
+
+## The bar, in numbers (to confirm against the research reports)
+| Item | Target |
+|---|---|
+| Hand-scale and hero props (phone, lamp, kettle, hat, tools, valves) | own 1024 set or a small shared set; about 256+ px per stud after Roblox's 1024 cap |
+| Furniture and machines (console, cabinet, bench, pumps) | 1024 set per prop or per 2-4 props; about 128+ px per stud |
+| Walls, floors, ceilings | tiling MaterialVariants or trim sheets at 1024, studs per tile chosen so a brick or tile shows 64+ px |
+| Geometry | real-world sizes; every visible hard edge bevelled; weighted normals; round parts 24-48 sides at hand distance; no faceted silhouettes |
+| Materials | Color, Normal, Roughness, Metalness per set; baked AO and edge wear from curvature; grime where water and hands go; roughness varies |
+| Placement | PropCheck clean (no float, sink or overlap), props rest on real contact points |
+| Lighting | a recipe per room (practicals plus bounce fill), a shadow-light budget per room, device tiers that keep phones smooth |
+| Review | Play-lighting captures set next to the reference shots; blind critic (Astra with the images) until nothing major; owner review |
+
+## Steps
+0. **Research and tooling (now)**
+   - Research reports: prop pipeline and limits (`R51_research_props.md`), lighting and device performance (`R51_research_lighting.md`), in the shared notes folder.
+   - HQ Blender pipeline in repo `art/hq/`: per-prop or small-group texture sets, bevel plus weighted normals, AO/curvature/grime bakes, FBX export in Roblox scale, turntable review renders.
+   - PropCheck for every floor (today it only understands Floor 2's folders), with a fix list.
+   - A comparison sheet: our Play capture beside the matching reference shot.
+1. **Floor 2 Room 1 to the bar**: remake its props in order of screen time (console, chair, desk lamp, phone, filing cabinet, kettle set, hard hat, jacket, clipboard, bench, intercom post, extinguisher, notice board, plaque, photos, pipes, light fittings); room lighting recipe; critic; owner review.
+2. **Lighting quality tiers**: one shared client utility (growing out of `MobilePerf`) that sets shadows, light counts, effects and particles per device tier; measured in Studio's device emulator with the MicroProfiler.
+3. **Floor 2 Rooms 2-5** built at the bar from `tasks/Floor2_build_sheet.md`, one room at a time with screenshots, critic and owner review.
+4. **Swap Floor 2** in for the R49 version (old one backed up).
+5. **Collision and placement sweep** of every floor with the new PropCheck; fix everything it finds.
+6. **Roll the bar out** to Floor 3, Floor 4, Floor 5, the yard and the Lobby, hero props first by player screen time. `BW28_*` stays untouched; Ryan's clocks, wires and LeverPanel only with the owner's OK.
+7. **Floor 1 and the ending** built at the bar.
+8. **Animation pass** (research first: what makes Roblox animation feel good), then Marty, Hale, hands and job actions.
+
+## Who does what
+- Claude (this session): Studio work, integration, lighting, captures, critics, notes.
+- Codex `gpt-6.3-astra`: Blender generator and bake maths, PropCheck for all floors, Luau for the lighting tiers, code reviews, image critiques. Always in a `codex/<topic>` worktree or read-only, reviewed before merge.
+- Side sessions: one per prop batch once the pipeline is proven on Room 1 (Blender only, no Studio writes).
+
+## Status
+- 2026-12-15: plan written; references saved; research started; cause of the soft look found (shared atlases).
