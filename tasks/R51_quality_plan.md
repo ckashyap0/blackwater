@@ -3,7 +3,7 @@
 Owner order (2026-12-15): every model in the game must reach the quality of the 7 reference shots (vault `Attachments/QualityBar_2026-12-15/`), lighting must get much better with real shadows and light while running smoothly on every device, and no prop may collide, float or sit in the wrong place. Floor 2 first, then every other floor.
 
 ## Why ours look soft today
-- About 190 props in Floor 2 Room 1 share three 2048 atlases (128 props on one). Roblox keeps at most 1024 px per map, so each prop gets very few pixels. That is the fuzz on every edge, not the screenshots.
+- About 190 props in Floor 2 Room 1 share three 2048 atlases (128 props on one), so a cabinet gets about 45 px per stud against 128 for the walls beside it. That is the fuzz on every edge, not the screenshots. (Roblox renders maps up to 4096 since Jan 2026; see `tasks/research/R51_props.md`.)
 - Props are low on geometry detail at hand distance (hard hat, jacket, clipboard, kettle).
 - Lighting is flat in places and too dark in others (one tube per room, black shadows under shelves).
 
