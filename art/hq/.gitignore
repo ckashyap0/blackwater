@@ -1,0 +1,7 @@
+*.blend
+*.blend1
+*.fbx
+*.png
+*.jpg
+out/
+_work/
