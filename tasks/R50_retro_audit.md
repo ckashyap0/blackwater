@@ -45,13 +45,15 @@ Blocks near the floor by group. Many are mesh bodies with small block fixings (s
 ## Screenshot critic (12 shots, runtime lighting applied in Edit, temporary torch where the room is unlit)
 Verdicts: F5 fuse panel, breaker, manifold, terminal: polish. F5 transformer: rebuild. F4 control room: polish. F4 breaker bank: rebuild (black front, flat display, sticker beacon). F4 upload terminal: rebuild, but it holds `BW28_*` meshes, so it stays untouched. F3 radio: rebuild, but it lies face down on purpose (a dropped radio); owner call. F3 clocks: rebuild (one hand, no numerals). F4 main desk and F3 eyewash: too dark to judge. Across floors: neon indicator lamps, coarse plaster tiling on F5/F3 walls, sacks that read as pillows.
 
-## Fixed after the critic (Game place saved after v1563)
+## Fixed after the critic (Game place saved v1572)
 - F5 `DiagnosticTerminal` x8: the screen text wrapped mid-line. TextScaled off, fixed size 19-20, PixelsPerStud 60 -> 200 (old values in `R50TextFrom`, `R50PpsuFrom`). Font left Inconsolata.
-- F4 `F4CRTBank` x3 (control room left and right, Monitoring Room): the Nov 26 Blender bank had no screens, so all 18 monitors were blank glass. Each bank now has `R50Screens` (6 `Screen` parts with a SurfaceGui, `L4Screen` Cam/Static/Graph, `CamName` from the old Nov 6 CCTV wall), drawn by `ControlRoomController` at runtime. Fitted by screenshot to the bezel openings. Not yet seen running in a playtest. `MartyFloor4` picks its CCTV screen by the name `F4CRT2__Screen`, so it does not take these.
+- F4 `F4CRTBank` x3 (control room left and right, Monitoring Room): the Nov 26 Blender bank had no screens, so all 18 monitors were blank glass. Each bank now has `R50Screens` (6 `Screen` parts with a SurfaceGui, `L4Screen` Cam/Static/Graph, `CamName` from the old Nov 6 CCTV wall), drawn by `ControlRoomController` at runtime. Fitted by screenshot to the bezel openings. Seen running in a playtest (feeds with clock, graphs, static); order now reads CAM 01 at the left; the static screen is dimmed to SurfaceGui Brightness .55. `MartyFloor4` picks its CCTV screen by the name `F4CRT2__Screen`, so it does not take these.
+
+- F4 `BreakerBank`: the lever recess rendered black even under the real flashlight (2.6 + .8 core): the Blender shell maps are almost fully metallic and Ryan's `LeverPanel` is dark steel. Added `R50PanelLamp` (invisible strip under the header, SurfaceLight 255,214,168, brightness 2.8, range 6.5, angle 45, tilted 38 degrees into the cabinet so no pool lands on the floor). All five lever colours read; blue is the weakest. Ryan's levers and panel are unchanged. Not checked: whether the blackout turns it off (owner call whether it should).
 
 ## Checked, no change
 - F5 manifold "floating black strip": it is Ryan's `RF_NaturalWires` (three dark cables hanging tight from a ceiling box), seen edge-on in torchlight. Attached, not floating. Restoring the pre-bake cable parts looked identical, so the bake stays.
 
 ## Being rebuilt in Blender (background agents)
 - F5 `Transformer` + plinth, F3 slave clocks (separate hands and glass): `Downloads/BlackWaterModels/BW_Retro/kitA/out`.
-- Still to brief: F4 breaker bank front and display, F4 desk gauge faces.
+- Not rebuilt: F4 `MainControlDesk` gauges (the model holds `BW28_MainControlDesk__*` meshes, so it is off-limits like `UploadTerminal`); owner call.
