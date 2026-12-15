@@ -41,3 +41,5 @@ Owner order (2026-12-15): every model in the game must reach the quality of the 
 
 ## Status
 - 2026-12-15: plan written; references saved; research started; cause of the soft look found (shared atlases).
+- 2026-12-15 later: lighting research in `tasks/research/R51_lighting.md`, Astra's Room 1 critique in `tasks/research/R51_room1_critique_astra.md` (overall C+; console B-; chair, jacket, hard hat, printed legends and doors are rebuilds; it says fix lighting and materials before more polygons). Room 1 lights cut from 25 shadowed to 6 (no shadowed PointLights, one shadowed SpotLight per two battens, hero lights tagged `BWHeroShadow`); the shelf shadow blob is gone and the corridor's left wall reads. Control door closed, odd floor tiles toned in, tile curls to backup. Game saved v1587.
+
