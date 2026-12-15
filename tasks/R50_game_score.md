@@ -16,7 +16,7 @@ Fixed rubric for every later score: same nine categories, same weights. Score th
 | 8 | Technical quality | 8 | Stable, clean console, tested on phones and with full crews, good frame rate |
 | 9 | Co-op and replay | 7 | Crews have to work together; reasons to come back (variety, rewards) |
 
-## Score: 59 / 100
+## Score: 61 / 100 (corrected same day from 59: the owner says crews have playtested earlier builds)
 
 | # | Category | Score | Why |
 |---|---|---|---|
@@ -27,16 +27,16 @@ Fixed rubric for every later score: same nine categories, same weights. Score th
 | 5 | Characters and animation | 5/10 | Marty M6 and Hale are detailed models with good textures, Hale has a typing pose. Against: Marty has one sampled idle and static peek poses, never walks on screen; no first-person hands, so cranks and levers move by themselves; no player action animations. |
 | 6 | Audio | 5/8 | Pro Sound Effects set wired to beats (hiss, burst, alarm, roar, flood loops), hums and drips. Against: no voice (Control and radio are text only), little per-room ambience, some sounds still fall back to shared ids. |
 | 7 | UI and onboarding | 5/7 | All UI authored and consistent with the Lobby style, objective bar, talk panels with typewriter text, aim assist on small targets. Against: never checked on a real phone; first-time players get no explanation of the light rule beyond objectives. |
-| 8 | Technical quality | 5/8 | Dev checks pass, Studio console clean on the tested runs, Codex reviews on server code, Studio data kept apart from live data, big part-count cuts from baking. Against: never tested with 2-4 real players, never profiled on a phone. |
-| 9 | Co-op and replay | 3/7 | Co-op is designed in (Sync jobs, a third-player side job, revives, shared key), coins per floor, cosmetics shop, Extra Life. Against: none of it has run with a real crew; little run-to-run variety (bed order and tags only). |
+| 8 | Technical quality | 6/8 | Dev checks pass, Studio console clean on the tested runs, Codex reviews on server code, Studio data kept apart from live data, big part-count cuts from baking, and crews have playtested earlier builds (owner, 2026-12-15). Against: the updated Floor 3, Floor 2 and Floor 1 have never run with a crew; never profiled on a phone. |
+| 9 | Co-op and replay | 4/7 | Co-op is designed in (Sync jobs, a third-player side job, revives, shared key), coins per floor, cosmetics shop, Extra Life, and crews have played the earlier floors together. Against: Floor 3's crew features (bypass side job, shared key, hatch, torches) are untested with a crew; little run-to-run variety (bed order and tags only). |
 
 ## What set the score
 - Strongest: atmosphere and setting, Floor 3's systems, the newer Blender rooms (Room 1, the F5 transformers).
-- Held down most: no finished ending a player can reach, zero multiplayer testing on a co-op game, thin animation, and a live build from Dec 10.
-- Evidence: Room 1 and five other spots captured today in Edit with the runtime lighting applied; the Dec 14 screenshot critic of F5/F4/F3 (`tasks/R50_retro_audit.md`); test records in the vault Round Log. Not seen today: the Lobby, the yard, any playtest. Nothing was played end to end for this score.
+- Held down most: no finished ending a player can reach, no crew test of the updated Floor 3 (or of Floors 2 and 1, which are not finished), thin animation, and a live build from Dec 10.
+- Evidence: Room 1 and five other spots captured today in Edit with the runtime lighting applied; the Dec 14 screenshot critic of F5/F4/F3 (`tasks/R50_retro_audit.md`); test records in the vault Round Log; the owner's word that crews have playtested earlier builds (not the updated Floor 3, Floor 2 or Floor 1). Not seen today: the Lobby, the yard, any playtest. Nothing was played end to end for this score.
 
 ## Open items (biggest gain first)
-1. Run a 2-4 player test of the whole game (Team Test or a private server): revives, shared key, Sync jobs, side jobs, wipes. (Categories 8, 9; about +4)
+1. Crew playtest of the updated Floor 3 (bypass side job, shared key, hatch, torches, revives, the payoff cut), then Floors 2 and 1 once built. Use the plan in vault `Project/MP and Phone Audit 2026-12.md` section 5. (Categories 8, 9; about +2)
 2. Finish Floor 1 and the ending, then do one full run from the Lobby to the escape, then publish both places. (2, 3; about +5)
 3. Rebuild Floor 2 Rooms 2-5 (clearwell centrepiece, chlorine room, pump hall, inlet/outlet) and swap it in for the R49 version. (2, 3, 4; about +4)
 4. First-person hands for jobs (grip and turn the crank, pull the lever) and a few more Marty animations (idle variety, a turn, a step back out of sight). (5; about +3)
