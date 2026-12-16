@@ -98,10 +98,16 @@ local function lightsIn(part)
 	return t
 end
 -- the glowing parts of a lamp: Neon parts in it (or the part itself if Neon)
+-- (R51) HQ props glow through a SurfaceAppearance emissive mask instead of Neon. The import marks those parts
+-- with BWGlowEmissive = the lit EmissiveStrength; switching off sets the strength to 0 (Neon/Glass would do nothing)
+local function glowSA(p)
+	if p:GetAttribute('BWGlowEmissive')==nil then return nil end
+	return p:FindFirstChildOfClass('SurfaceAppearance')
+end
 local function glowIn(part)
 	local t={}
-	if part:IsA('BasePart') and part.Material==Enum.Material.Neon then table.insert(t,part) end
-	for _,d in part:GetDescendants() do if d:IsA('BasePart') and (d.Material==Enum.Material.Neon or d:GetAttribute('BWGlow')) then table.insert(t,d) end end
+	if part:IsA('BasePart') and (part.Material==Enum.Material.Neon or glowSA(part)) then table.insert(t,part) end
+	for _,d in part:GetDescendants() do if d:IsA('BasePart') and (d.Material==Enum.Material.Neon or d:GetAttribute('BWGlow') or glowSA(d)) then table.insert(t,d) end end
 	return t
 end
 local saved=setmetatable({},{__mode='k'})
@@ -111,9 +117,14 @@ function M.Lamp(part,on)
 		l.Enabled=on and saved[l] or false
 	end
 	for _,g in glowIn(part) do
-		if not g:GetAttribute('BWGlow') then g:SetAttribute('BWGlow',true);g:SetAttribute('BWGlowColor',g.Color) end
-		g.Material=on and Enum.Material.Neon or Enum.Material.Glass
-		g.Color=on and g:GetAttribute('BWGlowColor') or Color3.fromRGB(70,68,60)
+		local sa=glowSA(g)
+		if sa then
+			sa.EmissiveStrength=if on then g:GetAttribute('BWGlowEmissive') else 0
+		else
+			if not g:GetAttribute('BWGlow') then g:SetAttribute('BWGlow',true);g:SetAttribute('BWGlowColor',g.Color) end
+			g.Material=on and Enum.Material.Neon or Enum.Material.Glass
+			g.Color=on and g:GetAttribute('BWGlowColor') or Color3.fromRGB(70,68,60)
+		end
 	end
 end
 
