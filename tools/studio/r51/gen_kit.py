@@ -95,7 +95,11 @@ for _, r in ROWS do
 	local mp = raw:FindFirstChild(r.name)
 	assert(mp and mp:IsA("MeshPart"), "missing mesh " .. r.name)
 	local ratio = mp.Size.X / r.size[1]
-	if math.abs(ratio - 100) > 1 and math.abs(ratio - 1) > 0.02 then error(r.name .. " unexpected scale " .. ratio) end
+	-- meshes over 2048 studs at the 100x import are shrunk evenly by Roblox: accept any uniform scale
+	local ry, rz = mp.Size.Y / r.size[2], mp.Size.Z / r.size[3]
+	if math.abs(ry / ratio - 1) > 0.02 or math.abs(rz / ratio - 1) > 0.02 then
+		error(r.name .. " non-uniform scale " .. ratio .. " " .. ry .. " " .. rz)
+	end
 	local spindle = mp.PivotOffset.Position / (ratio > 50 and 100 or 1)
 	mp.Size = Vector3.new(r.size[1], r.size[2], r.size[3])
 	mp.PivotOffset = CFrame.new(r.pivot[1], r.pivot[2], r.pivot[3])

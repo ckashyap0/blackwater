@@ -8,7 +8,8 @@ from PIL import Image
 from smcplib import Client, GAME
 
 BW2 = r"C:\Users\chinm\Downloads\BlackWaterModels\BW2"
-SETS = {"room1_console": "BW2C", "room1_hq_b": "BW2HB", "room1_hq_c": "BW2HC"}
+SETS = {"room1_console": "BW2C", "room1_hq_b": "BW2HB", "room1_hq_c": "BW2HC", "room2_a": "BW2R2A",
+        "room2_a/tiling": "BW2R2T"}
 GROUP = "281081000"
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAPF = os.path.join(HERE, "upmap.json")
@@ -30,9 +31,9 @@ def jobs():
             if f.endswith(".fbx"):
                 yield p, "Model", pre + "_" + f[:-4], None
                 continue
-            if not f.endswith(".png") or "_previews" in f or "_details" in f:
+            if not f.endswith(".png") or "_previews" in f or "_details" in f or f.endswith("_2x2.png"):
                 continue
-            if f.endswith("_Metal.png") and np.asarray(Image.open(p).convert("RGB")).max() == 0:
+            if (f.endswith("_Metal.png") or f.endswith("_Metalness.png")) and np.asarray(Image.open(p).convert("RGB")).max() == 0:
                 yield p, "SKIP", None, None
                 continue
             h = hashlib.sha1(open(p, "rb").read()).hexdigest()
@@ -53,7 +54,7 @@ def main():
             up[p] = "SKIP_BLACK"; save(); continue
         if kind == "DUP":
             up[p] = "DUP:" + dup; save(); continue
-        desc = "BlackWater Floor 2 Room 1 HQ prop %s (R51)" % ("map" if kind == "Image" else "kit")
+        desc = "BlackWater Floor 2 HQ prop %s (R51)" % ("map" if kind == "Image" else "kit")
         body = {"request": {"assetType": kind, "displayName": name[:50], "description": desc,
                             "creationContext": {"creator": {"groupId": GROUP}}}}
         aid = None
