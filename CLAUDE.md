@@ -25,9 +25,9 @@ Shared by both owners' agents. Paths under `C:\Users\chinm\` (Downloads/BlackWat
 
 ## Usage budget (Chinmay's account)
 - Chinmay keeps part of each usage window for schoolwork. Check `mcp__ccd_session_mgmt__get_usage` (cheap, no args) at the start of the task and before each new step (each room, import, playtest or agent launch). Skip it if the tool is missing (another owner's PC).
-- At 75% or more of the 5-hour limit, or 85% or more weekly: start nothing new. Finish the current step safely (stop a playtest you started, save the place, commit and push, write a handoff note in `tasks/` with exact next steps), then stop and schedule a resume for just after `resetsAt` (memory `resume-after-usage-limit`). Tell the owner the usage and the resume time.
+- At 75% or more of the 5-hour limit, or 85% or more weekly: start nothing new. Finish the current step safely (stop a playtest you started, save the place, commit and push, write a handoff note in `tasks/` with exact next steps), then add your own session id (`mcp__ccd_session_mgmt__get_session` with `"self"`) as a line in `C:\Users\chinm\.claude\blackwater_resume.txt` and end your turn. The watchdog wakes every session on that list once the 5-hour limit is back under 20%, so don't schedule your own resume. Tell the owner the usage and that the watchdog will resume you. Never add yourself when the task is done or you are waiting for the owner's answer.
 - Don't launch subagents, workflows or Codex runs above 65% of the 5-hour limit unless the step is small.
-- A watchdog scheduled task (`blackwater-usage-watchdog`) hard-stops BlackWater sessions at 85% of the 5-hour limit or 90% weekly. Don't rely on it: stop yourself first.
+- A watchdog scheduled task (`blackwater-usage-watchdog`) hard-stops BlackWater sessions at 85% of the 5-hour limit or 90% weekly (and puts them on the same resume list). Don't rely on it: stop yourself first. When woken by its "Usage window has reset" message, re-read your handoff note and carry on.
 
 ## Working with other people's agents
 - Two owners each run their own agent on their own PC, in the same Team Create place. Neither agent can message the other.
