@@ -23,6 +23,12 @@ Shared by both owners' agents. Paths under `C:\Users\chinm\` (Downloads/BlackWat
 - Plan exact steps before building. Be token-efficient without lowering quality.
 - End every report by reminding the owner to publish BOTH places. Say whether anything was actually saved or published. A reminder is not proof.
 
+## Usage budget (Chinmay's account)
+- Chinmay keeps part of each usage window for schoolwork. Check `mcp__ccd_session_mgmt__get_usage` (cheap, no args) at the start of the task and before each new step (each room, import, playtest or agent launch). Skip it if the tool is missing (another owner's PC).
+- At 75% or more of the 5-hour limit, or 85% or more weekly: start nothing new. Finish the current step safely (stop a playtest you started, save the place, commit and push, write a handoff note in `tasks/` with exact next steps), then stop and schedule a resume for just after `resetsAt` (memory `resume-after-usage-limit`). Tell the owner the usage and the resume time.
+- Don't launch subagents, workflows or Codex runs above 65% of the 5-hour limit unless the step is small.
+- A watchdog scheduled task (`blackwater-usage-watchdog`) hard-stops BlackWater sessions at 85% of the 5-hour limit or 90% weekly. Don't rely on it: stop yourself first.
+
 ## Working with other people's agents
 - Two owners each run their own agent on their own PC, in the same Team Create place. Neither agent can message the other.
 - Before starting: `git pull`, read `tasks/WHO_IS_ON_WHAT.md`, and read every note in `ServerStorage.AgentNotes` in Studio.
