@@ -80,7 +80,7 @@ class NB:
         nd = self.N.new('ShaderNodeMix'); nd.data_type = 'RGBA'; nd.blend_type = 'MULTIPLY'
         self.set(nd, 'Factor_Float', 1.0); self.set(nd, 'A_Color', c)
         cc = self.n('ShaderNodeCombineXYZ', 0, X=f, Y=f, Z=f)
-        self.Lk.new(cc, nd.inputs['B_Color']); return nd.outputs[2]
+        self.set(nd, 'B_Color', cc); return nd.outputs[2]
 
 def paint(nb, base, under=(.42, .2, .12), rough=.5, chips=.5, grime=.7, rust=.25, hammer=0.0, fine=.25,
           hand=None, bare=(.33, .32, .3), streak=.0, dirt_z=None, chip_scale=10.0, gloss_wear=0.0):
@@ -304,4 +304,3 @@ def arrowband(nb, base, im):
     a = nb.n('ShaderNodeSeparateColor', 0, Color=nb.img(im, ext='REPEAT'))
     wcol, _, _, _ = paint(nb, (.86, .85, .8), chips=.2, rust=0)
     return nb.mixc(a, col, wcol), rr, met, nb.add(h, nb.mul(a, .03))
-
