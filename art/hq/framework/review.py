@@ -39,8 +39,10 @@ def review_kit(kit, props, groups):
     shader = plaster.n('ShaderNodeBsdfPrincipled', Base__Color=base, Normal=bump, Roughness=.78)
     plaster.n('ShaderNodeOutputMaterial', None, Surface=shader)
     support.data.materials.append(plaster.mat)
-    # Leave a narrow gutter between all four views. One row per prop.
-    sheet = np.full((len(props)*524+12, 4*524+12, 3), .062, np.float32)
+    # Stack extra views after the ordinary rows without a long empty fifth column.
+    ceilings = [p for p in props if p.kind == 'ceiling']
+    rows = len(props) + (len(ceilings) + 3) // 4
+    sheet = np.full((rows*524+12, 4*524+12, 3), .062, np.float32)
     # Roblox draws MeshParts single-sided (DoubleSided off): cull back faces so holes show here too.
     for meshes in groups.values():
         for o in meshes:
@@ -55,7 +57,10 @@ def review_kit(kit, props, groups):
         span = float(np.ptp(coords, axis=0).max())
         angles = getattr(p, 'views', [(0, 5), (-44, 17), (55, -8)])
         detail = p.detail or (centre, span * .45, 18, 10)
-        for col, (label, (az, el)) in enumerate(zip(('front', 'left', 'right', 'detail'), [*angles, detail[2:]])):
+        views = list(zip(('front', 'left', 'right', 'detail'), [*angles, detail[2:]]))
+        if p.kind == 'ceiling':
+            views.append(('below', (0, -76)))
+        for col, (label, (az, el)) in enumerate(views):
             az, el = math.radians(az), math.radians(el)
             direction = Vector((math.sin(az)*math.cos(el), -math.cos(az)*math.cos(el), math.sin(el)))
             q = (-direction).to_track_quat('-Z', 'Y')
@@ -73,8 +78,9 @@ def review_kit(kit, props, groups):
             behind = wall and direction.y > 0
             support.hide_render = behind or (not wall and direction.z < 0)
             side = 1 if behind else -1
-            for lamp, offset, watts, size in ((key, (-.78, side*.92, 1.17), 52, .79),
-                                               (fill, (1.12, side*.55, .42), 17, 1.18)):
+            up = -1 if label == 'below' else 1
+            for lamp, offset, watts, size in ((key, (-.78, side*.92, up*1.17), 52, .79),
+                                               (fill, (1.12, side*.55, up*.42), 17, 1.18)):
                 lamp.location = centre + Vector(offset)*span
                 lamp.rotation_euler = (centre - lamp.location).to_track_quat('-Z', 'Y').to_euler()
                 lamp.data.energy = watts * span**2
@@ -84,6 +90,9 @@ def review_kit(kit, props, groups):
             sc.render.filepath = path
             bpy.ops.render.render(write_still=True)
             y, x = 12 + row*524, 12 + col*524
+            if label == 'below':
+                r, c = divmod(ceilings.index(p), 4)
+                y, x = 12 + (len(props)+r)*524, 12 + c*524
             sheet[y:y+512, x:x+512] = reduce_map(from_file(path)[:, :, :3], 512)
             log('review', p.name, label)
     to_bpy('Contact', sheet, save=os.path.join(OUT, kit + '_previews.png'))
@@ -92,6 +101,15 @@ def review_kit(kit, props, groups):
     for meshes in groups.values():
         for o in meshes:
             o.hide_render = False
+
+
+def review_settings_for_mesh(o, entry):
+    # Preview transparency only after export, without affecting opaque atlas users.
+    settings = entry.get('roblox', {})
+    if 'Transparency' in settings:
+        mat = o.data.materials[0].copy()
+        mat.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = 1 - settings['Transparency']
+        o.data.materials[0] = mat
 
 
 def review_export(kit, props):
@@ -106,11 +124,15 @@ def review_export(kit, props):
     materials = {name: atlas_material(name) for name in manifest['texture_sets']}
     for m in manifest['meshes']:
         o = SCN.objects[m['name']]
+        if m['prop'] not in groups:
+            o.hide_render = True
+            continue
         o.data.transform(Matrix.Scale(STUD, 4) @ o.matrix_world)
         o.matrix_world = Matrix.Identity(4)
         o.data.update()
         o.data.uv_layers[0].name = 'Atlas'
         o.data.materials.clear()
         o.data.materials.append(materials[m['texture_set']])
+        review_settings_for_mesh(o, m)
         groups[m['prop']].append(o)
     review_kit(kit, props, groups)

@@ -8,7 +8,7 @@ to photograph both assemblies together on the same tiled backing. In the
 normal review each mesh has three shared assembly views and one unique detail.
 For a re-review, --details Name1,Name2 refreshes only those close-ups and
 fills in missing ones. Assembly views and both sheets always regenerate.
-Use --only for tests in a separate folder. A normal build always bakes every set.
+Use --only for partial updates. A normal build always bakes every set.
 """
 from math import sin, cos, pi, radians
 
@@ -44,9 +44,7 @@ def part(name, note, grade='hand'):
     p.tri_limit = 10000
     return p
 
-# The 5.2 framework's bake_set only accepts 512/1024. Use the same emission
-# sockets, attribute, padding, normal convention and area reduction at 4096.
-# Keep the built-in path for all 1024 sets.
+# Keep the kit's spindle placement, trim UVs, inspection rig and opt-in cache.
 standard_bake = bake_set
 standard_review = review_kit
 standard_record = mesh_record
@@ -68,85 +66,12 @@ def mesh_record(o, prop, set_name):
             axis_blender=list(NORMAL), axis_roblox=[0.,NORMAL.z,NORMAL.y],
             label=UNITS[j], reading=READINGS[j], limits=[0,10],
             degrees_per_unit=-10, angle_from_up_deg=50-10*READINGS[j])
-    if prop.name == 'MeterCovers':
-        entry['roblox'] = dict(Transparency=.91,CastShadow=False,DoubleSided=False)
     if prop.name in ('ConsoleLenses','MimicLenses'):
         jewels = ([(on(x,.5,.012),c) for x,c in zip(SWITCH_X,LAMP_COLOURS)]
                   if prop.kind != 'wall' else
                   [(((ix/1024-.5)*2.4,-.06,(.5-iy/512)*1.2),c) for ix,iy,c in PILOTS])
         entry['jewels'] = [dict(base_roblox_studs=roblox_studs(pos),colour=c) for pos,c in jewels]
     return entry
-
-
-def large_set(objects, name, bake, output):
-    log('texture set', name, bake, '->', output)
-    unwrap_and_pack(objects, output, bake)
-    o, = objects
-    mesh = o.data
-    if name == 'ConsoleBody':
-        open_trim_uv(o,output)
-    density = face_density(mesh, output)
-    if not np.isfinite(density).all() or density.min() <= 0:
-        raise ValueError('Degenerate UVs: ' + name)
-    for m, mat in enumerate(mesh.materials):
-        group = density[[poly.index for poly in mesh.polygons if poly.material_index == m]]
-        if group.size:
-            log(mat.name,'px/stud minimum, median, max', np.round([group.min(),np.median(group),group.max()],1))
-    attr = mesh.attributes.new('BakePPM','FLOAT','FACE')
-    attr.data.foreach_set('value',(density*(bake/output/STUD)).astype(np.float32))
-    SCN.render.engine = 'CYCLES'
-    SCN.render.bake.target = 'IMAGE_TEXTURES'
-    SCN.cycles.samples = 1 if bake > output else 2
-    set_mode(objects, 'OBJECT')
-    graphs = [MATNB[m.name] for m in mesh.materials]
-    for nb in graphs:
-        for node in nb.N:
-            if node.type == 'AMBIENT_OCCLUSION':
-                node.samples = 6
-            elif node.type == 'BEVEL':
-                node.samples = 4
-        s = nb.mat_sockets
-        if 'ppm' not in s:
-            s['ppm'] = nb.n('ShaderNodeAttribute','Fac',_attribute_name='BakePPM')
-            s['packed'] = nb.n('ShaderNodeCombineXYZ', X=s['rough'], Y=s['metal'], Z=s['height'])
-
-    def emit(channel):
-        target = bpy.data.images.new('Bake',bake,bake,float_buffer=True,alpha=False)
-        target.colorspace_settings.name = 'Non-Color'
-        for nb in graphs:
-            em = next(n for n in nb.N if n.type == 'EMISSION')
-            nb.Lk.new(nb.mat_sockets[channel], em.inputs[0])
-            nb.tgt.image = target
-            nb.N.active = nb.tgt
-        bpy.ops.object.bake(type='EMIT', margin=2*bake//output,margin_type='EXTEND',use_clear=True)
-        pixels = image_pixels(target)
-        bpy.data.images.remove(target)
-        if not np.isfinite(pixels).all():
-            raise ValueError('Non-finite bake: '+name)
-        log(name,'baked',channel)
-        return pixels
-
-    paths = {}
-    def write(channel, data):
-        rgb = reduce_map(data,output,normal=channel=='Normal',color=channel=='Color')
-        paths[channel] = name+'_'+channel+'.png'
-        to_bpy(name+'_'+channel,np.flipud(rgb).squeeze(),
-               'sRGB' if channel=='Color' else 'Non-Color',save=os.path.join(OUT,paths[channel]))
-
-    ppm = emit('ppm')[:,:,:1].copy()
-    mask = ppm[:,:,0] > .01
-    if not mask.any():
-        raise ValueError('No coverage: '+name)
-    write('Color', pushpull(emit('color')[:,:,:3],mask))
-    packed = pushpull(emit('packed')[:,:,:3],mask)
-    for i,key in enumerate(('Rough','Metal')):
-        write(key,packed[:,:,i:i+1])
-    write('Normal',normal_pixels(packed[:,:,2:3],ppm,.1,strength=2.1)[:,:,:3])
-    mesh.attributes.remove(mesh.attributes['BakePPM'])
-    mesh.materials.clear()
-    mesh.materials.append(atlas_material(name))
-    mesh.uv_layers.remove(mesh.uv_layers['Design'])
-    return paths, {o.name:density}
 
 
 def bake_set(objects, name, bake_size, output_size):
@@ -185,8 +110,10 @@ def bake_set(objects, name, bake_size, output_size):
         result = ({k:name+'_'+k+'.png' for k in ('Color','Rough','Metal','Normal')},
                   {name:face_density(mesh,output_size)})
     else:
-        fn = large_set if output_size > 1024 else standard_bake
-        result = fn(objects,name,bake_size,output_size)
+        def adjust_uv(meshes, size):
+            if name == 'ConsoleBody':
+                open_trim_uv(meshes[0], size)
+        result = standard_bake(objects,name,bake_size,output_size,adjust_uv=adjust_uv)
         uv = np.empty(len(o.data.loops)*2,np.float32)
         o.data.uv_layers['Atlas'].data.foreach_get('uv',uv)
         np.savez(os.path.join(TMP,name+'_uv.npz'),uv=uv,size=bake_size,
@@ -206,12 +133,9 @@ def review_kit(kit, props, groups):
     for name in PIVOTS:
         if name in groups and '--shape' not in ARGS and '--review-only' not in ARGS:
             groups[name][0].location = PIVOTS[name]
-    for ob in groups.get('MeterCovers',[]):
-        if '--shape' in ARGS:
+    if '--shape' in ARGS:
+        for ob in groups.get('MeterCovers',[]):
             ob.hide_render = 'MeterFaces' in groups
-        else:
-            shader = ob.data.materials[0].node_tree.nodes['Principled BSDF']
-            shader.inputs['Alpha'].default_value = .09
     if '--shift-review' in ARGS:
         return shift_review(kit,groups)
     assemblies = {}
@@ -798,7 +722,7 @@ def console_hardware():
 
 def instruments():
     p = part('MeterFaces','Zero to ten over 100 degrees. No printed needles.')
-    cover = part('MeterCovers','Set MeshPart.Transparency to 0.91, CastShadow false. Single clear sheet per dial.')
+    cover = part('MeterCovers','Single clear sheet per dial.')
     moving = []
     for j,x in enumerate(METER_X):
         q = on(x,.2)
@@ -903,7 +827,7 @@ def clear_coat(nb):
 def hardware_specs():
     result = {
         'Resin': (resin,{}),'Grip': (resin,dict(grip=True)),
-        'Clear': (clear_coat,{}),
+        'Clear': surface(clear_coat, clear=.91),
         'Ivory': (flat,dict(c=(.767,.706,.512),rough=.31)),
         'Pointer': (flat,dict(c=(.009,.011,.012),rough=.37)),
         'Seal': (rubber,dict(base=(.012,.014,.014))),
@@ -914,7 +838,7 @@ def hardware_specs():
     }
     for key,col in [('Ruby',(.63,.021,.013)),('Emerald',(.027,.412,.084)),
                     ('Opal',(.76,.695,.535)),('Amber',(.86,.329,.021))]:
-        result[key] = (jewel,dict(colour=col))
+        result[key] = surface(jewel, colour=col, emissive=1.0)
     return result
 
 
@@ -1258,7 +1182,12 @@ def main():
     names = {p.name for p in props}
     sizes = {name:(4096,2048) for name in BIG & names}
     specs = {s:(flat,dict(c=(.4,.4,.4))) for p in props for s in p.slots['']}
-    if '--shape' not in ARGS and names - REUSE:
+    if '--shape' not in ARGS:
+        # Even cached sets need clear/emissive metadata. Upgrade older caches
+        # without a mask by baking the corresponding set normally.
+        for name in ('ConsoleLenses', 'MimicLenses'):
+            if not os.path.isfile(os.path.join(OUT, name + '_Emissive.png')):
+                REUSE.discard(name)
         specs.update(finishes(names - REUSE))
     run_kit(KIT,props,specs,resolutions=sizes)
 

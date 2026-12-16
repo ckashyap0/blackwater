@@ -1,17 +1,105 @@
-def finish_prop(p, col):
+def mesh_settings(o):
+    """Only surfaces used by surviving polygons count. Roblox applies settings per MeshPart."""
+    mesh = o.data
+    settings = [MATNB[mesh.materials[i].name].roblox for i in sorted({f.material_index for f in mesh.polygons})]
+    if len({s.get('Transparency') for s in settings}) > 1:
+        raise ValueError(o.name + ': put clear surfaces with different opacity on separate parts')
+    result = {}
+    for spec in settings:
+        for key, value in spec.items():
+            if key in result and result[key] != value:
+                raise ValueError(o.name + ': conflicting ' + key + ' on one mesh')
+            result[key] = value
+    if 'EmissiveStrength' in result:
+        result['EmissiveMaskContent'] = o.name + '_Emissive.png'
+    return result
+
+
+def layout_tree(xyz):
+    from mathutils.kdtree import KDTree
+    tree = KDTree(len(xyz))
+    for i, co in enumerate(xyz):
+        tree.insert(co, i)
+    tree.balance()
+    return tree
+
+
+def matching_caps(bm, tree, faces):
+    """Check Blender's default split on a copy. Keep native face order whenever possible."""
+    test = bm.copy()
+    try:
+        ngons = [f for f in test.faces if len(f.verts) > 4]
+        split = bmesh.ops.triangulate(test, faces=ngons, quad_method='BEAUTY', ngon_method='EAR_CLIP')
+        return all(tuple(sorted(tree.find(v.co * S)[1] for v in f.verts)) in faces for f in split['faces'])
+    finally:
+        test.free()
+
+
+def triangulate_caps(bm, name, ngons):
+    """Welding can rotate a cap's first loop, so EAR_CLIP can choose different diagonals.
+    Preserve prior planar splits only on the very same boundary, using the kit's vertices,
+    materials and Design coordinates. No FBX positions are copied into the build.
+    """
+    if name in LAYOUTS:
+        _, xyz, faces = LAYOUTS[name]
+        tree = layout_tree(xyz)
+    if name in LAYOUTS and not matching_caps(bm, tree, faces):
+        triangles = {}
+        for key, (corners, _) in faces.items():
+            if len(key) == 3:
+                triangles.setdefault(key[0], []).append(tuple(corners))
+        bm.normal_update()
+        for face in ngons:
+            origin = face.verts[0].co
+            if any(abs((v.co - origin).dot(face.normal)) > 1e-6 for v in face.verts):
+                continue
+            loops = {}
+            for loop in face.loops:
+                _, index, distance = tree.find(loop.vert.co * S)
+                if distance <= 1e-5:
+                    loops[index] = loop
+            if len(loops) != len(face.verts):
+                continue
+            splits = [t for i in loops for t in triangles.get(i, ()) if all(v in loops for v in t)]
+            if len(splits) != len(loops) - 2:
+                continue
+            # Cancel internal, oppositely directed edges. Only reproduce
+            # diagonals if the remaining directed perimeter matches exactly.
+            boundary = set()
+            for tri in splits:
+                for a, b in zip(tri, tri[1:] + tri[:1]):
+                    if (b, a) in boundary:
+                        boundary.remove((b, a))
+                    else:
+                        boundary.add((a, b))
+            ring = list(loops)
+            if boundary != set(zip(ring, ring[1:] + ring[:1])):
+                continue
+            for tri in splits:
+                f = bm.faces.new([loops[i].vert for i in tri])
+                f.material_index, f.smooth = face.material_index, face.smooth
+                for loop, i in zip(f.loops, tri):
+                    loop.copy_from(loops[i])
+            bm.faces.remove(face)
+        ngons = [f for f in ngons if f.is_valid]
+    if ngons:
+        bmesh.ops.triangulate(bm, faces=ngons, quad_method='BEAUTY', ngon_method='EAR_CLIP')
+
+
+def finish_prop(p, col, *, legacy_glass=True):
     objs = []
     for suf, bm in p.parts.items():
         if not bm.verts: bm.free(); continue
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.00005)
         ng = [f for f in bm.faces if len(f.verts) > 4]
-        if ng: bmesh.ops.triangulate(bm, faces=ng, quad_method='BEAUTY', ngon_method='EAR_CLIP')
+        if ng: triangulate_caps(bm, p.name + suf, ng)
         bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-7)
         bm.normal_update()
         for e in bm.edges:
             fs = e.link_faces
             if len(fs) == 2 and fs[0].normal.angle(fs[1].normal, 0) > math.radians(72 if p.soft else (58 if p.texture_set else 42)): e.smooth = False
             elif len(fs) != 2: e.smooth = False
-        glass = suf == '_Glass'
+        glass = legacy_glass and suf == '_Glass'   # Retro's separate, unbaked glass
         if glass:
             at = bm.loops.layers.uv['Atlas']; gm = p.glass_uv.get(suf)
             for f in bm.faces:
@@ -29,6 +117,7 @@ def finish_prop(p, col):
                 me.materials.append(SURFMAT[sname].mat)
         me.uv_layers['Atlas'].active = True; me.uv_layers['Atlas'].active_render = True
         o['texture_set'] = p.texture_set or ''
+        o['prop'] = p.name
         if getattr(p, 'patterns', None):
             o['patterns'] = p.patterns
         if not p.soft and not glass:
@@ -118,6 +207,133 @@ def skyline(rects, W, m):
         sky = merged
     return pos, top
 
+LAYOUTS = {}
+
+
+def read_layout(folder, kit):
+    """Read only corner UVs and visibility from a previous delivery, before creating kit objects."""
+    with open(os.path.join(folder, 'manifest.json'), encoding='utf-8') as f:
+        manifest = json.load(f)
+    if manifest['kit'] != kit:
+        raise ValueError('Layout belongs to another kit')
+    objects, materials = set(SCN.objects), set(bpy.data.materials)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(folder, kit + '.fbx'), use_image_search=False)
+    layouts = {}
+    for entry in manifest['meshes']:
+        name = entry['name']
+        o = SCN.objects[name]
+        mesh = o.data
+        hidden = set(np.load(os.path.join(folder, '_work', name + '_hidden.npy')))
+        uv = mesh.uv_layers[0].data
+        corners = {tuple(sorted(f.vertices)): (dict(zip(f.vertices, [uv[i].uv[:] for i in f.loop_indices])),
+                                              f.index in hidden) for f in mesh.polygons}
+        layouts[name] = (entry['texture_set'], [o.matrix_world @ v.co for v in mesh.vertices], corners)
+    for obj in set(SCN.objects) - objects:
+        bpy.data.objects.remove(obj, do_unlink=True)
+    for mat in set(bpy.data.materials) - materials:
+        bpy.data.materials.remove(mat)
+    return layouts
+
+
+def apply_layout(objects, layouts):
+    """Ignore Blender's face ordering. Require the complete original set and matching geometry."""
+    name = layouts[objects[0].name][0]
+    if {o.name for o in objects} != {key for key, data in layouts.items() if data[0] == name}:
+        raise ValueError('Changed layout membership: ' + name)
+    for o in objects:
+        mesh = o.data
+        _, xyz, faces = layouts[o.name]
+        tree = layout_tree(xyz)
+        matches = [tree.find(v.co * S) for v in mesh.vertices]
+        indices = [i for _, i, _ in matches]
+        if (len(set(indices)) != len(xyz) or len(indices) != len(xyz) or len(faces) != len(mesh.polygons)
+                or max(d for _, _, d in matches) > 1e-5):
+            raise ValueError('Changed layout geometry: ' + o.name)
+        hidden = []
+        uv = mesh.uv_layers['Atlas'].data
+        for f in mesh.polygons:
+            verts = [indices[v] for v in f.vertices]
+            coords, low = faces[tuple(sorted(verts))]
+            if low:
+                hidden.append(f.index)
+            for li, v in zip(f.loop_indices, verts):
+                uv[li].uv = coords[v]
+        o['hidden_faces'] = hidden
+    log('Preserved layout', name)
+
+
+def wall_caps(mesh, start):
+    """Close open backs at the Y=0 mounting plane in the ray mesh only.
+
+    A rim can be buried just inside a plaque whose entire back was culled.
+    An unbounded wall would also hide exposed edges and loose hanging items,
+    so use only boundary loops where the side walls end at the datum.
+    """
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(mesh)
+        bm.verts.index_update()
+        rim = [e for e in bm.edges if e.is_boundary and abs(e.link_faces[0].normal.y) < .999
+               and all(abs(v.co.y) < 1e-6 for v in e.verts)]
+        if len(rim) < 3:
+            return []
+        caps = bmesh.ops.holes_fill(bm, edges=rim, sides=0)['faces']
+        triangles = bmesh.ops.triangulate(bm, faces=caps)['faces']
+        return [tuple(start + v.index for v in f.verts) for f in triangles]
+    finally:
+        bm.free()
+
+
+def occluded_faces(objects):
+    """Probe each triangle from just outside its front. One escape keeps the whole polygon.
+    Only opaque geometry of this prop may block a ray. Local coordinates share the prop datum.
+    """
+    from mathutils.bvhtree import BVHTree
+    vertices, triangles = [], []
+    for o in objects:
+        if o.get('clear'):
+            continue
+        start = len(vertices)
+        vertices.extend(v.co.copy() for v in o.data.vertices)
+        triangles.extend(tuple(start + v for v in tri.vertices) for tri in o.data.loop_triangles)
+        if o['kind'] == 'wall':
+            triangles.extend(wall_caps(o.data, start))
+    if not triangles:
+        return {}
+    tree = BVHTree.FromPolygons(vertices, triangles, all_triangles=True)
+    directions = [Vector(axis) for axis in ((1,0,0), (-1,0,0), (0,1,0), (0,-1,0), (0,0,1), (0,0,-1))]
+    for i in range(64):
+        z = (i + .5) / 32 - 1
+        r, a = math.sqrt(1 - z*z), i * math.pi * (3 - math.sqrt(5))
+        directions.append(Vector((r * math.cos(a), r * math.sin(a), z)))
+
+    def escapes(tri, mesh):
+        n = tri.normal
+        points = [mesh.vertices[i].co for i in tri.vertices]
+        centre = sum(points, Vector()) / 3
+        # Near-corner probes protect narrow exposed lips. Also test the opposite
+        # normal at a contact: offsetting the origin alone can step through a sheet.
+        for point in [centre] + [v.lerp(centre, .01) for v in points]:
+            if any(hit.dot(n) < -.99 for _, hit, _, _ in tree.find_nearest_range(point, 2e-6)):
+                continue
+            origin = point + n * 2e-6
+            if tree.ray_cast(origin, n)[2] is None:
+                return True
+            for d in directions:
+                if n.dot(d) > .01 and tree.ray_cast(origin, d)[2] is None:
+                    return True
+        return False
+
+    result = {}
+    for o in objects:
+        visible = set()
+        for tri in o.data.loop_triangles:
+            if tri.polygon_index not in visible and escapes(tri, o.data):
+                visible.add(tri.polygon_index)
+        result[o] = set(range(len(o.data.polygons))) - visible
+    return result
+
+
 def unwrap_and_pack(objs, output_size=None, bake_size=None):
     """Smart project per object, islands at true size x weight, then one shared skyline pack of all islands.
     Tiny islands (bolt faces, letter sides, lens rims) of one object and one surface share one spot (stacked):
@@ -206,13 +422,59 @@ def unwrap_and_pack(objs, output_size=None, bake_size=None):
         for loops in tiny.values(): units.append((o, loops))
         o['hidden_faces'] = sorted(hidden)
     log('islands: %d units, %d tiny stacked, %d hollow split' % (len(units), tiny_n, split_n))
+    original = fit_islands([(o, loops, 1.0) for o, loops in units], output_size)
+    improved = False
+    if hq:
+        # Compare actual skyline fits. Splitting off a few buried bevels can
+        # cost more in gutters than it saves. Keep the original layout then.
+        groups = {}
+        for o in objs:
+            groups.setdefault(o['prop'], []).append(o)
+        covered = {o: faces for group in groups.values() for o, faces in occluded_faces(group).items()}
+        reduced, buried = [], {}
+        for o, indices in covered.items():
+            buried[o] = {li for i in indices for li in o.data.polygons[i].loop_indices}
+            log(o.name, len(indices), 'occluded polygons')
+        for o, loops in units:
+            back = buried.get(o, set())
+            for part, factor in (([i for i in loops if i not in back], 1.0),
+                                 ([i for i in loops if i in back], .15)):
+                if part:
+                    reduced.append((o, part, factor))
+        if any(buried.values()):
+            candidate = fit_islands(reduced, output_size)
+            # On a fresh layout take even a tie: the longest visible strip
+            # can already span the atlas. Avoid churn on an existing delivery.
+            minimum_gain = 1.01 if LAYOUTS else .99995  # 16-step skyline search precision
+            if candidate and (not original or candidate[0] >= original[0] * minimum_gain):
+                for o, indices in covered.items():
+                    o['hidden_faces'] = sorted(set(o['hidden_faces']) | indices)
+                original = candidate
+                improved = True
+                log('Using denser occlusion pack')
+    if not original:
+        raise ValueError('Too many UV islands for the requested map. Split the texture set.')
+    sc, pos, units, rot_units, tot, m = original
+    for (o, loops, _), R, (x, y, rot) in zip(units, rot_units, pos):
+        uv = o.data.uv_layers['Atlas'].data
+        Q = R * sc
+        if rot: Q = np.stack([Q[:, 1], Q[:, 0].max() - Q[:, 0]], 1)
+        Q = Q + np.array([x + m, y + m])
+        for li, q in zip(loops, Q): uv[li].uv = (float(q[0]), float(q[1]))
+    log('pack scale %.4f, box fill %.0f%%' % (sc, tot * sc * sc * 100))
+    return improved if hq else sc * (bake_size or ATLAS)
+
+
+def fit_islands(units, output_size):
+    hq = output_size is not None
     rects = []; rot_units = []
-    for o, loops in units:
+    for o, loops, factor in units:
         uv = o.data.uv_layers['Atlas'].data
         P = np.array([tuple(uv[li].uv) for li in loops])
         a = min_box_angle(P)
         c, s_ = math.cos(a), math.sin(a); R = P @ np.array([[c, s_], [-s_, c]])
         R -= R.min(0)
+        R *= factor
         for ax in (0, 1):                     # thin strips (frame sides, rims) get at least ~6 px across so mips do not bleed
             ext = R[:, ax].max()
             minimum = .0025 if hq else .045
@@ -226,17 +488,7 @@ def unwrap_and_pack(objs, output_size=None, bake_size=None):
         pos, top = skyline([(w * sc, h * sc) for w, h in rects], 1.0 - m, m)
         if top <= 1.0 - m: lo_s = sc; best = (sc, pos)
         else: hi_s = sc
-    if best is None:
-        raise ValueError('Too many UV islands for the requested map. Split the texture set.')
-    sc, pos = best
-    for (o, loops), R, (x, y, rot) in zip(units, rot_units, pos):
-        uv = o.data.uv_layers['Atlas'].data
-        Q = R * sc
-        if rot: Q = np.stack([Q[:, 1], Q[:, 0].max() - Q[:, 0]], 1)
-        Q = Q + np.array([x + m, y + m])
-        for li, q in zip(loops, Q): uv[li].uv = (float(q[0]), float(q[1]))
-    log('pack scale %.4f, box fill %.0f%%' % (sc, tot * sc * sc * 100))
-    return sc * (bake_size or ATLAS)
+    return (*best, units, rot_units, tot, m) if best else None
 
 def bake_all(objs):
     SCN.render.engine = 'CYCLES'; SCN.cycles.device = 'CPU'
@@ -354,12 +606,34 @@ def face_density(mesh, resolution):
     return resolution * STUD * np.sqrt(mapped / np.maximum(world, 1e-20))
 
 
-def bake_set(objects, name, bake_size=2048, output_size=1024):
+def write_emissive(o, pixels, filename, size):
+    """One linear, single-channel PNG. Leave unused atlas space black."""
+    import OpenImageIO as oiio
+    mask = reduce_map(pixels[:, :, :1], size)
+    if mask.max() <= 0:
+        raise ValueError(o.name + ': emissive surface has no baked coverage')
+    path = os.path.join(OUT, filename)
+    out = oiio.ImageOutput.create(path)
+    if not out.open(path, oiio.ImageSpec(size, size, 1, oiio.UINT8)):
+        raise RuntimeError(out.geterror())
+    try:
+        if not out.write_image(np.ascontiguousarray(np.flipud(mask))):
+            raise RuntimeError(out.geterror())
+    finally:
+        out.close()
+    log('wrote', filename)
+
+
+def bake_set(objects, name, bake_size=2048, output_size=1024, *, adjust_uv=None):
     """Pack once per named group. Colour and packed scalar passes stay float until delivery."""
-    if output_size not in (512, 1024) or bake_size < output_size or bake_size & (bake_size - 1):
-        raise ValueError('Use a power-of-two bake >= output (512 or 1024)')
+    if output_size not in (512, 1024, 2048) or bake_size < output_size or bake_size & (bake_size - 1):
+        raise ValueError('Use a power-of-two bake >= output (512, 1024 or 2048)')
     log('texture set', name, bake_size, '->', output_size)
-    unwrap_and_pack(objects, output_size, bake_size)
+    improved = unwrap_and_pack(objects, output_size, bake_size)
+    if LAYOUTS and not improved:
+        apply_layout(objects, LAYOUTS)
+    elif adjust_uv:
+        adjust_uv(objects, output_size)
     densities = {}
     for o in objects:
         density = face_density(o.data, output_size)
@@ -422,6 +696,18 @@ def bake_set(objects, name, bake_size=2048, output_size=1024):
     write('Metal', packed[:, :, 1:2])
     normals = normal_pixels(packed[:, :, 2:3], ppm, .1, strength=2.1)
     write('Normal', normals[:, :, :3])
+    # Bake one mesh at a time, even for shared materials/atlases. Baking a
+    # group mask would put sibling bulbs in each other's masks.
+    for o in objects:
+        if not o.get('emissive_mask'):
+            continue
+        for nb in mats:
+            if 'mask' not in nb.mat_sockets:
+                value = nb.N.new('ShaderNodeValue').outputs[0]
+                value.default_value = float('EmissiveStrength' in nb.roblox)
+                nb.mat_sockets['mask'] = value
+        set_mode([o], 'OBJECT')
+        write_emissive(o, emit('mask'), o['emissive_mask'], output_size)
     material = atlas_material(name)
     for o in objects:
         me = o.data

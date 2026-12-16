@@ -936,7 +936,7 @@ SURF_W = {'PhoneNumbers': 1.8, 'PhoneTicket': 2.2, 'PhoneHoles': 1.15,
 def main():
     builders = [hard_hat, work_jacket, clipboard, kettle, wall_phone]
     if '--only' in ARGS:
-        # --only HardHat,Kettle builds a subset (iteration; the manifest then lists only those).
+        # --only HardHat,Kettle updates a subset of the delivery.
         wanted = ARGS[ARGS.index('--only') + 1].split(',')
         builders = [f for f in builders if f.__name__ in wanted or
                     ''.join(w.title() for w in f.__name__.split('_')) in wanted]

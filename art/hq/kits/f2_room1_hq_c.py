@@ -682,8 +682,8 @@ def ic_surfaces():
             'IcChrome': (metal, dict(base=(.74, .74, .72), rough=.2, tarnish=.6, pit=.35, grime=.75)),
             'IcSteel': (metal, dict(base=(.44, .44, .43), rough=.45, tarnish=.75, rust=.4, pit=.3, grime=.85)),
             'IcGrille': (ic_grille, dict(im=grille)), 'IcLabel': (traffolyte, dict(im=label)),
-            'IcSmall': (traffolyte, dict(im=small)), 'IcLens': (lens, dict(base=(.40, .03, .02))),
-            'IcButton': (ic_bakelite, dict(polish=True)), 'IcGalv': (galv, {})}
+            'IcSmall': (traffolyte, dict(im=small)), 'IcLens': surface(lens, base=(.40, .03, .02), emissive=1.6),
+            'IcButton': surface(ic_bakelite, polish=True, emissive=2.0), 'IcGalv': (galv, {})}
 
 
 def intercom_post():
@@ -790,7 +790,7 @@ def intercom_post():
         for sy in (-1, 1):
             p.screw('IcSteel', (P + .0023, -.02 + sy * (R + .0072), zs), (1, 0, 0), r=.0035)
     # Separate parts: the red lens (make it glow) and the button (moves +Y when held).
-    p.part('_Lamp', 'Red call lamp lens. Glow it (Neon or emissive) when Control calls.')
+    p.part('_Lamp', 'Red call lamp lens. Enable emission when Control calls.')
     p.lathe('IcLens', [(.0245, 0), (.0242, .004), (.022, .009), (.017, .0135), (.0095, .0162), (0, .017)],
             (cx, IC_FACE - .011, cz), rot=(math.pi / 2, 0, 0), seg=24)
     p.part('_Button', 'Press-to-speak button. Slides +Z in Roblox (into the housing) 0.03 studs when held.')
@@ -1306,9 +1306,6 @@ def plaque():
     s, size, z = PL_TITLE
     fs = p.text('PlqLetters', s, size, (0, PL_FACE, z), depth=.0035, font=FONTB, res=2)
     b = p.bm()
-    # The text mesh brings its own UV map into the bmesh; the export wants Atlas only.
-    for lay in [lay for lay in b.loops.layers.uv if lay.name not in ('Atlas', 'Design')]:
-        b.loops.layers.uv.remove(lay)
     bmesh.ops.delete(b, geom=[f for f in fs if f.is_valid and f.normal.y > .9], context='FACES')
     p._finish_faces([f for f in fs if f.is_valid and abs(f.normal.y) < .9], 'PlqEdge', None)
     for sx in (-1, 1):
@@ -1697,8 +1694,9 @@ def fl_diffuser(nb):
 def fl_surfaces():
     return {'FlBody': (fl_enamel, {}), 'FlEnd': (fl_enamel, {}),
             'FlSteel': (metal, dict(base=(.5, .5, .49), rough=.4, tarnish=.7, rust=.2, grime=.8)),
-            'FlHolder': (ic_bakelite, {}), 'FlDiffuser': (fl_diffuser, {}),
-            'FlTube': (tube, dict(half_len=.6)), 'FlTubeClean': (tube, dict(half_len=.6, black_end=False)),
+            'FlHolder': (ic_bakelite, {}), 'FlDiffuser': surface(fl_diffuser, emissive=1.0, clear=.3),
+            'FlTube': surface(tube, half_len=.6, emissive=1.0, tint=(.91, .94, .96)),
+            'FlTubeClean': surface(tube, half_len=.6, black_end=False, emissive=1.0, tint=(.91, .94, .96)),
             'FlCap': (metal, dict(base=(.62, .62, .6), rough=.3, tarnish=.6))}
 
 
@@ -1726,11 +1724,11 @@ def fluoro():
             p.box('FlHolder', (.036, .032, .04), (sx * (L / 2 - .022), sy, -.075), bevel=.004, seg=1)
     for x in (-.45, .45):
         p.lathe('FlSteel', [(.009, 0), (.0088, -.0015), (.007, -.0028), (0, -.0032)], (x, 0, -.046), seg=12)
-    p.part('_Diffuser', 'Yellowed prismatic wraparound diffuser. Transparency about 0.3, or Neon/emissive when lit.')
+    p.part('_Diffuser', 'Yellowed prismatic wraparound diffuser. Enable emission when lit.')
     shell = [(-.133, -.036), (-.133, -.104), (-.107, -.135), (.107, -.135), (.133, -.104), (.133, -.036),
              (.130, -.036), (.130, -.103), (.106, -.132), (-.106, -.132), (-.130, -.103), (-.130, -.036)]
     p.sweep('FlDiffuser', [(-L / 2 + .003, 0, 0), (L / 2 - .003, 0, 0)], prof=prof_yz_alongX(shell), caps=True)
-    p.part('_Tube', 'Two T12 tubes; the +X end of one is blackened. Neon or emissive when lit.')
+    p.part('_Tube', 'Two T12 tubes, the +X end of one is blackened. Caps stay dark.')
     for k, sy in enumerate((-.04, .04)):
         p.cyl('FlTube' if k == 0 else 'FlTubeClean', .019, 1.2, (0, sy, -.075), axis='X', seg=16, bevel=.004)
         for sx in (-1, 1):
@@ -1764,9 +1762,10 @@ BUILDERS = [(filing_cabinet, cabinet_surfaces), (bench, bench_surfaces), (interc
 def main():
     builders = BUILDERS
     if '--only' in ARGS:
-        wanted = ARGS[ARGS.index('--only') + 1].split(',')
-        builders = [b for b in builders if b[0].__name__ in wanted or
-                    ''.join(w.title() for w in b[0].__name__.split('_')) in wanted]
+        wanted = {s.replace('_', '').lower() for s in ARGS[ARGS.index('--only') + 1].split(',')}
+        if 'fluorofitting' in wanted:
+            wanted.add('fluoro')
+        builders = [b for b in builders if b[0].__name__.replace('_', '').lower() in wanted]
     props = []
     for build, _ in builders:
         r = build()

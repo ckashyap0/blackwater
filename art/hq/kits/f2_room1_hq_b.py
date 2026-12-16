@@ -578,7 +578,7 @@ def lamp_surfaces():
         'LampResin': (kettle_resin, {}),
         'LampRubber': (rubber, dict(base=(.045, .042, .04))),
         'LampFlex': (kettle_braid, {}),
-        'LampBulb': (lamp_bulb, {}),
+        'LampBulb': surface(lamp_bulb, emissive=1.0, tint=(1, .87, .70)),
         'LampSpring': (spring_steel, {}),
     }
 
@@ -698,7 +698,7 @@ def desk_lamp():
             LAMP_RIM, rot=Rs, seg=32)
     p.lathe('LampResin', [(.0214, .068), (.0214, .1085)], LAMP_RIM, rot=Rs, seg=16)
     p.lathe('LampBrass', [(.0108, .062), (.0110, .0685), (.0214, .0688)], LAMP_RIM, rot=Rs, seg=16)
-    p.part('_Bulb', 'Pearl lamp bulb, same maps as DeskLamp. Set Material Neon or add emission when lit.')
+    p.part('_Bulb', 'Pearl lamp bulb. Shares DeskLamp PBR maps, with its own emission mask.')
     bulb = [(0, -.004), (.0118, -.0022), (.0205, .0065), (.0248, .0195), (.0244, .0315), (.0202, .0432),
             (.0118, .0525), (.0098, .0585), (.0098, .0635)]
     p.lathe('LampBulb', bulb, LAMP_RIM, rot=Rs, seg=16)
