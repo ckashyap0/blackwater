@@ -8,8 +8,15 @@ AXM = {'Z': Matrix.Identity(4), 'X': Matrix.Rotation(math.pi / 2, 4, 'Y'), 'Y': 
 class Prop:
     """One prop = one opaque bmesh (material slots = surface names, baked later into the atlas)
     plus optional glass bmesh plus optional extra named parts (moving / lit pieces)."""
-    def __init__(self, name, kind='floor', weight=1.0, front='-Z'):
+    def __init__(self, name, kind='floor', weight=1.0, front='-Z', *,
+                 texture_set=None, density_class='hand', soft=False):
         self.name = name; self.kind = kind; self.weight = weight; self.front = front
+        self.texture_set = texture_set
+        self.density_class = density_class
+        self.soft = soft
+        self.hang = None             # local Blender metres, relative to the shared prop origin
+        self.detail = None           # (target, frame width in metres, azimuth, elevation)
+        self.tri_limit = None        # exclusive, across all submeshes
         self.parts = {}            # suffix -> bmesh ('' = main, '_Glass', '_Lamp' ...)
         self.slots = {}            # suffix -> [surface names]
         self.notes = {}            # suffix -> text for the manifest
@@ -122,7 +129,7 @@ class Prop:
             for i in range(m):
                 j = (i + 1) % n
                 if len(A) == 1 and len(B) == 1: continue
-                if len(A) == 1: fv = (A[0], B[i], B[j])
+                if len(A) == 1: fv = (A[0], B[j], B[i])
                 elif len(B) == 1: fv = (A[i], A[j], B[0])
                 else: fv = (A[i], A[j], B[j], B[i])
                 try: faces.append(b.faces.new(fv))
@@ -318,9 +325,15 @@ def to_bpy(name, arr, colorspace='sRGB', save=None):
     im.source = 'FILE'; im.reload()
     return im
 
+def image_pixels(im):
+    w, h = im.size
+    pixels = np.empty(w * h * 4, dtype=np.float32)
+    im.pixels.foreach_get(pixels)
+    return pixels.reshape(h, w, 4)
+
 def from_file(path):
     im = bpy.data.images.load(path); w, h = im.size
-    a = np.array(im.pixels[:], dtype=np.float32).reshape(h, w, 4)
+    a = image_pixels(im)
     bpy.data.images.remove(im)
     return np.flipud(a)
 
@@ -338,7 +351,9 @@ def text_raster(W, H, items, bg=1.0):
     objs = []
     for it in items:
         t, x, y, sz, font, rot, grey = it[:7]; al = it[7] if len(it) > 7 else 'LEFT'
-        cu = bpy.data.curves.new('t', 'FONT'); cu.body = t; cu.size = sz; cu.font = bpy.data.fonts.load(font, check_existing=True)
+        cu = bpy.data.curves.new('t', 'FONT'); cu.body = t; cu.size = sz
+        # Leave the built-in vector strokes when no system sans is available.
+        if font: cu.font = bpy.data.fonts.load(font, check_existing=True)
         cu.align_x = al; cu.align_y = 'CENTER'
         o = bpy.data.objects.new('t', cu); o.location = (x, -y, 0); o.rotation_euler = (0, 0, math.radians(rot))
         o.color = (0, 0, 0, 1); sc.collection.objects.link(o); objs.append(o)
@@ -380,3 +395,12 @@ def draw_line(a, p0, p1, w, val=1.0):
 def disc(a, cx, cy, r, val=1.0, soft=1.0):
     h, w = a.shape; yy, xx = np.mgrid[0:h, 0:w]
     a[:] = np.maximum(a, np.clip((r - np.hypot(xx - cx, yy - cy)) / soft + .5, 0, 1) * val)
+
+
+def sans_mask(w, h, items):
+    """Centred (text,x,y,cap height) in top-down pixel units. Bfont outlines are the fallback."""
+    font = next((f for f in (os.path.join(os.path.dirname(FONT), 'Arimo-Bold.ttf'), FONTB,
+                             FONT, '/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf')
+                 if os.path.isfile(f)), None)
+    return text_raster(w, h, [(s, x, y, height / .71, font, 0, 0, 'CENTER')
+                              for s, x, y, height in items])

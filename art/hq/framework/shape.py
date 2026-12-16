@@ -116,3 +116,33 @@ def runs_on_x(p, surf, pts, sgn, w=.016, h=.06):
         rr = random.Random(int(y * 1000 + z * 777)); hh = h * rr.uniform(.6, 1.2)
         p.decal(surf, w, hh, (x, y, z - hh / 2 + .004), rot=rot)
 
+
+
+def loft(p, surf, rings, design=None):
+    """Quads between consecutive closed rings (equal point counts). Rings counter-clockwise seen from the
+    direction of travel's end give outward normals."""
+    b = p.bm(); vr = [[b.verts.new(Vector(v)) for v in rg] for rg in rings]
+    faces = []; k = len(rings[0])
+    for A, B in zip(vr, vr[1:]):
+        for j in range(k):
+            j2 = (j + 1) % k; faces.append(b.faces.new((A[j], A[j2], B[j2], B[j])))
+    for f in faces: f.smooth = True
+    b.normal_update(); p._finish_faces(faces, surf, design); return faces
+
+
+def paper_sheet(p, stock, print_surf, w, h, pos, *, curl=.002, corner=.012, angle=0,
+                thickness=.00018, grid=(10, 14)):
+    """Printed sheet facing -Y. Top is clamped flat. Lower right corner lifts toward viewer."""
+    def offset(x, z):
+        u, v = x / w + .5, .5 - z / h
+        dogear = max(0, (u + v - 1.72) / .28)
+        return -curl * v*v * (.6 + .4*math.cos(5*u)) - corner * dogear**2
+    front = p.quad(print_surf, w, h, pos, (0, angle, 0), grid=grid, bend=offset)
+    b = p.bm()
+    back = {v: b.verts.new(v.co + Vector((0, thickness, 0))) for v in {v for f in front for v in f.verts}}
+    edges = [(l.vert, l.link_loop_next.vert) for f in front for l in f.loops if l.edge.is_boundary]
+    faces = [b.faces.new([back[v] for v in reversed(list(f.verts))]) for f in front]
+    faces.extend(b.faces.new((v, u, back[u], back[v])) for u, v in edges)
+    b.normal_update()
+    p._finish_faces(faces, stock, smooth=True)
+    return front
