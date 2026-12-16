@@ -21,13 +21,68 @@ def mesh_record(o, prop, set_name):
                  mounting=o['note'], front=prop.front)
     if prop.hang is not None:
         entry['hang_point_from_origin_roblox_studs'] = roblox_studs(prop.hang)
+    settings = mesh_settings(o)
+    if settings:
+        entry['roblox'] = settings
+        if 'Transparency' in settings:
+            o['clear'] = True
+        if 'EmissiveMaskContent' in settings:
+            o['emissive_mask'] = settings['EmissiveMaskContent']
+    if prop.kind == 'ceiling':
+        entry['below_view'] = True
     return entry
+
+
+def retained_delivery(path, kit, props, sets):
+    """Keep whole unselected props. A shared UV layout must be rebuilt as a unit."""
+    if '--only' not in ARGS or not os.path.isfile(path):
+        return None
+    with open(path, encoding='utf-8') as f:
+        previous = json.load(f)
+    if previous['kit'] != kit:
+        raise ValueError('Wrong output directory for ' + kit)
+    retained = [m for m in previous['meshes'] if m['prop'] not in props]
+    keep_sets = {m['texture_set'] for m in retained}
+    if keep_sets.intersection(sets):
+        raise ValueError('--only must include every prop in each affected texture set')
+    keep_names = {m['name'] for m in retained}
+    previous['meshes'] = retained
+    for key, names in [('texture_sets', keep_sets), ('normals', keep_names),
+                       ('density', {m['prop'] for m in retained})]:
+        previous[key] = {k: v for k, v in previous.get(key, {}).items() if k in names}
+    return previous
+
+
+def retain_fbx_meshes(path, entries):
+    """Bring unchanged meshes into the selection so the FBX still matches the manifest."""
+    if not entries:
+        return []
+    before = set(SCN.objects)
+    bpy.ops.import_scene.fbx(filepath=path, use_custom_normals=True, use_image_search=False)
+    keep = {m['name']: m for m in entries}
+    retained = []
+    for obj in set(SCN.objects) - before:
+        if obj.name in keep:
+            # run_kit bakes rotations and scale into vertices before export.
+            # Importing -Z/Y back into Blender leaves a tiny X rotation that
+            # otherwise accumulates with each partial update.
+            origin = keep[obj.name].get('fbx_translation_studs', obj.location)
+            obj.matrix_world = Matrix.Translation(Vector(origin))
+            retained.append(obj)
+        else:
+            bpy.data.objects.remove(obj, do_unlink=True)
+    if len(retained) != len(entries):
+        raise ValueError('Previous FBX does not match the retained manifest entries')
+    return retained
 
 
 def run_kit(kit, props, specs, *, resolutions=None):
     """Each resolutions[set] is (bake_px, output_px). A set may span multiple props."""
-    global SURFMAT, MATNB
+    global SURFMAT, MATNB, LAYOUTS
+    if not props:
+        raise ValueError('No props selected')
     resolutions = resolutions or {}
+    LAYOUTS = read_layout(ARGS[ARGS.index('--layout-from') + 1], kit) if '--layout-from' in ARGS else {}
     SCN.cycles.device = 'CPU'
     names = {s for p in props for slots in p.slots.values() for s in slots}
     SURFMAT = {s: build_surface(s, specs[s]) for s in sorted(names)}
@@ -41,7 +96,7 @@ def run_kit(kit, props, specs, *, resolutions=None):
         name = prop.texture_set or kit + '_Atlas'
         if not name.replace('_', '').replace('-', '').isalnum() or prop.name in groups:
             raise ValueError('Invalid set or duplicate prop: ' + prop.name)
-        meshes = finish_prop(prop, SCN.collection)
+        meshes = finish_prop(prop, SCN.collection, legacy_glass=False)
         groups[prop.name] = meshes
         sets.setdefault(name, []).extend(meshes)
         entries = [mesh_record(o, prop, name) for o in meshes]
@@ -73,6 +128,9 @@ def run_kit(kit, props, specs, *, resolutions=None):
         log('SHAPE ONLY', kit, totals)
         return
 
+    path = os.path.join(OUT, 'manifest.json')
+    fbx = os.path.join(OUT, kit + '.fbx')
+    previous = retained_delivery(path, kit, groups, sets)
     density = {}
     for name, objects in sets.items():
         bake, output = resolutions.get(name, (2048, 1024))
@@ -82,10 +140,6 @@ def run_kit(kit, props, specs, *, resolutions=None):
         manifest['texture_sets'][name] = dict(bake_px=bake, output_px=output, maps=paths)
         density.update(values)
 
-    lines = [kit + ' | output pixels per stud, per polygon. "Visible" leaves out the faces the packer '
-             'deliberately starves (wall side, linings); "All min" includes them.',
-             '%-20s %6s  %-10s %8s %11s %8s %8s' % ('Prop', 'Tris', 'Class', 'Vis med', 'Visible min',
-                                                   'All min', 'Target')]
     for p in props:
         samples = np.concatenate([density[o.name] for o in groups[p.name]])
         seen = np.concatenate([np.delete(density[o.name], list(o.get('hidden_faces', [])))
@@ -94,22 +148,11 @@ def run_kit(kit, props, specs, *, resolutions=None):
         vis = float(seen.min()) if seen.size else low
         vmed = float(np.median(seen)) if seen.size else med
         target = DENSITY_TARGET[p.density_class]
-        lines.append('%-20s %6d  %-10s %8.2f %11.2f %8.2f %8d' %
-                     (p.name, totals[p.name], p.density_class, vmed, vis, low, target))
         warn = [k for k, v in [('visible median', vmed), ('visible minimum', vis)] if v < target]
-        if warn:
-            lines.append('WARN %s %s below %d px/stud' % (p.name, ' and '.join(warn), target))
         manifest['density'][p.name] = dict(density_class=p.density_class, target=target,
                                            median=round(med, 3), minimum=round(low, 3),
                                            visible_median=round(vmed, 3), visible_minimum=round(vis, 3),
                                            warn=warn)
-    report = '\n'.join(lines) + '\n'
-    print(report, flush=True)
-    with open(os.path.join(OUT, kit + '_report.txt'), 'w', encoding='utf-8') as f:
-        f.write(report)
-    with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8') as f:
-        json.dump(manifest, f, indent=2)
-
     # Use copies in studs so the review rig can work in metres, even if rendering fails.
     copies = []
     for p in props:
@@ -140,19 +183,60 @@ def run_kit(kit, props, specs, *, resolutions=None):
                                              weighted_max_deg=round(float(moved.max()), 2),
                                              weighted_mean_deg=round(float(moved.mean()), 3))
             copies.append(clone)
-    with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8') as f:
-        json.dump(manifest, f, indent=2)
+    entries = {m['name']: m for m in manifest['meshes']}
+    for clone in copies:
+        if clone.location.length_squared:
+            entries[clone.name]['fbx_translation_studs'] = list(clone.location)
+    if previous:
+        copies.extend(retain_fbx_meshes(fbx, previous['meshes']))
+        manifest['meshes'] = previous['meshes'] + manifest['meshes']
+        for key in ('texture_sets', 'density', 'normals'):
+            manifest[key] = {**previous[key], **manifest[key]}
+        manifest = {**previous, **manifest}
     set_mode(copies, 'OBJECT')
     # FBX writes LayerElementNormal from corner_normals. OFF means "Normals Only".
-    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, kit + '.fbx'), use_selection=True,
+    bpy.ops.export_scene.fbx(filepath=fbx, use_selection=True,
                              object_types={'MESH'}, apply_unit_scale=True, axis_forward='-Z',
                              axis_up='Y', mesh_smooth_type='OFF', use_tspace=True,
                              use_mesh_modifiers=False, bake_anim=False, path_mode='RELATIVE')
+    with open(path + '.tmp', 'w', encoding='utf-8') as f:
+        json.dump(manifest, f, indent=2)
+    os.replace(path + '.tmp', path)
+    # Only clear the generated mask of a mesh rebuilt without emission.
+    for name, entry in entries.items():
+        filename = name + '_Emissive.png'
+        if 'EmissiveMaskContent' not in entry.get('roblox', {}) and os.path.basename(filename) == filename:
+            mask_path = os.path.join(OUT, filename)
+            if os.path.isfile(mask_path):
+                os.remove(mask_path)
+    report = density_report(manifest)
+    print(report, flush=True)
+    with open(os.path.join(OUT, kit + '_report.txt'), 'w', encoding='utf-8') as f:
+        f.write(report)
     for clone in copies:
         bpy.data.objects.remove(clone, do_unlink=True)
     for meshes in groups.values():
         for o in meshes:
             o.name = o.name.removesuffix('_metres')
+            if not NORENDER:
+                review_settings_for_mesh(o, entries[o.name])
     if not NORENDER:
         review_kit(kit, props, groups)
     log('DONE', kit)
+
+
+def density_report(manifest):
+    lines = [manifest['kit'] + ' | output pixels per stud, per polygon. "Visible" excludes reduced faces. '
+             '"All min" includes them.',
+             '%-20s %6s  %-10s %8s %11s %8s %8s' % ('Prop', 'Tris', 'Class', 'Vis med', 'Visible min',
+                                                   'All min', 'Target')]
+    totals = {}
+    for m in manifest['meshes']:
+        totals[m['prop']] = totals.get(m['prop'], 0) + m['tris']
+    for name, info in manifest['density'].items():
+        lines.append('%-20s %6d  %-10s %8.2f %11.2f %8.2f %8d' %
+                     (name, totals[name], info['density_class'], info['visible_median'],
+                      info['visible_minimum'], info['minimum'], info['target']))
+        if info['warn']:
+            lines.append('WARN %s %s below %d px/stud' % (name, ' and '.join(info['warn']), info['target']))
+    return '\n'.join(lines) + '\n'

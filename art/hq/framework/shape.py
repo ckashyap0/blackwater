@@ -1,5 +1,20 @@
+def surface(fn, *, emissive=None, tint=(1, 1, 1), clear=None, **kwargs):
+    """A regular shader with optional Roblox settings. Tint is a unit RGB triple."""
+    settings = {}
+    if emissive is not None:
+        if not math.isfinite(emissive) or emissive <= 0 or len(tint) != 3 or not all(0 <= c <= 1 for c in tint):
+            raise ValueError('Expected positive emission and three tint channels in [0, 1]')
+        settings.update(EmissiveStrength=emissive, EmissiveTint=list(tint))
+    if clear is not None:
+        if not 0 < clear <= 1:
+            raise ValueError('Expected transparency in (0, 1]')
+        settings.update(Transparency=clear, CastShadow=False, DoubleSided=False)
+    return fn, kwargs, settings
+
+
 def build_surface(name, spec):
-    nb = NB('S_' + name); fn, kw = spec
+    nb = NB('S_' + name); fn, kw = spec[:2]
+    nb.roblox = spec[2] if len(spec) == 3 else {}
     col, rr, met, h = fn(nb, **kw)
     em = nb.N.new('ShaderNodeEmission'); out = nb.N.new('ShaderNodeOutputMaterial'); out.target = 'CYCLES'
     nb.Lk.new(em.outputs[0], out.inputs['Surface'])
@@ -92,11 +107,15 @@ def slab_hole(p, surf, w, h, t, hole, pos=(0, 0, 0), bevel=.003):
         if f.normal.dot(want) < 0: f.normal_flip()
     b.normal_update()
     if bevel:
-        es = [e for e in {e for v in vs for e in v.link_edges}]
+        # The four coplanar spokes of each ring are construction edges.
+        # Bevelling them cuts diagonal grooves from the opening to the corners.
+        es = [e for e in {e for v in vs for e in v.link_edges} if e.calc_face_angle() > .001]
         res = bmesh.ops.bevel(b, geom=es, offset=bevel, segments=2, affect='EDGES', profile=.5, clamp_overlap=True)
-        faces = [f for f in faces if f.is_valid] + res['faces']
-        vs = list({v for f in faces for v in f.verts})
-    for f in faces: f.smooth = True
+        vs = list({v for f in res['faces'] for v in f.verts} | {v for v in vs if v.is_valid})
+        faces = list({f for v in vs for f in v.link_faces})
+    b.normal_update()
+    # Exact plane normals on both rings, independent of the area of adjacent bevels.
+    for f in faces: f.smooth = abs(f.normal.y) < .99999
     p._xf([v for v in vs if v.is_valid], pos, (0, 0, 0))
     b.normal_update()
     p._finish_faces(faces, surf)

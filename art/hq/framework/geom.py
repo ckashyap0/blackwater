@@ -250,6 +250,9 @@ class Prop:
         bmesh.ops.remove_doubles(tmp, verts=tmp.verts, dist=size * .002)
         bmesh.ops.transform(tmp, matrix=Matrix.Translation(Vector(pos)) @ rotm(rot) @ Matrix.Translation(Vector((0, -depth / 2, 0))) @ Matrix.Rotation(math.pi / 2, 4, 'X'), verts=tmp.verts)
         tmp.to_mesh(me); tmp.free()
+        # FONT conversion creates a UVMap. Do not import it alongside Atlas/Design.
+        while me.uv_layers:
+            me.uv_layers.remove(me.uv_layers[0])
         b.from_mesh(me)
         b.verts.ensure_lookup_table()
         new = set(b.verts[nv0:])

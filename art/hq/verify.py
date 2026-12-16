@@ -58,6 +58,26 @@ def main(folder, previews):
     man = json.loads((folder / 'manifest.json').read_text(encoding='utf-8'))
     kit = man['kit']
     textures = man['texture_sets']
+    below = set()
+    masks = set()
+    for entry in man['meshes']:
+        name = entry['name']
+        if entry.get('below_view'):
+            below.add(entry['prop'])
+        settings = entry.get('roblox', {})
+        if 'Transparency' in settings:
+            assert 0 < settings['Transparency'] <= 1 and settings['CastShadow'] is False, name
+        if any(key.startswith('Emissive') for key in settings):
+            filename = settings['EmissiveMaskContent']
+            assert filename == name + '_Emissive.png', filename
+            masks.add(filename)
+            strength, tint = settings['EmissiveStrength'], settings['EmissiveTint']
+            assert np.isfinite(strength) and strength > 0, name
+            assert len(tint) == 3 and all(0 <= x <= 1 for x in tint), name
+            rgb = pixels(folder / filename, textures[entry['texture_set']]['output_px'])
+            assert np.array_equal(rgb[:, 0], rgb[:, 1]) and np.array_equal(rgb[:, 0], rgb[:, 2]), filename
+            assert rgb.max() > .95 and rgb.min() == 0, filename
+    assert masks == {f.name for f in folder.glob('*_Emissive.png')}, 'Missing or stale emission masks'
     for name, info in textures.items():
         for key in ('Color', 'Normal', 'Rough', 'Metal'):
             filename = info['maps'][key]
@@ -114,7 +134,10 @@ def main(folder, previews):
             if r['custom'] else 'NONE'), flush=True)
         assert np.allclose(stats, [ref['median'], ref['minimum']], atol=.1, rtol=.001), prop
         if previews:
-            for view in ('front', 'left', 'right', 'detail'):
+            views = ['front', 'left', 'right', 'detail']
+            if prop in below:
+                views.append('below')
+            for view in views:
                 rgb = pixels(folder / 'previews' / (prop + '_' + view + '.png'), 1024)
                 assert np.ptp(rgb) > .05, (prop, view)
     if previews:
