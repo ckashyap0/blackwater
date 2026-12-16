@@ -7,8 +7,8 @@
 --  * lamp shadows. Candidates are lamps authored with Shadows on or tagged BWHeroShadow; others are never touched.
 --      T1: the 6 candidates nearest the camera within 110 studs (12 during a blackout), the budget that used to live
 --          in AssetWarmupController; a lamp keeps its shadow until another is 18 studs closer (Nov 24, no pops)
---      T2: only BWHeroShadow lamps, the 2 nearest whose Range reaches the camera. A floor with no BWHeroShadow
---      lamps yet falls back to the old phone rule: authored-shadow lamps with Range over MINOR_RANGE.  T3: none.
+--      T2: only BWHeroShadow lamps, the 2 nearest whose Range reaches the camera. Where no lit hero lamp reaches
+--      the camera it falls back to the old phone rule: authored-shadow lamps with Range over MINOR_RANGE.  T3: none.
 --  * particle rates x1 / .5 / .25 through MobilePerf (the one owner of ParticleEmitter.Rate scaling)
 --  * Lighting.FixtureBloom off on T3
 --  * your own flashlight casts shadows on T1 and T2 (EquipmentController calls SetFlashlight); others' never do
@@ -143,17 +143,22 @@ local function shadowPass(self: Tiers)
 	end
 	local hold = if tier == 1 then HOLD else HERO_HOLD
 	local near: { Candidate } = {}
-	local anyHero = false
-	if tier == 2 then
-		for _, record in self._lamps do
-			if record.hero then
-				anyHero = true
-				break
+	-- The fallback is decided where the camera is: it applies unless a lit hero lamp reaches
+	-- the camera, so heroes in one room never take the phone shadows away from the rest.
+	local heroNear = false
+	if tier == 2 and eye then
+		for light, record in self._lamps do
+			if record.hero and light.Enabled then
+				local position = lampPosition(light)
+				if position and (position - eye).Magnitude <= light.Range then
+					heroNear = true
+					break
+				end
 			end
 		end
 	end
 	for light, record in self._lamps do
-		local eligible = tier == 2 and (record.hero or (not anyHero and record.authored and light.Range > MINOR_RANGE))
+		local eligible = tier == 2 and (record.hero or (not heroNear and record.authored and light.Range > MINOR_RANGE))
 		local reach = if tier == 1 then RANGE elseif eligible then light.Range else nil
 		local position = if eye and reach and light.Enabled then lampPosition(light) else nil
 		local distance = if eye and position then (position - eye).Magnitude else math.huge
