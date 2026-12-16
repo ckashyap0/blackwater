@@ -8,9 +8,9 @@
 --   Sound(id or Config.FX key, parent, volume, speed, life, loop)
 --   Show(parts, visible)         hide or show parts on this screen only
 -- Textures for particles come from Config.FX (Blender sprites); empty entries fall back to the engine's own.
--- Phones get half the particles (MobilePerf sets EHLowFx on the player).
+-- Phones and the low tier get fewer particles (MobilePerf.ParticleScale, set by LightingTiersController).
 local RunService=game:GetService('RunService')
-local Players=game:GetService('Players')
+local MobilePerf=require(script.Parent.MobilePerf)
 local SoundService=game:GetService('SoundService')
 local Debris=game:GetService('Debris')
 local TweenService=game:GetService('TweenService')
@@ -26,7 +26,6 @@ local function tex(name,fallback)
 	local t=fxConfig().Textures[name]
 	return (t and t~='') and t or fallback
 end
-local function low() local p=Players.LocalPlayer;return p and p:GetAttribute('EHLowFx')==true end
 local NS,CS=NumberSequence.new,ColorSequence.new
 local function nsk(...) local t={};local a={...};for i=1,#a,2 do table.insert(t,NumberSequenceKeypoint.new(a[i],a[i+1])) end;return NS(t) end
 
@@ -62,10 +61,11 @@ function M.Burst(at,kind,seconds,overrides)
 		elseif k~='rate' and k~='burst' then pcall(function()e[k]=v end) end
 	end
 	for k,v in overrides or {} do pcall(function()e[k]=v end) end
-	local scale=low() and .5 or 1
-	e.Rate=(overrides and overrides.Rate or preset.rate or 0)*scale
+	-- (R51) tracked before parenting: scaled now and on every tier change, inside a floor or not, and never twice
+	e.Rate=overrides and overrides.Rate or preset.rate or 0
+	MobilePerf.Track(e)
 	e.Parent=at
-	if preset.burst then e:Emit(math.floor(preset.burst*scale)) end
+	if preset.burst then e:Emit(math.floor(preset.burst*MobilePerf.ParticleScale())) end
 	local function stop() e.Enabled=false;Debris:AddItem(e,8) end
 	if seconds then task.delay(seconds,stop) end
 	return stop

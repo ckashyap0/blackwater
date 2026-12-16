@@ -14,6 +14,7 @@ local Players=game:GetService('Players')
 local RunService=game:GetService('RunService')
 local Shared=game.ReplicatedStorage.Game.Shared
 local Scope=require(Shared.Utilities.CleanupScope)
+local MobilePerf=require(Shared.Utilities.MobilePerf) -- (R51) particle rates go through the tier scale
 local Crawl=require(Shared.Utilities.CrawlState)
 local SinkCurve=require(Shared.Utilities.SinkCurve)
 local ScreenFade=require(Shared.Utilities.ScreenFade)
@@ -919,7 +920,7 @@ function Controller:_Scrub(dt)
    s.fx.CFrame=CFrame.new(contact+Vector3.new(0,.08,0))
    s.acc=(s.acc or 0)+dt
    if s.acc>.09 then s.acc=0;s.splash:Emit(math.random(1,3))end
-   s.foam.Rate=14*s.k
+   s.foam.Rate=14*s.k*MobilePerf.ParticleScale()
   elseif s.fx then s.foam.Rate=0;if s.k<.01 then s.fx:Destroy();s.fx=nil end end
  end
  for p,s in self._scrubs do if p.Parent~=Players then if s.fx then s.fx:Destroy()end;self._scrubs[p]=nil end end
@@ -1183,9 +1184,9 @@ function Controller:_Sink(m,serverNow,dt)
  if S.drops then
   local h=math.max(.05,(S.start.WorldPosition.Y-(S.top or S.bottom)))
   S.drops.Lifetime=NumberRange.new(math.sqrt(2*h/(workspace.Gravity*.28))*.95)
-  S.drops.Rate=(not SINK_FILLS and flowing) and 14*(S.flow or 0) or 0
+  MobilePerf.SetRate(S.drops,(not SINK_FILLS and flowing) and 14*(S.flow or 0) or 0)
  end
- if S.splash then S.splash.Enabled=landed;S.splash.Rate=SINK_FILLS and (level>.15 and 30 or 55) or 40 end
+ if S.splash then S.splash.Enabled=landed;MobilePerf.SetRate(S.splash,SINK_FILLS and (level>.15 and 30 or 55) or 40) end
  -- (Nov 13) a fine spray kicking up where the stream hits the basin
  if not SINK_FILLS and S.bottomAtt and not S.spray then
   local e=Instance.new('ParticleEmitter');e.Name='SinkSpray';e.Texture='rbxasset://textures/particles/sparkles_main.dds'
@@ -1196,11 +1197,11 @@ function Controller:_Sink(m,serverNow,dt)
   e.Acceleration=Vector3.new(0,-workspace.Gravity*.3,0);e.Lifetime=NumberRange.new(.25,.45);e.Drag=1.5;e.Rate=0
   e.Parent=S.bottomAtt;S.spray=e;self._scope:Add(e)
  end
- if S.spray then S.spray.Rate=landed and 45*(S.flow or 0) or 0 end
+ if S.spray then MobilePerf.SetRate(S.spray,landed and 45*(S.flow or 0) or 0) end
  if S.murk then S.murk.Enabled=landed and level>.05 end
  if S.foam then
   -- foam builds where the stream lands once there is water to float on, and stops with the tap
-  S.foam.Rate=0
+  MobilePerf.SetRate(S.foam,0)
  end
  if S.sound then
   local v=flowing and .55 or 0
@@ -1908,7 +1909,7 @@ function Controller:_VentAir()
   self._ventAirKey=key;self._ventAirScan=os.clock();list={};self._ventAir=list
   for _,d in (runtime and runtime:GetDescendants() or {})do
    if d:IsA('ParticleEmitter') and d.Parent and d.Parent.Name=='ExhaustSource' then
-    if d:GetAttribute('BaseRate')==nil then d:SetAttribute('BaseRate',d.Rate) end
+    if d:GetAttribute('BaseRate')==nil then d:SetAttribute('BaseRate',MobilePerf.AuthoredRate(d)) end
     table.insert(list,d)
    end
   end
@@ -1917,8 +1918,8 @@ function Controller:_VentAir()
   if e.Parent then
    local gust=e.Parent:GetAttribute('GustAt')
    local k=type(gust)=='number' and math.exp(-math.max(0,now-gust)/1.4) or 0
-   local rate=(e:GetAttribute('BaseRate') or e.Rate)*(1+2.2*k)
-   if math.abs(e.Rate-rate)>.05 then e.Rate=rate end
+   local rate=(e:GetAttribute('BaseRate') or MobilePerf.AuthoredRate(e))*(1+2.2*k)
+   MobilePerf.SetRate(e,rate,.05)
   end
  end
 end

@@ -94,13 +94,14 @@ local function holdFrame(hand,r15,tailZ)
  local origin=fist+fwd*(tailZ-.12)
  return CFrame.lookAt(origin,origin+fwd,Vector3.yAxis)
 end
-function Controller.new(player)return setmetatable({Name='EquipmentController',Dependencies={'StateController','InputController','CameraController'},_player=player,_beams={},_phase=0,_sprint=0,_draw=0,_aimElapsed=0},Controller)end
-function Controller:Init(deps)self._state=deps.StateController;self._input=deps.InputController;self._cameraController=deps.CameraController;self._scope=Scope.new();self._lightMotion=HeldMotion.New();self._carryMotion=HeldMotion.New()end
+function Controller.new(player)return setmetatable({Name='EquipmentController',Dependencies={'StateController','InputController','CameraController','LightingTiersController'},_player=player,_beams={},_phase=0,_sprint=0,_draw=0,_aimElapsed=0},Controller)end
+function Controller:Init(deps)self._lighting=deps.LightingTiersController;self._state=deps.StateController;self._input=deps.InputController;self._cameraController=deps.CameraController;self._scope=Scope.new();self._lightMotion=HeldMotion.New();self._carryMotion=HeldMotion.New()end
 function Controller:_Add(player)
  if self._beams[player]then return end
  local part=Instance.new('Part');part.Name='LocalFlashlightBeam';part.Size=V(.1,.1,.1);part.Transparency=1;part.Anchored=true;part.CanQuery=false;part.CanTouch=false;part.CanCollide=false;part.Parent=workspace
  -- (Nov 21, Ryan) a tighter circle of light, as it was before (beam 30 -> 22 deg, spill 48 -> 34 deg)
- local light=Instance.new('SpotLight',part);light.Name='Flashlight';light.Angle=30;light.Range=64;light.Brightness=2.6;light.Face=Enum.NormalId.Front;light.Color=Color3.fromRGB(237,231,196);light.Shadows=true;light.Enabled=false
+ local light=Instance.new('SpotLight',part);light.Name='Flashlight';light.Angle=30;light.Range=64;light.Brightness=2.6;light.Face=Enum.NormalId.Front;light.Color=Color3.fromRGB(237,231,196);light.Shadows=false;light.Enabled=false
+ -- (R51) other players' beams never cast shadows; LightingTiersController sets them on your own (SetFlashlight in _View)
  -- a soft, wide spill around the hot spot, like a real reflector throws (no shadows, cheap)
  local spill=Instance.new('SpotLight',part);spill.Name='Spill';spill.Angle=48;spill.Range=16;spill.Brightness=.12;spill.Face=Enum.NormalId.Front;spill.Shadows=false;spill.Enabled=false
  -- a tight, paler hot spot in the middle of the beam, so the centre of the light always reads clearly
@@ -448,7 +449,8 @@ function Controller:_View(dt,camera,b)
   self._bClose=math.clamp(self._bDist/8,0,1)
  end
  b.part.CFrame=CFrame.lookAt(point,point+dir)
- b.light.Shadows=vw<.01 -- (no shadows while in or easing out of a duct: the crawling arms would cut the beam)
+ -- (no shadows while in or easing out of a duct: the crawling arms would cut the beam; off on the low tier too)
+ local inDuct=vw>=.01;if b.inDuct~=inDuct then b.inDuct=inDuct;self._lighting:SetFlashlight(b.light,inDuct) end
  local lit=k>.01
  b.light.Enabled=lit;b.bounce.Enabled=lit
  -- The view models are drawn compressed toward the eye (HeldItemMotion.Near), so the hand bounce
@@ -704,7 +706,7 @@ function Controller:_Render(dt)
      local vo=head.Position+flat*1.5+Vector3.new(0,.12,0)
      o=lensPos:Lerp(vo,vw);d=beam:Lerp(flat,vw).Unit
     end
-    b.part.CFrame=CFrame.lookAt(o,o+d);b.light.Shadows=vw<.01
+    b.part.CFrame=CFrame.lookAt(o,o+d)
    end
   end
  end

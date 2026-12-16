@@ -12,6 +12,7 @@ local SoundService=game:GetService('SoundService')
 local Players=game:GetService('Players')
 local Fear=require(script.Parent.MartyFear)
 local Pitch=require(script.Parent.SoundPitch)
+local MobilePerf=require(script.Parent.MobilePerf) -- (R51) dust thins on phones and the low tier
 
 local M={}
 local BEDS={
@@ -62,7 +63,7 @@ function M.Start()
   local dark=here and type(floor:GetAttribute('BlackoutAt'))=='number' and not (type(floor:GetAttribute('PowerBackAt'))=='number')
   local want=here and (chase and .35 or dark and .55 or 1) or 0
   if root then dustBox.CFrame=CFrame.new(root.Position+Vector3.new(0,3,0)) end
-  pe.Rate=here and (chase and 0 or 55) or 0
+  pe.Rate=here and (chase and 0 or 55*MobilePerf.ParticleScale()) or 0
   for _,e in beds do
    e.k+= (want-e.k)*(1-math.exp(-dt*(want>e.k and .6 or 1.5)))
    local v=e.b.vol*e.k
