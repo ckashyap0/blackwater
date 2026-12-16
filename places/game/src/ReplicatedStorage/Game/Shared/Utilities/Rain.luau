@@ -7,6 +7,7 @@
 -- comes from several surface emitters on one sheet.)
 local RunService=game:GetService('RunService')
 local SoundService=game:GetService('SoundService')
+local MobilePerf=require(script.Parent.MobilePerf) -- (R51) fewer streaks and splashes on phones and the low tier
 local M={}
 local conn,sheet,floor,snd,eq
 local streaks,splashes={},{}
@@ -25,7 +26,7 @@ function M.Start()
   em.Size=NumberSequence.new(({.3,.26,.22,.2,.18,.24,.2})[i] or .2);em.Squash=NumberSequence.new(-2.9)
   em.Orientation=Enum.ParticleOrientation.VelocityParallel;em.EmissionDirection=Enum.NormalId.Bottom
   em.Speed=NumberRange.new(70,95);em.SpreadAngle=Vector2.new(3,3);em.Acceleration=Vector3.new(7,0,3)
-  em.Lifetime=NumberRange.new(.5,.6);em.Rate=STREAK_RATE;em.Parent=sheet;streaks[i]=em
+  em.Lifetime=NumberRange.new(.5,.6);em.Rate=STREAK_RATE;em.Parent=sheet;streaks[i]=em;MobilePerf.Track(em)
  end
  floor=part('LocalRainSplash',Vector3.new(50,.2,50))
  for i=1,2 do
@@ -34,7 +35,7 @@ function M.Start()
   sp.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.4),NumberSequenceKeypoint.new(1,1)})
   sp.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.06),NumberSequenceKeypoint.new(1,.18)})
   sp.EmissionDirection=Enum.NormalId.Top;sp.Speed=NumberRange.new(1,3);sp.SpreadAngle=Vector2.new(60,60)
-  sp.Acceleration=Vector3.new(0,-30,0);sp.Lifetime=NumberRange.new(.12,.2);sp.Rate=SPLASH_RATE;sp.Parent=floor;splashes[i]=sp
+  sp.Acceleration=Vector3.new(0,-30,0);sp.Lifetime=NumberRange.new(.12,.2);sp.Rate=SPLASH_RATE;sp.Parent=floor;splashes[i]=sp;MobilePerf.Track(sp)
  end
  snd=Instance.new('Sound');snd.Name='SurfaceRain';snd.SoundId='rbxassetid://1516791621';snd.Looped=true;snd.Volume=.55
  eq=Instance.new('EqualizerSoundEffect');eq.Parent=snd

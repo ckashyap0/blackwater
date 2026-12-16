@@ -18,6 +18,7 @@ local TweenService=game:GetService('TweenService')
 local Lighting=game:GetService('Lighting')
 local Shared=game.ReplicatedStorage.Game.Shared
 local Scope=require(Shared.Utilities.CleanupScope)
+local MobilePerf=require(Shared.Utilities.MobilePerf) -- (R51) fume rates go through the tier particle scale
 local AuthoredGui=require(Shared.Utilities.AuthoredGui)
 local Refs=require(Shared.Utilities.FloorRefs)
 local Config=require(Shared.Config.Level3)
@@ -48,7 +49,7 @@ function Controller:_Bind(m)
  local b={emitters={},bedWater={}}
  local kept=m:FindFirstChild('00_Kept')
  local fog=kept and kept:FindFirstChild('Fog')
- if fog then for _,e in fog:GetDescendants() do if e:IsA('ParticleEmitter') then table.insert(b.emitters,{e=e,rate=e.Rate,hall=string.find(e.Parent.Name,'^HallFog')~=nil}) end end end
+ if fog then for _,e in fog:GetDescendants() do if e:IsA('ParticleEmitter') then table.insert(b.emitters,{e=e,rate=MobilePerf.AuthoredRate(e),hall=string.find(e.Parent.Name,'^HallFog')~=nil}) end end end
  local fan=kept and kept:FindFirstChild('Fan')
  b.rotor=fan and fan:FindFirstChild('FanRotor')
  if b.rotor then
@@ -96,7 +97,7 @@ function Controller:_Fog(floor,b,dt,eye)
  if type(fanAt)=='number' then thin=1-smooth((now-fanAt-Config.Fumes.FanSpinUp)/Config.Fumes.ThinSeconds) end
  if b.thin~=thin then
   b.thin=thin
-  for _,e in b.emitters do local k=e.hall and (Config.Fumes.HallThin+(1-Config.Fumes.HallThin)*thin) or thin;e.e.Rate=e.rate*k;e.e.Enabled=k>.02 end
+  for _,e in b.emitters do local k=e.hall and (Config.Fumes.HallThin+(1-Config.Fumes.HallThin)*thin) or thin;MobilePerf.SetRate(e.e,e.rate*k);e.e.Enabled=k>.02 end
  end
  local z=b.fanRoomZone;local p=eye-(z.c+self:_Offset(floor))
  local inZone=math.abs(p.X)<=z.h.X and math.abs(p.Y)<=z.h.Y and math.abs(p.Z)<=z.h.Z

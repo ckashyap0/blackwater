@@ -1462,9 +1462,7 @@ function Controller:Start()
 	pcall(function()
 		require(game.ReplicatedStorage.Game.Shared.Utilities.DropFall).Start()
 	end) -- (R36) other players' dropped keycard falls smoothly on this screen
-	pcall(function()
-		require(game.ReplicatedStorage.Game.Shared.Utilities.MobilePerf).Start()
-	end) -- (R37) lighter Floor 4 on phones (minor light shadows off, half-rate particles)
+	-- (R51) MobilePerf's phone pass (minor light shadows off, half-rate particles) is now LightingTiersController
 	pcall(function()
 		require(game.ReplicatedStorage.Game.Shared.Utilities.MartyPeek).Start()
 	end) -- (R37) Marty peeking round a corner, for one player at a time
