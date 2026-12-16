@@ -947,18 +947,21 @@ function X.mimic(floor)
  local neck=c:FindFirstChild('Neck',true)
  local t0=os.clock()
  while os.clock()-t0<25 do if (at-r.Position).Magnitude<16 then break end;task.wait(.1) end
- if neck and neck:IsA('Motor6D') then local c0=neck.C0;t0=os.clock()
+ -- (R51) R15 avatars move to AnimationConstraint joints, which have no C0: turn those through Transform instead
+ local isAC=neck and neck:IsA('AnimationConstraint')
+ if neck and (neck:IsA('Motor6D') or isAC) then local c0=not isAC and neck.C0;t0=os.clock()
+  local function turn(a) if isAC then neck.Transform=CFrame.Angles(0,a,0) else neck.C0=c0*CFrame.Angles(0,a,0) end end
   sound(Config.Sounds.creak,atPoint(at+Vector3.new(0,2,0)),.7,1.6,2)
   if REALISM then -- (R48) the turn catches twice (quick, stop; quick, stop), then grinds slowly the rest of the way
    local a=0
    for i,seg in {{.22,40},{.3,40},{.22,112},{.38,112},{1.05,180}} do
     local s0=os.clock();local a0=a;local a1=math.rad(seg[2])
     if a1~=a0 and i>1 then sound(Config.Sounds.click,atPoint(at+Vector3.new(0,2,0)),.35,.6,1) end
-    while os.clock()-s0<seg[1] do local u=(os.clock()-s0)/seg[1];a=a0+(a1-a0)*(i==5 and Rig.Ease.inOut(u) or eOut(u));neck.C0=c0*CFrame.Angles(0,a,0);task.wait() end
-    a=a1;neck.C0=c0*CFrame.Angles(0,a,0)
+    while os.clock()-s0<seg[1] do local u=(os.clock()-s0)/seg[1];a=a0+(a1-a0)*(i==5 and Rig.Ease.inOut(u) or eOut(u));turn(a);task.wait() end
+    a=a1;turn(a)
    end
   else
-  while os.clock()-t0<1.4 do local u=smoother((os.clock()-t0)/1.4);neck.C0=c0*CFrame.Angles(0,math.pi*u,0);task.wait() end
+  while os.clock()-t0<1.4 do local u=smoother((os.clock()-t0)/1.4);turn(math.pi*u);task.wait() end
   end
  end
  task.wait(.5);sound(Config.Sounds.static,SoundService,.6,.7,2);vanish(c,at);return true

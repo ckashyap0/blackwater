@@ -1781,7 +1781,7 @@ local function heldStep(dt)
   local h=held[c]
   if type(at)=='number' then
    if not h then h={w=0,seed=math.random()*10,j={}};held[c]=h
-    for k,v in HELD_J do local part=c:FindFirstChild(v[1]);local m=part and part:FindFirstChild(v[2]);if m and m:IsA('Motor6D') then h.j[k]=m end end
+    for k,v in HELD_J do local part=c:FindFirstChild(v[1]);local m=part and part:FindFirstChild(v[2]);if m and (m:IsA('Motor6D') or m:IsA('AnimationConstraint')) then h.j[k]=m end end -- (R51) both joint types: R15 avatars move to AnimationConstraint joints
    end
    h.at=at;h.w=math.min(1,h.w+dt/.35)
   elseif h then
