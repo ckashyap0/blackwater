@@ -327,15 +327,27 @@ CS:AddTag(shaft, "BWLamp")
 note("manholes 4 (1 open + roof void), slab cut by CSG")
 task.wait()
 
--- 9. Sampling taps over Cell 2 on the west gallery, beside a handrail post (Handrail posts at +-3 of 12 per section)
+-- 9. Sampling points over Cell 2 on the west gallery. The riser's clamps bolt to a wall 0.8 behind the pipe, so the
+--    riser runs down the tank wall through the deck plate; the tap's two saddles grip a 48 mm upright at local +.326 X
+--    (a galvanised post bolted to the deck, made here: there is no handrail post at the wall).
 local smF = folder(props, "Sampling")
-local wR = (-3.5 + 114.95) / 9
-for _, i in { 3, 6 } do
-	local post = -114.95 + wR * (i + 0.5) + 3 * wR / 12
-	local p = Vector3.new(post - 0.326, G, -79.9 - 0.8)
+for _, x in { -40, -76 } do
+	local p = Vector3.new(x, G, -72.03 - 0.8)
 	local cf = CFrame.lookAt(p, p - Z)
 	put("SamplingTap", cf, smF)
 	put("SampleRiser", cf, smF):SetAttribute("Embedded", true) -- runs into a floor socket under Cell 2's water
+	local up = Instance.new("Part")
+	up.Name = "SamplingPost"
+	up.Shape = Enum.PartType.Cylinder
+	up.Anchored = true
+	up.CanCollide = false
+	up.CanQuery = false
+	up.Material = Enum.Material.Metal
+	up.Color = Color3.fromRGB(128, 130, 128)
+	up.Size = Vector3.new(1.8, 0.16, 0.16)
+	up.CFrame = cf * CFrame.new(0.326, 0.9, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	up:SetAttribute("R51Room", 2)
+	up.Parent = smF
 end
 
 -- 10. Low-pressure sodium lantern on the east wall over the outlet sump: the landmark down the walk
