@@ -40,6 +40,13 @@ Started 2026-12-16 ~22:20 local by the R51 Room 2 session. Coordinates: `tasks/s
 ## 2026-12-17 07:55 state
 - Batch C reviewed by Claude (render sheet OK, own verify: 17 meshes / 12 sets, EXIT 0), merged into main, worktree + branch removed. `room2_c` added to upload SETS. Next: `cd tools/studio/r51 && python upload.py room2_c` (background), insert the FBX, `python gen_kit.py room2_c R2C_Raw L2H_KitR2C`, then write + run `place_r2c.lua` (plan in the 07:00 entry). Then Astra D in a new worktree `../bw-codex-room3` (branch `codex/hq-room3`, brief `tasks/R51_astra_brief_D.md` copied as ASTRA_TASK.md).
 
+## 2026-12-17 08:50 state
+- Batch C uploaded (50 files, FBX 97789767722305), kit `L2H_KitR2C` (17 parts), `place_r2c.lua` RUN: penstocks A x 24 / B x -24 (pump hall door at x 14..18 forced the move from +-20), OutletWheelA/B targets (SpinRef OutletWheelPropA/B, SpinAxis Z) + GaugeOutletA/B cloned from old Level2, TRUNK MAIN dial at x 0 with Ref part `OutletGauge` (SurfaceGui Dial: numbers 0-10, needle at 3.2 bar), alarm bell x 2.6, HallBeacon1-4 Models (west x 29, north z -192, east x 53, south z -192; domes dark until the beat), InletMouth mesh + Ref part (north wall z -192, emits along -X), staff gauge on the division wall (x 2, z -150), silt stop + 3-high invisible SumpGuardW/N/S colliders (the 8-deep sump has no ladder), outlet bellmouth.
+- SetPieceFX: Studio had an uncommitted "Dec 16 flashfix" (Lights flicker = one brightness dip); synced into git (ed13c08) before my Beacons change (c5dd8f8, pushed to Studio with `push_src.py`, which refuses when Studio differs from HEAD).
+- PropCheck after C: only in-assembly box overlaps + panel-gauge BLOCKs. Game saved v1626. AgentNote `2026-12-17_R51_Room2BatchesBC` written after the save (lands in the next save).
+- BLOCKER for captures: the "Modifying packages disables auto-update" dialog (from inserting the kit FBX as a package) stops the viewport; background clicks are refused while the owner is in Studio. Shots: `tools/studio/r51/shots_r2c.json` (c01..c10). After the owner clicks OK: rl_apply, cap.py, rl_restore, review, fix.
+- Not wired yet: penstock door lift with wheel progress (door is static shut).
+
 ## Next steps (in order)
 1. When Astra ends: read `art/hq/out/room2_b/REPORT.md` and the log tail, run `verify.py` yourself, view the review sheet, fix or send back, commit on the branch, merge to main, remove worktree + branch, copy delivery to `Downloads/BlackWaterModels/BW2/room2_b`.
 2. Upload: add `"room2_b": "BW2R2B"` to SETS in `tools/studio/r51/upload.py`, run it; insert the FBX; `gen_kit.py room2_b <raw> L2H_KitR2B`.
