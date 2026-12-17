@@ -136,7 +136,13 @@ function M.Lights(parts,on,gap,opts)
 		task.delay((i-1)*(gap or .25),function()
 			if not p.Parent then return end
 			if opts.flicker~=false then
-				for k=1,3 do M.Lamp(p,k%2==1);task.wait(.04+math.random()*.06) end
+				-- (Dec 16 flashfix) photosensitivity: one brightness dip and back, >=.34 s apart (was 3 full off/on toggles at .04-.10 s)
+				local dl={};for _,l in lightsIn(p) do if l.Enabled and l.Brightness>0 then table.insert(dl,{l=l,b=l.Brightness}) end end
+				if #dl>0 then
+					for _,e in dl do e.l.Brightness=e.b*.35 end;task.wait(.34+math.random()*.08)
+					for _,e in dl do if e.l.Parent and math.abs(e.l.Brightness-e.b*.35)<1e-3 then e.l.Brightness=e.b end end;task.wait(.34+math.random()*.08)
+					if not p.Parent then return end
+				end
 			end
 			M.Lamp(p,on)
 			if not on and opts.pop~=false then
