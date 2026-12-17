@@ -37,6 +37,9 @@ Started 2026-12-16 ~22:20 local by the R51 Room 2 session. Coordinates: `tasks/s
 ## 2026-12-17 07:40 state
 - Astra batch C COMPLETE (12 props, 17 meshes, 12 sets, Astra's verify passed; group 1 hashes unchanged). Committed on `codex/hq-room2c` (not merged yet), delivery copied to `BW2/room2_c`. Claude has NOT yet viewed the review sheet (`BW2/room2_c/F2_Room2_Clearwell_C_previews.png`) or run verify itself: do that, then merge, remove the worktree + branch, add `"room2_c": "BW2R2C"` to upload SETS, upload, insert, gen_kit `L2H_KitR2C`, write + run `place_r2c.lua` (plan in the 07:00 entry; mounting numbers in `BW2/room2_c/REPORT.md`).
 
+## 2026-12-17 07:55 state
+- Batch C reviewed by Claude (render sheet OK, own verify: 17 meshes / 12 sets, EXIT 0), merged into main, worktree + branch removed. `room2_c` added to upload SETS. Next: `cd tools/studio/r51 && python upload.py room2_c` (background), insert the FBX, `python gen_kit.py room2_c R2C_Raw L2H_KitR2C`, then write + run `place_r2c.lua` (plan in the 07:00 entry). Then Astra D in a new worktree `../bw-codex-room3` (branch `codex/hq-room3`, brief `tasks/R51_astra_brief_D.md` copied as ASTRA_TASK.md).
+
 ## Next steps (in order)
 1. When Astra ends: read `art/hq/out/room2_b/REPORT.md` and the log tail, run `verify.py` yourself, view the review sheet, fix or send back, commit on the branch, merge to main, remove worktree + branch, copy delivery to `Downloads/BlackWaterModels/BW2/room2_b`.
 2. Upload: add `"room2_b": "BW2R2B"` to SETS in `tools/studio/r51/upload.py`, run it; insert the FBX; `gen_kit.py room2_b <raw> L2H_KitR2B`.
