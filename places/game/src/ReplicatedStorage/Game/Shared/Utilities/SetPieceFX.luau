@@ -156,6 +156,11 @@ end
 
 function M.Beacons(parts,seconds)
 	local stop=false
+	-- (R51) HQ beacon domes glow through an emissive mask: lit while the beacon turns, dark (0) when off
+	local function glow(on)
+		for _,p in parts do for _,g in glowIn(p) do local sa=glowSA(g);if sa then sa.EmissiveStrength=if on then g:GetAttribute('BWGlowEmissive') else 0 end end end
+	end
+	glow(true)
 	local conn=RunService.RenderStepped:Connect(function(dt)
 		for _,p in parts do
 			for _,l in lightsIn(p) do l.Enabled=true end
@@ -163,7 +168,7 @@ function M.Beacons(parts,seconds)
 			if spin and spin:IsA('BasePart') then spin.CFrame*=CFrame.Angles(0,dt*7,0) end
 		end
 	end)
-	local function off() if stop then return end;stop=true;conn:Disconnect();for _,p in parts do for _,l in lightsIn(p) do l.Enabled=false end end end
+	local function off() if stop then return end;stop=true;conn:Disconnect();glow(false);for _,p in parts do for _,l in lightsIn(p) do l.Enabled=false end end end
 	if seconds then task.delay(seconds,off) end
 	return off
 end
