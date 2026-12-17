@@ -14,6 +14,14 @@ Started 2026-12-16 ~22:20 local by the R51 Room 2 session. Coordinates: `tasks/s
 - Room 4 shell `01_Shell.PumpHall` (`tools/studio/r51/shell_r4.lua`): x 10..54, z -314..-414, floor -810, roof -768..-766. Door x 14..18 through the clearwell east wall at deck level (`WallEast_*` pieces, `PumpLiner_*`), BLOCKED by invisible `TempDoorBlock` until a landing exists. East-row panel x 0..23 in BackupR51; the bulkhead that sat in the doorway moved to x 21.
 - Astra batch B: brief `../bw-codex-room2b/ASTRA_TASK.md` (worktree `../bw-codex-room2b`, branch `codex/hq-room2b`, kit `art/hq/kits/f2_room2_clearwell_b.py`, delivery `art/hq/out/room2_b`, log `../bw-codex-room2b.log`). Codex was out of usage until 22:22, so a background job starts it at 22:25.
 
+## 2026-12-17 01:05 state (owner: ignore the usage limit; Codex weekly ~8% left)
+- Override line added in `C:\Users\chinm\.claude\blackwater_override.txt` (remove when the task ends).
+- Astra batch B ran 22:25 -> ~01:10: 23 props built and verified (31 meshes, 25 sets); it is fixing Glove1974 (read as a hand), HardHat (no suspension) and DrainValveStand wear itself.
+- `tools/studio/r51/place_r2b.lua` written (not run yet): bare decks + toe boards, HandrailEndR swap, WallPanelDoor (+.02 up, side liners trimmed .02), WalkSteps + SumpBridge (+ ramp colliders), drain valves A/B at (111.5, -780, -144/-240) with DrainValve targets cloned from old Level2 (SpinAxis Y) + GaugeDrain panels on the wall, LevelBoard at x 9 on the west wall (pointer at 6 m, ZeroCF attribute), StillingTube, OverflowBox (south wall z -180) + FlapValve (division wall x 2, z -190), 4 manholes (RoofSlab cut by GeometryService:SubtractAsync; open hatch at (36,-135) with RoofVoid1 box, void bulkhead, shaft SpotLight), sampling taps x2 (west gallery over Cell 2), SodiumLamp (east wall x 0, G+8.2, light in the bowl), lost items (raycast to floor).
+- `upload.py` SETS has `room2_b`.
+- SampleRiser: rebuild with `--only SampleRiser --deck-riser` (tide at 24 head) before upload. Check the SamplingTap post offset (+.326) in its preview.
+- Next briefs ready: `tasks/R51_astra_brief_C.md` (inlet/outlet: penstocks, headstock, InletMouth, TRUNK MAIN, bell, beacons, staff gauge, silt stop, bellmouth) and `tasks/R51_astra_brief_D.md` (Room 3 chlorine kit). Launch C right after B merges; tell the owner to use the Codex reset when it stops on usage.
+
 ## Next steps (in order)
 1. When Astra ends: read `art/hq/out/room2_b/REPORT.md` and the log tail, run `verify.py` yourself, view the review sheet, fix or send back, commit on the branch, merge to main, remove worktree + branch, copy delivery to `Downloads/BlackWaterModels/BW2/room2_b`.
 2. Upload: add `"room2_b": "BW2R2B"` to SETS in `tools/studio/r51/upload.py`, run it; insert the FBX; `gen_kit.py room2_b <raw> L2H_KitR2B`.

@@ -9,7 +9,7 @@ from smcplib import Client, GAME
 
 BW2 = r"C:\Users\chinm\Downloads\BlackWaterModels\BW2"
 SETS = {"room1_console": "BW2C", "room1_hq_b": "BW2HB", "room1_hq_c": "BW2HC", "room2_a": "BW2R2A",
-        "room2_a/tiling": "BW2R2T"}
+        "room2_a/tiling": "BW2R2T", "room2_b": "BW2R2B"}
 GROUP = "281081000"
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAPF = os.path.join(HERE, "upmap.json")
