@@ -128,7 +128,8 @@ local function panelRow(start, along, n, width, look, skip)
 	for i = 0, n - 1 do
 		if not (skip and skip[i]) then
 			local c = start + along * (width * (i + 0.5))
-			put(i % 2 == 0 and "WallPanel" or "WallPanelB", CFrame.lookAt(c, c + look), wF, width / 24, 1, 1)
+			local wp = put(i % 2 == 0 and "WallPanel" or "WallPanelB", CFrame.lookAt(c, c + look), wF, width / 24, 1, 1)
+			wp:SetAttribute("Embedded", true) -- kit note: face on the wall plane, returns recessed 0.5 into the wall
 			nW += 1
 		end
 	end
@@ -147,7 +148,7 @@ local function liner(name, x0, x1, y0, y1)
 	p.Size = Vector3.new(x1 - x0, y1 - y0, 0.03)
 	p.Position = Vector3.new((x0 + x1) / 2, (y0 + y1) / 2, -72.015)
 	p:SetAttribute("R51Room", 2)
-	p.Parent = wF
+	p.Parent = L["01_Shell"].Clearwell -- wall surface, so PropCheck counts it as structure
 end
 liner("DoorLiner_Low", -23, 23, -804, -780)
 liner("DoorLiner_S", -23, -4, -780, -770)
@@ -243,6 +244,10 @@ collider("StairRamp2", stairCF * CFrame.new(0, -18, -28) * CFrame.Angles(-a, 0, 
 local ladCF = CFrame.lookAt(Vector3.new(2, Y0, -100), Vector3.new(3, Y0, -100))
 put("FixedLadder", ladCF, galF, 1, 26 / 24, 1).Name = "L2H_FixedLadder_Main"
 collider("LadderTruss", CFrame.new(2.9, Y0 + 13, -100), Vector3.new(2, 26, 2), true)
+-- second ladder (brief: "the stair and two ladders down into Cell 1"), same face near the sump end
+local lad2CF = CFrame.lookAt(Vector3.new(2, Y0, -280), Vector3.new(3, Y0, -280))
+put("FixedLadder", lad2CF, galF, 1, 26 / 24, 1).Name = "L2H_FixedLadder_South"
+collider("LadderTruss_South", CFrame.new(2.9, Y0 + 13, -280), Vector3.new(2, 26, 2), true)
 
 -- 8. Division walk ends: ramp up from the west deck, a temporary bridge over the outlet sump to the east deck
 local function plate(name, cf, size, wedge)
@@ -262,7 +267,7 @@ plate("SumpBridge", CFrame.new(0, -778.2, -300), Vector3.new(4, 0.4, 8), false)
 plate("WalkRampEast", CFrame.new(0, G + 1, -307), Vector3.new(4, 2, 6), true)
 task.wait()
 
--- 9. Lights: bulkheads on the gallery walls (2 of 3 lit), festoon lines in Cell 1 (1 in 3 lit), one hero shadow at the stair
+-- 9. Lights: bulkheads on the gallery walls (2 of 3 lit), festoon lines in Cell 1 (1 in 2 lit), division-walk bulkheads, one hero shadow at the stair
 local nL, nLit = 0, 0
 local function bulk(p, look, lit)
 	local b = put("BulkheadLamp", CFrame.lookAt(p, p + look), lightF)
@@ -294,16 +299,19 @@ local fF = folder(lightF, "Festoons")
 local nF = 0
 for _, x in { 27, 63 } do
 	for s = 0, 10 do
-		local p1 = Vector3.new(x, Y0 + 12, -90 - 18 * s)
+		-- tie eyes on the column faces (shaft radius 1.25), not the column centres: span 15.5 of the kit's 18
+		local K = 15.5 / 18
+		local p1 = Vector3.new(x, Y0 + 12, -90 - 18 * s - 1.25)
 		local cf = CFrame.lookAt(p1, p1 + X)
-		put("FestoonCable", cf, fF)
-		local lamp = put("FestoonLamp", cf * CFrame.new(-9, -1.1, 0), fF)
+		put("FestoonCable", cf, fF, K, 1, 1):SetAttribute("R51FaceToFace", true)
+		local lamp = put("FestoonLamp", cf * CFrame.new(-9 * K, -1.1, 0), fF)
 		nF += 1
 		local sa = lamp:FindFirstChildOfClass("SurfaceAppearance")
-		if (s + (x == 63 and 1 or 0)) % 3 == 0 then
+		-- every other lamp lit (R51 captures: 1 in 3 left ~40 studs of dark; brief allows ~20)
+		if (s + (x == 63 and 1 or 0)) % 2 == 0 then
 			local l = Instance.new("PointLight")
-			l.Range = 14
-			l.Brightness = 0.7
+			l.Range = 18
+			l.Brightness = 0.8
 			l.Color = Color3.fromRGB(255, 196, 140)
 			l.Shadows = false
 			l.Parent = lamp
@@ -316,6 +324,22 @@ for _, x in { 27, 63 } do
 			lamp:SetAttribute("R51Dead", true)
 		end
 	end
+end
+-- division-wall walk: bulkheads on the walk-facing faces of the x +-9 columns, 3.5 above the walk, above full water
+local wlF = folder(lightF, "WalkLamps")
+for k = 0, 10, 2 do
+	local sx = (k % 4 == 0) and 1 or -1
+	local pos = Vector3.new(sx * (9 - 1.25), G + 2 + 3.5, -90 - 18 * k)
+	local b = put("BulkheadLamp", CFrame.lookAt(pos, pos + Vector3.new(-sx, 0, 0)), wlF)
+	local l = Instance.new("PointLight")
+	l.Range = 16
+	l.Brightness = 0.9
+	l.Color = Color3.fromRGB(255, 214, 170)
+	l.Shadows = false
+	l.Parent = b
+	CS:AddTag(b, "BWLamp")
+	nL += 1
+	nLit += 1
 end
 local hero = Instance.new("Part")
 hero.Name = "L2H_StairHeroLight"

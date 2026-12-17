@@ -291,7 +291,7 @@ local function classify(
 	if string.sub(p.Name, 1, 5) == 'Bake_' or p:GetAttribute('R46Built') then
 		return p, 'bake', nil, bw28
 	end
-	if p:GetAttribute('R46Collider') or p:HasTag('EHInvisibleCollider') then
+	if p:GetAttribute('R46Collider') or p:GetAttribute('R51Collider') or p:HasTag('EHInvisibleCollider') then
 		return p, 'collider', nil, bw28
 	end
 	if structure then
@@ -780,6 +780,6 @@ end
 return { Run = run }
 ]==]
 m.Parent=SS
-local ok,res=pcall(function() return require(m:Clone()).Run(workspace.BlackwaterAuthoring.Level2_R50,{maxItems=40}) end)
+local ok,res=pcall(function() return require(m:Clone()).Run(workspace.BlackwaterAuthoring.Level2_R50,{maxItems=60}) end)
 m:Destroy()
 return ok and res or ("ERR "..tostring(res))

@@ -288,7 +288,7 @@ local function classify(
 	if string.sub(p.Name, 1, 5) == 'Bake_' or p:GetAttribute('R46Built') then
 		return p, 'bake', nil, bw28
 	end
-	if p:GetAttribute('R46Collider') or p:HasTag('EHInvisibleCollider') then
+	if p:GetAttribute('R46Collider') or p:GetAttribute('R51Collider') or p:HasTag('EHInvisibleCollider') then
 		return p, 'collider', nil, bw28
 	end
 	if structure then
