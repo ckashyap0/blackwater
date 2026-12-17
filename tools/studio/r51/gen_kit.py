@@ -92,8 +92,12 @@ kit:SetAttribute("R51Built", true)
 kit:SetAttribute("R51Source", %s)
 local out = {}
 for _, r in ROWS do
-	local mp = raw:FindFirstChild(r.name)
-	assert(mp and mp:IsA("MeshPart"), "missing mesh " .. r.name)
+	local src = raw:FindFirstChild(r.name)
+	assert(src and src:IsA("MeshPart"), "missing mesh " .. r.name)
+	-- (R51) insert_asset brings the FBX in as a Package; editing its parts in place pops Studio's modal
+	-- "Modifying packages disables auto-update" dialog, which blocks the viewport. Work on a clone (no
+	-- PackageLink) and only delete the untouched raw Package at the end.
+	local mp = src:Clone()
 	local ratio = mp.Size.X / r.size[1]
 	-- meshes over 2048 studs at the 100x import are shrunk evenly by Roblox: accept any uniform scale
 	local ry, rz = mp.Size.Y / r.size[2], mp.Size.Z / r.size[3]

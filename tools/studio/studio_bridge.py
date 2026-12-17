@@ -79,7 +79,7 @@ class Bridge:
     def studio_id(self, place):
         ok, text, _ = self.tool("list_roblox_studios", {})
         for s in json.loads(text).get("studios", []):
-            if s.get("name", "").split(" (")[0] == place:
+            if (s.get("name") or "").split(" (")[0] == place:
                 return s["id"]
         raise SystemExit("no open Studio named " + place + ": " + text[:300])
 

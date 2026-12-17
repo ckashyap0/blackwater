@@ -227,6 +227,7 @@ Paths are the same in both places unless marked.
 - Call `list_roblox_studios` first. IDs change on every reconnect, so pick by place name.
 - Calls over 60 s time out but may still run. Check state before retrying.
 - Another agent may be working in the same Studio session. Check for imports and props before touching anything.
+- `insert_asset` brings an upload in as a Package. Never edit its parts in place: clone them out (a clone has no `PackageLink`), edit the clones, then delete the untouched package. Editing a package pops a modal "Modifying packages" dialog that blocks `screen_capture` until someone clicks OK.
 - `user_mouse_input` can queue clicks. Stray clicks bought boxes during tests.
 
 ### Testing
