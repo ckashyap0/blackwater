@@ -315,9 +315,19 @@ def immersed(nb, finish, head=0):
     return wet(nb,level,base)
 
 
-section_props.add('PenstockSpindle')
+section_props.update(('PenstockSpindle','StaffGauge','SiltStop'))
 
 
+section_skyline = skyline
+
+
+def skyline(rects, width, margin):
+    # A's shelf packer can extend the shelves beside a large first island
+    # into the rows above it. Use the framework skyline for that case (oak
+    # backboard), keeping the fast path for small, repeated sections.
+    if len(rects) >= 500 and any((w+margin)*(h+margin) > .2 for w,h in rects):
+        return standard_skyline(rects,width,margin)
+    return section_skyline(rects,width,margin)
 
 
 def lip_finish(nb):
@@ -559,6 +569,204 @@ def amber_beacon():
     return p.main()
 
 
+def staff_print():
+    # 480 px/stud. Register every decimetre to the floor, including the
+    # baseline of the first E. Only the zero numeral has to clear the sill.
+    w, h, pitch = 240, 10560, 160
+    mask = sans_mask(w,h,[(str(i),172,h-max(78,10*i*pitch),109) for i in range(7)])
+    for i in range(66):
+        y = h-i*pitch
+        length = 121 if i%10 == 0 else 108 if i%5 == 0 else 94
+        mask[y-112:y,14:33] = 1
+        for d,end in [(0,length),(46,78),(92,94)]:
+            mask[y-d-20:y-d,14:end] = 1
+    mask[:13,14:94] = 1
+    return to_bpy('InletStaff',mask,'Non-Color')
+
+
+def staff_enamel(nb, im):
+    x,_,z = [nb.mul(v,S) for v in nb.xyz()]
+    uv = nb.n('ShaderNodeCombineXYZ',X=nb.add(.5,nb.mul(2,x)),Y=nb.mul(z,1/22))
+    ink = nb.n('ShaderNodeTexImage','Color',_image=im,_extension='EXTEND',Vector=uv)
+    # Iron bleeds from under the washers. A fractured black rim separates
+    # the oxide from sound enamel, with thinner chips along the folded edges.
+    grain = nb.noise(89,4,.68,seed=7)
+    flake = nb.noise(31,6,.69,dist=.46)
+    dx = nb.sub(x,.145)
+    dz = nb.math('PINGPONG',nb.sub(z,.5),1.75)
+    radius = nb.math('SQRT',nb.add(nb.mul(dx,dx),nb.mul(dz,dz)))
+    bolt = nb.smooth(radius,.106,.033)
+    edge = nb.smooth(nb.math('ABSOLUTE',x),.208,.25)
+    damage = nb.add(nb.mul(bolt,.49),nb.mul(edge,.26))
+    damage = nb.add(damage,nb.add(flake,nb.mul(nb.sub(grain,.5),.49)))
+    rim = nb.smooth(damage,.719,.76)
+    rust = nb.smooth(damage,.787,.832)
+    below = nb.math('FRACT',nb.mul(nb.sub(.5,z),1/3.5))
+    drift = nb.noise(45,5,.64,stretch=(1,1,.12))
+    run = nb.math('ABSOLUTE',nb.add(dx,nb.mul(nb.sub(drift,.5),.091)))
+    stain = nb.mul(nb.smooth(below,.133,0),nb.smooth(run,.046,.007))
+    oxide = nb.mixc(grain,(.104,.026,.008),(.53,.151,.021))
+    white = nb.mixc(grain,(.684,.677,.598),(.91,.90,.85))
+    col = nb.mixc(ink,white,(.006,.007,.006))
+    col = nb.mixc(nb.mul(stain,.75),col,oxide)
+    col = nb.mixc(rim,col,(.012,.009,.006))
+    col = nb.mixc(rust,col,oxide)
+    base = col,nb.mixf(rim,.24,.81),0,nb.sub(nb.mul(grain,.064),nb.mul(rim,.43))
+    film,rr,m,h = wet(nb,z,base,.76)
+    # Keep the ink legible under the calcium band at 6 m and silt at zero.
+    keep = nb.add(nb.mul(ink,.76),nb.mul(rim,.55))
+    keep = nb.add(keep,nb.smooth(z,1.17,0,0,.40))
+    return nb.mixc(keep,film,col),rr,m,h
+
+
+def staff_gauge():
+    p = fitting('StaffGauge','wall','hand')
+    # Folded channel, returns to the wall, vitreous face rolled over its
+    # edges. One continuous perimeter omits both buried contact faces.
+    half = [(.141,-.135),(.148,-.132),(.151,-.125),(.151,-.004),(.155,0),
+            (.162,0),(.166,-.004),(.166,-.14),(.17,-.147),(.177,-.15),
+            (.241,-.15),(.247,-.153),(.25,-.159),(.25,-.166),(.247,-.172),(.241,-.174)]
+    profile = half+[(-x,y) for x,y in reversed(half)]
+    path = [metres(0,0,22*i/6) for i in range(7)]
+    faces = p.sweep('WetIron',path,prof=[metres(*q) for q in profile],ref=(0,-1,0))
+    front = [f for f in faces if f.calc_center_median().y < -.15*STUD]
+    p._finish_faces(front,'StaffEnamel')
+    for i in range(7):
+        access_anchor(p,'WetBolt',(.145,-.174,.5+3.5*i),OUTWARD,.72)
+    p.notes[''] = ('Tank floor at wall, bottom centre. Channel projects .15, enamel face at '
+                   'Roblox Z=-.174. Black E every .1 m, numerals 0 to 6 m. The 6 m line '
+                   'is at Y=20, with .6 m of staff above full water.')
+    p.views = [(0,0),(-38,12),(64,-14)]
+    p.detail = (metres(0,-.174,19.68),.735,9,1)
+    return p
+
+
+def sump_finish(nb, finish):
+    # The bed and lip retain the column's brown silt and green biofilm.
+    # Wiped high spots on metal and exposed aggregate break through the film.
+    x,y,z = [nb.mul(v,S) for v in nb.xyz()]
+    grit = nb.noise(83,4,.65)
+    patch = nb.noise(7,6,.67,dist=.49,seed=4.1)
+    if finish == 'kerb':
+        pores = nb.smooth(nb.vor(47),.207,.068)
+        sand = nb.noise(19,5,.63,seed=2.3)
+        col = nb.mixc(patch,(.125,.134,.122),(.409,.384,.314))
+        col = nb.scalec(col,nb.smooth(grit,.17,.83,.51,1.29))
+        col = nb.mixc(pores,col,(.026,.022,.014))
+        h = nb.sub(nb.add(nb.mul(grit,.79),nb.mul(sand,.67)),nb.mul(pores,1.36))
+        # Short pour joints and oxide runs from the embedded steel angle.
+        u = nb.mixf(nb.math('GREATER_THAN',nb.sub(-8,y),nb.math('ABSOLUTE',x)),y,x)
+        joint = nb.math('PINGPONG',u,2)
+        joint = nb.smooth(nb.add(joint,nb.mul(nb.sub(sand,.5),.023)),.027,.006)
+        col = nb.mixc(joint,col,(.058,.047,.03))
+        h = nb.sub(h,nb.mul(joint,1.14))
+        bleed = nb.noise(21,5,.63,stretch=(1,1,.118),dist=.29)
+        streak = nb.mul(nb.smooth(bleed,.56,.71),nb.smooth(z,.13,.61))
+        col = nb.mixc(streak,col,(.226,.059,.011))
+        base = col,nb.mixf(grit,.63,.89),0,h
+    elif finish == 'bell':
+        base = paint(nb,(.087,.108,.097),under=(.174,.071,.029),chips=.97,
+                     rough=.57,hammer=.91,rust=.73,streak=.69,grime=.9)
+    else:
+        base = steel(nb,finish)
+    col,r,m,h = base
+    film,rr,mm,hh = wet(nb,z,base)
+    cover = nb.smooth(patch,.29,.71,.31 if finish == 'kerb' else .16,.82)
+    cover = nb.add(cover,nb.smooth(z,.33,0,0,.49))
+    col = nb.mixc(cover,col,film)
+    # Sediment accumulates on upward faces, particularly at the feet of
+    # fasteners and the ledge inside the grate seat.
+    ao = nb.ao(.047)
+    pool = nb.add(patch,nb.mul(nb.sub(1,ao),.28))
+    pool = nb.mul(nb.smooth(pool,.531,.694),nb.smooth(nb.nrm()[2],.18,.88))
+    col = nb.mixc(pool,col,nb.mixc(grit,(.069,.046,.024),(.25,.182,.083)))
+    col = nb.scalec(col,nb.smooth(ao,0,1,.39,1))
+    return (col,nb.mixf(pool,nb.mixf(cover,r,rr),.81),nb.mixf(pool,nb.mixf(cover,m,mm),0),
+            nb.add(nb.mixf(cover,h,hh),nb.mul(pool,.63)))
+
+
+def silt_stop():
+    p = fitting('SiltStop','floor','large')
+    # Distance out from the pit, height. The rolled angle sits in a rebate
+    # on the wet side. Mitre both materials at the same corner stations.
+    section = [(.016,0),(.016,.516),(.019,.529),(.006,.529),(0,.536),
+               (0,.701),(.005,.719),(.017,.733),(.033,.738),(.201,.738),
+               (.212,.732),(.218,.721),(.229,.734),(.24,.75),(.55,.75),
+               (.564,.746),(.595,.715),(.6,.701),(.6,.019),(.592,0)]
+    stations = [(-8,-d,-1,0) for d in (0,4,8,12)]
+    stations += [(-8,-16,-1,-1),(-4,-16,0,-1),(0,-16,0,-1),(4,-16,0,-1),(8,-16,1,-1)]
+    stations += [(8,-d,1,0) for d in (12,8,4,0)]
+    rings = [[metres(x+u*dx,y+u*dy,z) for u,z in section] for x,y,dx,dy in stations]
+    faces = loft(p,'Kerb',rings)
+    p._finish_faces([f for i,f in enumerate(faces) if 2 <= i%len(section) < 11],'PitAngle')
+    for i,f in enumerate(faces):
+        if i%len(section) in (0,5,8,13,15,17,19):
+            f.smooth = False
+    # Low peened heads on the top leg finish flush with the kerb crown.
+    row = [(side*8.119,-d) for side in (-1,1) for d in range(1,16,2)]
+    row += [(x,-16.119) for x in range(-7,8,2)]
+    for x,y in row:
+        turned(p,'PitBolt',[(.052,.738),(.05,.743),(.039,.748),(.021,.75),(0,.75)],(x,y,0),16)
+    p.notes[''] = ('Tank floor on wall at opening centreline. Open back at Z=0. Keep the '
+                   '16 x 16 pit clear from X=-8 to 8 and Z=-16 to 0. Kerb runs outside '
+                   'the opening, .6 thick and .75 high. Sump centre is (0,0,-8) in plan.')
+    p.views = [(0,57),(-32,26),(145,21)]
+    p.detail = (metres(7.63,-15.92,.48),1.23,-37,31)
+    return p
+
+
+def outlet_bellmouth():
+    p = fitting('OutletBellmouth','floor')
+    # Splayed casting with a toroidal return and an annular ledge for
+    # the lift-out basket. Keep the bore open down to a recessed shadow.
+    turned(p,'PitIron',[(1.071,0),(1.553,0),(1.59,.027),(1.59,.105),
+                        (1.571,.126),(1.34,.126),(1.287,.142),(1.249,.184),
+                        (1.242,.25),(1.261,.347),(1.302,.437),(1.389,.546),
+                        (1.506,.638),(1.652,.708),(1.802,.746),(1.94,.767),
+                        (1.984,.792),(2,.838),(2,1.13),(1.992,1.167),(1.97,1.191),
+                        (1.939,1.2),(1.854,1.2),(1.824,1.19),(1.81,1.165),
+                        (1.81,.948),(1.791,.93),(1.565,.93),(1.493,.904),
+                        (1.346,.828),(1.231,.725),(1.146,.589),(1.095,.448),
+                        (1.071,.306),(1.071,0)],n=88)
+    turned(p,'PitBore',[(1.072,.016),(0,.016)],n=88)
+    for i in range(16):
+        a = TAU*(i+.5)/16
+        access_anchor(p,'PitBolt',(1.453*cos(a),1.453*sin(a),.126),UP,1.71)
+
+    p.part('_Grating','Same sump-floor origin. Lift the rim, bars and both recessed eyes '
+                       'as one mesh along local +Y. Underside seats at Y=.93.')
+    turned(p,'PitAngle',[(1.591,.947),(1.606,.93),(1.771,.93),(1.786,.948),
+                         (1.786,1.144),(1.774,1.167),(1.752,1.177),(1.624,1.177),
+                         (1.602,1.17),(1.591,1.144),(1.591,.947)],n=88)
+    # The two eye carriers dip below tread level. Both bows and their
+    # upset feet stay within the lip height, leaving the grate walkable.
+    for i in range(-7,8):
+        x = i*.219
+        end = math.sqrt(1.663**2-x*x)
+        levels = [(-end,1.173),(end,1.173)]
+        if abs(i) == 5:
+            levels[1:1] = [(-.306,1.173),(-.272,1.162),(-.203,1.041),(-.18,1.026),
+                           (.18,1.026),(.203,1.041),(.272,1.162),(.306,1.173)]
+            for y in (-.128,.128):
+                turned(p,'PitBolt',[(.043,1.026),(.041,1.041),(.027,1.054)],(x,y,0),20)
+            bow = [(x,.128*cos(a),1.039+.128*sin(a)) for a in (j*pi/24 for j in range(25))]
+            rod(p,'PitBolt',bow,.031,16,caps=False)
+        rings = []
+        for y,top in levels:
+            section = chamfer([(-.045,.994),(-.045,top),(.045,top),(.045,.994)],.009)
+            rings.append([metres(x+u,y,z) for u,z in section])
+        loft(p,'PitAngle',rings)
+    for y in (-.51,.51):
+        end = math.sqrt(1.633**2-y*y)
+        rod(p,'PitBolt',[(-end,y,.963),(end,y,.963)],.033,18,caps=False)
+    p.notes[''] = ('Sump floor at bore centre, axis Roblox +Y. Lip diameter 4, top Y=1.2 '
+                   'including grating. Place at (0,-8,-8) relative to SiltStop in the '
+                   '8-deep pit. Recessed dark stop covers the solid floor.')
+    p.views = [(0,36),(-38,67),(63,10)]
+    p.detail = (metres(1.105,0,1.04),.465,-27,34)
+    return p.main()
+
+
 def delivery_notes():
     """Keep a usable mounting schedule even on a partial --only delivery."""
     with open(os.path.join(OUT,'manifest.json'),encoding='utf-8') as f:
@@ -600,6 +808,7 @@ def main():
         'PenstockSpindle':penstock_spindle,
         'InletMouth':inlet_mouth, 'TrunkMainDial':trunk_dial,
         'AlarmBell':alarm_bell, 'AmberBeacon':amber_beacon,
+        'StaffGauge':staff_gauge, 'SiltStop':silt_stop, 'OutletBellmouth':outlet_bellmouth,
     }
     wanted = ARGS[ARGS.index('--only')+1].split(',') if '--only' in ARGS else list(builders)
     props = [builders[k]() for k in wanted]
@@ -624,6 +833,11 @@ def main():
                                          bare=(.42,.402,.374),chips=.83,grime=.67,rust=.44)),
                       'BulbGold':(enamel,dict(base=(.94,.713,.369))),
                       'AmberGlass':surface(amber_glass,emissive=1.65,tint=(1,.5,.05),clear=.43)})
+        if 'StaffEnamel' in names:
+            specs['StaffEnamel'] = staff_enamel,dict(im=staff_print())
+        for key,finish in [('Kerb','kerb'),('PitAngle','Zinc'),('PitBolt','Bolt'),('PitIron','bell')]:
+            specs[key] = sump_finish,dict(finish=finish)
+        specs['PitBore'] = flat,dict(c=(.002,.004,.003))
         if 'TrunkPlate' in names:
             mask = sans_mask(1392,320,[('TRUNK MAIN',696,160,121)])
             specs['TrunkPlate'] = marking,dict(im=to_bpy('MainPlate',mask,'Non-Color'),plate=True)
@@ -633,8 +847,8 @@ def main():
                 y = 360+100*i
                 draw_line(mask,(14,y),(287 if i%4==0 else 154,y),18 if i%4==0 else 10)
             specs['Position'] = marking,dict(im=to_bpy('Position',mask,'Non-Color'),plate=True)
-    compact = {'AlarmBell','AmberBeacon'}
-    sizes = {p.texture_set: (1024,1024) if p.name in compact else (2048,2048) for p in props}
+    # The fluted lens, reflector and bracket together fall below hand density at 1K.
+    sizes = {p.texture_set: (1024,1024) if p.name == 'AlarmBell' else (2048,2048) for p in props}
     run_kit(KIT,props,specs,resolutions=sizes)
     if NORENDER and '--shape' not in ARGS:
         delivery_notes()
