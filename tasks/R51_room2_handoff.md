@@ -60,6 +60,12 @@ Started 2026-12-16 ~22:20 local by the R51 Room 2 session. Coordinates: `tasks/s
 - Game saved v1630. Nothing published.
 - Still not checked: beacon spin, lever swing direction, inlet spray direction (all need a playtest); penstock door does not lift with wheel progress.
 
+## 2026-12-17 18:20 state (Room 4 started)
+- Astra E (Room 4 pump hall kit, brief `tasks/R51_astra_brief_E.md`) running in `../bw-codex-room4` (branch `codex/hq-room4`), log `../bw-codex-room4.log`. Delivery `art/hq/out/room4`.
+- Records done for Rooms 2-3: vault Round Log + Floors/Floor 2.md, plan log, claim line (93b1e88).
+- Studio closed itself or was closed after the v1630 save (no Roblox process left). Pending in Studio: AgentNote `2026-12-17_R51_Room3AndPackages` (text in scratch `note.lua`: Room 3 locations + the package-dialog cause/fix). Reopen the Game place before the Room 4 import.
+- Room 4 placement plan (draft, adapt to the kit's real origins): hall inner x 11..53, z -314..-413, floor -810, ceiling -768; door x 14..18 at -780 in the z -312..-314 wall. Entry landing (GalleryDeckBare) x 11..19, z -314..-318 at -780; stairs down along -Z on the west wall (x 12..15): 3 flights of 6 rise with 4-deep landings at -786 and -792, reaching the west gallery (-798) at about z -353; gallery along the west wall to the far end, wrapping the far end wall (z -409..-413); a 2-flight stair from the far gallery to the floor. Columns under the front edge every 8. Three pump sets on plinths in a row down the hall, walkway in front; suction header along the west side, blue discharge header along the east wall to the far end; starters HighLift1..3 + mimic + chart recorders on the east side facing the pumps; PumpCard post by the stair foot facing away from the pumps; Paper P2 on the wall by the card; PillarLamp1/2 switches on two gallery columns; RLM domes in two rows (one mercury bank); crane runways on both long walls, girder mid-hall with the hook.
+
 ## Next steps (in order)
 1. When Astra ends: read `art/hq/out/room2_b/REPORT.md` and the log tail, run `verify.py` yourself, view the review sheet, fix or send back, commit on the branch, merge to main, remove worktree + branch, copy delivery to `Downloads/BlackWaterModels/BW2/room2_b`.
 2. Upload: add `"room2_b": "BW2R2B"` to SETS in `tools/studio/r51/upload.py`, run it; insert the FBX; `gen_kit.py room2_b <raw> L2H_KitR2B`.
