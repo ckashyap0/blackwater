@@ -53,6 +53,13 @@ Started 2026-12-16 ~22:20 local by the R51 Room 2 session. Coordinates: `tasks/s
 - PropCheck clean for Room 3. Game saved (see commit). Captures: `tools/studio/r51/shots_r3.json` + `shots_r2c.json`, both still blocked by the package dialog.
 - Open in Room 3: chlorinator meter faces blank; drums have no transport hoods (kept off, valves fitted); copper pigtails end at their unions (no supply line).
 
+## 2026-12-17 16:55 state (captures done; package dialog fixed)
+- Cause of the "Modifying packages" dialog: `insert_asset` brings each kit FBX in as a Package, and `gen_kit.py` edited its parts in place. Fixed (81abad3): the kit Lua now clones each mesh out of the import and deletes the untouched package. `R51_Kits.BW2H_Room1_HQ` (the last R51 package copy) swapped for a plain copy; `R51_Kits` holds no package links. Gotcha in CLAUDE.md (Studio MCP), lesson in `tasks/lessons.md`.
+- Captures (game light) of batch C and Room 3 taken and reviewed: `Downloads/BlackWaterModels/BW2/room2_shots_r51` (`sheet_c.jpg`, `sheet_r3.jpg`, `sheet_torch.jpg`). `cap.py` takes `"torch": true` per shot (a temporary SpotLight at the camera, removed after the run) for places that are black at runtime; `shots_r2c_torch.json` re-shoots the tank-floor props that way: penstock gate + spindle, inlet mouth, staff gauge, sump + silt stop, west beacon all seated.
+- Room 3 fixes (`fix_r3a.lua`, RUN): well-glass PointLights B1.5 R24 -> B1 R18 (the room was evenly lit, brighter than the rest of the floor; now warm pools; old values in attribute `R51Was`); `PPE.ShowerSignText` = Arimo "EMERGENCY SHOWER" SurfaceGui over the blank green sign.
+- Game saved v1630. Nothing published.
+- Still not checked: beacon spin, lever swing direction, inlet spray direction (all need a playtest); penstock door does not lift with wheel progress.
+
 ## Next steps (in order)
 1. When Astra ends: read `art/hq/out/room2_b/REPORT.md` and the log tail, run `verify.py` yourself, view the review sheet, fix or send back, commit on the branch, merge to main, remove worktree + branch, copy delivery to `Downloads/BlackWaterModels/BW2/room2_b`.
 2. Upload: add `"room2_b": "BW2R2B"` to SETS in `tools/studio/r51/upload.py`, run it; insert the FBX; `gen_kit.py room2_b <raw> L2H_KitR2B`.

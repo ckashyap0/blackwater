@@ -1,0 +1,86 @@
+[
+{
+"id": "c04_gateA_floor_torch",
+"cam": [
+24,
+-800,
+-299
+],
+"at": [
+24,
+-801,
+-312
+],
+"torch": true
+},
+{
+"id": "c05_inlet_torch",
+"cam": [
+96,
+-800,
+-192
+],
+"at": [
+115,
+-798,
+-192
+],
+"torch": true
+},
+{
+"id": "c06_beaconN_inlet_torch",
+"cam": [
+86,
+-798,
+-200
+],
+"at": [
+114,
+-786,
+-192
+],
+"torch": true
+},
+{
+"id": "c07_staffgauge_torch",
+"cam": [
+12,
+-800,
+-150
+],
+"at": [
+2,
+-795,
+-150
+],
+"torch": true
+},
+{
+"id": "c08_sump_torch",
+"cam": [
+16,
+-799,
+-289
+],
+"at": [
+0,
+-808,
+-304
+],
+"torch": true
+},
+{
+"id": "c10_beaconW_torch",
+"cam": [
+29,
+-775,
+-80
+],
+"at": [
+29,
+-772.6,
+-72
+],
+"torch": true
+}
+]
