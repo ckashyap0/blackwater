@@ -45,4 +45,4 @@ for _, r in {%s} do
 	v:SetAttribute("R51Source", "art/hq f2_room3_chlorine tiling")
 	v.Parent = bw2
 end
-return "variants ok; DADO_ID %s""" % (", ".join(rows), aid(man["tiling"]["ChlorDado"]["maps"]["Color"])))
+return "variants ok; DADO_ID %s\"""" % (", ".join(rows), aid(man["tiling"]["ChlorDado"]["maps"]["Color"])))

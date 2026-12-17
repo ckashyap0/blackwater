@@ -189,6 +189,7 @@ put("NoticeFrame", nf, hF)
 put("NoticeFrame_Glass", nf, hF)
 local p1 = oldClone("Paper_P1", nf * CFrame.new(0, 1.1, -0.073), hF)
 p1.Size = Vector3.new(1.34, 1.94, 0.02)
+p1.CanCollide = false
 table.insert(log, "header, isolator + ChlorLever/ChlorLeverHandle, notice + Paper_P1")
 
 -- 4. west end: chlorinator cabinet and the low extract grille; south wall: gas detector reading 0.0 ppm
@@ -237,6 +238,7 @@ put("PPELockerDoor", lk * CFrame.new(-1.153, 0.334, -0.753), eF)
 collider("PPELockerCol", lk * CFrame.new(0, 3, 0), Vector3.new(2.4, 6, 1.5))
 local p4 = oldClone("Paper_P4", lk * CFrame.new(-0.58, 3.4, 0.66), eF)
 p4.Size = Vector3.new(0.9, 1.15, 0.03)
+p4.CanCollide = false
 put("GasMask", mount("E", 123.6, F + 5.6), eF)
 local sp = Vector3.new(117.7, F, -180.2)
 put("EmergencyShower", CFrame.lookAt(sp, sp + X), eF)

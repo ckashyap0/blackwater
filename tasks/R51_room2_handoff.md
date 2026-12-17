@@ -47,6 +47,12 @@ Started 2026-12-16 ~22:20 local by the R51 Room 2 session. Coordinates: `tasks/s
 - BLOCKER for captures: the "Modifying packages disables auto-update" dialog (from inserting the kit FBX as a package) stops the viewport; background clicks are refused while the owner is in Studio. Shots: `tools/studio/r51/shots_r2c.json` (c01..c10). After the owner clicks OK: rl_apply, cap.py, rl_restore, review, fix.
 - Not wired yet: penstock door lift with wheel progress (door is static shut).
 
+## 2026-12-17 09:40 state (Room 3 placed)
+- Astra D (Room 3 chlorine kit) built, reviewed (renders + own verify 23 meshes / 16 sets), merged; delivery `BW2/room3`; uploaded 80 files (FBX 102630982013792); kit `L2H_KitR3`; MaterialVariants BW2_ChlorTile / BW2_ChlorDado / BW2_QuarryFloor / BW2_CreamPaint (`gen_tiling_r3.py`).
+- `place_r3.lua` RUN: 18 band liners (dado = Texture on 1-stud liners, tile to F+7, cream paint above; cut round the window, door and entry pit), quarry floor + cream ceiling on the shell; drums on scales on the north wall (valves to -X) + CylinderValve1/2 targets; header at F+4.5 with the isolator in a 3-stud break, ChlorLeverHandle = Model with a Hinge PrimaryPart on the spindle (LeverAxis Z, LeverDeg 90 on the ChlorLever target); NoticeFrame + Paper_P1 above the header beside the lever; chlorinator + extract grille at the west end; gas detector (0.0 ppm overlay, red lamp dark) on the south wall; PPE locker (door ajar, Paper_P4 in the right cubby), gas mask, emergency shower by the steps; ChlorLamp1/2 Models (well-glass, PointLight R24 B1.5) + ChlorCorner. Colliders in `01_Shell.ChlorineRoom.Colliders`. Papers CanCollide false.
+- PropCheck clean for Room 3. Game saved (see commit). Captures: `tools/studio/r51/shots_r3.json` + `shots_r2c.json`, both still blocked by the package dialog.
+- Open in Room 3: chlorinator meter faces blank; drums have no transport hoods (kept off, valves fitted); copper pigtails end at their unions (no supply line).
+
 ## Next steps (in order)
 1. When Astra ends: read `art/hq/out/room2_b/REPORT.md` and the log tail, run `verify.py` yourself, view the review sheet, fix or send back, commit on the branch, merge to main, remove worktree + branch, copy delivery to `Downloads/BlackWaterModels/BW2/room2_b`.
 2. Upload: add `"room2_b": "BW2R2B"` to SETS in `tools/studio/r51/upload.py`, run it; insert the FBX; `gen_kit.py room2_b <raw> L2H_KitR2B`.
