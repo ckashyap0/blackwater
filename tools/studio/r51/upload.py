@@ -9,7 +9,7 @@ from smcplib import Client, GAME
 
 BW2 = r"C:\Users\chinm\Downloads\BlackWaterModels\BW2"
 SETS = {"room1_console": "BW2C", "room1_hq_b": "BW2HB", "room1_hq_c": "BW2HC", "room2_a": "BW2R2A",
-        "room2_a/tiling": "BW2R2T", "room2_b": "BW2R2B", "room2_c": "BW2R2C"}
+        "room2_a/tiling": "BW2R2T", "room2_b": "BW2R2B", "room2_c": "BW2R2C", "room3": "BW2R3", "room3/tiling": "BW2R3T"}
 GROUP = "281081000"
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAPF = os.path.join(HERE, "upmap.json")
@@ -31,7 +31,7 @@ def jobs():
             if f.endswith(".fbx"):
                 yield p, "Model", pre + "_" + f[:-4], None
                 continue
-            if not f.endswith(".png") or "_previews" in f or "_details" in f or f.endswith("_2x2.png"):
+            if not f.endswith(".png") or "_previews" in f or "_details" in f or f.endswith("_2x2.png") or f.endswith("_2x1.png"):
                 continue
             if (f.endswith("_Metal.png") or f.endswith("_Metalness.png")) and np.asarray(Image.open(p).convert("RGB")).max() == 0:
                 yield p, "SKIP", None, None
