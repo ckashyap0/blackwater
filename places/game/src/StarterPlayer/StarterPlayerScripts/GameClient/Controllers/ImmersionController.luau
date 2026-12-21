@@ -6,8 +6,7 @@ local Shared=game.ReplicatedStorage.Game.Shared
 local Scope=require(Shared.Utilities.CleanupScope)
 local Config=require(Shared.Config.ImmersionConfig)
 local Guard=require(Shared.Utilities.PropStandGuard) -- (Nov 30) never standing on top of props
--- Standard cinematic motion blur: {per radian/sec of turning, while sprinting, max size}.
-local MOTION_BLUR={.45,1.0,2.4} -- (Nov 29, Ryan: 'a TAD bit of motion blur') turning reads a little more; still subtle
+-- (R54, Chinmay) no motion blur: a full-screen blur reads as dropped frames
 -- (Nov 29) your own breathing after a run: winded as stamina runs out, slowing as you recover. PSE only.
 local PANT={'rbxassetid://9125573322','rbxassetid://9125573009','rbxassetid://9120658787'} -- PSE panting (MartyFear's pool)
 local RECOVER='rbxassetid://9114555699' -- PSE 'Gasp Trouble Breathing 3'
@@ -78,12 +77,10 @@ function Controller:_Camera(dt)
  local moving=grounded and h.MoveDirection.Magnitude>.05 and speed>.1
  local blend=1-math.exp(-Config.MotionResponse*math.min(dt,.1))
  self._weight+=(math.clamp(moving and speed/12 or 0,0,1)-self._weight)*blend
- local sprintTarget=moving and self._player:GetAttribute('EHSprinting')==true and 1 or 0
+ local sprintTarget=moving and self._player:GetAttribute('EHSprintLocal')==true and 1 or 0
  self._sprint+=(sprintTarget-self._sprint)*blend
  if not active or self._menu then
   self._wasActive=false
-  self._lastLook=nil
-  if self._blur then self._blur.Size=0 end
   return
  end
  local reduced=self._player:GetAttribute('EHReduceMotion')==true
@@ -94,16 +91,6 @@ function Controller:_Camera(dt)
  -- at the right FOV: whatever was left behind is never eased back from on screen
  if not self._wasActive then self._wasActive=true;camera.FieldOfView=targetFOV end
  camera.FieldOfView+=(targetFOV-camera.FieldOfView)*blend
- if self._blur then
-  self._blur.Parent=camera
-  local turning=self._lastLook and math.acos(math.clamp(camera.CFrame.LookVector:Dot(self._lastLook),-1,1))/math.max(dt,.001) or 0
-  self._lastLook=camera.CFrame.LookVector
-  local inspecting=self._player:GetAttribute('EHInteractionState')=='Holding'
-  local tier=MOTION_BLUR -- one standard (cinematic) motion blur for everyone
-  local amount=(not reduced and not inspecting)and math.clamp(turning*tier[1]+self._sprint*tier[2],0,tier[3])or 0
-  local bk=amount>self._blur.Size and blend*1.6 or blend*.6 -- quick in, slow out: a smear, not a pulse
-  self._blur.Size+=(amount-self._blur.Size)*math.min(bk,1)
- end
  -- Walk bob and mouse sway are handled by the character LocalScripts.
 end
 function Controller:_Exertion(dt)
@@ -141,7 +128,6 @@ function Controller:Start()
  local role=Shared.Parent:GetAttribute('PlaceRole') or require(Shared.Config.PlaceConfig).Resolve(game.PlaceId,RunService:IsStudio(),workspace:GetAttribute('EHStudioPlaceRole'))
  if role~='Game' then return end
  self._originalFOV=workspace.CurrentCamera and workspace.CurrentCamera.FieldOfView
- self._blur=self._scope:Add(Instance.new('BlurEffect'));self._blur.Name='BlackwaterMotionBlur';self._blur.Size=0;self._blur.Parent=workspace.CurrentCamera
  self._player:SetAttribute('EHMotionMode','Cinematic')
  self._scope:Add(game.GuiService.MenuOpened:Connect(function()self._menu=true end));self._scope:Add(game.GuiService.MenuClosed:Connect(function()self._menu=false end))
  local function add(p)

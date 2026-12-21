@@ -274,6 +274,10 @@ function Service:_Step(dt)
 			local liftHold=typeof(player)=="Instance" and player:GetAttribute("EHElevatorLock")==true
 			local enabled=(policy.movement or downed) and h.Health>0 and not liftHold
 			h.WalkSpeed=enabled and speed or 0;h.AutoRotate=enabled
+			-- (R54) the player's own client eases WalkSpeed itself (MovementController), so sprint and crouch answer
+			-- at once. This is the slowdown it has to respect; nil = the server alone sets the speed (lying down, locked)
+			player:SetAttribute("EHMoveSpeed",enabled and speed or 0) -- (what the client falls back to when that is nil)
+			player:SetAttribute("EHMoveScale",(enabled and not prone) and modifier or nil)
 			h.JumpPower=0;h.JumpHeight=0 -- no jumping anywhere
 			-- Anchoring prevents residual motion while intro/results/downed controls are disabled.
 			-- Never anchored in mid-air: a character that is still falling (dropping off a ledge, out of

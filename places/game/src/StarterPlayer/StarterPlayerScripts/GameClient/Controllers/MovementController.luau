@@ -6,6 +6,12 @@ local Config=require(Shared.Config.MovementConfig)
 local Crouch=require(Shared.Utilities.CrouchState)
 local Crawl=require(Shared.Utilities.CrawlState)
 local Reveal=require(Shared.Utilities.HudReveal)
+local Lock=require(Shared.Utilities.ControlLock)
+local Policy=require(Shared.Contracts.CharacterContract)
+-- (R54) speed ramps in studs/s per second: setting off, walk to sprint, and slowing down
+local START_FROM=.45 -- share of the target speed on the first frame of a move (never a dead start)
+local ACCEL_START,ACCEL_SPRINT,DECEL=44,17,28
+local CONFIRM=.8 -- how long a predicted sprint may run before the server has to agree
 local Controller={};Controller.__index=Controller
 function Controller.new(player,gui)
 	return setmetatable({Name="MovementController",Dependencies={"StateController","InputController"},_player=player,_gui=gui,_held=false},Controller)
@@ -31,6 +37,53 @@ function Controller:_Send(enabled)
 	if self._state:GetSnapshot() and type(epoch)=="number" and epoch>0 then
 		self._state:SendAction(enabled and "BeginSprint" or "EndSprint",{characterEpoch=epoch})
 	end
+end
+-- (R54) Sprint is predicted here so speed, view and stamina bar react on the key press, not a round trip later.
+-- The server still decides: exhaustion stops it at once, and a sprint it never confirms ends after CONFIRM.
+function Controller:_WantsSprint(h)
+	local p=self._player
+	local server=p:GetAttribute("EHSprinting")==true
+	local policy=Policy.Contexts[p:GetAttribute("EHContext")]
+	local want=self._held and not Crouch.wanted and h.MoveDirection.Magnitude>.05
+		and policy~=nil and policy.sprint==true and p:GetAttribute("EHLifeState")=="Alive"
+		and p:GetAttribute("EHExhausted")~=true and (p:GetAttribute("EHStamina") or 0)>0 and not self:_Down()
+	if server then self._denied=false end
+	if not want or server then self._unconfirmed=nil;return want end
+	self._unconfirmed=self._unconfirmed or os.clock()
+	if os.clock()-self._unconfirmed>CONFIRM then self._denied=true end
+	return not self._denied
+end
+-- Eases the local WalkSpeed toward its target. A WalkSpeed of 0 always belongs to somebody else (control lock,
+-- slip, mop, spawn freeze, server), so it is never overwritten.
+function Controller:_Speed(dt)
+	local p=self._player
+	local c=p.Character;local h=c and c:FindFirstChildOfClass("Humanoid")
+	local scale=p:GetAttribute("EHMoveScale")
+	local free=h~=nil and h.Health>0 and h.WalkSpeed>0 and not Lock.active
+		and p:GetAttribute("EHInVent")==nil and Crawl.state~="Vent" and not Crawl.exiting
+	local drive=free and type(scale)=="number" and scale>0
+	-- Handed back to the server (downed): a frame of ours may have landed on top of its new speed, and it only
+	-- replicates changes, so put its speed back.
+	if free and scale==nil then
+		local server=p:GetAttribute("EHMoveSpeed")
+		if type(server)=="number" and math.abs(h.WalkSpeed-server)>.01 then h.WalkSpeed=server end
+	end
+	local sprint=drive and self:_WantsSprint(h) or false
+	if self._sprintShown~=sprint then self._sprintShown=sprint;p:SetAttribute("EHSprintLocal",sprint) end
+	if not drive then self._speed=nil;self._scale=nil;return end
+	-- a slowdown (black water, flood) bites at once; only your own changes of pace are eased
+	if self._speed and self._scale and scale<self._scale then self._speed*=scale/self._scale end
+	self._scale=scale
+	local target=(sprint and Config.SprintSpeed or Crouch.wanted and Config.CrouchSpeed or Config.WalkSpeed)*scale
+	if h.MoveDirection.Magnitude<=.05 then self._speed=target*START_FROM
+	else
+		local v=self._speed or target
+		dt=math.min(dt,1/30)
+		if v<target then v=math.min(target,v+(v<Config.WalkSpeed*scale and ACCEL_START or ACCEL_SPRINT)*dt)
+		else v=math.max(target,v-DECEL*dt) end
+		self._speed=v
+	end
+	if math.abs(h.WalkSpeed-self._speed)>.01 then h.WalkSpeed=self._speed end
 end
 -- Jumping is removed from the game: the state is disabled on every character and any jump
 -- request (space, gamepad A, touch) is cleared before physics runs. The server also keeps
@@ -65,6 +118,8 @@ end
 function Controller:Start()
  Crouch.wanted=false;Crouch.amount=0
  self._scope:Add(game:GetService("RunService").PreSimulation:Connect(function()self:_NoJump()end))
+ -- (before the Humanoid reads it: any later and the server's own 12 -> 18 shows for one frame as a jerk)
+ self._scope:Add(game:GetService("RunService").PreAnimation:Connect(function(dt)self:_Speed(dt)end))
  -- C / gamepad R3 / touch button toggle crouch.
  self._scope:Add(self._input:Register("Crouch",function(state)
   if state=="Begin" then self._ctrlHeld=false;self:_SetCrouch(not Crouch.wanted) end
@@ -79,7 +134,7 @@ function Controller:Start()
   end
  end))
 	self._scope:Add(self._input:Register("Sprint",function(state)
-		self._held=state=="Begin"
+		self._held=state=="Begin";self._denied=false;self._unconfirmed=nil
 		if self._held and Crouch.wanted then self._ctrlHeld=false;self:_SetCrouch(false) end -- sprinting stands you up
 		self:_Send(self._held);self._elapsed=0
 	end))
@@ -112,7 +167,7 @@ function Controller:Start()
         dt=math.min(dt,.1)
         local target=math.clamp((self._player:GetAttribute("EHStamina") or Config.MaxStamina)/Config.MaxStamina,0,1)
         local now=os.clock()
-        local sprinting=self._player:GetAttribute("EHSprinting")==true
+        local sprinting=self._sprintShown==true
         if sprinting then lastSprint=now end
         local rate=0
         if sprinting then rate=-Config.SprintDrainPerSecond/Config.MaxStamina
@@ -139,5 +194,6 @@ function Controller:Destroy()
 	if self._held then self:_Send(false) end;self._held=false
 	if Crouch.wanted then self:_SetCrouch(false) end
 	if self._scope then self._scope:Destroy() end
+	self._player:SetAttribute("EHSprintLocal",nil)
 end
 return table.freeze(Controller)

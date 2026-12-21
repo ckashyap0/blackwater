@@ -180,9 +180,12 @@ local function bindShake()
 	shaking=true
 	RunService:BindToRenderStep('BlackwaterShakeUndo',Enum.RenderPriority.First.Value,function()
 		local cam=workspace.CurrentCamera
-		if undo and cam then cam.CFrame=undo;undo=nil end
+		-- (R54) takes off only its own offset, last on and first off around WalkEffect's bob (Camera+4 / Camera-1).
+		-- Restoring a whole saved view here let the bob be removed twice and pulled the aim while walking.
+		if undo and cam and cam.CameraType==Enum.CameraType.Custom then cam.CFrame*=undo:Inverse() end
+		undo=nil
 	end)
-	RunService:BindToRenderStep('BlackwaterShake',Enum.RenderPriority.Camera.Value+3,function()
+	RunService:BindToRenderStep('BlackwaterShake',Enum.RenderPriority.Camera.Value+5,function()
 		local cam=workspace.CurrentCamera;if not cam then return end
 		local now=os.clock();local amp=0
 		for i=#shakes,1,-1 do
@@ -190,9 +193,9 @@ local function bindShake()
 			if u>=1 then table.remove(shakes,i) else amp+=s.amp*(1-u)^2 end
 		end
 		if amp<=.001 or cam.CameraType~=Enum.CameraType.Custom then return end
-		undo=cam.CFrame
 		local n=now*22
-		cam.CFrame=cam.CFrame*CFrame.new(math.noise(n,4)*amp*.3,math.noise(n,5)*amp*.3,0)*CFrame.Angles(math.noise(n,6)*amp*.02,math.noise(n,7)*amp*.02,math.noise(n,8)*amp*.015)
+		undo=CFrame.new(math.noise(n,4)*amp*.3,math.noise(n,5)*amp*.3,0)*CFrame.Angles(math.noise(n,6)*amp*.02,math.noise(n,7)*amp*.02,math.noise(n,8)*amp*.015)
+		cam.CFrame*=undo
 	end)
 end
 function M.Shake(amp,seconds,from)

@@ -870,7 +870,14 @@ function Controller:_Storm(outdoors, dt)
 		game:GetService('RunService'):BindToRenderStep('StormRumble', Enum.RenderPriority.Camera.Value + 2, function()
 			local s2 = self._storm
 			local cam = workspace.CurrentCamera
-			if not s2 or not s2.shakeAt or not cam then
+			-- (R54) take last frame's tilt off first: the camera keeps its own turn between frames, so each
+			-- rumble used to stay in the view and every thunderclap walked the player's aim away
+			local last = st.tilt
+			st.tilt = nil
+			if last and cam and cam.CameraType == Enum.CameraType.Custom then
+				cam.CFrame = cam.CFrame * last:Inverse()
+			end
+			if not s2 or not s2.shakeAt or not cam or cam.CameraType ~= Enum.CameraType.Custom then
 				return
 			end
 			local L = s2.shakeLen or 3
@@ -886,7 +893,8 @@ function Controller:_Storm(outdoors, dt)
 			local t = os.clock()
 			local rx = (math.noise(t * 9, 1.3) * 0.6 + math.noise(t * 23, 7.1) * 0.4) * math.rad(0.55) * env
 			local ry = (math.noise(t * 8, 4.2) * 0.6 + math.noise(t * 21, 2.9) * 0.4) * math.rad(0.45) * env
-			cam.CFrame = cam.CFrame * CFrame.Angles(rx, ry, 0)
+			st.tilt = CFrame.Angles(rx, ry, 0)
+			cam.CFrame = cam.CFrame * st.tilt
 		end)
 	end
 end

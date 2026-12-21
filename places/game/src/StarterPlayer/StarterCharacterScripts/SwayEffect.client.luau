@@ -40,7 +40,9 @@ RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Camera.Value + 3, fun
 	end
 
 	local mouseDelta = UserInputService:GetMouseDelta()
-	local targetTurn = math.clamp(mouseDelta.X, -7.5, 7.5) * 0.14
+	-- (R54) turn speed, not pixels per frame: the same roll at 30, 60 and 144 fps (unchanged at 60)
+	local perFrame60 = mouseDelta.X / (math.max(dt, 1 / 500) * 60)
+	local targetTurn = math.clamp(perFrame60, -7.5, 7.5) * 0.14
 	Turn = lerp(Turn, targetTurn, blend)
 	camera.CFrame = camera.CFrame * CFrame.Angles(0, 0, math.rad(Turn))
 end)

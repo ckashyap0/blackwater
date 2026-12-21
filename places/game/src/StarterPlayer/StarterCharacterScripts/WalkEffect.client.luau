@@ -105,7 +105,7 @@ local function update(deltaTime)
 	local velocity = root and root.AssemblyLinearVelocity or Vector3.zero
 	local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
 	local grounded = Humanoid.FloorMaterial ~= Enum.Material.Air
-	local sprinting = Player:GetAttribute("EHSprinting") == true and speed > WALK_SPEED * 0.6
+	local sprinting = Player:GetAttribute("EHSprintLocal") == true and speed > WALK_SPEED * 0.6
 	crawl += ((Player:GetAttribute("EHInVent") ~= nil and 1 or 0) - crawl) * (1 - math.exp(-6 * dt))
 	local pace = WALK_SPEED * (1 - 0.5 * crawl)
 
