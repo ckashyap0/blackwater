@@ -61,5 +61,7 @@ DEBUG (Studio only): set the player attribute EHF3Beat (from the server command 
   'timeslip|b'  force a beat + variant now (skips ledger, skip roll and canRun; busy still aborts it)
   'clock'       make the hook clock due now        'status'  print the run state (seed, picks, skips, hooks)
   e.g. game.Players:GetPlayers()[1]:SetAttribute('EHF3Beat','clank')
+  Set it back to nil between two identical commands (the client never clears it). A forced run does not use up
+  the beat or its ledger id, so the real run still gets it.
 ]]
 return {}

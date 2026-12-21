@@ -30,12 +30,35 @@ for z=-105,-255,-25 do table.insert(BAYS,z) end
 local SPEED_CRAWL,SPEED_SKITTER,SPEED_HUNT,SPEED_SEARCH=5.5,12,17,9
 local SIGHT=70
 local KILL_SECONDS=3.6
+-- (Dec 14 martymech) SENSES AND FAIRNESS. Ryan: on Floor 3 nobody sees him except in a chase (clients hide him on the
+-- roof; MartyF3Client F3_NO_SIGHT), and the chase must be fair. Alien: Isolation's two brains: the director (menace,
+-- the drop) may know roughly where you are; the hunter only knows what he SEES (a cone ahead, all round when close or
+-- locked on; walls and machines block) and HEARS (running feet carry, walking only close by). Lost you: the last place,
+-- where you were heading, a few spots round it, then he gives up and climbs away. Players walk 12 and sprint 18 (5 s,
+-- then ~3 s at a walk = ~15.75 on average): seen he runs 15.5 (a walker is caught, a runner who keeps going holds
+-- his lead), lost he runs 13, searching 9. Breaking his line of sight or hiding is how you get away.
+SPEED_HUNT=15.5
+local SPEED_LOST=13
+local VIEW_COS=math.cos(math.rad(75)) -- 150 degree cone ahead
+local NEAR=10                          -- inside this he feels you all round
+local HEAR_SPRINT,HEAR_WALK=42,14      -- footsteps heard this far (half as far through walls)
+local GRACE=2                          -- from the drop: fall + unfold, no catch before this
+local HUNT_MAX=55                      -- the longest chase; then he loses interest (search, then gone)
+local CAMP=20                          -- chasing one player this long: anyone else in view comes first
+local AFK=45                           -- not moved this long (and not working a job): last pick as a target
+local LOST_AFTER=3.5                   -- out of sight this long: the chase becomes a search
+local REACH=4                          -- the catch (flat studs, clear line between bodies)
+-- (Dec 20 martymech, Ryan: 'when you spawn in he doesn't see you') SPAWN GRACE: a player who has just arrived on the
+-- floor (first seen, incl. a late arrival or a rejoin) or just came back (new character, revive, checkpoint push or
+-- any teleport) does not exist for him - no sight, hearing, targeting, drop spot, menace or catch - for this long,
+-- and never while standing by the lift (the landing)
+local GRACE_ARRIVE,GRACE_RESPAWN,LIFT_SAFE=20,10,30
 local function now()return workspace:GetServerTimeNow() end
 local function flat(v)return Vector3.new(v.X,0,v.Z) end
 
 function M.new(floor)
  local self=setmetatable({floor=floor,model=floor.Model,state='Hidden',menace=0,noise=nil,hunts=0,lit={},
-  pos=nil,yaw=0,path=nil,stateAt=os.clock(),data={}},M)
+  pos=nil,yaw=0,path=nil,stateAt=os.clock(),data={},_moved=setmetatable({},{__mode='k'})},M)
  return self
 end
 function M:_W(v)return v+self._offset end      -- authored -> world
@@ -60,9 +83,13 @@ function M:Prepare(context)
   local lastT=setmetatable({},{__mode='k'})
   self.floor._scope:Add(t.OnServerEvent:Connect(function(player)
    if os.clock()-(lastT[player] or 0)<.25 then return end;lastT[player]=os.clock()
-   if self.state~='Hunt' and self.state~='Search' then return end
-   local r=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
-   if r and self.pos and flat(r.Position-self.pos).Magnitude<=6.5 and math.abs(r.Position.Y-3-self.pos.Y)<5 then self:_Kill(player) end
+    if self.state~='Hunt' and self.state~='Search' then return end
+    -- (Dec 14 martymech) believable only: not hidden or in a vent, past the landing grace, and no wall between the
+    -- bodies (6.5 studs covers the network delay between your screen and the server)
+    if player:GetAttribute('EHHiding')~=nil or player:GetAttribute('EHInVent')~=nil or player:GetAttribute('EHMartyKillAt') then return end
+    if os.clock()-(self.huntStart or 0)<GRACE or self:_Graced(player) then return end -- (Dec 20) spawn grace
+    local r=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
+    if r and self.pos and flat(r.Position-self.pos).Magnitude<=6.5 and math.abs(r.Position.Y-3-self.pos.Y)<5 and self:_Clear(self.pos+Vector3.new(0,2.5,0),r.Position) then self:_Kill(player) end
   end))
  end
 end
@@ -87,10 +114,21 @@ function M:Describe()return string.format('%s menace=%.0f hunts=%d pos=%s',self.
 function M:_Crew()
  local out={}
  for _,p in self.floor:_Crew() do
-  if p:GetAttribute('EHInVent')~=nil then continue end -- (Dec 6) safe inside a duct, as on Floors 4 and 5
+  local graced=self:_Graced(p) -- (Dec 20) evaluated first, so positions are tracked even while in a vent or closet
+  if p:GetAttribute('EHInVent')~=nil then continue end
+  if graced then continue end -- (Dec 6) safe inside a duct, as on Floors 4 and 5
   if p:GetAttribute('EHHiding')~=nil then continue end -- (Dec 6) tucked away in a closet (HideSpots)
+  -- (Dec 14 martymech) being caught, down or dead: not his any more
+  local life=p:GetAttribute('EHLifeState');if life=='Dead' or life=='Downed' or p:GetAttribute('EHMartyKillAt') then continue end
   local r=p.Character and p.Character:FindFirstChild('HumanoidRootPart');local h=p.Character and p.Character:FindFirstChild('Head')
-  if r and h then table.insert(out,{p=p,pos=r.Position,head=h.Position,look=h.CFrame.LookVector}) end
+  local hum=p.Character and p.Character:FindFirstChildOfClass('Humanoid')
+  if r and h and (not hum or hum.Health>0) then
+   -- (Dec 14 martymech) AFK: not moved 3 studs in AFK s (and not working a job) = his last pick
+   local mv=self._moved and self._moved[p]
+   if not mv or (r.Position-mv.pos).Magnitude>3 then mv={pos=r.Position,at=os.clock()};if self._moved then self._moved[p]=mv end end
+   local afk=os.clock()-mv.at>AFK and p:GetAttribute('EHActiveInteraction')==nil
+   table.insert(out,{p=p,pos=r.Position,head=h.Position,look=h.CFrame.LookVector,vel=r.AssemblyLinearVelocity,afk=afk})
+  end
  end
  return out
 end
@@ -123,7 +161,7 @@ function M:_Enter(state,data)
  m:SetAttribute('MF3State',state)
  m:SetAttribute('MF3Roof',state=='Overhead' or state=='Telegraph' or state=='Hidden')
  if state=='Telegraph' then m:SetAttribute('MF3TeleAt',now()) end
- if state=='Search' then self.data.giveUp=os.clock()+math.random(25,35) end
+ if state=='Search' then self.data.giveUp=os.clock()+math.random(18,26) end -- (Dec 14) was 25-35
  self:_Pub(0)
 end
 ------------------------------------------------------------------ noise (from Level3Floor) and stage hooks
@@ -131,7 +169,7 @@ function M:Noise(pos,amount)
  if not pos then return end
  local n=self.noise
  if not n or amount>=n.amount*.6 or os.clock()-n.at>8 then self.noise={pos=pos,amount=amount,at=os.clock()} end
- if self.state=='Search' or self.state=='Hunt' then self.data.heard=pos end
+ if self.state=='Search' or self.state=='Hunt' then self.data.heard=pos;self.data.heardAt=os.clock() end
 end
 function M:OnStage(stage)
  self.stage=stage
@@ -146,7 +184,8 @@ end
 -- (Dec 11) cut beats (vault "Dec11 - Horror Direction"): never sent in a run; a forced Studio scare still plays them.
 -- 'shift' (Studio only) stamps Beat_LightsDie: the hall lamps die and Shift Change runs. Abstract beats (breathe, late,
 -- knock, lie) are normally picked by each client's director; L3:Scare=<id> forces one on the first player.
-local CUT={scream=true,window=true,crawl=true,peek=true,fingers=true,stairs=true,duct=true,fan=true,dust=true,drum=true,rattle=true,arrival=true,table=true,objective=true}
+-- (Dec 14 martymech, Ryan) Floor 3: he is never SEEN outside a chase, so the beam (sweep) and the black screen (reflect) are cut too
+local CUT={sweep=true,reflect=true,scream=true,window=true,crawl=true,peek=true,fingers=true,stairs=true,duct=true,fan=true,dust=true,drum=true,rattle=true,arrival=true,table=true,objective=true}
 function M:Scripted(id,force)
  if id=='shift' then if force then self.model:SetAttribute('Beat_LightsDie',now());return 'Shift' end;return 'ForcedOnly' end
  if CUT[id] and not force then return 'Cut '..tostring(id) end
@@ -185,10 +224,26 @@ function M:Force(state)
  return 'Unknown'
 end
 ------------------------------------------------------------------ helpers
+function M:_Graced(p)
+ local g=self._grace;if not g then g=setmetatable({},{__mode='k'});self._grace=g end
+ local ch=p.Character;local r=ch and ch:FindFirstChild('HumanoidRootPart')
+ if not r then return true end
+ local t=os.clock();local life=p:GetAttribute('EHLifeState');local e=g[p]
+ if not e then e={char=ch,until_=t+GRACE_ARRIVE,pos=r.Position,life=life};g[p]=e
+ else
+  if e.char~=ch then e.char=ch;e.until_=math.max(e.until_,t+GRACE_RESPAWN) end
+  if (r.Position-e.pos).Magnitude>40 then e.until_=math.max(e.until_,t+GRACE_RESPAWN) end -- moved by the game (checkpoint, revive)
+  if e.life~=life and (e.life=='Dead' or e.life=='Downed') then e.until_=math.max(e.until_,t+GRACE_RESPAWN) end
+  e.pos=r.Position;e.life=life
+ end
+ if t<e.until_ then return true end
+ local dock=self._dock or self.model:FindFirstChild('ElevatorDock',true)
+ return dock~=nil and dock:IsA('BasePart') and flat(r.Position-dock.Position).Magnitude<LIFT_SAFE
+end
 function M:_Nearest()
  local best,bd=nil,1e9
- for _,c in self:_Crew() do local d=self.pos and flat(c.pos-self.pos).Magnitude or 0;if d<bd then best,bd=c,d end end
- return best,bd
+ for _,c in self:_Crew() do local d=(self.pos and flat(c.pos-self.pos).Magnitude or 0)+(c.afk and 5000 or 0);if d<bd then best,bd=c,d end end -- (Dec 14) AFK last
+ return best,(best and best.afk) and bd-5000 or bd
 end
 function M:_InHall(pos)
  local a=pos-self._offset
@@ -236,18 +291,21 @@ function M:Step(dt)
   for _,c in crew do
    local d=flat(c.pos-self.pos).Magnitude
    if d<45 then add+=(45-d)/45*8 end
-   if self:_Seen(self.pos+Vector3.new(0,s=='Overhead' and -2.5 or 2.5,0),90)==c then add+=6 end
+   if s~='Overhead' and self:_Seen(self.pos+Vector3.new(0,2.5,0),90)==c then add+=6 end -- (Dec 14) nobody sees him on the roof now
   end
   self.menace=math.clamp(self.menace+add*dt-(add==0 and 4*dt or 0),0,100)
  else self.menace=math.max(0,self.menace-6*dt) end
  self.model:SetAttribute('MF3Menace',math.floor(self.menace))
  if s=='Hidden' then
   if os.clock()>=(self.data.until_ or 0) and self.stage and self.stage~='Arrival' and self.stage~='Lift' and #crew>0 then self:_SpawnOverhead() end
- elseif s=='Overhead' then self:_OverheadStep(dt,crew)
+ elseif s=='Overhead' then
+  -- (Dec 14 martymech) running feet carry up to the roof (a soft noise: it steers him, it never sets a hunt off)
+  for _,c in crew do if self.pos and flat(c.vel or Vector3.zero).Magnitude>15 and flat(c.pos-self.pos).Magnitude<40 and (not self.noise or os.clock()-self.noise.at>4) then self:Noise(c.pos,.3) end end
+  self:_OverheadStep(dt,crew)
  elseif s=='Telegraph' then
   if os.clock()-self.stateAt>=4 then self:_Drop() end
  elseif s=='Drop' then
-  if os.clock()-self.stateAt>=.9 then self:_Enter('Hunt',{repath=0});self.menace=40 end
+  if os.clock()-self.stateAt>=.9 then local n=self:_Nearest();self:_Enter('Hunt',{repath=0,last=n and n.pos});self.menace=40 end -- (Dec 14) the director's hint: roughly where the nearest one is
  elseif s=='Hunt' or s=='Search' then self:_HuntStep(dt,crew)
  elseif s=='Climb' then
   if os.clock()-self.stateAt>=1.6 then
@@ -298,89 +356,228 @@ function M:_OverheadStep(dt,crew)
  end
 end
 function M:_StartTelegraph()
+ if not self.stage or self.stage=='Arrival' or self.stage=='Lift' then return end -- (Dec 20) never on arrival or at the lift
  self.huntArmed=nil;self.hunts+=1
- if not self.pos or self.state=='Hidden' then self:_SpawnOverhead() end
+ -- (Dec 14 martymech) the telegraph happens WHERE he will drop: for its 4 s he hangs above that spot (the first time
+ -- anyone sees him), the lamps round it stutter, the groan and drips come from it - so everyone can tell where the
+ -- chase comes from and has time to move
+ local spot=self:_PickDrop()
+ local a=spot-self._offset
+ self._dropSpot=spot;self.bay=self:_BayNear(spot)
+ self.pos=self:_W(Vector3.new(math.clamp(a.X,HALL.x0+4,HALL.x1-4),ROOF,a.Z))
  self:_Enter('Telegraph')
 end
--- he drops 30-45 studs from the nearest player, somewhere nobody is looking
-function M:_Drop()
+-- a drop spot: open floor in the hall, 26-40 studs from the nearest (non-AFK) player and 18+ from everyone, between
+-- two trusses (the body above it never clips one), out of everybody's sight if any such spot exists
+function M:_PickDrop()
  local near=self:_Nearest()
+ local crew=self:_Crew()
  local centre=near and near.pos or self:_W(Vector3.new(0,FLOOR,-160))
- local spot=nil
  local fy=self:_W(Vector3.new(0,FLOOR,0)).Y
- for i=1,24 do
-  local a=math.random()*math.pi*2;local r=math.random(30,45)
-  local p=Vector3.new(centre.X+math.cos(a)*r,fy,centre.Z+math.sin(a)*r)
-  if self:_InHall(p) then
-   local down=workspace:Raycast(p+Vector3.new(0,6,0),Vector3.new(0,-12,0),rp)
-   -- (Dec 5 b) the hall is full of machinery now: the spot must be open floor (nothing solid in a 4x5x4 box)
-   local clear=true
-   if down then
-    local op=OverlapParams.new();op.FilterType=Enum.RaycastFilterType.Include;op.FilterDescendantsInstances={self.model};op.RespectCanCollide=true
+ local op=OverlapParams.new();op.FilterType=Enum.RaycastFilterType.Include;op.FilterDescendantsInstances={self.model};op.RespectCanCollide=true
+ local params=self:_Rp()
+ local fallback=nil
+ for _=1,32 do
+  local ang=math.random()*math.pi*2;local r=math.random(26,40)
+  local p=Vector3.new(centre.X+math.cos(ang)*r,fy,centre.Z+math.sin(ang)*r)
+  p=Vector3.new(p.X,fy,self._offset.Z+self:_BayNear(p)+math.random(-4,4))
+  local far=true;for _,c in crew do if flat(c.pos-p).Magnitude<18 then far=false break end end
+  if far and self:_InHall(p) then
+   local down=workspace:Raycast(p+Vector3.new(0,6,0),Vector3.new(0,-12,0),params)
+   local clear=down~=nil and math.abs(down.Position.Y-p.Y)<.6
+   if clear then
     for _,h in workspace:GetPartBoundsInBox(CFrame.new(down.Position+Vector3.new(0,2.8,0)),Vector3.new(4,5,4),op) do if h~=down.Instance and (h.Position.Y+h.Size.Y/2)>down.Position.Y+.15 then clear=false break end end
    end
-   if down and clear and math.abs(down.Position.Y-p.Y)<.6 and not self:_Seen(p+Vector3.new(0,2,0)) then spot=down.Position break end
+   if clear then
+    if not self:_Seen(down.Position+Vector3.new(0,2,0)) then return down.Position end
+    fallback=fallback or down.Position
+   end
   end
  end
- spot=spot or self:_W(Vector3.new(0,FLOOR,-160))
- self.model:SetAttribute('MF3DropFrom',self:_RoofPoint((spot-self._offset).X,self:_BayNear(spot)))
- self.pos=spot
+ return fallback or self:_W(Vector3.new(0,FLOOR,-160))
+end
+-- he drops straight down from where the telegraph was (only somewhere else if someone is standing on the spot)
+function M:_Drop()
+ local spot=self._dropSpot;self._dropSpot=nil
+ if spot then for _,c in self:_Crew() do if flat(c.pos-spot).Magnitude<4 then spot=nil break end end end
+ spot=spot or self:_PickDrop()
+ local a=spot-self._offset
+ self.model:SetAttribute('MF3DropFrom',self:_W(Vector3.new(a.X,ROOF,a.Z)))
+ self.pos=spot;self.huntStart=os.clock();self.path=nil;self._prog=nil;self._pathFail=0
+ local near=self:_Nearest()
  local f=near and flat(near.pos-spot) or Vector3.new(0,0,-1);if f.Magnitude>.1 then self.yaw=math.atan2(-f.X,-f.Z) end
  self:_Enter('Drop')
 end
 function M:_Path(from,to)
  local path=PathfindingService:CreatePath({AgentRadius=2,AgentHeight=5,AgentCanJump=false,AgentCanClimb=false,WaypointSpacing=4})
- local ok=pcall(function()path:ComputeAsync(from+Vector3.new(0,2.5,0),to)end)
- if not ok or path.Status~=Enum.PathStatus.Success then return nil end
- local pts={};for _,w in path:GetWaypoints() do table.insert(pts,w.Position) end
- return pts
+ -- (Dec 14) someone pressed against a machine has no free floor under them: try a few spots round them too
+ for _,o in {Vector3.zero,Vector3.new(4,0,0),Vector3.new(-4,0,0),Vector3.new(0,0,4),Vector3.new(0,0,-4)} do
+  local ok=pcall(function()path:ComputeAsync(from+Vector3.new(0,2.5,0),to+o)end)
+  if ok and path.Status==Enum.PathStatus.Success then
+   local pts={};for _,w in path:GetWaypoints() do table.insert(pts,w.Position) end
+   return pts
+  end
+ end
+ return nil
+end
+------------------------------------------------------------------ (Dec 14 martymech) the hunter's senses and legs
+function M:_Rp()
+ local ex={};for _,p in Players:GetPlayers() do if p.Character then table.insert(ex,p.Character) end end
+ rp.FilterDescendantsInstances=ex;return rp
+end
+function M:_Ground(p)
+ local hit=workspace:Raycast(Vector3.new(p.X,p.Y+4,p.Z),Vector3.new(0,-14,0),self:_Rp())
+ return hit and hit.Position or nil
+end
+-- sight: a cone ahead (all round when close, or while locked on); eyes to head OR chest, nothing solid between
+function M:_Sees(eye,c,allRound)
+ local d=c.head-eye;local m=d.Magnitude
+ if m>SIGHT then return false end
+ if m>NEAR and not allRound then
+  local fwd=Vector3.new(-math.sin(self.yaw),0,-math.cos(self.yaw));local fl=Vector3.new(d.X,0,d.Z)
+  if fl.Magnitude>.1 and fwd:Dot(fl.Unit)<VIEW_COS then return false end
+ end
+ return self:_Clear(eye,c.head) or self:_Clear(eye,c.pos)
+end
+-- a straight run only when nothing is in the way at knee and chest height, either side of his body
+function M:_RunClear(from,to)
+ local d=flat(to-from);if d.Magnitude<.1 then return true end
+ local side=Vector3.new(-d.Unit.Z,0,d.Unit.X)*1.2
+ local params=self:_Rp()
+ for _,h in {1.2,3} do for _,o in {Vector3.zero,side,-side} do if workspace:Raycast(from+Vector3.new(0,h,0)+o,d,params) then return false end end end
+ return true
+end
+-- paths are worked out off the step (ComputeAsync yields): the step never stalls and two never run at once
+function M:_RequestPath(to)
+ if self._computing then return end
+ self._computing=true
+ local from=self.pos
+ task.spawn(function()
+  local ok,pts=pcall(self._Path,self,from,to)
+  self._computing=false
+  if self.stopped or (self.state~='Hunt' and self.state~='Search') then return end
+  if ok and pts and #pts>0 then
+   local best,bd=1,math.huge;for i,pt in pts do local dd=flat(pt-self.pos).Magnitude;if dd<bd then best,bd=i,dd end end
+   self.path=pts;self.pathI=math.min(#pts,best+1);self._pathFail=0
+  else self.path=nil;self._pathFail=(self._pathFail or 0)+1 end
+ end)
+end
+-- one step toward a point: straight when the floor between is open and level, otherwise along a path (several
+-- waypoints a step, so he never stutters at corners). 'stuck' = no headway for 2.5 s, or no route twice running.
+function M:_MoveTo(target,speed,dt)
+ local feet=self:_Ground(target) or Vector3.new(target.X,self.pos.Y,target.Z)
+ local d=self.data
+ local direct=flat(feet-self.pos).Magnitude<30 and math.abs(feet.Y-self.pos.Y)<1.5 and self:_RunClear(self.pos,feet)
+ local pos,dir=self.pos,nil
+ local left=speed*dt
+ if direct then
+  self.path=nil
+  local v=flat(feet-pos);local s=math.min(v.Magnitude,left)
+  if v.Magnitude>.05 then dir=v.Unit;pos=pos+dir*s;pos=Vector3.new(pos.X,feet.Y,pos.Z) end
+ else
+  d.repath=(d.repath or 0)-dt
+  if not self.path or d.repath<=0 or (self._pathGoal and flat(self._pathGoal-feet).Magnitude>5) then d.repath=.6;self._pathGoal=feet;self:_RequestPath(feet) end
+  while self.path and left>0 and self.path[self.pathI] do
+   local g=self.path[self.pathI];local tf=flat(g-pos)
+   if tf.Magnitude<=left then pos=g;left-=tf.Magnitude;self.pathI+=1;if tf.Magnitude>.01 then dir=tf.Unit end
+   else dir=tf.Unit;pos=pos:Lerp(g,left/tf.Magnitude);left=0 end
+  end
+ end
+ local moved=flat(pos-self.pos).Magnitude
+ if dir then local want=math.atan2(-dir.X,-dir.Z);local dy=(want-self.yaw+math.pi)%(2*math.pi)-math.pi;self.yaw+=math.clamp(dy,-10*dt,10*dt) end
+ self.pos=pos
+ self:_Pub(moved/math.max(dt,1e-3))
+ if (self._pathFail or 0)>=2 then self._pathFail=0;return 'stuck' end
+ local pr=self._prog
+ if not pr or flat(pos-pr.pos).Magnitude>1.5 or flat(feet-pos).Magnitude<3 then self._prog={pos=pos,at=os.clock()}
+ elseif os.clock()-pr.at>2.5 then self._prog={pos=pos,at=os.clock()};self.path=nil;return 'stuck' end
+ return 'ok'
+end
+-- where he looks once he has lost you: the last place, where you were heading, then a few spots round it
+function M:_SearchQueue(last,vel)
+ local q={}
+ local c=last or self.pos
+ if last then
+  local g=self:_Ground(last);if g then table.insert(q,g) end
+  local v=vel and flat(vel) or Vector3.zero
+  if v.Magnitude>4 then local g2=self:_Ground(last+v.Unit*12);if g2 and self:_InHall(g2) then table.insert(q,g2) end end
+ end
+ for _=1,3 do
+  local a=math.random()*math.pi*2;local r=math.random(10,24)
+  local g=self:_Ground(c+Vector3.new(math.cos(a)*r,0,math.sin(a)*r))
+  if g and self:_InHall(g) then table.insert(q,g) end
+ end
+ return q
 end
 function M:_HuntStep(dt,crew)
  local d=self.data
  local eye=self.pos+Vector3.new(0,3,0)
- local seen=nil
+ local locked=self.state=='Hunt' and d.lastAt~=nil and os.clock()-d.lastAt<1.5
+ -- SIGHT: the nearest he can see - but not the one he has chased for CAMP s if someone else is in view, and an AFK
+ -- player only when nobody else is
+ local active=0;for _,c in crew do if not c.afk then active+=1 end end
+ local seen,best=nil,math.huge
  for _,c in crew do
-  local dd=(c.head-eye).Magnitude
-  if dd<SIGHT and self:_Clear(eye,c.head) then if not seen or dd<(seen.head-eye).Magnitude then seen=c end end
- end
- local target
- if seen then
-  if self.state=='Search' then self:_Enter('Hunt',{repath=0});d=self.data end
-  d.last=seen.pos;d.lastAt=os.clock()
-  target=seen.pos
- else
-  if self.state=='Hunt' and os.clock()-(d.lastAt or self.stateAt)>4 then local h,l=d.heard,d.last;self:_Enter('Search',{repath=0,heard=h,last=l});d=self.data end
-  target=d.heard or d.last
- end
- if self.state=='Search' then
-  if not d.angry and os.clock()-self.stateAt>8 then d.angry=true;self.model:SetAttribute('MF3AngryAt',now()) end
-  if os.clock()>=(d.giveUp or math.huge) then self:_Enter('Climb');return end
- end
- if not target then
-  if self.state=='Hunt' then self:_Enter('Search',{repath=0}) end
-  self:_Pub(0);return
- end
- local speed=(self.state=='Hunt' and seen) and SPEED_HUNT or SPEED_SEARCH
- local goal
- if seen and self:_Clear(eye,seen.pos) then goal=Vector3.new(target.X,self.pos.Y,target.Z);self.path=nil
- else
-  d.repath=(d.repath or 0)-dt
-  if not self.path or d.repath<=0 then self.path=self:_Path(self.pos,target);d.repath=1;self.pathI=2 end
-  if self.path and self.path[self.pathI] then goal=self.path[self.pathI] else goal=nil end
-  if goal and flat(goal-self.pos).Magnitude<2 then self.pathI+=1 end
- end
- if goal then
-  local v=flat(goal-self.pos)
-  local step=math.min(v.Magnitude,speed*dt)
-  if v.Magnitude>.05 then
-   self.pos=self.pos+v.Unit*step;self.pos=Vector3.new(self.pos.X,goal.Y,self.pos.Z)
-   self.yaw=math.atan2(-v.X,-v.Z)
+  if self:_Sees(eye,c,locked) then
+   local score=(c.head-eye).Magnitude
+   if c.afk and active>0 then score+=1000 end
+   if d.target==c.p and d.targetSince and os.clock()-d.targetSince>CAMP then score+=25 end
+   if score<best then seen,best=c,score end
   end
-  self:_Pub(step/math.max(dt,1e-3))
- else self:_Pub(0) end
- if not seen and target and flat(target-self.pos).Magnitude<3 then d.heard=nil;d.last=nil end
- if seen and flat(seen.pos-self.pos).Magnitude<4 and math.abs(seen.pos.Y-3-self.pos.Y)<5 then self:_Kill(seen.p) end
- if self.menace>=100 and self.state=='Search' then self:_Enter('Climb') end
+ end
+ -- HEARING: running feet within HEAR_SPRINT, walking within HEAR_WALK; through a wall only half as far
+ for _,c in crew do
+  local sp=flat(c.vel or Vector3.zero).Magnitude
+  local r=(sp>15 and HEAR_SPRINT) or (sp>6 and HEAR_WALK) or 0
+  local dd=flat(c.pos-self.pos).Magnitude
+  if r>0 and dd<r and (not seen or seen==c) and (dd<r*.5 or self:_Clear(eye,c.head)) then d.heard=c.pos;d.heardAt=os.clock() end
+ end
+ if d.heardAt and os.clock()-d.heardAt>6 then d.heard=nil;d.heardAt=nil end
+ local age=os.clock()-(self.huntStart or self.stateAt)
+ if seen then
+  if self.state=='Search' then self:_Enter('Hunt',{repath=0,target=d.target,targetSince=d.targetSince});d=self.data end
+  if d.target~=seen.p then d.target=seen.p;d.targetSince=os.clock() end
+  d.last=seen.pos;d.lastVel=seen.vel;d.lastAt=os.clock()
+ end
+ if self.state=='Hunt' and ((not seen and os.clock()-(d.lastAt or self.stateAt)>LOST_AFTER) or age>HUNT_MAX) then
+  local h,l,v=d.heard,d.last,d.lastVel
+  self:_Enter('Search',{repath=0,heard=h,heardAt=h and os.clock() or nil,last=l,lastVel=v});d=self.data
+  if age>HUNT_MAX then d.giveUp=os.clock()+6 end
+  seen=nil
+ end
+ local target,speed
+ if self.state=='Hunt' then
+  if seen then target,speed=seen.pos,SPEED_HUNT else target,speed=d.heard or d.last,SPEED_LOST end
+ else
+  if not d.angry and os.clock()-self.stateAt>8 then d.angry=true;self.model:SetAttribute('MF3AngryAt',now()) end
+  if os.clock()>=(d.giveUp or math.huge) or self.menace>=100 then self:_Enter('Climb');return end
+  speed=SPEED_SEARCH
+  if d.pauseUntil and os.clock()<d.pauseUntil then
+   d.turn=d.turn or (math.random()<.5 and -1 or 1);self.yaw+=dt*1.1*d.turn;self:_Pub(0);return -- listening, looking round
+  end
+  if d.heard then target=d.heard
+  else
+   d.queue=d.queue or self:_SearchQueue(d.last,d.lastVel)
+   if #d.queue==0 then d.queue=self:_SearchQueue(nil,nil) end
+   target=d.queue[1]
+  end
+ end
+ if not target then self:_Pub(0);return end
+ local res=self:_MoveTo(target,speed,dt)
+ local arrived=flat(target-self.pos).Magnitude<3
+ if self.state=='Search' and (arrived or res=='stuck') then
+  if d.heard then d.heard=nil;d.heardAt=nil elseif d.queue then table.remove(d.queue,1) end
+  d.pauseUntil=os.clock()+.9+math.random()*.9;d.turn=nil;self.path=nil
+ elseif self.state=='Hunt' and not seen then
+  if arrived and d.heard then d.heard=nil;d.heardAt=nil end
+  if res=='stuck' then local h,l,v=d.heard,d.last,d.lastVel;self:_Enter('Search',{repath=0,heard=h,last=l,lastVel=v});return end
+ elseif self.state=='Hunt' and seen and res=='stuck' then
+  -- he cannot get to you from here: he gives up soon instead of pacing under you
+  d.stuckN=(d.stuckN or 0)+1
+  if d.stuckN>=2 then self:_Enter('Search',{repath=0,last=seen.pos});self.data.giveUp=os.clock()+8;return end
+ end
+ -- THE CATCH: only someone he can see, past the landing grace, within REACH on his level, nothing between
+ if seen and age>GRACE and flat(seen.pos-self.pos).Magnitude<REACH and math.abs(seen.pos.Y-3-self.pos.Y)<5 and self:_Clear(self.pos+Vector3.new(0,2.5,0),seen.pos) then self:_Kill(seen.p) end
 end
 function M:_Kill(p)
  if self.state=='Kill' then return end
@@ -403,7 +600,7 @@ function M:_Kill(p)
     require(script.Parent.PushBack).Run({p},cp)
     self.model:SetAttribute('MF3SoloPushAt',now())
    end
-  elseif p.Parent and self.context.Damage then
+  elseif not self.stopped and p.Parent and self.context.Damage then -- (Dec 12, code review) no catch lands after the floor stopped
    local ok,code=self.context.Damage({targetUserId=p.UserId,sourceId='MartyF3',damageType='Attack',lethal=true,bypassDowned=true})
    if not ok then warn('[ElevatorHorror] Marty F3 catch not applied: '..tostring(code)) end
   end

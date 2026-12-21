@@ -39,7 +39,7 @@ local player=Players.LocalPlayer
 
 local CLUNK='rbxassetid://9114533169'
 local HUM='rbxassetid://9112889325'
-local STING='rbxassetid://130018094603454'
+local STING='rbxassetid://9047014318' -- (Dec 20 f5verify) APMOfficial 'Beautiful Horror - Stinger 1' (was a non-vetted upload)
 local STEP='rbxasset://sounds/action_footsteps_plastic.mp3'
 local STATIC='rbxassetid://9117060042'
 local EYE=.28
@@ -172,7 +172,7 @@ local localDark=nil
 -- (Nov 22 d, Ryan: 'in the facility room do some flashes') the red lamps STROBE: hard bright pulses with black between
 -- (MartyF4Core 'strobe' shows him only in the bright beats). Pattern: {start, end, level} seconds from kit.flash()
 local localFlash=nil
-local FLASH={{0,.1,3.2},{.1,.42,.02},{.42,.52,3.4},{.52,.9,.02},{.9,1.0,3.6},{1.0,1.45,.02},{1.45,1.53,3.2},{1.53,2.1,.02}}
+local FLASH={{0,.1,2.0},{.1,.42,.15},{.42,.52,2.1},{.52,.9,.15},{.9,1.0,2.2},{1.0,1.45,.15},{1.45,1.53,2.0},{1.53,2.1,.15}} -- (Dec 16 flashfix) same 4 beats (~2/s) but never black->full: low .02->.15, peaks 3.2-3.6->2.0-2.2
 local FLASH_LEN=2.7
 -- (Nov 23 b) kit.flash(pattern,len) can play any pattern (MartyF4Core 'flicker'); the default is the strobe above
 local flashPat,flashLen=FLASH,FLASH_LEN
@@ -381,22 +381,6 @@ local function sampleWalk(a,phase)
  local out={};for _,n in Order do out[n]=A1[n]:Lerp(B1[n],u) end
  return out
 end
--- (Nov 30) the sprint keys sampled on a smooth curve (Bezier through each key, handles from the keys either side)
-local function sampleRun(tf,phase)
- local NF=Poses.RunFrames or 4
- local x=(phase%1)*NF;local i=math.floor(x);local u=x-i
- local A0,A1,B1,B2=tf['R'..((i-1)%NF+1)],tf['R'..(i+1)],tf['R'..((i+1)%NF+1)],tf['R'..((i+2)%NF+1)]
- if not (A1 and B1) then return nil end
- local want={}
- for _,n in Order do
-  local p0,p1,p2,p3=A0 and A0[n] or A1[n],A1[n],B1[n],B2 and B2[n] or B1[n]
-  local c1=p1*CFrame.identity:Lerp(p0:Inverse()*p2,1/6)
-  local c2=p2*CFrame.identity:Lerp(p3:Inverse()*p1,1/6)
-  local q1,q2,q3=p1:Lerp(c1,u),c1:Lerp(c2,u),c2:Lerp(p2,u)
-  want[n]=q1:Lerp(q2,u):Lerp(q2:Lerp(q3,u),u)
- end
- return want
-end
 -- (Nov 26) arm hinge axes, in each bone's own space (measured on the rig): + swings the left arm forward / closes the
 -- left elbow; the right shoulder axis is mirrored (- swings it forward), ELBOW_R closes the right elbow
 local SHOULDER_L=Vector3.new(.954,-.204,.217).Unit
@@ -502,7 +486,7 @@ local function flickerNear(pos,dt)
  if not F or not F.restored and F.floor:GetAttribute('BlackoutAt') then pos=nil end
  local R=15
  flick.t+=dt or 0
- local tick=flick.t>=1/14;if tick then flick.t=0 end
+ local tick=flick.t>=.34;if tick then flick.t=0 end -- (Dec 16 flashfix) lamp changes <=3/s (was 14/s)
  for e,_ in flick.touched do
   if not pos or not e.pos or (e.pos-pos).Magnitude>R+2 then
    if e.obj.Parent then e.obj.Brightness=e.base;e.obj.Enabled=true end
@@ -515,10 +499,10 @@ local function flickerNear(pos,dt)
    flick.touched[e]=true
    if tick then
     local near=1-(e.pos-pos).Magnitude/R
-    local k=math.random()<.35*near and .05 or (1-.75*near*math.random())
+    local k=math.random()<.35*near and .25 or (1-.6*near*math.random()) -- (Dec 16 flashfix) dips, never to black
     e.obj.Brightness=e.base*k
     -- (Nov 22 d) the tube arcs as it dies over him
-    if k<.1 and os.clock()-(flick.zap or 0)>.45 then flick.zap=os.clock();Fear.Cue('elec',{at=e.pos,vol=.8,near=6,far=70,life=2.5}) end
+    if k<.3 and os.clock()-(flick.zap or 0)>.45 then flick.zap=os.clock();Fear.Cue('elec',{at=e.pos,vol=.8,near=6,far=70,life=2.5}) end
    end
   end
  end
@@ -764,7 +748,7 @@ local function martyStep(floor,now,dt)
    if hunting and A.roared~=ha then A.roared=ha;A.huntSeen=nil;Fear.Cue('roar',{at=A.feetAtt,vol=.75,speed=.5,near=14,far=220,life=4,fadeAfter=2.5}) end -- (Dec 5: the far-off telegraph only - no jolt until you see him)
    if hunting and not A.huntSeen and onScreen(A) then A.huntSeen=true;jolt(2.8);hit(.8)
      -- (Dec 2, Ryan: 'he still roars at you') he stops dead and ROARS at you (Utilities.MartyRoar), then glitches forward
-     A.roarAt=os.clock();A.roarHold=A.model:GetPivot();A.roarHit=nil;A.gNext=os.clock()+Roar.LEN+.1;A.lookTick=Roar.LEN
+     A.roarAt=os.clock();A.roarHold=A.model:GetPivot();A.roarFrom=Rig.Snapshot(A);A.roarVel=Vector3.new(-math.sin(A.yaw),0,-math.cos(A.yaw))*math.min(A.runV or 0,30);A.roarOut=nil;A.roarHit=nil;A.gNext=os.clock()+Roar.LEN+.1;A.lookTick=Roar.LEN
     end
   end
   -- (Nov 22 d, Ryan: 'he should glitch out when he runs after you') every second or two, for a fifth of a second, he
@@ -853,11 +837,23 @@ local function martyStep(floor,now,dt)
     local re=os.clock()-A.roarAt
     if re<Roar.LEN then
      if A.burst then A.burst:Finish();A.burst=nil end
-     Roar.Step(A,re);A.model:PivotTo(A.roarHold)
+     Roar.Step(A,re,{from=A.roarFrom});A.model:PivotTo(A.roarHold+A.roarVel*(.12*(1-math.exp(-re/.12))));A.roarLast=Rig.Snapshot(A);A.roarPiv=A.model:GetPivot() -- (Dec 12, agent scream) eased in from his stride, and he skids to a stop (~.4 s) instead of freezing mid-step
      if not A.roarHit and re>=Roar.HIT then A.roarHit=true;Roar.Sound(A.feetAtt) end
     else
-     A.roarAt=nil;local a=A
-     A.burst=nil;if false then GlitchFx.new(A,{len=.22,keep=true,quiet=false,att=A.feetAtt,setAlpha=function(k) fade(a,k) end,onScreen=function() return onScreen(a) end}) end
+     A.roarAt=nil;local a=A;if A.roarLast then A.roarOut={at=os.clock(),snap=A.roarLast,piv=A.roarPiv} end
+     A.burst=nil
+    end
+   end
+   -- (Dec 12, agent scream) out of the roar: the run takes him back over .4 s from the roar's last frame (no pop), and he
+   -- closes the ground he lost while roaring over .55 s with his stride sped up to match (no foot slide, no teleport)
+   if A.roarOut and not A.roarAt then
+    local o=A.roarOut;local w=os.clock()-o.at
+    if w>=.55 then A.roarOut=nil else
+     if w<.4 then Rig.BlendFrom(A,o.snap,w/.4,{ease=Rig.Ease.smooth}) end
+     local live=A.model:GetPivot();local want=o.piv:Lerp(live,Rig.Ease.inOut(w/.55))
+     local gap=(live.Position-want.Position).Magnitude
+     A.phase+=math.max(0,(o.gap or gap)-gap)/(2*Poses.RunStride*SCALE);o.gap=gap
+     A.model:PivotTo(want)
     end
    end
    if math.random()<dt*.35 then Fear.Cue('knock',{at=A.pos+Vector3.new(0,3.5,0),vol=1,speed=.7,near=8,far=90,life=2}) end
@@ -985,7 +981,7 @@ local function martyStep(floor,now,dt)
    for _,n in Order do A.cur[n]=A.tf[k][n];A.bones[n].Transform=A.cur[n] end
    local side=Vector3.new(math.cos(A.yaw),0,-math.sin(A.yaw))
    A.model:PivotTo(A.model:GetPivot()+side*(math.random()-.5)*.9)
-   fade(A,math.random()<.2 and 0 or 1)
+   fade(A,1) -- (Dec 17 martymech) photosensitivity: no blinking out (was ~15 Hz); the poses still stutter
   end
   if not A.glitchSnd then A.glitchSnd=true;local x=sound(STATIC,.55,.8,A.feetAtt,1.5);task.delay(.5,function()if x.Parent then x:Stop() end end) end
  elseif state=='Lean' then
@@ -1134,7 +1130,7 @@ local function behindStep(floor,now,dt)
     local g=e>.32
     a.gRot=g and CFrame.Angles(r(24),r(32),r(20)) or CFrame.identity
     a.gFace=g and (math.random()<.6 and 1.08 or math.random()*.3) or 1.08
-    a.gOff=g and math.random()<.12
+    a.gOff=false -- (Dec 17 martymech) photosensitivity: no blinking out (was up to 30 Hz)
     if g then Fear.Static(true,.2+math.random()*.15) end
     greyHl(rig).FillTransparency=1 -- (Dec 4 c) no grey / colour flashes on him, ever
    end
@@ -1176,131 +1172,8 @@ local function behindStep(floor,now,dt)
  end
 end
 
------------------------------------------------------------------- he runs at you (this screen only)
--- (Nov 21 c, Ryan: 'one time could be him running and scaring us') twice on the floor for each player - once while
--- the lights are still on, once in the dark: you are looking down one of the long halls and he is standing at the
--- far end. A breath. His head jerks up. Then he RUNS straight at you - a wrong run, body dead upright, arms limp,
--- huge strides - his footsteps coming like a drum. A step away from your face: the hit, a jolt, the lamps dip, gone.
+-- (Dec 20 cleanup) the old run-at-you scare (runStep) was cut on Nov 23 and is removed; run.r stays nil (the busy checks read it).
 local run={count=0,stageDone={},r=nil}
-local ROAR_AT=.7 -- (Nov 30) he roars at you first...
-local RUN_AT=ROAR_AT+Roar.LEN -- ...and runs as the roar ends
-local RUN_SPEED=17 -- (Nov 22 c) a man running, not a missile
-local function runStep(floor,now,dt)
- local cam=workspace.CurrentCamera;local root=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
- if not cam or not root then return end
- local stage=floor:GetAttribute('Stage');local opened=floor:GetAttribute('ServerDoorOpenAt');local bAt=floor:GetAttribute('BlackoutAt')
- local r=run.r
- if not r then
-  if floor:GetAttribute('PowerBackAt') or player:GetAttribute('EHInVent')~=nil then return end
-  local key
-  -- (Nov 23) only the one in the dark now - the jobs have their own scares (Utilities.MartyF4Scares)
-  if bAt and workspace:GetServerTimeNow()-bAt>35 then key='dark' end
-  if not key or run.stageDone[key] then return end
-  local pos=floor:GetAttribute('MartyPos');local st=floor:GetAttribute('MartyState')
-  if key=='dark' and typeof(pos)=='Vector3' and st~='Hidden' and st~='Gone' and (pos-root.Position).Magnitude<45 then return end
-  -- (Nov 22, Ryan: 'his running scene isn't there yet') ANY long, clear stretch you are looking down - a hall, a
-  -- big room - not just Halls A and B: at least 36 studs of open floor straight ahead, no drop anywhere along it
-  if os.clock()<(run.scanAt or 0) then return end
-  run.scanAt=os.clock()+.25
-  local rp=root.Position
-  local lv=cam.CFrame.LookVector;if math.abs(lv.Y)>.45 then return end
-  local fl=Vector3.new(lv.X,0,lv.Z);if fl.Magnitude<.5 then return end;fl=fl.Unit
-  local sp=RaycastParams.new();sp.FilterType=Enum.RaycastFilterType.Exclude;sp.FilterDescendantsInstances={player.Character,cam}
-  local dist=80
-  for _,hgt in {1.5,-1.8,3.5} do
-   local o=rp+Vector3.new(0,hgt,0);local h=workspace:Raycast(o,fl*80,sp)
-   if h then dist=math.min(dist,(h.Position-o).Magnitude) end
-  end
-  if dist<36 then return end
-  local runDist=math.min(50,dist-3)
-  for d=4,runDist,4 do local g=grounded(floor,rp-Vector3.new(0,3,0)+fl*d);if math.abs(g.Y-(rp.Y-3))>2.5 then return end end
-  local feet=grounded(floor,rp-Vector3.new(0,3,0)+fl*runDist)
-  local hallZ=nil
-  -- nothing in the way between you and him (a clear line down the hall)
-  local p=RaycastParams.new();p.FilterType=Enum.RaycastFilterType.Exclude;p.FilterDescendantsInstances={player.Character,cam}
-  if workspace:Raycast(cam.CFrame.Position,(feet+Vector3.new(0,5,0))-cam.CFrame.Position,p) then return end
-  local rig=localRig(CFrame.lookAt(feet,Vector3.new(rp.X,feet.Y,rp.Z)),'Stand');if not rig then return end
-  for _,x in rig.model:GetDescendants() do if x:IsA('BasePart') then x.LocalTransparencyModifier=1 end end
-  run.stageDone[key]=true;run.count+=1
-  local att=Instance.new('Attachment');att.Parent=rig.model.PrimaryPart;att.WorldPosition=feet
-  run.r={rig=rig,t=0,pos=feet,att=att,phase=0,speed=0,lane=-fl,laneFrom=feet}
-  local y=Instance.new('Sound');y.SoundId=BREATH_TONE;y.Volume=.6;y.TimePosition=2;y.RollOffMinDistance=10;y.RollOffMaxDistance=90;y.Parent=att;y:Play();run.r.breath=y
-  return
- end
- local rig=r.rig
- r.t+=dt
- -- (Nov 22 e, Ryan: 'when he runs at you and disappears the glitch isn't glitching') both ways out of the run - a few
- -- strides short of you, or when you leave his line - he breaks up like a dying signal (Utilities.MartyGlitchFx)
- if r.caught or r.gone then
-  if not r.gfx and rig.model.Parent then
-   rig.parts=rig.parts or (function() local t={};for _,x in rig.model:GetDescendants() do if x:IsA('BasePart') then table.insert(t,x) end end;return t end)()
-   r.gfx=GlitchFx.new(rig,{len=r.caught and .7 or .6,att=r.att,setAlpha=function(k) for _,x in rig.parts do x.LocalTransparencyModifier=1-k end;Rig.Eyes(rig,EYE*k) end,onScreen=function() return onScreen(rig) end,dip=function() localDipAt=os.clock();player:SetAttribute('EHTorchDipAt',os.clock()) end})
-  end
-  if r.gfx and r.gfx:Step(dt) then r.gfx=nil;if rig.model.Parent then rig.model:Destroy() end end
-  if not r.gfx and (not r.caught or os.clock()-r.caught>1.6) then run.r=nil end
-  return
- end
- -- he fades out of the dark at the end of the hall (no pop)
- local alpha=smooth(r.t/.5)
- for _,x in rig.model:GetDescendants() do if x:IsA('BasePart') then x.LocalTransparencyModifier=1-alpha end end
- Rig.Eyes(rig,EYE*alpha)
- local camPos=cam.CFrame.Position
- local to=Vector3.new(camPos.X,r.pos.Y,camPos.Z)-r.pos;local dist=to.Magnitude
- -- (Nov 21 d) he never runs through a wall: if you leave the hall, or anything comes between you, he is gone
- if r.t>RUN_AT and dist>6 then
-  local p=RaycastParams.new();p.FilterType=Enum.RaycastFilterType.Exclude;p.FilterDescendantsInstances={player.Character,cam,rig.model}
-  local head=r.pos+Vector3.new(0,5,0)
-  local off=root.Position-r.laneFrom;off=off-r.lane*off:Dot(r.lane);off=Vector3.new(off.X,0,off.Z)
-  if off.Magnitude>8 or r.t>7 or workspace:Raycast(head,camPos-head,p) then
-   r.gone=os.clock();if r.breath then r.breath:Destroy();r.breath=nil end;return
-  end
- end
- -- down the middle of the hall until he is almost on you, then straight at your face
- if dist>7 then local along=r.laneFrom+r.lane*(Vector3.new(camPos.X,r.pos.Y,camPos.Z)-r.laneFrom):Dot(r.lane);to=Vector3.new(along.X,r.pos.Y,along.Z)-r.pos;if to.Magnitude<.01 then to=Vector3.new(camPos.X,r.pos.Y,camPos.Z)-r.pos end end
- if r.t<RUN_AT then
-  -- (Nov 30, Ryan: 'make ONE animation where his regular self roars at you') standing; at ROAR_AT he draws a breath
-  -- and ROARS down the hall at you (Utilities.MartyRoar), your view flinches - then he runs
-  local e=r.t-ROAR_AT
-  if e<0 then drive(rig,rig.tf.Stand,6,dt)
-  else
-   Roar.Step(rig,e)
-   if not r.roared and e>=Roar.HIT then r.roared=true;if r.breath then r.breath:Destroy();r.breath=nil end;Roar.Sound(r.att);jolt(2.4);Fear.Beat(1.8) end
-  end
-  rig.model:PivotTo(CFrame.lookAt(r.pos,r.pos+to)*rig.feet:Inverse()*rig.base)
-  return
- end
- if r.breath then r.breath:Destroy();r.breath=nil end
- -- the run: up to speed in a few strides, straight at you
- r.speed=math.min(RUN_SPEED,r.speed+dt*70)
- local step=math.min(dist,r.speed*dt)
- local dir=dist>.01 and to.Unit or Vector3.new(1,0,0)
- r.pos=grounded(floor,r.pos+dir*step)
- rig.model:PivotTo(CFrame.lookAt(r.pos,r.pos+dir)*rig.feet:Inverse()*rig.base)
- local before=r.phase
- r.phase+=step/(2*Poses.RunStride*SCALE)
- -- (Nov 21 d) 12-key sprint cycle, eased between keys (smoothstep) so there is no linear 'tick' at each key
- local NF=Poses.RunFrames or 4
- local x=(r.phase%1)*NF;local i=math.floor(x);local u=x-i -- (Nov 22 b) linear blend between the 16 sprint keys: smooth, no hitch per key
- local want=sampleRun(rig.tf,r.phase) -- (Nov 30: smooth curve through the keys)
- if want then drive(rig,want,34,dt) end
- if math.floor(r.phase*2)~=math.floor(before*2) then
-  local f=Instance.new('Sound');f.SoundId=STEP_C;f.Volume=1.1;f.PlaybackSpeed=Pitch.Get(.7+.03);f.RollOffMinDistance=10;f.RollOffMaxDistance=110;f.Parent=r.att;f:Play();task.delay(1.5,function()f:Destroy()end)
- end
- r.att.WorldPosition=r.pos
- if dist<8 then
-  -- (Nov 22 c, Ryan: 'remove when he jumps on you') a few strides short of you the lamps sag - and in the dark the
-  -- running steps go straight on PAST you and away behind you. When the light comes back the hall is empty.
-  r.caught=os.clock()
-  Fear.Sting(.8,{silent=true,len=2.2})
-  local fwd=Vector3.new(dir.X,0,dir.Z)
-  for k=1,4 do task.delay(.18+k*.24,function()
-   local at=Instance.new('Attachment');at.WorldPosition=root.Position-Vector3.new(0,2.8,0)+fwd*(-6+k*4.2)+Vector3.new(-fwd.Z,0,fwd.X)*1.6;at.Parent=workspace.Terrain
-   local f=Instance.new('Sound');f.SoundId=STEP_C;f.Volume=1.1*(1-k*.16);f.PlaybackSpeed=Pitch.Get(.7+.03);f.RollOffMinDistance=6;f.RollOffMaxDistance=90;f.Parent=at;f:Play();task.delay(1.6,function()at:Destroy()end)
-  end) end
- end
- -- your heart while he comes, and the chase bed
- Fear.Threat('run',1,.4);Fear.Music(1,.5)
-end
 
 ------------------------------------------------------------------ footsteps that are not yours
 -- (Nov 21 b) in the dark your own steps have an echo a few paces behind you - a little late and a little heavier -
@@ -1895,7 +1768,7 @@ function M.Start()
   local coreBusy=Core.Busy() or Scares.Busy()
   if behind.a or (not outCore and not coreBusy) then pcall(behindStep,floor,now,dt) end
   if not outCore then pcall(crossStep,floor,now,dt) end
-  -- (Nov 23 b, Ryan: 'throughout jumpscares he should NEVER RUN AT YOU') the run-at-you is gone (runStep kept, unused)
+  -- (Nov 23 b, Ryan: 'throughout jumpscares he should NEVER RUN AT YOU') the run-at-you is gone (runStep removed Dec 20)
   if not outCore then
    pcall(Core.Step,floor,now,dt,kit)
    pcall(Scares.Step,floor,now,dt,kit,not Core.Busy() and not behind.a and not run.r and not (A and onScreen(A)))

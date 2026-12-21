@@ -43,6 +43,7 @@ Ledger.Plan={
 	-- (Dec 13, pkg A) Floor 3 'Two Shifts' anomalies (Utilities.F3Anomalies + F3Beats.*, ledger ids f3a_<id>; dread)
 	f3a_hats='F3',f3a_plant='F3',f3a_water='F3',f3a_clocks='F3',f3a_numbers='F3',f3a_roomtone='F3',
 	f3a_timeslip='F3',f3a_loop='F3',f3a_pages='F3',
+	f3a_laugh='F3',f3a_hum='F3', -- (Dec 14 voice) F3Beats.MartyVoice: his quiet laugh from above, his hum (dread)
 	-- the hook-clock fillers (kind 'hook': once a run, never counted as a scare)
 	f3a_footprints='F3',f3a_clank='F3',f3a_door='F3',f3a_lamp='F3',f3a_chime='F3',f3a_drips='F3',
 	footsync='F2',   -- 14 footstep sync (they stop right behind you - nothing when you turn... until later)

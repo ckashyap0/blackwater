@@ -358,6 +358,15 @@ function Service:Start()
 			if self._devElapsed<1 then return end
 			self._devElapsed=0;self:_StepDev()
 		end))
+		-- (Dec 13 multiplayer) Studio Test > Clients and Servers: a tester who closes their window leaves the run (the live
+		-- game marks them Disconnected in _Leave). Without this they stayed 'Connected' with no body, so the lift refused
+		-- to leave (CrewOutside) for the rest of the test. Every join/leave also restarts the quiet wait in _StepDev.
+		self._devLastJoin=os.clock()
+		self._scope:Add(self._players.PlayerAdded:Connect(function()self._devLastJoin=os.clock()end))
+		self._scope:Add(self._players.PlayerRemoving:Connect(function(p)
+			self._devLastJoin=os.clock()
+			if self._runs:GetSnapshot() then self._interactions:Cancel(p,"Disconnected");self._runs:SetConnection(p.UserId,"Abandoned",nil);self._survival:RecalculateContinuation() end
+		end))
 		return
 	end
 	self._scope:Add(self._players.PlayerAdded:Connect(function(p)task.spawn(function()self:_Join(p)end)end))
@@ -374,6 +383,13 @@ end
 function Service:_StepDev()
 	local snapshot=self._runs:GetSnapshot()
 	if not snapshot then
+		-- (Dec 13 multiplayer) Studio only: the test players arrive a few seconds apart, and anyone who arrived after the run
+		-- was made was never on the crew (no jobs, no lift). Wait until nobody has joined for 3 s, and, if
+		-- ReplicatedStorage.Game has DevExpectPlayers=N, until N players are here (at most 60 s)
+		self._devFirstAt=self._devFirstAt or os.clock()
+		local expect=game.ReplicatedStorage.Game:GetAttribute("DevExpectPlayers")
+		if type(expect)=="number" and #self._players:GetPlayers()<expect and os.clock()-self._devFirstAt<60 then return end
+		if os.clock()-(self._devLastJoin or 0)<3 then return end
 		local roster={}
 		for _,p in self._players:GetPlayers() do table.insert(roster,p.UserId) end
 		if #roster==0 then return end

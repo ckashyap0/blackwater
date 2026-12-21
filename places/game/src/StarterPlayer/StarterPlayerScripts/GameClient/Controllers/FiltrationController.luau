@@ -82,6 +82,11 @@ function Controller:_Bind(m)
   if d.Name=='BedBubbles' and d:GetAttribute('Bed') then local e=d:FindFirstChildOfClass('ParticleEmitter');if e then b.bubbles[d:GetAttribute('Bed')]=e end end
   if d:IsA('Light') and d:GetAttribute('BW3Flicker') and not d:GetAttribute('BW3Dead') then table.insert(b.flicker,{l=d,base=d.Brightness,next=os.clock()+2+math.random()*10}) end
  end
+ -- (Dec 20 f3list) each dust shaft belongs to the high bay it hangs under: it only shows while that lamp is lit on
+ -- this screen (the Lift payoff's lights-die beat and dead bays left shafts glowing under dark lamps)
+ if hb then for _,e in b.beams do local a=e.b.Attachment0;local top=a and a.WorldPosition
+  if top then for _,p in hb:GetDescendants() do if p.Name=='HBLight' and p:IsA('BasePart') and (p.Position-top).Magnitude<2 then
+   e.lamp={};for _,l in p:GetChildren() do if l:IsA('Light') then table.insert(e.lamp,l) end end;break end end end end end
  self._bound=b
 end
 function Controller:_Toast(text)
@@ -201,7 +206,12 @@ function Controller:_Beds(floor,b)
  b.powerWant=want
  b.power=(b.power or 1)+(want-(b.power or 1))*math.min(1,(want<1 and 6 or 1.2)*(1/60))
  for _,h in b.hall do h.l.Brightness=h.base*b.power end
- for _,e in b.beams do e.b.Brightness=e.base*b.power end
+ for _,e in b.beams do
+  -- (Dec 20 f3list) fades with its own lamp (about half a second), off entirely once the lamp is dark
+  local on=1;if e.lamp then on=0;for _,l in e.lamp do if l.Enabled and l.Brightness>.05 then on=1;break end end end
+  e.k=(e.k or on)+(on-(e.k or on))*math.min(1,4*(1/60));e.b.Enabled=e.k>.02
+  e.b.Brightness=e.base*b.power*e.k
+ end
  if b.bulbPower~=math.floor(b.power*50) then b.bulbPower=math.floor(b.power*50)
   for _,u in b.bulbs do u.p.Color=Color3.new(.04,.035,.03):Lerp(u.base,b.power) end
  end
@@ -217,6 +227,8 @@ function Controller:_Beds(floor,b)
    if f.start then local hz=math.min(FL.Hz,8);k=(math.floor((t-f.start)*hz*2)%2==0) and (FL.Low or .35) or 1 end
   end
   f.l.Brightness=f.base*k*b.power
+  -- (Dec 20 lightshaft) a flickering lamp's dust shaft (BWShaft attribute) dims once per burst with it, gently, never strobing
+  local sh=f.l:GetAttribute('BWShaft');if sh then for _,e in b.beams do if e.b:GetAttribute('BWShaft')==sh then e.b.Brightness=e.base*b.power*(e.k or 1)*(f.start and .8 or 1) end end end
  end
 end
 -- (Dec 11 vfx) sparks when the hall power goes: a few live high bays spit sparks and flash once (at most every 4 s)

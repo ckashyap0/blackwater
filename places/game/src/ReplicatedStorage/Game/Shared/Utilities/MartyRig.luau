@@ -792,4 +792,59 @@ function M.Eyes(a, k)
 	if light then light.Enabled = k > .05; light.Brightness = burn and 3 or 1.4 * k; light.Range = burn and 9 or 3 end
 end
 
+------------------------------------------------------------------ (Dec 20, agent scream) THE HEAD LEADS
+-- A predator's head moves first and in decisions: it picks a target, snaps most of the way there in ~0.1 s, holds
+-- dead still, then picks again (no lazy tracking). The chest gives a quarter of the turn a beat later. Call AFTER the
+-- frame's pose (Locomote / Idle / Set). o: at = a world point to watch (nil = look ahead), scan = true (searching: he
+-- sweeps the dark in uneven looks, with a slow listening head-cock now and then), k = 0..1 amount, maxYaw / maxPitch
+-- (degrees, default 65 / 30), keep = bones the chest turns back (default the arms, so planted hands stay planted).
+-- All angles are springs on goals that change in steps, so the head never pops even when the goal does.
+local function smoothTo(x, g, dt, hl) return g + (x - g) * 2 ^ (-dt / hl) end
+function M.Look(a, dt, o)
+	o = o or {}
+	dt = math.min(math.max(dt or 0, 0), 1 / 30)
+	local hb, ut = a.bones.Head, a.bones.UpperTorso
+	if not (hb and ut and a.axes and a.axes.Head) then return end
+	local L = a._look
+	local t = os.clock()
+	if not L or t - L.at > .5 then L = {yaw = 0, pitch = 0, roll = 0, gy = 0, gp = 0, gr = 0, next = 0, kw = 0}; a._look = L end
+	L.at = t
+	local my, mp = math.rad(o.maxYaw or 65), math.rad(o.maxPitch or 30)
+	L.kw = smoothTo(L.kw, o.k or 1, dt, .25)
+	if t >= L.next then
+		if o.at then
+			local hw = hb.TransformedWorldCFrame
+			local v = hw:VectorToObjectSpace(o.at - hw.Position)
+			local ax = a.axes.Head
+			local x, y, z = v:Dot(ax.X), v:Dot(ax.Y), v:Dot(ax.Z)
+			local gy = math.clamp(-math.atan2(x, -z), -my, my)
+			local gp = math.clamp(math.atan2(y, math.sqrt(x * x + z * z)), -mp, mp)
+			-- a new look only when the target has moved enough to matter (decisions, not tracking)
+			if math.abs(gy - L.gy) > math.rad(5) or math.abs(gp - L.gp) > math.rad(4) then L.gy, L.gp = gy, gp end
+			L.gr = 0
+			L.next = t + .18 + math.random() * .3
+		elseif o.scan then
+			L.gy = math.rad((math.random() * 2 - 1) * 55)
+			L.gp = math.rad(math.random() * 10 - 4)
+			L.gr = (math.random() < .35) and math.rad((math.random() < .5 and -1 or 1) * (8 + math.random() * 6)) or 0
+			L.next = t + .9 + math.random() * 1.1
+		else
+			L.gy, L.gp, L.gr = 0, 0, 0
+			L.next = t + .3
+		end
+	end
+	-- the tick: fast to the goal (halflife .045 s), the roll (listening) slower
+	-- (two chained smoothers: it starts from rest, so even the quick tick has no first-frame jump)
+	L.sy = smoothTo(L.sy or 0, L.gy, dt, .04); L.sp = smoothTo(L.sp or 0, L.gp, dt, .04)
+	L.yaw = smoothTo(L.yaw, L.sy, dt, .045)
+	L.pitch = smoothTo(L.pitch, L.sp, dt, .05)
+	L.roll = smoothTo(L.roll, L.gr, dt, .18)
+	-- the chest follows a beat later, a quarter of the turn
+	L.cy = smoothTo(L.cy or 0, L.yaw * .25, dt, .16)
+	local k = L.kw
+	if k < .001 then return end
+	M.Nudge(a, 'UpperTorso', M.Rot(a, 'UpperTorso', 'Y', L.cy * k), o.keep or ARMS)
+	M.Nudge(a, 'Head', M.Rot(a, 'Head', 'Y', (L.yaw - L.cy) * k) * M.Rot(a, 'Head', 'X', L.pitch * k) * M.Rot(a, 'Head', 'Z', L.roll * k))
+end
+
 return M

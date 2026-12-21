@@ -75,7 +75,7 @@ local POOLS={
 		'rbxassetid://9125474505','rbxassetid://9125474511','rbxassetid://9125474518','rbxassetid://9125474519',
 		'rbxassetid://9125474560','rbxassetid://9125474863','rbxassetid://9125474864','rbxassetid://9125474866',
 		'rbxassetid://9125474878','rbxassetid://9125475139','rbxassetid://9125475142','rbxassetid://9125475148'}, -- PSE 'Creature Screech Pterodactyl Vocals Screams 1-17' (Floor 5 uses no. 1)
-	sting={'rbxassetid://130018094603454'}, -- Floor 5's horror stinger (Utilities.MartyFlash / MartyPeek)
+	sting={'rbxassetid://9047014318'}, -- (Dec 20 f5verify) APMOfficial 'Beautiful Horror - Stinger 1' (was a non-vetted upload)
 	metal={'rbxassetid://9120188288','rbxassetid://9116887596','rbxassetid://9114204396'}, -- low metal hits (Floor 5's first)
 	thump={'rbxassetid://9113551901','rbxassetid://9113551773'}, -- PSE 'Boom Thump Rattling Impacts': the chase pulse
 	knock={'rbxassetid://9120918417','rbxassetid://9120918534','rbxassetid://9120918492'}, -- PSE 'Wood Knock... Door'
@@ -604,6 +604,9 @@ end
 ------------------------------------------------------------------ the dark grey static (death scenes only)
 function Fear.Static(on,amount)
 	local g=gui();local st=g and g:FindFirstChild('Static');if not st then return end
+	-- (Dec 17 martymech) photosensitivity: however often callers ask, a new static burst/pattern at most every .34 s
+	-- (<= 3 a second); turning it off always works
+	if on then local t=os.clock();if t-(Fear._staticAt or 0)<.34 then return end;Fear._staticAt=t end
 	if on then g.Enabled=true end
 	st.Visible=on;if not on then return end
 	for _,b in st:GetChildren() do

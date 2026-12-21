@@ -26,6 +26,10 @@ local Refs = require(script.Parent.FloorRefs)
 -- one tiny settle-tilt at G.EyesAt. No breathing on purpose: alive enough to watch you, dead enough not to breathe.
 -- false = the R47 mannequin exactly as before.
 local REALISM = true
+-- (Dec 13, Ryan: 'on floor 3 there is a VERY VERY weird gray outline of marty - remove that') the grey Marty at the
+-- booth glass is gone: the bulb, drip, line, empty booth, puddle and heartbeat still play, with nobody standing there.
+-- (Also Ryan's Floor 3 rule: no Marty sightings except chases.) true = the old grey figure.
+local SHOW_FIGURE = false
 local GAZE = {Delay = .35, Force = 1.2, Move = 1, Yaw = math.rad(14), Pitch = math.rad(6), Rate = 2.2, Tilt = math.rad(2), TiltTime = .25}
 
 local M = {}
@@ -45,6 +49,7 @@ local function oneShot(id, vol, speed, parent, life)
 end
 
 local function build(floor)
+	if not SHOW_FIGURE then return nil end -- (Dec 13) see SHOW_FIGURE
 	local stages = ReplicatedStorage:FindFirstChild('MartyStages')
 	local tpl = stages and stages:FindFirstChild('GreyRig')
 	local markers = floor:FindFirstChild('MartyMarkers')
@@ -175,7 +180,7 @@ local function run(floor, at)
 		if crackle then task.delay(G.Line.Seconds + .3, function() if crackle.Parent then crackle:Stop() end end) end
 		local pg = player.Parent and player:FindFirstChild('PlayerGui')
 		local cin = pg and pg:FindFirstChild('Cinematic')
-		local cap = cin and cin:FindFirstChild('Caption')
+		local cap = SHOW_FIGURE and cin and cin:FindFirstChild('Caption') -- (Dec 14 martymech) no line from an empty booth
 		if cap and cap:IsA('TextLabel') then
 			cap.Text = G.Line.Text
 			TweenService:Create(cap, TweenInfo.new(.35, Enum.EasingStyle.Quart), {TextTransparency = 0}):Play()

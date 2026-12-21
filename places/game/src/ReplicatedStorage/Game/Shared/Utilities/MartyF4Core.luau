@@ -150,17 +150,6 @@ end
 local function setPose(rig,name) local t=rig.tf[name];if t then for _,n in Order do rig.bones[n].Transform=t[n] end end end
 local function blendPose(rig,a,b,u) local A,B=rig.tf[a],rig.tf[b];if A and B then for _,n in Order do rig.bones[n].Transform=A[n]:Lerp(B[n],u) end end end
 local function kill(rig) if rig and rig.model.Parent then rig.model:Destroy() end end
--- (Nov 22 d, Ryan: 'he should glitch out') one glitch frame: a wrong pose (his own or a Blender glitch frame), a jump
--- sideways, a dropped frame
-local GPOSES={'Stand','Tilt','Reach','Close','Lean','Behind'}
-local function glitchFrame(rig,amount,vis)
-	local r=math.random()
-	if GORDER and r<.5 then setPose(rig,'G'..GORDER[math.random(1,#GORDER)]) else setPose(rig,GPOSES[math.random(1,#GPOSES)]) end
-	local side=rig.cf.RightVector
-	local j=(math.random()-.5)*1*(amount or 1)
-	rig.model:PivotTo((rig.cf+side*j)*rig.feet:Inverse()*rig.base)
-	alpha(rig,math.random()<.25 and .1 or (vis or 1))
-end
 
 ------------------------------------------------------------------ state
 local S={floorRef=nil}
@@ -325,7 +314,7 @@ end
 -- Each time they flash back he is CLOSER - far down the room, half way, an arm's length - dead still, never once seen
 -- moving. A long black. The last flash: his face, right in front of yours, filling the view - the hit, the view
 -- rumbles, black. The lamps come back. Nobody there. {start, end, lamp level}: level > 1 = a lit beat
-local FLICKER={{0,.55,.02},{.55,.9,1.5},{.9,1.5,.02},{1.5,1.8,1.6},{1.8,2.4,.02},{2.4,2.62,1.7},{2.62,3.55,.02},{3.55,3.95,2.4},{3.95,4.8,.02}}
+local FLICKER={{0,.55,.12},{.55,.9,1.5},{.9,1.5,.12},{1.5,1.8,1.6},{1.8,2.4,.12},{2.4,2.62,1.7},{2.62,3.55,.12},{3.55,3.95,2.0},{3.95,4.8,.12}} -- (Dec 16 flashfix) dark .02->.12, last peak 2.4->2.0 (never black->full)
 local FLICKER_LEN=5.4
 local function faceSpot(rig)
 	-- feet so that his face is ~1.6 studs in front of your eyes, looking into them

@@ -84,6 +84,17 @@ local HUNT_DELAY = 3.5
 local HUNT_FAR = 30
 local HUNT_COOL = 4 -- after he glitches out, at least this long before he can come again
 local okPolicy, Policy = pcall(require, game.ServerScriptService.GameServer.Data.ElevatorPolicy)
+-- (Dec 14 martymech) a catch needs a clear line between his body and yours: no catches through a wall or a door
+local catchParams = RaycastParams.new()
+catchParams.FilterType = Enum.RaycastFilterType.Exclude
+catchParams.RespectCanCollide = true
+local function bodiesClear(self, root)
+	local ex = {}
+	for _, p in self.context.GetPlayers() do if p.Character then table.insert(ex, p.Character) end end
+	catchParams.FilterDescendantsInstances = ex
+	local from = self.pos + Vector3.new(0, 3.5, 0)
+	return workspace:Raycast(from, root - from, catchParams) == nil
+end
 local function inCabin(pos)
 	return okPolicy and Policy.InCabin and Policy.InCabin(pos) or false
 end
@@ -174,6 +185,7 @@ function M:Prepare(context)
 					and not inCabin(c.pos)
 					and flat(c.pos - self.pos).Magnitude <= 7
 					and math.abs(c.pos.Y - 3 - self.pos.Y) < 5
+					and bodiesClear(self, c.pos)
 				then
 					self:_Kill(c)
 					return
@@ -1214,7 +1226,7 @@ function M:_ChaseStep(dt)
 	end
 	-- anyone in arm's reach is caught
 	for _, c in crew do
-		if flat(c.pos - self.pos).Magnitude <= CHASE_REACH and math.abs(c.pos.Y - 3 - self.pos.Y) < 5 then
+		if flat(c.pos - self.pos).Magnitude <= CHASE_REACH and math.abs(c.pos.Y - 3 - self.pos.Y) < 5 and bodiesClear(self, c.pos) then
 			self:_Kill(c)
 			return
 		end
@@ -1316,9 +1328,24 @@ function M:_ChaseStep(dt)
 		end
 	end
 	if not self.path or not self.path[self.wp] then
+		-- (Dec 14 martymech) no route for 3 s (the pathfinder failed): he comes again from out of sight, never frozen
+		self.noRouteFor = (self.noRouteFor or 0) + dt
+		if self.noRouteFor > 3 and not self.computing and not seenByAnyone(self.pos + Vector3.new(0, 5, 0)) then
+			self.noRouteFor = 0
+			local sp = self:_ChaseSpawn(18)
+			if sp and not nearLift(sp.Position) then
+				self.path = nil
+				self.repath = 0
+				self:_Snap()
+				local look = sp.CFrame.LookVector
+				self:_Publish(sp.Position, math.atan2(-look.X, -look.Z), 0)
+				return
+			end
+		end
 		self:_Publish(self.pos, self.yaw, 0)
 		return
 	end
+	self.noRouteFor = 0
 	local left = speed * dt
 	local pos = self.pos
 	local dir = nil

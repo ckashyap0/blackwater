@@ -21,6 +21,7 @@ local SND={
 }
 local AuthoredGui=require(game.ReplicatedStorage.Game.Shared.Utilities.AuthoredGui)
 local HudScale=require(game.ReplicatedStorage.Game.Shared.Utilities.HudScale)
+local JobWindow=require(game.ReplicatedStorage.Game.Shared.Utilities.JobWindow) -- (Dec 14 f3windows) the shared job window
 -- Every on-screen piece of this floor is authored in StarterGui (ControlRoomHud: job list, restart
 -- bar, toast, radio subtitle; ControlRoomTasks: the job window and its four job panels) in the
 -- lobby's style. This file only fills them in, shows/hides them and moves them out of the way.
@@ -64,6 +65,9 @@ function Controller:Init(deps)
   self._rows[j.id]={row=r,check=r.Box.Check,name=r:FindFirstChild('Name'),strike=r.Strike,done=false}
  end
  self._tasks=AuthoredGui.Get(self._gui,'ControlRoomTasks');self._tasks.Enabled=false
+ self._jw=JobWindow.new({gui=self._tasks,player=self._player,input=self._input,blockKey='L4Task',serialAttr='EHL4TaskSerial',
+  remote=function()return self:_Remote() end,controls=function()return self._controls end,
+  sound=function(key,volume,speed)self:_Sound(key,nil,volume,speed) end,onChange=function(w)self._window=w end}) -- (Dec 14 f3windows)
 end
 ------------------------------------------------------------------ helpers
 function Controller:_Floor()
@@ -448,12 +452,15 @@ function Controller:_SparkBurst(s)
   -- two or three quick spits, each with a blue-white flash
   for i=1,math.random(2,3) do
    if not fx.pe.Parent then return end
-   fx.pe:Emit(math.random(10,22));fx.light.Brightness=1.6+math.random()*1.2
+   fx.pe:Emit(math.random(10,22));if i==1 then fx.light.Brightness=1.6+math.random()*1.2 end -- (Dec 16 flashfix) ONE flash per burst (was a full on/off per spit, ~5-10 Hz)
    if fx.hum.Parent then fx.hum.Volume=.3 end
-   task.wait(.05+math.random()*.06);fx.light.Brightness=0
-   task.wait(.04+math.random()*.12)
+   task.wait(.12+math.random()*.1)
   end
   if fx.hum.Parent then fx.hum.Volume=.12 end
+  task.wait(.12) -- (Dec 16 flashfix) the flash holds >=.34 s, then eases out (no hard off)
+  local b0=fx.light.Brightness;local f0=os.clock()
+  while fx.light.Parent and os.clock()-f0<.4 do fx.light.Brightness=b0*(1-(os.clock()-f0)/.4);task.wait() end
+  if fx.light.Parent then fx.light.Brightness=0 end
  end)
 end
 function Controller:_Flicker(floor)
@@ -582,7 +589,7 @@ function Controller:_Hud(floor,state,dt)
  self._barA+=((showBar and 1 or 0)-self._barA)*k
  if math.abs(self._barA-(showBar and 1 or 0))<.004 then self._barA=showBar and 1 or 0 end
  self._restart.Visible=self._barA>0;self._restart.GroupTransparency=1-self._barA
- self._restart.Position=UDim2.new(.5,0,1,-150+(1-self._barA)*8)
+ self._restart.Position=UDim2.new(.5,0,1,(-150+(1-self._barA)*8)*HudScale.Global(workspace.CurrentCamera.ViewportSize)) -- (Dec 13 uiscale) margin in proportion
  if state.rebootP then
   local p=state.rebootP/100
   local fill=self._restart.Track.Fill
@@ -611,98 +618,24 @@ function Controller:_Remote()
  local net=game.ReplicatedStorage.Game:FindFirstChild('Network')
  return net and net:FindFirstChild('Level4Task')
 end
-local function pressed(input)return input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch end
+-- (Dec 14 f3windows) the window itself (open / close / success, the one scale rule, gamepad start) is Utilities.JobWindow
+-- now, shared with Floor 3 (F3WindowController); only Floor 4's jobs live here. Old copy: BW_ScriptBackups.ControlRoomController_Dec13f3windows
+local pressed=JobWindow.Pressed
 function Controller:_OpenWindow(id)
  if self._window then self:_CloseWindow(false,true) end
  local job;for _,j in Config.Jobs do if j.id==id then job=j end end
  if not job then return end
- local g=self._tasks;local win=g:FindFirstChild('Window');if not win then return end
- local serial=self._player:GetAttribute('EHL4TaskSerial')
- local w={id=id,serial=serial,scope=Scope.new(),done=false,gui=g,win=win,body=win.Body}
- self._window=w
- -- freeze the view and free the pointer while the window is up (same as reading a paper)
- self._player:SetAttribute('EHLoreOpen',true);self._input:SetBlocked('L4Task',true)
- if self._controls then pcall(function()self._controls:Disable() end) end
- for _,c in w.body:GetChildren()do if c:IsA('GuiObject') then c.Visible=false end end
- -- (Nov 26, Ryan: 'MINIMAL MINIMAL MINIMAL text' / 'adjust the UIs to account for it') the windows have no title or
- -- instruction rows at all now - the job fills the window right under the close button
- local done=win.Done;done.Visible=false;done.GroupTransparency=1
- -- one uniform scale so the whole window fits any screen
- local vp=workspace.CurrentCamera.ViewportSize
- -- (Nov 26, Ryan: 'a bit small on mobile - a bit bigger for all UI on floor 4') phones fill more of the screen
- local touch=UIS.PreferredInput==Enum.PreferredInput.Touch
- -- (Dec 5, Ryan: 'on mobile and other devices decrease the scale of the tasks a tad bit') ~6% smaller everywhere
- win.WindowScale.Scale=math.clamp(math.min(vp.X*(touch and .85 or .72)/win.Size.X.Offset,vp.Y*(touch and .81 or .70)/win.Size.Y.Offset),.45,touch and 1.22 or 1.08)
- g.Enabled=true
- win.GroupTransparency=1;win.Position=UDim2.new(.5,0,.5,10);g.Dim.BackgroundTransparency=1
- TweenService:Create(win,EASE,{GroupTransparency=0,Position=UDim2.fromScale(.5,.5)}):Play()
- TweenService:Create(g.Dim,EASE,{BackgroundTransparency=.4}):Play()
- w.scope:Add(win.Close.Activated:Connect(function()self:_CloseWindow(true) end))
  local build=self['_Job'..id]
- if build then local ok,err=pcall(build,self,w,w.body);if not ok then warn('[ElevatorHorror] job window: '..tostring(err)) end end
- -- gamepad: start with a control selected so the D-pad / stick can move between them
- if UIS.PreferredInput==Enum.PreferredInput.Gamepad then
-  local first={Upload=w.body.Upload.Run,Wires=w.body.Wires.L1,Dials=w.body.Dials.Dial1.Gauge,Radio=w.body.Radio.HoldButton}
-  task.defer(function()if self._window==w then game:GetService('GuiService').SelectedObject=first[id] or win.Close end end)
-  w.scope:Add(function()local gs=game:GetService('GuiService');if gs.SelectedObject and gs.SelectedObject:IsDescendantOf(win) then gs.SelectedObject=nil end end)
- end
- self:_Sound('beep',nil,.4,1.3)
- pcall(function() require(game.ReplicatedStorage.Game.Shared.Utilities.MartyWhisper).Task('L4:'..id) end) -- (Dec 5) his whisper, once per job
+ self._jw:Open(id,{
+  build=build and function(w,body)return build(self,w,body) end,
+  first=function(body)return ({Upload=body.Upload.Run,Wires=body.Wires.L1,Dials=body.Dials.Dial1.Gauge,Radio=body.Radio.HoldButton})[id] end,
+  opened=function()require(game.ReplicatedStorage.Game.Shared.Utilities.MartyWhisper).Task('L4:'..id) end, -- (Dec 5) his whisper, once per job
+ })
 end
-function Controller:_CloseWindow(cancel,instant)
- local w=self._window;if not w then return end
- self._window=nil
- if cancel and not w.done then local r=self:_Remote();if r then r:FireServer('Cancel',w.id,w.serial) end end
- self._player:SetAttribute('EHLoreOpen',false);self._input:SetBlocked('L4Task',false)
- if self._controls then pcall(function()self._controls:Enable() end) end
- w.scope:Destroy()
- local g=w.gui;local win=w.win
- if instant then g.Enabled=false;return end
- self._closeSerial=(self._closeSerial or 0)+1;local s=self._closeSerial
- -- (Dec 5) one smooth eased fade (.4 s) that ends fully clear; the gui is switched off only once it has
- local FADE=TweenInfo.new(.4,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut)
- local tw=TweenService:Create(win,FADE,{GroupTransparency=1,Position=UDim2.new(.5,0,.5,8)});tw:Play()
- TweenService:Create(g.Dim,FADE,{BackgroundTransparency=1}):Play()
- tw.Completed:Connect(function()if self._closeSerial==s and not self._window then g.Enabled=false end end)
-end
-function Controller:_Success(w,answer)
- if w.done then return end
- w.done=true
- local r=self:_Remote();if r then r:FireServer('Done',w.id,w.serial,answer) end
- self:_Sound('good',nil,.55,1)
- -- (Dec 5, Ryan: 'remove the job complete - just do the noise and fade the task out') no card: the sound, a beat, and
- -- the window fades all the way out
- task.delay(.35,function()if self._window==w then self:_CloseWindow(false) end end)
-end
--- a button that repeats while held (the +/- and < > buttons)
-local function repeater(w,b,step)
- local holding=false
- w.scope:Add(b.MouseButton1Down:Connect(function()
-  holding=true;step()
-  task.delay(.35,function()while holding and not w.done and b.Parent do step();task.wait(.06) end end)
- end))
- w.scope:Add(b.MouseButton1Up:Connect(function()holding=false end))
- w.scope:Add(b.MouseLeave:Connect(function()holding=false end))
- w.scope:Add(function()holding=false end)
-end
--- relative drags: only the movement of the pointer/finger is used, never its absolute position, so
--- the controls track exactly on every device and inset (notches, top bar, scaled windows)
-local function dragger(w,target,onDelta)
- local active=nil;local last=nil
- w.scope:Add(target.InputBegan:Connect(function(input)
-  if pressed(input) and not w.done then active=input;last=input.Position end
- end))
- w.scope:Add(UIS.InputChanged:Connect(function(input)
-  if not active then return end
-  if input.UserInputType==Enum.UserInputType.MouseMovement or (input.UserInputType==Enum.UserInputType.Touch and input==active) then
-   local d=input.Position-last;last=input.Position
-   if d.Magnitude>0 then onDelta(Vector2.new(d.X,d.Y)) end
-  end
- end))
- w.scope:Add(UIS.InputEnded:Connect(function(input)
-  if active and (input==active or input.UserInputType==Enum.UserInputType.MouseButton1) then active=nil end
- end))
-end
+function Controller:_CloseWindow(cancel,instant)self._jw:Close(cancel,instant) end
+function Controller:_Success(w,answer)self._jw:Success(w,answer) end
+local repeater=JobWindow.Repeater -- (the +/- and < > buttons: repeat while held)
+local dragger=JobWindow.Dragger -- (relative drags)
 ------------------------------------------------ UPLOAD (a terminal session)
 -- (Nov 24, Ryan: 'I liked the old terminal better for the computer task, revert it') the terminal is back; the Nov 22 f
 -- block grid is kept in ServerStorage.BW_UploadGrid_Nov24 (UI) and BW_ScriptBackups.ControlRoomController_Nov24

@@ -26,6 +26,15 @@ local RS=game:GetService('ReplicatedStorage')
 local Rig=require(RS.Game.Shared.Utilities.MartyRig)
 local Order=require(RS.Game.Shared.Config.MartyPeekPoses).Order
 local Anim={}
+-- (Dec 12, agent scream) CURVES: the scream's timing is authored in Blender as F-curves and baked to
+-- Config.MartyScreamCurves (Assets/Blender/Scream_Dec12): an inhale that lifts the chest and shoulders and parts the
+-- lips, the head gathering (chin up, then a tuck), then the jaw LEADS the tear-open with a soft start (max ~0.14 of the
+-- pose per 60 fps frame; was ~0.5 on the first frame), lips/cheeks/lids a beat behind, the head thrown forward and up
+-- after the jaw, two breath pushes, a strain tremor. false = the Dec 4 c timing below, unchanged.
+local CURVES=true
+local okSC,SC=pcall(require,RS.Game.Shared.Config.MartyScreamCurves)
+if not okSC then CURVES=false end
+Anim.CURVES=CURVES
 local d=math.rad
 local R=CFrame.Angles
 local Z={0,0,0}
@@ -181,6 +190,15 @@ local function burst(u)
 end
 -- how far each group is into the scream at st seconds (and the snarl that leads it in the held breath)
 function Anim.ScreamWeights(st)
+	if CURVES then
+		local w={jaw=SC.At('jaw',st),lowlip=SC.At('lowlip',st),lip=SC.At('lip',st),cheek=SC.At('cheek',st),lid=SC.At('lid',st),brow=SC.At('brow',st)}
+		local tr=SC.At('trem',st)
+		if tr>0 then
+			local trem=tr*(.03*math.noise(st*11,3.1)+.018*math.noise(st*23,7.7))
+			w.jaw*=1+trem;w.lowlip*=1+trem;w.lip*=1+.6*trem
+		end
+		return w,SC.At('pre',st)
+	end
 	-- the held breath (st -0.25 .. 0): brows crush and the nose wrinkles FIRST (the snarl), lips press
 	local pre=smooth((st+.25)/.22)
 	-- the drop: jaw leads; lower lip with it; upper lip / corners .035 later; cheeks/nose .05; lids .06; brows
@@ -199,6 +217,35 @@ end
 -- face: uses the Blender poses (Config.MartyFacePoses via MartyRig): 'snarl' for the held breath, 'scream' for the
 -- scream, per bone group with its own weight. Head/neck: a tuck on the breath, then thrust forward and up (throat
 -- open) a beat after the jaw, a small overshoot, a living hold.
+-- (Dec 12) the body of the scream from the Blender curves: the chest lifts on the inhale then drives forward and
+-- pushes twice, the shoulders rise with the breath and stay tense, the head gathers then is thrown forward and up (a
+-- small forward neck thrust), and a strain tremor made of smooth noise (never a per-frame jump). opts.keep = bones the
+-- chest turns back (the death scene keeps his gripping arm still, so your view, held on his hand, never moves).
+local SHRUG={LeftUpperArm={'LeftLowerArm'},RightUpperArm={'RightLowerArm'}}
+local function screamBody(rig,st,opts)
+	local b=rig.bones;local tr=SC.At('trem',st);local keep=opts and opts.keep
+	local ut=b.UpperTorso
+	if ut then Rig.Nudge(rig,'UpperTorso',R(d(SC.At('chest',st)+tr*.5*math.noise(st*7,8.3)),0,0),keep) end
+	local sh=SC.At('shrug',st)
+	if sh>0 and ut and rig.axes and rig.axes.UpperTorso then
+		local up=ut.TransformedWorldCFrame:VectorToWorldSpace(rig.axes.UpperTorso.Y)
+		local lift=(rig.scale or 3.5)*.022*sh
+		for arm,ks in SHRUG do
+			local ab=b[arm]
+			if ab and not (keep and table.find(keep,arm)) then Rig.Nudge(rig,arm,CFrame.new(ab.TransformedWorldCFrame:VectorToObjectSpace(up)*lift),ks) end
+		end
+	end
+	local hb=b.Head
+	if hb then
+		local hx=SC.At('head',st)+tr*(1.3*math.noise(st*6,1.3)+.5*math.noise(st*17,5.1))
+		local hy=tr*(1.1*math.noise(st*5,2.2)+.35*math.noise(st*15,6.4))
+		local hz=tr*.6*math.noise(st*4.3,9.9)
+		local tw=hb.Transform*R(d(hx),d(hy),d(hz))
+		local fwd=SC.At('neck',st)*.75
+		if fwd~=0 and rig.axes and rig.axes.Head then tw=CFrame.new(-rig.axes.Head.Z*fwd)*tw end
+		hb.Transform=tw
+	end
+end
 function Anim.Scream(rig,st,opts)
 	local fp=rig and rig.fp;if not fp then return false end
 	opts=opts or {}
@@ -206,13 +253,14 @@ function Anim.Scream(rig,st,opts)
 	local stare=opts.stare or 0
 	-- the head first (FaceMix reads where the head is)
 	local hb=rig.bones.Head
+	if CURVES then screamBody(rig,st,opts);hb=nil end
 	if hb then
 		local tuck=pre*(1-smooth(st/.08))
 		local thrust=burst((st-.035)/.2)
 		local hold=st>.25 and (math.noise(st*6,1.3)*1.6) or 0
 		hb.Transform=hb.Transform*R(d(-7*tuck+14*thrust+hold),d(math.noise(st*5,2.2)*1.2*thrust),d(3*tuck-2*thrust))
 	end
-	local ut=rig.bones.UpperTorso
+	local ut=(not CURVES) and rig.bones.UpperTorso
 	if ut then ut.Transform=ut.Transform*R(d(4*pre*(1-smooth(st/.1))-6*burst(st/.18)),0,0) end -- breath in (chest up), then drives forward
 	local head=rig.bones.Head.TransformedWorldCFrame
 	local world={}
@@ -245,6 +293,38 @@ function Anim.Scream(rig,st,opts)
 			local delta=(-head.UpVector*.038+head.LookVector*.006)*k
 			lt.Transform=lt.Transform*CFrame.new(W:VectorToObjectSpace(delta))
 		end
+	end
+	return true
+end
+
+-- (Dec 12, agent scream) the scream FACE alone (MartyRoar uses it): the same groups and Blender curves as Anim.Scream,
+-- every weight scaled by k (0..1: his release). Call after the body pose for the frame.
+function Anim.ScreamFace(rig,st,k)
+	local fp=rig and rig.fp;if not fp then return false end
+	local w,pre=Anim.ScreamWeights(st)
+	k=k or 1
+	local head=rig.bones.Head.TransformedWorldCFrame
+	local world={}
+	for _,n in fp.order do
+		local c=fp.rest[n]
+		local g=GROUP[n]
+		local sc=g and math.clamp((w[g] or 0)*k,0,1.1)/1.08 or 0
+		local sn=pre*k*math.max(0,1-sc*1.5)
+		local snp=fp.poses.snarl and fp.poses.snarl[n]
+		if snp and sn>0 then c=c*CFrame.identity:Lerp(snp,math.clamp(sn,0,1)) end
+		local scp=fp.poses.scream and fp.poses.scream[n]
+		if scp and sc>0 then c=c*CFrame.identity:Lerp(scp,math.clamp(sc,0,1)) end
+		local want=head*c
+		local b=rig.bones[n]
+		local par=b.Parent
+		local pw=(par and par:IsA('Bone')) and (world[par.Name] or par.TransformedWorldCFrame) or b.Parent.CFrame
+		b.Transform=(pw*b.CFrame):Inverse()*want
+		world[n]=want
+	end
+	local lt=rig.bones.LowerTeeth
+	if lt then
+		local kk=math.clamp((w.jaw or 0)*k,0,1)
+		if kk>0 then local W=lt.TransformedWorldCFrame;lt.Transform=lt.Transform*CFrame.new(W:VectorToObjectSpace((-head.UpVector*.038+head.LookVector*.006)*kk)) end
 	end
 	return true
 end

@@ -53,8 +53,9 @@ function Controller:_PaperCard(target,dt,progress)
 	card.Visible=true
 	local k=self._cardShow*Reveal.Alpha()
 	card.GroupTransparency=1-k
-	card.Position=UDim2.new(.5,0,1,-64+math.floor((1-self._cardShow)*8+.5))
 	local cam=workspace.CurrentCamera
+	local gk=cam and HudScaleUtil.Global(cam.ViewportSize) or 1 -- (Dec 13 uiscale) the margin keeps its proportion to the screen too
+	card.Position=UDim2.new(.5,0,1,math.floor((-64+(1-self._cardShow)*8)*gk+.5))
 	local scale=card:FindFirstChild("HudScale");if scale and cam then scale.Scale=promptScale(cam)end
 	local col=card:FindFirstChild("Text");local chip=card:FindFirstChild("KeyChip")
 	if t and col then col.Title.Text=t:GetAttribute("LoreTitle") or "Loose paper" end
@@ -106,7 +107,9 @@ function Controller:_HideProgress()
 end
 -- (Nov 21, Ryan: on a phone you should not have to aim right at it) on touch every target is a little easier to
 -- catch: TOUCH_SLACK studs of aim assist round its box (on top of its own) and TOUCH_REACH more reach
-local TOUCH_SLACK,TOUCH_REACH=.55,1
+-- (Dec 20 f5fix, Ryan: 'on iPad/phones it's too specific') much more forgiving on touch: 1.1 studs round every box and
+-- 1.5 more reach (= the server's RANGE_SLACK, so a prompt you see is never 'Move closer'); still never through a wall
+local TOUCH_SLACK,TOUCH_REACH=1.1,1.5
 local function onTouch() return UserInputService.PreferredInput==Enum.PreferredInput.Touch end
 function Controller:_Target()
 	local context=self._input:GetContext()
@@ -302,6 +305,8 @@ function Controller:_Render()
 		else self._progressId=nil end
 	end
 	local shown=holding or (self._progressHold or 0)>0 or self._localHold~=nil
+	-- (Dec 20 f5fix) one-press jobs (hold time 0, e.g. the Floor 5 lift breakers) never show a bar
+	if self._noBar and not self._localHold then shown=false end
 	-- (kept in the layout and faded rather than hidden, so the prompt above never shifts)
 	self._bar.BackgroundTransparency=shown and 0 or 1;self._fill.BackgroundTransparency=shown and 0 or 1
 	-- (a job that keeps its progress between holds - mopping a spill - starts the bar where it left off)
@@ -389,8 +394,13 @@ function Controller:_CentrePrompt(chip)
 		-- is a big box round the whole prompt and its hold bar - at least 300 x 110 (scaled with the HUD), wider than
 		-- the words by 120 - centred on the prompt, so a thumb anywhere near it works
 		local sc=promptScale(cam)
-		local wz=math.max(300*sc,self._label.TextBounds.X*(self._stack:FindFirstChild("HudScale") and self._stack.HudScale.Scale or 1)+120*sc)
-		local hz=110*sc
+		-- (Dec 20 f5fix, Ryan: 'make the radius for holding bigger, it's too specific on the text') 460 x 170 at least, 260
+		-- wider than the words, capped at 46% of the screen so the move stick stays free; drawn under the other buttons
+		-- (ZIndex 0) so sprint / crouch / flashlight always win where they meet
+		local wz=math.max(460*sc,self._label.TextBounds.X*(self._stack:FindFirstChild("HudScale") and self._stack.HudScale.Scale or 1)+260*sc)
+		wz=math.min(wz,math.max(300*sc,cam.ViewportSize.X*.46))
+		local hz=170*sc
+		if btn.ZIndex~=0 then btn.ZIndex=0 end
 		local cy=c.Y+10*sc -- (a little low: it also covers the hold bar under the text)
 		local want=UDim2.fromOffset(math.floor(c.X-origin.X+.5),math.floor(cy-origin.Y+.5))
 		if btn.AnchorPoint~=Vector2.new(.5,.5) then btn.AnchorPoint=Vector2.new(.5,.5) end
@@ -429,6 +439,7 @@ function Controller:Start()
 				self._work.lastTap=os.clock();self:_Send("ContinueInteraction",id,epoch,1);Work.Pulse(self);return
 			end
 			self._progressBase=self._target:GetAttribute("EHProgressBase") or 0
+			self._noBar=(self._target:GetAttribute("EHHoldDuration") or 1)<=.05 -- (Dec 20 f5fix)
 			if self:_Send("BeginInteraction",id,epoch) then
 				self._holding={id=id,epoch=epoch,mode=mode};self._elapsed=0;self._released=false;self._progressHold=0
 				self:_BeginWork(self._target,mode)

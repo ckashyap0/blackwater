@@ -16,7 +16,7 @@ local Scope=require(Shared.Utilities.CleanupScope)
 local TokenConfig=require(Shared.Config.TokenConfig)
 local Controller={};Controller.__index=Controller
 local SCARE;for _,t in TokenConfig.Tokens do if t.Id=="Scare" then SCARE=t end end
-local STINGER="rbxassetid://130018094603454" -- the Floor 5 horror stinger (already in the game)
+local STINGER="rbxassetid://9047014318" -- (Dec 20 f5verify) APMOfficial 'Beautiful Horror - Stinger 1' (was a non-vetted upload)
 local CLANG="rbxassetid://9120188288"        -- PSE low metal hit
 
 function Controller.new(player,gui) return setmetatable({Name="SpookController",Dependencies={},_player=player,_gui=gui},Controller) end

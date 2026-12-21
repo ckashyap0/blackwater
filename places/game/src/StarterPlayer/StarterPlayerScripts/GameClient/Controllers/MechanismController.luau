@@ -282,7 +282,9 @@ function Controller:Start()
    self._swingScan=os.clock()
    local env=workspace:FindFirstChild('Runtime') and workspace.Runtime:FindFirstChild('DescentEnvironment')
    local yard=env and env:FindFirstChild('SurfaceYard')
-   if yard then for _,d in yard:GetDescendants()do if d:IsA('Model') and d:GetAttribute('YardGate') and not self._swings[d] then self:_TrackSwing(d) end end end
+   -- (Dec20 perf) once both leaves of this yard are found it stops re-walking the yard's ~16k instances
+   if yard and yard~=self._swingYard then self._swingYard=yard;self._swingYardN=0 end
+   if yard and (self._swingYardN or 0)<2 then local n=0;for _,d in yard:GetDescendants()do if d:IsA('Model') and d:GetAttribute('YardGate') then n+=1;if not self._swings[d] then self:_TrackSwing(d) end end end;self._swingYardN=n end
   end
   self._shake=0
   for _,s in self._swings do s.fxDone=false end

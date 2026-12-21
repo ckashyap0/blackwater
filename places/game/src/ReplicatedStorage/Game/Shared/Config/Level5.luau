@@ -42,11 +42,11 @@ return Freeze({
  MopRewardCoins=25,
  SideQuest={
   Id='Protocol04',
-  Title='Protocol 04: Industrial Effluent Abatement',
-  Description='Sanitize volatile chemical runoff, heavy lubricant residue, and organic bio-matter accumulations across primary deck sectors. Unattended fluid degradation corrodes lower-deck structural framing and fouls auxiliary drainage sumps. Note: Completion does not alter shift length, yield additional credits, or guarantee evacuation clearance.',
-  Counter='Effluent Cleared: %d/%d',
+  Title='Mop up the spills',
+  Description='Oil and water on the floor. Mop it before someone slips.',
+  Counter='Spills mopped: %d/%d',
   Equipment='Mops: Janitor Closet rack',
-  Closed='Protocol 04 closed. Effluent Cleared: %d/%d',
+  Closed='Spills done: %d/%d',
   -- the HUD line (short, earlier wording); the long text above is only on the paper and terminals
   Short='Optional: grab a mop from the Janitor Closet (%d spill%s)',
   ShortWithMop='Mop up the spills (%d left)',

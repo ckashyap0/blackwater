@@ -160,13 +160,13 @@ end
 function Floor:_Terminals()
  local lines={}
  local finished=self._state=='Completed' and #Config.Tasks or math.min(self._stage-1,#Config.Tasks)
- for i=1,finished do table.insert(lines,'> [DONE] '..self:_TaskText(i)) end
+ for i=math.max(1,finished-2),finished do table.insert(lines,'> [DONE] '..self:_TaskText(i)) end -- (Dec 21) the last three only, so it always fits the screen
  if self._state=='Active' and Config.Tasks[self._stage] then table.insert(lines,'> [NOW] '..self:_TaskText(self._stage)) end
  -- the optional side protocol, filed under the job list in the same flat terminal voice
  local total=self.Model:GetAttribute('SpillsTotal')
  if Config.SideQuest and type(total)=='number' and total>0 then
   local cleared=total-(self.Model:GetAttribute('SpillsRemaining') or total)
-  table.insert(lines,'OPTIONAL: PROTOCOL 04 (EFFLUENT ABATEMENT)')
+  table.insert(lines,'OPTIONAL: MOP UP THE SPILLS')
   table.insert(lines,'> '..string.upper(string.format(Config.SideQuest.Counter,cleared,total)))
  end
  self._terminals=self._terminals or {}
@@ -225,6 +225,9 @@ function Floor:Prepare(context)
  text(Ref(self.Model,'PanelReadout'),'NO POWER')
  -- (R43) the valve is cranked shut (circle the mouse, stick or finger) and the gate lever is pulled down
  context.RegisterInteraction({interactionId='BW5Isolation',target=Refs.Get(self.Model,'IsolationValve'),interactionType='Panel',label='CLOSE VALVE',holdDuration=3,allowedRunPhases={FloorActive=true},
+  -- (Dec 20 f5fix, Ryan: 'something is in the way' on the valve) the valve's own hand wheel (solid mesh in front of the
+  -- valve body) blocked the server's sight check; nothing in the ValveStation itself counts as in the way now
+  lineOfSightModel=Refs.Get(self.Model,'IsolationValve').Parent,
   canUse=function()return self:_Available(1)end,
   complete=function()
    if not self:_Available(1)then return false,'Unavailable'end
@@ -244,7 +247,7 @@ function Floor:Prepare(context)
    end)
    return true,'Isolated'
   end})
- context.RegisterInteraction({interactionId='BW5GateRelease',target=Refs.Get(self.Model,'GateRelease'),interactionType='Panel',label='OPEN GATE',holdDuration=2,mode='Lever',work=Config.Work.Gate,allowedRunPhases={FloorActive=true},
+ context.RegisterInteraction({interactionId='BW5GateRelease',target=Refs.Get(self.Model,'GateRelease'),interactionType='Panel',label='OPEN GATE',holdDuration=.5,quick=true,allowedRunPhases={FloorActive=true}, -- (Dec 20 f5fix, Ryan) a plain 0.5 s hold, no lever gesture
   canUse=function()return self:_Available(5)end,
   complete=function()
    if not self:_Available(5)then return false,'Unavailable'end
@@ -392,7 +395,7 @@ function Floor:Prepare(context)
   if self._state=='Active' and self._stage==2 and Refs.Get(self.Model,'LinkSocket'):GetAttribute('EHInstalledItem')==Config.LinkItemId then self._stage=3;self:_Publish();text(Ref(self.Model,'PanelReadout'),'TURN ON ALL 3 SWITCHES');fx('fit',function()self:_Sound(Refs.Get(self.Model,'LinkSocket'),'fit')end)end
  end))
  for _,id in Config.SwitchIds do
-  context.RegisterInteraction({interactionId='BW5Switch'..id,target=Refs.Get(self.Model,'Switch'..id),interactionType='Panel',label='PULL ON',holdDuration=Config.SwitchHoldSeconds,mode='Lever',work=Config.Work.Switch,allowedRunPhases={FloorActive=true},
+  context.RegisterInteraction({interactionId='BW5Switch'..id,target=Refs.Get(self.Model,'Switch'..id),interactionType='Panel',label='SWITCH ON',holdDuration=0,quick=true,allowedRunPhases={FloorActive=true}, -- (Dec 20 f5fix, Ryan) one press, no pull-down, no bar (handle still swings from Circuit<id>At)
    canUse=function()return self:_Available(3) and not self._circuits[id],'Unavailable'end,
    complete=function()if not self:_Available(3) or self._circuits[id]then return false,'Unavailable'end;self:_Power(id);return true,'Powered'end})
  end
@@ -598,5 +601,6 @@ function Floor:GetObjectiveSnapshot()return {status=self._state,progress=self._s
 function Floor:OnParticipantStateChanged(snapshot)self._participants=snapshot.participants end
 function Floor:Stop()if self._hazards then pcall(function()self._hazards:Stop()end)end;self._state='Stopped';self.Model:SetAttribute('TaskActive',false);pcall(function()self:_Publish()end);self._scope:Destroy()end
 function Floor:Destroy()self:Stop();self.Model:Destroy()end
+
 return table.freeze(Floor)
 --Make the floor 

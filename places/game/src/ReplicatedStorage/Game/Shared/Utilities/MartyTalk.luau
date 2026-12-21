@@ -169,6 +169,9 @@ function M.Start()
 	local player = Players.LocalPlayer
 	local AuthoredGui = require(script.Parent.AuthoredGui)
 	local gui = AuthoredGui.Get(player:WaitForChild('PlayerGui'), 'MartyTalk')
+	-- (Dec 20, Ryan: 'on mobile the dialogue box overlaps the crouch button') on touch the box is inset on both sides
+	do local UIS=game:GetService('UserInputService');local box=gui:FindFirstChild('Box',true)
+		if box and UIS.PreferredInput==Enum.PreferredInput.Touch then box.Size=UDim2.new(0.56,0,box.Size.Y.Scale,box.Size.Y.Offset) end end
 	gui.Enabled = false
 	local box = gui:WaitForChild('Root'):WaitForChild('Box')
 	local text = box:WaitForChild('Text')

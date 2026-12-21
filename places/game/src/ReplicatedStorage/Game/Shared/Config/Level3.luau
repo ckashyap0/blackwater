@@ -15,31 +15,32 @@ return Freeze({
 	-- (R45c playtest) Vent moved up beside the dosing room: the fumes it clears come from there, and it cut a double-back
 	Stages={'Arrival','Dosing','Vent','Samples','Beds','Filter4','Power','Bypass','Lift'},
 	KeyItemId='BW3BypassKey',KeySocketId='BW3BypassSocket',KeyKind='BypassKey',
+	-- (Dec 20 f3list) objective lines cut down to short shift-sheet wording (old lines: BW_ScriptBackups.Level3_Dec20f3list)
 	Text={
-		Arrival='Talk to Marty',
-		DosingFilm='Black water is on the valve. Flip the WORK LAMP switch by the door to draw it off',
-		Dosing='Shut the dosing valve in the DOSING ROOM',
-		DosingGo='The lamp is pulling the black water off. Shut the valve now',
-		Samples='Take a sample at each SAMPLE TAP: CHEMICAL STORE (west) and PUMP ROOM (east) (%d/%d)',
-		SamplesLab='Run the samples at the analyser in the LAB, by the landing',
+		Arrival='Head into the plant', -- (Dec 20 f3list) was 'Talk to Marty': there is no landing talk on Floor 3 any more
+		DosingFilm='Black water on the valve. Flip the WORK LAMP by the door',
+		Dosing='Shut the valve in the DOSING ROOM',
+		DosingGo='Shut the valve while the lamp holds it',
+		Samples='Fill both SAMPLE TAPS: chemical store, pump room (%d/%d)',
+		SamplesLab='Take the samples to the LAB analyser',
 		Analysing='Stay at the analyser (%d%%)',
-		Beds='Shut FILTER %d next (order on the FILTER ORDER BOARD) (%d/5)',
-		Filter4='FILTER 4 is overflowing. Shut its wheel by hand',
-		Filter4Film='Black water is on the Filter 4 wheel. Switch on the SUMP LAMP on the tank wall to draw it off',
-		Filter4Go='The sump lamp is pulling the black water off. Shut the wheel now',
-		Vent='Start the extract fan in the FAN ROOM, past the dosing room',
-		HatchFilm='Black water at the hatch: the HATCH LAMP draws it off',
+		Beds='Shut FILTER %d next. Order is on the board (%d/5)',
+		Filter4='FILTER 4 is overflowing. Shut its wheel',
+		Filter4Film='Black water on the wheel. Switch on the SUMP LAMP',
+		Filter4Go='Shut the wheel while the lamp holds it',
+		Vent='Start the extract fan in the FAN ROOM',
+		HatchFilm='Black water at the hatch. Use the HATCH LAMP',
 		KeyOnHook='Take the bypass key from the MEZZANINE',
 		-- (Dec 12 QA) a solo player pumps the header first (it latches), so the key trip is not a double-back
-		KeyOnHookSolo='Pump the HEADER at the MEZZANINE console, then take the bypass key',
-		KeyDown='Take the key down the BYPASS HATCH to the stand',
-		KeyDropped='Pick up the dropped bypass key and take it down the BYPASS HATCH',
+		KeyOnHookSolo='Pump the HEADER on the MEZZANINE, then take the key',
+		KeyDown='Take the key down the BYPASS HATCH',
+		KeyDropped='Pick up the key. Take it down the BYPASS HATCH',
 		KeyIn='Put the key in the bypass stand',
 		Wheel='Turn the bypass wheel (%d/3)',
-		Header='Keep the header pressure up at the MEZZANINE console (%d%%)',
-		Lift='Get back to the lift (stairs up to the landing) and press GO DOWN',
-		BypassOpen='The bypass is open. Climb back out of the chamber',
-		Power='The hall lost power. Reset the breakers at MOTOR CONTROL in the order on the panels (%d/4)',
+		Header='Keep the header pumped (%d%%)',
+		Lift='Back up to the lift. Press GO DOWN',
+		BypassOpen='Bypass is open. Climb out',
+		Power='Power is out. Reset the breakers at MOTOR CONTROL in order (%d/4)',
 		WrongBed='Not that one! Every filter opened again. Check the board.',
 		-- (Dec 11 tasks) StepHold jobs: prompt labels and what a refused step says (toast)
 		ValveTurn='TURN VALVE (%d/%d)',ValveWait='WAIT FOR THE NEEDLE',
@@ -83,8 +84,12 @@ return Freeze({
 	-- the floor's own fog (FiltrationController): dark and long so the lit beds read across the hall
 	-- (Dec 11 vfx) closer, cooler fog; a floor grade and wetter specular applied by FiltrationController while on the floor
 	-- (brief asked 12/140; 140 hid the hall dust beams past ~60 studs, and the owner wants them seen from far away)
-	Lighting={FogStart=16,FogEnd=190,FogColor=Color3.fromRGB(12,15,15),EnvironmentSpecularScale=.25,
-		Grade={Contrast=.22,Saturation=-.2,TintColor=Color3.fromRGB(236,242,238)},
+	-- (Dec 20 shaders) fog 12,15,15 -> 16,18,16: the near-black fog banded on long dark gradients and swallowed far objectives;
+	-- grade contrast .22 -> .15 (station base is now .115) and saturation -.2 -> -.14 (the old grade crushed the darks and greyed the sodium lamps); tint
+	-- 236,242,238 (cool mint) -> 241,242,233 (neutral sage, the 1974 sodium/sage palette); specular .25 -> .18 (less sky glare on
+	-- the bed water and metal). Old values: FogColor 12,15,15, Contrast .22, Saturation -.2, Tint 236,242,238, Spec .25.
+	Lighting={FogStart=16,FogEnd=190,FogColor=Color3.fromRGB(16,18,16),EnvironmentSpecularScale=.18,
+		Grade={Contrast=.15,Saturation=-.14,TintColor=Color3.fromRGB(241,242,233)},
 		-- safe flicker: dips to Low (never black) at most 8 Hz, bursts at most .6 s, at least 8 s apart (steady with EHReduceMotion)
 		-- (Dec 13 D, photosensitivity / WCAG 2.3.1) was Hz=6 Low=.35: now 2 Hz (one soft dip per burst, <=3 flashes/s) and a
 		-- gentle dip to 75% brightness, never black. Keep Hz<=3 and Low>=.7.
@@ -190,7 +195,8 @@ return Freeze({
 		tick='rbxassetid://9118026602',dripRev='rbxassetid://9120570661',rain='rbxassetid://9125741935',plantRun='rbxassetid://9112839813',
 	},
 	-- (Dec 13 D) the original audio waiting for upload (Assets/Audio/F3). Swap the Sounds ids above once uploaded.
-	PendingAudio={tick='BW3_F3_ClockTick.ogg',dripRev='BW3_F3_DripReversed.ogg',rain='BW3_F3_RoofRain.ogg',plantRun='BW3_F3_PlantRunning.ogg'},
+	PendingAudio={tick='BW3_F3_ClockTick.ogg',dripRev='BW3_F3_DripReversed.ogg',rain='BW3_F3_RoofRain.ogg',plantRun='BW3_F3_PlantRunning.ogg',
+		chime='BW3_F3_PAChime.ogg'}, -- chime: for the F5 filler (Config.F3Anomalies.Filler.chime; it plays 'click' tones until then)
 	-- (Dec 13 D) L1: the 1974 shift-log pages (Floors.F3LogPages). 3 of the 8 lie on the floor each run (LogAnchors),
 	-- read in the paper reader (never the radio); every page found is saved for the player (all 8 = the long-term set).
 	LogPages={

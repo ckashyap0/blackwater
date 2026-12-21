@@ -35,8 +35,13 @@ local M = {}
 -- pulls back head first with his hands sliding off last. The sting and heartbeat play only when you catch him
 -- straight on: seen only from the corner of your eye, he slips away with no sound. false = the R40-R47 peek, unchanged.
 local REALISM = true
+-- (Dec 20 f5fix, Ryan: 'Marty peeking didn't show up... when he appears there's no effect on him') Floor 5 goes back to
+-- the R40-R47 peek he approved: visible lean out, smirk, eye glow, flicks, sting + heartbeat, retreat. Other floors
+-- (Floor 4's peeks) keep what they have now.
+local REALISM_F5 = false
 local started = false
-local STING = 'rbxassetid://130018094603454' -- "Horror Stinger" (Daily Sounds, free)
+-- (Dec 20 f5verify) was 130018094603454 (non-vetted free uploader): now APMOfficial 'Beautiful Horror - Stinger 1'
+local STING = 'rbxassetid://9047014318'
 local BEAT = 'rbxassetid://9119872797' -- PSE "Synth Whomps 8" (licensed low thump, same as MartyFear heart; Dec 11 sound pass)
 local STATIC = 'rbxassetid://9117060042' -- "Nasa Static Burst 2" (ProSoundEffects), already used by the control room
 local CRACKLE = 'rbxassetid://9116279339' -- PSE Lightning Flashes Quick Electrical Bursts 52 (Dec 11 sound pass)
@@ -436,7 +441,8 @@ end
 
 local function tryPlace(marker, cam, root, char)
 	if otherMarty(marker) then return end -- (Nov 16) never two of him
-	if REALISM and f4Busy() then return end
+	local real = REALISM and not (not REALISM_F5 and (floorOf(marker) and floorOf(marker):GetAttribute('EncounterId')) == 'Level5') -- (Dec 20 f5fix)
+	if real and f4Busy() then return end
 	local maxD = marker:GetAttribute('ViewMax') or 60
 	local minD = marker:GetAttribute('ViewMin') or 15
 	local d = (root.Position - marker.Position).Magnitude
@@ -457,11 +463,12 @@ local function tryPlace(marker, cam, root, char)
 	a.mustHide = {pointAt(a, 'A', 'LowerTorso', .05), pointAt(a, 'A', 'RightLowerLeg'), pointAt(a, 'A', 'LeftLowerLeg')}
 	done[marker] = true
 	active = a
-	if REALISM then setupReal(a, marker) end
+	a.real = real
+	if real then setupReal(a, marker) end
 end
 
 local function step(a, cam, root, char, dt, now)
-	if REALISM then stepReal(a, cam, root, char, dt, now) return end
+	if a.real then stepReal(a, cam, root, char, dt, now) return end
 	local marker = a.marker
 	local d = (root.Position - marker.Position).Magnitude
 	if a.phase == 'hidden' then

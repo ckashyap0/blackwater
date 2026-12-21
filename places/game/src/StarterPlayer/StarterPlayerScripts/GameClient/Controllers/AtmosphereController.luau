@@ -119,12 +119,16 @@ function Controller:_Power(now)
 			self._floors[floor] = nil
 			continue
 		end
+		-- (Dec 21 f5opt2) each circuit is looked up once a frame, not once for every lamp on it
+		local known: { [any]: any } = {}
 		local function progress(id)
-			local at = floor:GetAttribute('Circuit' .. id .. 'At')
-			if type(at) ~= 'number' then
-				return nil
+			local u = known[id]
+			if u == nil then
+				local at = floor:GetAttribute('Circuit' .. id .. 'At')
+				u = if type(at) == 'number' then (now - at) / FADE else false
+				known[id] = u
 			end
-			return (now - at) / FADE
+			return u or nil
 		end
 		for i, e in f.lights do
 			local u = progress(e.id)

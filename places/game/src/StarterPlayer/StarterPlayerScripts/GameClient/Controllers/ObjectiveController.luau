@@ -193,26 +193,6 @@ local RING={WheelMesh={r=.475,w=.01,z=-.1,n=56,circleZ=0}}
 -- the other outlines (a Highlight line is a fixed few pixels wide, whatever the distance)
 local CIRCLE_SCREEN_PX=2.5
 local CIRCLE_PX=4 -- (Nov 16) line width of the wheel's circle, in SurfaceGui pixels (100 per stud)
-local function ringParts(obj,model)
- local spec=RING[obj.Name];if not spec then return nil end
- local R=math.min(obj.Size.X,obj.Size.Y)*spec.r;local seg=2*math.pi*R/spec.n*1.02
- local list={}
- for i=0,spec.n-1 do
-  local a=(i+.5)/spec.n*2*math.pi
-  local off=CFrame.new(0,0,obj.Size.Z*spec.z)*CFrame.Angles(0,0,a)*CFrame.new(R,0,0)*CFrame.Angles(0,0,math.pi/2) -- (a cylinder lies along its X: turned along the rim)
-  local c=Instance.new('Part');c.Name='Rim';c.Shape=Enum.PartType.Cylinder;c.Anchored=true;c.CanCollide=false;c.CanQuery=false;c.CanTouch=false;c.CastShadow=false
-  local dia=obj.Size.X*spec.w;c.Size=Vector3.new(seg,dia,dia);c.Transparency=STANDIN_T;c.Material=Enum.Material.SmoothPlastic
-  c.CFrame=obj.CFrame*off;c.Parent=model
-  table.insert(list,{src=obj,copy=c,cf=obj.CFrame,off=off})
- end
- return list
-end
-local function outline(model,depth)
- local h=Instance.new('Highlight');h.Name='Outline'
- h.FillTransparency=1;h.OutlineColor=Color3.fromRGB(236,234,222);h.OutlineTransparency=1
- h.DepthMode=depth;h.Adornee=model;h.Parent=model
- return h
-end
 function Controller:_Mark(obj)
  local mk=self._marks[obj]
  if mk then mk.leaving=false;return end
@@ -489,8 +469,10 @@ function Controller:_Update()
  end
  -- Dropped items ALWAYS keep their white outline (through walls), whatever the current task is.
  if src then self._itemsFloor=floor;self._items={} elseif not self._items or self._itemsFloor~=floor or os.clock()>(self._itemsScan or 0) then
-  self._itemsFloor=floor;self._itemsScan=os.clock()+20;self._items={} -- (per floor, slow re-sweep: the item parts never change)
-  for _,d in floor:GetDescendants()do if d:IsA('BasePart') and d:GetAttribute('EHItemState')~=nil then table.insert(self._items,d)end end
+  -- (per floor, slow re-sweep. Dec 21 f5opt: every item is a registered, tagged interaction, so only the tagged parts are
+  -- looked at instead of the whole floor)
+  self._itemsFloor=floor;self._itemsScan=os.clock()+5;self._items={}
+  for _,d in game:GetService('CollectionService'):GetTagged('EHInteractable')do if d:IsA('BasePart') and d:GetAttribute('EHItemState')~=nil and d:IsDescendantOf(floor) then table.insert(self._items,d)end end
  end
  for _,item in self._items do
   if item.Parent and item:GetAttribute('EHItemState')=='Dropped' and not table.find(targets,item) then table.insert(targets,item)end

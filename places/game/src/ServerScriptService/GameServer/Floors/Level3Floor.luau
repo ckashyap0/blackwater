@@ -32,6 +32,7 @@ local BlackWater=require(script.Parent.BlackWaterReach)
 -- (Dec 11 tasks) Dosing, Vent, Beds, Filter 4, Power and Bypass are StepHold jobs: short holds judged against the
 -- prop's in-world gauge (Level3.07_StepGauges; the dead HeaderScreen is left to MartyF3's reflect scare); a refused step kicks back with noise (Config.Step)
 local StepHold=require(script.Parent.StepHold)
+local Level3Windows=require(script.Parent.Level3Windows) -- (Dec 14 f3windows) the pop-up window jobs (Dose, Scope); hooks marked (Dec 14 f3windows)
 local CUT={Arrival=5.7,Filter4=4.7,FanStart=4.3,Payoff=6.2} -- shot seconds + fades (Config.Cinematics.Level3)
 local Players=game:GetService('Players')
 local RunService=game:GetService('RunService')
@@ -150,7 +151,7 @@ function Floor:_SetStage(stage)
  local hr=self:_ReachIn('Hatch')
  if hr then
   -- (Dec 12 QA) the hatch film is a third player's side job: it only comes up for crews of 3+
-  if stage=='Bypass' then if #self:_Crew()>=3 then self._water:Wake(hr.id);self._water:SetRestSpeed(hr.id,hr.max,Config.Light.HatchSpeed) end
+  if stage=='Bypass' then if #self:_Crew()>=3 then self._hatchOn=true;self._water:Wake(hr.id);self._water:SetRestSpeed(hr.id,hr.max,Config.Light.HatchSpeed) end
   elseif stage=='Lift' then self._water:SetRestSpeed(hr.id,0,nil);self._water:SetHead(hr.id,0);hr.folder:SetAttribute('Head',0) end
  end
  if tape[stage] then task.delay(1.2,function()if self._state=='Active' or (stage=='Lift' and self._state=='Completed') then self:_Tape(tape[stage]) end end) end
@@ -209,8 +210,9 @@ function Floor:_Publish()
   elseif #self:_Crew()<=1 and not self._latched and Config.Text.KeyOnHookSolo then text=Config.Text.KeyOnHookSolo;targets={'HeaderPump'}
   else text=Config.Text.KeyOnHook;targets={'BypassKey'} end
   -- (R45c) the hatch film: a side job for whoever is free
-  if not self._bypassOpen and #self:_Crew()>=3 and self:_HatchCovered() and not self:_LureLit('HatchLure') then text=text..' · '..Config.Text.HatchFilm;table.insert(targets,'HatchLampSwitch') end
+  if not self._bypassOpen and self._hatchOn and self:_HatchCovered() and not self:_LureLit('HatchLure') then text=text..' · '..Config.Text.HatchFilm;table.insert(targets,'HatchLampSwitch') end
  else text=Config.Text.Lift;targets={'ControlBox'} end
+ if self._windows then text,targets=self._windows:Objective(st,text,targets) end -- (Dec 14 f3windows)
  local enable=self._context.SetInteractionEnabled
  if enable then
   local live=self._state=='Active'
@@ -221,7 +223,7 @@ function Floor:_Publish()
   for i=1,6 do if i~=4 then enable('BW3Bed'..i,live and st=='Beds' and not self._beds[i]) end end
   enable('BW3F4Wheel',live and st=='Filter4' and not self:_F4Covered()) -- (Dec 11) no E prompt under the film
   enable('BW3SumpLamp',live and st=='Filter4' and not self:_LureLit('SumpLure'))
-  enable('BW3HatchLamp',live and st=='Bypass' and #self:_Crew()>=3 and not self._bypassOpen and not self:_LureLit('HatchLure')) -- (Dec 12 QA) crews of 3+ only
+  enable('BW3HatchLamp',live and st=='Bypass' and self._hatchOn==true and not self._bypassOpen and not self:_LureLit('HatchLure')) -- (Dec 12 QA) crews of 3+ only (Dec 13 multiplayer: latched when the film comes up, so the lamp stays if the crew shrinks)
   -- (R45b playtest) the key stays on its hook until the bypass job; HIDE only shows while Marty can hunt
   if self:_KeyState()=='AtSpawn' then enable(Config.KeyItemId,live and st=='Bypass') end
   if self._hideSpots then
@@ -232,6 +234,7 @@ function Floor:_Publish()
   for i=1,4 do enable('BW3Breaker'..i,live and st=='Power' and not self._breakers[i]) end
   enable('BW3BypassWheel',live and st=='Bypass')
   enable('BW3Header',live and st=='Bypass')
+  if self._windows then self._windows:Enable(enable,live) end -- (Dec 14 f3windows) (after the floor's own enables)
  end
  m:SetAttribute('TaskText',text)
  m:SetAttribute('TaskTargets',table.concat(targets,','));m:SetAttribute('TaskTarget',targets[1] or '')
@@ -446,6 +449,8 @@ function Floor:Prepare(context)
  end
  -- (R45) Marty on the landing: the passage stays shut until a talk with him is over
  local mk=m:FindFirstChild('MartyMarkers');self._npc=mk and mk:FindFirstChild('Marty')
+ -- (Dec 14 martymech, Ryan: no seeing or talking to Marty on Floor 3 outside a chase) the landing Marty is parked unseen
+ if self._npc then self._npc.Parent=nil;self._npc=nil end
  if self._npc then self._npc:SetAttribute('TalkSets','L3A');self._npc:SetAttribute('NoTurn',false) end
  local barrier=Ref(m,'L3TalkBarrier');if barrier then barrier.CanCollide=self._npc~=nil end
  local HOLD_FOR={Crank=2,Lever=1.5,Pump=2} -- (R45b phone pass: was 3/2/3, plus InteractionService's .5 s)
@@ -503,6 +508,7 @@ function Floor:Prepare(context)
   done=function()self:_Noise(pos('DosingValve'),.5);self:_Next();return true,'Shut' end},
   function()
    if not at('Dosing') then return false,'Unavailable' end
+   if self._windows and not self._windows:Passed('Dose') then return false,'NeedDose' end -- (Dec 14 f3windows) the dose first
    if self:_DosingCovered() then return false,'BlackWater' end
    return true
   end)
@@ -535,7 +541,8 @@ function Floor:Prepare(context)
  end
  job('BW3Analyse','Analyser','RUN SAMPLES',{holdDuration=Config.Holds.Analyse},
   function()if not at('Samples') or self._analyse then return false,'Unavailable' end;if self._tapCount<NEED then return false,'NeedSamples' end;return true end,
-  function()
+  function(player)
+   if self._windows and not self._windows:Passed('Scope') then return self._windows:Open(player,'Scope') end -- (Dec 14 f3windows) match the trace first
    self._analyse={progress=0,started=os.clock()};m:SetAttribute('AnalyseStartedAt',self:_Now())
    if self._marty then pcall(self._marty.Scripted,self._marty,'window') end
    self:_Publish();return true,'Started'
@@ -703,6 +710,10 @@ function Floor:Prepare(context)
    self:_Publish()
   end},
   function()return at('Bypass') and not self._latched,'Unavailable' end)
+ -- (Dec 14 f3windows) the window jobs: the dosing pump (before the valve) and the analyser's scope (before the run)
+ self._windows=Level3Windows.new(self)
+ local okWin,errWin=pcall(function()self._windows:Prepare(context)end)
+ if not okWin then warn('[ElevatorHorror] Level 3 windows unavailable: '..tostring(errWin));self._windows=nil end
  -- Marty (separate machine)
  local okM,errM=pcall(function()
   local MartyF3=require(script.Parent.MartyF3)
@@ -741,7 +752,7 @@ function Floor:_Step(dt)
  local m=self.Model
  -- (R45) arrival: the passage opens when a talk with Marty is over (no Marty: after a moment, as before)
  if self._stage=='Arrival' then
-  if self._npc then self:_ArrivalStep() elseif os.clock()-(self._activeAt or os.clock())>4 then self:_SetStage('Dosing') end
+  if self._npc then self:_ArrivalStep() else self:_OpenPassage() end -- (Dec 14 martymech) no landing talk: open at once (stamps MetMartyAt)
  end
  self:_NpcStep()
  if self._water then self._water:Step(dt) end

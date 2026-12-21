@@ -19,7 +19,7 @@
 --         dims down through the catch); the view lunges in and RUMBLES
 --   3.60  hard cut to black on the peak of the scream
 --   4.50  the server drops you - you come to on the floor, DOWNED (SurvivalService)
--- (ReplicatedStorage.MartyStages.MartyMaw is no longer used: it sat inside his head and never showed.)
+-- (MartyMaw was never shown; its code was removed and the model stashed in ServerStorage.BW_Stash_Dec13.cleanup, Dec 20.)
 -- (R48, Dec 12) REALISM: a grounded catch. The grab lands with a hit-stop and a whiplash bump, the hold chokes you
 -- (blur creeps in, the vignette pulses with your heart), he re-tilts his head once while he studies you, the pull-in
 -- has a tell and a lag, the scream shake is heavy and rides his two breath pushes, and the black cuts in on his face
@@ -79,49 +79,6 @@ end
 
 function Cut.Busy() return playing~=nil end
 
--- the mouth: a copy of the authored model, posed every frame
-local function newMaw()
-	local tpl=RS:FindFirstChild('MartyStages') and RS.MartyStages:FindFirstChild('MartyMaw');if not tpl then return nil end
-	local m=tpl:Clone();m.Name='MartyMaw_'
-	local root=m.PrimaryPart or m:FindFirstChild('Root')
-	local parts={}
-	for _,p in m:GetChildren() do
-		if p:IsA('BasePart') and p~=root then
-			table.insert(parts,{p=p,g=p:GetAttribute('Group'),rel=root.CFrame:ToObjectSpace(p.CFrame),size=p.Size})
-			p.Transparency=1
-		end
-	end
-	m.Parent=workspace
-	return {model=m,parts=parts}
-end
--- smirk: 0..1 (shown/widening); open: 0..1 (jaw apart); s: mouth scale; shake: a tremble in the lips
-local function poseMaw(mw,cf,smirk,open,s,shake)
-	if not mw then return end
-	local jy=.12+.88*open
-	-- (Nov 22 e) it is HIS mouth: the upper lip barely lifts, the JAW drops (the lower half travels down), so the
-	-- opening grows down towards his chin instead of swelling out of his face
-	local drop=-.35*s*open
-	for _,e in mw.parts do
-		local p=e.p;local r=e.rel;local pos=r.Position
-		if p.Name=='Tooth' or p.Name=='Gum' then p.Transparency=1 -- (Nov 23) no teeth
-		elseif e.g=='Smirk' then
-			local w=.55*(1+.35*smirk);local h=1+1.2*smirk
-			p.Transparency=smirk>.02 and math.clamp(1-smirk*3,0,1)+(open>.05 and 1 or 0) or 1
-			p.CFrame=cf*CFrame.new(pos.X*w,pos.Y*h+.02*smirk,pos.Z)*r.Rotation
-		else
-			local vis=open>.02
-			p.Transparency=vis and 0 or 1
-			if vis then
-				local jit=shake>0 and Vector3.new((math.random()-.5)*.012*shake,(math.random()-.5)*.012*shake,0) or Vector3.zero
-				local sz=e.size*s
-				if e.g=='Cavity' then sz=Vector3.new(e.size.X*s,e.size.Y*s*jy*.8,e.size.Z*s) end
-				if p.Size~=sz then p.Size=sz end
-				local ys=(e.g=='Upper') and .6 or jy
-				p.CFrame=cf*CFrame.new(pos.X*s,pos.Y*s*ys+drop,pos.Z*s)*r.Rotation+jit
-			end
-		end
-	end
-end
 
 function Cut.Play(killAt)
 	if playing then return end
@@ -289,6 +246,8 @@ local mine={};for _,d in char:GetDescendants() do if d:IsA('BasePart') or d:IsA(
 	local name='BlackwaterMartyDeathCut'
 	local sway=math.random()*10
 	local look=nil
+	-- (Dec 12, agent scream) reduced motion (Roblox setting or EHReduceMotion): the shake at half (trauma^2 = a quarter)
+	local calmK=1;do local ok,pref=pcall(function() return game:GetService('GuiService').ReducedMotionEnabled end);if player:GetAttribute('EHReduceMotion')==true or (ok and pref==true) then calmK=.5 end end
 	-- (Dec 1, Ryan: 'research how to make a good glitch-out... it should go GREY when he glitches, but scary') what the
 	-- research says, and what this does with it:
 	--  * unpredictability is what keeps the body on alert, so the glitches come at IRREGULAR moments (never a rhythm)
@@ -355,7 +314,7 @@ local mine={};for _,d in char:GetDescendants() do if d:IsA('BasePart') or d:IsA(
 				local re=quart((t-(T_SMIRK+.55))/(T_PULL+.1-T_SMIRK-.55))
 				local live=a*(1-smooth((t-(T_SIL-.12))/.12))
 				local dp=math.noise(t*.6,11)*1.6*live;local dy=math.noise(t*.6,12)*1.6*live
-				local k=1-scream
+				local k=1-(Anim.CURVES and smooth((t-T_SCREAM+.08)/.3) or scream) -- (Dec 12) the study tilt hands over to the scream's head over .3 s
 				hb.Transform=hb.Transform*CFrame.Angles(math.rad((-11*a+dp)*k),math.rad(dy*k),math.rad((6*a-10*re)*k))
 			else
 			local lookK=smooth((t-T_SMIRK)/.5)*(1-scream)
@@ -388,7 +347,7 @@ local mine={};for _,d in char:GetDescendants() do if d:IsA('BasePart') or d:IsA(
 				-- the held breath (brows crush, nose wrinkles, head tucks, chest lifts), then the jaw LEADS the drop, the lips
 				-- stretch a beat later, cheeks / lids / brows after; one overshoot that settles; a living hold that pushes twice
 				-- with his breath (with the two yells) and trembles
-				Anim.Scream(rig,st,{stare=stare*(1-.5*sn),snarl=sn})
+				Anim.Scream(rig,st,{stare=stare*(1-.5*sn),snarl=sn,keep={'RightUpperArm'}})
 			elseif rig.fc and st<0 then
 				-- (Nov 24 c, FACS face) a slow one-sided smirk while he holds you, then it curdles into the snarl
 				local sn=smooth((t-T_PULL)/.3);local sm=smirk*(1-sn);local w={}
@@ -448,7 +407,7 @@ local mine={};for _,d in char:GetDescendants() do if d:IsA('BasePart') or d:IsA(
 				local impact=t>=T_GRIP+.05 and .45*(1-math.clamp((t-T_GRIP-.05)/.25,0,1)) or 0
 				local jolt=t>=T_PULL+.3 and .35*(1-math.clamp((t-T_PULL-.3)/.2,0,1)) or 0
 				local scr=st>=0 and scream*math.min(1,.55+.45*math.exp(-st*2.5)+.25*push(st-.55)+.25*push(st-1.15)) or 0
-				cf=cf*traumaShake(t,math.max(impact,jolt,scr,surge),st<0)
+				cf=cf*traumaShake(t,math.max(impact,jolt,scr,surge)*calmK,st<0)
 			end
 			-- the hit-stop: the frame his hand closes is held for .05 s (the pause reads as weight)
 			if t>=T_GRIP and t<T_GRIP+.05 then hitCF=hitCF or cf;cf=hitCF end
@@ -482,7 +441,7 @@ local mine={};for _,d in char:GetDescendants() do if d:IsA('BasePart') or d:IsA(
 		else once('silence',function() Fear.Clear();rumble.Volume=0 end) end
 		-- (Nov 25, Ryan: 'when he catches you he screams at you') in the dead silence, right before it: he drags in one
 		-- sharp breath through his teeth, an inch from your face - then the scream
-		if t>=T_SIL+.12 then once('inhale',function() Fear.Cue('suck',{vol=1.5,speed=.95,muffle=false,life=1.2,fadeAfter=.22,fadeTime=.12}) end) end
+		if t>=T_SIL+(Anim.CURVES and .03 or .12) then once('inhale',function() Fear.Cue('suck',{vol=1.5,speed=.95,muffle=false,life=1.2,fadeAfter=.22,fadeTime=.12}) end) end
 		if t>=T_SCREAM then once('scream',function()
 			-- (Nov 23 d, Ryan: 'he should scream at me LOUDLY') a wall of it: both of his screams, one in each ear,
 			-- the roar under them, and the full scare hit

@@ -49,9 +49,12 @@ local watchConn
 function M.Hold()
  if watchConn then return end
  local state,greened=nil,false
+ local rdYard,rdCache,rdNext=nil,nil,0
  watchConn=RunService.Heartbeat:Connect(function()
   local yard=yardNow();if not yard then state=nil;greened=false;return end
-  local rd=yard:FindFirstChild('KeycardReader',true);if not rd then return end
+  -- (Dec20 perf) the reader is cached per yard (was a recursive FindFirstChild over the whole yard every frame)
+  local rd=(rdYard==yard and rdCache and rdCache.Parent) and rdCache or nil
+  if not rd then if rdYard==yard and os.clock()<rdNext then return end;rdYard=yard;rdNext=os.clock()+.5;rd=yard:FindFirstChild('KeycardReader',true);rdCache=rd;if not rd then return end end
   if yard:GetAttribute('GateOpenedAt') then
    if not greened then greened=true;state='open';setScreen(rd,'ACCESS\nGRANTED',Color3.fromRGB(110,235,120),Color3.fromRGB(60,255,90)) end
    return
@@ -82,7 +85,9 @@ function M.HoldFloor4()
    if os.clock()<nextFind then return end
    nextFind=os.clock()+1
    local rt=workspace:FindFirstChild('Runtime');if not rt then return end
-   for _,d in rt:GetDescendants()do if d.Name=='ReaderVisual' and d.Parent and d.Parent.Name=='CardReader' then vis=d;break end end
+   -- (Dec20 perf) only Floor 4 has the CardReader: search it alone (was every descendant of Runtime, every second, on every floor)
+   local env=rt:FindFirstChild('DescentEnvironment');local f4=env and env:FindFirstChild('Level4');if not f4 then return end
+   for _,d in f4:GetDescendants()do if d.Name=='ReaderVisual' and d.Parent and d.Parent.Name=='CardReader' then vis=d;break end end
    if not vis then return end
    for _,d in vis.Parent:GetDescendants()do if d:IsA('BasePart') and d:GetAttribute('Ref')=='CardReader' then slot=d;break end end
    if not slot then slot=vis.Parent:FindFirstChild('CardSlot') end

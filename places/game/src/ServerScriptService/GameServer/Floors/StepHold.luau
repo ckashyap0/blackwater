@@ -17,13 +17,17 @@
 -- Inside a hold InteractionService re-checks canUse every frame; only the moment a hold starts is judged (Can).
 local StepHold={};StepHold.__index=StepHold
 StepHold.KickGap=.8 -- a key mashed on a refused step costs once
+-- (Dec 12, code review) ids whose refused PRESS is free: only a landed step is judged with a penalty (a def can also set
+-- freeBegin=true). The dosing kick re-armed its own red (pushAt), so a held key or a teammate looped the kick.
+StepHold.FreeBegin={BW3DosingValve=true}
 local function holding(player,id)
 	return typeof(player)=='Instance' and player:GetAttribute('EHActiveInteraction')==id and player:GetAttribute('EHInteractionState')=='Holding'
 end
 StepHold.Holding=holding
 function StepHold.new(def)
 	assert(type(def.id)=='string' and typeof(def.target)=='Instance','StepHold needs id and target')
-	local self=setmetatable({def=def,id=def.id,target=def.target,steps=def.steps,step=0,_kickAt={},
+	local self=setmetatable({def=def,id=def.id,target=def.target,steps=def.steps,step=0,_kickAt=setmetatable({},{__mode='k'}), -- (Dec 12, code review) weak keys: a player who left is not kept alive
+		
 		now=def.now or function()return workspace:GetServerTimeNow() end},StepHold)
 	if def.gauge then self:_BindGauge(def.gauge) end
 	return self
@@ -57,6 +61,7 @@ function StepHold:Can(player)
 	if by~=nil and typeof(player)=='Instance' and by~=player.UserId then return true end
 	if self.finished then return false,'Unavailable' end
 	local key=self.def.check and self.def.check(self,'begin',self.now())
+	if key and (self.def.freeBegin or StepHold.FreeBegin[self.id]) then return false,key end -- (Dec 12, code review) refused, no penalty
 	if key then self:Kick(player,key);return false,key end
 	return true
 end

@@ -74,7 +74,7 @@ end
 local function markHook(tag)
 	if not R then return end
 	if okL and Ledger.Hook then pcall(Ledger.Hook,'f3a:'..tostring(tag)) end
-	R.hookAt=os.clock();R.hookTag=tag;R.hooks+=1;rollGap()
+	R.hookAt=os.clock();R.ledgerT=R.hookAt;R.hookTag=tag;R.hooks+=1;rollGap()
 end
 -- every source the beat map counts as a hook (read only: floor + player attributes, the ledger, coins)
 local FLOOR_KEYS={'StageAt','MF3TeleAt','MetMartyAt','MartyLeftAt','ExtractFanAt','F4SurgeAt','PowerCutAt','BypassOpenAt',
@@ -83,7 +83,8 @@ local PLAYER_KEYS={'EHRadioAt','EHCinematic','EHMF3Scare','EHMartyKillAt'}
 local function scanHooks(floor)
 	for _,k in FLOOR_KEYS do local v=floor:GetAttribute(k);if v~=R.seen[k] then R.seen[k]=v;if v~=nil then markHook(k) end end end
 	for _,k in PLAYER_KEYS do local v=player:GetAttribute(k);if v~=R.seen[k] then R.seen[k]=v;if v~=nil then markHook(k) end end end
-	if okL and Ledger.LastHook then local t,id=Ledger.LastHook();if t and t>R.hookAt+.01 then R.hookAt=t;R.hookTag=id;R.hooks+=1;rollGap() end end
+	if okL and Ledger.LastHook then local t,id=Ledger.LastHook() -- a hook from elsewhere (a director scare, a page)
+		if t and t>(R.ledgerT or -math.huge)+.01 then R.ledgerT=t;if t>R.hookAt then R.hookAt=t;R.hookTag=id;R.hooks+=1;rollGap() end end end
 end
 
 ------------------------------------------------------------------ ctx (one per beat per run)
@@ -178,7 +179,7 @@ local function play(def,variant,forced)
 		local ok,res=pcall(def.run,ctx,variant)
 		if not ok then warn('[ElevatorHorror] F3 beat '..def.id..': '..tostring(res));res=false end
 		if res and not ctx.claimed and not forced then ctx.claim() end
-		if res or ctx.claimed then run.done[def.id]=true;if def.filler then run.fillers+=1 end end
+		if (res or ctx.claimed) and not forced then run.done[def.id]=true;if def.filler then run.fillers+=1 end end -- a debug run never uses up a beat
 		local hold=(type(res)=='number' and res>0) and math.min(res,Cfg.MaxBeatSeconds) or 0
 		if hold>0 and ctx.alive() then ctx.wait(hold) end
 		if run.running==ctx then run.running=nil end
@@ -204,6 +205,7 @@ local function newRun(floor,getFloor,act)
 	for _,k in FLOOR_KEYS do R.seen[k]=floor:GetAttribute(k) end
 	for _,k in PLAYER_KEYS do R.seen[k]=player:GetAttribute(k) end
 	R.hookAt=os.clock();rollGap()
+	R.ledgerT=okL and Ledger.LastHook and (Ledger.LastHook()) or -math.huge
 	-- per run per screen: variants + skips (each beat its own stream, so adding a beat never reshuffles the others)
 	for _,id in order do
 		local def=beats[id];local rng=Random.new((R.seed+hash(id))%2147483647)
@@ -285,7 +287,7 @@ end
 ------------------------------------------------------------------ debug (Studio)
 local function status()
 	if not R then return 'F3A: not on Floor 3' end
-	local t={('F3A seed %d | hooks %d, last %s %.0f s ago, gap %.0f | fillers %d/%d, passes %d | running %s'):format(
+	local t={((R.clockOn and '' or '(clock not started) ')..'F3A seed %d | hooks %d, last %s %.0f s ago, gap %.0f | fillers %d/%d, passes %d | running %s'):format(
 		R.seed,R.hooks,tostring(R.hookTag),os.clock()-R.hookAt,R.gap,R.fillers,Cfg.Fillers.Max,R.passes,R.running and R.running.id or '-')}
 	for _,id in order do table.insert(t,('  %s%s v=%s%s%s'):format(id,beats[id].filler and ' (filler)' or '',tostring(R.variant[id]),R.skip[id] and ' SKIP' or '',R.done[id] and ' done' or '')) end
 	for _,e in loadErrors do table.insert(t,'  load error: '..e) end
@@ -294,11 +296,10 @@ end
 M.Status=status
 local function onDebug()
 	local v=player:GetAttribute('EHF3Beat');if type(v)~='string' or v=='' then return end
-	if not STUDIO then return end
-	player:SetAttribute('EHF3Beat',nil)
+	if not STUDIO then return end -- (set it back to nil between two identical commands; the client never clears it)
 	if v=='status' then print(status()) return end
 	if not R then warn('[F3A] debug: not on Floor 3 (or the floor is not active yet)') return end
-	if v=='clock' then R.hookAt=os.clock()-R.gap-1;R.retryAt=0;R.dueAt=os.clock()-999;log('debug: hook clock due now') return end
+	if v=='clock' then R.clockOn=true;R.hookAt=os.clock()-R.gap-1;R.retryAt=0;R.dueAt=os.clock()-999;log('debug: hook clock due now') return end
 	local id,var=string.match(v,'^([%w_]+)|?([%w_]*)$')
 	local def=id and beats[id]
 	if not def or not def.run then warn('[F3A] debug: no beat '..tostring(id)) return end

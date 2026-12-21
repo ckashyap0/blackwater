@@ -15,7 +15,7 @@ local NAME = 'AutoScale'
 
 local Controller = {}; Controller.__index = Controller
 function Controller.new(playerGui)
-	return setmetatable({Name = 'UiScaleController', Dependencies = {}, _gui = playerGui, _scales = {}}, Controller)
+	return setmetatable({Name = 'UiScaleController', Dependencies = {}, _gui = playerGui, _scales = {}, _authored = setmetatable({}, {__mode = 'k'})}, Controller)
 end
 function Controller:Init() self._scope = Scope.new() end
 
@@ -31,7 +31,23 @@ function Controller:_Apply(s)
 	local cam = workspace.CurrentCamera
 	local v = cam and cam.ViewportSize
 	if not v or v.X < 2 or v.Y < 2 then return end
-	s.Scale = HudScale.Factor(v, optionsFor(s), HudScale.IsTenFoot())
+	local k = HudScale.Factor(v, optionsFor(s), HudScale.IsTenFoot())
+	local p0 = s.Parent
+	if p0 and p0:IsA('GuiObject') then -- (Dec 13 uiscale) never wider / taller than 98% of the screen (small phones)
+		local ox, oy = p0.Size.X.Offset, p0.Size.Y.Offset
+		if ox > 0 then k = math.min(k, v.X * .98 / ox) end
+		if oy > 0 then k = math.min(k, v.Y * .98 / oy) end
+	end
+	s.Scale = k
+	-- (Dec 13 uiscale) a UIScale also multiplies its own panel's Scale size and leaves the panel's offset margins
+	-- alone, so on a bigger or smaller screen a '72% wide' box or a '40 px from the bottom' button drifted out of
+	-- proportion. Keep the panel's authored Scale size (divide by k) and grow its offset margins with the screen
+	-- (times the global factor). Skipped while another script has moved/resized the panel itself.
+	local p = s.Parent
+	if p and p:IsA('GuiObject') then
+		local st = self._authored[p]; if not st then st = {}; self._authored[p] = st end
+		HudScale.Keep(p, k, v, st)
+	end
 end
 function Controller:_Track(s)
 	if not (s:IsA('UIScale') and s.Name == NAME) or self._scales[s] then return end

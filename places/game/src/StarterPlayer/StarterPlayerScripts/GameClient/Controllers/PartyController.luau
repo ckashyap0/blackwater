@@ -6,7 +6,7 @@ local GuiService=game:GetService("GuiService")
 local Input=game:GetService("UserInputService")
 local Scope=require(game.ReplicatedStorage.Game.Shared.Utilities.CleanupScope)
 local Controller={};Controller.__index=Controller
-local C={bg=Color3.fromRGB(29,35,33),surface=Color3.fromRGB(43,51,47),text=Color3.fromRGB(232,236,240),muted=Color3.fromRGB(150,160,174),line=Color3.fromRGB(88,98,112),primary=Color3.fromRGB(42,48,59),readyBg=Color3.fromRGB(44,57,54),readyBorder=Color3.fromRGB(160,188,172)}
+local C={bg=Color3.fromRGB(13,14,15),surface=Color3.fromRGB(23,24,26),text=Color3.fromRGB(235,232,225),muted=Color3.fromRGB(150,146,138),line=Color3.fromRGB(92,88,80),primary=Color3.fromRGB(23,24,26),readyBg=Color3.fromRGB(28,38,31),readyBorder=Color3.fromRGB(140,190,150)} -- (Dec 13 uiscale) the HUD palette (Floor 4 windows / interaction card)
 function Controller.new(p,gui)return setmetatable({Name="PartyController",Dependencies={"StateController"},_player=p,_gui=gui},Controller)end
 function Controller:Init(deps)
 	self._state=deps.StateController;self._scope=Scope.new()

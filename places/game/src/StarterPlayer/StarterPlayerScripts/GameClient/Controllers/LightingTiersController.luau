@@ -12,7 +12,7 @@
 --  * particle rates x1 / .5 / .25 through MobilePerf (the one owner of ParticleEmitter.Rate scaling)
 --  * Lighting.FixtureBloom off on T3
 --  * your own flashlight casts shadows on T1 and T2 (EquipmentController calls SetFlashlight); others' never do
--- It writes only Light.Shadows, the FixtureBloom's Enabled and (through MobilePerf) rates. Enabled and Brightness on
+-- It writes only Light.Shadows, the FixtureBloom's Enabled, the moon on sealed floors (moonPass) and (through MobilePerf) rates. Enabled and Brightness on
 -- lamps stay with beats, blackouts and flicker. Authored values come back when an instance leaves or this stops.
 local Lighting = game:GetService('Lighting')
 local RunService = game:GetService('RunService')
@@ -32,7 +32,7 @@ local MINOR_RANGE = 18 -- T2 fallback: lamps this short never cast shadows on ph
 local SHADOW_PERIOD = { 0.25, 0.5 } -- shadow re-check (s) on T1, T2
 
 type Lamp = SpotLight | SurfaceLight | PointLight
-type LampRecord = { authored: boolean, hero: boolean, on: boolean }
+type LampRecord = { authored: boolean, hero: boolean, on: boolean, lit: boolean }
 type Candidate = { light: Lamp, record: LampRecord, score: number }
 type Cleanup = typeof(Scope.new())
 
@@ -51,6 +51,8 @@ function Controller.new(player: Player)
 		_blooms = {} :: { [BloomEffect]: boolean },
 		_flashlight = nil :: SpotLight?,
 		_inDuct = false,
+		_moon = nil :: number?,
+		_seamlessFloor = nil :: Instance?,
 	}, Controller)
 end
 
@@ -133,6 +135,115 @@ local function blackout(env: Instance?): boolean
 	return false
 end
 
+-- (Dec 21 f5opt2, Ryan: nothing may switch on or pop as you walk) On these floors a lamp only gains or loses its
+-- shadow while you cannot see the light it throws (behind you, or behind a wall), or at the moment the lamp itself
+-- comes on or goes off. A lamp in view keeps what it has. The nearest LIMIT lamps get shadows; lamps still in view
+-- may hold theirs past that, up to CAP (then the furthest gives way).
+local SEAMLESS: { [string]: boolean } = { Level5 = true }
+local SEAMLESS_LIMIT = { 8, 2, 0 } -- by tier
+local SEAMLESS_CAP = { 12, 3, 2 }
+local SEAMLESS_REACH = { 140, 60, 0 }
+local SIGHT = RaycastParams.new()
+SIGHT.FilterType = Enum.RaycastFilterType.Include
+
+local function seamlessFloor(env: Instance?): Instance?
+	if not env or env:FindFirstChild('SurfaceYard') then
+		return nil
+	end
+	local found: Instance? = nil
+	for _, floor in env:GetChildren() do
+		local id = floor:GetAttribute('EncounterId')
+		if type(id) == 'string' then
+			if not SEAMLESS[id] then
+				return nil
+			end
+			found = floor
+		end
+	end
+	return found
+end
+
+-- Could any of this lamp's light be on screen? Unsure counts as yes.
+local function inSight(camera: Camera, position: Vector3, range: number): boolean
+	local view = camera.CFrame
+	local away = position - view.Position
+	local distance = away.Magnitude
+	if distance <= range then
+		return true
+	end
+	local tall = math.tan(math.rad(camera.FieldOfView) / 2)
+	local wide = tall * camera.ViewportSize.X / math.max(1, camera.ViewportSize.Y)
+	local half = math.atan(math.sqrt(tall * tall + wide * wide)) + 0.1
+	local angle = math.acos(math.clamp(view.LookVector:Dot(away / distance), -1, 1))
+	if angle - math.asin(math.min(1, range / distance)) > half then
+		return false
+	end
+	local low = position - Vector3.new(0, 6, 0)
+	local side = range * 0.6
+	for _, point in
+		{
+			position - Vector3.new(0, 0.5, 0),
+			low - Vector3.new(0, 5, 0),
+			low + Vector3.new(side, 0, 0),
+			low - Vector3.new(side, 0, 0),
+			low + Vector3.new(0, 0, side),
+			low - Vector3.new(0, 0, side),
+		}
+	do
+		local hit = workspace:Raycast(view.Position, point - view.Position, SIGHT)
+		if not hit or hit.Instance.Transparency > 0.05 then
+			return true
+		end
+	end
+	return false
+end
+
+local function seamlessPass(self: Tiers, floor: Instance, camera: Camera)
+	local tier = self._tier
+	local eye = camera.CFrame.Position
+	local fresh = self._seamlessFloor ~= floor -- first look at this floor: the lift doors are still shut
+	if fresh then
+		self._seamlessFloor = floor
+		local walls = floor:FindFirstChild('Architecture')
+		SIGHT.FilterDescendantsInstances = if walls then { walls } else {}
+	end
+	local near: { Candidate } = {}
+	for light, record in self._lamps do
+		local position = if light.Enabled then lampPosition(light) else nil
+		if position then
+			local distance = (position - eye).Magnitude
+			table.insert(near, { light = light, record = record, score = distance - (if record.on then HOLD else 0) })
+		else
+			record.on = false
+			record.lit = false
+			shadow(light, false)
+		end
+	end
+	table.sort(near, function(a: Candidate, b: Candidate)
+		return a.score < b.score
+	end)
+	local held = 0
+	for i, candidate in near do
+		local light, record = candidate.light, candidate.record
+		local position = lampPosition(light)
+		local wanted = i <= SEAMLESS_LIMIT[tier]
+			and position ~= nil
+			and (position - eye).Magnitude <= SEAMLESS_REACH[tier]
+			and (tier == 1 or record.hero or light.Range > MINOR_RANGE)
+		local on = wanted
+		if wanted ~= record.on and not fresh and record.lit and position and inSight(camera, position, light.Range) then
+			on = record.on
+		end
+		if on then
+			held += 1
+			on = held <= SEAMLESS_CAP[tier]
+		end
+		record.on = on
+		record.lit = true
+		shadow(light, on)
+	end
+end
+
 -- Runs every SHADOW_PERIOD and on a tier change, over the candidate lamps only.
 local function shadowPass(self: Tiers)
 	local tier = self._tier
@@ -141,6 +252,12 @@ local function shadowPass(self: Tiers)
 	if not eye and tier < 3 then
 		return
 	end
+	local seamless = seamlessFloor(self._env)
+	if seamless and camera then
+		seamlessPass(self, seamless, camera)
+		return
+	end
+	self._seamlessFloor = nil
 	local hold = if tier == 1 then HOLD else HERO_HOLD
 	local near: { Candidate } = {}
 	-- The fallback is decided where the camera is: it applies unless a lit hero lamp reaches
@@ -220,7 +337,7 @@ local function addLamp(self: Tiers, light: Lamp): boolean
 			warn('[LightingTiers] Shadowed PointLight (use a SpotLight, R51 lighting spec): ' .. name)
 		end
 	end
-	self._lamps[light] = { authored = light.Shadows, hero = hero, on = false }
+	self._lamps[light] = { authored = light.Shadows, hero = hero, on = false, lit = false }
 	shadow(light, false)
 	return true
 end
@@ -311,6 +428,37 @@ local function watchChild(scope: Cleanup, parent: Instance, name: string, bind: 
 	end
 end
 
+-- (Dec 21 f5opt) Floors with no way for moonlight to get in. While one is being played the moon is switched off on this
+-- screen: nothing looks different (every bit of it was already in shadow), but the engine stops drawing the whole level a
+-- second time for the moon's shadows - on Floor 5 that was about 1.3 million triangles a frame.
+-- The value found when the floor starts is put back as soon as the floor ends.
+local SEALED: { [string]: boolean } = { Level5 = true }
+
+local function moonPass(self: Tiers)
+	local env = self._env
+	local sealed = false
+	if env and self._player:GetAttribute('EHContext') == 'ActiveFloor' and not env:FindFirstChild('SurfaceYard') then
+		for _, floor in env:GetChildren() do
+			local id = floor:GetAttribute('EncounterId')
+			if type(id) == 'string' and SEALED[id] and floor:GetAttribute('TaskActive') == true then
+				sealed = true
+				break
+			end
+		end
+	end
+	if sealed then
+		if Lighting.Brightness > 0 then
+			self._moon = Lighting.Brightness
+			Lighting.Brightness = 0
+		end
+	elseif self._moon then
+		if Lighting.Brightness == 0 then
+			Lighting.Brightness = self._moon
+		end
+		self._moon = nil
+	end
+end
+
 function Controller.Start(self: Tiers)
 	local scope = assert(self._scope)
 	local samples: { number } = {}
@@ -370,7 +518,7 @@ function Controller.Start(self: Tiers)
 		end
 		shadowClock += dt
 		local tier = self._tier
-		if tier < 3 and shadowClock >= SHADOW_PERIOD[tier] then
+		if (tier < 3 or self._seamlessFloor) and shadowClock >= (SHADOW_PERIOD[tier] or 0.5) then
 			shadowClock = 0
 			shadowPass(self)
 		end
@@ -380,6 +528,7 @@ function Controller.Start(self: Tiers)
 		end
 		local interval = elapsed
 		elapsed = 0
+		moonPass(self)
 
 		if not forced then
 			local size, full, slow, fast = frameBand(samples, count)
@@ -404,6 +553,10 @@ function Controller.Destroy(self: Tiers)
 		self._scope:Destroy()
 		self._scope = nil
 	end
+	if self._moon and Lighting.Brightness == 0 then
+		Lighting.Brightness = self._moon
+	end
+	self._moon = nil
 	self._flashlight = nil
 	MobilePerf.SetParticleScale(1)
 end

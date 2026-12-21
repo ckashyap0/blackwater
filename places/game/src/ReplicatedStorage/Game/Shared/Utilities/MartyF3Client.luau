@@ -22,6 +22,9 @@ local player=Players.LocalPlayer
 -- (R48) REALISM: stop-start roof crawl, head that tracks you in quick glances, weight on every plant, plant-synced grating
 -- ticks, an escalating telegraph, and living scare copies (breath, head turns, crawling bolt). false = the Dec 11 code.
 local REALISM=true
+-- (Dec 14 martymech, Ryan) Floor 3: nobody SEES Marty except in a chase. On the roof (Overhead) he is not drawn - only a
+-- creak above you now and then; scare beats that show his body are off (martyCap 0). From the telegraph on he is drawn.
+local F3_NO_SIGHT=true
 local ARMS=Rig.ARMS or {'LeftUpperArm','RightUpperArm'}
 local M={}
 local A=nil
@@ -150,9 +153,13 @@ local function frame(floor,dt)
  if not build() then return end
  S.dt=dt
  local cam=workspace.CurrentCamera;local eye=cam and cam.CFrame.Position or Vector3.zero
- local visible=(st=='Overhead' or st=='Telegraph' or st=='Drop' or st=='Hunt' or st=='Search' or st=='Climb' or st=='Kill') and typeof(pos)=='Vector3'
+ local visible=((st=='Overhead' and not F3_NO_SIGHT) or st=='Telegraph' or st=='Drop' or st=='Hunt' or st=='Search' or st=='Climb' or st=='Kill') and typeof(pos)=='Vector3'
  if not visible then
   if S.shown and S.pos and onScreen(S.pos) then pcall(GFX.ShadowIn,A.model,.25);pcall(GFX.Puff,CFrame.new(S.pos+(S.roof and Vector3.new(0,-2.5,0) or Vector3.new(0,2,0))),1);sound(Config.Sounds.static,atPoint(S.pos),.35,.7,2) end
+  if F3_NO_SIGHT and st=='Overhead' and typeof(pos)=='Vector3' and speed>.5 then -- (Dec 14 martymech) unseen on the roof: a creak above you
+   local rt=player.Character and player.Character:FindFirstChild('HumanoidRootPart');local dist=rt and (rt.Position-pos).Magnitude or 999
+   if dist<60 and os.clock()-S.stepAt>1+math.random()*1.4 then S.stepAt=os.clock();sound(Config.Sounds.creak,atPoint(pos),.1+.22*(1-dist/60),.55,3) end
+  end
   show(false);S.pos=nil;S.lastState=st
   if okC and S.chase then S.chase=false;pcall(ChaseFx.Clear) end
   return
@@ -228,6 +235,9 @@ local function frame(floor,dt)
   -- out of the landing crouch over .6 s, hips first, chest and head after.
   Rig.Locomote(A,dt,{prefix='C',n=Poses.Frames,phase=S.phase,moving=speed>.5,idle={from='Land',to='C1',u=.2,breath=1,twitch=true,tilt=st=='Search' and 16 or nil}})
   if S.unfoldAt then local w=(os.clock()-S.unfoldAt)/.6;if w>=1 then S.unfoldAt=nil else Rig.BlendFrom(A,'Land',w,{ease='inOut',delay=Rig.STAND}) end end
+  -- (Dec 20, agent scream) his head LEADS (MartyRig.Look): hunting, it fixes on you in quick decisive looks and the
+  -- chest follows a beat later; searching, it sweeps the dark in uneven looks with a slow listening cock
+  if Rig.Look and (st=='Hunt' or st=='Search') then local hd=player.Character and player.Character:FindFirstChild('Head');pcall(Rig.Look,A,dt,{at=(st=='Hunt' and hd and (hd.Position-S.pos).Magnitude<70) and hd.Position or nil,scan=st=='Search',k=1}) end
  end
  if st~='Climb' then S.climbAt=nil end
  place(F)
@@ -257,6 +267,27 @@ local function frame(floor,dt)
   end
  elseif okC and S.chase then S.chase=false;pcall(ChaseFx.Clear) end
 end
+-- (Dec 12, code review) LAMP DIPS for the telegraph and the scare cues: Brightness only, never Enabled (a lamp the Power
+-- blackout switched off stays off on this screen), dipped toward the FiltrationController flicker Low level instead of
+-- black, from the cached X.List lights (no floor scan per call). Each lamp goes back to exactly what it had, unless
+-- something else (a blackout, a set piece) changed it meanwhile.
+local LampsOf -- (bound below, once X.List exists)
+local DIP_LOW=(Config.Lighting and Config.Lighting.Flicker and Config.Lighting.Flicker.Low) or .35
+local function lampSet(floor,pos,radius)
+ local set={}
+ for _,l in (LampsOf and LampsOf(floor) or {}) do
+  if l.Parent and (l:IsA('SpotLight') or l:IsA('PointLight')) and l.Enabled and l.Brightness>0 and (l.Parent.Position-pos).Magnitude<radius then
+   table.insert(set,{l=l,b=l.Brightness,w=l.Brightness})
+  end
+ end
+ return set
+end
+local function lampK(set,k) -- k: 1 = as it was, DIP_LOW = dipped; or a function per lamp
+ for _,e in set do if not e.skip and e.l.Parent then
+  if not e.l.Enabled or math.abs(e.l.Brightness-e.w)>1e-3 then e.skip=true
+  else e.w=e.b*(type(k)=='function' and k(e) or k);e.l.Brightness=e.w end
+ end end
+end
 local function telegraph(floor)
  local pos=floor:GetAttribute('MF3Pos');if typeof(pos)~='Vector3' then return end
  local root=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
@@ -265,8 +296,7 @@ local function telegraph(floor)
   -- drips come closer together, then the last 0.3 s: lamps steady, the heart drops away, one faint creak. Then he drops.
   sound(Config.Sounds.creak,atPoint(pos),.9,.35,6)
   local hb=sound(Config.Sounds.heart,SoundService,.55,.85,5)
-  local lights={}
-  for _,l in floor:GetDescendants() do if (l:IsA('SpotLight') or l:IsA('PointLight')) and l.Parent:IsA('BasePart') and (l.Parent.Position-pos).Magnitude<70 then table.insert(lights,l) end end
+  local lights=lampSet(floor,pos,70) -- (Dec 12, code review)
   task.spawn(function()
    local t0=os.clock();local hushed=false
    while true do
@@ -275,38 +305,36 @@ local function telegraph(floor)
     if hb.Parent then hb.PlaybackSpeed=.85+.35*k;if e>3.7 then hb.Volume=.55*(1-smooth((e-3.7)/.2))+.04 end end
     if e<3.7 then
      local pOn=.85-.45*k
-     for _,l in lights do l.Enabled=math.random()<pOn end
-     task.wait(math.max(.125,.22-.09*k)+math.random()*.04)
+     lampK(lights,function()return math.random()<pOn and 1 or DIP_LOW end)
+     task.wait(.34+math.random()*.06) -- (Dec 16 bugfix) photosensitivity: lamp toggles <=3/s (was up to ~8 Hz)
     else
-     if not hushed then hushed=true;for _,l in lights do l.Enabled=true end;sound(Config.Sounds.creak,atPoint(pos),.16,.5,3) end
+     if not hushed then hushed=true;lampK(lights,1);sound(Config.Sounds.creak,atPoint(pos),.16,.5,3) end
      task.wait(.05)
     end
    end
-   for _,l in lights do l.Enabled=true end
+   lampK(lights,1) -- (Dec 12, code review) each lamp back to what it had
   end)
   if root and (root.Position-pos).Magnitude<80 then for _,at in {1.4,2.4,3.1} do task.delay(at,function()sound(Config.Sounds.drip,atPoint(pos+Vector3.new(0,-50,0)),.6,1,2)end) end end
   return
  end
  sound(Config.Sounds.creak,atPoint(pos),.9,.35,6)
  sound(Config.Sounds.heart,SoundService,.55,1,5)
- local lights={}
- for _,l in floor:GetDescendants() do if (l:IsA('SpotLight') or l:IsA('PointLight')) and l.Parent:IsA('BasePart') and (l.Parent.Position-pos).Magnitude<70 then table.insert(lights,l) end end
+ local lights=lampSet(floor,pos,70) -- (Dec 12, code review)
  task.spawn(function()
   local t0=os.clock()
-  while os.clock()-t0<4 do for _,l in lights do l.Enabled=math.random()>.45 end;task.wait(.07+math.random()*.11) end
-  for _,l in lights do l.Enabled=true end
+  while os.clock()-t0<4 do lampK(lights,function()return math.random()>.45 and 1 or DIP_LOW end);task.wait(.34+math.random()*.11) end -- (Dec 16 bugfix) <=3 toggles/s (was ~6-11 Hz)
+  lampK(lights,1)
  end)
  if root and (root.Position-pos).Magnitude<80 then for i=1,3 do task.delay(i*1.1,function()sound(Config.Sounds.drip,atPoint(pos+Vector3.new(0,-50,0)),.6,1,2)end) end end
 end
 -- (Dec 5 b) SCARE CUES: every scripted scare gets a short warning first (research: the fair-warning window, The
 -- Intruder / Alien: Isolation). Lamps near `pos` stutter for `seconds`, then come back.
 local function stutter(floor,pos,radius,seconds)
- local lights={}
- for _,l in floor:GetDescendants() do if (l:IsA('SpotLight') or l:IsA('PointLight')) and l.Parent:IsA('BasePart') and (l.Parent.Position-pos).Magnitude<radius then table.insert(lights,l) end end
+ local lights=lampSet(floor,pos,radius) -- (Dec 12, code review)
  task.spawn(function()
   local t0=os.clock()
-  while os.clock()-t0<seconds do for _,l in lights do l.Enabled=math.random()>.4 end;task.wait(.07+math.random()*.1) end
-  for _,l in lights do l.Enabled=true end
+  while os.clock()-t0<seconds do lampK(lights,function()return math.random()>.4 and 1 or DIP_LOW end);task.wait(.34+math.random()*.1) end -- (Dec 16 bugfix) <=3 toggles/s (was ~6-11 Hz)
+  lampK(lights,1)
  end)
 end
 local function angry(floor)
@@ -481,6 +509,9 @@ local function scareReflect(floor)
  -- cue: the dead monitor crackles once
  sound(Config.Sounds.static,atPoint(scr.Position),.3,1.2,2)
  task.wait(.7)
+ -- (Dec 12, code review) you can die, leave or lose the screen in that .7 s: check before building anything
+ if not rootPart() or not scr.Parent then return end
+ local conn -- (Dec 12, code review) declared here so the safety net below can always clean up
  local gui=Instance.new('SurfaceGui');gui.Name='MartyF3Reflect';gui.Adornee=scr;gui.Face=Enum.NormalId.Front
  gui.LightInfluence=0;gui.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud;gui.PixelsPerStud=120;gui.ResetOnSpawn=false
  local vp=Instance.new('ViewportFrame');vp.Size=UDim2.fromScale(1,1);vp.BackgroundColor3=Color3.fromRGB(6,7,7);vp.BorderSizePixel=0
@@ -489,7 +520,8 @@ local function scareReflect(floor)
  local wm=Instance.new('WorldModel');wm.Parent=vp
  local vc=Instance.new('Camera');vc.Parent=vp;vp.CurrentCamera=vc
  gui.Parent=player:FindFirstChildOfClass('PlayerGui')
- local r=rootPart();local look=Vector3.new(cam.CFrame.LookVector.X,0,cam.CFrame.LookVector.Z).Unit
+ task.delay(12,function()if conn then conn:Disconnect() end;if gui.Parent then gui:Destroy() end end) -- (Dec 12, code review) an error mid-scare never leaves the screen behind
+ local r=rootPart();if not r then gui:Destroy();return end;local look=Vector3.new(cam.CFrame.LookVector.X,0,cam.CFrame.LookVector.Z).Unit
  local spot=r.Position-look*5+cam.CFrame.RightVector*1.6;spot=Vector3.new(spot.X,r.Position.Y-r.Size.Y/2-2,spot.Z)
  local m=posed('Land','MartyF3Reflection')
  local yaw=math.atan2(-look.X,-look.Z) -- facing the screen, like you
@@ -505,7 +537,7 @@ local function scareReflect(floor)
   local d=(head-Pm).Magnitude
   vc.CFrame=CFrame.lookAt(Pm,head-Vector3.new(0,.5,0));vc.FieldOfView=math.clamp(math.deg(2*math.atan(2.6/math.max(d,1))),10,40)
  end
- local conn=RunService.RenderStepped:Connect(aim);aim()
+ conn=RunService.RenderStepped:Connect(aim);aim()
  -- fade in slowly, like your eyes picking it out
  local s0=os.clock();local outcome='stare'
  -- (R48) he breathes; his head starts turned past you and, at 3 s, turns (tick, hold, finish) to meet your eyes in the
@@ -549,7 +581,7 @@ local function scareReflect(floor)
   sound(Config.Sounds.creak,atPoint(Vector3.new(spot.X,offsetOf(floor).Y-238.5,spot.Z)),.5,.7,3) -- above you
   end
  else
-  for i=1,6 do vp.ImageTransparency=(i%2==0) and .2 or 1;vp.ImageColor3=Color3.fromRGB(255,255,255);task.wait(.07) end -- (Dec 11) <= 8 Hz
+  for i=1,2 do vp.ImageTransparency=(i%2==1) and .45 or 1;vp.ImageColor3=Color3.fromRGB(255,255,255);task.wait(.36) end -- (Dec 16 flashfix) photosensitivity: one soft pulse, changes >=.34 s apart (was 6 hard flips at .07 s, ~7 Hz)
   sound(Config.Sounds.static,SoundService,.55,.9,2)
  end
  conn:Disconnect();task.wait(.3);gui:Destroy()
@@ -707,6 +739,7 @@ function X.List(floor,kind)
  end
  return X.cache[kind]
 end
+LampsOf=function(floor)return X.List(floor,'light') end -- (Dec 12, code review) telegraph()/stutter() share the one floor scan
 function X.Find(floor,name)
  X.List(floor,'closet');X.cache.found=X.cache.found or {}
  local v=X.cache.found[name];if v==nil or not v.Parent then v=floor:FindFirstChild(name,true);X.cache.found[name]=v end
@@ -1034,28 +1067,6 @@ function X.stairs(floor)
  local t0=os.clock();while os.clock()-t0<2.5 do if lookingAt(p+Vector3.new(0,6,0),.93) then break end;task.wait() end
  task.wait(.25);sound(Config.Sounds.crawl,atPoint(p+Vector3.new(0,6,0)),.8,1.5,2);vanish(m,p+Vector3.new(0,6,0));return true
 end
------------------------------------------------------------------- (Dec 11) the old fixed-order, 50 s director: DORMANT (kept for reference)
-function X.StepLegacy(floor)
- if X.running or busy(floor) then return end
- X.start=X.start or os.clock()
- if player:GetAttribute('EHHiding') then X.hideAt=X.hideAt or os.clock() else X.hideAt=nil end
- local act=floor:GetAttribute('ActivatedAt')
- if not X.arrivalDone and type(act)=='number' and now()-act>1.2 and now()-act<15 then
-  X.arrivalDone=true;X.running=true
-  task.spawn(function()pcall(X.arrival,floor);X.running=false end)
-  return
- end
- if os.clock()-X.start<75 or os.clock()-X.last<50 then return end
- if os.clock()-(X.tick or 0)<.5 then return end;X.tick=os.clock()
- for _,id in NEW do
-  if id~='arrival' and not (okL and Ledger.Used('f3_'..id)) then
-   X.running=true
-   local fired=false
-   task.spawn(function()local ok,res=pcall(X[id],floor);fired=ok and res==true;if not ok then warn('[ElevatorHorror] F3 scare '..id..': '..tostring(res)) end;if fired then X.last=os.clock() end;X.running=false end)
-   if X.running or fired then return end
-  end
- end
-end
 ------------------------------------------------------------------ (Dec 11) ABSTRACT SCARES (vault "Dec11 - Horror Direction")
 -- The building breaking its own rules: no figure, nothing to point at. Per player, client side, once a run (ScareLedger
 -- f3_<id>), and each one puts back exactly what it touched (only if nobody else changed it meanwhile). A hunt, a cut or
@@ -1200,7 +1211,7 @@ local function dReset(floor)
  for i=#bag,2,-1 do local j=math.random(i);bag[i],bag[j]=bag[j],bag[i] end
  for i=1,3 do D.pick[i]=bag[i] end
 end
-local function martyCap(floor)local st=floor:GetAttribute('Stage');return (st=='Bypass' or st=='Lift') and 2 or 1 end
+local function martyCap(floor)if F3_NO_SIGHT then return 0 end;local st=floor:GetAttribute('Stage');return (st=='Bypass' or st=='Lift') and 2 or 1 end
 local function allowed(floor,id)
  if CUT[id] then return false end
  if MARTY[id] and D.marty>=martyCap(floor) then return false end
@@ -1256,7 +1267,8 @@ function M.Start(getFloor,scope)
  scope:Add(RunService.RenderStepped:Connect(function(dt)
   dt=math.min(dt,1/20)
   local floor=getFloor()
-  if not floor then if A and S.shown then show(false) end;if okC and S.chase then S.chase=false;pcall(ChaseFx.Clear) end;return end -- (R48) no stuck chase grade after the floor ends
+  -- (Dec 12, code review) leaving the floor also aborts a running scare (its figures, restores and looped sounds)
+  if not floor then if A and S.shown then show(false) end;if (X.spawned and #X.spawned>0) or (X.restore and #X.restore>0) then X.Abort() end;if okC and S.chase then S.chase=false;pcall(ChaseFx.Clear) end;return end -- (R48) no stuck chase grade after the floor ends
   local ok,err=pcall(frame,floor,dt)
   if not ok and not S.warned then S.warned=true;warn('[ElevatorHorror] Marty F3 client: '..tostring(err)) end
   local t=floor:GetAttribute('MF3TeleAt');if t and t~=lastTele then lastTele=t;if now()-t<3 then pcall(telegraph,floor) end end

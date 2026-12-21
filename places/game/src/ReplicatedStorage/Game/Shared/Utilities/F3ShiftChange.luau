@@ -64,7 +64,7 @@ local function run(floor,at)
   L.dead=true
   task.spawn(function()
    if not L.light.Parent then return end
-   L.light.Brightness=.4;task.wait(.18);if L.light.Parent then L.light.Brightness=1.1 end;task.wait(.22)
+   L.light.Brightness=.4;task.wait(.34);if L.light.Parent then L.light.Brightness=1.1 end;task.wait(.34) -- (Dec 16 flashfix) changes >=.34 s apart
    if L.light.Parent then L.light.Range=0 end
    sfx(Config.Sounds.click,L.part,.35,.6,2);sfx(Config.Sounds.lap or Config.Sounds.drip,L.part,.4,.7,3)
   end)

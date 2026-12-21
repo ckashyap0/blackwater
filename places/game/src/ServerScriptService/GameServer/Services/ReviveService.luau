@@ -462,6 +462,39 @@ function Service:Start()
 			self:_PublishPass(p)
 		end
 	end))
+	-- (Dec 13 multiplayer) a crew member still dead when the lift leaves their floor: every floor stands in the same place
+	-- round the shaft, so the body (invisible, but still solid) was put back at its old death spot inside the NEXT floor,
+	-- and a later revive stood them up there (in a wall, a closed room or mid-air). When the floor changes, each dead
+	-- crew member's body goes to their own cabin slot and their revive spot with it: a revive stands them up in the lift.
+	self._scope:Add(self._runs:Subscribe(function()
+		local s = self._runs:GetSnapshot()
+		local fid = s and s.currentFloorInstanceId or nil
+		if fid == self._floorSeen then
+			return
+		end
+		self._floorSeen = fid
+		if not fid then
+			return
+		end
+		local rt = workspace:FindFirstChild('Runtime')
+		local env = rt and rt:FindFirstChild('DescentEnvironment')
+		local spawn = env and env:FindFirstChild('GameSpawn')
+		if not spawn then
+			return
+		end
+		local Slots = require(Shared.Utilities.CabinSlots)
+		for _, p in Players:GetPlayers() do
+			local c = p.Character
+			local r = c and c:FindFirstChild('HumanoidRootPart')
+			if r and self._survival:GetLifeState(p.UserId) == 'Dead' then
+				local f = Slots.Frame(spawn.CFrame, p.UserId, s.originalRoster)
+				r.AssemblyLinearVelocity = Vector3.zero
+				c:PivotTo(f)
+				r.Anchored = true
+				self._spot[p] = { cf = f, t = os.clock(), grab = false }
+			end
+		end
+	end))
 	-- a new run: the pass is fresh again
 	self._scope:Add(self._runs:Subscribe(function()
 		for _, p in Players:GetPlayers() do

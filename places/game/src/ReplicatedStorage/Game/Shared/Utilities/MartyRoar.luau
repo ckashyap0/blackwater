@@ -23,6 +23,7 @@ local RS=game:GetService('ReplicatedStorage')
 local Rig=require(RS.Game.Shared.Utilities.MartyRig)
 local Order=require(RS.Game.Shared.Config.MartyPeekPoses).Order
 local Fear=require(RS.Game.Shared.Utilities.MartyFear)
+local okA,Anim=pcall(require,RS.Game.Shared.Utilities.MartyAnim) -- (Dec 12) the Blender scream curves (MartyAnim.ScreamFace)
 local Roar={}
 Roar.HIT=.32  -- the moment he throws himself into it (sound starts here)
 Roar.LEN=1.55 -- the whole thing
@@ -81,7 +82,10 @@ function Roar.Pose(n,e)
 	local a=spline(n,e-lag)
 	return R(d(a[1]),d(a[2]),d(a[3]))
 end
-function Roar.Step(rig,e)
+-- (Dec 12, agent scream) opts.from = a Rig.Snapshot of what he held when the roar began (mid-stride in the hunt): the
+-- roar eases in from it over BLEND_IN s instead of popping to his Stand pose on the first frame
+local BLEND_IN=.24
+function Roar.Step(rig,e,opts)
 	local st=rig.tf.Stand;if not st then return end
 	local _,kp,face,shake=Roar.Weights(e)
 	for _,n in Order do
@@ -95,7 +99,14 @@ function Roar.Step(rig,e)
 			b.Transform=st[n]*rot
 		end
 	end
+	if opts and opts.from and e<BLEND_IN then pcall(Rig.BlendFrom,rig,opts.from,e/BLEND_IN,{ease=Rig.Ease.smooth}) end
+	if okA and Anim.CURVES and rig.fp then
+		-- (Dec 12) the face from the Blender curves: lips part on the breath, the jaw leads the tear-open exactly as the
+		-- sound lands (Roar.HIT = curve time 0), lips/cheeks/lids a beat behind; it lets go with his body from 1.12 s
+		pcall(Anim.ScreamFace,rig,e-Roar.HIT,1-smoother((e-1.12)/(Roar.LEN-1.12)))
+	else
 	pcall(Rig.Face,rig,face+.035*shake*math.noise(e*11,4))
+	end
 	Rig.Eyes(rig,.5+.5*kp) -- the eye light swells with the roar instead of switching
 end
 -- (REALISM) where the roar comes from: a Vector3, an Attachment or a part; nil = no place (plays flat)

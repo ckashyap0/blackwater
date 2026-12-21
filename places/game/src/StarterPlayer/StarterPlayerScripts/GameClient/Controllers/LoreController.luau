@@ -45,7 +45,7 @@ end
 -- size the sheet to the screen in points; console gets a slightly larger page
 function Controller:_Fit()
  local size=self._screen.AbsoluteSize;if size.X<=0 or size.Y<=0 then return end
- local s=HudScale.IsTenFoot() and 1.15 or 1
+ local s=HudScale.Global(workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or size) -- (Dec 13 uiscale) same proportional rule as every HUD panel (no console-only boost)
  local w=math.clamp(size.X/s-24,280,MAX.X);local h=math.clamp(size.Y/s-24,260,MAX.Y)
  self._scale.Scale=s;self._panel.Size=UDim2.fromOffset(w,h)
  -- the header grows with a long title; the scrolling sheet takes the space under it

@@ -35,7 +35,7 @@ function Checks.Run()
   'GaugeDosing','GaugeFan','GaugeF4','GaugeHeader','GaugeWheel','GaugeBreaker1','GaugeBreaker2','GaugeBreaker3','GaugeBreaker4',
   'DosingWheelProp','F4WheelProp','BypassWheelProp',
   -- (R45)
-  'DosingLure1','DosingLure2','DosingLampSwitch','L3TalkBarrier','ChamberZone','CamPayA','CamPayB','BoothBulb','BoothPuddle','MartyArrival'}
+  'DosingLure1','DosingLure2','DosingLampSwitch','L3TalkBarrier','ChamberZone','CamPayA','CamPayB','BoothBulb','BoothPuddle'} -- (Dec 17) MartyArrival dropped: no Marty talk on Floor 3
   for i=1,6 do table.insert(names,'BedWater'..i) end
   for i=1,3 do table.insert(names,'SampleTap'..i) end
   for i=1,6 do table.insert(names,'BedStand'..i) end
@@ -58,11 +58,18 @@ function Checks.Run()
  end)
  test('Six jobs run in order, the grey face plays and the lift completes the floor exactly once',function()fixture(function(f,defs,m,count,enabled,work)
   assert(f._stage=='Arrival')
-  -- (R45) the passage stays shut until a talk with Marty is over
-  f._activeAt-=60;f:_Step(.2);assert(f._stage=='Arrival','arrival opened without the talk')
-  assert(Refs.Find(m,'L3TalkBarrier').CanCollide,'barrier open before the talk')
-  f:_OpenPassage();assert(f._stage=='Dosing' and not Refs.Find(m,'L3TalkBarrier').CanCollide)
-  assert(enabled.BW3DosingValve==true and not enabled.BW3F4Wheel)
+  -- (Dec 17) no Marty talk on Floor 3: the arrival passage opens on its own and still stamps MetMartyAt
+  f._activeAt-=60;f:_Step(.2);assert(f._stage=='Dosing' and not Refs.Find(m,'L3TalkBarrier').CanCollide,'arrival did not open on its own')
+  assert(m:GetAttribute('MetMartyAt')~=nil,'MetMartyAt not stamped')
+  -- (Dec 14 f3windows) the dose window comes before the valve (Floors.Level3Windows); a wrong or foreign Done never counts
+  local win=f._windows;assert(win,'no window jobs')
+  assert(enabled.BW3Dose==true and enabled.BW3DosingValve==false and not enabled.BW3F4Wheel,'the dosing pump does not come before the valve')
+  assert(m:GetAttribute('TaskTarget')=='DosePump','objective does not point at the dosing pump')
+  local okN,whyN=use(defs,'BW3DosingValve');assert(not okN and whyN=='NeedDose','valve turned before the dose was set')
+  local okO,whyO=use(defs,'BW3Dose');assert(not okO and whyO=='NeedWindow','the dose window opened for a non-player')
+  assert(not win:Check('Dose',win._dose+5) and not win:Check('Dose',tostring(win._dose)) and win:Check('Dose',win._dose),'dose check')
+  win:_OnTask(P,'Done','Dose',1,win._dose);assert(not win:Passed('Dose'),'a Done with no open window was accepted')
+  win:_Finish('Dose',P);assert(win:Passed('Dose') and enabled.BW3DosingValve==true and not enabled.BW3Dose,'the valve did not open after the dose')
   -- (R45) the film over the valve blocks it; the far work lamp draws it off
   local r=f:_ReachIn('Dosing');assert(r,'no dosing reach')
   f._water:SetHead(r.id,Config.Light.DosingCover);assert(f:_DosingCovered(),'film at cover length does not cover the valve')
@@ -89,7 +96,10 @@ function Checks.Run()
   assert(not use(defs,'BW3Analyse'),'analyser ran without samples')
   for _,i in Config.Samples.Taps do assert(use(defs,'BW3Tap'..i)) end
   assert(not use(defs,'BW3Tap1'),'a tap was taken twice')
-  assert(use(defs,'BW3Analyse'));f._analyse.progress=100;f:_Step(.2);assert(f._stage=='Beds')
+  local okA,whyA=use(defs,'BW3Analyse');assert(not okA and whyA=='NeedWindow' and not f._analyse,'the analyser ran without the scope window')
+  local sr=win._scope;assert(type(m:GetAttribute('ScopeRef'))=='string' and type(m:GetAttribute('DoseLog'))=='string','window answers not published')
+  assert(not win:Check('Scope',{sr[1],sr[2]%9+1}) and not win:Check('Scope',sr[1]) and win:Check('Scope',{sr[1],sr[2]}),'scope check')
+  win:_Finish('Scope',P);assert(f._analyse,'a matched scope did not start the analyser');f._analyse.progress=100;f:_Step(.2);assert(f._stage=='Beds')
   local order=f._order;assert(#order==5 and not table.find(order,4))
   local ok,why=use(defs,'BW3Bed'..order[2]);assert(not ok and why=='WrongBed','out-of-order bed was accepted')
   -- (Dec 11 tasks) a wrong stand opens every filter again

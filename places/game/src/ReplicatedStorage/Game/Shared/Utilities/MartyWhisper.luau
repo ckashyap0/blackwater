@@ -16,6 +16,15 @@ local RunService=game:GetService('RunService')
 local RS=game:GetService('ReplicatedStorage')
 local Players=game:GetService('Players')
 local Fear=require(RS.Game.Shared.Utilities.MartyFear)
+-- (Dec 14, voice agent; Ryan: 'custom voice lines of him... laughing scarily and quietly and whispering while you do
+-- tasks') his OWN voice now: Utilities.MartyVoice takes (words, almost-words, a hush, a breath; licensed stand-ins until
+-- the originals in vault Assets/Audio/Marty are uploaded). Floors 4 AND 3 (on 3 you never see him outside a chase, so
+-- his voice is most of his presence); Floor 5 stays silent (Config.Level5.TaskScares). Rarer and untimed: a random
+-- 40-90 s gap, about half of the jobs, never right on another hook (ScareLedger), never in a chase or near a job's end.
+local okV,Voice=pcall(require,RS.Game.Shared.Utilities.MartyVoice)
+local okL,Ledger=pcall(require,RS.Game.Shared.Utilities.ScareLedger)
+if okV then pcall(Voice.StartAmbience) end -- (Floor 4's rare quiet laugh)
+local gap=40
 local M={}
 local done={}
 local last=-999
@@ -27,15 +36,17 @@ local function floorId()
 end
 function M.Task(key)
 	local id,floor=floorId()
-	if id~='Level4' and id~='Level5' then return end
+	if id~='Level4' and id~='Level5' and id~='Level3' then return end -- (Dec 14 voice: + Floor 3)
 	-- (Dec 12, Ryan: 'only scares on floor 5 are in the lift to floor 4, keep the peek') Config.Level5.TaskScares
 	if id=='Level5' and not require(RS.Game.Shared.Config.Level5).TaskScares then return end
 	key=tostring(id)..':'..tostring(key)
 	if done[key] then return end
 	done[key]=true
-	if os.clock()-last<25 or math.random()>.65 then return end
+	if os.clock()-last<(okV and gap or 25) or math.random()>(okV and (id=='Level3' and .5 or .45) or .65) then return end
 	local st=floor and floor:GetAttribute('MartyState')
 	if st=='Chase' or st=='Kill' or st=='Bang' then return end
+	if okV and not Voice.Calm(floor,8) then return end -- (Dec 14 voice: F3 hunt states, intense, critical, right on a hook)
+	gap=40+math.random()*50
 	local p=Players.LocalPlayer
 	if p:GetAttribute('EHCinematic') then return end
 	last=os.clock()
@@ -59,7 +70,7 @@ lean=function()
 	local from=Vector3.new(side*.45,-.05,.85) -- behind, slightly off your shoulder
 	local to=Vector3.new(side*.8,-.05,.15)    -- beside the ear
 	local MOVE=3
-	local LIFE=3.2
+	local LIFE=4.2 -- (Dec 14 voice: was 3.2; the longest take is 3.9 s)
 	local holder=Instance.new('Attachment');holder.Name='MartyWhisperMouth';holder.WorldPosition=cam.CFrame*from;holder.Parent=workspace.Terrain
 	local t=0
 	local s=nil
@@ -75,12 +86,15 @@ lean=function()
 	end)
 	task.delay(.5+LIFE+.6,function() if conn.Connected then conn:Disconnect() end;if holder.Parent then holder:Destroy() end end) -- (safety)
 	if math.random()<.35 then
-		pcall(Fear.Cue,'exhale',{at=holder,vol=.3,near=1.2,far=14,muffle=false,life=1.6,fadeAfter=.9,fadeTime=.5})
+		if okV and Voice.Pick('breath') then pcall(Voice.Play,'breath',{at=holder,vol=.8}) else pcall(Fear.Cue,'exhale',
+		{at=holder,vol=.3,near=1.2,far=14,muffle=false,life=1.6,fadeAfter=.9,fadeTime=.5}) end
 	end
 	task.wait(.1)
 	pcall(Fear.Duck,2.4,.55)
 	task.wait(.4)
 	if not holder.Parent then return end
+	-- (Dec 14 voice) his own takes first; the old PSE slice only if they are missing
+	if okV then s=Voice.Play('whisper',{at=holder,vol=.95+math.random()*.15});if s then started=true;if okL then pcall(Ledger.Hook,'voice:whisper') end;return end end
 	s=Fear.Cue('whisper',{at=holder,near=1.2,far=14,muffle=false,vol=.48+math.random()*.12,speed=.9+math.random()*.08,
 		startAt=math.random()*3.5,life=LIFE,fadeAfter=2.2,fadeTime=.9})
 	started=true

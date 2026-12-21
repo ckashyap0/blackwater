@@ -16,7 +16,9 @@ local Rig = require(script.Parent.MartyRig)
 -- human frame of the glitch data), staring straight at you with dim wet eyes and one tiny lip-corner twitch; he
 -- arrives on a 2-frame exposure dip and leaves on one dropped black frame. One stinger and a low metal hit, no
 -- screech. false = the Nov 16 glitch exactly as before.
-local REALISM = true
+-- (Dec 20 f5fix, Ryan: 'when he appears there's no effect on him') back to the Nov 16 lift glitch (glitch frames, eye
+-- glow, stinger + crackle) that was approved; the R48 'realism' still-frame path stays below, unused.
+local REALISM = false
 local REAL = {Frame = 9, Eyes = .35, HeadClamp = math.rad(18), Dip = -.12, DipFrames = 2, Twitch = {.15, .35}, TwitchW = .18,
 	TwitchFrames = 2, Crackle = .3}
 
@@ -26,7 +28,7 @@ M.AT = 3.2          -- seconds into the ride
 M.SHOW = .5         -- how long he is there (the glitch animation's length)
 M.SCREEN_X = .42    -- where he stands across your view (0 = middle, 1 = right edge of the view)
 local SOUNDS = {
-	{'rbxassetid://130018094603454', 1.1, 1.05},  -- horror stinger
+	{'rbxassetid://9047014318', 1.1, 1.05, 7},  -- (Dec 20 f5verify) APMOfficial 'Beautiful Horror - Stinger 1' (was a non-vetted upload)
 	{'rbxassetid://9125474229', 1.3, 1.15},       -- short creature screech
 	{'rbxassetid://9120188288', .9, .7},          -- metal hit, low
 }
@@ -180,7 +182,7 @@ function M.Play(cabin)
 	a.t0 = os.clock()
 	active = a
 	Rig.Eyes(a, 1)
-	for _, s in SOUNDS do sound(s[1], s[2], s[3]) end
+	for _, s in SOUNDS do sound(s[1], s[2], s[3], s[4]) end
 	local c = sound(CRACKLE, .35, 1.1, 1.2); pcall(function() c.TimePosition = math.random() * 3 end)
 	local parts = {}
 	for _, d in a.model:GetDescendants() do if d:IsA('BasePart') and d.Name ~= 'RootPart' then table.insert(parts, d) end end
@@ -193,10 +195,11 @@ function M.Play(cabin)
 		if f ~= lastF then
 			lastF = f
 			Rig.Set(a, 'G' .. order[f + 1])
-			-- the glitch stutters: in the snapping frames he blinks out for a frame here and there
-			local blink = (f == 1 or f == 3 or f == 23 or f == 27)
-			for _, part in parts do part.LocalTransparencyModifier = blink and 1 or 0 end
-			Rig.Eyes(a, blink and 0 or (f >= 6 and f < 22) and 1 or .55 + .45 * (f % 2))
+			-- (Dec 20 f5verify) photosensitivity: no more blink-outs (was 4 in 0.5 s = 16 changes/s) and no per-frame eye
+			-- strobe. He appears once and goes once (2 changes); the glitch is the snapping pose frames, the crackle and
+			-- the stinger. The eyes swell up and settle back smoothly (no hard steps).
+			local u = math.clamp(t / M.SHOW, 0, 1)
+			Rig.Eyes(a, .55 + .45 * math.sin(u * math.pi))
 		end
 	end)
 end

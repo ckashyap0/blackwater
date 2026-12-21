@@ -118,13 +118,6 @@ local CLIMB_KEYS={
  -- poking through the wall below the opening), then it settles face down into the crawl
  {.84,{drop=0,z=0,root={-74,0,0},waist={-6,0,0},lhip={22,0,-3},rhip={16,0,3},lknee={-28,0,0},rknee={-20,0,0},lsh={70,0,-10},rsh={70,0,10},lel={30,0,0},rel={30,0,0},neck={40,0,0}}},
 }
--- One heavy stroke of the low crawl, w = 0..1 through the cycle for one side:
--- reach (slow, 0-46%), a dead pause with the elbow planted (46-58%), then the drag back (58-100%).
--- 0 = arm drawn back under the shoulder / knee straight, 1 = elbow far forward / knee hauled up.
-local function stroke(w)
- if w<.46 then return smooth(w/.46)elseif w<.58 then return 1 end
- return 1-smooth((w-.58)/.42)
-end
 -- Prone low crawl, face down with the chest almost on the duct floor, head first. Staggered
 -- elbow-and-knee drag: the RIGHT elbow reaches forward while the LEFT knee is hauled up beside the
 -- hip, then the body is dragged over them; the other pair follows half a cycle later. Forearms stay
@@ -1212,64 +1205,6 @@ function Controller:_Sink(m,serverNow,dt)
  -- the hot/cold cross handles turn a quarter turn as the tap opens (and back as it closes)
  for _,h in S.handles do if h.m.Parent then h.m:PivotTo(h.frame*CFrame.Angles(h.sign*S.turn*math.rad(90),0,0)) end end
 end
--- A draining sink: the surface sinks evenly while a vortex forms over the plughole - a dark dimple
--- with a black core, and thin glossy streaks that spiral in faster the closer they get, then vanish
--- down the drain. Once only a film is left (DRAIN_FILM), it gathers into a round pool centred on
--- the plughole that shrinks and swirls away. Everything round: nothing spins visibly as a shape.
-function Controller:_DrainSwirl(S,draining,depth,t,dt)
- local w=S.water
- S.swirl=S.swirl or 0
- S.swirl+=(((draining and depth>.002) and 1 or 0)-S.swirl)*(1-math.exp(-(dt or .016)*(draining and 3 or 6)))
- local k=S.swirl
- if k<.01 or not w or not S.top then
-  for _,p in S.vortex or {} do p.Transparency=1 end
-  return
- end
- local cam=workspace.CurrentCamera;if not cam then return end
- local function part(name,round)
-  local p=Instance.new('Part');p.Name=name;p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.CastShadow=false
-  if round then p.Shape=Enum.PartType.Cylinder end
-  -- (plain plastic: glass flashes bright as it fades in and out)
-  p.Material=Enum.Material.SmoothPlastic;p.Transparency=1;p.Parent=cam;self._scope:Add(p);return p
- end
- if not S.vortex then
-  local dark=Color3.fromRGB(4,5,5)
-  local dimple=part('DrainDimple',true);dimple.Color=dark;dimple.Reflectance=.04
-  local core=part('DrainCore',true);core.Color=Color3.fromRGB(8,10,10);core.Material=Enum.Material.SmoothPlastic
-  S.vortex={dimple=dimple,core=core}
-  S.streaks={}
-  -- black water: the streaks are only a faint oily sheen, never bright
-  for i=1,6 do local p=part('DrainStreak');p.Color=Color3.fromRGB(34,38,37);p.Reflectance=.08;S.streaks[i]=p;S.vortex['s'..i]=p end
- end
- local centre=Vector3.new(w.Position.X,0,w.Position.Z)
- local drain=S.drain and Vector3.new(S.drain.X,0,S.drain.Z) or centre
- -- vortex over the plughole, in thin layers stacked clear of the surface and of each other
- -- (dimple, then core, then streaks - each its own height, so nothing is ever coplanar)
- local surf=S.top+.001
- local R=math.max(.08,(S.foot or .3)*.42)
- local strength=k*math.clamp(depth/.008,0,1)*(1-w.Transparency)
- local v=S.vortex
- local dd=R*1.15
- v.dimple.Size=Vector3.new(.002,dd,dd);v.dimple.CFrame=CFrame.new(drain.X,surf+.001,drain.Z)*CFrame.Angles(0,0,math.pi/2)
- v.dimple.Transparency=1 -- (no extra disc: just the dark core and a few streaks)
- local cd=math.min(dd*.6,.07+.03*strength)
- v.core.Size=Vector3.new(.002,cd,cd);v.core.CFrame=CFrame.new(drain.X,surf+.004,drain.Z)*CFrame.Angles(0,0,math.pi/2)
- v.core.Transparency=1-.8*strength
- local n=#S.streaks
- for i,p in S.streaks do
-  local u=(t*.5+i/n)%1                     -- 0 at the rim .. 1 at the drain
-  local r=.04+R*(1-u)^1.6
-  local a=i*2.399+t*1.3+math.log(R/r+1)*5   -- angular speed climbs toward the centre
-  local radial=Vector3.new(math.cos(a),0,math.sin(a))
-  local pos=Vector3.new(drain.X,surf+.007,drain.Z)+radial*r
-  local tangent=Vector3.new(-radial.Z,0,radial.X)
-  local dir=(tangent-radial*.35).Unit
-  p.Size=Vector3.new(.018,.002,.04+.16*math.clamp(r/math.max(R,.05),0,1))
-  p.CFrame=CFrame.lookAt(pos,pos+dir)
-  local fade=math.clamp(math.min(u/.18,(1-u)/.3),0,1)
-  p.Transparency=1-.6*fade*strength
- end
-end
 -- One real drop of water: a small glassy bead lets go of the ceiling, falls under gravity for the
 -- measured drop time (stretching into a streak as it speeds up) and bursts on the floor into a
 -- crown of tiny droplets - a proper splash into standing water, a small splat on bare concrete.
@@ -1353,7 +1288,11 @@ function Controller:_Leaks(dt)
  if not floor then return end
  local now=os.clock();local serverNow=workspace:GetServerTimeNow()
  if floor~=self._leakFloor or now>(self._leakScan or 0) then
-  self._leakFloor=floor;self._leakScan=now+25;self._leakZones={} -- (per floor; a slow re-sweep only)
+  -- (Dec 21 f5opt) three sweeps while the floor settles in, then no more: these parts never change afterwards, and
+  -- walking the whole floor every 25 s was a regular small hitch on phones
+  if floor~=self._leakFloor then self._leakScans=0 end
+  self._leakScans=(self._leakScans or 0)+1
+  self._leakFloor=floor;self._leakScan=self._leakScans<3 and now+25 or math.huge;self._leakZones={} -- (per floor; a slow re-sweep only)
   self._ambientDrips={};self._sinkModels={}
   for _,d in floor:GetDescendants()do
    if d:IsA('BasePart') and d:GetAttribute('SlipHazard') then table.insert(self._leakZones,d)
@@ -1905,15 +1844,33 @@ function Controller:_VentAir()
  -- the world every 3 s was a regular frame spike on the big floors)
  local runtime=workspace:FindFirstChild('Runtime');local env=runtime and runtime:FindFirstChild('DescentEnvironment')
  local key='';if env then for _,m in env:GetChildren()do if m:GetAttribute('EncounterId') then key..=m.Name end end end
- if not list or key~=self._ventAirKey or os.clock()-(self._ventAirScan or 0)>30 then
+ -- (Dec 21 f5opt) three sweeps per floor, then no more; and the air itself is stepped 10 times a second, not every frame
+ if list and key==self._ventAirKey and os.clock()<(self._ventAirNext or 0) then return end
+ self._ventAirNext=os.clock()+.1
+ if key~=self._ventAirKey then self._ventAirScans=0 end
+ if not list or key~=self._ventAirKey or ((self._ventAirScans or 0)<3 and os.clock()-(self._ventAirScan or 0)>30) then
+  self._ventAirScans=(self._ventAirScans or 0)+1;self._ductDust={}
   self._ventAirKey=key;self._ventAirScan=os.clock();list={};self._ventAir=list
   for _,d in (runtime and runtime:GetDescendants() or {})do
    if d:IsA('ParticleEmitter') and d.Parent and d.Parent.Name=='ExhaustSource' then
     if d:GetAttribute('BaseRate')==nil then d:SetAttribute('BaseRate',MobilePerf.AuthoredRate(d)) end
     table.insert(list,d)
+   elseif d:IsA('ParticleEmitter') and d.Name=='DuctDust' and d.Parent and d.Parent:IsA('BasePart') then
+    table.insert(self._ductDust,d)
    end
   end
  end
+ -- (Dec 21 f5opt) the dust inside a closed duct only runs while you are near that duct (nobody can see it from further)
+ local eye=workspace.CurrentCamera and workspace.CurrentCamera.CFrame.Position
+ if eye then for _,e in self._ductDust or {} do
+  local box=e.Parent
+  if box then
+   local l=box.CFrame:PointToObjectSpace(eye);local h=box.Size/2
+   local gap=Vector3.new(math.max(0,math.abs(l.X)-h.X),math.max(0,math.abs(l.Y)-h.Y),math.max(0,math.abs(l.Z)-h.Z)).Magnitude
+   local on=gap<(e.Enabled and 50 or 45)
+   if e.Enabled~=on then e.Enabled=on end
+  end
+ end end
  for _,e in list do
   if e.Parent then
    local gust=e.Parent:GetAttribute('GustAt')
@@ -1949,7 +1906,9 @@ function Controller:Start()
   local ok,err=pcall(self._DuctFade,self,dt);if not ok then warn(err)end
  end)
  self._scope:Add(function()RunService:UnbindFromRenderStep('EHHazardDuct')end)
- self._scope:Add(RunService.Heartbeat:Connect(function()pcall(self._VentAir,self)end))
+ -- (Dec 21 f5opt2) ten times a second is plenty for drifting vent dust
+ local airAt=0
+ self._scope:Add(RunService.Heartbeat:Connect(function()local t=os.clock();if t<airAt then return end;airAt=t+.1;pcall(self._VentAir,self)end))
  RunService:BindToRenderStep('EHHazardCamera',Enum.RenderPriority.Camera.Value+4,function(dt)local ok,err=pcall(self._Camera,self,dt);if not ok then warn(err)end end)
  RunService:BindToRenderStep('EHHazardMop',Enum.RenderPriority.Camera.Value+5,function(dt)local ok,err=pcall(self._ViewModel,self,math.clamp(dt,0,.1));if not ok then warn(err)end end)
  -- every hand-held mop is posed through its MopGrip joint after the Animator has run and before the

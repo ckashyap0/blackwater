@@ -451,6 +451,10 @@ function Service:_Step()
 			else
 				self:_Complete(player, h, d)
 			end
+		elseif h.ready and d.mode == 'Sync' then
+			-- (Dec 13 multiplayer) a hold waiting at full keeps checking: if the crew shrank (a teammate left or went down) and
+			-- syncNeed now asks for fewer, the waiting holds complete instead of waiting forever
+			self:_TrySync(d.syncGroup)
 		end
 	end
 	-- pumps drain while nobody keeps the beat

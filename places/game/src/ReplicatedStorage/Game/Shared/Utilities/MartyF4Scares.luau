@@ -101,14 +101,14 @@ local function faceGlitch(e,rig,dt)
 	if not e.gFrame or e.gAcc>=e.gNext then
 		e.gAcc=0;e.gNext=({1/30,1/20,1/12,1/8})[math.random(1,4)]
 		local r=function(a) return math.rad((math.random()-.5)*2*a) end
-		e.gFrame={rot=CFrame.Angles(r(22),r(30),r(18)),face=math.random()<.55 and (.6+math.random()*.5) or math.random()*.25,off=math.random()<.12,grey=math.random()<.5}
+		e.gFrame={rot=CFrame.Angles(r(22),r(30),r(18)),face=math.random()<.55 and (.6+math.random()*.5) or math.random()*.25,off=false,grey=math.random()<.5}
 		greyHl(rig).FillTransparency=1 -- (Dec 4 c) no colour on him
 		if math.random()<.35 then Fear.Static(true,.18+math.random()*.12) end
 	end
 	local f=e.gFrame
 	lookUp(rig,1,f.rot)
 	pcall(Rig.Face,rig,f.face)
-	Rig.Eyes(rig,math.random()<.5 and 1 or .2)
+	Rig.Eyes(rig,1) -- (Dec 17 martymech) photosensitivity: steady eyes (were flicking every frame); off=false above: no blinking out
 	alpha(rig,f.off and 0 or 1)
 end
 

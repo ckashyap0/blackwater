@@ -106,7 +106,9 @@ function M.Step(ctrl,dt)
 		if knob then knob.Position=UDim2.new(.5,w.v.X*.5,.5,w.v.Y*.5) end
 	elseif w.mode=='Lever' then
 		local pull=math.max(0,d.Y)/LEVER_PX
-		if w.stick and w.stick.Y<-.35 then pull+=(-w.stick.Y)*dt*1.4 end
+		-- (Dec 13, Ryan: 'make sure all tasks work') w.stick is in screen space (down = +Y, see InputChanged above), so
+		-- pulling the right stick DOWN is +Y; the old test (<-.35) only counted pushing it UP, against the 'pull down' hint
+		if w.stick and w.stick.Y>.35 then pull+=w.stick.Y*dt*1.4 end
 		w.pending+=pull
 	end
 	if os.clock()-w.sent>=SEND then
