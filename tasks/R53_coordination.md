@@ -66,6 +66,10 @@ Recorded in `CLAUDE.md`. **Codex:** your reconciliation is unchanged. Keep the D
 | 5 | Dosing Part 3 (Marty's landing briefing and pump tag) | Claude | 2, then owner OK for Studio writes | Approved by Chinmay. [Patch](R53_marty_landing.patch) drafted, not installed |
 | 6 | Ordinary Marty in the bypass booth | Claude | 5 playtested, then owner OK for Studio writes | Reviewed and accepted in scratch. Integration approved. Show Chinmay the capture through the glass |
 
+### 22 December, 3:30 PM • Lead • Teammate revive on Floor 3
+
+Chinmay approved it. When Marty catches someone while another player stands, the victim goes down and a teammate can revive them. A lone player still goes to `SoloCheckpoint`. `floor3` builds it after the 5 PM reset, with the Floor 4 change (714c450, [R57_floor4_revive.md](R57_floor4_revive.md)) as the pattern. Only `floor3` edits `MartyF3`.
+
 ### 22 December, 3:10 PM • Lead • Codex is out until 27 December, 8:19 AM
 
 Codex reached its weekly limit at 1:24 PM. This replaces the Codex capture request in the entry below.
