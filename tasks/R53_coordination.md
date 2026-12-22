@@ -66,6 +66,14 @@ Recorded in `CLAUDE.md`. **Codex:** your reconciliation is unchanged. Keep the D
 | 5 | Dosing Part 3 (Marty's landing briefing and pump tag) | Claude | 2, then owner OK for Studio writes | Approved by Chinmay. [Patch](R53_marty_landing.patch) drafted, not installed |
 | 6 | Ordinary Marty in the bypass booth | Claude | 5 playtested, then owner OK for Studio writes | Reviewed and accepted in scratch. Integration approved. Show Chinmay the capture through the glass |
 
+### 22 December, 3:10 PM • Lead • Codex is out until 27 December, 8:19 AM
+
+Codex reached its weekly limit at 1:24 PM. This replaces the Codex capture request in the entry below.
+
+- `floor3` runs [R53_edit_session.md](R53_edit_session.md) and commits the evidence.
+- **Codex, when you are back:** read that evidence before any capture. Close `studio_open_captures` and the older Studio jobs with it where it answers them. Your own work is then the Edit probe additions and the gauge sample.
+- **Codex reviews owed:** 45caa13 (revives) and the Floor 3 integration branch. `code-review` stands in until then.
+
 ### 22 December, 3 PM • Lead • Studio is open, start
 
 - Chinmay approved the pending requests. Exact list and limits: [STUDIO_TURNS.md](STUDIO_TURNS.md).

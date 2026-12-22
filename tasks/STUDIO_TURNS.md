@@ -17,8 +17,8 @@ One Roblox Studio runs on Chinmay's PC and several agents share it. Read this be
 ## Order on 22 December
 
 1. **motion**: push the R54 fixes, playtest, save. First, because the saved build has two paid-revive bugs.
-2. **codex**: the read-only list in `R53_edit_session.md`.
-3. **floor3** and **floor4-audit**: whoever is ready first. Both have offline work to do before they need Studio.
+2. **floor3** and **floor4-audit**: whoever is ready first. Both have offline work to do before they need Studio. `floor3` also runs `R53_edit_session.md`, because Codex is out of weekly usage until 27 December, 8:19 AM.
+3. **codex**: when it is back, only what `floor3` didn't capture.
 4. **yard**: Blender work first, then the import.
 
 ## What Chinmay approved
