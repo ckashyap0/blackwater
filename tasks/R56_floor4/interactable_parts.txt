@@ -1,0 +1,716 @@
+## Level4.Dressing.CoreRoom.MainCore {}
+Rib|Part|15.48,0.39,0.39|@2.5,-123.8,-169.3|Metal/BW5_P_DarkSteel|230,230,225|T0.0 Ctrue|L4OrigMat=Metal;Dec13ZFrom=2.45700002, -123.789009, -169.255646, 0, 0, -1, 0.999999523, 0, 0, 0, -1, 0|15.443999290466309, 0.38999998569488525, 0.38999998569488525;L4OrigMV=BW_ScratchedSteel;L4OrigColor=0.313726, 0.337255, 0.337255;Dec13ZFix=2
+Rib|Part|15.48,0.39,0.39|@-4.3,-123.8,-167.5|Metal/BW5_P_DarkSteel|230,230,225|T0.0 Ctrue|L4OrigMat=Metal;Dec13ZFrom=-4.25564909, -123.789009, -167.457001, 0, 0, -1, 0.999999523, 0, 0, 0, -1, 0|15.443999290466309, 0.38999998569488525, 0.38999998569488525;L4OrigMV=BW_ScratchedSteel;L4OrigColor=0.313726, 0.337255, 0.337255;Dec13ZFix=2
+Rib|Part|15.48,0.39,0.39|@-0.0,-123.8,-169.9|Metal/BW5_P_DarkSteel|230,230,225|T0.0 Ctrue|L4OrigMat=Metal;Dec13ZFrom=-9.02687141e-16, -123.789009, -169.914001, 0, 0, -1, 0.999999523, 0, 0, 0, -1, 0|15.443999290466309, 0.38999998569488525, 0.38999998569488525;L4OrigMV=BW_ScratchedSteel;L4OrigColor=0.313726, 0.337255, 0.337255;Dec13ZFix=2
+Rib|Part|15.48,0.39,0.39|@2.5,-123.8,-160.7|Metal/BW5_P_DarkSteel|230,230,225|T0.0 Ctrue|L4OrigMat=Metal;Dec13ZFrom=2.45700002, -123.789009, -160.744354, 0, 0, -1, 0.999999523, 0, 0, 0, -1, 0|15.443999290466309, 0.38999998569488525, 0.38999998569488525;L4OrigMV=BW_ScratchedSteel;L4OrigColor=0.313726, 0.337255, 0.337255;Dec13ZFix=2
+CoreRing|Part|0.39,10.06,10.06|@0.0,-117.9,-165.0|Glass/|30,40,48|T0.0 Ctrue|Diffuser=true;LitColor=0.431373, 0.823529, 1;Circuit=Core
+Cap|Part|0.78,11.23,11.23|@0.0,-115.7,-165.0|Metal/BW5_P_DarkSteel|230,230,225|T0.0 Ctrue|L4OrigMat=Metal;Ref=CoreCap;L4OrigColor=0.235294, 0.25098, 0.25098;L4OrigMV=BW_ScratchedSteel
+Rib|Part|15.48,0.39,0.39|@4.3,-123.8,-162.5|Metal/BW5_P_DarkSteel|230,230,225|T0.0 Ctrue|L4OrigMat=Metal;Dec13ZFrom=4.25564909, -123.789009, -162.542999, 0, 0, -1, 0.999999523, 0, 0, 0, -1, 0|15.443999290466309, 0.38999998569488525, 0.38999998569488525;L4OrigMV=BW_ScratchedSteel;L4OrigColor=0.313726, 0.337255, 0.337255;Dec13ZFix=2
+FeedCable|Part|1.95,0.78,0.78|@1.9,-114.5,-161.8|Rubber/|18,19,20|T0.0 Ctrue|
+Rib|Part|15.48,0.39,0.39|@4.3,-123.8,-167.5|Metal/BW5_P_DarkSteel|230,230,225|T0.0 Ctrue|L4OrigMat=Metal;Dec13ZFrom=4.25564909, -123.789009, -167.457001, 0, 0, -1, 0.999999523, 0, 0, 0, -1, 0|15.443999290466309, 0.38999998569488525, 0.38999998569488525;L4OrigMV=BW_ScratchedSteel;L4OrigColor=0.313726, 0.337255, 0.337255;Dec13ZFix=2
+Rib|Part|15.48,0.39,0.39|@-2.5,-123.8,-169.3|Metal/BW5_P_DarkSteel|230,230,225|T0.0 Ctrue|L4OrigMat=Metal;Dec13ZFrom=-2.45700002, -123.789009, -169.255646, 0, 0, -1, 0.999999523, 0, 0, 0, -1, 0|15.443999290466309, 0.38999998569488525, 0.38999998569488525;L4OrigMV=BW_ScratchedSteel;L4OrigColor=0.313726, 0.337255, 0.337255;Dec13ZFix=2
+FeedCable|Part|1.95,0.78,0.78|@3.7,-114.5,-165.0|Rubber/|18,19,20|T0.0 Ctrue|
+Drum|Part|15.44,9.67,9.67|@0.0,-123.8,-165.0|Metal/BW5_P_DarkSteel|230,230,225|T0.0 Ctrue|L4OrigMat=Metal;L4OrigColor=0.156863, 0.172549, 0.180392;L4OrigMV=BW_ScratchedSteel
+CoreRing|Part|0.39,10.06,10.06|@0.0,-123.5,-165.0|Glass/|30,40,48|T0.0 Ctrue|Diffuser=true;LitColor=0.431373, 0.823529, 1;Circuit=Core
+Rib|Part|15.48,0.39,0.39|@-2.5,-123.8,-160.7|Metal/BW5_P_DarkSteel|230,230,225|T0.0 Ctrue|L4OrigMat=Metal;Dec13ZFrom=-2.45700002, -123.789009, -160.744354, 0, 0, -1, 0.999999523, 0, 0, 0, -1, 0|15.443999290466309, 0.38999998569488525, 0.38999998569488525;L4OrigMV=BW_ScratchedSteel;L4OrigColor=0.313726, 0.337255, 0.337255;Dec13ZFix=2
+Plinth|Part|0.94,14.04,14.04|@0.0,-132.0,-165.0|Metal/BW5_P_DarkSteel|230,230,225|T0.0 Ctrue|L4OrigMat=Metal;L4OrigColor=0.235294, 0.25098, 0.25098;L4OrigMV=BW_ScratchedSteel
+Rib|Part|15.48,0.39,0.39|@-4.9,-123.8,-165.0|Metal/BW5_P_DarkSteel|230,230,225|T0.0 Ctrue|L4OrigMat=Metal;Dec13ZFrom=-4.91400003, -123.789009, -165, 0, 0, -1, 0.999999523, 0, 0, 0, -1, 0|15.443999290466309, 0.38999998569488525, 0.38999998569488525;L4OrigMV=BW_ScratchedSteel;L4OrigColor=0.313726, 0.337255, 0.337255;Dec13ZFix=2
+Rib|Part|15.48,0.39,0.39|@0.0,-123.8,-160.1|Metal/BW5_P_DarkSteel|230,230,225|T0.0 Ctrue|L4OrigMat=Metal;Dec13ZFrom=3.00895723e-16, -123.789009, -160.085999, 0, 0, -1, 0.999999523, 0, 0, 0, -1, 0|15.443999290466309, 0.38999998569488525, 0.38999998569488525;L4OrigMV=BW_ScratchedSteel;L4OrigColor=0.313726, 0.337255, 0.337255;Dec13ZFix=2
+Rib|Part|15.48,0.39,0.39|@4.9,-123.8,-165.0|Metal/BW5_P_DarkSteel|230,230,225|T0.0 Ctrue|L4OrigMat=Metal;Dec13ZFrom=4.91400003, -123.789009, -165, 0, 0, -1, 0.999999523, 0, 0, 0, -1, 0|15.443999290466309, 0.38999998569488525, 0.38999998569488525;L4OrigMV=BW_ScratchedSteel;L4OrigColor=0.313726, 0.337255, 0.337255;Dec13ZFix=2
+Rib|Part|15.48,0.39,0.39|@-4.3,-123.8,-162.5|Metal/BW5_P_DarkSteel|230,230,225|T0.0 Ctrue|L4OrigMat=Metal;Dec13ZFrom=-4.25564909, -123.789009, -162.542999, 0, 0, -1, 0.999999523, 0, 0, 0, -1, 0|15.443999290466309, 0.38999998569488525, 0.38999998569488525;L4OrigMV=BW_ScratchedSteel;L4OrigColor=0.313726, 0.337255, 0.337255;Dec13ZFix=2
+FeedCable|Part|1.95,0.78,0.78|@-1.9,-114.5,-168.2|Rubber/|18,19,20|T0.0 Ctrue|
+GlowSource|Part|0.16,0.16,0.16|@0.0,-124.6,-165.0|SmoothPlastic/|110,210,255|T1.0 Cfalse|
+FeedCable|Part|1.95,0.78,0.78|@-1.9,-114.5,-161.8|Rubber/|18,19,20|T0.0 Ctrue|
+FeedCable|Part|1.95,0.78,0.78|@1.9,-114.5,-168.2|Rubber/|18,19,20|T0.0 Ctrue|
+CoreRing|Part|0.39,10.06,10.06|@0.0,-126.3,-165.0|Glass/|30,40,48|T0.0 Ctrue|Diffuser=true;LitColor=0.431373, 0.823529, 1;Circuit=Core
+FeedCable|Part|1.95,0.78,0.78|@-3.7,-114.5,-165.0|Rubber/|18,19,20|T0.0 Ctrue|
+CoreRing|Part|0.39,10.06,10.06|@0.0,-120.7,-165.0|Glass/|30,40,48|T0.0 Ctrue|Diffuser=true;LitColor=0.431373, 0.823529, 1;Circuit=Core
+CoreRing|Part|0.39,10.06,10.06|@0.0,-129.1,-165.0|Glass/|30,40,48|T0.0 Ctrue|Diffuser=true;LitColor=0.431373, 0.823529, 1;Circuit=Core
+## Level4.Interactables.MainControlDesk {BW30Installed=true}
+Keys|Part|1.60,0.06,0.15|@-0.0,-126.9,-100.1|SmoothPlastic/|70,68,60|T1.0 Cfalse|BW30OriginalTransparency=0;BW30Hidden=true
+Keys|Part|1.60,0.06,0.15|@0.0,-126.9,-99.9|SmoothPlastic/|70,68,60|T1.0 Cfalse|BW30OriginalTransparency=0;BW30Hidden=true
+Keys|Part|1.60,0.06,0.15|@0.0,-126.9,-99.7|SmoothPlastic/|70,68,60|T1.0 Cfalse|BW30OriginalTransparency=0;BW30Hidden=true
+Body|Part|1.80,0.12,0.65|@0.0,-126.9,-99.9|SmoothPlastic/|150,144,124|T1.0 Cfalse|BW30OriginalTransparency=0;BW30Hidden=true
+BW28_MainControlDesk__04|MeshPart|12.40,0.25,3.22|@-0.0,-127.1,-100.6|SmoothPlastic/|56,57,56|T0.0 Ctrue|Dec13ZFrom=-5.11471754e-08, -127.099998, -100.585052, 1, 0, 1.74845553e-07, 0, 1, 0, -1.74845553e-07, 0, 1|12.399999618530273, 0.25, 3.1999998092651367;Dec13ZFix=1
+BW28_MainControlDesk__05|MeshPart|12.00,2.80,2.60|@-0.0,-128.6,-100.9|SmoothPlastic/|70,78,73|T0.0 Ctrue|
+F4DialConsole2__Amber|MeshPart|3.86,0.26,0.09|@0.0,-125.2,-101.5|Neon/|170,105,30|T0.0 Cfalse|
+F4DialConsole2__Charcoal|MeshPart|10.60,2.00,0.24|@0.0,-126.0,-101.5|Metal/|255,255,255|T0.0 Ctrue|
+F4DialConsole2__DarkSteel|MeshPart|12.44,2.98,0.88|@-0.0,-125.5,-101.8|Metal/|255,255,255|T0.0 Ctrue|
+F4DialConsole2__GreenLamp|MeshPart|7.09,0.99,0.20|@1.6,-126.1,-101.5|Neon/|40,140,64|T0.0 Cfalse|
+F4DialConsole2__Chrome|MeshPart|12.00,2.58,0.24|@0.0,-125.7,-101.5|Metal/|255,255,255|T0.0 Ctrue|
+F4DialConsole2__Console|MeshPart|12.44,3.03,0.90|@-0.0,-125.5,-101.8|Metal/|255,255,255|T0.0 Ctrue|
+F4DialConsole2__RedLamp|MeshPart|0.32,0.32,0.15|@-5.0,-126.4,-101.4|Neon/|150,30,24|T0.0 Cfalse|
+F4DialConsole2__Yellow|MeshPart|0.54,0.54,0.09|@-5.0,-126.4,-101.5|Metal/|255,255,255|T0.0 Ctrue|
+Cable|Part|0.09,0.08,0.08|@0.1,-126.9,-100.3|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.09,0.08,0.08|@0.1,-126.9,-100.2|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.09,0.08,0.08|@0.1,-126.9,-100.2|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.08,0.08,0.08|@0.1,-126.9,-100.2|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.08,0.08,0.08|@0.1,-126.9,-100.2|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.11,0.08,0.08|@0.1,-126.9,-100.5|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.11,0.08,0.08|@0.1,-126.9,-100.5|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.10,0.08,0.08|@0.1,-126.9,-100.5|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.10,0.08,0.08|@0.1,-126.9,-100.4|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.10,0.08,0.08|@0.1,-126.9,-100.4|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.10,0.08,0.08|@0.1,-126.9,-100.3|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.09,0.08,0.08|@0.1,-126.9,-100.3|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.09,0.08,0.08|@0.1,-126.9,-100.3|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.12,0.08,0.08|@0.0,-126.9,-101.0|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.13,0.08,0.08|@0.0,-126.9,-100.9|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.12,0.08,0.08|@0.0,-126.9,-100.8|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.12,0.08,0.08|@0.1,-126.9,-100.8|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.12,0.08,0.08|@0.1,-126.9,-100.7|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.11,0.08,0.08|@0.1,-126.9,-100.7|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.11,0.08,0.08|@0.1,-126.9,-100.6|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.11,0.08,0.08|@0.1,-126.9,-100.6|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Grommet|Part|0.04,0.16,0.16|@-0.1,-126.7,-101.5|Rubber/|20,20,20|T0.0 Ctrue|RV_Added=true
+Cable|Part|0.09,0.08,0.08|@-0.1,-126.8,-101.5|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.08,0.08,0.08|@-0.1,-126.8,-101.5|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.08,0.08,0.08|@-0.1,-126.7,-101.5|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.08,0.08,0.08|@-0.1,-126.7,-101.5|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.11,0.08,0.08|@-0.1,-126.9,-101.2|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.11,0.08,0.08|@-0.1,-126.9,-101.2|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.10,0.08,0.08|@-0.1,-126.9,-101.2|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.10,0.08,0.08|@-0.1,-126.9,-101.3|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.12,0.08,0.08|@-0.0,-126.9,-101.0|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.12,0.08,0.08|@-0.0,-126.9,-101.1|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.11,0.08,0.08|@-0.0,-126.9,-101.1|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.09,0.08,0.08|@-0.1,-126.8,-101.4|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.09,0.08,0.08|@-0.1,-126.8,-101.4|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.09,0.08,0.08|@-0.1,-126.8,-101.5|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.09,0.08,0.08|@-0.1,-126.8,-101.5|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.10,0.08,0.08|@-0.1,-126.9,-101.3|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.10,0.08,0.08|@-0.1,-126.9,-101.3|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.09,0.08,0.08|@-0.1,-126.9,-101.4|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Cable|Part|0.09,0.08,0.08|@-0.1,-126.9,-101.4|SmoothPlastic/|196,186,160|T0.0 Cfalse|
+Keyboard__Key|Part|0.26,0.05,0.12|@-0.9,-126.9,-99.5|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.5,-126.9,-99.5|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.2,-126.9,-99.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.0,-126.9,-99.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.5,-126.9,-99.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.3,-126.9,-99.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.7,-126.9,-99.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.6,-126.9,-99.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.9,-126.9,-99.7|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.9,-126.9,-99.6|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.9,-126.9,-99.6|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.26,0.05,0.12|@0.8,-126.9,-99.5|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.7,-126.9,-99.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.8,-126.9,-99.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.4,-126.9,-99.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.5,-126.9,-99.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.1,-126.9,-99.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.2,-126.9,-99.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.92,0.05,0.12|@-0.0,-126.9,-99.5|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.6,-126.9,-99.5|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Case|Part|2.20,0.08,0.80|@-0.0,-127.0,-99.8|SmoothPlastic/|198,192,174|T0.0 Ctrue|
+Keyboard__CaseRear|Part|2.20,0.04,0.12|@-0.0,-126.9,-100.1|SmoothPlastic/|198,192,174|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.9,-126.9,-100.0|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.2,-126.9,-100.0|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.0,-126.9,-100.0|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.1,-126.9,-100.0|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.2,-126.9,-100.0|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.7,-126.9,-100.0|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.6,-126.9,-100.0|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.5,-126.9,-100.0|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.3,-126.9,-100.0|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Black|MeshPart|0.34,0.11,0.81|@0.1,-126.9,-100.6|SmoothPlastic/|22,22,22|T1.0 Cfalse|RV_OldT=0
+Keyboard__Key|Part|0.12,0.05,0.12|@0.6,-126.9,-99.7|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.7,-126.9,-99.7|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.3,-126.9,-99.7|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.5,-126.9,-99.7|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.8,-126.9,-99.9|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.7,-126.9,-99.9|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.9,-126.9,-99.7|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.9,-126.9,-99.9|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.5,-126.9,-99.7|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.4,-126.9,-99.7|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.8,-126.9,-99.7|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.7,-126.9,-99.7|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.0,-126.9,-99.7|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.2,-126.9,-99.7|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.2,-126.9,-99.7|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.1,-126.9,-99.7|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.9,-126.9,-99.9|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.9,-126.9,-100.0|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.6,-126.9,-99.9|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.7,-126.9,-99.9|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.5,-126.9,-100.0|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.4,-126.9,-100.0|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.8,-126.9,-100.0|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.7,-126.9,-100.0|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.2,-126.9,-99.9|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.1,-126.9,-99.9|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.5,-126.9,-99.9|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-0.4,-126.9,-99.9|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.3,-126.9,-99.9|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.5,-126.9,-99.9|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.0,-126.9,-99.9|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@0.2,-126.9,-99.9|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+DialFace|Part|0.08,1.66,1.66|@-3.6,-126.0,-101.3|SmoothPlastic/|226,220,200|T0.0 Ctrue|
+DialFace|Part|0.08,1.66,1.66|@3.6,-126.0,-101.3|SmoothPlastic/|226,220,200|T0.0 Ctrue|
+DialFace|Part|0.08,1.66,1.66|@-0.0,-126.0,-101.3|SmoothPlastic/|226,220,200|T0.0 Ctrue|
+Plinth|Part|12.00,2.80,2.60|@-0.0,-128.6,-100.9|Metal/BW_WornEnamelPanel|70,78,74|T1.0 Ctrue|BW30OriginalTransparency=0;BW30Hidden=true
+Needle|Part|0.08,0.75,0.05|@-3.6,-125.7,-101.3|SmoothPlastic/|176,30,24|T0.0 Cfalse|Ref=DialNeedle3;PivotFrame=-3.5999999, 23.9999313, -101.255005, -1, -4.37113883e-08, -7.57103464e-08, -4.37113883e-08, 1, 0, 7.57103464e-08, 0, -1
+Needle|Part|0.08,0.75,0.05|@-0.0,-125.7,-101.3|SmoothPlastic/|176,30,24|T0.0 Cfalse|Ref=DialNeedle2;PivotFrame=-1.24597562e-07, 23.9999313, -101.255005, -1, -4.37113883e-08, -7.57103464e-08, -4.37113883e-08, 1, 0, 7.57103464e-08, 0, -1
+Needle|Part|0.08,0.75,0.05|@3.6,-125.7,-101.3|SmoothPlastic/|176,30,24|T0.0 Cfalse|Ref=DialNeedle1;PivotFrame=3.5999999, 23.9999313, -101.255005, -1, -4.37113883e-08, -7.57103464e-08, -4.37113883e-08, 1, 0, 7.57103464e-08, 0, -1
+Top|Part|12.40,0.25,3.20|@-0.0,-127.1,-100.6|Metal/BW5_P_DarkSteel|230,230,225|T1.0 Ctrue|L4OrigMat=Metal;L4OrigColor=0.219608, 0.227451, 0.219608;BW30Hidden=true;BW30OriginalTransparency=0;L4OrigMV=BW_ScratchedSteel
+DialDesk|Part|12.40,5.60,3.60|@0.0,-127.2,-100.6|SmoothPlastic/|255,255,255|T1.0 Cfalse|Ref=DialDesk;OutlineGroup=true
+## Level4.Interactables.RadioSet {BW30Installed=true}
+BW28_RadioSet__01|MeshPart|3.83,1.18,0.70|@118.1,-126.0,-77.6|SmoothPlastic/|18,19,19|T0.0 Ctrue|
+BW28_RadioSet__04|MeshPart|3.40,1.60,1.40|@118.7,-125.7,-78.1|SmoothPlastic/|70,64,52|T0.0 Ctrue|
+BW28_RadioSet__ServiceDetail|MeshPart|0.03,1.33,1.15|@118.7,-125.7,-79.8|SmoothPlastic/|14,16,15|T0.0 Ctrue|
+BW28_RadioSet__02|MeshPart|1.40,0.70,0.04|@118.0,-126.1,-77.5|SmoothPlastic/|30,28,23|T0.0 Ctrue|
+BW28_RadioSet__03|MeshPart|0.77,2.81,0.38|@118.9,-123.5,-79.9|SmoothPlastic/|180,180,180|T0.0 Ctrue|
+TuningWindow|Part|2.00,0.50,0.05|@118.0,-125.4,-77.8|Neon/|200,170,90|T0.0 Cfalse|Ref=RadioDial
+Knob|Part|0.25,0.56,0.56|@117.9,-125.6,-79.3|SmoothPlastic/|18,19,20|T1.0 Cfalse|BW30Hidden=true;BW30OriginalTransparency=0
+Body|Part|3.40,1.60,1.40|@118.7,-125.7,-78.1|SmoothPlastic/|70,64,52|T1.0 Ctrue|BW30OriginalTransparency=0;BW30Hidden=true
+RadioSet|Part|4.00,2.60,2.60|@118.1,-125.5,-78.1|SmoothPlastic/|255,255,255|T1.0 Cfalse|OutlineGroup=true;Ref=RadioSet;BW30PreviousOutlineGroup=false;L4Radio=Monitoring
+Antenna|Part|2.90,0.08,0.08|@118.9,-123.5,-79.9|Metal/BW5_P_PaintGrey|180,180,180|T1.0 Cfalse|L4OrigMat=Metal;L4OrigColor=0.705882, 0.705882, 0.705882;BW30Hidden=true;BW30OriginalTransparency=0;L4OrigMV=
+Mic|Part|0.30,0.90,0.30|@118.3,-126.1,-75.9|Metal/|18,19,20|T1.0 Cfalse|BW30Hidden=true;BW30OriginalTransparency=0
+Knob|Part|0.20,0.36,0.36|@117.9,-126.2,-79.3|SmoothPlastic/|18,19,20|T1.0 Cfalse|BW30Hidden=true;BW30OriginalTransparency=0
+Grille|Part|1.40,0.70,0.04|@118.0,-126.1,-77.5|Fabric/|30,28,24|T1.0 Cfalse|BW30Hidden=true;BW30OriginalTransparency=0
+## Level4.Interactables.RebootConsole {BW30Installed=true}
+Screen|Part|11.35,4.15,0.04|@-0.0,-120.5,-183.2|Glass/|6,10,14|T0.0 Ctrue|Ref=RebootScreen;L4Screen=Reboot
+Bezel|Part|11.60,4.40,0.25|@-0.0,-120.5,-183.3|SmoothPlastic/|16,17,18|T1.0 Ctrue|BW30OriginalTransparency=0;BW30Hidden=true
+BW28_RebootConsole__05|MeshPart|6.00,3.20,2.60|@-0.0,-128.4,-181.5|SmoothPlastic/|70,75,78|T0.0 Ctrue|
+BW28_RebootConsole__04|MeshPart|6.40,0.25,3.20|@-0.0,-126.7,-181.1|SmoothPlastic/|56,57,56|T0.0 Ctrue|
+BW28_RebootConsole__02|MeshPart|11.60,4.40,0.25|@-0.0,-120.5,-183.3|SmoothPlastic/|16,17,18|T0.0 Ctrue|
+BW28_RebootConsole__01|MeshPart|12.40,12.00,0.40|@-0.0,-124.0,-183.3|SmoothPlastic/|70,75,73|T0.0 Ctrue|
+BW28_RebootConsole__ServiceDetail|MeshPart|0.03,2.59,2.07|@-3.0,-128.4,-181.5|SmoothPlastic/|14,16,15|T0.0 Ctrue|
+Top|Part|6.40,0.25,3.20|@-0.0,-126.7,-181.1|Metal/BW5_P_PaintGrey|56,58,56|T1.0 Ctrue|L4OrigMat=Metal;L4OrigColor=0.219608, 0.227451, 0.219608;BW30Hidden=true;BW30OriginalTransparency=0;L4OrigMV=BW_ScratchedSteel
+ButtonBase|Part|0.24,2.70,2.70|@-0.0,-126.5,-181.1|Metal/BW5_P_PaintYellow|46,48,50|T0.0 Ctrue|
+Pedestal|Part|6.00,3.20,2.60|@-0.0,-128.4,-181.5|Metal/BW_WornEnamelPanel|70,76,78|T1.0 Ctrue|BW30OriginalTransparency=0;BW30Hidden=true
+GantryR|Part|0.40,12.00,0.40|@-6.0,-124.0,-183.3|Metal/BW_WornEnamelPanel|70,76,74|T1.0 Ctrue|BW30OriginalTransparency=0;BW30Hidden=true
+GantryL|Part|0.40,12.00,0.40|@6.0,-124.0,-183.3|Metal/BW_WornEnamelPanel|70,76,74|T1.0 Ctrue|BW30OriginalTransparency=0;BW30Hidden=true
+RebootButton|Part|4.00,3.00,3.00|@-0.0,-126.0,-181.1|SmoothPlastic/|255,255,255|T1.0 Cfalse|Ref=RebootButton
+GuardR|Part|0.15,0.80,2.00|@-1.1,-126.2,-181.1|Metal/BW5_P_PaintYellow|196,160,40|T1.0 Cfalse|BW30OriginalTransparency=0;BW30Hidden=true
+GuardL|Part|0.15,0.80,2.00|@1.1,-126.2,-181.1|Metal/BW5_P_PaintYellow|196,160,40|T1.0 Cfalse|BW30OriginalTransparency=0;BW30Hidden=true
+Button|Part|0.40,2.30,2.30|@-0.0,-126.2,-181.1|SmoothPlastic/|200,30,24|T0.0 Ctrue|Ref=RebootCap
+RebootZone|Part|1.00,1.00,1.00|@0.0,-127.0,-179.1|SmoothPlastic/|255,255,255|T1.0 Cfalse|Radius=14;Ref=RebootZone
+## Level4.Interactables.Radios {}
+Ant|Part|0.42,0.03,0.03|@6.2,-124.5,-37.9|Metal/|170,172,172|T0.0 Cfalse|
+AntTip|Part|0.06,0.06,0.06|@6.3,-124.4,-37.9|Metal/|170,172,172|T0.0 Cfalse|
+Ant|Part|0.42,0.04,0.04|@6.0,-125.3,-38.1|Metal/|170,172,172|T0.0 Cfalse|
+Ant|Part|0.42,0.03,0.03|@6.1,-124.9,-38.0|Metal/|170,172,172|T0.0 Cfalse|
+AntBase|Part|0.07,0.10,0.10|@5.9,-125.8,-38.2|Metal/|170,172,172|T0.0 Cfalse|
+Ant|Part|0.42,0.05,0.05|@5.9,-125.6,-38.2|Metal/|170,172,172|T0.0 Cfalse|
+Post|Part|0.22,0.09,0.09|@5.9,-125.7,-38.0|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Grip|Part|1.30,0.10,0.10|@6.5,-125.6,-37.8|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Foot|Part|0.16,0.07,0.12|@5.9,-126.9,-38.2|SmoothPlastic/|22,22,22|T0.0 Cfalse|Dec13ZFrom=5.92269325, -126.834999, -38.2437248, -0.939692974, 0, 0.342019916, 0, 1.00000036, 0, -0.342019916, 0, -0.939692974|0.1599999964237213, 0.029999999329447746, 0.11999999731779099;Dec13ZFix=2
+Foot|Part|0.16,0.03,0.12|@5.8,-126.8,-37.8|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Foot|Part|0.16,0.03,0.12|@7.2,-126.8,-37.8|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Foot|Part|0.16,0.03,0.12|@7.1,-126.8,-37.4|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Slat|Part|0.70,0.03,0.06|@6.7,-126.6,-37.3|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=6.72381639, -126.639999, -37.3455658, -0.939692974, 0, 0.342019916, 0, 1.00000036, 0, -0.342019916, 0, -0.939692974|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Grille|Part|0.74,0.62,0.04|@6.7,-126.4,-37.4|Fabric/|28,28,30|T0.0 Ctrue|Dec13ZFrom=6.72894669, -126.379997, -37.3596573, -0.939692974, 0, 0.342019916, 0, 1.00000036, 0, -0.342019916, 0, -0.939692974|0.7400000095367432, 0.6200000047683716, 0.019999999552965164;Dec13ZFix=1
+Slat|Part|0.70,0.03,0.06|@6.7,-126.5,-37.3|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=6.72381639, -126.465996, -37.3455658, -0.939692974, 0, 0.342019916, 0, 1.00000036, 0, -0.342019916, 0, -0.939692974|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Slat|Part|0.70,0.03,0.06|@6.7,-126.6,-37.3|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=6.72381639, -126.553001, -37.3455658, -0.939692974, 0, 0.342019916, 0, 1.00000036, 0, -0.342019916, 0, -0.939692974|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Edge|Part|0.56,0.10,0.10|@7.3,-125.9,-37.5|SmoothPlastic/|46,44,40|T0.0 Cfalse|
+CaseTop|Part|1.60,0.10,0.56|@6.5,-125.9,-37.8|SmoothPlastic/|46,44,40|T0.0 Ctrue|
+Panel|Part|1.54,0.80,0.03|@6.4,-126.4,-37.5|SmoothPlastic/|196,184,156|T0.0 Ctrue|
+Edge|Part|0.56,0.10,0.10|@5.8,-125.9,-38.1|SmoothPlastic/|46,44,40|T0.0 Cfalse|
+DialFace|Part|0.56,0.18,0.05|@6.0,-126.1,-37.6|SmoothPlastic/|232,222,190|T0.0 Ctrue|Dec13ZFrom=6.02946854, -126.139999, -37.6014748, -0.939692974, 0, 0.342019916, 0, 1.00000036, 0, -0.342019916, 0, -0.939692974|0.5600000023841858, 0.18000000715255737, 0.012000000104308128;Dec13ZFix=2
+DialFrame|Part|0.62,0.24,0.04|@6.0,-126.1,-37.6|SmoothPlastic/|28,28,30|T0.0 Ctrue|Dec13ZFrom=6.03357363, -126.139999, -37.612751, -0.939692974, 0, 0.342019916, 0, 1.00000036, 0, -0.342019916, 0, -0.939692974|0.6200000047683716, 0.23999999463558197, 0.019999999552965164;Dec13ZFix=1
+Tick|Part|0.01,0.05,0.01|@6.2,-126.1,-37.5|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.08,0.01|@6.3,-126.1,-37.5|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Slat|Part|0.70,0.03,0.06|@6.7,-126.3,-37.3|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=6.72381639, -126.292, -37.3455658, -0.939692974, 0, 0.342019916, 0, 1.00000036, 0, -0.342019916, 0, -0.939692974|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Slat|Part|0.70,0.03,0.06|@6.7,-126.4,-37.3|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=6.72381639, -126.378998, -37.3455658, -0.939692974, 0, 0.342019916, 0, 1.00000036, 0, -0.342019916, 0, -0.939692974|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Slat|Part|0.70,0.03,0.06|@6.7,-126.1,-37.3|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=6.72381639, -126.117996, -37.3455658, -0.939692974, 0, 0.342019916, 0, 1.00000036, 0, -0.342019916, 0, -0.939692974|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Slat|Part|0.70,0.03,0.06|@6.7,-126.2,-37.3|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=6.72381639, -126.205002, -37.3455658, -0.939692974, 0, 0.342019916, 0, 1.00000036, 0, -0.342019916, 0, -0.939692974|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Tick|Part|0.01,0.05,0.01|@5.9,-126.1,-37.7|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.08,0.01|@5.9,-126.1,-37.6|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Needle|Part|0.01,0.17,0.01|@6.1,-126.1,-37.6|SmoothPlastic/|190,40,30|T0.0 Cfalse|
+Tick|Part|0.01,0.08,0.01|@5.8,-126.1,-37.7|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.05,0.01|@6.1,-126.1,-37.6|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.08,0.01|@6.1,-126.1,-37.6|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.05,0.01|@6.0,-126.1,-37.6|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.08,0.01|@6.0,-126.1,-37.6|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Lug|Part|0.10,0.12,0.16|@7.1,-125.8,-37.6|Metal/|170,172,172|T0.0 Cfalse|
+LampBezel|Part|0.04,0.11,0.11|@5.7,-126.5,-37.7|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Lug|Part|0.10,0.12,0.16|@5.9,-125.8,-38.0|Metal/|170,172,172|T0.0 Cfalse|
+Post|Part|0.22,0.09,0.09|@7.1,-125.7,-37.6|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+KnobCap|Part|0.03,0.12,0.12|@6.1,-126.5,-37.5|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=6.14937925, -126.529999, -37.4631157, -0.342019886, 0, -0.939693034, 0, 1.00000036, 0, 0.939693034, 0, -0.342019886|0.012000000104308128, 0.11999999731779099, 0.11999999731779099;Dec13ZFix=1
+Knob|Part|0.11,0.19,0.19|@6.2,-126.5,-37.5|SmoothPlastic/|22,22,22|T0.0 Ctrue|
+KnobCap|Part|0.03,0.12,0.12|@5.8,-126.5,-37.6|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=5.84867907, -126.529999, -37.5725632, -0.342019886, 0, -0.939693034, 0, 1.00000036, 0, 0.939693034, 0, -0.342019886|0.012000000104308128, 0.11999999731779099, 0.11999999731779099;Dec13ZFix=1
+Knob|Part|0.11,0.19,0.19|@5.9,-126.5,-37.6|SmoothPlastic/|22,22,22|T0.0 Ctrue|
+Case|Part|1.70,0.88,0.62|@6.5,-126.4,-37.8|SmoothPlastic/|46,44,40|T0.0 Ctrue|
+Grille|Part|0.90,0.60,0.04|@6.7,-126.3,-37.3|Fabric/|26,24,22|T1.0 Cfalse|
+Lamp|Part|0.03,0.08,0.08|@5.7,-126.5,-37.7|Neon/|255,120,60|T0.0 Cfalse|
+Antenna|Part|1.64,0.06,0.06|@5.8,-125.1,-38.1|Metal/|170,170,170|T1.0 Cfalse|
+Body|Part|1.60,1.00,0.70|@6.5,-126.3,-37.8|SmoothPlastic/|60,56,48|T1.0 Ctrue|L4Radio=GuardDeskRadio
+Tick|Part|0.01,0.08,0.01|@-53.2,-124.9,-74.1|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.05,0.01|@-53.3,-124.8,-74.1|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.08,0.01|@-53.4,-124.9,-74.1|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.05,0.01|@-53.4,-124.8,-74.1|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.08,0.01|@-53.5,-124.9,-74.1|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.05,0.01|@-53.5,-124.8,-74.1|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.08,0.01|@-53.6,-124.9,-74.1|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.05,0.01|@-53.7,-124.8,-74.1|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Post|Part|0.22,0.09,0.09|@-54.5,-124.4,-73.8|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Lug|Part|0.10,0.12,0.16|@-54.5,-124.6,-73.8|Metal/|170,172,172|T0.0 Cfalse|
+LampBezel|Part|0.04,0.11,0.11|@-53.2,-125.3,-74.1|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+KnobCap|Part|0.03,0.12,0.12|@-53.3,-125.3,-74.2|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=-53.3247528, -125.280006, -74.2135086, -1.07586384e-05, 0, 1.00000012, 0, 1.00000012, 0, -1.00000012, 0, -1.07586384e-05|0.012000000104308128, 0.11999999731779099, 0.11999999731779099;Dec13ZFix=1
+Knob|Part|0.11,0.19,0.19|@-53.3,-125.3,-74.2|SmoothPlastic/|22,22,22|T0.0 Ctrue|
+KnobCap|Part|0.03,0.12,0.12|@-53.6,-125.3,-74.2|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=-53.6447563, -125.280006, -74.2135086, -1.07586384e-05, 0, 1.00000012, 0, 1.00000012, 0, -1.00000012, 0, -1.07586384e-05|0.012000000104308128, 0.11999999731779099, 0.11999999731779099;Dec13ZFix=1
+Knob|Part|0.11,0.19,0.19|@-53.6,-125.3,-74.2|SmoothPlastic/|22,22,22|T0.0 Ctrue|
+Needle|Part|0.01,0.17,0.01|@-53.6,-124.9,-74.1|SmoothPlastic/|190,40,30|T0.0 Cfalse|
+Ant|Part|0.42,0.03,0.03|@-53.6,-123.3,-73.7|Metal/|170,172,172|T0.0 Cfalse|
+Ant|Part|0.42,0.03,0.03|@-53.4,-123.6,-73.7|Metal/|170,172,172|T0.0 Cfalse|
+Ant|Part|0.42,0.04,0.04|@-53.3,-124.0,-73.7|Metal/|170,172,172|T0.0 Cfalse|
+Ant|Part|0.42,0.05,0.05|@-53.2,-124.4,-73.6|Metal/|170,172,172|T0.0 Cfalse|
+AntBase|Part|0.07,0.10,0.10|@-53.1,-124.6,-73.6|Metal/|170,172,172|T0.0 Cfalse|
+Grip|Part|1.30,0.10,0.10|@-53.9,-124.3,-73.8|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Post|Part|0.22,0.09,0.09|@-53.2,-124.4,-73.8|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Lug|Part|0.10,0.12,0.16|@-53.2,-124.6,-73.8|Metal/|170,172,172|T0.0 Cfalse|
+Foot|Part|0.16,0.03,0.12|@-53.2,-125.6,-74.0|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Foot|Part|0.16,0.03,0.12|@-53.2,-125.6,-73.6|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Foot|Part|0.16,0.03,0.12|@-54.6,-125.6,-74.0|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Foot|Part|0.16,0.03,0.12|@-54.6,-125.6,-73.6|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+AntTip|Part|0.06,0.06,0.06|@-53.6,-123.1,-73.8|Metal/|170,172,172|T0.0 Cfalse|
+Slat|Part|0.70,0.03,0.06|@-54.2,-125.4,-74.1|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=-54.2247543, -125.390007, -74.1274948, 1, 0, 1.06990337e-05, 0, 1.00000012, 0, -1.06990337e-05, 0, 1|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Slat|Part|0.70,0.03,0.06|@-54.2,-125.3,-74.1|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=-54.2247543, -125.303009, -74.1274948, 1, 0, 1.06990337e-05, 0, 1.00000012, 0, -1.06990337e-05, 0, 1|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Panel|Part|1.54,0.80,0.03|@-53.9,-125.1,-74.1|SmoothPlastic/|196,184,156|T0.0 Ctrue|
+Grille|Part|0.74,0.62,0.04|@-54.2,-125.1,-74.1|Fabric/|28,28,30|T0.0 Ctrue|Dec13ZFrom=-54.2247505, -125.130005, -74.1124954, 1, 0, 1.06990337e-05, 0, 1.00000012, 0, -1.06990337e-05, 0, 1|0.7400000095367432, 0.6200000047683716, 0.019999999552965164;Dec13ZFix=1
+Edge|Part|0.56,0.10,0.10|@-54.7,-124.7,-73.8|SmoothPlastic/|46,44,40|T0.0 Cfalse|
+Edge|Part|0.56,0.10,0.10|@-53.1,-124.7,-73.8|SmoothPlastic/|46,44,40|T0.0 Cfalse|
+Case|Part|1.70,0.88,0.62|@-53.9,-125.1,-73.8|SmoothPlastic/|46,44,40|T0.0 Ctrue|
+CaseTop|Part|1.60,0.10,0.56|@-53.9,-124.7,-73.8|SmoothPlastic/|46,44,40|T0.0 Ctrue|
+DialFace|Part|0.56,0.18,0.05|@-53.5,-124.9,-74.1|SmoothPlastic/|232,222,190|T0.0 Ctrue|Dec13ZFrom=-53.4847527, -124.890007, -74.1245041, 1, 0, 1.06990337e-05, 0, 1.00000012, 0, -1.06990337e-05, 0, 1|0.5600000023841858, 0.18000000715255737, 0.012000000104308128;Dec13ZFix=2
+Tick|Part|0.01,0.08,0.01|@-53.7,-124.9,-74.1|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Slat|Part|0.70,0.03,0.06|@-54.2,-124.9,-74.1|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=-54.2247543, -124.868004, -74.1274948, 1, 0, 1.06990337e-05, 0, 1.00000012, 0, -1.06990337e-05, 0, 1|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+DialFrame|Part|0.62,0.24,0.04|@-53.5,-124.9,-74.1|SmoothPlastic/|28,28,30|T0.0 Ctrue|Dec13ZFrom=-53.4847527, -124.890007, -74.1125031, 1, 0, 1.06990337e-05, 0, 1.00000012, 0, -1.06990337e-05, 0, 1|0.6200000047683716, 0.23999999463558197, 0.019999999552965164;Dec13ZFix=1
+Slat|Part|0.70,0.03,0.06|@-54.2,-125.0,-74.1|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=-54.2247543, -125.042007, -74.1274948, 1, 0, 1.06990337e-05, 0, 1.00000012, 0, -1.06990337e-05, 0, 1|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Slat|Part|0.70,0.03,0.06|@-54.2,-125.0,-74.1|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=-54.2247543, -124.955009, -74.1274948, 1, 0, 1.06990337e-05, 0, 1.00000012, 0, -1.06990337e-05, 0, 1|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Slat|Part|0.70,0.03,0.06|@-54.2,-125.2,-74.1|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=-54.2247543, -125.216003, -74.1274948, 1, 0, 1.06990337e-05, 0, 1.00000012, 0, -1.06990337e-05, 0, 1|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Slat|Part|0.70,0.03,0.06|@-54.2,-125.1,-74.1|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=-54.2247543, -125.129005, -74.1274948, 1, 0, 1.06990337e-05, 0, 1.00000012, 0, -1.06990337e-05, 0, 1|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Lamp|Part|0.03,0.08,0.08|@-53.2,-125.3,-74.1|Neon/|255,120,60|T0.0 Cfalse|
+Antenna|Part|1.64,0.06,0.06|@-53.1,-123.8,-73.7|Metal/|170,170,170|T1.0 Cfalse|
+Body|Part|1.60,1.00,0.70|@-53.9,-125.1,-73.8|SmoothPlastic/|60,56,48|T1.0 Ctrue|L4Radio=SupervisorRadio
+Grille|Part|0.90,0.60,0.04|@-54.2,-125.1,-74.1|Fabric/|26,24,22|T1.0 Cfalse|
+AntBase|Part|0.07,0.10,0.10|@-93.5,-129.0,-108.3|Metal/|170,172,172|T0.0 Cfalse|
+Grip|Part|1.30,0.10,0.10|@-94.3,-128.7,-108.2|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Ant|Part|0.42,0.04,0.04|@-93.7,-128.4,-108.3|Metal/|170,172,172|T0.0 Cfalse|
+Ant|Part|0.42,0.05,0.05|@-93.6,-128.8,-108.3|Metal/|170,172,172|T0.0 Cfalse|
+Post|Part|0.22,0.09,0.09|@-94.8,-128.8,-107.9|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Lug|Part|0.10,0.12,0.16|@-94.8,-129.0,-107.9|Metal/|170,172,172|T0.0 Cfalse|
+Post|Part|0.22,0.09,0.09|@-93.7,-128.8,-108.4|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Lug|Part|0.10,0.12,0.16|@-93.7,-129.0,-108.4|Metal/|170,172,172|T0.0 Cfalse|
+Foot|Part|0.16,0.03,0.12|@-93.5,-130.0,-108.2|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Foot|Part|0.16,0.03,0.12|@-95.0,-130.0,-108.1|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Foot|Part|0.16,0.03,0.12|@-93.7,-130.0,-108.6|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Ant|Part|0.42,0.03,0.03|@-94.0,-127.7,-108.2|Metal/|170,172,172|T0.0 Cfalse|
+Ant|Part|0.42,0.03,0.03|@-93.8,-128.0,-108.2|Metal/|170,172,172|T0.0 Cfalse|
+Foot|Part|0.16,0.03,0.12|@-94.8,-130.0,-107.7|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+AntTip|Part|0.06,0.06,0.06|@-94.0,-127.5,-108.2|Metal/|170,172,172|T0.0 Cfalse|
+Tick|Part|0.01,0.05,0.01|@-94.1,-129.2,-108.6|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.08,0.01|@-94.0,-129.2,-108.6|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.05,0.01|@-94.0,-129.2,-108.7|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.08,0.01|@-93.9,-129.2,-108.7|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+DialFace|Part|0.56,0.18,0.05|@-94.0,-129.3,-108.6|SmoothPlastic/|232,222,190|T0.0 Ctrue|Dec13ZFrom=-94.0402603, -129.289993, -108.619827, 0.921061635, 0, 0.389416933, 0, 1.00000012, 0, -0.389416933, 0, 0.921061635|0.5600000023841858, 0.18000000715255737, 0.012000000104308128;Dec13ZFix=2
+Tick|Part|0.01,0.08,0.01|@-94.3,-129.2,-108.5|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.05,0.01|@-94.2,-129.2,-108.6|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.08,0.01|@-94.2,-129.2,-108.6|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+KnobCap|Part|0.03,0.12,0.12|@-94.2,-129.7,-108.6|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=-94.2222824, -129.679993, -108.639511, -0.389416963, 0, 0.921061635, 0, 1.00000012, 0, -0.921061635, 0, -0.389416963|0.012000000104308128, 0.11999999731779099, 0.11999999731779099;Dec13ZFix=1
+Knob|Part|0.11,0.19,0.19|@-93.9,-129.7,-108.7|SmoothPlastic/|22,22,22|T0.0 Ctrue|
+KnobCap|Part|0.03,0.12,0.12|@-93.9,-129.7,-108.8|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=-93.9275436, -129.679993, -108.764114, -0.389416963, 0, 0.921061635, 0, 1.00000012, 0, -0.921061635, 0, -0.389416963|0.012000000104308128, 0.11999999731779099, 0.11999999731779099;Dec13ZFix=1
+LampBezel|Part|0.04,0.11,0.11|@-93.7,-129.7,-108.7|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.05,0.01|@-93.9,-129.2,-108.7|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.08,0.01|@-93.8,-129.2,-108.7|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Needle|Part|0.01,0.17,0.01|@-94.1,-129.3,-108.6|SmoothPlastic/|190,40,30|T0.0 Cfalse|
+Knob|Part|0.11,0.19,0.19|@-94.2,-129.7,-108.6|SmoothPlastic/|22,22,22|T0.0 Ctrue|
+Edge|Part|0.56,0.10,0.10|@-95.0,-129.1,-107.8|SmoothPlastic/|46,44,40|T0.0 Cfalse|
+Edge|Part|0.56,0.10,0.10|@-93.5,-129.1,-108.5|SmoothPlastic/|46,44,40|T0.0 Cfalse|
+Panel|Part|1.54,0.80,0.03|@-94.4,-129.5,-108.4|SmoothPlastic/|196,184,156|T0.0 Ctrue|
+Grille|Part|0.74,0.62,0.04|@-94.7,-129.5,-108.3|Fabric/|28,28,30|T0.0 Ctrue|Dec13ZFrom=-94.7171707, -129.529999, -108.320618, 0.921061635, 0, 0.389416933, 0, 1.00000012, 0, -0.389416933, 0, 0.921061635|0.7400000095367432, 0.6200000047683716, 0.019999999552965164;Dec13ZFix=1
+Case|Part|1.70,0.88,0.62|@-94.3,-129.5,-108.2|SmoothPlastic/|46,44,40|T0.0 Ctrue|
+CaseTop|Part|1.60,0.10,0.56|@-94.3,-129.1,-108.2|SmoothPlastic/|46,44,40|T0.0 Ctrue|
+Slat|Part|0.70,0.03,0.06|@-94.7,-129.4,-108.4|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=-94.7230072, -129.442001, -108.334427, 0.921061635, 0, 0.389416933, 0, 1.00000012, 0, -0.389416933, 0, 0.921061635|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Slat|Part|0.70,0.03,0.06|@-94.7,-129.4,-108.4|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=-94.7230072, -129.354996, -108.334427, 0.921061635, 0, 0.389416933, 0, 1.00000012, 0, -0.389416933, 0, 0.921061635|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Slat|Part|0.70,0.03,0.06|@-94.7,-129.3,-108.4|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=-94.7230072, -129.268005, -108.334427, 0.921061635, 0, 0.389416933, 0, 1.00000012, 0, -0.389416933, 0, 0.921061635|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+DialFrame|Part|0.62,0.24,0.04|@-94.0,-129.3,-108.6|SmoothPlastic/|28,28,30|T0.0 Ctrue|Dec13ZFrom=-94.0355835, -129.289993, -108.60878, 0.921061635, 0, 0.389416933, 0, 1.00000012, 0, -0.389416933, 0, 0.921061635|0.6200000047683716, 0.23999999463558197, 0.019999999552965164;Dec13ZFix=1
+Slat|Part|0.70,0.03,0.06|@-94.7,-129.8,-108.4|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=-94.7230072, -129.789993, -108.334427, 0.921061635, 0, 0.389416933, 0, 1.00000012, 0, -0.389416933, 0, 0.921061635|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Slat|Part|0.70,0.03,0.06|@-94.7,-129.7,-108.4|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=-94.7230072, -129.703003, -108.334427, 0.921061635, 0, 0.389416933, 0, 1.00000012, 0, -0.389416933, 0, 0.921061635|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Slat|Part|0.70,0.03,0.06|@-94.7,-129.6,-108.4|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=-94.7230072, -129.615997, -108.334427, 0.921061635, 0, 0.389416933, 0, 1.00000012, 0, -0.389416933, 0, 0.921061635|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Slat|Part|0.70,0.03,0.06|@-94.7,-129.5,-108.4|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=-94.7230072, -129.529007, -108.334427, 0.921061635, 0, 0.389416933, 0, 1.00000012, 0, -0.389416933, 0, 0.921061635|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Lamp|Part|0.03,0.08,0.08|@-93.8,-129.7,-108.8|Neon/|255,120,60|T0.0 Cfalse|
+Grille|Part|0.90,0.60,0.04|@-94.7,-129.5,-108.4|Fabric/|26,24,22|T1.0 Cfalse|
+Body|Part|1.60,1.00,0.70|@-94.3,-129.5,-108.2|SmoothPlastic/|60,56,48|T1.0 Ctrue|L4Radio=WiringRadio
+Antenna|Part|1.64,0.06,0.06|@-93.5,-128.2,-108.4|Metal/|170,170,170|T1.0 Cfalse|
+Slat|Part|0.70,0.03,0.06|@105.6,-126.6,-119.3|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=105.575256, -126.642021, -119.327507, 1, 0, 0, 0, 1, 0, 0, 0, 1|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Slat|Part|0.70,0.03,0.06|@105.6,-126.7,-119.3|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=105.575256, -126.729019, -119.327507, 1, 0, 0, 0, 1, 0, 0, 0, 1|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Slat|Part|0.70,0.03,0.06|@105.6,-126.8,-119.3|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=105.575256, -126.816017, -119.327507, 1, 0, 0, 0, 1, 0, 0, 0, 1|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Slat|Part|0.70,0.03,0.06|@105.6,-126.9,-119.3|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=105.575256, -126.903023, -119.327507, 1, 0, 0, 0, 1, 0, 0, 0, 1|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Slat|Part|0.70,0.03,0.06|@105.6,-127.0,-119.3|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=105.575256, -126.990021, -119.327507, 1, 0, 0, 0, 1, 0, 0, 0, 1|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Grille|Part|0.74,0.62,0.04|@105.6,-126.7,-119.3|Fabric/|28,28,30|T0.0 Ctrue|Dec13ZFrom=105.575272, -126.730019, -119.3125, 1, 0, 0, 0, 1, 0, 0, 0, 1|0.7400000095367432, 0.6200000047683716, 0.019999999552965164;Dec13ZFix=1
+Panel|Part|1.54,0.80,0.03|@105.9,-126.7,-119.3|SmoothPlastic/|196,184,156|T0.0 Ctrue|
+Edge|Part|0.56,0.10,0.10|@106.7,-126.3,-119.0|SmoothPlastic/|46,44,40|T0.0 Cfalse|
+Tick|Part|0.01,0.05,0.01|@106.3,-126.4,-119.3|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.08,0.01|@106.2,-126.5,-119.3|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.05,0.01|@106.1,-126.4,-119.3|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.08,0.01|@106.1,-126.5,-119.3|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+DialFace|Part|0.56,0.18,0.05|@106.3,-126.5,-119.3|SmoothPlastic/|232,222,190|T0.0 Ctrue|Dec13ZFrom=106.315262, -126.490021, -119.324501, 1, 0, 0, 0, 1, 0, 0, 0, 1|0.5600000023841858, 0.18000000715255737, 0.012000000104308128;Dec13ZFix=2
+DialFrame|Part|0.62,0.24,0.04|@106.3,-126.5,-119.3|SmoothPlastic/|28,28,30|T0.0 Ctrue|Dec13ZFrom=106.315262, -126.490021, -119.312508, 1, 0, 0, 0, 1, 0, 0, 0, 1|0.6200000047683716, 0.23999999463558197, 0.019999999552965164;Dec13ZFix=1
+Slat|Part|0.70,0.03,0.06|@105.6,-126.5,-119.3|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=105.575256, -126.468018, -119.327507, 1, 0, 0, 0, 1, 0, 0, 0, 1|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Slat|Part|0.70,0.03,0.06|@105.6,-126.6,-119.3|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=105.575256, -126.555023, -119.327507, 1, 0, 0, 0, 1, 0, 0, 0, 1|0.699999988079071, 0.029999999329447746, 0.02500000037252903;Dec13ZFix=2
+Edge|Part|0.56,0.10,0.10|@105.1,-126.3,-119.0|SmoothPlastic/|46,44,40|T0.0 Cfalse|
+CaseTop|Part|1.60,0.10,0.56|@105.9,-126.3,-119.0|SmoothPlastic/|46,44,40|T0.0 Ctrue|
+Case|Part|1.70,0.88,0.62|@105.9,-126.7,-119.0|SmoothPlastic/|46,44,40|T0.0 Ctrue|
+Tick|Part|0.01,0.05,0.01|@106.5,-126.4,-119.3|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.08,0.01|@106.6,-126.5,-119.3|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Needle|Part|0.01,0.17,0.01|@106.2,-126.5,-119.3|SmoothPlastic/|190,40,30|T0.0 Cfalse|
+Knob|Part|0.11,0.19,0.19|@106.2,-126.9,-119.4|SmoothPlastic/|22,22,22|T0.0 Ctrue|
+Tick|Part|0.01,0.08,0.01|@106.3,-126.5,-119.3|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.05,0.01|@106.4,-126.4,-119.3|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Tick|Part|0.01,0.08,0.01|@106.4,-126.5,-119.3|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Lug|Part|0.10,0.12,0.16|@105.3,-126.2,-119.0|Metal/|170,172,172|T0.0 Cfalse|
+Post|Part|0.22,0.09,0.09|@105.3,-126.0,-119.0|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Lug|Part|0.10,0.12,0.16|@106.6,-126.2,-119.0|Metal/|170,172,172|T0.0 Cfalse|
+Post|Part|0.22,0.09,0.09|@106.6,-126.0,-119.0|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+KnobCap|Part|0.03,0.12,0.12|@106.2,-126.9,-119.4|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=106.155258, -126.88002, -119.413506, -2.98023224e-08, 0, 1, 0, 1, 0, -1, 0, -2.98023224e-08|0.012000000104308128, 0.11999999731779099, 0.11999999731779099;Dec13ZFix=1
+Knob|Part|0.11,0.19,0.19|@106.5,-126.9,-119.4|SmoothPlastic/|22,22,22|T0.0 Ctrue|
+KnobCap|Part|0.03,0.12,0.12|@106.5,-126.9,-119.4|Metal/|170,172,172|T0.0 Cfalse|Dec13ZFrom=106.475266, -126.88002, -119.413513, -2.98023224e-08, 0, 1, 0, 1, 0, -1, 0, -2.98023224e-08|0.012000000104308128, 0.11999999731779099, 0.11999999731779099;Dec13ZFix=1
+LampBezel|Part|0.04,0.11,0.11|@106.6,-126.9,-119.3|SmoothPlastic/|28,28,30|T0.0 Cfalse|
+Ant|Part|0.42,0.03,0.03|@106.4,-125.2,-118.9|Metal/|170,172,172|T0.0 Cfalse|
+Ant|Part|0.42,0.03,0.03|@106.2,-124.9,-118.9|Metal/|170,172,172|T0.0 Cfalse|
+AntTip|Part|0.06,0.06,0.06|@106.2,-124.7,-119.0|Metal/|170,172,172|T0.0 Cfalse|
+Foot|Part|0.16,0.03,0.12|@105.2,-127.2,-118.8|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Grip|Part|1.30,0.10,0.10|@105.9,-125.9,-119.0|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+AntBase|Part|0.07,0.10,0.10|@106.7,-126.2,-118.8|Metal/|170,172,172|T0.0 Cfalse|
+Ant|Part|0.42,0.05,0.05|@106.6,-126.0,-118.8|Metal/|170,172,172|T0.0 Cfalse|
+Ant|Part|0.42,0.04,0.04|@106.5,-125.6,-118.9|Metal/|170,172,172|T0.0 Cfalse|
+Foot|Part|0.16,0.03,0.12|@105.2,-127.2,-119.2|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Foot|Part|0.16,0.03,0.12|@106.6,-127.2,-118.8|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Foot|Part|0.16,0.03,0.12|@106.6,-127.2,-119.2|SmoothPlastic/|22,22,22|T0.0 Cfalse|
+Antenna|Part|1.64,0.06,0.06|@106.7,-125.4,-118.9|Metal/|170,170,170|T1.0 Cfalse|
+Lamp|Part|0.03,0.08,0.08|@106.6,-126.9,-119.3|Neon/|255,120,60|T0.0 Cfalse|
+Grille|Part|0.90,0.60,0.04|@105.6,-126.7,-119.3|Fabric/|26,24,22|T1.0 Cfalse|
+Body|Part|1.60,1.00,0.70|@105.9,-126.7,-119.0|SmoothPlastic/|60,56,48|T1.0 Ctrue|L4Radio=BreakRoomRadio
+MountArm|Part|2.00,0.12,0.12|@-30.0,-114.1,-159.9|Metal/|52,54,52|T1.0 Cfalse|
+MountPlate|Part|0.15,1.10,0.80|@-30.0,-114.1,-158.9|Metal/|52,54,52|T1.0 Cfalse|
+MountPost|Part|0.12,0.50,0.12|@-30.0,-114.3,-160.9|Metal/|52,54,52|T1.0 Cfalse|
+Horn|Part|1.56,0.90,0.90|@-30.0,-114.6,-160.9|Metal/|150,150,140|T1.0 Cfalse|L4Radio=CorePA
+MountPlate|Part|0.70,0.08,0.70|@-20.0,-111.9,-75.9|Metal/|52,54,52|T0.0 Ctrue|
+MountRod|Part|0.14,4.25,0.14|@-20.0,-114.0,-75.9|Metal/BW5_P_PaintGrey|52,54,52|T0.0 Cfalse|L4OrigMat=Metal;L4OrigColor=0.203922, 0.211765, 0.203922;L4OrigMV=
+MountClamp|Part|0.50,0.20,0.50|@-20.0,-116.0,-75.9|Metal/|52,54,52|T0.0 Cfalse|Dec13ZFrom=-20, -116.028091, -75.8912964, 0.999999881, 0, 0, 0, 1, -5.96046448e-08, 0, -5.96046448e-08, 1.00000012|0.5, 0.18000000715255737, 0.5;Dec13ZFix=1
+Horn|Part|1.56,0.90,0.90|@-20.0,-116.5,-75.9|Metal/|150,150,140|T0.0 Ctrue|L4Radio=ControlPA
+Horn|Part|1.56,0.90,0.90|@4.0,-115.2,-19.9|Metal/|150,150,140|T1.0 Cfalse|L4Radio=VestibulePA
+MountPlate|Part|0.70,0.08,0.70|@4.0,-113.2,-19.9|Metal/|52,54,52|T1.0 Cfalse|
+MountRod|Part|0.14,1.65,0.14|@4.0,-114.0,-19.9|Metal/|52,54,52|T1.0 Cfalse|
+MountClamp|Part|0.50,0.18,0.50|@4.0,-114.7,-19.9|Metal/|52,54,52|T1.0 Cfalse|
+## Level4.Interactables.CardReader {BW30Installed=true}
+MountPlate|Part|1.05,1.85,0.05|@-87.4,-125.2,-69.7|Metal/|78,82,88|T0.0 Ctrue|
+Screw|Part|0.02,0.07,0.07|@-87.4,-124.4,-70.1|Metal/|150,152,150|T0.0 Cfalse|
+Screw|Part|0.02,0.07,0.07|@-87.4,-126.0,-69.2|Metal/|150,152,150|T0.0 Cfalse|
+Reader_Body|Part|0.78,1.55,0.26|@-87.2,-125.2,-69.7|SmoothPlastic/|46,49,54|T0.0 Ctrue|
+Screw|Part|0.02,0.07,0.07|@-87.4,-124.4,-69.2|Metal/|150,152,150|T0.0 Cfalse|
+Screw|Part|0.02,0.07,0.07|@-87.4,-126.0,-70.1|Metal/|150,152,150|T0.0 Cfalse|
+SlotLip|Part|0.60,0.16,0.04|@-87.1,-125.2,-69.7|Metal/|170,174,178|T0.0 Ctrue|
+ReaderSlot|Part|0.50,0.05,0.03|@-87.1,-125.2,-69.7|SmoothPlastic/|14,14,16|T0.0 Cfalse|Dec13ZFrom=-87.0770035, -125.18, -69.6500015, 0, 0, -1, 0, 1, 0, 1, 0, 0|0.5, 0.04500000178813934, 0.006000000052154064;Dec13ZFix=1
+ScreenBezel|Part|0.62,0.46,0.04|@-87.1,-124.8,-69.7|SmoothPlastic/|28,30,33|T0.0 Ctrue|Dec13ZFrom=-87.1125031, -124.779999, -69.6500015, 0, 0, -1, 0, 1, 0, 1, 0, 0|0.6200000047683716, 0.46000000834465027, 0.014999999664723873;Dec13ZFix=1
+Reader_Screen|Part|0.52,0.36,0.05|@-87.1,-124.8,-69.7|Glass/|10,14,18|T0.0 Ctrue|Dec13ZFrom=-87.0999985, -124.779999, -69.6500015, 0, 0, -1, 0, 1, 0, 1, 0, 0|0.5199999809265137, 0.36000001430511475, 0.009999999776482582;Dec13ZFix=2
+Key|Part|0.10,0.08,0.03|@-87.1,-125.5,-69.8|SmoothPlastic/|150,154,158|T0.0 Cfalse|
+Key|Part|0.10,0.08,0.03|@-87.1,-125.5,-69.7|SmoothPlastic/|150,154,158|T0.0 Cfalse|
+ReaderLamp|Part|0.50,0.05,0.02|@-87.1,-125.4,-69.7|Neon/|70,150,255|T0.0 Cfalse|
+Reader_Keypad|Part|0.48,0.50,0.03|@-87.1,-125.7,-69.7|SmoothPlastic/|32,34,38|T0.0 Ctrue|Dec13ZFrom=-87.1139984, -125.699997, -69.6500015, 0, 0, -1, 0, 1, 0, 1, 0, 0|0.47999998927116394, 0.5, 0.012000000104308128;Dec13ZFix=1
+Key|Part|0.10,0.08,0.03|@-87.1,-125.6,-69.7|SmoothPlastic/|150,154,158|T0.0 Cfalse|
+Key|Part|0.10,0.08,0.03|@-87.1,-125.6,-69.5|SmoothPlastic/|150,154,158|T0.0 Cfalse|
+Key|Part|0.10,0.08,0.03|@-87.1,-125.5,-69.5|SmoothPlastic/|150,154,158|T0.0 Cfalse|
+Key|Part|0.10,0.08,0.03|@-87.1,-125.6,-69.8|SmoothPlastic/|150,154,158|T0.0 Cfalse|
+Key|Part|0.10,0.08,0.03|@-87.1,-125.8,-69.5|SmoothPlastic/|150,154,158|T0.0 Cfalse|
+Key|Part|0.10,0.08,0.03|@-87.1,-125.9,-69.8|SmoothPlastic/|150,154,158|T0.0 Cfalse|
+Key|Part|0.10,0.08,0.03|@-87.1,-125.8,-69.8|SmoothPlastic/|150,154,158|T0.0 Cfalse|
+Key|Part|0.10,0.08,0.03|@-87.1,-125.8,-69.7|SmoothPlastic/|150,154,158|T0.0 Cfalse|
+Key|Part|0.10,0.08,0.03|@-87.1,-125.9,-69.7|SmoothPlastic/|150,154,158|T0.0 Cfalse|
+Key|Part|0.10,0.08,0.03|@-87.1,-125.9,-69.5|SmoothPlastic/|150,154,158|T0.0 Cfalse|
+CardSlot|Part|1.40,1.80,1.40|@-86.7,-125.3,-69.7|SmoothPlastic/|255,255,255|T1.0 Cfalse|SeatDepth=-0.75;EHAimAssist_Dec13tasks=was nil;EHAimAssist=0.8;Ref=CardReader;BW30PreviousOutlineGroup=false;OutlineGroup=true
+## Level4.Interactables.ServerDoor {}
+ServerDoorLeaf|Part|0.50,9.00,8.00|@-88.0,-125.5,-64.0|Metal/BW_WornEnamelPanel|86,92,90|T0.0 Ctrue|ClosedFrame=-88, 24.5, -64, 1, 0, 0, 0, 1, 0, 0, 0, 1;Ref=ServerDoor;SlideOffset=0, 0, 8.300000190734863
+Stripe|Part|0.56,0.50,7.80|@-88.0,-128.4,-64.0|Metal/BW5_P_DarkSteel|70,72,74|T0.0 Cfalse|SlidesWith=ServerDoor
+Window|Part|0.56,2.20,1.20|@-88.0,-123.5,-66.0|Glass/|30,40,44|T0.3 Cfalse|SlidesWith=ServerDoor
+Stripe|Part|0.56,0.50,7.80|@-88.0,-129.1,-64.0|Metal/BW5_P_DarkSteel|70,72,74|T0.0 Cfalse|SlidesWith=ServerDoor
+Window|Part|0.56,2.20,1.20|@-88.0,-123.5,-62.0|Glass/|30,40,44|T0.3 Cfalse|SlidesWith=ServerDoor
+Handle|Part|0.70,0.20,1.60|@-88.0,-125.5,-67.0|Metal/|150,150,150|T0.0 Cfalse|SlidesWith=ServerDoor
+## Level4.Interactables.BreakerBank {}
+Bezel|Part|10.00,2.60,0.25|@23.4,-119.3,-90.0|SmoothPlastic/|16,17,18|T0.0 Ctrue|
+Screen|Part|9.75,2.35,0.04|@23.3,-119.3,-90.0|Glass/|6,10,14|T0.0 Ctrue|Ref=BreakerScreen;L4Screen=BreakerOrder
+Conduit|Part|8.20,0.28,0.28|@22.8,-118.1,-96.4|Metal/BW_Galvanised|190,192,190|T0.0 Ctrue|
+Conduit|Part|8.20,0.28,0.28|@22.8,-118.1,-83.6|Metal/BW_Galvanised|190,192,190|T0.0 Ctrue|
+F4BreakerShell__Amber|MeshPart|1.80,0.70,0.03|@22.0,-123.2,-94.5|Metal/BW5_P_PaintYellow|220,200,150|T0.0 Ctrue|
+F4BreakerShell__DarkSteel|MeshPart|11.80,7.35,1.47|@22.8,-126.1,-90.0|Metal/|255,255,255|T0.0 Ctrue|
+F4BreakerShell__Grey|MeshPart|12.40,8.90,1.50|@22.8,-125.6,-90.0|Metal/|255,255,255|T0.0 Ctrue|
+F4BreakerShell__Brass|MeshPart|11.00,3.62,0.25|@23.0,-126.7,-90.0|Metal/|255,255,255|T0.0 Ctrue|
+F4BreakerShell__Chrome|MeshPart|12.00,4.40,0.10|@22.1,-126.2,-90.0|Metal/|255,255,255|T0.0 Ctrue|
+PivotCap|Part|0.08,0.42,0.42|@21.3,-126.1,-89.4|Metal/BW5_P_DarkSteel|34,34,34|T0.0 Ctrue|MovesWith=Breaker3;Dec13ZFrom=21.2999992, -126.050003, -89.4100037, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.03999999910593033, 0.41999998688697815, 0.41999998688697815;Dec13ZFix=2
+PivotBolt|Part|0.09,0.15,0.15|@21.3,-126.1,-89.3|Metal/BW_ScratchedSteel|110,108,100|T0.0 Ctrue|MovesWith=Breaker3;Dec13ZFrom=21.2999992, -126.050003, -89.3700027, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.03999999910593033, 0.15000000596046448, 0.15000000596046448;Dec13ZFix=2
+Grip|Part|0.30,0.34,0.34|@21.5,-124.2,-89.5|Metal/BW5_P_PaintGreen|46,108,58|T0.0 Ctrue|MovesWith=Breaker3;Dec13ZFrom=21.4986038, -124.160408, -89.5400009, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.2199999988079071, 0.3400000035762787, 0.3400000035762787;Dec13ZFix=4
+Heel|Part|0.30,0.30,0.30|@21.3,-126.3,-89.5|Metal/BW5_P_PaintGreen|46,108,58|T0.0 Ctrue|MovesWith=Breaker3;Dec13ZFrom=21.2770023, -126.268799, -89.5400009, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.2199999988079071, 0.30000001192092896, 0.30000001192092896;Dec13ZFix=4
+Flange|Part|0.06,2.00,1.60|@21.8,-126.3,-90.0|Metal/BW5_P_DarkSteel|38,38,38|T0.0 Ctrue|
+HousingLip|Part|0.04,1.56,0.96|@21.0,-126.4,-90.3|Metal/BW5_P_DarkSteel|44,45,46|T0.0 Ctrue|
+Housing|Part|0.70,1.50,0.90|@21.4,-126.4,-90.3|Metal/BW5_P_DarkSteel|30,31,32|T0.0 Ctrue|
+Arm|Part|0.22,2.12,0.30|@21.4,-125.2,-89.5|Metal/BW5_P_PaintGreen|46,108,58|T0.0 Ctrue|BreakerColor=Green;ThrowDeg=130;BreakerIndex=3;Ref=Breaker3;PivotFrame=21.2999992, 23.9499969, -89.5400009, 0, 0, 1, 0, 1, -0, -1, 0, 0
+Hub|Part|0.20,0.66,0.66|@21.3,-126.1,-89.8|Metal/BW5_P_DarkSteel|40,40,40|T0.0 Ctrue|
+Bolt|Part|0.05,0.11,0.11|@21.7,-125.4,-89.3|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+Bolt|Part|0.05,0.11,0.11|@21.7,-125.4,-90.7|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+Bolt|Part|0.05,0.11,0.11|@21.7,-127.2,-89.3|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+Bolt|Part|0.05,0.11,0.11|@21.7,-127.2,-90.7|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+Bolt|Part|0.05,0.11,0.11|@21.7,-125.4,-91.5|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+Bolt|Part|0.05,0.11,0.11|@21.7,-127.2,-92.9|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+Flange|Part|0.06,2.00,1.60|@21.8,-126.3,-92.2|Metal/BW5_P_DarkSteel|38,38,38|T0.0 Ctrue|
+Bolt|Part|0.05,0.11,0.11|@21.7,-125.4,-92.9|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+Heel|Part|0.30,0.30,0.30|@21.3,-126.3,-91.7|Metal/BW5_P_PaintBlue|36,88,150|T0.0 Ctrue|MovesWith=Breaker4;Dec13ZFrom=21.2770023, -126.268799, -91.7399979, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.2199999988079071, 0.30000001192092896, 0.30000001192092896;Dec13ZFix=4
+PivotCap|Part|0.08,0.42,0.42|@21.3,-126.1,-91.6|Metal/BW5_P_DarkSteel|34,34,34|T0.0 Ctrue|MovesWith=Breaker4;Dec13ZFrom=21.2999992, -126.050003, -91.6100006, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.03999999910593033, 0.41999998688697815, 0.41999998688697815;Dec13ZFix=2
+Arm|Part|0.22,2.12,0.30|@21.4,-125.2,-91.7|Metal/BW5_P_PaintBlue|36,88,150|T0.0 Ctrue|BreakerColor=Blue;ThrowDeg=130;BreakerIndex=4;Ref=Breaker4;PivotFrame=21.2999992, 23.9499969, -91.7399979, 0, 0, 1, 0, 1, -0, -1, 0, 0
+Grip|Part|0.30,0.34,0.34|@21.5,-124.2,-91.7|Metal/BW5_P_PaintBlue|36,88,150|T0.0 Ctrue|MovesWith=Breaker4;Dec13ZFrom=21.4986038, -124.160408, -91.7399979, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.2199999988079071, 0.3400000035762787, 0.3400000035762787;Dec13ZFix=4
+HousingLip|Part|0.04,1.56,0.96|@21.0,-126.4,-92.5|Metal/BW5_P_DarkSteel|44,45,46|T0.0 Ctrue|
+Hub|Part|0.20,0.66,0.66|@21.3,-126.1,-91.9|Metal/BW5_P_DarkSteel|40,40,40|T0.0 Ctrue|
+Bolt|Part|0.05,0.11,0.11|@21.7,-127.2,-91.5|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+Housing|Part|0.70,1.50,0.90|@21.4,-126.4,-92.5|Metal/BW5_P_DarkSteel|30,31,32|T0.0 Ctrue|
+PivotBolt|Part|0.09,0.15,0.15|@21.3,-126.1,-91.5|Metal/BW_ScratchedSteel|110,108,100|T0.0 Ctrue|MovesWith=Breaker4;Dec13ZFrom=21.2999992, -126.050003, -91.5699997, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.03999999910593033, 0.15000000596046448, 0.15000000596046448;Dec13ZFix=2
+Housing|Part|0.70,1.50,0.90|@21.4,-126.4,-94.7|Metal/BW5_P_DarkSteel|30,31,32|T0.0 Ctrue|
+HousingLip|Part|0.04,1.56,0.96|@21.0,-126.4,-94.7|Metal/BW5_P_DarkSteel|44,45,46|T0.0 Ctrue|
+Bolt|Part|0.05,0.11,0.11|@21.7,-127.2,-95.1|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+Bolt|Part|0.05,0.11,0.11|@21.7,-127.2,-93.7|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+Bolt|Part|0.05,0.11,0.11|@21.7,-125.4,-95.1|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+Bolt|Part|0.05,0.11,0.11|@21.7,-125.4,-93.7|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+Flange|Part|0.06,2.00,1.60|@21.8,-126.3,-94.4|Metal/BW5_P_DarkSteel|38,38,38|T0.0 Ctrue|
+PivotCap|Part|0.08,0.42,0.42|@21.3,-126.1,-93.8|Metal/BW5_P_DarkSteel|34,34,34|T0.0 Ctrue|MovesWith=Breaker5;Dec13ZFrom=21.2999992, -126.050003, -93.8100052, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.03999999910593033, 0.41999998688697815, 0.41999998688697815;Dec13ZFix=2
+PivotBolt|Part|0.09,0.15,0.15|@21.3,-126.1,-93.7|Metal/BW_ScratchedSteel|110,108,100|T0.0 Ctrue|MovesWith=Breaker5;Dec13ZFrom=21.2999992, -126.050003, -93.7700043, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.03999999910593033, 0.15000000596046448, 0.15000000596046448;Dec13ZFix=2
+Grip|Part|0.30,0.34,0.34|@21.5,-124.2,-93.9|Metal/BW5_P_PaintCream|200,196,182|T0.0 Ctrue|MovesWith=Breaker5;Dec13ZFrom=21.4986038, -124.160408, -93.9400024, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.2199999988079071, 0.3400000035762787, 0.3400000035762787;Dec13ZFix=4
+Heel|Part|0.30,0.30,0.30|@21.3,-126.3,-93.9|Metal/BW5_P_PaintCream|200,196,182|T0.0 Ctrue|MovesWith=Breaker5;Dec13ZFrom=21.2770023, -126.268799, -93.9400024, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.2199999988079071, 0.30000001192092896, 0.30000001192092896;Dec13ZFix=4
+Hub|Part|0.20,0.66,0.66|@21.3,-126.1,-94.2|Metal/BW5_P_DarkSteel|40,40,40|T0.0 Ctrue|
+Arm|Part|0.22,2.12,0.30|@21.4,-125.2,-93.9|Metal/BW5_P_PaintCream|200,196,182|T0.0 Ctrue|BreakerColor=White;ThrowDeg=130;BreakerIndex=5;Ref=Breaker5;PivotFrame=21.2999992, 23.9499969, -93.9400024, 0, 0, 1, 0, 1, -0, -1, 0, 0
+Flange|Part|0.06,2.00,1.60|@21.8,-126.3,-85.6|Metal/BW5_P_DarkSteel|38,38,38|T0.0 Ctrue|
+Bolt|Part|0.05,0.11,0.11|@21.7,-125.4,-86.3|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+Bolt|Part|0.05,0.11,0.11|@21.7,-125.4,-84.9|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+Arm|Part|0.22,2.12,0.30|@21.4,-125.2,-85.1|Metal/BW5_P_PaintRed|150,34,28|T0.0 Ctrue|BreakerColor=Red;ThrowDeg=130;BreakerIndex=1;Ref=Breaker1;PivotFrame=21.2999992, 23.9499969, -85.1399994, 0, 0, 1, 0, 1, -0, -1, 0, 0
+Hub|Part|0.20,0.66,0.66|@21.3,-126.1,-85.3|Metal/BW5_P_DarkSteel|40,40,40|T0.0 Ctrue|
+Heel|Part|0.30,0.30,0.30|@21.3,-126.3,-85.1|Metal/BW5_P_PaintRed|150,34,28|T0.0 Ctrue|MovesWith=Breaker1;Dec13ZFrom=21.2770023, -126.268799, -85.1399994, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.2199999988079071, 0.30000001192092896, 0.30000001192092896;Dec13ZFix=4
+Grip|Part|0.30,0.34,0.34|@21.5,-124.2,-85.1|Metal/BW5_P_PaintRed|150,34,28|T0.0 Ctrue|MovesWith=Breaker1;Dec13ZFrom=21.4986038, -124.160408, -85.1399994, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.2199999988079071, 0.3400000035762787, 0.3400000035762787;Dec13ZFix=4
+Bolt|Part|0.05,0.11,0.11|@21.7,-127.2,-84.9|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+Bolt|Part|0.05,0.11,0.11|@21.7,-127.2,-86.3|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+HousingLip|Part|0.04,1.56,0.96|@21.0,-126.4,-85.9|Metal/BW5_P_DarkSteel|44,45,46|T0.0 Ctrue|
+Housing|Part|0.70,1.50,0.90|@21.4,-126.4,-85.9|Metal/BW5_P_DarkSteel|30,31,32|T0.0 Ctrue|
+PivotBolt|Part|0.09,0.15,0.15|@21.3,-126.1,-84.9|Metal/BW_ScratchedSteel|110,108,100|T0.0 Ctrue|MovesWith=Breaker1;Dec13ZFrom=21.2999992, -126.050003, -84.9700012, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.03999999910593033, 0.15000000596046448, 0.15000000596046448;Dec13ZFix=2
+PivotCap|Part|0.08,0.42,0.42|@21.3,-126.1,-85.0|Metal/BW5_P_DarkSteel|34,34,34|T0.0 Ctrue|MovesWith=Breaker1;Dec13ZFrom=21.2999992, -126.050003, -85.0100021, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.03999999910593033, 0.41999998688697815, 0.41999998688697815;Dec13ZFix=2
+Bolt|Part|0.05,0.11,0.11|@21.7,-127.2,-88.5|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+Bolt|Part|0.05,0.11,0.11|@21.7,-125.4,-87.1|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+Housing|Part|0.70,1.50,0.90|@21.4,-126.4,-88.1|Metal/BW5_P_DarkSteel|30,31,32|T0.0 Ctrue|
+Bolt|Part|0.05,0.11,0.11|@21.7,-127.2,-87.1|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+Bolt|Part|0.05,0.11,0.11|@21.7,-125.4,-88.5|Metal/BW_ScratchedSteel|96,96,92|T0.0 Cfalse|
+Flange|Part|0.06,2.00,1.60|@21.8,-126.3,-87.8|Metal/BW5_P_DarkSteel|38,38,38|T0.0 Ctrue|
+PivotCap|Part|0.08,0.42,0.42|@21.3,-126.1,-87.2|Metal/BW5_P_DarkSteel|34,34,34|T0.0 Ctrue|MovesWith=Breaker2;Dec13ZFrom=21.2999992, -126.050003, -87.2099991, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.03999999910593033, 0.41999998688697815, 0.41999998688697815;Dec13ZFix=2
+Heel|Part|0.30,0.30,0.30|@21.3,-126.3,-87.3|Metal/BW5_P_PaintYellow|196,150,36|T0.0 Ctrue|MovesWith=Breaker2;Dec13ZFrom=21.2770023, -126.268799, -87.3399963, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.2199999988079071, 0.30000001192092896, 0.30000001192092896;Dec13ZFix=4
+PivotBolt|Part|0.09,0.15,0.15|@21.3,-126.1,-87.1|Metal/BW_ScratchedSteel|110,108,100|T0.0 Ctrue|MovesWith=Breaker2;Dec13ZFrom=21.2999992, -126.050003, -87.1699982, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.03999999910593033, 0.15000000596046448, 0.15000000596046448;Dec13ZFix=2
+Hub|Part|0.20,0.66,0.66|@21.3,-126.1,-87.6|Metal/BW5_P_DarkSteel|40,40,40|T0.0 Ctrue|
+HousingLip|Part|0.04,1.56,0.96|@21.0,-126.4,-88.1|Metal/BW5_P_DarkSteel|44,45,46|T0.0 Ctrue|
+Grip|Part|0.30,0.34,0.34|@21.5,-124.2,-87.3|Metal/BW5_P_PaintYellow|196,150,36|T0.0 Ctrue|MovesWith=Breaker2;Dec13ZFrom=21.4986038, -124.160408, -87.3399963, 0, 0.104528464, 0.994521916, 0, 0.994521916, -0.104528464, -1, 0, 0|0.2199999988079071, 0.3400000035762787, 0.3400000035762787;Dec13ZFix=4
+Arm|Part|0.22,2.12,0.30|@21.4,-125.2,-87.3|Metal/BW5_P_PaintYellow|196,150,36|T0.0 Ctrue|BreakerColor=Yellow;ThrowDeg=130;BreakerIndex=2;Ref=Breaker2;PivotFrame=21.2999992, 23.9499969, -87.3399963, 0, 0, 1, 0, 1, -0, -1, 0, 0
+Panel|Part|0.20,4.00,11.00|@21.9,-126.3,-90.0|Metal/BW5_P_DarkSteel|62,64,62|T0.0 Ctrue|
+PanelTrim|Part|0.06,0.12,11.00|@21.8,-124.4,-90.0|Metal/BW5_P_DarkSteel|48,49,48|T0.0 Cfalse|
+PanelTrim|Part|0.06,0.12,11.00|@21.8,-128.2,-90.0|Metal/BW5_P_DarkSteel|48,49,48|T0.0 Cfalse|
+PanelTrim|Part|0.06,3.76,0.12|@21.8,-126.3,-84.6|Metal/BW5_P_DarkSteel|48,49,48|T0.0 Cfalse|
+Bolt|Part|0.05,0.18,0.18|@21.8,-128.0,-95.2|Metal/BW_ScratchedSteel|96,96,92|T0.0 Ctrue|
+PanelTrim|Part|0.06,3.76,0.12|@21.8,-126.3,-95.4|Metal/BW5_P_DarkSteel|48,49,48|T0.0 Cfalse|
+Bolt|Part|0.05,0.18,0.18|@21.8,-124.6,-84.8|Metal/BW_ScratchedSteel|96,96,92|T0.0 Ctrue|
+Bolt|Part|0.05,0.18,0.18|@21.8,-124.6,-95.2|Metal/BW_ScratchedSteel|96,96,92|T0.0 Ctrue|
+Bolt|Part|0.05,0.18,0.18|@21.8,-128.0,-84.8|Metal/BW_ScratchedSteel|96,96,92|T0.0 Ctrue|
+R50PanelLamp|Part|10.20,0.05,0.30|@20.7,-124.4,-90.0|Plastic/|163,162,165|T1.0 Cfalse|
+BreakerHit5|Part|1.90,3.20,1.60|@21.2,-126.0,-94.4|SmoothPlastic/|255,255,255|T1.0 Cfalse|Ref=BreakerHit5
+GlowSource|Part|0.20,0.20,0.20|@19.6,-122.3,-90.0|SmoothPlastic/|255,190,100|T1.0 Cfalse|
+Cabinet|Part|12.00,7.00,1.40|@22.8,-126.1,-90.0|Metal/BW5_P_PaintGrey|86,92,96|T1.0 Ctrue|
+Recess|Part|11.20,4.20,0.10|@22.1,-126.3,-90.0|Metal/BW5_P_DarkSteel|230,230,225|T1.0 Cfalse|L4OrigMat=Metal;L4OrigColor=0.0941176, 0.101961, 0.109804;L4OrigMV=
+BreakerHit1|Part|1.90,3.20,1.60|@21.2,-126.0,-85.6|SmoothPlastic/|255,255,255|T1.0 Cfalse|Ref=BreakerHit1
+BreakerHit4|Part|1.90,3.20,1.60|@21.2,-126.0,-92.2|SmoothPlastic/|255,255,255|T1.0 Cfalse|Ref=BreakerHit4
+BreakerHit2|Part|1.90,3.20,1.60|@21.2,-126.0,-87.8|SmoothPlastic/|255,255,255|T1.0 Cfalse|Ref=BreakerHit2
+BreakerHit3|Part|1.90,3.20,1.60|@21.2,-126.0,-90.0|SmoothPlastic/|255,255,255|T1.0 Cfalse|Ref=BreakerHit3
+## Level4.Interactables.WirePanel {BW30Installed=true;BW32Installed=true;WiresFixed=false}
+Cable|Part|0.25,0.14,0.14|@-118.3,-124.0,-118.1|Rubber/|255,102,204|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.3,-123.9,-118.0|Rubber/|255,102,204|T0.0 Cfalse|
+Cable|Part|0.32,0.14,0.14|@-118.3,-124.2,-118.2|Rubber/|255,102,204|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.3,-124.0,-118.1|Rubber/|255,102,204|T0.0 Cfalse|
+Cable|Part|0.19,0.14,0.14|@-118.3,-123.8,-117.9|Rubber/|255,102,204|T0.0 Cfalse|
+Cable|Part|0.44,0.14,0.14|@-118.3,-125.2,-118.6|Rubber/|255,102,204|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.3,-125.0,-118.6|Rubber/|255,102,204|T0.0 Cfalse|
+Cable|Part|0.44,0.14,0.14|@-118.3,-125.6,-118.7|Rubber/|255,102,204|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.3,-125.4,-118.7|Rubber/|255,102,204|T0.0 Cfalse|
+Cable|Part|0.37,0.14,0.14|@-118.3,-124.5,-118.4|Rubber/|255,102,204|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.3,-124.3,-118.3|Rubber/|255,102,204|T0.0 Cfalse|
+Cable|Part|0.41,0.14,0.14|@-118.3,-124.8,-118.5|Rubber/|255,102,204|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.3,-124.6,-118.4|Rubber/|255,102,204|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.1,-126.6,-120.2|Rubber/|196,40,28|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-126.2,-118.6|Rubber/|196,40,28|T0.0 Cfalse|
+Cable|Part|0.27,0.14,0.14|@-118.1,-126.7,-120.2|Rubber/|196,40,28|T0.0 Cfalse|
+Cable|Part|0.31,0.14,0.14|@-118.2,-126.2,-118.4|Rubber/|196,40,28|T0.0 Cfalse|
+Ferrule|Part|0.16,0.10,0.10|@-118.2,-126.2,-117.8|Metal/|163,162,165|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-126.2,-118.3|Rubber/|196,40,28|T0.0 Cfalse|
+BareEnd|Part|0.14,0.06,0.06|@-118.1,-126.9,-120.3|Metal/|150,103,102|T0.0 Cfalse|
+Cable|Part|0.27,0.14,0.14|@-118.2,-126.2,-118.2|Rubber/|196,40,28|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-126.2,-118.0|Rubber/|196,40,28|T0.0 Cfalse|
+Cable|Part|0.28,0.14,0.14|@-118.1,-126.4,-119.9|Rubber/|196,40,28|T0.0 Cfalse|
+Cable|Part|0.22,0.14,0.14|@-118.2,-126.2,-117.9|Rubber/|196,40,28|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.1,-126.4,-120.0|Rubber/|196,40,28|T0.0 Cfalse|
+BareEnd|Part|0.14,0.06,0.06|@-118.2,-126.9,-119.9|Metal/|150,103,102|T0.0 Cfalse|
+Cable|Part|0.26,0.14,0.14|@-118.1,-126.5,-120.1|Rubber/|196,40,28|T0.0 Cfalse|
+Ferrule|Part|0.16,0.10,0.10|@-118.2,-125.4,-117.8|Metal/|163,162,165|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.1,-126.3,-119.8|Rubber/|196,40,28|T0.0 Cfalse|
+Cable|Part|0.31,0.14,0.14|@-118.1,-126.3,-119.6|Rubber/|196,40,28|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.1,-126.2,-119.5|Rubber/|196,40,28|T0.0 Cfalse|
+Cable|Part|0.33,0.14,0.14|@-118.1,-126.2,-119.3|Rubber/|196,40,28|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.1,-126.2,-119.2|Rubber/|196,40,28|T0.0 Cfalse|
+Cable|Part|0.34,0.14,0.14|@-118.1,-126.2,-119.0|Rubber/|196,40,28|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.1,-126.2,-118.9|Rubber/|196,40,28|T0.0 Cfalse|
+Cable|Part|0.33,0.14,0.14|@-118.1,-126.2,-118.7|Rubber/|196,40,28|T0.0 Cfalse|
+Cable|Part|0.31,0.14,0.14|@-118.2,-125.9,-119.1|Rubber/|70,103,164|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-125.8,-119.0|Rubber/|70,103,164|T0.0 Cfalse|
+Cable|Part|0.31,0.14,0.14|@-118.2,-125.7,-118.9|Rubber/|70,103,164|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-125.7,-118.7|Rubber/|70,103,164|T0.0 Cfalse|
+Cable|Part|0.30,0.14,0.14|@-118.2,-125.6,-118.6|Rubber/|70,103,164|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-125.5,-118.5|Rubber/|70,103,164|T0.0 Cfalse|
+Cable|Part|0.28,0.14,0.14|@-118.2,-125.5,-118.4|Rubber/|70,103,164|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-125.5,-118.2|Rubber/|70,103,164|T0.0 Cfalse|
+Cable|Part|0.29,0.14,0.14|@-118.2,-126.7,-119.8|Rubber/|70,103,164|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-126.6,-119.8|Rubber/|70,103,164|T0.0 Cfalse|
+Cable|Part|0.29,0.14,0.14|@-118.2,-126.5,-119.7|Rubber/|70,103,164|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-126.4,-119.6|Rubber/|70,103,164|T0.0 Cfalse|
+Cable|Part|0.30,0.14,0.14|@-118.2,-126.3,-119.5|Rubber/|70,103,164|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-126.1,-119.4|Rubber/|70,103,164|T0.0 Cfalse|
+Cable|Part|0.31,0.14,0.14|@-118.2,-126.0,-119.3|Rubber/|70,103,164|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-126.0,-119.2|Rubber/|70,103,164|T0.0 Cfalse|
+Cable|Part|0.35,0.14,0.14|@-118.2,-126.1,-119.2|Rubber/|245,205,48|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-126.3,-119.2|Rubber/|245,205,48|T0.0 Cfalse|
+Cable|Part|0.36,0.14,0.14|@-118.2,-125.8,-119.0|Rubber/|245,205,48|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-126.0,-119.1|Rubber/|245,205,48|T0.0 Cfalse|
+Cable|Part|0.35,0.14,0.14|@-118.2,-125.5,-118.9|Rubber/|245,205,48|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-125.7,-119.0|Rubber/|245,205,48|T0.0 Cfalse|
+Cable|Part|0.34,0.14,0.14|@-118.2,-125.3,-118.7|Rubber/|245,205,48|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-125.4,-118.8|Rubber/|245,205,48|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-125.4,-118.0|Rubber/|70,103,164|T0.0 Cfalse|
+Cable|Part|0.25,0.14,0.14|@-118.2,-125.4,-118.1|Rubber/|70,103,164|T0.0 Cfalse|
+BareEnd|Part|0.14,0.06,0.06|@-118.2,-126.9,-119.4|Metal/|150,103,102|T0.0 Cfalse|
+Cable|Part|0.21,0.14,0.14|@-118.2,-125.4,-117.9|Rubber/|70,103,164|T0.0 Cfalse|
+Cable|Part|0.31,0.14,0.14|@-118.2,-126.7,-119.4|Rubber/|245,205,48|T0.0 Cfalse|
+Ferrule|Part|0.16,0.10,0.10|@-118.2,-124.6,-117.8|Metal/|163,162,165|T0.0 Cfalse|
+Cable|Part|0.34,0.14,0.14|@-118.2,-126.4,-119.3|Rubber/|245,205,48|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-126.6,-119.4|Rubber/|245,205,48|T0.0 Cfalse|
+Ferrule|Part|0.16,0.10,0.10|@-118.3,-123.8,-117.8|Metal/|163,162,165|T0.0 Cfalse|
+BareEnd|Part|0.14,0.06,0.06|@-118.2,-126.9,-119.0|Metal/|150,103,102|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-126.5,-118.9|Rubber/|255,102,204|T0.0 Cfalse|
+Cable|Part|0.33,0.14,0.14|@-118.2,-126.7,-119.0|Rubber/|255,102,204|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-126.2,-118.9|Rubber/|255,102,204|T0.0 Cfalse|
+Cable|Part|0.39,0.14,0.14|@-118.2,-126.4,-118.9|Rubber/|255,102,204|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-125.8,-118.8|Rubber/|255,102,204|T0.0 Cfalse|
+Cable|Part|0.42,0.14,0.14|@-118.2,-126.0,-118.8|Rubber/|255,102,204|T0.0 Cfalse|
+Cable|Part|0.31,0.14,0.14|@-118.2,-125.0,-118.5|Rubber/|245,205,48|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-125.1,-118.6|Rubber/|245,205,48|T0.0 Cfalse|
+Cable|Part|0.28,0.14,0.14|@-118.2,-124.8,-118.3|Rubber/|245,205,48|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-124.9,-118.4|Rubber/|245,205,48|T0.0 Cfalse|
+Cable|Part|0.24,0.14,0.14|@-118.2,-124.7,-118.1|Rubber/|245,205,48|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-124.8,-118.2|Rubber/|245,205,48|T0.0 Cfalse|
+Cable|Part|0.20,0.14,0.14|@-118.2,-124.6,-117.9|Rubber/|245,205,48|T0.0 Cfalse|
+CableJoint|Part|0.14,0.14,0.14|@-118.2,-124.6,-118.0|Rubber/|245,205,48|T0.0 Cfalse|
+WP_Conduit|MeshPart|1.40,8.93,0.71|@-119.1,-118.5,-120.7|Metal/|122,124,120|T0.0 Ctrue|
+WP_Cabinet|MeshPart|5.62,4.00,1.06|@-119.0,-125.0,-119.6|Metal/|78,88,82|T0.0 Ctrue|
+WP_Door|MeshPart|5.00,4.00,0.33|@-116.0,-125.0,-122.6|Metal/|78,88,82|T0.0 Ctrue|
+WP_Inner|MeshPart|4.61,3.60,0.25|@-118.4,-125.0,-119.6|Metal/|104,108,108|T0.0 Ctrue|
+WP_Copper|MeshPart|4.30,3.06,0.26|@-118.3,-124.9,-119.7|Metal/|176,108,56|T0.0 Ctrue|
+WP_TagBlue|MeshPart|3.86,1.30,0.20|@-118.4,-125.0,-119.7|SmoothPlastic/|70,103,164|T0.0 Ctrue|
+WP_TagPink|MeshPart|3.86,2.90,0.20|@-118.4,-125.0,-119.7|SmoothPlastic/|255,102,204|T0.0 Ctrue|
+WP_Label|MeshPart|0.95,0.83,0.02|@-116.6,-124.5,-122.5|SmoothPlastic/|222,158,18|T0.0 Ctrue|Dec13ZFrom=-116.56218, -124.466072, -122.533791, 0.98480773, 0, 0.173648328, 0, 1, 0, -0.173648328, 0, 0.98480773|0.9526278972625732, 0.8250000476837158, 0.0010000000474974513;Dec13ZFix=1
+WP_LabelBk|MeshPart|0.23,0.56,0.02|@-116.6,-124.6,-122.5|SmoothPlastic/|14,14,14|T0.0 Ctrue|Dec13ZFrom=-116.571915, -124.595078, -122.537148, 0.98480773, 0, 0.173648328, 0, 1, 0, -0.173648328, 0, 0.98480773|0.23399998247623444, 0.5580000281333923, 0.0010000000474974513;Dec13ZFix=1
+WP_TermBody|MeshPart|4.54,3.00,0.22|@-118.4,-125.0,-119.7|SmoothPlastic/|30,30,32|T0.0 Ctrue|
+WP_TagRed|MeshPart|3.86,2.90,0.20|@-118.4,-125.0,-119.7|SmoothPlastic/|196,40,28|T0.0 Ctrue|
+WP_TagYellow|MeshPart|3.86,1.30,0.20|@-118.4,-125.0,-119.7|SmoothPlastic/|245,205,48|T0.0 Ctrue|
+Stub|Part|0.80,0.18,0.18|@-118.4,-125.4,-121.3|SmoothPlastic/|240,200,50|T1.0 Cfalse|BW30Hidden=true;BW30OriginalTransparency=0
+WirePanel|Part|5.40,4.40,2.40|@-118.0,-125.0,-119.6|SmoothPlastic/|255,255,255|T1.0 Cfalse|EHAimAssist_Dec13tasks=was nil;EHAimAssist=0.8;Ref=WirePanel;BW30PreviousOutlineGroup=false;OutlineGroup=true
+Stub|Part|0.80,0.18,0.18|@-118.4,-124.6,-117.9|SmoothPlastic/|240,200,50|T1.0 Cfalse|BW30Hidden=true;BW30OriginalTransparency=0
+Inside|Part|4.40,3.40,0.10|@-118.5,-125.0,-119.6|Metal/BW5_P_PaintGrey|28,30,30|T1.0 Cfalse|L4OrigMat=Metal;L4OrigColor=0.109804, 0.117647, 0.117647;BW30Hidden=true;BW30OriginalTransparency=0;L4OrigMV=
+Cabinet|Part|5.00,4.00,1.00|@-119.0,-125.0,-119.6|Metal/BlackwaterPaintedSteel|110,116,112|T1.0 Ctrue|BW30OriginalTransparency=0;BW30Hidden=true
+Stub|Part|0.80,0.18,0.18|@-118.4,-125.4,-117.9|SmoothPlastic/|60,110,230|T1.0 Cfalse|BW30Hidden=true;BW30OriginalTransparency=0
+Stub|Part|0.80,0.18,0.18|@-118.4,-124.6,-121.3|SmoothPlastic/|60,110,230|T1.0 Cfalse|BW30Hidden=true;BW30OriginalTransparency=0
+OpenDoor|Part|5.00,4.00,0.12|@-116.6,-125.0,-122.2|Metal/BlackwaterPaintedSteel|110,116,112|T1.0 Cfalse|BW30OriginalTransparency=0;BW30Hidden=true
+RF_Collider|Part|5.71,4.67,4.85|@-116.9,-125.1,-120.0|Plastic/|163,162,165|T1.0 Ctrue|RV_Added=RF_Collider: Ryan 11-13 walk-through fix
+Stub|Part|0.80,0.18,0.18|@-118.4,-126.2,-117.9|SmoothPlastic/|220,50,40|T1.0 Cfalse|BW30Hidden=true;BW30OriginalTransparency=0
+Stub|Part|0.80,0.18,0.18|@-118.4,-123.8,-121.3|SmoothPlastic/|220,50,40|T1.0 Cfalse|BW30Hidden=true;BW30OriginalTransparency=0
+Stub|Part|0.80,0.18,0.18|@-118.4,-126.2,-121.3|SmoothPlastic/|230,90,200|T1.0 Cfalse|BW30Hidden=true;BW30OriginalTransparency=0
+Stub|Part|0.80,0.18,0.18|@-118.4,-123.8,-117.9|SmoothPlastic/|230,90,200|T1.0 Cfalse|BW30Hidden=true;BW30OriginalTransparency=0
+## Level4.Interactables.UploadTerminal {BW30Installed=true}
+BW28_UploadTerminal__ServiceDetail|MeshPart|0.03,2.43,1.61|@-149.8,-128.5,-62.2|SmoothPlastic/|14,16,15|T0.0 Ctrue|
+BW28_UploadTerminal__06|MeshPart|3.60,3.00,2.00|@-149.8,-128.5,-64.0|SmoothPlastic/|45,49,54|T0.0 Ctrue|
+BW28_UploadTerminal__05|MeshPart|4.00,0.20,2.60|@-149.4,-126.9,-64.0|SmoothPlastic/|59,64,66|T0.0 Ctrue|
+BW28_UploadTerminal__02|MeshPart|3.60,2.39,0.65|@-150.0,-125.0,-64.0|SmoothPlastic/|16,17,18|T0.0 Ctrue|
+BW28_UploadTerminal__01|MeshPart|1.20,1.18,0.90|@-150.2,-126.3,-64.0|SmoothPlastic/|40,42,40|T0.0 Ctrue|
+Keyboard__Black|MeshPart|0.34,0.11,0.81|@-149.5,-126.7,-64.1|SmoothPlastic/|22,22,22|T1.0 Cfalse|RV_OldT=0
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.4,-126.7,-63.4|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.92,0.05,0.12|@-148.4,-126.7,-64.0|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.9,-126.7,-64.7|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.9,-126.7,-64.9|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__CaseRear|Part|2.20,0.04,0.12|@-149.1,-126.7,-64.0|SmoothPlastic/|198,192,174|T0.0 Cfalse|
+Keyboard__Case|Part|2.20,0.08,0.80|@-148.7,-126.8,-64.0|SmoothPlastic/|198,192,174|T0.0 Ctrue|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.9,-126.7,-64.2|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.9,-126.7,-64.3|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.9,-126.7,-64.5|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.9,-126.7,-64.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.9,-126.7,-63.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.9,-126.7,-63.8|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.9,-126.7,-63.9|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.9,-126.7,-64.0|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.9,-126.7,-63.1|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.9,-126.7,-63.2|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.9,-126.7,-63.3|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.9,-126.7,-63.5|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.8,-126.7,-64.5|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.8,-126.7,-64.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.8,-126.7,-64.7|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.8,-126.7,-64.9|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.8,-126.7,-63.9|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.8,-126.7,-64.0|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.8,-126.7,-64.2|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.8,-126.7,-64.3|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.4,-126.7,-64.5|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.26,0.05,0.12|@-148.4,-126.7,-63.1|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.5,-126.7,-63.2|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.5,-126.7,-63.3|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.26,0.05,0.12|@-148.4,-126.7,-64.8|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.5,-126.7,-63.1|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.7,-126.7,-63.1|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.5,-126.7,-64.9|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.5,-126.7,-64.7|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.5,-126.7,-64.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.7,-126.7,-63.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.7,-126.7,-63.5|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.7,-126.7,-63.3|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.7,-126.7,-63.2|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.5,-126.7,-63.9|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.5,-126.7,-63.8|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.5,-126.7,-63.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.5,-126.7,-63.5|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.5,-126.7,-64.5|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.5,-126.7,-64.3|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.5,-126.7,-64.2|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.5,-126.7,-64.0|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.8,-126.7,-63.3|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.8,-126.7,-63.2|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.8,-126.7,-63.1|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.7,-126.7,-64.9|SmoothPlastic/|176,170,154|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.8,-126.7,-63.8|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.8,-126.7,-63.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.8,-126.7,-63.5|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.7,-126.7,-64.2|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.7,-126.7,-64.0|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.7,-126.7,-63.9|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.7,-126.7,-63.8|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.7,-126.7,-64.7|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.7,-126.7,-64.6|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.7,-126.7,-64.5|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keyboard__Key|Part|0.12,0.05,0.12|@-148.7,-126.7,-64.3|SmoothPlastic/|104,108,116|T0.0 Cfalse|
+Keys|Part|1.60,0.06,0.15|@-149.2,-126.7,-64.0|SmoothPlastic/|70,68,60|T1.0 Cfalse|BW30OriginalTransparency=0;BW30Hidden=true
+Keys|Part|1.60,0.06,0.15|@-149.0,-126.7,-64.0|SmoothPlastic/|70,68,60|T1.0 Cfalse|BW30OriginalTransparency=0;BW30Hidden=true
+Keys|Part|1.60,0.06,0.15|@-148.8,-126.7,-64.0|SmoothPlastic/|70,68,60|T1.0 Cfalse|BW30OriginalTransparency=0;BW30Hidden=true
+Body|Part|1.80,0.12,0.65|@-149.0,-126.7,-64.0|SmoothPlastic/|150,144,124|T1.0 Cfalse|BW30OriginalTransparency=0;BW30Hidden=true
+MonitorFoot|Part|1.20,0.08,0.90|@-150.2,-126.8,-64.0|Metal/|40,42,40|T1.0 Ctrue|BW30Hidden=true;BW30OriginalTransparency=0
+MonitorNeck|Part|0.25,1.10,0.18|@-150.2,-126.2,-64.0|Metal/|40,42,40|T1.0 Ctrue|BW30Hidden=true;BW30OriginalTransparency=0
+Bezel|Part|3.60,2.40,0.25|@-150.0,-125.0,-64.0|SmoothPlastic/|16,17,18|T1.0 Ctrue|BW30OriginalTransparency=0;BW30Hidden=true
+Screen|Part|3.35,2.15,0.04|@-149.8,-125.0,-64.0|Glass/|6,10,14|T0.0 Ctrue|Ref=UploadScreen;L4Screen=Upload
+GlowSource|Part|0.20,0.20,0.20|@-147.9,-125.0,-64.0|SmoothPlastic/|90,200,255|T1.0 Cfalse|
+UploadTerminal|Part|4.00,4.00,3.00|@-149.4,-126.0,-64.0|SmoothPlastic/|255,255,255|T1.0 Cfalse|Ref=UploadTerminal;OutlineGroup=true
+Pedestal|Part|3.60,3.00,2.00|@-149.8,-128.5,-64.0|Metal/BW5_P_PaintGrey|46,50,54|T1.0 Ctrue|L4OrigMat=Metal;L4OrigColor=0.180392, 0.196078, 0.211765;BW30Hidden=true;BW30OriginalTransparency=0;L4OrigMV=BW_ScratchedSteel
+Desk|Part|4.00,0.20,2.60|@-149.4,-126.9,-64.0|Metal/BW5_P_PaintGrey|60,64,66|T1.0 Ctrue|L4OrigMat=Metal;L4OrigColor=0.235294, 0.25098, 0.258824;BW30Hidden=true;BW30OriginalTransparency=0;L4OrigMV=BW_ScratchedSteel
