@@ -420,7 +420,7 @@ function Floor:_OpenBypass()
   roof.huntArmed=nil;roof.noise=nil
   roof:Stop()
  end
- m:SetAttribute('BoothMartyAt',clear and at or nil)
+ m:SetAttribute('BoothMartyAt',clear and G.Figure and at or nil)
  m:SetAttribute('BypassOpenAt',t);m:SetAttribute('GreyFaceAt',at)
  self:_Publish()
  task.delay(G.Delay+G.End,function()

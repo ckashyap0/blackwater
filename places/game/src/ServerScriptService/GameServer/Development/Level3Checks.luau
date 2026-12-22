@@ -254,9 +254,16 @@ function Checks.Run()
   if f._npc then f._npc.Parent=nil end
   assert(not roof:_OnLanding())
   roof:Noise(Vector3.zero,1)
-  f:_OpenBypass()
+  local figure=Config.Grey.Figure;Config.Grey.Figure=true
+  local opened,why=pcall(f._OpenBypass,f);Config.Grey.Figure=figure;assert(opened,why)
   assert(roof.stopped and not roof.noise and not roof.huntArmed)
   assert(type(m:GetAttribute('GreyFaceAt'))=='number' and m:GetAttribute('BoothMartyAt')==m:GetAttribute('GreyFaceAt'))
+ end)end)
+ test('Bypass booth stays empty while the figure is switched off',function()fixture(function(f,_,m)
+  if f._npc then f._npc.Parent=nil end
+  local figure=Config.Grey.Figure;Config.Grey.Figure=false
+  local opened,why=pcall(f._OpenBypass,f);Config.Grey.Figure=figure;assert(opened,why)
+  assert(f._marty.stopped and type(m:GetAttribute('GreyFaceAt'))=='number' and m:GetAttribute('BoothMartyAt')==nil)
  end)end)
  test('Bypass booth stays empty with a teammate on the landing',function()fixture(function(f,_,m)
   assert(f._marty:_OnLanding())
