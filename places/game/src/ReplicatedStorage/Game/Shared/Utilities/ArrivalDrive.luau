@@ -563,12 +563,22 @@ function M.Play(opts)
   local camPos,camLook,steer,lastShot,camYaw=nil,nil,0,nil,nil
   local sfxDone={}
   -- (the words start when this screen is ready, not on the server clock)
-  local txBase=os.clock();local textDone=os.clock()-base>T.driveAt+2;local cur,lineStart,lineEnd=1,T.line1,nil
+  local txBase=os.clock();local textDone=os.clock()-base>T.driveAt+11;local cur,lineStart,lineEnd=1,T.line1,nil
   local driveSynced,doneAt=false,nil
   local function tellDone()
    doneAt=os.clock()
    local net=game.ReplicatedStorage.Game:FindFirstChild('Network');local r=net and net:FindFirstChild('ArrivalTextDone')
-   if r then r:FireServer() end
+   -- (Dec 22) the yard is first seen when the drive fades up: stay in the black until it has loaded (AssetWarmupController
+   -- sets EHWarmReady), but never past the server's own limit (40 s after ArrivalCarAt). A longer wait shows the loading
+   -- card (LoadingScreen, EHWarmHold)
+   task.spawn(function()
+    if player:GetAttribute('EHWarmReady')~=true then
+     player:SetAttribute('EHWarmHold',true)
+     while not done and player:GetAttribute('EHWarmReady')~=true and yard.Parent and not yard:GetAttribute('ArrivalDriveAt') and workspace:GetServerTimeNow()-t0<38 do task.wait(.1) end
+     player:SetAttribute('EHWarmHold',nil)
+    end
+    if r and not done then r:FireServer() end
+   end)
   end
   if textDone then for _,l in lines do l.Visible=false end;unbindSkip();tellDone() end
   local tWide=MAIN+SHOT_AT[1]*T.drive

@@ -41,7 +41,8 @@ local REALISM = true
 local REALISM_F5 = false
 local started = false
 -- (Dec 20 f5verify) was 130018094603454 (non-vetted free uploader): now APMOfficial 'Beautiful Horror - Stinger 1'
-local STING = 'rbxassetid://9047014318'
+local STING = 'rbxassetid://9047014318' -- other floors only
+local Floor5Audio = require(script.Parent.Floor5ScareAudio)
 local BEAT = 'rbxassetid://9119872797' -- PSE "Synth Whomps 8" (licensed low thump, same as MartyFear heart; Dec 11 sound pass)
 local STATIC = 'rbxassetid://9117060042' -- "Nasa Static Burst 2" (ProSoundEffects), already used by the control room
 local CRACKLE = 'rbxassetid://9116279339' -- PSE Lightning Flashes Quick Electrical Bursts 52 (Dec 11 sound pass)
@@ -54,6 +55,7 @@ local RETRACT = {{'A', 'B', .1}, {'B', 'C', .1}, {'C', 'D', .14}}
 local GONE_T = 0
 local RUSH = .7 -- (share of ViewMin) closer than this while he is out: he pulls back at once
 local EYE = .45 -- (Nov 16, Ryan: the glow was too much) how strong his eyes glow while he peeks (0-1)
+local HALO_F5 = 1.15 -- (Dec 22, Ryan: 'make sure his eyes glow') Floor 5: the burning points in his eyes (MartyRig.Halo)
 local FLICKS = {.22, .62, .98} -- grey flicks during the hold (from the end of the lean out)
 local FLICK_LEN = .085
 -- heartbeat: gaps between beats and their volume; fast and loud first, then fading out and slowing down
@@ -101,6 +103,15 @@ local function oneShot(id, vol, speed, life)
 	local s = newSound(id, vol, speed); s:Play()
 	task.delay(life or 6, function() s:Destroy() end)
 	return s
+end
+
+local function peekCue(marker, gain)
+	local floor = floorOf(marker)
+	if floor and floor:GetAttribute('EncounterId') == 'Level5' then
+		Floor5Audio.Play("Peek")
+	else
+		oneShot(STING, gain, .95, 6)
+	end
 end
 
 local function heartbeat()
@@ -177,6 +188,7 @@ end
 
 local function finish(a)
 	grey(a, false)
+	if a.cc then a.cc:Destroy(); a.cc = nil end
 	stopAudio(a)
 	if a.model.Parent then a.model:Destroy() end
 	active = nil
@@ -312,7 +324,7 @@ end
 
 local function caught(a, now)
 	a.caught = true; a.phase = 'stare'; a.t0 = now; a.caughtAt = now; a.stareEnd = now + a.v.stare; a.awayFor = 0
-	oneShot(STING, TUNE.STING_VOL, .95, 6)
+	peekCue(a.marker, TUNE.STING_VOL)
 	heartbeat()
 	a.sTarget = TUNE.STARE_VOL; a.open = true
 	-- his own smirk, eyes a little wider (only if this rig has face controls)
@@ -469,6 +481,16 @@ end
 
 local function step(a, cam, root, char, dt, now)
 	if a.real then stepReal(a, cam, root, char, dt, now) return end
+	-- (Dec 22) his eyes burn while any of him is out, and the hall sinks a little round him (smooth, no flashing)
+	do
+		local want = (a.phase == 'out' and (a.outU or 0)) or (a.phase == 'hold' and 1) or 0
+		a.glowK = (a.glowK or 0) + (want - (a.glowK or 0)) * (1 - math.exp(-dt * (want > 0 and 9 or 16)))
+		if a.phase ~= 'hidden' then
+			Rig.Halo(a, a.isGrey and .25 or a.glowK * HALO_F5)
+			if not a.cc then a.cc = Instance.new('ColorCorrectionEffect'); a.cc.Name = 'MartyPeekShade'; a.cc.Parent = cam end
+			a.cc.Brightness = -.1 * a.glowK; a.cc.Contrast = .14 * a.glowK; a.cc.Saturation = -.4 * a.glowK
+		end
+	end
 	local marker = a.marker
 	local d = (root.Position - marker.Position).Magnitude
 	if a.phase == 'hidden' then
@@ -484,7 +506,8 @@ local function step(a, cam, root, char, dt, now)
 		if d >= minD and d <= maxD and vis and dot > seeCos and bodyHidden and inZone(marker, root) then a.seenFor += dt else a.seenFor = math.max(0, a.seenFor - dt) end
 		if a.seenFor > .1 then -- (Nov 16) triggers sooner
 			a.phase = 'out'; a.t0 = now
-			oneShot(STING, .5, .95, 6)
+			pcall(function() require(script.Parent.MartyFear).Duck(1.6, .08) end) -- the plant goes quiet for him
+			peekCue(marker, .5)
 			heartbeat() -- (right on the first sound)
 			a.static = newSound(STATIC, 0, 1, true); a.static:Play()
 			a.crackle = nil
@@ -510,8 +533,10 @@ local function step(a, cam, root, char, dt, now)
 		for _, ft in FLICKS do if t >= ft and t < ft + FLICK_LEN then on = true end end
 		if f and t >= f then
 			a.flick += 1
-			local c = oneShot(CRACKLE, .32, .9 + math.random() * .25, .5)
-			pcall(function() c.TimePosition = math.random() * 3.5 end)
+			local floor = floorOf(marker)
+			local five = floor and floor:GetAttribute('EncounterId') == 'Level5'
+			local c = oneShot(CRACKLE, five and .19 or .32, .9 + math.random() * .25, .5)
+			pcall(function() c.TimePosition = math.random() * (five and .31 or 3.5) end)
 			task.delay(.14, function() if c.Parent then for i = 1, 5 do c.Volume *= .55; task.wait(.02) end; c:Stop() end end)
 		end
 		grey(a, on)

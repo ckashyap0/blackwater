@@ -777,6 +777,56 @@ function M.Set(a, name)
 	for _, n in Poses.Order do a.bones[n].Transform = A[n] end
 end
 
+-- (Dec 22, Ryan: 'make sure his eyes glow') M.Halo(a, k): a small burning point in each eye with a soft halo round it, seen
+-- from up close and from down a hall. Drawn from code only (neon + stacked soft discs), hidden by walls and by his own
+-- head like anything real. Call it every frame after the pose; k = 0 hides it. Lives in his model, so it goes with him.
+local HALO = Color3.fromRGB(255, 226, 178)
+local RINGS = {{1, .93}, {.66, .86}, {.4, .72}, {.22, .35}}
+function M.Halo(a, k)
+	k = math.clamp(k or 0, 0, 1.5)
+	local h = a.halo
+	if not h then
+		if k <= 0 then return end
+		h = {}
+		for _, side in {'EyeL', 'EyeR'} do
+			local b = a.bones[side]
+			if b then
+				local p = Instance.new('Part')
+				p.Name = 'EyeSpark'; p.Shape = Enum.PartType.Ball; p.Size = Vector3.one * .055; p.Material = Enum.Material.Neon; p.Color = HALO
+				p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false; p.Transparency = 1
+				local g = Instance.new('BillboardGui')
+				g.Name = 'Halo'; g.Size = UDim2.fromScale(.62, .62); g.LightInfluence = 0; g.Brightness = 2.2; g.StudsOffset = Vector3.new(0, 0, .16); g.MaxDistance = 140; g.Adornee = p
+				local rings = {}
+				for i, r in RINGS do
+					local f = Instance.new('Frame')
+					f.AnchorPoint = Vector2.new(.5, .5); f.Position = UDim2.fromScale(.5, .5); f.Size = UDim2.fromScale(r[1], r[1]); f.BackgroundColor3 = HALO; f.BorderSizePixel = 0; f.BackgroundTransparency = 1; f.ZIndex = i
+					local c = Instance.new('UICorner'); c.CornerRadius = UDim.new(.5, 0); c.Parent = f
+					f.Parent = g; rings[i] = f
+				end
+				g.Parent = p; p.Parent = a.model
+				table.insert(h, {part = p, bone = b, gui = g, rings = rings})
+			end
+		end
+		a.halo = h
+	end
+	local hb = a.bones.Head
+	local back = a.axes and a.axes.Head and a.axes.Head.Z
+	local fwd = back and hb.TransformedWorldCFrame:VectorToWorldSpace(-back) or hb.TransformedWorldCFrame.LookVector
+	local cam = workspace.CurrentCamera
+	for _, e in h do
+		local at = e.bone.TransformedWorldCFrame.Position + fwd * .075
+		e.part.CFrame = CFrame.new(at)
+		local d = cam.CFrame.Position - at
+		local facing = d.Magnitude > .01 and math.clamp((fwd:Dot(d.Unit) - .05) / .3, 0, 1) or 0
+		local v = k * facing
+		e.part.Transparency = 1 - math.min(1, v)
+		e.gui.Enabled = v > .01
+		-- far away the halo is a touch bigger, so two points still read down a long hall
+		local s = .5 + math.clamp(d.Magnitude - 10, 0, 40) * .012
+		e.gui.Size = UDim2.fromScale(s, s)
+		for i, r in RINGS do e.rings[i].BackgroundTransparency = 1 - (1 - r[2]) * math.min(1, v) end
+	end
+end
 -- glowing eyes: k = 0 (off) .. 1 (full)
 function M.Eyes(a, k)
 	local e = a.eyes; if not e then return end

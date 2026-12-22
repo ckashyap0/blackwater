@@ -60,7 +60,7 @@ local YANK=2.8
 -- door - but you are right at the reader beside it when it opens, so it almost never played. Now it plays from the
 -- reader too (you only need to be on your side of the doorway), he hangs a little deeper in, and he is yanked when
 -- you actually step into the doorway. Longer to catch you looking at it.
-local DOOR_READY,WAIT_MAX,REACH,NEAR_DOOR=1.0,12,40,1.4
+local DOOR_READY,WAIT_MAX,REACH,NEAR_DOOR=.7,40,44,1.4 -- (Dec 22, Ryan: every player gets it) each screen waits 40 s (was 12) for its own look
 local function smooth(u) u=math.clamp(u,0,1);return u*u*(3-2*u) end
 local function flat(v) return Vector3.new(v.X,0,v.Z) end
 local function root() local c=player.Character;return c and c:FindFirstChild('HumanoidRootPart') end
@@ -259,7 +259,13 @@ local function crackYaw(t)
 	return yaw,hold
 end
 local function stepReal(dt,kit)
-	local e=D;local rig=e.rig;e.t+=dt
+	local e=D;local rig=e.rig
+	-- (Dec 22, Ryan: 'he doesn't look down from the door like he used to') walking straight at the door used to yank him
+	-- away before he had turned. Now he hurries instead: the closer you are, the faster every beat, so he always gets to
+	-- look down at you - and he is still gone as you step in
+	do local r=root();local near=r and (r.Position-e.info.pos):Dot(e.info.n)*e.side or 99;e.near=near
+		if near<6 and not e.yank then dt*=1+1.7*(1-math.clamp((near-1.4)/4.6,0,1)) end end
+	e.t+=dt
 	local drop
 	if e.yank then
 		local y=os.clock()-e.yank
@@ -335,10 +341,11 @@ local function stepReal(dt,kit)
 		local land=TURN[#TURN][1]+TURN_TIME+EYES_LAG
 		Rig.Eyes(rig,EYE+(.95-EYE)*smooth((e.t-land)/EYES_RAMP))
 	end
+	-- (Dec 22) his eyes light up as they find you
+	do local land=TURN[#TURN][1]+TURN_TIME+EYES_LAG;pcall(Rig.Halo,rig,(rig.alpha or 0)*1.15*smooth((e.t-land)/EYES_RAMP)) end
 	-- walk up to the doorway while he hangs there: gone at once (he is never there when you step in)
 	if not e.yank and e.t<YANK then
-		local r=root()
-		if r and (r.Position-e.info.pos):Dot(e.info.n)*e.side<NEAR_DOOR then e.t=YANK end
+		if e.near<(e.t>=LOOK_AT+LOOK_TIME+.12 and NEAR_DOOR or -.4) then e.t=YANK end
 	end
 	-- (R48) the fail-safe counts animation time (dt is capped at 1/30, so a slow phone would otherwise lose the end), with a wall-time backstop
 	if not e.yank and (e.t>5.5 or os.clock()-e.born>9) then e.t=YANK end

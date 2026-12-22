@@ -14,6 +14,8 @@ local lastTankStart,lastLinePressure,lastTankTarget=5,122,30
 local function text(part,value)local label=part and part:FindFirstChildWhichIsA('TextLabel',true);if label then label.Text=value end end
 -- Cosmetic effects (tweens, sounds, readouts) must never be able to abort a task: progress is
 -- committed and published first, then effects run protected.
+-- seconds after the lever: GateCut is fully black from 4.85 s until REGROUP_HOLD (5.6 s)
+local REGROUP_AT=4.95
 local function fx(name,fn)local ok,err=pcall(fn);if not ok then warn('[ElevatorHorror] Level 5 effect failed ('..name..'): '..tostring(err))end end
 -- (R43 phase 4) a set-piece beat: every client plays Config.Level5.Beats[name] (SetPieceController)
 local function beat(model,name)model:SetAttribute('Beat_'..name,workspace:GetServerTimeNow())end
@@ -251,7 +253,7 @@ function Floor:Prepare(context)
   end})
  context.RegisterInteraction({interactionId='BW5GateRelease',target=Refs.Get(self.Model,'GateRelease'),interactionType='Panel',label='OPEN GATE',holdDuration=.5,quick=true,allowedRunPhases={FloorActive=true}, -- (Dec 20 f5fix, Ryan) a plain 0.5 s hold, no lever gesture
   canUse=function()return self:_Available(5)end,
-  complete=function()
+  complete=function(player)
    if not self:_Available(5)then return false,'Unavailable'end
    self._stage=6;self.Model:SetAttribute('GateReleased',true);self:_Publish();beat(self.Model,'GateOpen')
    fx('gate',function()
@@ -270,6 +272,8 @@ function Floor:Prepare(context)
     self.Model:SetAttribute('GateReleaseAt',workspace:GetServerTimeNow());self:_Sound(release,'lever')
     if self._context.SetStatus then self._context.SetStatus('LIFT READY')end
    end)
+   -- (Dec 22, Ryan) the whole crew comes together at the lever while every screen is black (GateCut)
+   task.delay(REGROUP_AT,function()if self._state=='Active' then fx('regroup',function()self:_Regroup(player)end)end end)
    return true,'GateReleased'
   end})
  -- The air task is the plain three-button panel again (FILL / RELEASE to the PSI on the task,
@@ -441,6 +445,52 @@ local CLIMB_SECONDS=1.05 -- the climb-in (matches the clients' HazardController 
 local ventSeen=setmetatable({},{__mode='k'}) -- player -> has been seen inside the duct since climbing in
 local ventOut=setmetatable({},{__mode='k'})  -- player -> seconds spent outside the duct after that
 local function clearVent(p)ventSeen[p]=nil;ventOut[p]=nil;p:SetAttribute('EHInVent',nil);p:SetAttribute('EHVentAt',nil);p:SetAttribute('EHVentEnd',nil)end
+-- Everyone still standing is placed in a ring round whoever pulled the gate lever, facing the way they face. A spot must
+-- have a clear line from the opener and real floor under it; the opener's own spot is the fallback.
+function Floor:_Regroup(opener)
+ local Players=game:GetService('Players')
+ local function rootOf(p)local c=p and p.Character;local r=c and c:FindFirstChild('HumanoidRootPart');local h=c and c:FindFirstChildWhichIsA('Humanoid');if r and h and h.Health>0 then return r,h end end
+ local lead,leadHum=rootOf(opener)
+ local at,look,feetY
+ if lead then at,look=lead.Position,lead.CFrame.LookVector;feetY=at.Y-leadHum.HipHeight-lead.Size.Y/2
+ else local g=Refs.Get(self.Model,'GateRelease');at=g.Position+Vector3.new(0,-2,4.5);look=Vector3.new(0,0,1);feetY=at.Y-3 end
+ look=Vector3.new(look.X,0,look.Z);look=look.Magnitude>.01 and look.Unit or Vector3.new(0,0,1)
+ local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude;params.RespectCanCollide=true
+ local skip={};for _,p in Players:GetPlayers()do if p.Character then table.insert(skip,p.Character)end end;params.FilterDescendantsInstances=skip
+ local taken={}
+ local function free(pos)
+  for _,t in taken do if (t-pos).Magnitude<2.6 then return nil end end
+  if workspace:Spherecast(at,1,pos-at,params)then return nil end
+  local down=workspace:Raycast(pos+Vector3.new(0,1,0),Vector3.new(0,-9,0),params)
+  if not down or math.abs(down.Position.Y-feetY)>1.5 then return nil end
+  return down.Position.Y
+ end
+ local moved=0
+ for _,p in Players:GetPlayers()do
+  if p==opener or (p:GetAttribute('EHLifeState')or'Alive')~='Alive' then continue end
+  local r,h=rootOf(p);if not r then continue end
+  if self._participants and next(self._participants)and self._participants[tostring(p.UserId)]==nil then continue end
+  -- nobody is left behind in a crawl duct
+  if p:GetAttribute('EHInVent')then p:SetAttribute('EHInVent',nil);p:SetAttribute('EHVentAt',nil);p:SetAttribute('EHVentEnd',nil)end
+  local spot,floorY
+  for _,radius in {3.6,5.4,7.2}do
+   for i=0,9 do
+    local a=math.rad(180+(i%2==0 and 1 or -1)*math.ceil(i/2)*36)
+    local pos=at+CFrame.fromAxisAngle(Vector3.yAxis,a):VectorToWorldSpace(look)*radius
+    local y=free(pos);if y then spot,floorY=pos,y;break end
+   end
+   if spot then break end
+  end
+  if not spot then spot,floorY=at,feetY end
+  table.insert(taken,spot)
+  local stand=Vector3.new(spot.X,floorY+h.HipHeight+r.Size.Y/2+.05,spot.Z)
+  task.spawn(function()pcall(function()p:RequestStreamAroundAsync(stand,2)end)end)
+  p.Character:PivotTo(CFrame.lookAt(stand,stand+look)*r.CFrame:ToObjectSpace(p.Character:GetPivot()))
+  r.AssemblyLinearVelocity=Vector3.zero;r.AssemblyAngularVelocity=Vector3.zero
+  moved+=1
+ end
+ self.Model:SetAttribute('RegroupedAt',workspace:GetServerTimeNow());self.Model:SetAttribute('RegroupMoved',moved)
+end
 function Floor:_PrepareVents(context)
  self._vents={}
  local root=self.Model:FindFirstChild('Ventilation');if not root then return end
