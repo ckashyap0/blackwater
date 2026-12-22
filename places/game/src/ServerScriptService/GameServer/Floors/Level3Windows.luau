@@ -9,7 +9,7 @@
 local Refs=require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs)
 local Players=game:GetService('Players')
 local W={};W.__index=W
-W.Text={Dose='Set the dose on the DOSING PUMP from the shift log',Wrong="That's not right. Check it again."}
+W.Text={Dose='Set the dose on the dosing pump from the shift log',Wrong="That's not right. Check it again."}
 W.Range=18 -- studs from the job's part (Floor 4 uses 18 too)
 W.MinOpen=.6 -- seconds a window must be open before a Done counts
 local JOBS={

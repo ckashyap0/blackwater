@@ -49,6 +49,18 @@ function Checks.Run()
   local b=Refs.Find(m,'FloorBounds');local lo=b.Position.Y-b.Size.Y/2
   assert(Refs.Find(m,'BypassWheel').Position.Y>lo,'the bypass chamber is below FloorBounds')
  end)
+ -- (R59, Chinmay) objectives read like Floors 5 and 4: no words in capitals (prompt labels are not objectives)
+ test('Objectives and warnings are in sentence case',function()
+  local label={ValveTurn=true,ValveWait=true,FanPrime=true,FanStart=true,FanWait=true,Heave=true,HeaveWait=true,Pump=true,PumpHigh=true,WheelTurn=true}
+  for key,t in Config.Text do if not label[key] then assert(not t:find('%u%u'),'Text.'..key..' has a word in capitals') end end
+  for key,t in require(root.Floors.Level3Windows).Text do assert(not t:find('%u%u'),'Windows '..key..' has a word in capitals') end
+ end)
+ test('Each filter wheel and the way out of the hatch have something to outline',function()
+  local m=template()
+  for i=1,6 do local s=Refs.Find(m,i==4 and 'F4Wheel' or 'BedStand'..i);local ov=s and s:FindFirstChild('OutlineTarget')
+   assert(ov and ov.Value and ov.Value:IsDescendantOf(m),'filter '..i..' has no outline target') end
+  assert(Refs.Find(m,'HatchLadder'),'no HatchLadder')
+ end)
  test('Every tape and PA line is short and plain',function()
   for group,list in {Tape=Config.Tape,Marty=Config.Marty} do
    for key,e in list do

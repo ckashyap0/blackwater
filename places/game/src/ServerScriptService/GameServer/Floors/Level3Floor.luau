@@ -188,7 +188,7 @@ function Floor:_Publish()
   else text=Config.Text.SamplesLab;targets={'Analyser'} end
  elseif st=='Beds' then
   text=string.format(Config.Text.Beds,self._order[self._bedIdx] or 0,self._bedIdx-1) -- (Dec 12 QA) names the next filter
-  local nxt=self._order[self._bedIdx];if nxt then targets={'BedBoard'} end
+  local nxt=self._order[self._bedIdx];if nxt then targets={'BedBoard','BedStand'..nxt} end -- (R59) the wheel too: the line already names it
  elseif st=='Filter4' then
   -- (Dec 11) like the dosing room: once the overflow has covered the wheel, the objective stays on the sump lamp
   if self:_F4Covered() then self._f4FilmSeen=true end
@@ -202,7 +202,7 @@ function Floor:_Publish()
   text=Config.Text.Vent;targets={'FanStarter'} -- (R45) the primer is a plain hold since Dec 6: no pump percentage
  elseif st=='Bypass' then
   local key=self:_KeyState()
-  if self._bypassOpen then text=Config.Text.BypassOpen
+  if self._bypassOpen then text=Config.Text.BypassOpen;targets={'HatchLadder'} -- (R59) the way out
   elseif self._turns>0 or key=='Installed' then
    text=string.format(Config.Text.Wheel,self._turns);targets={'BypassWheel'}
    if self:_Pressure()<Config.Header.WheelNeeds and not self._latched then text=text..' · '..string.format(Config.Text.Header,math.floor(self:_Pressure())) ;table.insert(targets,'HeaderPump') end

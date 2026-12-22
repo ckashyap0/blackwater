@@ -39,7 +39,7 @@ local function open(state,landing)
   if k=='GreyFaceAt' and self.BoothMartyAt then assert(roof.stopped and roof.state=='Gone') end
   old(self,k,value)
  end
- local floor=setmetatable({_marty=roof,Model=model,_Now=function()return 100 end,_ReachIn=noop,_Publish=noop},{__index=E.Floor})
+ local floor=setmetatable({_boothFigure=true,_marty=roof,Model=model,_Now=function()return 100 end,_ReachIn=noop,_Publish=noop},{__index=E.Floor})
  assert(turn(floor))
  assert(model.GreyFaceAt and math.abs(model.GreyFaceAt-102.7)<.0001,tostring(model.GreyFaceAt)..' '..tostring(cfg.Delay))
  if landing then
