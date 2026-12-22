@@ -88,3 +88,23 @@ Not to touch: `Hale` and his desk art, Marty and his markers, `BW28_*`, triggers
 ## Log
 
 - 2026-12-21: audit and spec. `studio_bridge.py shots` fixed (screen_capture now needs `datamodel_type`).
+
+## Status 2026-12-21, evening
+
+**Done**
+- Hale's typing: live in Game v1741, git 0733496.
+- Saloon, estate, nine number plates: modelled. Kit source `art/hq/kits/yard_car.py`. Nothing in the yard is swapped yet.
+- Shared wheel: 5.3k triangles. Whole car about 41k with four wheels.
+
+**Blocked: upload.** Studio's `open_cloud_invoke` fails with "Header x-api-key has a value too long. Maximum length is 4480 characters". 123 of 174 Open Cloud permissions are on for BlackWater, and the token appears to list them all. The owner has to switch some off (Studio, Assistant settings, MCP Permissions). Keep `asset:read` and `asset:write`.
+
+**Next steps**
+1. `python -u tools/studio/kit_upload.py C:/Users/chinm/Downloads/BlackWaterModels/YARD/<body|sedan|cabin|plates|wagon> <prefix>`. For `plates` add `Plate1.png` to `Plate8.png`. The sedan folder lacks the body and cabin maps on purpose: they come from `body` and `cabin`. Use the body and cabin meshes from those folders too, not from `YardCar.fbx`.
+2. Insert the FBX files, clone the parts out of the package, scale .01, check against `size_studs` in each manifest.
+3. Build `ServerStorage.R55_Kits`. Car_Body: SurfaceAppearance ColorMap = `CarBody_Overlay` with AlphaMode Overlay, part Color = that car's old Car_Body colour. Car_Glass keeps the old Glass settings and gets no maps.
+4. Swap: keep the model, `CarRoot`, `Collision` and `LightRig`. New part CFrame = `CarRoot.CFrame * CFrame.new(bbox_centre_from_origin_roblox_studs)`; set the same offset as `CarLocal` on the arrival car. Wheels: one mesh at (+-2.9, 1.2, -5.4 / 5.6); left ones turned 180 degrees about Y. Names stay `Car_TyreFL` and so on.
+5. Parked cars: `EmissiveStrength` 0 on lights and tail, CastShadow on. Arrival car: CastShadow off as before. Give each parked car its own plate map. Parked estates have `Model=Wagon`.
+6. Old cars to `ServerStorage.BackupR55` with `BackupOf`. Play the arrival cutscene, check the seats, wheels turning, lamp positions (headlamp lens is at y 2.13, the light attachment at 2.05).
+7. Then the rest of the build order: truck, street lamp, barrier, railings and pipes, building kits, tanks, walls, ground.
+
+**Bake traps found:** a mesh cut with booleans must go through `Car.take`, which cleans slivers (verify.py fails otherwise). An extruded outline must use `extrude_x`, or its faces can point inward and vanish in game.

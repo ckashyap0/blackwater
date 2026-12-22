@@ -690,7 +690,23 @@ def bake_set(objects, name, bake_size=2048, output_size=1024, *, adjust_uv=None)
         to_bpy(name + '_' + channel, np.flipud(rgb).squeeze(),
                'sRGB' if channel == 'Color' else 'Non-Color', save=os.path.join(OUT, paths[channel]))
 
-    write('Color', pushpull(emit('color')[:, :, :3], mask))
+    colour = pushpull(emit('color')[:, :, :3], mask)
+    write('Color', colour)
+    if any(getattr(nb, 'opaque', None) is not None for nb in mats):
+        # Roblox AlphaMode Overlay: alpha 0 shows the MeshPart Color, alpha 1 shows the map.
+        # A shader sets nb.opaque. Surfaces without it stay fully opaque.
+        for nb in mats:
+            if 'opaque' not in nb.mat_sockets:
+                value = getattr(nb, 'opaque', None)
+                if value is None:
+                    value = nb.N.new('ShaderNodeValue').outputs[0]
+                    value.default_value = 1
+                nb.mat_sockets['opaque'] = value
+        alpha = reduce_map(pushpull(emit('opaque')[:, :, :1], mask), output_size)
+        rgb = reduce_map(colour, output_size, color=True)
+        paths['Overlay'] = name + '_Overlay.png'
+        to_bpy(name + '_Overlay', np.flipud(np.concatenate([rgb[:, :, :3], alpha[:, :, :1]], 2)),
+               'sRGB', save=os.path.join(OUT, paths['Overlay']))
     packed = pushpull(emit('packed')[:, :, :3], mask)
     write('Rough', packed[:, :, :1])
     write('Metal', packed[:, :, 1:2])

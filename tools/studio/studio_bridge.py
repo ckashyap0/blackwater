@@ -126,7 +126,7 @@ def main():
             shots = json.load(open(args[1], encoding="utf-8"))
             os.makedirs(args[2], exist_ok=True)
             for s in shots:
-                ok, text, imgs = b.tool("screen_capture", {"studio_id": sid, "capture_id": s["id"],
+                ok, text, imgs = b.tool("screen_capture", {"studio_id": sid, "capture_id": s["id"], "datamodel_type": s.get("dm", "Edit"),
                                                            "camera_position": s["cam"], "look_at_position": s["at"]}, 90)
                 for mime, data in imgs:
                     path = os.path.join(args[2], s["id"] + (".png" if "png" in mime else ".jpg"))
