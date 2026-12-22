@@ -16,3 +16,10 @@ Branch `claude/floor3-integration-e57fa4`, base f23c372. Usage rules apply, no o
 - [ ] Merge to main, push
 - [ ] Studio turn 2: tag v3, lure v2, CAM 07, hats v3
 - [ ] Vault, board, report
+
+## Art fit, measured read-only at v1754 (raw files in tasks/R53_session_floor3)
+- **Lure lamp v2: does not fit.** It is a wall fixture. All four lamps (Dosing 1 and 2, Sump, Hatch) stand on a 1.5-stud pole and a base in open floor, about 1.8 studs high. Not placed. It needs a pole-top version, or lamps moved to walls (which changes the film paths).
+- **Switch v2: fits** the Dosing and Sump walls and the Hatch post. The lever stays still, like today's Toggle.
+- **Pump tag v3 (1.28 x 1.20):** the grey box face is about x -93.4 to -91.4, y -279.2 to -276.9, z -64.89, facing the player (+Z). Room for the tag; check what is drawn on the face by eye first.
+- **Hats v3:** pins 1.6 studs apart, wall behind them at 0.21 studs, floor clear.
+- **CAM 07:** no ChamberMonitor under the live Level3 (see below).
