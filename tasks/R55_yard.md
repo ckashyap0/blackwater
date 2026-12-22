@@ -133,3 +133,18 @@ Not to touch: `Hale` and his desk art, Marty and his markers, `BW28_*`, triggers
 - Already meshes with one flat colour (need maps, not new shapes): `PodRail`, `BasinRail`, `Bake_PB_*` pipe bridges.
 - Block pipes: Filtration hall Pipework (7 pipes, 24 flanges, 21 wall brackets, 4 valves), Enclosure rack (3 pipes of 75 studs, 13 flanges 4.1 wide, 4 columns), pods, aeration, pump house interior.
 - When Studio's window is up: capture the truck, one lamp, one flood pole and the barrier in Play before starting the next swap. Also watch one real drive through the barrier and compare frame rate with the truck shown and hidden.
+
+## Status 2026-12-22, 6:55 PM: rail and pipe kit ready, NOT in Studio
+
+- Kit `art/hq/kits/yard_pipes.py`: 20 meshes, 3 texture sheets (`YardRails`, `YardPipes`, `YardSteel`). Verified, no stacked texture islands. Delivered and uploaded: `Downloads/BlackWaterModels/YARD/pipes` (`upmap.json` has the ids).
+- Dry run repeated on the place after Ryan's v1802: same counts as before (1,410 new parts, 446 removed to backup, 403 ghosts, the script's word for old parts left as invisible colliders).
+- Pipes are 86 px per stud, rails about 300. Pipes sit under the 128 rule because most are overhead; check the low ones in Play.
+- Ryan's agent repointed 369 of 611 yard SurfaceAppearances (cars, truck, lamps, barrier included). The copies in `ServerStorage.R55_Kits` still use the old ids, so do not rebuild those models from the kit without copying the new ids over.
+
+**In my Studio turn, in this order**
+1. Captures in Play: truck, one lamp, one flood pole, barrier. One real drive through the barrier. Frame rate with the truck shown and hidden.
+2. `python tools/studio/r55/gen_pipes.py art/hq/out/yard --insert`, then run `art/hq/out/yard/pipes_build.luau`, then delete the `R55_pipes` package.
+3. `pipes_swap.luau` with `DRY = true`, compare the counts, then `DRY = false`.
+4. Texture packs: `texpack_repair.luau`, then look at a capture (a pack can say Success and still draw blank, see `Ryan_Dec22_floor5_and_textures.md`).
+5. `ServerStorage.ArtTools.WarmHolders`: run a fresh clone's `Build()` in Edit mode (usage in its header).
+6. Playtest, walk the rails, save, release the turn with the version.
