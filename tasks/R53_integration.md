@@ -47,3 +47,4 @@ Branch `claude/floor3-integration-e57fa4`, base f23c372. Usage rules apply, no o
 - Before any capture check `workspace.CurrentCamera.ViewportSize`. At 1,1: no captures, mark visual criteria "not seen by eye", place no art that has to be judged by eye. Do not request computer use or drive the window another way.
 - FIRST change of the next turn: switch the booth figure off (booth stays empty) until someone has looked at Marty through the glass. In v1761 it is still ON.
 - Still open: whether the film can be seen under the pump skid. Measured path runs mostly behind and under it, open on both sides. Not seen by eye.
+- After the playtest of what is already in Studio: R58, teammate revive on Floor 3 (tasks/R58_floor3_revive.md). Not started.
