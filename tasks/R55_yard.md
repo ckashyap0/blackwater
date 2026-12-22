@@ -136,6 +136,10 @@ Not to touch: `Hale` and his desk art, Marty and his markers, `BW28_*`, triggers
 
 ## Status 2026-12-22, 6:55 PM: rail and pipe kit ready, NOT in Studio
 
+> **Do not install the uploaded kit yet.** Its `YardSteel` parts are wrong: `Rack_Beam` lies on its side, `Pipe_Saddle` is five times too thick, `Pipe_Arm` and `Pipe_Strut` open the wrong way. Fixed in `yard_pipes.py`. Rebake that sheet only: `yard_pipes.py -- art/hq/out/yard/pipes --norender --only YardSteel`, then verify and upload the FBX and the four YardSteel maps again. Rails and pipes are fine.
+> Cause: `Car.strip` profiles are (sideways, minus along ref). `verify.py` does not catch a turned profile, so read the part's size against its spec.
+
+- Next kit started: `art/hq/kits/yard_walls.py`, 15 building parts (cladding, brick, render, plinth, coping, flashings, window, gutter, downpipe, louvre, shutter, ladder). Measurements of every building: `art/hq/out/yard/buildings_survey.txt`.
 - Kit `art/hq/kits/yard_pipes.py`: 20 meshes, 3 texture sheets (`YardRails`, `YardPipes`, `YardSteel`). Verified, no stacked texture islands. Delivered and uploaded: `Downloads/BlackWaterModels/YARD/pipes` (`upmap.json` has the ids).
 - Dry run repeated on the place after Ryan's v1802: same counts as before (1,410 new parts, 446 removed to backup, 403 ghosts, the script's word for old parts left as invisible colliders).
 - Pipes are 86 px per stud, rails about 300. Pipes sit under the 128 rule because most are overhead; check the low ones in Play.

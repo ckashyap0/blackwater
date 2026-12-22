@@ -90,14 +90,14 @@ def valve():
 
 def saddle():
     p = new('Pipe_Saddle'); s = 'PipeSteel'; a = [(0, -.98, -1.05), (0, -.4, -1.05)]+[(0, 1.05*math.sin(t), -1.05*math.cos(t)) for t in np.linspace(0, math.pi, 13)]+[(0, -.4, 1.05), (0, -.98, 1.05)]
-    p.strip(s, a, [(-.16, -.03), (.16, -.03), (.16, .03), (-.16, .03)], (1, 0, 0), caps=True)
+    p.strip(s, a, [(-.03, -.16), (.03, -.16), (.03, .16), (-.03, .16)], (1, 0, 0), caps=True)
     for d in (-1, 1): p.bx(s, (-.18, -1.03, d*1.02-.02 if d > 0 else -1.45), (.18, -.95, 1.45 if d > 0 else -1.0), .012, 1); hexy(p, 0, -.95, d*1.27, .08, .09)
     p.views = [(-50, 12), (90, 4)]; p.detail = (V(0, -.7, 1.1), .8, 60, 14); return p
 
 
 def channel(p, s, x0, x1, h, d, t):
     """Rolled channel along X, web at -Z, open toward +Z."""
-    p.strip(s, [(x0, 0, 0), (x1, 0, 0)], [(-h, -d), (h, -d), (h, d), (h-t, d), (h-t*1.3, -d+t), (-h+t*1.3, -d+t), (-h+t, d), (-h, d)], (0, 1, 0), caps=True)
+    p.strip(s, [(x0, 0, 0), (x1, 0, 0)], [(z, y) for y, z in ((-h, -d), (h, -d), (h, d), (h-t, d), (h-t*1.3, -d+t), (-h+t*1.3, -d+t), (-h+t, d), (-h, d))], (0, 1, 0), caps=True)
 
 
 def arm():
@@ -118,7 +118,7 @@ def strut():
 
 def ibeam(p, s, x0, x1, h, w, tf, tw, axis='X'):
     prof = [(-h, -w), (-h+tf, -w), (-h+tf*1.3, -tw), (h-tf*1.3, -tw), (h-tf, -w), (h, -w), (h, w), (h-tf, w), (h-tf*1.3, tw), (-h+tf*1.3, tw), (-h+tf, w), (-h, w)]
-    if axis == 'X': p.strip(s, [(x0, 0, 0), (x1, 0, 0)], prof, (0, 1, 0), caps=True)
+    if axis == 'X': p.strip(s, [(x0, 0, 0), (x1, 0, 0)], [(z, y) for y, z in prof], (0, 1, 0), caps=True)      # strip profiles are (sideways, along ref)
     else: p.strip(s, [(0, x0, 0), (0, x1, 0)], prof, (0, 0, 1), caps=True)
 
 
@@ -134,7 +134,7 @@ def beam():
 
 
 def column():
-    """19 tall on the ground, .9 square, flanges facing Z."""
+    """19 tall on the ground, .9 square, flanges facing X."""
     p = new('Rack_Column'); s = 'PipeSteel'; ibeam(p, s, .08, 18.92, .45, .45, .08, .04, axis='Y')
     p.bx(s, (-.72, .0, -.72), (.72, .1, .72), .015, 1); p.bx(s, (-.5, 18.9, -.5), (.5, 19, .5), .012, 1)
     for a in (-1, 1):
@@ -194,6 +194,7 @@ P_SHOTS = [('rails', (-9, 4.4, -13), (0, 1.8, 0), 46), ('railnear', (-3.6, 4.4, 
 def pipes_main():
     props = [rail_post(), rail_tube(), rail_bay('Rail_Bay5', 5.0), rail_bay('Rail_Bay3', 3.4)] + [pipe(t) for t in ('Grey', 'Rust', 'Blue', 'Teal')] + [flange('Pipe_FlangeS', 8, .855, .085), flange('Pipe_FlangeL', 16, .94, .045), cap()] \
         + [elbow(t) for t in ('Grey', 'Blue', 'Teal')] + [valve(), saddle(), arm(), strut(), beam(), column()]
+    if '--only' in ARGS: props = [p for p in props if p.texture_set in ARGS[ARGS.index('--only')+1].split(',')]      # rebake whole texture sets, keep the rest
     if '--clay' in ARGS or '--assembled' in ARGS:
         T = lambda x, y, z, sx=1, sy=1, sz=1: Matrix.Translation(V(x, y, z)) @ Matrix.Diagonal((sx, sz, sy, 1))
         up90 = Matrix.Rotation(math.radians(90), 4, 'Y'); want = {}
