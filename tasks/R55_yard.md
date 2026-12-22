@@ -106,3 +106,21 @@ Not to touch: `Hale` and his desk art, Marty and his markers, `BW28_*`, triggers
 - Judge metal and frame rate in Play or night lighting. Edit's noon light turns all metal white.
 
 **Bake traps found:** a mesh cut with booleans must go through `Car.take`, which cleans slivers (verify.py fails otherwise). An extruded outline must use `extrude_x`, or its faces can point inward and vanish in game.
+
+## Status 2026-12-22, 4:05 PM
+
+**Done and saved (Game v1769, not published)**
+- Service truck. Kit `art/hq/kits/yard_truck.py`, builder `tools/studio/r55/gen_truck.py`, old one `BackupR55.Replaced_ServiceTruck`. About 35k triangles assembled, over the 18k in the rule above: one truck in the yard, frame cost not measured yet.
+- 33 street lamps (26 was a miscount), 29 flood poles, the checkpoint barrier. Kit `art/hq/kits/yard_lamps.py`, builder `gen_lamps.py`, old ones `BackupR55.YardLamps`. 79 lights before and after, all pointing down. Lenses glow by emissive mask, so scripts that look for Neon do not see them; none of the yard scripts do.
+- 48 parts in the lift and on Floor 5 had no saved TexturePack. All sent again and read back with a real asset id.
+- Playtest: truck, lamps and barrier present in the run copy, 0 client errors.
+
+**Not checked**
+- How any of it looks in the game. Studio's viewport is 1x1, so no capture works until someone brings the Studio window to the front.
+- The barrier swinging up in a real drive (the skip unloads the yard first), frame rate, phone, two players.
+
+**Texture packs: how to know for sure**
+- Serialize the SurfaceAppearance (`SerializationService:SerializeInstancesAsync`) and look for an asset id after `TexturePackContent`. No id means the live game may show flat paint. A normal map on its own never gets a pack.
+- `tools/studio/r55/texpack_repair.luau` scans the whole game in slices, `texpack_slow.luau` repairs under the upload limit. Detach the SurfaceAppearance before resetting a map: resetting in place costs two uploads and trips the limit.
+
+**Next:** railings and pipes, building kits, tanks, walls, ground.
