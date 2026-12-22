@@ -43,3 +43,4 @@ Next steps, in order:
 3. Crank and valve progress: ease the replicated 1% steps on the client (InteractionService `EHWorkProgress`).
 4. Per-frame scans left: SetPieceFX 164-169, MechanismController 338, ScreenFade 351, SetPieceController 121 and 223 (held script: edit Studio's copy by insertion).
 5. Playtest Floors 5 and 4, save, commit.
+6. Codex review of commit 8f13f58 (ReviveService `_Revive`, MartyF3 `_HuntStep`) did not run: Codex hit its own usage limit, back at 10:55 PM on 21 Dec. Run it then.
