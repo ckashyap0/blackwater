@@ -103,7 +103,7 @@ def take(s, name, what):
 def main(cmd="status", name="", what="", minutes="50"):
     if cmd == "status":
         return show(load())
-    if not name:
+    if not name or name.startswith("-"):
         raise SystemExit(__doc__)
     if cmd == "wait":
         end = time.time() + float(minutes) * 60
