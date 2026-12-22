@@ -3,9 +3,9 @@
 -- Level3Floor_Dec5f3 and the old build in ServerStorage.BW_Level3_Old_Dec5).
 -- One stage machine. Each stage owns its jobs; Marty is a separate machine (MartyF3) that only hears about
 -- noise and stage changes from here (concurrent machines, research note "Research - Horror, Roblox & Code").
---   Arrival  (R45) Marty waits on the landing as the normal man one last time (TalkSets L3A). The passage
---            (Ref L3TalkBarrier) opens when someone's talk with him is over. He leaves once nobody sees him.
---   Dosing   Shut the dosing valve on the skid. (R45) The black water film wakes when the crew comes in, runs to
+--   Arrival  (R45) Marty waits on the landing as the crew's supervisor (TalkSets L3A). The passage
+--            (Ref L3TalkBarrier) opens on his warning about the light. He leaves once nobody sees him.
+--   Dosing   Shut the dosing valve on the skid. (R45) The black water film wakes after the dose is set, runs to
 --            the lit work lamp, puts it out and then lies over the valve; the WORK LAMP switch lights a lamp at
 --            the far end, the film runs there and the valve is free for a while (the light rule).
 --   Vent     (R45c: moved here, next to the dosing room) Prime the fan in the fan room; the extract fan spins up
@@ -175,7 +175,9 @@ function Floor:_Publish()
   -- (Dec 11: 'it just cycles between the 2 tasks') the film chases torches back and forth across the valve, so once it
   -- has covered the valve the objective stays on the lamp until the lamp is lit, instead of flipping with every pass
   if self:_DosingCovered() then self._dosingFilmSeen=true end
-  if self._dosingFilmSeen and not self:_LureLit('DosingLure2') then text=Config.Text.DosingFilm;targets={'DosingLampSwitch'}
+  if self._dosingFilmSeen and not self:_LureLit('DosingLure2') then
+   if self:_DosingShown() then text=Config.Text.DosingFilm;targets={'DosingLampSwitch'}
+   else text=Config.Text.DosingWatch end
   elseif self:_LureLit('DosingLure2') then text=Config.Text.DosingGo;targets={'DosingValve'} -- (R45 playtest) say the lamp buys time
   else text=Config.Text.Dosing;targets={'DosingValve'} end
  elseif st=='Samples' then
@@ -216,8 +218,8 @@ function Floor:_Publish()
  local enable=self._context.SetInteractionEnabled
  if enable then
   local live=self._state=='Active'
-  enable('BW3DosingValve',live and st=='Dosing' and not self:_DosingCovered()) -- (R46) no prompt under the film
-  enable('BW3DosingLamp',live and st=='Dosing' and not self:_LureLit('DosingLure2'))
+  enable('BW3DosingValve',live and st=='Dosing' and self:_DosingValveReady()) -- (R46) no prompt under the film
+  enable('BW3DosingLamp',live and st=='Dosing' and self:_DosingLampReady())
   for _,i in TAPS do enable('BW3Tap'..i,live and st=='Samples' and not self._taps[i]) end
   enable('BW3Analyse',live and st=='Samples' and self._tapCount>=NEED and not self._analyse)
   for i=1,6 do if i~=4 then enable('BW3Bed'..i,live and st=='Beds' and not self._beds[i]) end end
@@ -261,18 +263,41 @@ function Floor:_DosingCovered()
  local wet=self._water:Covers(r,valve.Position,Config.Light.Cover+(self._dosingWet and 1 or 0))
  self._dosingWet=wet;return wet
 end
--- the crew comes into the dosing room: the film wakes and goes for the lit work lamp
+-- The first lamp teaches the rule. A missing prop must never lock the switch.
+function Floor:_DosingShown()
+ local m=self.Model
+ if m:GetAttribute('LureOut_DosingLure1') or not self:_ReachIn('Dosing') or not Ref(m,'DosingLure1') then return true end
+ local woke=m:GetAttribute('DosingWokeAt')
+ return woke~=nil and self:_Now()-woke>=Config.Light.DosingShowSeconds
+end
+function Floor:_DosingLampReady()
+ return (not self._windows or self._windows:Passed('Dose')) and self:_DosingShown() and not self:_LureLit('DosingLure2')
+end
+function Floor:_DosingValveReady()
+ if self._windows and not self._windows:Passed('Dose') then return false end
+ return not self:_DosingCovered()
+end
 function Floor:_DosingStep()
- if self._stage~='Dosing' then return end
+ if self._state~='Active' or self._stage~='Dosing' then return end
  local r=self:_ReachIn('Dosing');local lamp=Ref(self.Model,'DosingLure1')
  if r and lamp and r.folder:GetAttribute('Asleep') then
-  for _,p in self:_Crew()do
-   local root=rootOf(p)
-   if root and (root.Position-lamp.Position).Magnitude<=24 then self._water:Wake(r.id);self.Model:SetAttribute('DosingWokeAt',self:_Now());break end
+  local wake=false
+  if self._windows and self._windows._hasDose then
+   local dose=self.Model:GetAttribute('WinDoseAt')
+   wake=dose~=nil and self:_Now()-dose>=Config.Light.DosingWakeDelay
+  else
+   for _,p in self:_Crew()do
+    local root=rootOf(p)
+    if root and (root.Position-lamp.Position).Magnitude<=24 then wake=true;break end
+   end
   end
+  if wake then self._water:Wake(r.id);self.Model:SetAttribute('DosingWokeAt',self:_Now()) end
  end
- local covered=self:_DosingCovered()
- if covered~=self._wasCovered then self._wasCovered=covered;self:_Publish() end
+ local covered,shown=self:_DosingCovered(),self:_DosingShown()
+ if covered~=self._wasCovered or shown~=self._wasShown then
+  self._wasCovered,self._wasShown=covered,shown
+  self:_Publish()
+ end
 end
 -- (R45b) Filter 4: the overflow lies over the wheel until the sump lamp draws it back to the drain
 function Floor:_F4Covered()
@@ -334,7 +359,7 @@ function Floor:_LureOut(lamp)
  if ref=='DosingLure1' or ref=='DosingLure2' then local r=self:_ReachIn('Dosing');if r then self._water:SetRest(r.id,Config.Light.DosingCover) end end
  self:_Publish()
 end
------------------------------------------------------------------- (R45) the landing: normal Marty, one last time
+------------------------------------------------------------------ (R45) the landing: Marty the supervisor
 function Floor:_ArrivalStep()
  if self._stage~='Arrival' then return end
  local done=self._npc==nil
@@ -384,7 +409,16 @@ function Floor:_OpenBypass()
  self._bypassOpen=true;self._turns=Config.Work.BypassWheel
  -- (R45c) the hatch film drains while the grey face plays (the water loop stops once the floor completes at Lift)
  local hr=self:_ReachIn('Hatch');if hr and self._water then self._water:SetRestSpeed(hr.id,0,nil) end
- m:SetAttribute('BypassOpenAt',t);m:SetAttribute('GreyFaceAt',t+G.Delay)
+ -- Reserve the booth only after the roof actor has retired. A chase keeps the room empty.
+ local roof=self._marty
+ local at=t+G.Delay
+ local clear=roof and not roof:_OnLanding() and (roof.state=='Hidden' or roof.state=='Overhead' or roof.state=='Gone')
+ if clear then
+  roof.huntArmed=nil;roof.noise=nil
+  roof:Stop()
+ end
+ m:SetAttribute('BoothMartyAt',clear and at or nil)
+ m:SetAttribute('BypassOpenAt',t);m:SetAttribute('GreyFaceAt',at)
  self:_Publish()
  task.delay(G.Delay+G.End,function()
   -- (R45) never complete while the run waits for a reconnect: the completion would be refused and lost
@@ -449,8 +483,8 @@ function Floor:Prepare(context)
  end
  -- (R45) Marty on the landing: the passage stays shut until a talk with him is over
  local mk=m:FindFirstChild('MartyMarkers');self._npc=mk and mk:FindFirstChild('Marty')
- -- (Dec 14 martymech, Ryan: no seeing or talking to Marty on Floor 3 outside a chase) the landing Marty is parked unseen
- if self._npc then self._npc.Parent=nil;self._npc=nil end
+ -- (Dec 21 R53, Chinmay) replaces the Dec 14 rule: outside a chase Marty may be seen and heard here as the crew's
+ -- supervisor. He briefs them on the landing, then leaves unseen (_NpcStep). The roof Marty waits until he has gone.
  if self._npc then self._npc:SetAttribute('TalkSets','L3A');self._npc:SetAttribute('NoTurn',false) end
  local barrier=Ref(m,'L3TalkBarrier');if barrier then barrier.CanCollide=self._npc~=nil end
  local HOLD_FOR={Crank=2,Lever=1.5,Pump=2} -- (R45b phone pass: was 3/2/3, plus InteractionService's .5 s)
@@ -509,12 +543,12 @@ function Floor:Prepare(context)
   function()
    if not at('Dosing') then return false,'Unavailable' end
    if self._windows and not self._windows:Passed('Dose') then return false,'NeedDose' end -- (Dec 14 f3windows) the dose first
-   if self:_DosingCovered() then return false,'BlackWater' end
+   if not self:_DosingValveReady() then return false,'BlackWater' end
    return true
   end)
  -- 1b (R45) the far work lamp: the film runs to it and leaves the valve
  job('BW3DosingLamp','DosingLampSwitch','WORK LAMP',{holdDuration=Config.Holds.Lamp},
-  function()return at('Dosing') and not self:_LureLit('DosingLure2'),'Unavailable' end,
+  function()return at('Dosing') and self:_DosingLampReady(),'Unavailable' end,
   function()
    local l=Ref(m,'DosingLure2');if l then l:SetAttribute('LureSeconds',Config.Light.WorkLampSeconds);BlackWater.SetLure(l,true) end
    -- (Dec 11 fix: 'cant press E, it cycles between the 2 tasks') the film always draws off the valve while the lamp
@@ -752,7 +786,7 @@ function Floor:_Step(dt)
  local m=self.Model
  -- (R45) arrival: the passage opens when a talk with Marty is over (no Marty: after a moment, as before)
  if self._stage=='Arrival' then
-  if self._npc then self:_ArrivalStep() else self:_OpenPassage() end -- (Dec 14 martymech) no landing talk: open at once (stamps MetMartyAt)
+  if self._npc then self:_ArrivalStep() else self:_OpenPassage() end -- (no landing Marty in the template: open at once)
  end
  self:_NpcStep()
  if self._water then self._water:Step(dt) end

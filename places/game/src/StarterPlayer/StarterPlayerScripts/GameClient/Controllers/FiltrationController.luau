@@ -33,10 +33,17 @@ function Controller:Init()
  for _,n in {'Gauge','Torch'} do local g=gui:FindFirstChild(n);if g then g.Visible=false end end
  local b=gui:FindFirstChild('Black');if b then b.BackgroundTransparency=1 end
 end
+local function clearPowered(b)
+ if not b then return end
+ for lamp,entry in b.powered do
+  if lamp.Parent then lamp.Brightness=entry.base end
+  entry.dip=nil
+ end
+end
 function Controller:_Floor()
  local f=self._floor
  if f and f.Parent and f:GetAttribute('EncounterId')=='Level3' then return f end
- self._floor=nil;self._bound=nil
+ clearPowered(self._bound);self._floor=nil;self._bound=nil
  local rt=workspace:FindFirstChild('Runtime');local env=rt and rt:FindFirstChild('DescentEnvironment')
  if env then for _,m in env:GetChildren() do if m:GetAttribute('EncounterId')=='Level3' then self._floor=m;self:_Bind(m);return m end end end
  return nil
@@ -87,6 +94,9 @@ function Controller:_Bind(m)
  if hb then for _,e in b.beams do local a=e.b.Attachment0;local top=a and a.WorldPosition
   if top then for _,p in hb:GetDescendants() do if p.Name=='HBLight' and p:IsA('BasePart') and (p.Position-top).Magnitude<2 then
    e.lamp={};for _,l in p:GetChildren() do if l:IsA('Light') then table.insert(e.lamp,l) end end;break end end end end end
+ b.powered={}
+ for _,entry in b.hall do b.powered[entry.l]=entry end
+ for _,entry in b.flicker do b.powered[entry.l]=entry end
  self._bound=b
 end
 function Controller:_Toast(text)
@@ -205,10 +215,13 @@ function Controller:_Beds(floor,b)
  end
  b.powerWant=want
  b.power=(b.power or 1)+(want-(b.power or 1))*math.min(1,(want<1 and 6 or 1.2)*(1/60))
- for _,h in b.hall do h.l.Brightness=h.base*b.power end
+ for _,h in b.hall do h.l.Brightness=h.base*b.power*(h.dip or 1) end
  for _,e in b.beams do
   -- (Dec 20 f3list) fades with its own lamp (about half a second), off entirely once the lamp is dark
-  local on=1;if e.lamp then on=0;for _,l in e.lamp do if l.Enabled and l.Brightness>.05 then on=1;break end end end
+  local on=1;if e.lamp then on=0;for _,l in e.lamp do if l.Enabled and l.Brightness>.05 then
+   local record=b.powered[l]
+   on=math.max(on,(record and record.dip) or 1)
+  end end end
   e.k=(e.k or on)+(on-(e.k or on))*math.min(1,4*(1/60));e.b.Enabled=e.k>.02
   e.b.Brightness=e.base*b.power*e.k
  end
@@ -226,7 +239,7 @@ function Controller:_Beds(floor,b)
    if not f.start and t>=f.next then f.start=t end
    if f.start then local hz=math.min(FL.Hz,8);k=(math.floor((t-f.start)*hz*2)%2==0) and (FL.Low or .35) or 1 end
   end
-  f.l.Brightness=f.base*k*b.power
+  f.l.Brightness=f.base*(f.dip or k)*b.power
   -- (Dec 20 lightshaft) a flickering lamp's dust shaft (BWShaft attribute) dims once per burst with it, gently, never strobing
   local sh=f.l:GetAttribute('BWShaft');if sh then for _,e in b.beams do if e.b:GetAttribute('BWShaft')==sh then e.b.Brightness=e.base*b.power*(e.k or 1)*(f.start and .8 or 1) end end end
  end
@@ -256,7 +269,9 @@ function Controller:Start()
   local t=self._player:GetAttribute('EHL3Toast');if t then self:_Toast(t) end
  end))
  local okM,MartyF3=pcall(require,Shared.Utilities.MartyF3Client)
- if okM then pcall(MartyF3.Start,function()return self:_Floor()end,self._scope) else warn('[ElevatorHorror] Marty F3 client missing: '..tostring(MartyF3)) end
+ if okM then pcall(MartyF3.Start,function()return self:_Floor()end,self._scope,function(l)
+  return self._bound and self._bound.powered[l]
+ end) else warn('[ElevatorHorror] Marty F3 client missing: '..tostring(MartyF3)) end
  -- the cough shake runs after the camera has been placed
  RunService:BindToRenderStep('BW3Cough',Enum.RenderPriority.Camera.Value+5,function(dt)pcall(self._CoughStep,self,dt)end)
  self._scope:Add(function()RunService:UnbindFromRenderStep('BW3Cough')end)
@@ -279,6 +294,7 @@ function Controller:_RestoreLighting()
  if g and g[1].Parent then g[1].Contrast,g[1].Saturation,g[1].TintColor=g[2],g[3],g[4] end
 end
 function Controller:Destroy()
+ clearPowered(self._bound)
  if self._fogBase then self:_RestoreLighting() end
  if self._scope then self._scope:Destroy() end
 end

@@ -54,8 +54,8 @@ M.Sets = {
 	L52 = {
 		{who = 'him', text = "Everything alright? Holler if you need me."},
 	},
-	-- (R45) Level 3, at the landing when the doors open (TalkSets L3A). The last time the crew sees him as the
-	-- normal man. On Floor 4 he walked at them in the dark and they woke on the floor; here he acts like they
+	-- (R45) Level 3, at the landing when the doors open (TalkSets L3A). The crew sees him as the normal man
+	-- here and again behind the booth glass (Dec 21 R53). On Floor 4 he walked at them in the dark and they woke on the floor; here he acts like they
 	-- dreamed it. Small things are off (wet sleeves, he knows about Four). One sentence per line.
 	L3A1 = {
 		{who = 'him', text = "There you are. Everyone get down from Four all right?"},
@@ -64,7 +64,7 @@ M.Sets = {
 		{who = 'you', text = "Your arms were black. Are you even human?"},
 		{who = 'him', text = "Am I human? Listen to yourself."},
 		{who = 'you', text = "...Then why are your sleeves dripping?"},
-		{who = 'him', text = "Leaky pipes. Dosing room's on your left, shut the valve on the drum."},
+		{who = 'him', text = "Leaky pipes. Dosing room's on your left. Set the pump, then shut the valve."},
 		{who = 'him', text = "If the drains go black, it goes for light. Keep your torch off it."},
 	},
 	L3A2 = {

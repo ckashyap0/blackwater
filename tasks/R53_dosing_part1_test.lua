@@ -23,7 +23,7 @@ end
 for _,k in ipairs({'Dosing','DosingFilm','DosingGo','DosingWatch'})do
  Config.Text[k]=assert(cfg:match(k.."='([^']+)'"))
 end
-assert(Config.Text.DosingFilm:find('by the door'))
+assert(Config.Text.DosingFilm:find('on the wall'))
 local env=setmetatable({Config=Config,Floor={},TAPS={},STAGES={'Dosing'},NEED=3,
  W={Text={Dose='Dose'}},Ref=function(m,k)return m[k] end,
  rootOf=function(p)return p end,

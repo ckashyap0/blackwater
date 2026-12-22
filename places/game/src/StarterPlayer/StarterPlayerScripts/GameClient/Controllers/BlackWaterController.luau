@@ -185,8 +185,8 @@ function Controller:_Monitor(b,floor,now)
  local state='Dark'
  if type(at)=='number' then
   local t=now-at
-  if t>=0 and t<G.EyesAt then state='Lit'
-  elseif t>=G.EyesAt and t<G.Hold then state='Eyes'
+  if t>=0 and t<G.Hold then
+   if MartyGrey.OnCamera(floor,at,now) then state=t<G.EyesAt and 'Lit' or 'Eyes' else state='Empty' end
   elseif t>=G.Hold and t<G.Hold+G.Dark then state='Static'
   elseif t>=G.Hold+G.Dark and t<G.Hold+G.Dark+G.Empty then state='Empty' end
  end

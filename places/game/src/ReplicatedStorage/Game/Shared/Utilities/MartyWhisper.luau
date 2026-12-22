@@ -18,8 +18,8 @@ local Players=game:GetService('Players')
 local Fear=require(RS.Game.Shared.Utilities.MartyFear)
 -- (Dec 14, voice agent; Ryan: 'custom voice lines of him... laughing scarily and quietly and whispering while you do
 -- tasks') his OWN voice now: Utilities.MartyVoice takes (words, almost-words, a hush, a breath; licensed stand-ins until
--- the originals in vault Assets/Audio/Marty are uploaded). Floors 4 AND 3 (on 3 you never see him outside a chase, so
--- his voice is most of his presence); Floor 5 stays silent (Config.Level5.TaskScares). Rarer and untimed: a random
+-- the originals in vault Assets/Audio/Marty are uploaded). Floors 4 AND 3 (on 3 you see him on the landing and in
+-- the booth, never on the roof, so in between his voice is most of his presence); Floor 5 stays silent (Config.Level5.TaskScares). Rarer and untimed: a random
 -- 40-90 s gap, about half of the jobs, never right on another hook (ScareLedger), never in a chase or near a job's end.
 local okV,Voice=pcall(require,RS.Game.Shared.Utilities.MartyVoice)
 local okL,Ledger=pcall(require,RS.Game.Shared.Utilities.ScareLedger)

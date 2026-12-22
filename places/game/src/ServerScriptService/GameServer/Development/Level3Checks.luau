@@ -12,8 +12,10 @@ function Checks.Run()
  local Contract=require(game.ReplicatedStorage.Game.Shared.Contracts.FloorContract)
  local results={};local function test(name,fn)local ok,err=xpcall(fn,debug.traceback);table.insert(results,{name=name,passed=ok,error=not ok and tostring(err)or nil})end
  local function template()return game.ServerStorage.GameAssets.FloorTemplates.Level3 end
- local function fixture(fn)
-  local m=template():Clone();m.Parent=workspace
+ local function fixture(fn,withoutPump)
+  local m=template():Clone()
+  if withoutPump then Refs.Get(m,'DosePump'):Destroy() end
+  m.Parent=workspace
   local f=Floor.new(m,3);local defs={};local count=0;local enabled={};local work={}
   f:Prepare({RunId='HorrorFixture',IsSuspended=function()return false end,RegisterInteraction=function(d)defs[d.interactionId]=d end,
    RegisterItem=function()end,RegisterSocket=function()end,SetInteractionEnabled=function(id,on)enabled[id]=on end,SetStatus=function()end,
@@ -35,7 +37,7 @@ function Checks.Run()
   'GaugeDosing','GaugeFan','GaugeF4','GaugeHeader','GaugeWheel','GaugeBreaker1','GaugeBreaker2','GaugeBreaker3','GaugeBreaker4',
   'DosingWheelProp','F4WheelProp','BypassWheelProp',
   -- (R45)
-  'DosingLure1','DosingLure2','DosingLampSwitch','L3TalkBarrier','ChamberZone','CamPayA','CamPayB','BoothBulb','BoothPuddle'} -- (Dec 17) MartyArrival dropped: no Marty talk on Floor 3
+  'DosingLure1','DosingLure2','DosingLampSwitch','L3TalkBarrier','ChamberZone','CamPayA','CamPayB','BoothBulb','BoothPuddle','MartyArrival'} -- (Dec 21 R53) MartyArrival is back
   for i=1,6 do table.insert(names,'BedWater'..i) end
   for i=1,3 do table.insert(names,'SampleTap'..i) end
   for i=1,6 do table.insert(names,'BedStand'..i) end
@@ -58,8 +60,13 @@ function Checks.Run()
  end)
  test('Six jobs run in order, the grey face plays and the lift completes the floor exactly once',function()fixture(function(f,defs,m,count,enabled,work)
   assert(f._stage=='Arrival')
-  -- (Dec 17) no Marty talk on Floor 3: the arrival passage opens on its own and still stamps MetMartyAt
-  f._activeAt-=60;f:_Step(.2);assert(f._stage=='Dosing' and not Refs.Find(m,'L3TalkBarrier').CanCollide,'arrival did not open on its own')
+  -- (Dec 21 R53) the passage stays shut until a talk with Marty reaches Arrival.OpenAtLine
+  f._activeAt-=60;f:_Step(.2);assert(f._stage=='Arrival','arrival opened without the talk')
+  assert(Refs.Find(m,'L3TalkBarrier').CanCollide,'barrier open before the talk')
+  local open=require(game.ReplicatedStorage.Game.Shared.Utilities.MartyTalk).Sets.L3A1[Config.Arrival.OpenAtLine]
+  assert(open and open.who=='him' and open.text:find('light'),'the passage does not open on the light warning')
+  f:_OpenPassage();assert(f._stage=='Dosing' and not Refs.Find(m,'L3TalkBarrier').CanCollide)
+  assert(f._marty:_OnLanding(),'the roof Marty is free while the landing Marty is still there')
   assert(m:GetAttribute('MetMartyAt')~=nil,'MetMartyAt not stamped')
   -- (Dec 14 f3windows) the dose window comes before the valve (Floors.Level3Windows); a wrong or foreign Done never counts
   local win=f._windows;assert(win,'no window jobs')
@@ -69,14 +76,37 @@ function Checks.Run()
   local okO,whyO=use(defs,'BW3Dose');assert(not okO and whyO=='NeedWindow','the dose window opened for a non-player')
   assert(not win:Check('Dose',win._dose+5) and not win:Check('Dose',tostring(win._dose)) and win:Check('Dose',win._dose),'dose check')
   win:_OnTask(P,'Done','Dose',1,win._dose);assert(not win:Passed('Dose'),'a Done with no open window was accepted')
+  local r=f:_ReachIn('Dosing');assert(r,'no dosing reach')
+  local now=f:_Now();local clock=f._Now;f._Now=function()return now end
+  local pump=Refs.Get(m,'DosePump').Position
+  local employee=Instance.new('Folder');employee.Parent=m
+  local crew,waterCrew=f._Crew,f._water._Crew
+  f._Crew=function()return {{Character={FindFirstChild=function()return {Position=pump} end}}} end
+  f._water._Crew=function()return {{player=employee,pos=pump,feet=pump-Vector3.new(0,3,0),lit=true}} end
+  for _=1,300 do
+   now+=.1;f._water:Step(.1);f:_DosingStep()
+   assert(r.folder:GetAttribute('Asleep') and not employee:GetAttribute('EHLightSnuffAt') and not employee:GetAttribute('EHLightBlocked'))
+  end
+  f._Crew=crew;f._water._Crew=waterCrew
   win:_Finish('Dose',P);assert(win:Passed('Dose') and enabled.BW3DosingValve==true and not enabled.BW3Dose,'the valve did not open after the dose')
   -- (R45) the film over the valve blocks it; the far work lamp draws it off
-  local r=f:_ReachIn('Dosing');assert(r,'no dosing reach')
+  now=m:GetAttribute('WinDoseAt')+Config.Light.DosingWakeDelay-.01
+  f:_DosingStep();assert(r.folder:GetAttribute('Asleep'))
+  now+=.02;f:_DosingStep();assert(not r.folder:GetAttribute('Asleep') and m:GetAttribute('DosingWokeAt')==now)
+  f._Now=clock
   f._water:SetHead(r.id,Config.Light.DosingCover);assert(f:_DosingCovered(),'film at cover length does not cover the valve')
   local okV,whyV=use(defs,'BW3DosingValve');assert(not okV and whyV=='BlackWater','valve turned under the film')
-  f:_Publish();assert(m:GetAttribute('TaskTarget')=='DosingLampSwitch','objective does not point at the lamp switch')
+  f:_DosingStep()
+  assert(m:GetAttribute('TaskText')==Config.Text.DosingWatch and m:GetAttribute('TaskTarget')=='' and not enabled.BW3DosingLamp)
+  assert(not use(defs,'BW3DosingLamp'),'premature lamp')
+  m:SetAttribute('LureOut_DosingLure1',f:_Now());f:_DosingStep()
+  assert(enabled.BW3DosingLamp and m:GetAttribute('TaskTarget')=='DosingLampSwitch','objective does not point at the lamp switch')
   assert(use(defs,'BW3DosingLamp'));assert(Refs.Find(m,'DosingLure2'):GetAttribute('Lit')==true,'work lamp did not light')
-  f._water:SetHead(r.id,0);assert(not f:_DosingCovered())
+  assert(not enabled.BW3DosingValve and not use(defs,'BW3DosingValve'),'lit lamp bypassed the film')
+  f._water:SetHead(r.id,0);f:_DosingStep();assert(enabled.BW3DosingValve)
+  local far=Refs.Get(m,'DosingLure2')
+  far:SetAttribute('Lit',false);f:_LureOut(far)
+  assert(enabled.BW3DosingValve and m:GetAttribute('TaskTarget')=='DosingLampSwitch','dry valve locked when lamp expired')
   -- (Dec 11 tasks) StepHold: three turns; a turn while the needle is in the red kicks back and costs one
   local dv=f._stepJobs.BW3DosingValve
   assert(use(defs,'BW3DosingValve') and dv.step==1,'first valve turn')
@@ -175,10 +205,78 @@ function Checks.Run()
   for _=2,Config.Step.Wheel.Turns do assert(use(defs,'BW3BypassWheel')) end
   assert(type(m:GetAttribute('GreyFaceAt'))=='number','no grey face after three turns')
  end)end)
+ test('Dosing switch timeout republishes without lamp event',function()fixture(function(f,_,m,_,enabled)
+  f:_OpenPassage();f._windows:_Finish('Dose',P)
+  m:SetAttribute('WinDoseAt',f:_Now()-Config.Light.DosingWakeDelay-1);f:_DosingStep()
+  f._water:SetHead(f:_ReachIn('Dosing').id,Config.Light.DosingCover);f:_DosingStep()
+  assert(not enabled.BW3DosingLamp)
+  m:SetAttribute('DosingWokeAt',f:_Now()-Config.Light.DosingShowSeconds);f:_DosingStep()
+  assert(enabled.BW3DosingLamp and m:GetAttribute('TaskTarget')=='DosingLampSwitch')
+ end)end)
+ test('Without DosePump the doorway still wakes the film',function()fixture(function(f,_,m)
+  f:_OpenPassage();assert(not f._windows._hasDose)
+  local lamp=Refs.Get(m,'DosingLure1')
+  f._Crew=function()return {{Character={FindFirstChild=function()return lamp end}}} end
+  f:_DosingStep();assert(m:GetAttribute('DosingWokeAt') and not f:_ReachIn('Dosing').folder:GetAttribute('Asleep'))
+ end,true)end)
+ test('Jumping from Dosing to Samples releases the old window through Publish',function()fixture(function(f)
+  f:_OpenPassage()
+  local win=assert(f._windows)
+  win._locks.Dose={player=P,serial=99,at=os.clock()}
+  f:Debug('Stage=Samples')
+  assert(f._stage=='Samples' and not win._locks.Dose and not win:Passed('Dose'),'stage jump retained or completed Dose')
+ end)end)
+ test('Roof Marty waits until landing Marty leaves',function()fixture(function(f)
+  f:_OpenPassage()
+  local mm=assert(f._marty);local npc=assert(f._npc);assert(npc.Parent)
+  mm:Force('Hidden');mm.data.until_=0;f._cutUntil=0
+  local calls=0
+  mm._Crew=function()return {{pos=Vector3.zero,vel=Vector3.zero}} end
+  mm._SpawnOverhead=function()calls+=1;return true end
+  mm:Step(.2);assert(calls==0,'roof Marty overlapped landing Marty')
+  f._metAt=os.clock()-Config.Arrival.LeaveAfter-1
+  f:_NpcStep()
+  assert(not npc.Parent and f.Model:GetAttribute('MartyLeftAt')~=nil,'landing Marty stayed behind')
+  mm:Step(.2);assert(calls==1,'roof Marty stayed blocked after landing Marty left')
+ end)end)
+ test('Bypass booth retires the roof actor before the reveal',function()fixture(function(f,_,m)
+  local roof=assert(f._marty)
+  if f._npc then f._npc.Parent=nil end
+  assert(not roof:_OnLanding())
+  roof:Noise(Vector3.zero,1)
+  f:_OpenBypass()
+  assert(roof.stopped and not roof.noise and not roof.huntArmed)
+  assert(type(m:GetAttribute('GreyFaceAt'))=='number' and m:GetAttribute('BoothMartyAt')==m:GetAttribute('GreyFaceAt'))
+ end)end)
+ test('Bypass booth stays empty with a teammate on the landing',function()fixture(function(f,_,m)
+  assert(f._marty:_OnLanding())
+  f:_OpenBypass()
+  assert(f._marty:_OnLanding() and not m:GetAttribute('BoothMartyAt'))
+ end)end)
+ test('Bypass booth stays empty during a chase',function()fixture(function(f,_,m)
+  local roof=assert(f._marty)
+  if f._npc then f._npc.Parent=nil end
+  roof:_Enter('Hunt',{repath=0})
+  f:_OpenBypass()
+  assert(not roof.stopped and roof.state=='Hunt')
+  assert(type(m:GetAttribute('GreyFaceAt'))=='number' and m:GetAttribute('BoothMartyAt')==nil)
+ end)end)
  test('Marty stays hidden through arrival and holds still during a camera cut',function()fixture(function(f)
   local mm=f._marty;assert(mm,'no Marty')
   for _=1,20 do f:_Step(.2) end;assert(mm.state=='Hidden','Marty showed during arrival: '..tostring(mm.state))
-  f._cutUntil=os.clock()+5;mm:Force('Hunt');local pos=mm.pos;mm:Step(.2);assert(mm.pos==pos,'Marty moved during a cut')
+  f:_OpenPassage();mm:Force('Hunt')
+  assert(mm.state=='Telegraph' and mm.pos~=nil,'hunt did not produce a telegraph position')
+  local stamp=mm.model:GetAttribute('MF3TeleAt')-10;mm.model:SetAttribute('MF3TeleAt',stamp)
+  mm.stateAt=os.clock()-5
+  f._cutUntil=os.clock()+5
+  local pos=mm.pos;mm:Step(.2)
+  assert(mm.state=='Telegraph' and mm.pos==pos,'Marty acted during a cut')
+  f._cutUntil=0;mm:Step(.2)
+  assert(mm.state=='Telegraph' and mm.model:GetAttribute('MF3TeleAt')~=stamp,'warning did not restart')
+  mm.stateAt=os.clock()-3.8;mm:Step(.2)
+  assert(mm.state=='Telegraph','Marty dropped before four seconds')
+  mm.stateAt=os.clock()-4.1;mm:Step(.2)
+  assert(mm.state=='Drop','Marty did not drop after the restarted warning')
  end)end)
  return {results=results}
 end

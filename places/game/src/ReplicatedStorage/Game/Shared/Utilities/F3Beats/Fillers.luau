@@ -99,13 +99,14 @@ B[4]={id='lamp',kind='E',filler=true,
 				if d>=c.Near and d<=c.Far then local s=ctx.rng:NextNumber()+(ctx.lookingAt(l.Parent.Position,.5) and 1 or 0);if s>bs then bs=s;pick=l end end
 			end
 		end
-		if not pick or not ctx.claim() then return false end
-		local b0=pick.Brightness;local w=b0;local skip=false
-		-- put it back only if nobody else (a blackout, the director) changed it meanwhile
-		local restore,over=ctx.guard(function()if not skip and pick.Parent and math.abs(pick.Brightness-w)<1e-3 then pick.Brightness=b0 end end)
-		local function set(k)if skip or not pick.Parent then return end;if math.abs(pick.Brightness-w)>1e-3 then skip=true return end;w=b0*k;pick.Brightness=w end
+		if not pick then return false end
+		local dip=require(game.ReplicatedStorage.Game.Shared.Utilities.MartyF3Client).FarLamp(pick)
+		if not dip or not ctx.claim() then return false end
+		local complete=false
+		local restore,over=ctx.guard(function()if complete then dip(false) else dip() end end)
+		local function set(k)dip(k)end
 		local function ramp(a,b,sec)local t0=os.clock();while not over() and os.clock()-t0<sec do local u=(os.clock()-t0)/sec;set(a+(b-a)*(.5-.5*math.cos(u*math.pi)));task.wait() end end
-		ramp(1,c.To,c.Down);if not over() then ctx.wait(c.Hold) end;ramp(c.To,1,c.Up)
+		ramp(1,c.To,c.Down);if not over() then ctx.wait(c.Hold) end;ramp(c.To,1,c.Up);complete=not over()
 		restore();return true
 	end}
 ------------------------------------------------------------------ F5 chime: the PA opens, two tones, a breath of hiss, then nothing (no voice)

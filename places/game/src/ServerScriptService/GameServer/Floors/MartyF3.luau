@@ -30,7 +30,7 @@ for z=-105,-255,-25 do table.insert(BAYS,z) end
 local SPEED_CRAWL,SPEED_SKITTER,SPEED_HUNT,SPEED_SEARCH=5.5,12,17,9
 local SIGHT=70
 local KILL_SECONDS=3.6
--- (Dec 14 martymech) SENSES AND FAIRNESS. Ryan: on Floor 3 nobody sees him except in a chase (clients hide him on the
+-- (Dec 14 martymech) SENSES AND FAIRNESS. Nobody sees him on the ROOF except in a chase (clients hide him on the
 -- roof; MartyF3Client F3_NO_SIGHT), and the chase must be fair. Alien: Isolation's two brains: the director (menace,
 -- the drop) may know roughly where you are; the hunter only knows what he SEES (a cone ahead, all round when close or
 -- locked on; walls and machines block) and HEARS (running feet carry, walking only close by). Lost you: the last place,
@@ -62,6 +62,10 @@ function M.new(floor)
  return self
 end
 function M:_W(v)return v+self._offset end      -- authored -> world
+-- The camera returns before the final 0.15 s hold and 0.35 s fade-in.
+local function cameraHeld(floor)
+ return (floor.InCut and floor:InCut()) or (floor._cutUntil and floor._cutUntil>0 and os.clock()<floor._cutUntil+.5)
+end
 function M:Prepare(context)
  self.context=context
  self._offset=Vector3.zero
@@ -82,6 +86,7 @@ function M:Prepare(context)
   local t=net:FindFirstChild('MartyF3Touch') or Instance.new('RemoteEvent');t.Name='MartyF3Touch';t.Parent=net
   local lastT=setmetatable({},{__mode='k'})
   self.floor._scope:Add(t.OnServerEvent:Connect(function(player)
+   if self._cutHeldAt or cameraHeld(self.floor) or context.IsSuspended() then return end
    if os.clock()-(lastT[player] or 0)<.25 then return end;lastT[player]=os.clock()
     if self.state~='Hunt' and self.state~='Search' then return end
     -- (Dec 14 martymech) believable only: not hidden or in a vent, past the landing grace, and no wall between the
@@ -184,7 +189,8 @@ end
 -- (Dec 11) cut beats (vault "Dec11 - Horror Direction"): never sent in a run; a forced Studio scare still plays them.
 -- 'shift' (Studio only) stamps Beat_LightsDie: the hall lamps die and Shift Change runs. Abstract beats (breathe, late,
 -- knock, lie) are normally picked by each client's director; L3:Scare=<id> forces one on the first player.
--- (Dec 14 martymech, Ryan) Floor 3: he is never SEEN outside a chase, so the beam (sweep) and the black screen (reflect) are cut too
+-- (Dec 14 martymech) the beam (sweep) and the black screen (reflect) are cut too. (Dec 21 R53, Chinmay) they stay cut: outside a
+-- chase he may be seen on Floor 3 as the supervisor (landing, booth), never as a jump scare
 local CUT={sweep=true,reflect=true,scream=true,window=true,crawl=true,peek=true,fingers=true,stairs=true,duct=true,fan=true,dust=true,drum=true,rattle=true,arrival=true,table=true,objective=true}
 function M:Scripted(id,force)
  if id=='shift' then if force then self.model:SetAttribute('Beat_LightsDie',now());return 'Shift' end;return 'ForcedOnly' end
@@ -275,11 +281,39 @@ end
 ------------------------------------------------------------------ step
 function M:Step(dt)
  if self.stopped or not self.activeAt then return end
- -- a camera cut is playing: hold everything (deadlines slide so no timer expires off camera)
- if self.floor.InCut and self.floor:InCut() then
-  if self.data and self.data.until_ then self.data.until_+=dt end
-  if self.huntArmed then self.huntArmed+=dt end
+ -- Pause wall-clock deadlines once per cut. Kill uses its own scheduled sequence.
+ if cameraHeld(self.floor) then
+  if self.state~='Kill' and not self._cutHeldAt then self._cutHeldAt=os.clock() end
   return
+ end
+ if self._cutHeldAt then
+  local t=os.clock()
+  local held=t-self._cutHeldAt
+  if self._grace then
+   for _,entry in self._grace do
+    if entry.until_>self._cutHeldAt then entry.until_=entry.until_+held end
+   end
+  end
+  self._cutHeldAt=nil
+  if self.state~='Kill' then
+   if self.state=='Telegraph' then
+    -- Replay the full client warning without rerolling the spot or starting another hunt.
+    self.stateAt=t
+    self.model:SetAttribute('MF3TeleAt',now())
+   elseif self.stateAt then self.stateAt=math.min(t,self.stateAt+held) end
+   if self.huntStart then self.huntStart+=held end
+   if self.huntArmed then self.huntArmed+=held end
+   if self._prog and self._prog.at then self._prog.at+=held end
+   local d=self.data
+   if d then
+    if d.until_ then d.until_+=held end
+    if d.targetSince then d.targetSince+=held end
+    if d.lastAt then d.lastAt+=held end
+    if d.heardAt then d.heardAt+=held end
+    if d.giveUp then d.giveUp+=held end
+    if d.pauseUntil then d.pauseUntil+=held end
+   end
+  end
  end
  local dock=self._dock or self.model:FindFirstChild('ElevatorDock',true);self._dock=dock
  if dock then self._offset=dock.Position-Vector3.new(0,-280,-8) end
@@ -297,7 +331,7 @@ function M:Step(dt)
  else self.menace=math.max(0,self.menace-6*dt) end
  self.model:SetAttribute('MF3Menace',math.floor(self.menace))
  if s=='Hidden' then
-  if os.clock()>=(self.data.until_ or 0) and self.stage and self.stage~='Arrival' and self.stage~='Lift' and #crew>0 then self:_SpawnOverhead() end
+  if os.clock()>=(self.data.until_ or 0) and self.stage and self.stage~='Arrival' and self.stage~='Lift' and #crew>0 and not self:_OnLanding() then self:_SpawnOverhead() end
  elseif s=='Overhead' then
   -- (Dec 14 martymech) running feet carry up to the roof (a soft noise: it steers him, it never sets a hunt off)
   for _,c in crew do if self.pos and flat(c.vel or Vector3.zero).Magnitude>15 and flat(c.pos-self.pos).Magnitude<40 and (not self.noise or os.clock()-self.noise.at>4) then self:Noise(c.pos,.3) end end
@@ -355,6 +389,8 @@ function M:_OverheadStep(dt,crew)
   if (self.noise and os.clock()-self.noise.at<3 and self.noise.amount>=.5) or os.clock()-self.huntArmed>25 then self:_StartTelegraph() end
  end
 end
+-- (Dec 21 R53) he is never in two places: no roof Marty while the landing one still stands there
+function M:_OnLanding()local n=self.floor._npc;return n~=nil and n.Parent~=nil end
 function M:_StartTelegraph()
  if not self.stage or self.stage=='Arrival' or self.stage=='Lift' then return end -- (Dec 20) never on arrival or at the lift
  self.huntArmed=nil;self.hunts+=1

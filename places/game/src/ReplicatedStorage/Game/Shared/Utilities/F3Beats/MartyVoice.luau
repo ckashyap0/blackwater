@@ -1,6 +1,6 @@
 --!nonstrict
--- (Dec 14, voice agent) MARTY'S VOICE ON FLOOR 3. You never SEE him here outside a chase, so what you hear is most of
--- his presence. Two dread beats (once a run each, ScareLedger spacing, never in a hunt/cut/critical job):
+-- (Dec 14, voice agent) MARTY'S VOICE ON FLOOR 3. Between the landing and the booth you never SEE him outside a chase
+-- (Dec 21 R53), so what you hear is most of his presence. Two dread beats (once a run each, ScareLedger spacing, never in a hunt/cut/critical job):
 --   laugh  a quiet laugh from somewhere near and UP (he lives on the roof slab here), never in front of you
 --   hum    his low tuneless hum, close behind one ear, while you are alone
 -- Takes: Utilities.MartyVoice (Takes/ - licensed stand-ins until the originals are uploaded).

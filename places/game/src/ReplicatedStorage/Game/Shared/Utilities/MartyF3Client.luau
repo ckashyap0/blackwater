@@ -22,7 +22,8 @@ local player=Players.LocalPlayer
 -- (R48) REALISM: stop-start roof crawl, head that tracks you in quick glances, weight on every plant, plant-synced grating
 -- ticks, an escalating telegraph, and living scare copies (breath, head turns, crawling bolt). false = the Dec 11 code.
 local REALISM=true
--- (Dec 14 martymech, Ryan) Floor 3: nobody SEES Marty except in a chase. On the roof (Overhead) he is not drawn - only a
+-- (Dec 21 R53, Chinmay) the ROOF Marty stays unseen until a chase; the landing and booth Marty are the visible supervisor
+-- and are not drawn here. (Dec 14 martymech) On the roof (Overhead) he is not drawn - only a
 -- creak above you now and then; scare beats that show his body are off (martyCap 0). From the telegraph on he is drawn.
 local F3_NO_SIGHT=true
 local ARMS=Rig.ARMS or {'LeftUpperArm','RightUpperArm'}
@@ -273,30 +274,117 @@ end
 -- something else (a blackout, a set piece) changed it meanwhile.
 local LampsOf -- (bound below, once X.List exists)
 local DIP_LOW=(Config.Lighting and Config.Lighting.Flicker and Config.Lighting.Flicker.Low) or .35
+-- Filtration owns the final brightness of powered lights. Keep one current cue per lamp.
+local managedLamp
+local activeLamps={}
+local function lampEntry(l)
+ return {l=l,b=l.Brightness,w=l.Brightness,record=managedLamp and managedLamp(l)}
+end
 local function lampSet(floor,pos,radius)
  local set={}
  for _,l in (LampsOf and LampsOf(floor) or {}) do
   if l.Parent and (l:IsA('SpotLight') or l:IsA('PointLight')) and l.Enabled and l.Brightness>0 and (l.Parent.Position-pos).Magnitude<radius then
-   table.insert(set,{l=l,b=l.Brightness,w=l.Brightness})
+   table.insert(set,lampEntry(l))
   end
  end
  return set
 end
-local function lampK(set,k) -- k: 1 = as it was, DIP_LOW = dipped; or a function per lamp
- for _,e in set do if not e.skip and e.l.Parent then
-  if not e.l.Enabled or math.abs(e.l.Brightness-e.w)>1e-3 then e.skip=true
-  else e.w=e.b*(type(k)=='function' and k(e) or k);e.l.Brightness=e.w end
- end end
+-- Only lamps changing owner or easing back are stepped between cue updates.
+local blending={}
+local function writeLamp(e,factor,done)
+ local l=e.l
+ e.level=factor
+ if e.record then
+  if done then e.record.dip=nil else e.record.dip=factor end
+ elseif not l.Parent or math.abs(l.Brightness-e.w)>1e-3 then done=true
+ elseif not l.Enabled then l.Brightness=e.b;done=true
+ else e.w=e.b*factor;l.Brightness=e.w end
+ if done then
+  blending[e]=nil;activeLamps[l]=nil;e.skip=true
+ end
+end
+local function lampK(set,k)
+ for _,e in set do
+  if not e.skip then
+   if not e.started then
+    e.started=true
+    local previous=activeLamps[e.l]
+    if previous then
+     previous.skip=true;blending[previous]=nil
+     e.b=previous.b;e.w=previous.w;e.level=previous.level
+     blending[e]=true;e.age=0
+    end
+    activeLamps[e.l]=e
+   end
+   e.goal=type(k)=='function' and k(e) or k
+   if k==1 or not blending[e] then writeLamp(e,e.goal,k==1) end
+  end
+ end
+end
+local function releaseLamps(set)
+ for _,e in set do
+  if activeLamps[e.l]==e then
+   e.goal=1;e.age=0;e.release=true;e.from=e.level
+   blending[e]=true
+  end
+ end
+end
+local function stepLamps(dt,floor)
+ if not next(blending) then return end
+ if floor:GetAttribute('HallPower')==0 then dt=math.min(dt,1/30) end
+ for e in blending do
+  e.age=math.min(1,e.age+dt)
+  if e.release then
+   local u=e.age
+   writeLamp(e,e.from+(1-e.from)*u*u*(3-2*u),u>=1)
+  else
+   -- Limit movement even when the incoming cue changes target during the blend.
+   local gap=e.goal-e.level
+   local change=math.clamp(gap,-dt,dt)
+   writeLamp(e,e.level+change,false)
+   if e.age>=1 and math.abs(gap)<=dt then blending[e]=nil end
+  end
+ end
+end
+local function clearLamps()
+ for _,e in activeLamps do lampK({e},1) end
+end
+local function warningSet(floor,pos,radius,seconds)
+ local set=lampSet(floor,pos,radius)
+ if player:GetAttribute('EHReduceMotion') or player:GetAttribute('EHReduceFlashing') then
+  -- One slow dip and recovery, independent of the existing audio schedule.
+  task.spawn(function()
+   local start=os.clock()
+   while os.clock()-start<seconds do
+    local t=(os.clock()-start)/seconds
+    local level=1-(1-DIP_LOW)*math.clamp(math.min(t,1-t)*4,0,1)
+    lampK(set,function()return level end)
+    task.wait()
+   end
+   lampK(set,1)
+  end)
+  return {}
+ end
+ return set
+end
+-- The optional far-lamp beat yields to any warning already in progress.
+function M.FarLamp(l)
+ if activeLamps[l] then return false end
+ local entry=lampEntry(l)
+ local set={entry}
+ return function(k)
+  if k==nil then releaseLamps(set) elseif k==false then lampK(set,1) else lampK(set,function()return k end) end
+ end
 end
 local function telegraph(floor)
  local pos=floor:GetAttribute('MF3Pos');if typeof(pos)~='Vector3' then return end
  local root=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
  if REALISM then
-  -- (R48) the 4 s build ESCALATES: lamps sparse then dense (never faster than ~8 Hz), the heartbeat speeds up, the
+  -- (R48) the 4 s build ESCALATES: lamps sparse then dense (at most three warning changes per second), the heartbeat speeds up, the
   -- drips come closer together, then the last 0.3 s: lamps steady, the heart drops away, one faint creak. Then he drops.
   sound(Config.Sounds.creak,atPoint(pos),.9,.35,6)
   local hb=sound(Config.Sounds.heart,SoundService,.55,.85,5)
-  local lights=lampSet(floor,pos,70) -- (Dec 12, code review)
+  local lights=warningSet(floor,pos,70,4) -- (Dec 12, code review)
   task.spawn(function()
    local t0=os.clock();local hushed=false
    while true do
@@ -319,7 +407,7 @@ local function telegraph(floor)
  end
  sound(Config.Sounds.creak,atPoint(pos),.9,.35,6)
  sound(Config.Sounds.heart,SoundService,.55,1,5)
- local lights=lampSet(floor,pos,70) -- (Dec 12, code review)
+ local lights=warningSet(floor,pos,70,4) -- (Dec 12, code review)
  task.spawn(function()
   local t0=os.clock()
   while os.clock()-t0<4 do lampK(lights,function()return math.random()>.45 and 1 or DIP_LOW end);task.wait(.34+math.random()*.11) end -- (Dec 16 bugfix) <=3 toggles/s (was ~6-11 Hz)
@@ -330,7 +418,7 @@ end
 -- (Dec 5 b) SCARE CUES: every scripted scare gets a short warning first (research: the fair-warning window, The
 -- Intruder / Alien: Isolation). Lamps near `pos` stutter for `seconds`, then come back.
 local function stutter(floor,pos,radius,seconds)
- local lights=lampSet(floor,pos,radius) -- (Dec 12, code review)
+ local lights=warningSet(floor,pos,radius,seconds) -- (Dec 12, code review)
  task.spawn(function()
   local t0=os.clock()
   while os.clock()-t0<seconds do lampK(lights,function()return math.random()>.4 and 1 or DIP_LOW end);task.wait(.34+math.random()*.1) end -- (Dec 16 bugfix) <=3 toggles/s (was ~6-11 Hz)
@@ -1085,20 +1173,16 @@ function X.breathe(floor)
  local r=rootPart();if not r or floor:GetAttribute('HallPower')==0 then return false end
  local set={}
  for _,l in X.List(floor,'light') do
-  if l.Parent and l.Enabled and l.Brightness>0 and (l.Parent.Position-r.Position).Magnitude<85 then table.insert(set,{l=l,b=l.Brightness,w=l.Brightness}) end
+  if l.Parent and l.Enabled and l.Brightness>0 and (l.Parent.Position-r.Position).Magnitude<85 then table.insert(set,lampEntry(l)) end
  end
  if #set<4 or not take('breathe') then return false end
  local hum=sound(Config.Sounds.drone,SoundService,0,.42,40);hum.Looped=true
+ local full=false
  local restore,over=guard(function()
-  for _,e in set do if not e.skip and e.l.Parent then e.l.Brightness=e.b end end
+  if full then lampK(set,1) else releaseLamps(set) end
   if hum then hum:Destroy() end
  end)
- local function setK(k)
-  for _,e in set do if not e.skip and e.l.Parent then
-   if math.abs(e.l.Brightness-e.w)>1e-3 then e.skip=true -- someone else (a blackout, a set piece) owns it now
-   else e.w=e.b*k;e.l.Brightness=e.w end
-  end end
- end
+ local function setK(k)lampK(set,function()return k end) end
  local T,N=3.6,3;local t0=os.clock()
  while not over() and os.clock()-t0<T*N do
   if busy(floor) or floor:GetAttribute('HallPower')==0 then break end
@@ -1108,11 +1192,13 @@ function X.breathe(floor)
   task.wait()
  end
  -- the last breath out... and it holds. Then the lamps simply come back (one step up, no flicker).
- if not over() and not busy(floor) then
-  local t1=os.clock();while os.clock()-t1<1.2 and not over() do local u=smooth((os.clock()-t1)/1.2);setK(1-.8*u);hum.Volume=.22*(1-u);task.wait() end
-  local t2=os.clock();while os.clock()-t2<2.2 and not over() and not busy(floor) do task.wait(.1) end
-  if not over() then sound(Config.Sounds.click,SoundService,.25,.7,1) end
+ local function interrupted()return over() or busy(floor) or floor:GetAttribute('HallPower')==0 end
+ if not interrupted() then
+  local t1=os.clock();while os.clock()-t1<1.2 and not interrupted() do local u=smooth((os.clock()-t1)/1.2);setK(1-.8*u);hum.Volume=.22*(1-u);task.wait() end
+  local t2=os.clock();while os.clock()-t2<2.2 and not interrupted() do task.wait(.1) end
+  if not interrupted() then sound(Config.Sounds.click,SoundService,.25,.7,1) end
  end
+ full=not interrupted() and not player:GetAttribute('EHReduceMotion') and not player:GetAttribute('EHReduceFlashing')
  restore();return true
 end
 ------------------------------------------------------------------ A2 late: your own footsteps, a beat behind you; one more after you stop
@@ -1261,12 +1347,17 @@ function X.Step(floor)
  end
 end
 function X.Director()return D end -- (Studio debug: inspect from the command bar)
-function M.Start(getFloor,scope)
+function M.Start(getFloor,scope,lookup)
+ managedLamp=lookup
+ local lampFloor
+ scope:Add(function()clearLamps();managedLamp=nil end)
  local lastTele,lastAngry,lastScare,lastKill=nil,nil,nil,nil
  X.Reset()
  scope:Add(RunService.RenderStepped:Connect(function(dt)
   dt=math.min(dt,1/20)
   local floor=getFloor()
+  if floor~=lampFloor then clearLamps();lampFloor=floor end
+  if floor then stepLamps(dt,floor) end
   -- (Dec 12, code review) leaving the floor also aborts a running scare (its figures, restores and looped sounds)
   if not floor then if A and S.shown then show(false) end;if (X.spawned and #X.spawned>0) or (X.restore and #X.restore>0) then X.Abort() end;if okC and S.chase then S.chase=false;pcall(ChaseFx.Clear) end;return end -- (R48) no stuck chase grade after the floor ends
   local ok,err=pcall(frame,floor,dt)

@@ -1,14 +1,15 @@
 --!strict
 -- LEVEL 3: THE CHEMICAL PLANT (Dec 5 rebuild). Shared by Level3Floor (server), MartyF3 (server),
 -- FiltrationController + MartyF3Client (client). Vault: "Floor 3 Rebuild Plan (Dec 5)".
--- Story: after Floor 4 Marty is never seen as the normal man again. The briefings come from the plant's old
--- operator tapes. He lives in the roof trusses, comes to noise, and hunts twice.
+-- Story: outside a chase Marty is the crew's shift supervisor and may be seen and heard (Dec 21 R53, Chinmay). The other
+-- briefings come from the plant's old operator tapes. He lives in the roof trusses, comes to noise, and hunts twice.
 -- (Dec 9, R45) One Floor 3: this Chemical Plant plus the best of R44 (owner's picks). Six jobs: Dosing, Samples,
 -- Beds + Filter 4 (+ the Power blackout it causes), Vent, Bypass. Tanks and Pumps are scenery now.
--- Marty meets the crew on the landing as the normal man one last time (TalkSets L3A, the passage opens when the
--- talk is over) and laughs off what they saw on Floor 4; after that he only exists in the roof (MartyF3).
+-- Marty meets the crew on the landing as the normal man (TalkSets L3A, the passage opens on his warning about the
+-- light) and laughs off what they saw on Floor 4. Then he is in the roof (MartyF3), unseen until a chase, and he is
+-- behind the booth glass, still the ordinary man, when the bypass opens.
 -- Black water (Floors.BlackWaterReach): it runs to light. The dosing valve teaches it (a work lamp draws the film
--- off), the hall breakers walkway has it in the blackout. The grey face at the booth glass when the bypass opens,
+-- off), the hall breakers walkway has it in the blackout. Marty at the booth glass when the bypass opens,
 -- then the payoff cut: the filter beds turn black and the hall lights die from the back.
 local Freeze=require(script.Parent.Parent.Utilities.TableUtil).DeepFreeze
 return Freeze({
@@ -17,8 +18,9 @@ return Freeze({
 	KeyItemId='BW3BypassKey',KeySocketId='BW3BypassSocket',KeyKind='BypassKey',
 	-- (Dec 20 f3list) objective lines cut down to short shift-sheet wording (old lines: BW_ScriptBackups.Level3_Dec20f3list)
 	Text={
-		Arrival='Head into the plant', -- (Dec 20 f3list) was 'Talk to Marty': there is no landing talk on Floor 3 any more
-		DosingFilm='Black water on the valve. Flip the WORK LAMP by the door',
+		Arrival='Talk to Marty', -- (Dec 21 R53) the landing talk is back
+		DosingWatch='Black water on the valve',
+		DosingFilm='Black water on the valve. Flip the WORK LAMP on the wall',
 		Dosing='Shut the valve in the DOSING ROOM',
 		DosingGo='Shut the valve while the lamp holds it',
 		Samples='Fill both SAMPLE TAPS: chemical store, pump room (%d/%d)',
@@ -104,6 +106,7 @@ return Freeze({
 	Light={
 		Step=.2,SenseHead=45,SensePath=30,Creep=3,Linger=2,Retreat=1.5,
 		Return=1.2,LureSeconds=3,LureSense=80,Cover=3,
+		DosingWakeDelay=1,DosingShowSeconds=15,
 		DosingRest=1,DosingCover=11,WorkLampSeconds=10,
 		-- (R45b) Filter 4's overflow: how fast it runs out over the wheel, how long the sump lamp holds it
 		OverflowSpeed=5,SumpLampSeconds=10,
@@ -114,7 +117,7 @@ return Freeze({
 		RippleParts=12,RipplePartsTouch=6,RippleRange=40,RippleRangeTouch=20,
 	},
 	-- (R45) the arrival: Marty leaves the landing once the talk is over, nobody can see him and nobody is this close
-	Arrival={LeaveDistance=25,LeaveAfter=4,OpenAtLine=7},
+	Arrival={LeaveDistance=25,LeaveAfter=4,OpenAtLine=8},
 	-- (R45) the payoff cut plays once the grey face is over and the crew is out of the chamber (or after this long)
 	Payoff={After=8},
 	-- the operator tapes (job briefings). One sentence each, plain and calm, no names of real people.
