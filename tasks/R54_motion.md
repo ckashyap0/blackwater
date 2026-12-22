@@ -44,4 +44,11 @@ Finished later the same evening (Chinmay lifted the usage limit for it):
 - On the current Floor 5 only `ValveWheel` exists of the parts these moves target; GaugeNeedle, CompressorLever and VerifyKey are not in the model.
 Tested in Studio: valve wheel, plus needle and key moves on temporary parts; the F4 catch with a stubbed damage call; all 8 Floor 3 wheels; beacon. Not tested: a second player watching, a full death through the catch, phones, real FPS.
 Debug gotcha: calling SkipIntro three times 2 s apart can drop the player out of the world. Leave 6 s between calls.
-Open: Codex review of 8f13f58 and the part 2 commit (Codex limit resets 10:55 PM); Level3Windows findings 3 and 4 (Dosing work).
+Codex review of 8f13f58 and 10c1e1b (21 Dec, 11 PM): five findings, all real, all fixed in git:
+1. ReviveService: a paid revive waits through Transit/PreparingFloor (90 s at most) instead of failing.
+2. ReviveService: once a shutdown has taken the token back, the revive is cancelled (no refund plus revive).
+3. MartyF3: any search ends 6 s after HUNT_MAX, also when he lost sight just before it.
+4. MartyFloor4 `_Kill`: an interrupted catch (floor stopped, new body) lets go without the drop or the damage.
+5. ClientMotion: a move whose news arrives late still ends on time, so it never pulls a part back.
+**NOT IN STUDIO YET** (Studio was closed). Next: open Studio, push these four files (ClientMotion, ReviveService, MartyF3, MartyFloor4; compare Studio with 10c1e1b first), playtest a revive across a floor change, the F4 catch and the F3 chase limit, save. Do not pull Studio's copies of these four over git before that.
+Still open: Level3Windows findings 3 and 4 (Dosing work).

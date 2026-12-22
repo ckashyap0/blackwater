@@ -927,18 +927,20 @@ function M:_Kill(victim)
 	self:_Set('Kill')
 	-- you: anchored, facing him, lifted by the neck (a smooth rise), drawn in, and at the end dropped to the floor
 	task.spawn(function()
-		while p.Parent and r.Parent and self.state == 'Kill' do
-			if now() - t0 >= KILL_SECONDS + Motion.DROP then
-				break
-			end
+		-- still this catch: same body, same floor. Anything else lets go without the drop or the damage
+		local function holding()
+			return not self.stopped and self.state == 'Kill' and p.Parent ~= nil and r.Parent ~= nil and p.Character == c
+		end
+		while holding() and now() - t0 < KILL_SECONDS + Motion.DROP do
 			task.wait()
 		end
-		if r.Parent then
+		local caught = holding()
+		if caught then
 			r.CFrame = groundFrame
 		end
 		p:SetAttribute('EHMartyHeldAt', nil)
 		Motion.Release(p)
-		if p.Parent then
+		if caught then
 			local ok, code = false, 'NoContext'
 			-- (Dec 4 c, Ryan: 'let him do the scare scene, then show the screen') the scare IS the death: straight to
 			-- the death screen / Extra Life, and the revive waits for him to move off (Floors.ReviveSpot)
@@ -954,14 +956,14 @@ function M:_Kill(victim)
 			if not ok then
 				warn('[ElevatorHorror] Marty catch not applied: ' .. tostring(code))
 			end
-			if r.Parent then
-				r.Anchored = false
-			end
+		end
+		if r.Parent and not self.stopped then
+			r.Anchored = false -- (Stop lets go of them itself)
 		end
 		p:SetAttribute('EHMartyKillAt', nil)
 		m:SetAttribute('MartyKillUserId', nil)
 		-- and straight back to the chase: a breath, then he runs again from right where he stands
-		if self.state == 'Kill' then
+		if self.state == 'Kill' and not self.stopped then
 			if self.powerBack and not self.finalChase then
 				self.state = 'Done'
 				self:_Set('Hidden') -- (the core came back mid-catch)

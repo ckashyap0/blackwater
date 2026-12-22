@@ -80,10 +80,17 @@ function M.Start()
 		if typeof(to) ~= 'CFrame' or type(seconds) ~= 'number' or type(at) ~= 'number' then
 			return
 		end
-		if workspace:GetServerTimeNow() - at > seconds + SETTLE then
-			return -- (an old move: the server's copy is already there)
+		-- every screen ends the move when the server does, however late the news came: a full-length move started late
+		-- would still be drawing when the server's end pose lands, and pull the part back
+		local left = at + seconds - workspace:GetServerTimeNow()
+		if left <= 0 then
+			moves[part] = nil
+			if left > -SETTLE then
+				part.CFrame = to
+			end
+			return -- (older than that: the server's copy is already there)
 		end
-		moves[part] = { from = part.CFrame, to = to, t0 = os.clock(), seconds = math.max(seconds, 1 / 60) }
+		moves[part] = { from = part.CFrame, to = to, t0 = os.clock(), seconds = math.min(left, seconds) }
 	end
 	local function watch(inst: Instance)
 		if watched[inst] or not inst:IsA('BasePart') then

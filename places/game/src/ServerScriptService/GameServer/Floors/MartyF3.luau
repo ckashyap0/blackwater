@@ -536,9 +536,8 @@ function M:_HuntStep(dt,crew)
  local age=os.clock()-(self.huntStart or self.stateAt)
  if seen then
   if self.state=='Search' then
-   -- (R54) past HUNT_MAX the chase is over: seeing someone no longer restarts it or renews the time he has left
-   if age>HUNT_MAX then d.giveUp=math.min(d.giveUp or math.huge,os.clock()+6)
-   else self:_Enter('Hunt',{repath=0,target=d.target,targetSince=d.targetSince});d=self.data end
+   -- (R54) past HUNT_MAX the chase is over: seeing someone no longer restarts it
+   if age<=HUNT_MAX then self:_Enter('Hunt',{repath=0,target=d.target,targetSince=d.targetSince});d=self.data end
   end
   if d.target~=seen.p then d.target=seen.p;d.targetSince=os.clock() end
   d.last=seen.pos;d.lastVel=seen.vel;d.lastAt=os.clock()
@@ -546,7 +545,6 @@ function M:_HuntStep(dt,crew)
  if self.state=='Hunt' and ((not seen and os.clock()-(d.lastAt or self.stateAt)>LOST_AFTER) or age>HUNT_MAX) then
   local h,l,v=d.heard,d.last,d.lastVel
   self:_Enter('Search',{repath=0,heard=h,heardAt=h and os.clock() or nil,last=l,lastVel=v});d=self.data
-  if age>HUNT_MAX then d.giveUp=os.clock()+6 end
   seen=nil
  end
  local target,speed
@@ -554,7 +552,9 @@ function M:_HuntStep(dt,crew)
   if seen then target,speed=seen.pos,SPEED_HUNT else target,speed=d.heard or d.last,SPEED_LOST end
  else
   if not d.angry and os.clock()-self.stateAt>8 then d.angry=true;self.model:SetAttribute('MF3AngryAt',now()) end
-  if os.clock()>=(d.giveUp or math.huge) or self.menace>=100 then self:_Enter('Climb');return end
+  -- (R54) however the search began, it ends 6 s after HUNT_MAX
+  d.giveUp=math.min(d.giveUp or math.huge,(self.huntStart or self.stateAt)+HUNT_MAX+6)
+  if os.clock()>=d.giveUp or self.menace>=100 then self:_Enter('Climb');return end
   speed=SPEED_SEARCH
   if d.pauseUntil and os.clock()<d.pauseUntil then
    d.turn=d.turn or (math.random()<.5 and -1 or 1);self.yaw+=dt*1.1*d.turn;self:_Pub(0);return -- listening, looking round

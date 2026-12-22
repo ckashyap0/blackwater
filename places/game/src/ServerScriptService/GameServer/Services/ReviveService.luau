@@ -22,6 +22,8 @@ local SurvivalConfig = require(Shared.Config.SurvivalConfig)
 local TokenConfig = require(Shared.Config.TokenConfig)
 -- (Dec 4 c) where you stand back up is decided by Floors.ReviveSpot (modular: any floor, checkpoints, waits for Marty)
 local ReviveSpot = require(game.ServerScriptService.GameServer.Floors.ReviveSpot)
+local TRAVEL = { Transit = true, PreparingFloor = true } -- (R54) nobody can be stood up in these phases
+local TRAVEL_WAIT = 90 -- longest a paid revive waits for the next floor before it is given back
 local Service = {}
 Service.__index = Service
 
@@ -194,25 +196,35 @@ function Service:_Revive(p, kind)
 		local s = self._runs:GetSnapshot()
 		return s and s.currentFloorInstanceId or nil
 	end
+	local function travelling()
+		local s = self._runs:GetSnapshot()
+		return s ~= nil and TRAVEL[s.phase] == true
+	end
+	-- (a shutdown that took the token back, BindToClose below, also ends the wait: refunded means not revived)
 	local function waiting()
 		return p.Parent == Players
+			and (paid ~= 'Token' or self._heldToken[p] == true)
 			and p:GetAttribute('EHDeadAt') == at
 			and self._survival:GetLifeState(p.UserId) == 'Dead'
 	end
 	-- (R54) the wait can outlast the floor: if the lift leaves meanwhile, that spot is inside the next floor, so choose
-	-- again from where the floor change put the body (its cabin slot, see Start)
+	-- again from where the floor change put the body (its cabin slot, see Start), once the next floor is open
 	local okSpot, frame, fid
+	local giveUp = os.clock() + TRAVEL_WAIT
 	repeat
+		while travelling() and waiting() and os.clock() < giveUp do
+			task.wait(0.25)
+		end
 		fid = floorId()
 		okSpot, frame = pcall(ReviveSpot.Choose, self._spot[p] and self._spot[p].cf, function()
-			return waiting() and floorId() == fid
+			return waiting() and floorId() == fid and not travelling()
 		end, self:_Frame(p))
-	until floorId() == fid or not waiting()
+	until (floorId() == fid and not travelling()) or not waiting() or os.clock() >= giveUp
 	if not okSpot then
 		warn('[ElevatorHorror] ReviveSpot failed: ' .. tostring(frame))
 		frame = self:_Frame(p)
 	end
-	if p.Parent ~= Players or p:GetAttribute('EHDeadAt') ~= at then
+	if not waiting() then
 		frame = nil
 	end
 	local held = p.Character and p.Character:FindFirstChild('HumanoidRootPart')
