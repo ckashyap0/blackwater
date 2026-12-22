@@ -76,6 +76,9 @@ local LIFT_GUARD = 3 -- studs short of the lift threshold he will never cross
 local LIFT_BEHIND = 16 -- someone gets in the lift with him this close behind: he vanishes
 local VANISH_SECONDS = 1.0 -- (Nov 22 e) the clients glitch him out over 0.85 s (Utilities.MartyGlitchFx)
 local KILL_SECONDS = 4.5 -- (Nov 26 b: grab, smirk, scream - quicker; = MartyDeathCut LEN) (Nov 25: the scream is held longer; = MartyDeathCut LEN) (the hold; then you drop, DOWN) (Nov 24: matches MartyDeathCut LEN)    -- the death cut (client: Utilities.MartyDeathCut) runs this long, then you are dead
+-- (R57, Chinmay) a catch leaves you DOWN while a teammate can still come. He is gone this long afterwards, or nobody
+-- could ever stand still for the 4 s hold (SurvivalConfig.ReviveHoldSeconds)
+local DOWN_AWAY = 7
 local CHASE_AWAY = 3 -- after a kill he is gone this long, then comes again out of sight
 -- (Nov 25 f, Ryan: 'when you get out of the core room Marty goes after you, but it takes him a few seconds to get to
 -- you') THE CORE HUNT, while the restart is running: anyone out of the core room this long and the REAL Marty comes
@@ -101,6 +104,11 @@ local function inCabin(pos)
 end
 local function now()
 	return workspace:GetServerTimeNow()
+end
+-- (R57) just revived: a catch now would do nothing at first and then land the moment the protection ran out
+local function protected(p)
+	local untilAt = p:GetAttribute('EHProtectionUntil')
+	return type(untilAt) == 'number' and now() < untilAt
 end
 local function flat(v)
 	return Vector3.new(v.X, 0, v.Z)
@@ -177,6 +185,7 @@ function M:Prepare(context)
 				self.state ~= 'Chase'
 				or os.clock() - (self.chaseAt or 0) < CHASE_HOLD
 				or player:GetAttribute('EHMartyKillAt')
+				or protected(player)
 			then
 				return
 			end
@@ -863,7 +872,8 @@ end
 -- THE CATCH, seen by everyone: he takes you by the neck in his right hand and lifts you off the floor at arm's length
 -- (Hold1), you hang there kicking, then he draws you in to his face (Hold2). Only YOU see his smirk and his mouth
 -- (Utilities.MartyDeathCut). Then he drops you - you are DOWN (SurvivalService: 30 s for a teammate to hold E and
--- revive you) - and he turns straight back to the chase.
+-- revive you) - and he glitches out for DOWN_AWAY s before he comes for the others (R57). If that was your death he
+-- turns straight back to the chase.
 -- Where the neck sits in his hand, in his feet frame (studs; X = his right, -Z = ahead), measured on the rig:
 local HOLD_NECK = { Vector3.new(1.28, 4.25, -2.88), Vector3.new(1.23, 4.5, -2.8) } -- your root, held (Hold1 / Hold2)
 local HOLD_IN = 1.15 -- (Nov 26 b: = MartyDeathCut T_PULL) seconds into the catch when he draws you in (Nov 24: quicker, matches MartyDeathCut T_PULL)
@@ -940,17 +950,18 @@ function M:_Kill(victim)
 		end
 		p:SetAttribute('EHMartyHeldAt', nil)
 		Motion.Release(p)
+		local ok, code = false, 'NoContext'
 		if caught then
-			local ok, code = false, 'NoContext'
-			-- (Dec 4 c, Ryan: 'let him do the scare scene, then show the screen') the scare IS the death: straight to
-			-- the death screen / Extra Life, and the revive waits for him to move off (Floors.ReviveSpot)
+			-- (R57, Chinmay: 'reinstate the revive on that floor') you go DOWN, not dead (was Dec 4 c: straight to the
+			-- death screen). Alone, with nobody left standing, or already revived once on this floor, it is still death
+			-- (SurvivalService.Damage): the death screen / Extra Life, once he has moved off (Floors.ReviveSpot)
 			if self.context.Damage then
 				ok, code = self.context.Damage({
 					targetUserId = p.UserId,
 					sourceId = 'MartyF4',
 					damageType = 'Attack',
 					lethal = true,
-					bypassDowned = true,
+					bypassDowned = false,
 				})
 			end
 			if not ok then
@@ -962,11 +973,13 @@ function M:_Kill(victim)
 		end
 		p:SetAttribute('EHMartyKillAt', nil)
 		m:SetAttribute('MartyKillUserId', nil)
-		-- and straight back to the chase: a breath, then he runs again from right where he stands
+		-- someone died: straight back to the chase, a breath, then he runs again from right where he stands
 		if self.state == 'Kill' and not self.stopped then
 			if self.powerBack and not self.finalChase then
 				self.state = 'Done'
 				self:_Set('Hidden') -- (the core came back mid-catch)
+			elseif ok and code == 'Downed' then
+				self:_Vanish(DOWN_AWAY) -- (R57) room for a teammate to reach you and hold E
 			else
 				self.state = 'Chase'
 				self.chaseAt = os.clock() - CHASE_HOLD
@@ -978,9 +991,10 @@ function M:_Kill(victim)
 		end
 	end)
 end
-function M:_Vanish()
+function M:_Vanish(awayFor)
 	-- a soft dissolve right where he stands (clients: 'Vanish'), then he is away and comes again out of sight
 	self.state = 'Vanish'
+	self.awayFor = awayFor -- (nil: the usual CHASE_AWAY / HUNT_COOL)
 	self.vanishAt = os.clock()
 	self.path = nil
 	self.hunt = nil
@@ -1027,7 +1041,7 @@ function M:_ChaseStep(dt)
 				self.coreHunt = false
 				self.state = 'Dark'
 				self.outSince = nil
-				self.huntCool = os.clock() + HUNT_COOL
+				self.huntCool = os.clock() + (self.awayFor or HUNT_COOL)
 				self:_Set('Hidden')
 				self.model:SetAttribute('MartyGlow', nil)
 			elseif self.liftGone then
@@ -1037,7 +1051,7 @@ function M:_ChaseStep(dt)
 				self:_Set('Hidden')
 			else
 				self.state = 'ChaseAway'
-				self.awayUntil = os.clock() + CHASE_AWAY
+				self.awayUntil = os.clock() + (self.awayFor or CHASE_AWAY)
 				self:_Set('Hidden')
 			end
 		end
@@ -1215,7 +1229,7 @@ function M:_ChaseStep(dt)
 	end
 	-- anyone in arm's reach is caught
 	for _, c in crew do
-		if flat(c.pos - self.pos).Magnitude <= CHASE_REACH and math.abs(c.pos.Y - 3 - self.pos.Y) < 5 and bodiesClear(self, c.pos) then
+		if not protected(c.p) and flat(c.pos - self.pos).Magnitude <= CHASE_REACH and math.abs(c.pos.Y - 3 - self.pos.Y) < 5 and bodiesClear(self, c.pos) then
 			self:_Kill(c)
 			return
 		end

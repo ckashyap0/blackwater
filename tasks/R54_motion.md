@@ -50,5 +50,19 @@ Codex review of 8f13f58 and 10c1e1b (21 Dec, 11 PM): five findings, all real, al
 3. MartyF3: any search ends 6 s after HUNT_MAX, also when he lost sight just before it.
 4. MartyFloor4 `_Kill`: an interrupted catch (floor stopped, new body) lets go without the drop or the damage.
 5. ClientMotion: a move whose news arrives late still ends on time, so it never pulls a part back.
-**NOT IN STUDIO YET** (Studio was closed). Next: open Studio, push these four files (ClientMotion, ReviveService, MartyF3, MartyFloor4; compare Studio with 10c1e1b first), playtest a revive across a floor change, the F4 catch and the F3 chase limit, save. Do not pull Studio's copies of these four over git before that.
+6. ReviveService (45caa13, from Codex's second look at 82a1f36): the body is let go only after a revive that worked. No Codex review of this last change: Codex is out of usage until 27 Dec. Claude read it through and found nothing.
+
+**IN STUDIO since 22 Dec, Game v1758, not published.** The four files (ClientMotion, ReviveService, MartyF3, MartyFloor4) match git 45caa13.
+Playtested 22 Dec (solo), all passed:
+- Live: death and Extra Life pass revive on Floor 5; Floors 5, 4 and 3 load; a full Floor 3 hunt (Telegraph, Drop, Hunt, Search, Climb, Hidden). No script errors in the console.
+- Real ReviveService and ReviveSpot on the real body, with a scripted run and token: revive across a floor change (one revive, on the new floor), lift that never arrives (gives up at 90.1 s, one refund, body held), shutdown refund (cancelled), run ending mid-wait (one refund).
+- Real MartyFloor4 `_Kill` with a stubbed damage call: one hit when completed; none, and let go, when the floor stops or his state changes.
+- Real MartyF3 `_HuntStep` with scripted sight: climbs away at 61.0 s in sight all the time, lost just before the limit, and flickering sight. No hunt restarts past 55 s.
+- ClientMotion late moves in a copy driven by Heartbeat: end on time, never slide back.
+Not tested: anything drawn on screen (Studio rendered 0 frames, window hidden), a real revive across a floor change (a dead solo player ends the run in Transit, so it needs two players), a catch where the character is replaced, phones, real FPS.
+Seen, not from these scripts: Studio's TexturePack uploads failed (500, then 429 rate limit), so PBR textures may be missing on some new parts until it retries.
 Still open: Level3Windows findings 3 and 4 (Dosing work).
+
+## Codex review owed (out of usage until 27 Dec)
+- 45caa13 ReviveService: body held after a revive that did not happen.
+- R57 MartyFloor4: Floor 4 catch leaves the victim Downed (tasks/R57_floor4_revive.md).
