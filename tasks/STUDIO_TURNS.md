@@ -22,9 +22,19 @@ Check `workspace.CurrentCamera.ViewportSize`. At `1, 1` Studio draws nothing and
 - Message the lead (`local_7d27e349-ca1c-40be-9913-c6f60337869a`) and carry on with work that needs no picture. Say whether you hold the turn.
 - What worked: one background `app_screenshot` of the Studio window. No click was needed. View 1106x804, about 31 frames a second.
 
+## Ryan's agent is in the same place (22 December, evening)
+
+Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and is now replacing Floor 4 models, art only. Read `tasks/Ryan_floor4_model_list.md` and `tasks/Ryan_Dec22_floor5_and_textures.md` before your turn.
+
+- **Leave Floor 4 models alone** while that claim is open. Floor 4 scripts stay with `motion`.
+- **Never roll the place back**, and never restore a whole floor from a backup. Undo only your own scripts or parts.
+- **Your save includes Ryan's half-finished work.** That is normal in Team Create. Write down the version you saved.
+- **Scripts and texture ids changed on Floor 5, the lift and the yard.** Pull git first, and compare a live script with git before you write it.
+- **After any art or material change**, run `ServerStorage.ArtTools.WarmHolders.Build()` in Edit mode. Ryan's agent asks for this, so new models don't pop in when players join.
+
 ## Order on 22 December, after the 5 PM reset
 
-Done: motion's R54 fixes (v1758), and the Floor 3 scripts, landing Marty and Dosing switch (v1761, not playtested). Yard's truck, lamps and barrier are in too (v1769, the current version).
+Done: motion's R54 fixes (v1758), and the Floor 3 scripts, landing Marty and Dosing switch (v1761, not playtested). Yard's truck, lamps and barrier are in too (v1769). Ryan's agent saved v1802 after that.
 
 1. **floor3**: switch the booth figure off, run `Level3Checks` and the playtest, save. Then release, and build its teammate revive (`R58_floor3_revive.md`) offline.
 2. **motion**: the Floor 4 teammate revive (`R57_floor4_revive.md`).
@@ -49,7 +59,7 @@ On 22 December Chinmay read the status of each session and wrote: "Yes get every
 | Missing white outlines on Floor 3 (filter wheels, climbing out) | floor3 |
 | Floor 3 audit like Floor 4's: read-only, council, plan, Jetpost for Ryan | floor3-audit |
 | Build and install the service truck, then carry on down the R55 list | yard |
-| After the audit: post it in Jetpost, share it with Ryan and ask Ryan's Claude to agree the next steps with him (`R56_floor4_jetpost.md`). The Floor 4 build waits for that answer | floor4-audit |
+| After the audit: post it in Jetpost, share it with Ryan and ask Ryan's Claude to agree the next steps with him (`R56_floor4_jetpost.md`). The Floor 4 job, script and layout changes wait for that answer. Ryan's agent has already started the model swaps | floor4-audit |
 | Commit the Floor 3 drafts, install them in Studio, upload the reviewed local art, playtest, save | floor3 |
 | Post the Marty rule note for Ryan's agent in `ServerStorage.AgentNotes` | floor3 |
 | `filler_lamp`, because its review says to install it together with the lamp warning | floor3 |
