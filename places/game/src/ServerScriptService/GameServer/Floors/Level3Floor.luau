@@ -389,7 +389,10 @@ function Floor:_NpcStep()
  local npc=self._npc
  if not npc or not npc.Parent or not self._metAt or os.clock()-self._metAt<Config.Arrival.LeaveAfter then return end
  local pos=npc:GetPivot().Position+Vector3.new(0,3,0)
- for _,p in self:_Crew()do local r=rootOf(p);if r and (r.Position-pos).Magnitude<Config.Arrival.LeaveDistance then return end end
+ -- (R53) someone idling by the lift may not keep him (and so hold back the roof Marty) for the whole floor
+ if os.clock()-self._metAt<Config.Arrival.LeaveNearAfter then
+  for _,p in self:_Crew()do local r=rootOf(p);if r and (r.Position-pos).Magnitude<Config.Arrival.LeaveDistance then return end end
+ end
  if self:_Seen(pos,npc) or self:_Seen(pos+Vector3.new(0,-2.5,0),npc) then return end
  self._npcParent=npc.Parent;npc.Parent=nil;self.Model:SetAttribute('MartyLeftAt',self:_Now())
 end

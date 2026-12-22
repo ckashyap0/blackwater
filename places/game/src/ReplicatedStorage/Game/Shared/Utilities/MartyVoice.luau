@@ -94,6 +94,9 @@ function Voice.Calm(floor,minSinceHook)
 	if (player:GetAttribute('EHLifeState') or 'Alive')~='Alive' then return false end
 	if Fear.Intense() then return false end
 	if floor then
+		-- (R53) never in two places: no stray laugh, hum or whisper while he still stands on Floor 3's landing
+		local mk=floor:GetAttribute('EncounterId')=='Level3' and floor:FindFirstChild('MartyMarkers')
+		if mk and mk:FindFirstChild('Marty') then return false end
 		if BUSY[floor:GetAttribute('MartyState') or ''] or BUSY[floor:GetAttribute('MF3State') or ''] then return false end
 	end
 	if okL then

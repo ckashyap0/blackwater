@@ -117,7 +117,8 @@ return Freeze({
 		RippleParts=12,RipplePartsTouch=6,RippleRange=40,RippleRangeTouch=20,
 	},
 	-- (R45) the arrival: Marty leaves the landing once the talk is over, nobody can see him and nobody is this close
-	Arrival={LeaveDistance=25,LeaveAfter=4,OpenAtLine=8},
+	-- (R53) after LeaveNearAfter he also goes with someone near, still only unseen: one idle player must not cancel the roof Marty
+	Arrival={LeaveDistance=25,LeaveAfter=4,LeaveNearAfter=60,OpenAtLine=8},
 	-- (R45) the payoff cut plays once the grey face is over and the crew is out of the chamber (or after this long)
 	Payoff={After=8},
 	-- the operator tapes (job briefings). One sentence each, plain and calm, no names of real people.

@@ -17,6 +17,10 @@ Branch `claude/floor3-integration-e57fa4`, base f23c372. Usage rules apply, no o
 - [ ] Studio turn 2: tag v3, lure v2, CAM 07, hats v3
 - [ ] Vault, board, report
 
+## Review
+- **Codex review owed** on this branch's server commits (e7df1a8 and the fix after it). Codex has no quota until 27 Dec 8:19 AM.
+- `code-review` skill at high, 22 Dec, by the author session. Fixed: an idle player on the landing kept the landing Marty there and so cancelled the roof Marty, the hunts and the booth (he now leaves unseen after 60 s even with someone near); the roof laugh, hum and whispers could play while he stood on the landing.
+
 ## Art fit, measured read-only at v1754 (raw files in tasks/R53_session_floor3)
 - **Lure lamp v2: does not fit.** It is a wall fixture. All four lamps (Dosing 1 and 2, Sump, Hatch) stand on a 1.5-stud pole and a base in open floor, about 1.8 studs high. Not placed. It needs a pole-top version, or lamps moved to walls (which changes the film paths).
 - **Switch v2: fits** the Dosing and Sump walls and the Hatch post. The lever stays still, like today's Toggle.

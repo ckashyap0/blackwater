@@ -36,8 +36,8 @@ for step in (["check"] if mode == "check" else ["check", "push"]):
             assert "]=======]" not in new
             code += ok + "local new=[=======[\n" + new + "]=======]\nif cur==new then return 'ALREADY NEW' end\nif o~=n then return 'MISMATCH not pushed' end\n" + \
                 "local SS=game.ServerStorage local b=SS:FindFirstChild('BackupR53b') or Instance.new('Folder') b.Name='BackupR53b' b.Parent=SS\n" + \
-                "if not b:FindFirstChild(s.Name..'_src') then local v=Instance.new('StringValue') v.Name=s.Name..'_src' pcall(function() v.Value=cur end) v:SetAttribute('BackupOf',s:GetFullName()) v.Parent=b end\n" + \
+                "if not b:FindFirstChild(s.Parent.Name..'_'..s.Name..'_src') then local v=Instance.new('StringValue') v.Name=s.Parent.Name..'_'..s.Name..'_src' pcall(function() v.Value=cur end) v:SetAttribute('BackupOf',s:GetFullName()) v.Parent=b end\n" + \
                 "game:GetService('ScriptEditorService'):UpdateSourceAsync(s,function() return new end)\nreturn (s.Source:gsub('\\r\\n','\\n'))==new and 'PUSHED' or 'FAILED'"
-        r = run(p[-1] + "_" + step, code); print(step, p[-1], r[-200:]); 
+        r = run("_".join(p[-2:]) + "_" + step, code); print(step, p[-1], r[-200:]); 
         if not any(k in r for k in ("MATCH", "ALREADY NEW", "PUSHED")) or "MISMATCH" in r: bad += 1
     if bad: sys.exit("STOPPED: %d problem(s)" % bad)

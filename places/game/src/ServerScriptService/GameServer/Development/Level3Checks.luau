@@ -239,6 +239,16 @@ function Checks.Run()
   assert(not npc.Parent and f.Model:GetAttribute('MartyLeftAt')~=nil,'landing Marty stayed behind')
   mm:Step(.2);assert(calls==1,'roof Marty stayed blocked after landing Marty left')
  end)end)
+ test('An idle player on the landing cannot keep Marty there',function()fixture(function(f)
+  f:_OpenPassage();local npc=assert(f._npc)
+  local at=npc:GetPivot().Position+Vector3.new(0,3,10)
+  f._Crew=function()return {{Character={FindFirstChild=function(_,n)return n=='HumanoidRootPart' and {Position=at} or nil end}}} end
+  f._Seen=function()return false end
+  f._metAt=os.clock()-Config.Arrival.LeaveAfter-1;f:_NpcStep();assert(npc.Parent,'he left with someone beside him')
+  f._metAt=os.clock()-Config.Arrival.LeaveNearAfter-1
+  f._Seen=function()return true end;f:_NpcStep();assert(npc.Parent,'he left in plain sight')
+  f._Seen=function()return false end;f:_NpcStep();assert(not npc.Parent,'an idle player kept him')
+ end)end)
  test('Bypass booth retires the roof actor before the reveal',function()fixture(function(f,_,m)
   local roof=assert(f._marty)
   if f._npc then f._npc.Parent=nil end
