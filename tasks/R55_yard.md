@@ -96,7 +96,11 @@ Not to touch: `Hale` and his desk art, Marty and his markers, `BW28_*`, triggers
 - Saloon, estate, nine number plates: modelled. Kit source `art/hq/kits/yard_car.py`. Nothing in the yard is swapped yet.
 - Shared wheel: 5.3k triangles. Whole car about 41k with four wheels.
 
-**Blocked: upload.** Studio's `open_cloud_invoke` fails with "Header x-api-key has a value too long. Maximum length is 4480 characters". 123 of 174 Open Cloud permissions are on for BlackWater, and the token appears to list them all. The owner has to switch some off (Studio, Assistant settings, MCP Permissions). Keep `asset:read` and `asset:write`.
+**Upload unblocked, 2026-12-21 8:50 PM.** The Open Cloud token was too long because too many permissions were on. On the owner's request, these MCP Permissions groups were set to Deny and saved for BlackWater: Players & social, Save & load data, Connect to the internet, Money & monetization, Player consequences, Security & credentials, Other (except `studio.plugin:apis` and `studio:write`). A test read of asset 121372153715925 returned 200. No file is uploaded yet. If "x-api-key too long" comes back, permissions were switched on again.
+
+The estate is baked and verified (`YARD/wagon`). `smcplib.py` now finds StudioMCP.exe by itself; not run since that edit.
+
+**Before step 3:** another playtest was running in Game at 8:50 PM (not this session's). Wait for Edit mode.
 
 **Next steps**
 1. `python -u tools/studio/kit_upload.py C:/Users/chinm/Downloads/BlackWaterModels/YARD/<body|sedan|cabin|plates|wagon> <prefix>`. For `plates` add `Plate1.png` to `Plate8.png`. The sedan folder lacks the body and cabin maps on purpose: they come from `body` and `cabin`. Use the body and cabin meshes from those folders too, not from `YardCar.fbx`.

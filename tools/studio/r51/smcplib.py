@@ -1,7 +1,9 @@
 """Persistent stdio client for Roblox StudioMCP.exe (one process, many calls)."""
 import json, subprocess, threading, queue, time
 
-EXE = r"C:\Users\chinm\AppData\Local\Roblox\Versions\version-1c723b482cbb4ba4\StudioMCP.exe"
+import glob, os
+# Studio updates move this file: take the newest one that is installed
+EXE = max(glob.glob(os.path.expandvars(r"%LOCALAPPDATA%\Roblox\Versions\*\StudioMCP.exe")), key=os.path.getmtime)
 GAME = "9a5d8bea-475d-4290-a100-bcd4685cd04f"
 LOBBY = "0a59131d-a544-44a3-aaed-ebb3f39caabf"
 
