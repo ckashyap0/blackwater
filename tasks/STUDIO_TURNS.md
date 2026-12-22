@@ -44,6 +44,7 @@ On 22 December Chinmay read the status of each session and wrote: "Yes get every
 | Push the R54 fixes to Studio, playtest, save | motion |
 | Floor 4: a teammate can revive someone Marty caught. Chinmay, 22 December: "yep i couldn't revive him, reinstate the revive on that floor". Replaces Ryan's 4 December instant death on Floor 4 | motion |
 | Floor 3: the same teammate revive. The lead asked Chinmay "Should I bring the revive back on Floor 3 too?" and the answer was "Yes" (22 December) | floor3, because its branch already edits `MartyF3` |
+| Floor 3 objectives in sentence case, like the other floors. One research agent on real water works signs. The signs themselves wait for Chinmay to see a proposal (`R59_floor3_signs.md`) | floor3 |
 | Build and install the service truck, then carry on down the R55 list | yard |
 | After the audit: post it in Jetpost, share it with Ryan and ask Ryan's Claude to agree the next steps with him (`R56_floor4_jetpost.md`). The Floor 4 build waits for that answer | floor4-audit |
 | Commit the Floor 3 drafts, install them in Studio, upload the reviewed local art, playtest, save | floor3 |
