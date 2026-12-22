@@ -4,7 +4,23 @@ import json, os, subprocess, sys, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from studio_bridge import Bridge  # noqa
 base, mode = sys.argv[1], sys.argv[2]
-files = [f for f in subprocess.check_output(["git", "diff", "--name-only", base, "HEAD", "--", "places/game/src"], text=True).split() if f.endswith(".luau")]
+# Fixed list on purpose: a diff against HEAD once picked up another session's Floor 4 script after a merge.
+files = [
+    "places/game/src/ReplicatedStorage/Game/Shared/Config/Level3.luau",
+    "places/game/src/ReplicatedStorage/Game/Shared/Utilities/F3Beats/Fillers.luau",
+    "places/game/src/ReplicatedStorage/Game/Shared/Utilities/F3Beats/MartyVoice.luau",
+    "places/game/src/ReplicatedStorage/Game/Shared/Utilities/MartyF3Client.luau",
+    "places/game/src/ReplicatedStorage/Game/Shared/Utilities/MartyGrey.luau",
+    "places/game/src/ReplicatedStorage/Game/Shared/Utilities/MartyTalk.luau",
+    "places/game/src/ReplicatedStorage/Game/Shared/Utilities/MartyVoice.luau",
+    "places/game/src/ReplicatedStorage/Game/Shared/Utilities/MartyWhisper.luau",
+    "places/game/src/ServerScriptService/GameServer/Development/Level3Checks.luau",
+    "places/game/src/ServerScriptService/GameServer/Floors/Level3Floor.luau",
+    "places/game/src/ServerScriptService/GameServer/Floors/Level3Windows.luau",
+    "places/game/src/ServerScriptService/GameServer/Floors/MartyF3.luau",
+    "places/game/src/StarterPlayer/StarterPlayerScripts/GameClient/Controllers/BlackWaterController.luau",
+    "places/game/src/StarterPlayer/StarterPlayerScripts/GameClient/Controllers/FiltrationController.luau",
+]
 ROOT = "places/game/src/"
 def inst(f):
     return f[len(ROOT):].replace(".server.luau", "").replace(".client.luau", "").replace(".luau", "").split("/")

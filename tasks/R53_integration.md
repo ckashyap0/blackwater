@@ -27,3 +27,7 @@ Branch `claude/floor3-integration-e57fa4`, base f23c372. Usage rules apply, no o
 - **Pump tag v3 (1.28 x 1.20):** the grey box face is about x -93.4 to -91.4, y -279.2 to -276.9, z -64.89, facing the player (+Z). Room for the tag; check what is drawn on the face by eye first.
 - **Hats v3:** pins 1.6 studs apart, wall behind them at 0.21 studs, floor clear.
 - **CAM 07:** no ChamberMonitor under the live Level3 (see below).
+
+## Studio turn, 22 Dec 15:15
+- 14 scripts pushed, backups in `ServerStorage.BackupR53b`.
+- **Mistake, undone:** the push also wrote motion's R57 `Floors.MartyFloor4` (714c450, not playtested), which had reached main while this branch was merging. Restored within minutes to the v1758 text, hash 33d9af3f checked. `push.py` now uses a fixed file list. R57 is still NOT in Studio.
