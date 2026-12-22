@@ -17,13 +17,13 @@ def hexx(p, x, y, z, r, h, side, surf='PipeBolt'): p.disc_x(surf, (x, y, z), [(r
 def hexy(p, x, y, z, r, h, surf='PipeBolt'): up(p, surf, [(r, y), (r, y+h), (0, y+h)], at=(x, 0, z), seg=6, facet=True)
 
 
-def new(name): return Car(name, 'floor', texture_set='YardPipes', density_class='machine')
+def new(name): return Car(name, 'floor', texture_set='YardRails' if name[:4] == 'Rail' else 'YardSteel' if name[:4] == 'Rack' or name in ('Pipe_Saddle', 'Pipe_Arm', 'Pipe_Strut') else 'YardPipes', density_class='machine')
 
 
 def post_at(p, x):
     s = 'RailYellow'; at = (x, 0, 0)
     p.bx(s, (x-.27, 0, -.27), (x+.27, .07, .27), .015, 1); up(p, s, [(.18, .06), (.18, .2), (RP, .23), (RP, 3.42)], at=at, seg=10)
-    for y, r in ((1.75, .185), (3.5, .2)): up(p, s, [(RP*.9, y-r*.9), (r*.86, y-r*.5), (r, y), (r*.86, y+r*.5), (0, y+r)], at=at, seg=10)      # ball sockets
+    for y, r in ((1.75, .185), (3.5, .2)): up(p, s, [(r*math.cos(t), y+r*math.sin(t)) for t in np.radians((-56, -28, 0, 28, 56))]+[(0, y+r)], at=at, seg=12)      # ball sockets
     for a in (-1, 1):
         for b in (-1, 1): hexy(p, x+a*.2, .065, b*.2, .038, .05)
 
@@ -150,9 +150,9 @@ def pipepaint(nb, base, rust=.4, weld=True, rough=.46):
     col, r, m, h = outdoor(nb, base, rough, rust, -9.0, .5, streaks=.12); X = nb.math('DIVIDE', nb.xyz()[0], -STUD)
     n, k, f = nb.noise(3.2, 7, .68, seed=21), nb.noise(26, 7, .7, seed=23), nb.noise(140, 4, .6, seed=8)
     chalk = nb.smooth(nb.noise(4, 6, .6, seed=29), .48, .75, 0, .35); col = nb.mixc(chalk, col, [min(1, c*1.7+.035) for c in base])
-    near = nb.smooth(nb.math('ABSOLUTE', nb.add(X, 4.88)), .75, .05) if weld else 0.0
-    ru = nb.smooth(nb.add(nb.add(nb.mul(n, .62), nb.mul(k, .4)), nb.mul(near, .2)), .66-.08*rust, .74-.08*rust)
-    edge = nb.math('MAXIMUM', nb.sub(nb.smooth(nb.add(nb.add(nb.mul(n, .62), nb.mul(k, .4)), nb.mul(near, .2)), .62-.08*rust, .66-.08*rust), ru), 0.0)
+    near = nb.smooth(nb.math('MINIMUM', nb.math('ABSOLUTE', nb.add(X, 4.88)), nb.add(nb.math('ABSOLUTE', nb.sub(X, 5.0)), .12)), .7, .05) if weld else 0.0   # both sides of the joint: the next length starts here
+    ru = nb.smooth(nb.add(nb.add(nb.mul(n, .62), nb.mul(k, .4)), nb.mul(near, .1)), .66-.08*rust, .74-.08*rust)
+    edge = nb.math('MAXIMUM', nb.sub(nb.smooth(nb.add(nb.add(nb.mul(n, .62), nb.mul(k, .4)), nb.mul(near, .1)), .62-.08*rust, .66-.08*rust), ru), 0.0)
     col = nb.mixc(nb.mul(edge, .6), col, (.17, .15, .13)); col = nb.mixc(ru, col, nb.mixc(f, (.13, .046, .018), (.30, .125, .045)))
     return col, nb.mixf(ru, r, .93), 0.0, nb.add(h, nb.mul(ru, nb.add(.12, nb.mul(f, .25))))
 
@@ -160,30 +160,35 @@ def pipepaint(nb, base, rust=.4, weld=True, rough=.46):
 def rustpipe(nb):
     """Bare steel main, rusted all over with darker mill scale left in islands."""
     n, m, f = nb.noise(4, 8, .7, seed=31), nb.noise(30, 7, .7, seed=33), nb.noise(170, 4, .62, seed=35)
-    col = nb.mixc(n, (.075, .026, .012), (.22, .083, .028)); col = nb.mixc(nb.mul(f, .5), col, (.31, .135, .05)); scale = nb.smooth(nb.add(nb.mul(n, .5), nb.mul(m, .5)), .47, .40, 0, .8)
+    col = nb.mixc(n, (.055, .023, .013), (.145, .060, .026)); col = nb.mixc(nb.mul(f, .45), col, (.20, .098, .045)); scale = nb.smooth(nb.add(nb.mul(n, .5), nb.mul(m, .5)), .47, .40, 0, .8)
     col = nb.mixc(scale, col, (.042, .034, .031)); col = nb.mixc(nb.smooth(nb.ao(.05), .84, .35, 0, .8), col, (.04, .025, .016))
     return col, nb.mixf(scale, .94, .6), 0.0, nb.add(nb.mul(m, .16), nb.add(nb.mul(f, .2), nb.mul(scale, .12)))
 
 
-def wornrail(nb, base):
-    """Hand rail: paint polished through along the top and at the ends where the sockets grip it."""
-    col, r, m, h = outdoor(nb, base, .44, .55, -9.0, .5, streaks=.2); Y = nb.math('DIVIDE', nb.xyz()[2], STUD); Y = nb.sub(Y, nb.mul(nb.math('GREATER_THAN', Y, 2.0), 3.5))
-    n, k = nb.noise(6, 7, .7, seed=41), nb.noise(40, 6, .7, seed=43); w = nb.smooth(nb.add(nb.mul(nb.smooth(Y, .02, .11), .3), nb.add(nb.mul(n, .5), nb.mul(k, .3))), .62, .68)
-    col = nb.mixc(w, col, nb.mixc(k, (.12, .075, .05), (.23, .21, .19))); return col, nb.mixf(w, r, .42), nb.mul(w, .5), nb.add(h, nb.mul(w, -.12))
+def railpaint(nb, base, worn=False):
+    """Safety yellow after years outside: dull, chipped to primer, rust spots with stains around them. worn: polished along the top by hands."""
+    col, r, m, h = outdoor(nb, base, .52, .75, .0 if not worn else -9.0, .9, streaks=.45); Y = nb.math('DIVIDE', nb.xyz()[2], STUD)
+    n, k, f = nb.noise(4.5, 7, .7, seed=41), nb.noise(34, 7, .72, seed=43), nb.noise(150, 4, .6, seed=45)
+    col = nb.mixc(nb.smooth(n, .4, .72, 0, .45), col, (.27, .20, .055)); spot = nb.add(nb.mul(n, .5), nb.mul(k, .5))
+    if worn:
+        Y = nb.sub(Y, nb.mul(nb.math('GREATER_THAN', Y, 2.0), 3.5)); w = nb.smooth(nb.add(nb.mul(nb.smooth(Y, -.02, .13), .17), nb.add(nb.mul(n, .4), nb.mul(k, .46))), .60, .66)
+        col = nb.mixc(w, col, nb.mixc(k, (.10, .075, .058), (.20, .18, .155))); r = nb.mixf(w, r, .5); h = nb.add(h, nb.mul(w, -.12)); m = nb.mul(w, .4)
+    col = nb.mixc(nb.smooth(spot, .53, .60, 0, .6), col, (.23, .105, .03)); ru = nb.smooth(spot, .585, .615)
+    col = nb.mixc(ru, col, nb.mixc(f, (.12, .045, .018), (.27, .115, .042))); return col, nb.mixf(ru, r, .92), m, nb.add(h, nb.mul(ru, .16))
 
 
 SURF_W.update({'PipeSteel': .75, 'PipeDark': .5, 'PipeBolt': .8})
-YEL = (.43, .285, .034)
+YEL = (.37, .245, .04)
 
 
 def pipe_specs():
-    return {'RailYellow': (outdoor, dict(base=YEL, rough=.44, rust=.7, foot_y=.0, foot_h=.75)), 'RailWorn': (wornrail, dict(base=YEL)),
-            'PipeGrey': (pipepaint, dict(base=(.050, .058, .062), rust=.45)), 'PipeBlue': (pipepaint, dict(base=(.030, .075, .185), rust=.35)), 'PipeTeal': (pipepaint, dict(base=(.026, .118, .106), rust=.45)), 'PipeRust': (rustpipe, {}),
+    return {'RailYellow': (railpaint, dict(base=YEL)), 'RailWorn': (railpaint, dict(base=YEL, worn=True)),
+            'PipeGrey': (pipepaint, dict(base=(.050, .058, .062), rust=.45)), 'PipeBlue': (pipepaint, dict(base=(.036, .068, .125), rust=.5)), 'PipeTeal': (pipepaint, dict(base=(.036, .092, .080), rust=.55)), 'PipeRust': (rustpipe, {}),
             'PipeFlange': (pipepaint, dict(base=(.036, .04, .042), rust=.7, weld=False)), 'PipeValve': (pipepaint, dict(base=(.055, .066, .070), rust=.55, weld=False)), 'PipeWheel': (pipepaint, dict(base=(.30, .026, .018), rust=.5, weld=False, rough=.4)),
             'PipeSteel': (pipepaint, dict(base=(.034, .039, .042), rust=.6, weld=False, rough=.5)), 'PipeDark': (black_steel, {}), 'PipeBolt': (metal, dict(base=(.28, .26, .24), rough=.45, tarnish=.7, rust=.6, grime=.8))}
 
 
-P_SHOTS = [('rails', (-9, 4.4, -13), (0, 1.8, 0), 46), ('railnear', (-3.6, 4.4, -3.4), (0, 2.7, 0), 50), ('pipes', (-10, 14, -4), (2, 7.0, 12), 42), ('valve', (4.5, 11.8, 3.5), (9.5, 9.2, 12), 48), ('elbow', (24, 12, 3), (17.5, 9, 12), 46), ('rack', (-6, 5, -2), (4, 2.5, 14), 40)]
+P_SHOTS = [('rails', (-9, 4.4, -13), (0, 1.8, 0), 46), ('railnear', (-3.6, 4.4, -3.4), (0, 2.7, 0), 50), ('pipes', (-10, 14, -4), (2, 7.0, 12), 42), ('valve', (3.5, 15.5, 5.5), (8.5, 11.8, 12), 48), ('elbow', (24, 12, 3), (17.5, 9, 12), 46), ('rack', (-6, 5, -2), (4, 2.5, 14), 40)]
 
 
 def pipes_main():
@@ -202,7 +207,7 @@ def pipes_main():
         add('Pipe_Elbow_Blue', T(10, 7.7, 12, .7, .7, .7)); add('Pipe_Elbow_Teal', T(10, 11.5, 12, .6, .6, .6)); add('Pipe_Elbow_Grey', T(15, 6, 12))
         add('Pipe_Strut', T(-14, 3, 12) @ up90); add('Rack_Beam', T(2, 3.6, 16), T(2, 3.6, 19)); add('Rack_Column', T(-3, -15.9, 17.5), T(7, -15.9, 17.5))
         return stage(props, want, P_SHOTS, '--clay' in ARGS)
-    return run_kit('YardPipes', props, pipe_specs(), resolutions={'YardPipes': (2048, 1024) if '--draft' in ARGS else (4096, 2048)})
+    return run_kit('YardPipes', props, pipe_specs(), resolutions={k: (1024, 1024) for k in ('YardRails', 'YardPipes', 'YardSteel')} if '--draft' in ARGS else {'YardRails': (2048, 2048), 'YardPipes': (4096, 2048), 'YardSteel': (2048, 2048)})
 
 
 if not os.environ.get('BW_NOMAIN'):
