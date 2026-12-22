@@ -124,3 +124,12 @@ Not to touch: `Hale` and his desk art, Marty and his markers, `BW28_*`, triggers
 - `tools/studio/r55/texpack_repair.luau` scans the whole game in slices, `texpack_slow.luau` repairs under the upload limit. Detach the SurfaceAppearance before resetting a map: resetting in place costs two uploads and trips the limit.
 
 **Next:** railings and pipes, building kits, tanks, walls, ground.
+
+### Handoff for railings and pipes (read in Edit, v1769)
+
+- One rail system, three colours of yellow, all blocks and cylinders: posts .2 x 3.5 x .2, `RailTop` .3 round, `RailMid` .2 round, `PostFlange` .5 to .6 square, `PostFlangeCollar`. Posts: Catwalks 69, pod TopDeck 32, aeration AccessPlatform 15 + stair 8, booth Access 10 + stair 10, catwalk stair 10, headframe 8. Stair rails are named `HandRail` / `KneeRail`.
+- Plan: one post mesh (round tube, two ball sockets, flange, four bolts) swapped at each `RailPost`, and one rail tube mesh stretched only along its length. Remove `PostFlange` and `PostFlangeCollar` under a swapped post. Keep the old posts and rails as invisible colliders.
+- `52x 18_Outskirts.HighwayFurniture / PostFlange` belongs to road signs, not railings.
+- Already meshes with one flat colour (need maps, not new shapes): `PodRail`, `BasinRail`, `Bake_PB_*` pipe bridges.
+- Block pipes: Filtration hall Pipework (7 pipes, 24 flanges, 21 wall brackets, 4 valves), Enclosure rack (3 pipes of 75 studs, 13 flanges 4.1 wide, 4 columns), pods, aeration, pump house interior.
+- When Studio's window is up: capture the truck, one lamp, one flood pole and the barrier in Play before starting the next swap. Also watch one real drive through the barrier and compare frame rate with the truck shown and hidden.
