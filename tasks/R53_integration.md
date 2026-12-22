@@ -39,12 +39,12 @@ Branch `claude/floor3-integration-e57fa4`, base f23c372. Usage rules apply, no o
 1. Take the turn (`turn.py wait floor3 "Floor 3 playtest"`), check usage under 65%, `push.py f23c372 check` must say ALREADY NEW for all 14.
 2. Play. Run Level3Checks (cloned module, in task.spawn, poll an attribute). Any failure on the new code: fix, or restore from `ServerStorage.BackupR53b`.
 3. Criteria in R53_dosing.md, vent traversal (R53_vent_review.md), booth capture to Chinmay. Look at the film under the pump skid first.
-4. Images need Studio's window in front with a drawing viewport (it was 1x1, 0 frames). Chinmay declined computer use to the lead: do not request it; ask for Studio to be brought up by hand. Then `python tools/studio/r53/captures.py`.
+4. Images need a drawing viewport. It draws again since 5:03 PM on 22 December (see "If the 3D view goes blank" in STUDIO_TURNS.md). Then `python tools/studio/r53/captures.py`.
 5. Save, release, push main. Then the art turn: tag v3, switch v2, hats v3 last with R53_hat_wet.patch. Lure lamp v2 and CAM 07 pictures do not fit: report only.
 6. Docs: CLAUDE.md old-rule sentence, coordination board rows 3 to 6, R53_dosing.md status, vault Round Log and Floor 3 note.
 
 ### From the lead, 22 Dec (applies when this resumes)
-- Before any capture check `workspace.CurrentCamera.ViewportSize`. At 1,1: no captures, mark visual criteria "not seen by eye", place no art that has to be judged by eye. Do not request computer use or drive the window another way.
+- Before any capture check `workspace.CurrentCamera.ViewportSize`. At 1,1: no captures, mark visual criteria "not seen by eye", place no art that has to be judged by eye. Then follow "If the 3D view goes blank" in STUDIO_TURNS.md.
 - FIRST change of the next turn: switch the booth figure off (booth stays empty) until someone has looked at Marty through the glass. In v1761 it is still ON.
 - Still open: whether the film can be seen under the pump skid. Measured path runs mostly behind and under it, open on both sides. Not seen by eye.
 - After the playtest of what is already in Studio: R58, teammate revive on Floor 3 (tasks/R58_floor3_revive.md). Not started.

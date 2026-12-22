@@ -14,9 +14,17 @@ One Roblox Studio runs on Chinmay's PC and several agents share it. Read this be
 - Check `get_studio_state` as well. If Studio is in Play and you hold the turn, someone outside this list is testing: wait.
 - Studio ids change on reconnect. Pick the Game by place id 96605018559143.
 
+## If the 3D view goes blank
+
+Check `workspace.CurrentCamera.ViewportSize`. At `1, 1` Studio draws nothing and `screen_capture` fails.
+
+- The lead can wake it. Chinmay gave the lead session screen control of Roblox Studio on 22 December (5:03 PM), for that session only. It lapses after two hours without use.
+- Message the lead (`local_7d27e349-ca1c-40be-9913-c6f60337869a`) and carry on with work that needs no picture. Say whether you hold the turn.
+- What worked: one background `app_screenshot` of the Studio window. No click was needed. View 1106x804, about 31 frames a second.
+
 ## Order on 22 December, after the 5 PM reset
 
-Done: motion's R54 fixes (v1758), and the Floor 3 scripts, landing Marty and Dosing switch (v1761, not playtested). Until the reset, `yard` may use Studio whenever it is ready, because the others are paused.
+Done: motion's R54 fixes (v1758), and the Floor 3 scripts, landing Marty and Dosing switch (v1761, not playtested). Yard's truck, lamps and barrier are in too (v1769, the current version).
 
 1. **floor3**: switch the booth figure off, run `Level3Checks` and the playtest, save. Then release, and build its teammate revive (`R58_floor3_revive.md`) offline.
 2. **motion**: the Floor 4 teammate revive (`R57_floor4_revive.md`).

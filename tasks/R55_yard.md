@@ -116,7 +116,7 @@ Not to touch: `Hale` and his desk art, Marty and his markers, `BW28_*`, triggers
 - Playtest: truck, lamps and barrier present in the run copy, 0 client errors.
 
 **Not checked**
-- How any of it looks in the game. Studio's viewport is 1x1, so no capture works until someone brings the Studio window to the front.
+- How any of it looks in the game. Studio's viewport was 1x1 at the time. It draws again since 5:03 PM on 22 December, so take these captures in the next yard turn.
 - The barrier swinging up in a real drive (the skip unloads the yard first), frame rate, phone, two players.
 
 **Texture packs: how to know for sure**
