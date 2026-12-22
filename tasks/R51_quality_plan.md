@@ -1,6 +1,6 @@
 # R51: models and lighting to the reference bar (started 2026-12-15)
 
-Owner order (2026-12-15): every model in the game must reach the quality of the 7 reference shots (vault `Attachments/QualityBar_2026-12-15/`), lighting must get much better with real shadows and light while running smoothly on every device, and no prop may collide, float or sit in the wrong place. Floor 2 first, then every other floor.
+Owner order (2026-12-15): every model in the game must reach the quality of the 7 reference shots (vault `Attachments/QualityBar_2026-12-15/`), lighting must get much better with real shadows and light while running smoothly on every device, and no prop may collide, float or sit in the wrong place. **Updated 2026-12-20 (R53)**: Floors 5, 4 and 3 take priority over Floor 2. Work on Floor 3 first. See [the model audit](R53_floor3.md).
 
 ## Why ours look soft today
 - About 190 props in Floor 2 Room 1 share three 2048 atlases (128 props on one), so a cabinet gets about 45 px per stud against 128 for the walls beside it. That is the fuzz on every edge, not the screenshots. (Roblox renders maps up to 4096 since Jan 2026; see `tasks/research/R51_props.md`.)

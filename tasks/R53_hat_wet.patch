@@ -1,0 +1,72 @@
+diff --git a/places/game/src/ReplicatedStorage/Game/Shared/Utilities/F3Beats/Hats.luau b/places/game/src/ReplicatedStorage/Game/Shared/Utilities/F3Beats/Hats.luau
+--- a/places/game/src/ReplicatedStorage/Game/Shared/Utilities/F3Beats/Hats.luau
++++ b/places/game/src/ReplicatedStorage/Game/Shared/Utilities/F3Beats/Hats.luau
+@@ -41,8 +41,33 @@
+ 	for _,k in props do if s[k]==nil then s[k]=p[k] end end
+ end
+ local function hide(S,m,on)for _,p in parts(m) do save(S,p,{'Transparency'});p.Transparency=on and 1 or S.saved[p].Transparency end end
++-- A preconfigured SurfaceAppearance keeps the existing Room 2 maps except roughness.
+ local function wetHat(S,sl)
+-	for _,p in parts(sl.hat) do save(S,p,{'Color','Reflectance'});p.Color=S.saved[p].Color:Lerp(WET,.55);p.Reflectance=.18 end
++	if sl.damp then return end
++	sl.damp=true
++	for _,p in parts(sl.hat) do
++		local dry=p:IsA('MeshPart') and p:FindFirstChildOfClass('SurfaceAppearance')
++		if dry then
++			local wet=S.template and S.template:Clone()
++			if wet then
++				wet.Color=Color3.fromRGB(166,166,166)
++				table.insert(S.swaps,{part=p,dry=dry,wet=wet})
++				dry.Parent=nil
++				wet.Parent=p
++			else
++				save(S,dry,{'Color'})
++				dry.Color=Color3.fromRGB(166,166,166)
++				if not S.warned then
++					S.warned=true
++					S.log('F3HatWet missing or not cloneable, using tint only')
++				end
++			end
++		else
++			save(S,p,{'Color','Reflectance'})
++			p.Color=S.saved[p].Color:Lerp(WET,.55)
++			p.Reflectance=.18
++		end
++	end
+ 	if sl.wet then for _,p in parts(sl.wet) do save(S,p,{'Transparency'});p.Transparency=p:GetAttribute('WetTransparency') or .35 end end
+ end
+ local function drop(ctx,sl)
+@@ -81,9 +106,33 @@
+ 	local floor=ctx.floor
+ 	local S=bind(floor);if not S then ctx.log('no hat rail art (17_Anomalies.B.HatRail)') return end
+ 	shared.force=nil
++	S.swaps={}
++	S.log=ctx.log
++	local template=game:GetService('ReplicatedStorage'):FindFirstChild('F3HatWet')
++	if template and template:IsA('SurfaceAppearance') then
++		S.template=template
++		local uri=template:GetAttribute('WetRoughnessUri')
++		if type(uri)=='string' and uri~='' then
++			task.spawn(function()
++				local ok=pcall(function()
++					game:GetService('ContentProvider'):PreloadAsync({uri},function(asset,status)
++						if status~=Enum.AssetFetchStatus.Success then
++							ctx.log('wet hat roughness preload failed',asset,tostring(status))
++						end
++					end)
++				end)
++				if not ok then ctx.log('wet hat roughness preload failed') end
++			end)
++		end
++	end
+ 	local conn
+ 	ctx.guard(function()
+ 		if conn then conn:Disconnect() end
++		for _,pair in S.swaps do
++			pair.wet:Destroy()
++			pcall(function()pair.dry.Parent=pair.part end)
++		end
++		S.swaps={}
+ 		for p,s in S.saved do for k,v in s do pcall(function()p[k]=v end) end end
+ 		for _,sl in S.slots do pcall(function()sl.hook:PivotTo(sl.hook0) end) end
+ 	end)

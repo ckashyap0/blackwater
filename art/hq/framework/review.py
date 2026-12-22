@@ -75,6 +75,9 @@ def review_kit(kit, props, groups):
             camera.data.ortho_scale = width
             wall = p.kind == 'wall'
             support.rotation_euler.x = math.pi / 2 if wall else 0
+            # A kit may use a shaft or hub as datum rather than its wall or floor.
+            support.location = ((0, float(coords[:,1].max()) + .0001, 0) if wall
+                                else (0, 0, float(coords[:,2].min()) - .0001))
             behind = wall and direction.y > 0
             support.hide_render = behind or (not wall and direction.z < 0)
             side = 1 if behind else -1

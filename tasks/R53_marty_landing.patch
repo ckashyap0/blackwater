@@ -1,0 +1,119 @@
+diff --git a/places/game/src/ReplicatedStorage/Game/Shared/Config/Level3.luau b/places/game/src/ReplicatedStorage/Game/Shared/Config/Level3.luau
+index aab8f05..28d44ae 100644
+--- a/places/game/src/ReplicatedStorage/Game/Shared/Config/Level3.luau
++++ b/places/game/src/ReplicatedStorage/Game/Shared/Config/Level3.luau
+@@ -17,7 +17,7 @@ return Freeze({
+ 	KeyItemId='BW3BypassKey',KeySocketId='BW3BypassSocket',KeyKind='BypassKey',
+ 	-- (Dec 20 f3list) objective lines cut down to short shift-sheet wording (old lines: BW_ScriptBackups.Level3_Dec20f3list)
+ 	Text={
+-		Arrival='Head into the plant', -- (Dec 20 f3list) was 'Talk to Marty': there is no landing talk on Floor 3 any more
++		Arrival='Talk to Marty', -- (Dec 21 R53) the landing talk is back
+ 		DosingFilm='Black water on the valve. Flip the WORK LAMP by the door',
+ 		Dosing='Shut the valve in the DOSING ROOM',
+ 		DosingGo='Shut the valve while the lamp holds it',
+@@ -114,7 +114,7 @@ return Freeze({
+ 		RippleParts=12,RipplePartsTouch=6,RippleRange=40,RippleRangeTouch=20,
+ 	},
+ 	-- (R45) the arrival: Marty leaves the landing once the talk is over, nobody can see him and nobody is this close
+-	Arrival={LeaveDistance=25,LeaveAfter=4,OpenAtLine=7},
++	Arrival={LeaveDistance=25,LeaveAfter=4,OpenAtLine=8},
+ 	-- (R45) the payoff cut plays once the grey face is over and the crew is out of the chamber (or after this long)
+ 	Payoff={After=8},
+ 	-- the operator tapes (job briefings). One sentence each, plain and calm, no names of real people.
+diff --git a/places/game/src/ReplicatedStorage/Game/Shared/Utilities/MartyTalk.luau b/places/game/src/ReplicatedStorage/Game/Shared/Utilities/MartyTalk.luau
+index bce1c4a..b22eccf 100644
+--- a/places/game/src/ReplicatedStorage/Game/Shared/Utilities/MartyTalk.luau
++++ b/places/game/src/ReplicatedStorage/Game/Shared/Utilities/MartyTalk.luau
+@@ -64,7 +64,7 @@ M.Sets = {
+ 		{who = 'you', text = "Your arms were black. Are you even human?"},
+ 		{who = 'him', text = "Am I human? Listen to yourself."},
+ 		{who = 'you', text = "...Then why are your sleeves dripping?"},
+-		{who = 'him', text = "Leaky pipes. Dosing room's on your left, shut the valve on the drum."},
++		{who = 'him', text = "Leaky pipes. Dosing room's on your left. Set the pump, then shut the valve."},
+ 		{who = 'him', text = "If the drains go black, it goes for light. Keep your torch off it."},
+ 	},
+ 	L3A2 = {
+diff --git a/places/game/src/ServerScriptService/GameServer/Development/Level3Checks.luau b/places/game/src/ServerScriptService/GameServer/Development/Level3Checks.luau
+index 46a4ef5..4649acb 100644
+--- a/places/game/src/ServerScriptService/GameServer/Development/Level3Checks.luau
++++ b/places/game/src/ServerScriptService/GameServer/Development/Level3Checks.luau
+@@ -35,7 +35,7 @@ function Checks.Run()
+   'GaugeDosing','GaugeFan','GaugeF4','GaugeHeader','GaugeWheel','GaugeBreaker1','GaugeBreaker2','GaugeBreaker3','GaugeBreaker4',
+   'DosingWheelProp','F4WheelProp','BypassWheelProp',
+   -- (R45)
+-  'DosingLure1','DosingLure2','DosingLampSwitch','L3TalkBarrier','ChamberZone','CamPayA','CamPayB','BoothBulb','BoothPuddle'} -- (Dec 17) MartyArrival dropped: no Marty talk on Floor 3
++  'DosingLure1','DosingLure2','DosingLampSwitch','L3TalkBarrier','ChamberZone','CamPayA','CamPayB','BoothBulb','BoothPuddle','MartyArrival'} -- (Dec 21 R53) MartyArrival is back
+   for i=1,6 do table.insert(names,'BedWater'..i) end
+   for i=1,3 do table.insert(names,'SampleTap'..i) end
+   for i=1,6 do table.insert(names,'BedStand'..i) end
+@@ -58,8 +58,13 @@ function Checks.Run()
+  end)
+  test('Six jobs run in order, the grey face plays and the lift completes the floor exactly once',function()fixture(function(f,defs,m,count,enabled,work)
+   assert(f._stage=='Arrival')
+-  -- (Dec 17) no Marty talk on Floor 3: the arrival passage opens on its own and still stamps MetMartyAt
+-  f._activeAt-=60;f:_Step(.2);assert(f._stage=='Dosing' and not Refs.Find(m,'L3TalkBarrier').CanCollide,'arrival did not open on its own')
++  -- (Dec 21 R53) the passage stays shut until a talk with Marty reaches Arrival.OpenAtLine
++  f._activeAt-=60;f:_Step(.2);assert(f._stage=='Arrival','arrival opened without the talk')
++  assert(Refs.Find(m,'L3TalkBarrier').CanCollide,'barrier open before the talk')
++  local open=require(game.ReplicatedStorage.Game.Shared.Utilities.MartyTalk).Sets.L3A1[Config.Arrival.OpenAtLine]
++  assert(open and open.who=='him' and open.text:find('light'),'the passage does not open on the light warning')
++  f:_OpenPassage();assert(f._stage=='Dosing' and not Refs.Find(m,'L3TalkBarrier').CanCollide)
++  assert(f._marty:_OnLanding(),'the roof Marty is free while the landing Marty is still there')
+   assert(m:GetAttribute('MetMartyAt')~=nil,'MetMartyAt not stamped')
+   -- (Dec 14 f3windows) the dose window comes before the valve (Floors.Level3Windows); a wrong or foreign Done never counts
+   local win=f._windows;assert(win,'no window jobs')
+diff --git a/places/game/src/ServerScriptService/GameServer/Floors/Level3Floor.luau b/places/game/src/ServerScriptService/GameServer/Floors/Level3Floor.luau
+index 98a9df8..c2c781b 100644
+--- a/places/game/src/ServerScriptService/GameServer/Floors/Level3Floor.luau
++++ b/places/game/src/ServerScriptService/GameServer/Floors/Level3Floor.luau
+@@ -449,8 +449,8 @@ function Floor:Prepare(context)
+  end
+  -- (R45) Marty on the landing: the passage stays shut until a talk with him is over
+  local mk=m:FindFirstChild('MartyMarkers');self._npc=mk and mk:FindFirstChild('Marty')
+- -- (Dec 14 martymech, Ryan: no seeing or talking to Marty on Floor 3 outside a chase) the landing Marty is parked unseen
+- if self._npc then self._npc.Parent=nil;self._npc=nil end
++ -- (Dec 21 R53, Chinmay) replaces the Dec 14 rule: outside a chase Marty may be seen and heard here as the crew's
++ -- supervisor. He briefs them on the landing, then leaves unseen (_NpcStep). The roof Marty waits until he has gone.
+  if self._npc then self._npc:SetAttribute('TalkSets','L3A');self._npc:SetAttribute('NoTurn',false) end
+  local barrier=Ref(m,'L3TalkBarrier');if barrier then barrier.CanCollide=self._npc~=nil end
+  local HOLD_FOR={Crank=2,Lever=1.5,Pump=2} -- (R45b phone pass: was 3/2/3, plus InteractionService's .5 s)
+@@ -752,7 +752,7 @@ function Floor:_Step(dt)
+  local m=self.Model
+  -- (R45) arrival: the passage opens when a talk with Marty is over (no Marty: after a moment, as before)
+  if self._stage=='Arrival' then
+-  if self._npc then self:_ArrivalStep() else self:_OpenPassage() end -- (Dec 14 martymech) no landing talk: open at once (stamps MetMartyAt)
++  if self._npc then self:_ArrivalStep() else self:_OpenPassage() end -- (no landing Marty in the template: open at once)
+  end
+  self:_NpcStep()
+  if self._water then self._water:Step(dt) end
+diff --git a/places/game/src/ServerScriptService/GameServer/Floors/MartyF3.luau b/places/game/src/ServerScriptService/GameServer/Floors/MartyF3.luau
+index 7441763..0ecf81b 100644
+--- a/places/game/src/ServerScriptService/GameServer/Floors/MartyF3.luau
++++ b/places/game/src/ServerScriptService/GameServer/Floors/MartyF3.luau
+@@ -30,7 +30,7 @@ for z=-105,-255,-25 do table.insert(BAYS,z) end
+ local SPEED_CRAWL,SPEED_SKITTER,SPEED_HUNT,SPEED_SEARCH=5.5,12,17,9
+ local SIGHT=70
+ local KILL_SECONDS=3.6
+--- (Dec 14 martymech) SENSES AND FAIRNESS. Ryan: on Floor 3 nobody sees him except in a chase (clients hide him on the
++-- (Dec 14 martymech) SENSES AND FAIRNESS. Nobody sees him on the ROOF except in a chase (clients hide him on the
+ -- roof; MartyF3Client F3_NO_SIGHT), and the chase must be fair. Alien: Isolation's two brains: the director (menace,
+ -- the drop) may know roughly where you are; the hunter only knows what he SEES (a cone ahead, all round when close or
+ -- locked on; walls and machines block) and HEARS (running feet carry, walking only close by). Lost you: the last place,
+@@ -297,7 +297,7 @@ function M:Step(dt)
+  else self.menace=math.max(0,self.menace-6*dt) end
+  self.model:SetAttribute('MF3Menace',math.floor(self.menace))
+  if s=='Hidden' then
+-  if os.clock()>=(self.data.until_ or 0) and self.stage and self.stage~='Arrival' and self.stage~='Lift' and #crew>0 then self:_SpawnOverhead() end
++  if os.clock()>=(self.data.until_ or 0) and self.stage and self.stage~='Arrival' and self.stage~='Lift' and #crew>0 and not self:_OnLanding() then self:_SpawnOverhead() end
+  elseif s=='Overhead' then
+   -- (Dec 14 martymech) running feet carry up to the roof (a soft noise: it steers him, it never sets a hunt off)
+   for _,c in crew do if self.pos and flat(c.vel or Vector3.zero).Magnitude>15 and flat(c.pos-self.pos).Magnitude<40 and (not self.noise or os.clock()-self.noise.at>4) then self:Noise(c.pos,.3) end end
+@@ -355,6 +355,8 @@ function M:_OverheadStep(dt,crew)
+   if (self.noise and os.clock()-self.noise.at<3 and self.noise.amount>=.5) or os.clock()-self.huntArmed>25 then self:_StartTelegraph() end
+  end
+ end
++-- (Dec 21 R53) he is never in two places: no roof Marty while the landing one still stands there
++function M:_OnLanding()local n=self.floor._npc;return n~=nil and n.Parent~=nil end
+ function M:_StartTelegraph()
+  if not self.stage or self.stage=='Arrival' or self.stage=='Lift' then return end -- (Dec 20) never on arrival or at the lift
+  self.huntArmed=nil;self.hunts+=1

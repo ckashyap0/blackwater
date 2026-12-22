@@ -1,5 +1,12 @@
 # R51 Floor 2 Room 2 (Clearwell): handoff and next steps
 
+## R53 priority | 2026-12-20
+
+Owner priority change, 2026-12-20 (R53). Work on Floors 5, 4 and 3 before returning to Floor 2. Start now with Floor 3 (Chemical Plant), auditing existing models against the R51 reference standard and building replacements. No fixed order yet between 5 and 4. Preserve gameplay anchors, working meshes and other contributors' work.
+
+Floor 2 is paused. Keep Level2 active and Level2_R50 separate. Rooms 1-3 are furnished in the rebuild. Resume at Room 4 Pump Hall kit review on codex/hq-room4 (6d40a6a). (Update 2026-12-21: that review is done and merged, see tasks/R51_room4_review.md. Resume at the upload.) Keep TempDoorBlock until the landing is built. See tasks/R51_room2_handoff.md.
+
+
 Started 2026-12-16 ~22:20 local by the R51 Room 2 session. Coordinates: `tasks/sheets/floor2_layout.md`; room brief: `tasks/sheets/floor2_rooms.md` section 2; Room 1 method: `tasks/R51_quality_plan.md` (2026-12-16 15:40 entry).
 
 ## State

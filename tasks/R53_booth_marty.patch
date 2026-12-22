@@ -1,0 +1,297 @@
+--- a/places/game/src/ServerScriptService/GameServer/Floors/Level3Floor.luau
++++ b/places/game/src/ServerScriptService/GameServer/Floors/Level3Floor.luau
+@@ -384,7 +384,16 @@
+  self._bypassOpen=true;self._turns=Config.Work.BypassWheel
+  -- (R45c) the hatch film drains while the grey face plays (the water loop stops once the floor completes at Lift)
+  local hr=self:_ReachIn('Hatch');if hr and self._water then self._water:SetRestSpeed(hr.id,0,nil) end
+- m:SetAttribute('BypassOpenAt',t);m:SetAttribute('GreyFaceAt',t+G.Delay)
++ -- Reserve the booth only after the roof actor has retired. A chase keeps the room empty.
++ local roof=self._marty
++ local at=t+G.Delay
++ local clear=roof and not roof:_OnLanding() and (roof.state=='Hidden' or roof.state=='Overhead' or roof.state=='Gone')
++ if clear then
++  roof.huntArmed=nil;roof.noise=nil
++  roof:Stop()
++ end
++ m:SetAttribute('BoothMartyAt',clear and at or nil)
++ m:SetAttribute('BypassOpenAt',t);m:SetAttribute('GreyFaceAt',at)
+  self:_Publish()
+  task.delay(G.Delay+G.End,function()
+   -- (R45) never complete while the run waits for a reconnect: the completion would be refused and lost
+--- a/places/game/src/ReplicatedStorage/Game/Shared/Utilities/MartyGrey.luau
++++ b/places/game/src/ReplicatedStorage/Game/Shared/Utilities/MartyGrey.luau
+@@ -1,9 +1,9 @@
+ --!nonstrict
+--- R41: the grey face (Level 3). Seen by ONE player: the crew member at the bypass wheel, through the
++-- R41: the bypass booth (Level 3). Seen by ONE player: the crew member at the bypass wheel, through the
+ -- wired glass of the sealed attendant's booth, 8 studs away. Nothing here is replicated.
+ --
+ -- The server publishes GreyFaceAt on the floor (a server time, 2.7 s after the last wheel turn). From it:
+---    0.0   the booth's bulb ticks on. Marty is at the glass, grey all over, wet at the mouth. He has been
++--    0.0   the booth's bulb ticks on. Marty is at the glass, in his ordinary work clothes. He has been
+ --          standing there in the dark. He does not move for four seconds. One drip falls at 1.6 s.
+ --    3.0   his one line comes from the intercom behind the player (server). His mouth stays shut.
+ --    4.0   the bulb goes out.
+@@ -12,7 +12,7 @@
+ -- He appears and goes only while the bulb is off. No stinger, no lunge, no camera lock: the player keeps
+ -- control the whole time. The rest of the crew see it on the header console monitor (FiltrationController).
+ --
+--- Rig: ReplicatedStorage.MartyStages.GreyRig (M4 standing, GreyLooks SurfaceAppearances swapped in for good).
++-- Rig: ReplicatedStorage.MartyStages.GreyRig (M4 standing, ordinary materials retained).
+ -- Marker: Level3.MartyMarkers.MartyMarker_L3Booth.MartyStand (his feet, LookVector = the way he faces).
+ local RunService = game:GetService('RunService')
+ local Players = game:GetService('Players')
+@@ -26,10 +26,6 @@
+ -- one tiny settle-tilt at G.EyesAt. No breathing on purpose: alive enough to watch you, dead enough not to breathe.
+ -- false = the R47 mannequin exactly as before.
+ local REALISM = true
+--- (Dec 13, Ryan: 'on floor 3 there is a VERY VERY weird gray outline of marty - remove that') the grey Marty at the
+--- booth glass is gone: the bulb, drip, line, empty booth, puddle and heartbeat still play, with nobody standing there.
+--- (Also Ryan's Floor 3 rule: no Marty sightings except chases.) true = the old grey figure.
+-local SHOW_FIGURE = false
+ local GAZE = {Delay = .35, Force = 1.2, Move = 1, Yaw = math.rad(14), Pitch = math.rad(6), Rate = 2.2, Tilt = math.rad(2), TiltTime = .25}
+ 
+ local M = {}
+@@ -49,7 +45,6 @@
+ end
+ 
+ local function build(floor)
+-	if not SHOW_FIGURE then return nil end -- (Dec 13) see SHOW_FIGURE
+ 	local stages = ReplicatedStorage:FindFirstChild('MartyStages')
+ 	local tpl = stages and stages:FindFirstChild('GreyRig')
+ 	local markers = floor:FindFirstChild('MartyMarkers')
+@@ -61,18 +56,8 @@
+ 		if d:IsA('BasePart') then d.Anchored = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false
+ 		elseif d:IsA('LuaSourceContainer') or d:IsA('Sound') then d:Destroy() end
+ 	end
+-	-- grey for good (one SurfaceAppearance per part)
+ 	local gl = m:FindFirstChild('GreyLooks')
+-	if gl then
+-		for _, g in gl:GetChildren() do
+-			local part = m:FindFirstChild(g.Name)
+-			if part then
+-				local sa = part:FindFirstChildOfClass('SurfaceAppearance'); if sa then sa:Destroy() end
+-				g.Parent = part
+-			end
+-		end
+-		gl:Destroy()
+-	end
++	if gl then gl:Destroy() end
+ 	local clip = m:FindFirstChild('Clipboard'); if clip then clip:Destroy() end
+ 	local look = stand.CFrame.LookVector * Vector3.new(1, 0, 1)
+ 	local feet = Vector3.new(stand.Position.X, stand.Position.Y - stand.Size.Y / 2, stand.Position.Z)
+@@ -136,6 +121,18 @@
+ 	end)
+ end
+ 
++-- Both the booth and CAM 07 use one server reservation and time window.
++local visible = setmetatable({}, {__mode = 'k'})
++function M.Occupied(floor, at, now)
++	return floor.Parent ~= nil and type(at) == 'number' and floor:GetAttribute('BoothMartyAt') == at
++		and now >= at and now < at + G.Hold
++end
++
++function M.OnCamera(floor, at, now)
++	return M.Occupied(floor, at, now)
++		and (not Players.LocalPlayer:GetAttribute('EHL3InChamber') or visible[floor] == at)
++end
++
+ local function run(floor, at)
+ 	local player = Players.LocalPlayer
+ 	M.Active = true
+@@ -144,7 +141,12 @@
+ 	local lights = {}
+ 	if bulb then for _, d in bulb:GetDescendants() do if d:IsA('Light') then table.insert(lights, d) end end end
+ 	local puddle = Refs.Find(floor, 'BoothPuddle')
+-	local model = build(floor)
++	local reserved = floor:GetAttribute('BoothMartyAt') == at
++	local function alive()
++		return floor.Parent ~= nil and floor:GetAttribute('GreyFaceAt') == at
++			and (not reserved or floor:GetAttribute('BoothMartyAt') == at)
++	end
++	local model, caption, fade
+ 	local S = Config.Sounds
+ 	local glassOff, glassOn = bulb and bulb.Color, Color3.fromRGB(255, 214, 150)
+ 	local function lamp(on)
+@@ -154,48 +156,66 @@
+ 	end
+ 	local function waitUntil(t)
+ 		local d = at + t - workspace:GetServerTimeNow()
+-		if d > 0 then task.wait(d) end
+-		return floor.Parent ~= nil
++		while d > 0 and alive() do
++			task.wait(math.min(.05, d))
++			d = at + t - workspace:GetServerTimeNow()
++		end
++		return alive()
+ 	end
+ 	local buzz
+ 	local look -- (R48) the head-turn connection (REALISM only)
+ 	local ok, err = pcall(function()
+-		if model then model.Parent = workspace.CurrentCamera end
++		-- Load the reserved rig in darkness. Late arrivals get only the empty beat.
++		local cutoff = at + G.Hold - .5
++		if alive() and reserved and workspace:GetServerTimeNow() < cutoff then
++			model = build(floor)
++			if model then model.Parent = workspace.CurrentCamera end
++		end
+ 		if not waitUntil(0) then return end
+-		lamp(true)
+-		if REALISM and model then
+-			local okG, c = pcall(gaze, model, floor, at)
+-			if okG then look = c end
+-		end
+-		buzz = oneShot(S.bulb ~= '' and S.bulb or S.motor, .05, 2.4, bulb, G.End + 2)
+-		if buzz then buzz.Looped = true end
+-		if not waitUntil(1.6) then return end
+-		oneShot(S.drip, .7, .9, bulb, 3)
+-		local chin = model and model:FindFirstChild('ChinDrip', true)
+-		if chin and chin:IsA('ParticleEmitter') then chin:Emit(1) end
+-		-- (R47) his one line: a burst of static from the booth and a bottom caption (no radio box, Ryan's Dec 6 rule).
+-		-- His mouth stays shut. Uses the Cinematic caption label, which sits hidden outside cuts.
+-		if not waitUntil(G.LineAt) then return end
+-		local crackle = oneShot(S.static, .35, 1.1, bulb, 3)
+-		if crackle then task.delay(G.Line.Seconds + .3, function() if crackle.Parent then crackle:Stop() end end) end
+-		local pg = player.Parent and player:FindFirstChild('PlayerGui')
+-		local cin = pg and pg:FindFirstChild('Cinematic')
+-		local cap = SHOW_FIGURE and cin and cin:FindFirstChild('Caption') -- (Dec 14 martymech) no line from an empty booth
+-		if cap and cap:IsA('TextLabel') then
+-			cap.Text = G.Line.Text
+-			TweenService:Create(cap, TweenInfo.new(.35, Enum.EasingStyle.Quart), {TextTransparency = 0}):Play()
+-			task.delay(G.Line.Seconds, function()
+-				if cap.Text == G.Line.Text then
+-					TweenService:Create(cap, TweenInfo.new(.6, Enum.EasingStyle.Quart), {TextTransparency = 1}):Play()
+-				end
+-			end)
+-		end
+-		if not waitUntil(G.Hold) then return end
+-		lamp(false)
+-		if buzz then buzz.Volume = 0 end
+-		task.wait(.06)
+-		if look then look:Disconnect(); look = nil end
+-		if model then model:Destroy(); model = nil end
++		local entry = workspace:GetServerTimeNow()
++		if entry < cutoff then
++			if model then visible[floor] = at end
++			lamp(true)
++			if REALISM and model then
++				local okG, c = pcall(gaze, model, floor, at)
++				if okG then look = c end
++			end
++			buzz = oneShot(S.bulb ~= '' and S.bulb or S.motor, .05, 2.4, bulb, G.End + 2)
++			if buzz then buzz.Looped = true end
++			if entry <= at + 1.6 then
++				if not waitUntil(1.6) then return end
++				oneShot(S.drip, .7, .9, bulb, 3)
++				local chin = model and model:FindFirstChild('ChinDrip', true)
++				if chin and chin:IsA('ParticleEmitter') then chin:Emit(1) end
++			end
++			-- (R47) his one line: a burst of static from the booth and a bottom caption (no radio box, Ryan's Dec 6 rule).
++			-- His mouth stays shut. Uses the Cinematic caption label, which sits hidden outside cuts.
++			if not waitUntil(G.LineAt) then return end
++			local crackle = oneShot(S.static, .35, 1.1, bulb, 3)
++			if crackle then task.delay(G.Line.Seconds + .3, function() if crackle.Parent then crackle:Stop() end end) end
++			local pg = player.Parent and player:FindFirstChild('PlayerGui')
++			local cin = pg and pg:FindFirstChild('Cinematic')
++			local cap = model and cin and cin:FindFirstChild('Caption') -- (Dec 14 martymech) no line from an empty booth
++			if cap and cap:IsA('TextLabel') then
++				caption = cap
++				cap.Text = G.Line.Text
++				fade = TweenService:Create(cap, TweenInfo.new(.35, Enum.EasingStyle.Quart), {TextTransparency = 0})
++				fade:Play()
++				task.delay(math.max(0, at + G.LineAt + G.Line.Seconds - workspace:GetServerTimeNow()), function()
++					if alive() and cap.Text == G.Line.Text then
++						TweenService:Create(cap, TweenInfo.new(.6, Enum.EasingStyle.Quart), {TextTransparency = 1}):Play()
++					end
++				end)
++			end
++			if not waitUntil(G.Hold) then return end
++			lamp(false)
++			if buzz then buzz.Volume = 0 end
++			task.wait(.06)
++			if look then look:Disconnect(); look = nil end
++			if model then model:Destroy(); model = nil end
++		elseif model then
++			model:Destroy(); model = nil
++		end
+ 		if puddle then puddle.Transparency = .35 end
+ 		if not waitUntil(G.Hold + G.Dark) then return end
+ 		lamp(true)
+@@ -205,14 +225,23 @@
+ 		if buzz then buzz:Destroy(); buzz = nil end
+ 		-- slow heartbeat, fading (the Floor 5 peek uses it fast)
+ 		for i = 1, 6 do
+-			task.delay((i - 1) * 1.05, function() oneShot(S.heart, .9 * (1 - (i - 1) / 6.5), .86, nil, 2) end)
++			task.delay((i - 1) * 1.05, function() if alive() then oneShot(S.heart, .9 * (1 - (i - 1) / 6.5), .86, nil, 2) end end)
+ 		end
+ 		waitUntil(G.End)
+ 	end)
++	visible[floor] = nil
++	if not alive() and caption and caption.Text == G.Line.Text then
++		if fade then fade:Cancel() end
++		caption.TextTransparency = 1
++	end
+ 	if not ok then warn('[ElevatorHorror] grey face: ' .. tostring(err)) end
+ 	if look then look:Disconnect() end
+ 	if model then model:Destroy() end
+ 	if buzz then buzz:Destroy() end
++	if not alive() and bulb then
++		bulb.Material = Enum.Material.Glass
++		bulb.Color = glassOff
++	end
+ 	for _, l in lights do l.Enabled = false end
+ 	M.Active = false
+ end
+@@ -232,7 +261,7 @@
+ 					-- only the crew member in the chamber sees him, and only if they are there in time
+ 					-- (R45: someone who steps in during the lead time still gets it; marked played only once run)
+ 					if type(at) == 'number' and played[floor] ~= at and player:GetAttribute('EHL3InChamber')
+-						and workspace:GetServerTimeNow() - at < G.Hold - .5 then
++						and workspace:GetServerTimeNow() - at < G.Hold + G.Dark + G.Empty then
+ 						played[floor] = at
+ 						task.spawn(run, floor, at)
+ 					end
+--- a/places/game/src/StarterPlayer/StarterPlayerScripts/GameClient/Controllers/BlackWaterController.luau
++++ b/places/game/src/StarterPlayer/StarterPlayerScripts/GameClient/Controllers/BlackWaterController.luau
+@@ -185,8 +185,8 @@
+  local state='Dark'
+  if type(at)=='number' then
+   local t=now-at
+-  if t>=0 and t<G.EyesAt then state='Lit'
+-  elseif t>=G.EyesAt and t<G.Hold then state='Eyes'
++  if t>=0 and t<G.Hold then
++   if MartyGrey.OnCamera(floor,at,now) then state=t<G.EyesAt and 'Lit' or 'Eyes' else state='Empty' end
+   elseif t>=G.Hold and t<G.Hold+G.Dark then state='Static'
+   elseif t>=G.Hold+G.Dark and t<G.Hold+G.Dark+G.Empty then state='Empty' end
+  end
+--- a/places/game/src/ServerScriptService/GameServer/Development/Level3Checks.luau
++++ b/places/game/src/ServerScriptService/GameServer/Development/Level3Checks.luau
+@@ -200,6 +200,28 @@
+   assert(not npc.Parent and f.Model:GetAttribute('MartyLeftAt')~=nil,'landing Marty stayed behind')
+   mm:Step(.2);assert(calls==1,'roof Marty stayed blocked after landing Marty left')
+  end)end)
++ test('Bypass booth retires the roof actor before the reveal',function()fixture(function(f,_,m)
++  local roof=assert(f._marty)
++  if f._npc then f._npc.Parent=nil end
++  assert(not roof:_OnLanding())
++  roof:Noise(Vector3.zero,1)
++  f:_OpenBypass()
++  assert(roof.stopped and not roof.noise and not roof.huntArmed)
++  assert(type(m:GetAttribute('GreyFaceAt'))=='number' and m:GetAttribute('BoothMartyAt')==m:GetAttribute('GreyFaceAt'))
++ end)end)
++ test('Bypass booth stays empty with a teammate on the landing',function()fixture(function(f,_,m)
++  assert(f._marty:_OnLanding())
++  f:_OpenBypass()
++  assert(f._marty:_OnLanding() and not m:GetAttribute('BoothMartyAt'))
++ end)end)
++ test('Bypass booth stays empty during a chase',function()fixture(function(f,_,m)
++  local roof=assert(f._marty)
++  if f._npc then f._npc.Parent=nil end
++  roof:_Enter('Hunt',{repath=0})
++  f:_OpenBypass()
++  assert(not roof.stopped and roof.state=='Hunt')
++  assert(type(m:GetAttribute('GreyFaceAt'))=='number' and m:GetAttribute('BoothMartyAt')==nil)
++ end)end)
+  test('Marty stays hidden through arrival and holds still during a camera cut',function()fixture(function(f)
+   local mm=f._marty;assert(mm,'no Marty')
+   for _=1,20 do f:_Step(.2) end;assert(mm.state=='Hidden','Marty showed during arrival: '..tostring(mm.state))

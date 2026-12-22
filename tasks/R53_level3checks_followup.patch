@@ -1,0 +1,42 @@
+diff --git a/places/game/src/ServerScriptService/GameServer/Development/Level3Checks.luau b/places/game/src/ServerScriptService/GameServer/Development/Level3Checks.luau
+--- a/places/game/src/ServerScriptService/GameServer/Development/Level3Checks.luau
++++ b/places/game/src/ServerScriptService/GameServer/Development/Level3Checks.luau
+@@ -180,10 +180,37 @@
+   for _=2,Config.Step.Wheel.Turns do assert(use(defs,'BW3BypassWheel')) end
+   assert(type(m:GetAttribute('GreyFaceAt'))=='number','no grey face after three turns')
+  end)end)
++ test('Jumping from Dosing to Samples releases the old window through Publish',function()fixture(function(f)
++  f:_OpenPassage()
++  local win=assert(f._windows)
++  win._locks.Dose={player=P,serial=99,at=os.clock()}
++  f:Debug('Stage=Samples')
++  assert(f._stage=='Samples' and not win._locks.Dose and not win:Passed('Dose'),'stage jump retained or completed Dose')
++ end)end)
++ test('Roof Marty waits until landing Marty leaves',function()fixture(function(f)
++  f:_OpenPassage()
++  local mm=assert(f._marty);local npc=assert(f._npc);assert(npc.Parent)
++  mm:Force('Hidden');mm.data.until_=0;f._cutUntil=0
++  local calls=0
++  mm._Crew=function()return {{pos=Vector3.zero,vel=Vector3.zero}} end
++  mm._SpawnOverhead=function()calls+=1;return true end
++  mm:Step(.2);assert(calls==0,'roof Marty overlapped landing Marty')
++  f._metAt=os.clock()-Config.Arrival.LeaveAfter-1
++  f:_NpcStep()
++  assert(not npc.Parent and f.Model:GetAttribute('MartyLeftAt')~=nil,'landing Marty stayed behind')
++  mm:Step(.2);assert(calls==1,'roof Marty stayed blocked after landing Marty left')
++ end)end)
+  test('Marty stays hidden through arrival and holds still during a camera cut',function()fixture(function(f)
+   local mm=f._marty;assert(mm,'no Marty')
+   for _=1,20 do f:_Step(.2) end;assert(mm.state=='Hidden','Marty showed during arrival: '..tostring(mm.state))
+-  f._cutUntil=os.clock()+5;mm:Force('Hunt');local pos=mm.pos;mm:Step(.2);assert(mm.pos==pos,'Marty moved during a cut')
++  f:_OpenPassage();mm:Force('Hunt')
++  assert(mm.state=='Telegraph' and mm.pos~=nil,'hunt did not produce a telegraph position')
++  mm.stateAt=os.clock()-5
++  f._cutUntil=os.clock()+5
++  local pos=mm.pos;mm:Step(.2)
++  assert(mm.state=='Telegraph' and mm.pos==pos,'Marty acted during a cut')
++  f._cutUntil=0;mm:Step(.2)
++  assert(mm.state=='Drop','Marty did not resume after the cut')
+  end)end)
+  return {results=results}
+ end

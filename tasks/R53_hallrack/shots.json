@@ -1,0 +1,64 @@
+[
+  {
+    "id": "BigPlant_normal",
+    "cam": null,
+    "at": null,
+    "needsStudioCoordinates": true
+  },
+  {
+    "id": "BigPlant_worst",
+    "cam": null,
+    "at": null,
+    "needsStudioCoordinates": true
+  },
+  {
+    "id": "Entry_normal",
+    "cam": null,
+    "at": null,
+    "needsStudioCoordinates": true
+  },
+  {
+    "id": "Entry_worst",
+    "cam": null,
+    "at": null,
+    "needsStudioCoordinates": true
+  },
+  {
+    "id": "HallFill2_normal",
+    "cam": null,
+    "at": null,
+    "needsStudioCoordinates": true
+  },
+  {
+    "id": "HallFill2_worst",
+    "cam": null,
+    "at": null,
+    "needsStudioCoordinates": true
+  },
+  {
+    "id": "Grey",
+    "cam": [
+      5,
+      -287.5,
+      -106
+    ],
+    "at": [
+      -1.2,
+      -277.6,
+      -109.95
+    ]
+  },
+  {
+    "id": "Blue",
+    "cam": [
+      0,
+      -287.5,
+      -106
+    ],
+    "at": [
+      -3.2,
+      -277.5,
+      -108.5
+    ]
+  }
+]

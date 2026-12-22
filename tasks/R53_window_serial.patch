@@ -1,0 +1,12 @@
+diff --git a/places/game/src/ServerScriptService/GameServer/Floors/Level3Windows.luau b/places/game/src/ServerScriptService/GameServer/Floors/Level3Windows.luau
+--- a/places/game/src/ServerScriptService/GameServer/Floors/Level3Windows.luau
++++ b/places/game/src/ServerScriptService/GameServer/Floors/Level3Windows.luau
+@@ -60,7 +60,7 @@
+  local ok,why=self:_CanOpen(player,id);if not ok then return false,why end
+  if typeof(player)~='Instance' or not player:IsA('Player') then return false,'NeedWindow' end
+  if self._locks[id] then return true,'Opened' end
+- self._serial+=1
++ self._serial=math.max(self._serial,player:GetAttribute('EHL3TaskSerial') or 0)+1
+  local lock={player=player,serial=self._serial,at=os.clock()}
+  self._locks[id]=lock
+  lock.life=player:GetAttributeChangedSignal('EHLifeState'):Connect(function()

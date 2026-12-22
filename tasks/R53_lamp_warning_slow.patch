@@ -1,0 +1,43 @@
+diff --git a/places/game/src/ReplicatedStorage/Game/Shared/Utilities/MartyF3Client.luau b/places/game/src/ReplicatedStorage/Game/Shared/Utilities/MartyF3Client.luau
+--- a/places/game/src/ReplicatedStorage/Game/Shared/Utilities/MartyF3Client.luau
++++ b/places/game/src/ReplicatedStorage/Game/Shared/Utilities/MartyF3Client.luau
+@@ -313,15 +313,18 @@
+ local function clearLamps()
+  for _,e in activeLamps do lampK({e},1) end
+ end
+-local function warningSet(floor,pos,radius,seconds)
++local function warningSet(floor,pos,radius,seconds,drop)
+  local set=lampSet(floor,pos,radius)
+- if player:GetAttribute('EHReduceMotion') or player:GetAttribute('EHReduceFlashing') then
++ local reduced=player:GetAttribute('EHReduceMotion') or player:GetAttribute('EHReduceFlashing')
++ if drop or reduced then
++  if drop then seconds=3.7 end
++  local minimum=(drop and not reduced) and .35 or DIP_LOW
+   -- One slow dip and recovery, independent of the existing audio schedule.
+   task.spawn(function()
+    local start=os.clock()
+    while os.clock()-start<seconds do
+     local t=(os.clock()-start)/seconds
+-    local level=1-(1-DIP_LOW)*math.clamp(math.min(t,1-t)*4,0,1)
++    local level=1-(1-minimum)*math.clamp(math.min(t,1-t)*4,0,1)
+     lampK(set,function()return level end)
+     task.wait()
+    end
+@@ -339,7 +342,7 @@
+   -- drips come closer together, then the last 0.3 s: lamps steady, the heart drops away, one faint creak. Then he drops.
+   sound(Config.Sounds.creak,atPoint(pos),.9,.35,6)
+   local hb=sound(Config.Sounds.heart,SoundService,.55,.85,5)
+-  local lights=warningSet(floor,pos,70,4) -- (Dec 12, code review)
++  local lights=warningSet(floor,pos,70,4,true) -- (Dec 12, code review)
+   task.spawn(function()
+    local t0=os.clock();local hushed=false
+    while true do
+@@ -362,7 +365,7 @@
+  end
+  sound(Config.Sounds.creak,atPoint(pos),.9,.35,6)
+  sound(Config.Sounds.heart,SoundService,.55,1,5)
+- local lights=warningSet(floor,pos,70,4) -- (Dec 12, code review)
++ local lights=warningSet(floor,pos,70,4,true) -- (Dec 12, code review)
+  task.spawn(function()
+   local t0=os.clock()
+   while os.clock()-t0<4 do lampK(lights,function()return math.random()>.45 and 1 or DIP_LOW end);task.wait(.34+math.random()*.11) end -- (Dec 16 bugfix) <=3 toggles/s (was ~6-11 Hz)

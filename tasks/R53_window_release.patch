@@ -1,0 +1,90 @@
+diff --git a/places/game/src/ServerScriptService/GameServer/Floors/Level3Windows.luau b/places/game/src/ServerScriptService/GameServer/Floors/Level3Windows.luau
+--- a/places/game/src/ServerScriptService/GameServer/Floors/Level3Windows.luau
++++ b/places/game/src/ServerScriptService/GameServer/Floors/Level3Windows.luau
+@@ -31,14 +31,27 @@
+ function W:_Release(id)
+  local l=self._locks[id];if not l then return end
+  self._locks[id]=nil
++ if l.life then l.life:Disconnect() end
+  if typeof(l.player)=='Instance' and l.player.Parent and l.player:GetAttribute('EHL3Task')==id then l.player:SetAttribute('EHL3Task',nil) end
++end
++local function near(player,part,range)
++ local root=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
++ return root~=nil and part~=nil and (root.Position-part.Position).Magnitude<=range
+ end
+ function W:_CanOpen(player,id)
+  local f=self.floor;local j=JOBS[id]
+  if not j or f._state~='Active' or f._context.IsSuspended() or f:InCut() then return false,'Unavailable' end
+  if f._stage~=j.stage or self:Passed(id) then return false,'Unavailable' end
++ if typeof(player)=='Instance' and player:GetAttribute('EHLifeState')~='Alive' then return false,'Unavailable' end
+  local l=self._locks[id]
+- if l and l.player~=player and (typeof(l.player)~='Instance' or l.player.Parent) then return false,'Busy' end
++ if l and typeof(l.player)=='Instance' and (not l.player.Parent or l.player:GetAttribute('EHLifeState')~='Alive') then
++  self:_Release(id);l=nil
++ end
++ if l and l.player~=player then
++  -- Claim abandoned jobs on demand. Keep the extra two studs of movement tolerance.
++  if os.clock()-l.at<120 and near(l.player,Refs.Find(f.Model,j.target),20) then return false,'Busy' end
++  self:_Release(id)
++ end
+  if typeof(player)=='Instance' then local cur=player:GetAttribute('EHL3Task');if cur and cur~=id then return false,'Busy' end end
+  return true
+ end
+@@ -46,24 +59,27 @@
+ function W:Open(player,id)
+  local ok,why=self:_CanOpen(player,id);if not ok then return false,why end
+  if typeof(player)~='Instance' or not player:IsA('Player') then return false,'NeedWindow' end
++ if self._locks[id] then return true,'Opened' end
+  self._serial+=1
+- self._locks[id]={player=player,serial=self._serial,at=os.clock()}
++ local lock={player=player,serial=self._serial,at=os.clock()}
++ self._locks[id]=lock
++ lock.life=player:GetAttributeChangedSignal('EHLifeState'):Connect(function()
++  if self._locks[id]==lock and player:GetAttribute('EHLifeState')~='Alive' then self:_Release(id) end
++ end)
+  player:SetAttribute('EHL3TaskSerial',self._serial);player:SetAttribute('EHL3Task',id)
+  return true,'Opened'
+-end
+-local function near(player,part,range)
+- local root=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
+- return root~=nil and part~=nil and (root.Position-part.Position).Magnitude<=range
+ end
+ function W:_OnTask(player,action,id,serial,answer)
+  if type(action)~='string' or type(id)~='string' or not JOBS[id] then return end
+  local lock=self._locks[id]
+- if action=='Cancel' then if lock and lock.player==player then self:_Release(id) end;return end
++ if not lock or lock.player~=player or lock.serial~=serial then return end
++ if action=='Cancel' then self:_Release(id);return end
+  if action~='Done' then return end
++ -- The client closes on Done even if rejected. Clear the matching job before returning.
++ self:_Release(id)
+  local f=self.floor
+  if f._state~='Active' or f._context.IsSuspended() or f._stage~=JOBS[id].stage or self._passed[id] then return end
+- if not lock or lock.player~=player or lock.serial~=serial then return end
+- if os.clock()-lock.at<W.MinOpen then return end
++ if player:GetAttribute('EHLifeState')~='Alive' or os.clock()-lock.at<W.MinOpen then return end
+  if not near(player,Refs.Find(f.Model,JOBS[id].target),W.Range) then return end
+  if self:Check(id,answer) then self:_Finish(id,player) else f:_Toast(player,W.Text.Wrong) end
+ end
+@@ -117,12 +133,19 @@
+   if not remote then remote=Instance.new('RemoteEvent');remote.Name='Level3Task';remote.Parent=network end
+   local last=setmetatable({},{__mode='k'})
+   f._scope:Add(remote.OnServerEvent:Connect(function(player,action,id,serial,answer)
+-   if os.clock()-(last[player] or 0)<.15 then return end;last[player]=os.clock()
++   if os.clock()-(last[player] or 0)<.15 then
++    -- Never accept a throttled answer. Only free its own closed window.
++    local lock=type(id)=='string' and self._locks[id]
++    if (action=='Done' or action=='Cancel') and lock and lock.player==player and lock.serial==serial then self:_Release(id) end
++    return
++   end
++   last[player]=os.clock()
+    local ok,err=pcall(self._OnTask,self,player,action,id,serial,answer)
+    if not ok then warn('[ElevatorHorror] Level 3 task: '..tostring(err)) end
+   end))
+  end
+- f._scope:Add(Players.PlayerRemoving:Connect(function(p)for id,l in self._locks do if l.player==p then self._locks[id]=nil end end end))
++ f._scope:Add(Players.PlayerRemoving:Connect(function(p)for id,l in self._locks do if l.player==p then self:_Release(id) end end end))
++ f._scope:Add(function()for id in self._locks do self:_Release(id) end end)
+  f._scope:Add(function()for _,p in Players:GetPlayers()do if p:GetAttribute('EHL3Task') then p:SetAttribute('EHL3Task',nil) end end end)
+ end
+ return W

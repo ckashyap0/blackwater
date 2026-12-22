@@ -9,3 +9,7 @@ __pycache__/
 
 # personal agent notes and paths, one per PC (never pushed)
 CLAUDE.local.md
+
+# whose turn it is in Studio (tools/studio/turn.py), one PC only
+.studio_turn.json
+.studio_turn.lock

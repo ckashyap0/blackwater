@@ -1,0 +1,421 @@
+{
+  "project": "BlackWater",
+  "location": "Workspace.BlackwaterAuthoring.Level3",
+  "placeId": "96605018559143",
+  "groupId": "281081000",
+  "recorded": "2026-12-21",
+  "revision": "R53 pass 2",
+  "save": {
+    "location": "TeamCreate",
+    "status": "Saved",
+    "version": 1702,
+    "message": "Saved to Roblox."
+  },
+  "published": false,
+  "templates": "ServerStorage.R53_Kits",
+  "originals": "ServerStorage.R53_PreSwap",
+  "groupUploads": {
+    "Model": 7,
+    "Image": 36
+  },
+  "imageIdsCreatedAutomatically": [],
+  "meshInstances": 655,
+  "trianglesAtFullDetailAcrossInstances": 615784,
+  "renderFidelity": "Automatic",
+  "dimensions": "Template bounds in studs, local X Y Z. Runtime fittings and vent covers are scaled to match their original openings and pipes.",
+  "installation": "Local MeshPart clones with authored size, pivot and SurfaceAppearance. Reuse these IDs. No package auto-update links.",
+  "kits": [
+    {
+      "file": "F3_ShiftClock.fbx",
+      "assetId": "118401948461398",
+      "maps": {
+        "ShiftClock": {
+          "pixels": 2048,
+          "images": {
+            "ShiftClock_Color.png": "129905366284758",
+            "ShiftClock_Rough.png": "121973629258929",
+            "ShiftClock_Metal.png": "108162977514077",
+            "ShiftClock_Normal.png": "93605600850776"
+          }
+        }
+      },
+      "meshes": [
+        {
+          "name": "ShiftClock",
+          "meshId": "94790812131090",
+          "templateSize": [
+            2.2,
+            2.43,
+            0.3905
+          ],
+          "pivotOffset": [
+            0,
+            -0.115,
+            -0.16475
+          ],
+          "textureSet": "ShiftClock",
+          "triangles": 3134,
+          "instances": 4
+        },
+        {
+          "name": "ShiftClock_HandHour",
+          "meshId": "133225864064593",
+          "templateSize": [
+            0.16,
+            0.72,
+            0.0335
+          ],
+          "pivotOffset": [
+            0,
+            -0.2,
+            -0.00825
+          ],
+          "textureSet": "ShiftClock",
+          "triangles": 216,
+          "instances": 4
+        },
+        {
+          "name": "ShiftClock_HandMinute",
+          "meshId": "105831017834970",
+          "templateSize": [
+            0.13,
+            1.04,
+            0.0335
+          ],
+          "pivotOffset": [
+            0,
+            -0.3,
+            0.04675
+          ],
+          "textureSet": "ShiftClock",
+          "triangles": 216,
+          "instances": 4
+        },
+        {
+          "name": "ShiftClock_Hub",
+          "meshId": "135242518768194",
+          "templateSize": [
+            0.1,
+            0.1,
+            0.156
+          ],
+          "pivotOffset": [
+            0,
+            0,
+            0.002
+          ],
+          "textureSet": "ShiftClock",
+          "triangles": 240,
+          "instances": 4
+        }
+      ]
+    },
+    {
+      "file": "F3_Radio.fbx",
+      "assetId": "133648084150218",
+      "maps": {
+        "MartysRadio": {
+          "pixels": 2048,
+          "images": {
+            "MartysRadio_Color.png": "74801057118416",
+            "MartysRadio_Rough.png": "111886737015467",
+            "MartysRadio_Metal.png": "115857640121637",
+            "MartysRadio_Normal.png": "81663591793059"
+          }
+        }
+      },
+      "meshes": [
+        {
+          "name": "MartysRadio",
+          "meshId": "117354668589849",
+          "templateSize": [
+            1.753333,
+            1.246667,
+            0.87
+          ],
+          "pivotOffset": [
+            0,
+            -0.623333,
+            0.041667
+          ],
+          "textureSet": "MartysRadio",
+          "triangles": 9696,
+          "instances": 1
+        },
+        {
+          "name": "MartysRadio_Aerial",
+          "meshId": "105590772241448",
+          "templateSize": [
+            0.113333,
+            1.64,
+            0.113333
+          ],
+          "pivotOffset": [
+            -0.75,
+            -1.82,
+            -0.1
+          ],
+          "textureSet": "MartysRadio",
+          "triangles": 840,
+          "instances": 1
+        }
+      ]
+    },
+    {
+      "file": "F3_MartysTorch.fbx",
+      "assetId": "115580901406640",
+      "maps": {
+        "MartysTorch": {
+          "pixels": 2048,
+          "images": {
+            "MartysTorch_Color.png": "117376852742579",
+            "MartysTorch_Rough.png": "122457329978584",
+            "MartysTorch_Metal.png": "134602773257524",
+            "MartysTorch_Normal.png": "98674133347748"
+          }
+        }
+      },
+      "meshes": [
+        {
+          "name": "MartysTorch",
+          "meshId": "134758893455282",
+          "templateSize": [
+            0.6,
+            0.6,
+            1.2505
+          ],
+          "pivotOffset": [
+            0,
+            0,
+            -0.01725
+          ],
+          "textureSet": "MartysTorch",
+          "triangles": 4644,
+          "instances": 1
+        }
+      ]
+    },
+    {
+      "file": "F3_Vents.fbx",
+      "assetId": "95537366715844",
+      "maps": {
+        "F3VentCover": {
+          "pixels": 2048,
+          "images": {
+            "F3VentCover_Color.png": "122401306173673",
+            "F3VentCover_Rough.png": "125879481124821",
+            "F3VentCover_Metal.png": "88641351394392",
+            "F3VentCover_Normal.png": "83933717631500"
+          }
+        },
+        "F3CeilingGrille": {
+          "pixels": 2048,
+          "images": {
+            "F3CeilingGrille_Color.png": "99003138448665",
+            "F3CeilingGrille_Rough.png": "74697962136481",
+            "F3CeilingGrille_Metal.png": "125425816787230",
+            "F3CeilingGrille_Normal.png": "135604317187185"
+          }
+        }
+      },
+      "meshes": [
+        {
+          "name": "F3VentCover",
+          "meshId": "87297186364361",
+          "templateSize": [
+            3.8,
+            3.6,
+            0.238
+          ],
+          "pivotOffset": [
+            0,
+            0,
+            0.089
+          ],
+          "textureSet": "F3VentCover",
+          "triangles": 2324,
+          "instances": 12
+        },
+        {
+          "name": "F3CeilingGrille",
+          "meshId": "114819742767023",
+          "templateSize": [
+            3,
+            2,
+            0.191333
+          ],
+          "pivotOffset": [
+            0,
+            0,
+            0.065667
+          ],
+          "textureSet": "F3CeilingGrille",
+          "triangles": 1108,
+          "instances": 3
+        }
+      ]
+    },
+    {
+      "file": "F3_Extinguisher.fbx",
+      "assetId": "132480500506365",
+      "maps": {
+        "F3ExtCradle": {
+          "pixels": 1024,
+          "images": {
+            "F3ExtCradle_Color.png": "129528988752674",
+            "F3ExtCradle_Rough.png": "79626709480972",
+            "F3ExtCradle_Metal.png": "122534562143294",
+            "F3ExtCradle_Normal.png": "108880240612973"
+          }
+        }
+      },
+      "meshes": [
+        {
+          "name": "F3ExtCradle",
+          "meshId": "120133835274437",
+          "templateSize": [
+            0.573333,
+            0.79,
+            0.655
+          ],
+          "pivotOffset": [
+            0,
+            -0.378333,
+            0.3275
+          ],
+          "textureSet": "F3ExtCradle",
+          "triangles": 2442,
+          "instances": 32
+        }
+      ]
+    },
+    {
+      "file": "F3_Station.fbx",
+      "assetId": "111808422405093",
+      "maps": {
+        "F3Drench": {
+          "pixels": 2048,
+          "images": {
+            "F3Drench_Color.png": "115819142603707",
+            "F3Drench_Rough.png": "101109386061955",
+            "F3Drench_Metal.png": "72716714270643",
+            "F3Drench_Normal.png": "89216725957253"
+          }
+        },
+        "F3EyeWash": {
+          "pixels": 2048,
+          "images": {
+            "F3EyeWash_Color.png": "84083556340743",
+            "F3EyeWash_Rough.png": "93089261868398",
+            "F3EyeWash_Metal.png": "140241726471246",
+            "F3EyeWash_Normal.png": "102253530653850"
+          }
+        }
+      },
+      "meshes": [
+        {
+          "name": "F3Drench",
+          "meshId": "136884901151514",
+          "templateSize": [
+            1.8,
+            8.9,
+            1.1
+          ],
+          "pivotOffset": [
+            0.44,
+            -4.45,
+            0
+          ],
+          "textureSet": "F3Drench",
+          "triangles": 10292,
+          "instances": 2
+        },
+        {
+          "name": "F3EyeWash",
+          "meshId": "116576782162980",
+          "templateSize": [
+            1.5585,
+            1.2058,
+            1.606
+          ],
+          "pivotOffset": [
+            0.26925,
+            -2.9751,
+            0.757
+          ],
+          "textureSet": "F3EyeWash",
+          "triangles": 5588,
+          "instances": 2
+        }
+      ]
+    },
+    {
+      "file": "F3_PipeHardware.fbx",
+      "assetId": "96516263266568",
+      "maps": {
+        "F3PipeHardware": {
+          "pixels": 1024,
+          "images": {
+            "F3PipeHardware_Color.png": "79567630780126",
+            "F3PipeHardware_Rough.png": "94502454431701",
+            "F3PipeHardware_Metal.png": "127785231106442",
+            "F3PipeHardware_Normal.png": "132791984309402"
+          }
+        }
+      },
+      "meshes": [
+        {
+          "name": "F3PipeFlange",
+          "meshId": "121842329423331",
+          "templateSize": [
+            0.18,
+            1.32,
+            1.32
+          ],
+          "pivotOffset": [
+            0,
+            0,
+            0
+          ],
+          "textureSet": "F3PipeHardware",
+          "triangles": 1008,
+          "instances": 253
+        },
+        {
+          "name": "F3PipeHanger",
+          "meshId": "113126665412924",
+          "templateSize": [
+            0.24,
+            1.06,
+            1.256667
+          ],
+          "pivotOffset": [
+            0,
+            -0.02,
+            0
+          ],
+          "textureSet": "F3PipeHardware",
+          "triangles": 692,
+          "instances": 166
+        },
+        {
+          "name": "F3PipePlate",
+          "meshId": "100917056307000",
+          "templateSize": [
+            0.12,
+            0.5,
+            0.5
+          ],
+          "pivotOffset": [
+            0,
+            0,
+            0
+          ],
+          "textureSet": "F3PipeHardware",
+          "triangles": 448,
+          "instances": 166
+        }
+      ]
+    }
+  ]
+}

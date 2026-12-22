@@ -1,0 +1,88 @@
+diff --git a/places/game/src/ServerScriptService/GameServer/Floors/MartyF3.luau b/places/game/src/ServerScriptService/GameServer/Floors/MartyF3.luau
+--- a/places/game/src/ServerScriptService/GameServer/Floors/MartyF3.luau
++++ b/places/game/src/ServerScriptService/GameServer/Floors/MartyF3.luau
+@@ -62,6 +62,10 @@
+  return self
+ end
+ function M:_W(v)return v+self._offset end      -- authored -> world
++-- The camera returns before the final 0.15 s hold and 0.35 s fade-in.
++local function cameraHeld(floor)
++ return (floor.InCut and floor:InCut()) or (floor._cutUntil and floor._cutUntil>0 and os.clock()<floor._cutUntil+.5)
++end
+ function M:Prepare(context)
+  self.context=context
+  self._offset=Vector3.zero
+@@ -82,6 +86,7 @@
+   local t=net:FindFirstChild('MartyF3Touch') or Instance.new('RemoteEvent');t.Name='MartyF3Touch';t.Parent=net
+   local lastT=setmetatable({},{__mode='k'})
+   self.floor._scope:Add(t.OnServerEvent:Connect(function(player)
++   if self._cutHeldAt or cameraHeld(self.floor) or context.IsSuspended() then return end
+    if os.clock()-(lastT[player] or 0)<.25 then return end;lastT[player]=os.clock()
+     if self.state~='Hunt' and self.state~='Search' then return end
+     -- (Dec 14 martymech) believable only: not hidden or in a vent, past the landing grace, and no wall between the
+@@ -275,11 +280,39 @@
+ ------------------------------------------------------------------ step
+ function M:Step(dt)
+  if self.stopped or not self.activeAt then return end
+- -- a camera cut is playing: hold everything (deadlines slide so no timer expires off camera)
+- if self.floor.InCut and self.floor:InCut() then
+-  if self.data and self.data.until_ then self.data.until_+=dt end
+-  if self.huntArmed then self.huntArmed+=dt end
++ -- Pause wall-clock deadlines once per cut. Kill uses its own scheduled sequence.
++ if cameraHeld(self.floor) then
++  if self.state~='Kill' and not self._cutHeldAt then self._cutHeldAt=os.clock() end
+   return
++ end
++ if self._cutHeldAt then
++  local t=os.clock()
++  local held=t-self._cutHeldAt
++  if self._grace then
++   for _,entry in self._grace do
++    if entry.until_>self._cutHeldAt then entry.until_=entry.until_+held end
++   end
++  end
++  self._cutHeldAt=nil
++  if self.state~='Kill' then
++   if self.state=='Telegraph' then
++    -- Replay the full client warning without rerolling the spot or starting another hunt.
++    self.stateAt=t
++    self.model:SetAttribute('MF3TeleAt',now())
++   elseif self.stateAt then self.stateAt=math.min(t,self.stateAt+held) end
++   if self.huntStart then self.huntStart+=held end
++   if self.huntArmed then self.huntArmed+=held end
++   if self._prog and self._prog.at then self._prog.at+=held end
++   local d=self.data
++   if d then
++    if d.until_ then d.until_+=held end
++    if d.targetSince then d.targetSince+=held end
++    if d.lastAt then d.lastAt+=held end
++    if d.heardAt then d.heardAt+=held end
++    if d.giveUp then d.giveUp+=held end
++    if d.pauseUntil then d.pauseUntil+=held end
++   end
++  end
+  end
+  local dock=self._dock or self.model:FindFirstChild('ElevatorDock',true);self._dock=dock
+  if dock then self._offset=dock.Position-Vector3.new(0,-280,-8) end
+diff --git a/places/game/src/ServerScriptService/GameServer/Development/Level3Checks.luau b/places/game/src/ServerScriptService/GameServer/Development/Level3Checks.luau
+--- a/places/game/src/ServerScriptService/GameServer/Development/Level3Checks.luau
++++ b/places/game/src/ServerScriptService/GameServer/Development/Level3Checks.luau
+@@ -205,12 +205,17 @@
+   for _=1,20 do f:_Step(.2) end;assert(mm.state=='Hidden','Marty showed during arrival: '..tostring(mm.state))
+   f:_OpenPassage();mm:Force('Hunt')
+   assert(mm.state=='Telegraph' and mm.pos~=nil,'hunt did not produce a telegraph position')
++  local stamp=mm.model:GetAttribute('MF3TeleAt')-10;mm.model:SetAttribute('MF3TeleAt',stamp)
+   mm.stateAt=os.clock()-5
+   f._cutUntil=os.clock()+5
+   local pos=mm.pos;mm:Step(.2)
+   assert(mm.state=='Telegraph' and mm.pos==pos,'Marty acted during a cut')
+   f._cutUntil=0;mm:Step(.2)
+-  assert(mm.state=='Drop','Marty did not resume after the cut')
++  assert(mm.state=='Telegraph' and mm.model:GetAttribute('MF3TeleAt')~=stamp,'warning did not restart')
++  mm.stateAt=os.clock()-3.8;mm:Step(.2)
++  assert(mm.state=='Telegraph','Marty dropped before four seconds')
++  mm.stateAt=os.clock()-4.1;mm:Step(.2)
++  assert(mm.state=='Drop','Marty did not drop after the restarted warning')
+  end)end)
+  return {results=results}
+ end

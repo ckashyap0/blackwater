@@ -1,0 +1,45 @@
+# Studio turns and approvals
+
+One Roblox Studio runs on Chinmay's PC and several agents share it. Read this before you touch it.
+
+## Taking a turn
+
+`python tools/studio/turn.py` (`status`, `join`, `take`, `wait`, `renew`, `release`). Its help text explains each one.
+
+- **You need the turn for:** a playtest, any change to the place, a save, moving the camera, a capture.
+- **You don't need it for:** reading instances or scripts in Edit mode with `execute_luau`, or anything outside Studio.
+- **To wait:** run `wait NAME "what for" 50` in the background. It ends when your turn starts, and that wakes you.
+- Do the offline part first. Keep a turn under about 45 minutes, then give it back and rejoin the line if you need more.
+- Leave the place in Edit mode with nothing half-finished. A save writes everyone's changes, not only yours.
+- Check `get_studio_state` as well. If Studio is in Play and you hold the turn, someone outside this list is testing: wait.
+- Studio ids change on reconnect. Pick the Game by place id 96605018559143.
+
+## Order on 22 December
+
+1. **motion**: push the R54 fixes, playtest, save. First, because the saved build has two paid-revive bugs.
+2. **codex**: the read-only list in `R53_edit_session.md`.
+3. **floor3** and **floor4-audit**: whoever is ready first. Both have offline work to do before they need Studio.
+4. **yard**: Blender work first, then the import.
+
+## What Chinmay approved
+
+On 22 December Chinmay read the status of each session and wrote: "Yes get everyone started on what they need to do, yes to anything thay required permission from me". The lead session (Floor 3 lead, Claude) reads that as:
+
+| Approved | For |
+|---|---|
+| Push the R54 fixes to Studio, playtest, save | motion |
+| Build and install the service truck, then carry on down the R55 list | yard |
+| Commit the Floor 3 drafts, install them in Studio, upload the reviewed local art, playtest, save | floor3 |
+| Post the Marty rule note for Ryan's agent in `ServerStorage.AgentNotes` | floor3 |
+| `filler_lamp`, because its review says to install it together with the lamp warning | floor3 |
+
+**Still not approved, because nobody asked for it or it needs a choice:**
+
+- Publishing either place. Chinmay publishes.
+- The slow 35% lamp warning. Use the normal one.
+- The 4 Floor 1 scripts and 12 art tools held in `R53_source_sync.md`.
+- Moving the Dosing film's path. Bring evidence first.
+- Placing the new gauges. Show the sample first.
+- Any Floor 4 change. The audit only reads.
+
+The usage rules in `CLAUDE.md` still apply to everyone. An approval here is not a usage override.

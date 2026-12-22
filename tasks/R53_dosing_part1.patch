@@ -1,0 +1,193 @@
+--- a/places/game/src/ReplicatedStorage/Game/Shared/Config/Level3.luau
++++ b/places/game/src/ReplicatedStorage/Game/Shared/Config/Level3.luau
+@@ -18,6 +18,7 @@
+ 	-- (Dec 20 f3list) objective lines cut down to short shift-sheet wording (old lines: BW_ScriptBackups.Level3_Dec20f3list)
+ 	Text={
+ 		Arrival='Talk to Marty', -- (Dec 21 R53) the landing talk is back
++		DosingWatch='Black water on the valve',
+ 		DosingFilm='Black water on the valve. Flip the WORK LAMP by the door',
+ 		Dosing='Shut the valve in the DOSING ROOM',
+ 		DosingGo='Shut the valve while the lamp holds it',
+@@ -104,6 +105,7 @@
+ 	Light={
+ 		Step=.2,SenseHead=45,SensePath=30,Creep=3,Linger=2,Retreat=1.5,
+ 		Return=1.2,LureSeconds=3,LureSense=80,Cover=3,
++		DosingWakeDelay=1,DosingShowSeconds=15,
+ 		DosingRest=1,DosingCover=11,WorkLampSeconds=10,
+ 		-- (R45b) Filter 4's overflow: how fast it runs out over the wheel, how long the sump lamp holds it
+ 		OverflowSpeed=5,SumpLampSeconds=10,
+--- a/places/game/src/ServerScriptService/GameServer/Development/Level3Checks.luau
++++ b/places/game/src/ServerScriptService/GameServer/Development/Level3Checks.luau
+@@ -12,8 +12,10 @@
+  local Contract=require(game.ReplicatedStorage.Game.Shared.Contracts.FloorContract)
+  local results={};local function test(name,fn)local ok,err=xpcall(fn,debug.traceback);table.insert(results,{name=name,passed=ok,error=not ok and tostring(err)or nil})end
+  local function template()return game.ServerStorage.GameAssets.FloorTemplates.Level3 end
+- local function fixture(fn)
+-  local m=template():Clone();m.Parent=workspace
++ local function fixture(fn,withoutPump)
++  local m=template():Clone()
++  if withoutPump then Refs.Get(m,'DosePump'):Destroy() end
++  m.Parent=workspace
+   local f=Floor.new(m,3);local defs={};local count=0;local enabled={};local work={}
+   f:Prepare({RunId='HorrorFixture',IsSuspended=function()return false end,RegisterInteraction=function(d)defs[d.interactionId]=d end,
+    RegisterItem=function()end,RegisterSocket=function()end,SetInteractionEnabled=function(id,on)enabled[id]=on end,SetStatus=function()end,
+@@ -74,14 +76,37 @@
+   local okO,whyO=use(defs,'BW3Dose');assert(not okO and whyO=='NeedWindow','the dose window opened for a non-player')
+   assert(not win:Check('Dose',win._dose+5) and not win:Check('Dose',tostring(win._dose)) and win:Check('Dose',win._dose),'dose check')
+   win:_OnTask(P,'Done','Dose',1,win._dose);assert(not win:Passed('Dose'),'a Done with no open window was accepted')
++  local r=f:_ReachIn('Dosing');assert(r,'no dosing reach')
++  local now=f:_Now();local clock=f._Now;f._Now=function()return now end
++  local pump=Refs.Get(m,'DosePump').Position
++  local employee=Instance.new('Folder');employee.Parent=m
++  local crew,waterCrew=f._Crew,f._water._Crew
++  f._Crew=function()return {{Character={FindFirstChild=function()return {Position=pump} end}}} end
++  f._water._Crew=function()return {{player=employee,pos=pump,feet=pump-Vector3.new(0,3,0),lit=true}} end
++  for _=1,300 do
++   now+=.1;f._water:Step(.1);f:_DosingStep()
++   assert(r.folder:GetAttribute('Asleep') and not employee:GetAttribute('EHLightSnuffAt') and not employee:GetAttribute('EHLightBlocked'))
++  end
++  f._Crew=crew;f._water._Crew=waterCrew
+   win:_Finish('Dose',P);assert(win:Passed('Dose') and enabled.BW3DosingValve==true and not enabled.BW3Dose,'the valve did not open after the dose')
+   -- (R45) the film over the valve blocks it; the far work lamp draws it off
+-  local r=f:_ReachIn('Dosing');assert(r,'no dosing reach')
++  now=m:GetAttribute('WinDoseAt')+Config.Light.DosingWakeDelay-.01
++  f:_DosingStep();assert(r.folder:GetAttribute('Asleep'))
++  now+=.02;f:_DosingStep();assert(not r.folder:GetAttribute('Asleep') and m:GetAttribute('DosingWokeAt')==now)
++  f._Now=clock
+   f._water:SetHead(r.id,Config.Light.DosingCover);assert(f:_DosingCovered(),'film at cover length does not cover the valve')
+   local okV,whyV=use(defs,'BW3DosingValve');assert(not okV and whyV=='BlackWater','valve turned under the film')
+-  f:_Publish();assert(m:GetAttribute('TaskTarget')=='DosingLampSwitch','objective does not point at the lamp switch')
++  f:_DosingStep()
++  assert(m:GetAttribute('TaskText')==Config.Text.DosingWatch and m:GetAttribute('TaskTarget')=='' and not enabled.BW3DosingLamp)
++  assert(not use(defs,'BW3DosingLamp'),'premature lamp')
++  m:SetAttribute('LureOut_DosingLure1',f:_Now());f:_DosingStep()
++  assert(enabled.BW3DosingLamp and m:GetAttribute('TaskTarget')=='DosingLampSwitch','objective does not point at the lamp switch')
+   assert(use(defs,'BW3DosingLamp'));assert(Refs.Find(m,'DosingLure2'):GetAttribute('Lit')==true,'work lamp did not light')
+-  f._water:SetHead(r.id,0);assert(not f:_DosingCovered())
++  assert(not enabled.BW3DosingValve and not use(defs,'BW3DosingValve'),'lit lamp bypassed the film')
++  f._water:SetHead(r.id,0);f:_DosingStep();assert(enabled.BW3DosingValve)
++  local far=Refs.Get(m,'DosingLure2')
++  far:SetAttribute('Lit',false);f:_LureOut(far)
++  assert(enabled.BW3DosingValve and m:GetAttribute('TaskTarget')=='DosingLampSwitch','dry valve locked when lamp expired')
+   -- (Dec 11 tasks) StepHold: three turns; a turn while the needle is in the red kicks back and costs one
+   local dv=f._stepJobs.BW3DosingValve
+   assert(use(defs,'BW3DosingValve') and dv.step==1,'first valve turn')
+@@ -180,6 +205,20 @@
+   for _=2,Config.Step.Wheel.Turns do assert(use(defs,'BW3BypassWheel')) end
+   assert(type(m:GetAttribute('GreyFaceAt'))=='number','no grey face after three turns')
+  end)end)
++ test('Dosing switch timeout republishes without lamp event',function()fixture(function(f,_,m,_,enabled)
++  f:_OpenPassage();f._windows:_Finish('Dose',P)
++  m:SetAttribute('WinDoseAt',f:_Now()-Config.Light.DosingWakeDelay-1);f:_DosingStep()
++  f._water:SetHead(f:_ReachIn('Dosing').id,Config.Light.DosingCover);f:_DosingStep()
++  assert(not enabled.BW3DosingLamp)
++  m:SetAttribute('DosingWokeAt',f:_Now()-Config.Light.DosingShowSeconds);f:_DosingStep()
++  assert(enabled.BW3DosingLamp and m:GetAttribute('TaskTarget')=='DosingLampSwitch')
++ end)end)
++ test('Without DosePump the doorway still wakes the film',function()fixture(function(f,_,m)
++  f:_OpenPassage();assert(not f._windows._hasDose)
++  local lamp=Refs.Get(m,'DosingLure1')
++  f._Crew=function()return {{Character={FindFirstChild=function()return lamp end}}} end
++  f:_DosingStep();assert(m:GetAttribute('DosingWokeAt') and not f:_ReachIn('Dosing').folder:GetAttribute('Asleep'))
++ end,true)end)
+  test('Jumping from Dosing to Samples releases the old window through Publish',function()fixture(function(f)
+   f:_OpenPassage()
+   local win=assert(f._windows)
+--- a/places/game/src/ServerScriptService/GameServer/Floors/Level3Floor.luau
++++ b/places/game/src/ServerScriptService/GameServer/Floors/Level3Floor.luau
+@@ -5,7 +5,7 @@
+ -- noise and stage changes from here (concurrent machines, research note "Research - Horror, Roblox & Code").
+ --   Arrival  (R45) Marty waits on the landing as the normal man one last time (TalkSets L3A). The passage
+ --            (Ref L3TalkBarrier) opens when someone's talk with him is over. He leaves once nobody sees him.
+---   Dosing   Shut the dosing valve on the skid. (R45) The black water film wakes when the crew comes in, runs to
++--   Dosing   Shut the dosing valve on the skid. (R45) The black water film wakes after the dose is set, runs to
+ --            the lit work lamp, puts it out and then lies over the valve; the WORK LAMP switch lights a lamp at
+ --            the far end, the film runs there and the valve is free for a while (the light rule).
+ --   Vent     (R45c: moved here, next to the dosing room) Prime the fan in the fan room; the extract fan spins up
+@@ -175,7 +175,9 @@
+   -- (Dec 11: 'it just cycles between the 2 tasks') the film chases torches back and forth across the valve, so once it
+   -- has covered the valve the objective stays on the lamp until the lamp is lit, instead of flipping with every pass
+   if self:_DosingCovered() then self._dosingFilmSeen=true end
+-  if self._dosingFilmSeen and not self:_LureLit('DosingLure2') then text=Config.Text.DosingFilm;targets={'DosingLampSwitch'}
++  if self._dosingFilmSeen and not self:_LureLit('DosingLure2') then
++   if self:_DosingShown() then text=Config.Text.DosingFilm;targets={'DosingLampSwitch'}
++   else text=Config.Text.DosingWatch end
+   elseif self:_LureLit('DosingLure2') then text=Config.Text.DosingGo;targets={'DosingValve'} -- (R45 playtest) say the lamp buys time
+   else text=Config.Text.Dosing;targets={'DosingValve'} end
+  elseif st=='Samples' then
+@@ -216,8 +218,8 @@
+  local enable=self._context.SetInteractionEnabled
+  if enable then
+   local live=self._state=='Active'
+-  enable('BW3DosingValve',live and st=='Dosing' and not self:_DosingCovered()) -- (R46) no prompt under the film
+-  enable('BW3DosingLamp',live and st=='Dosing' and not self:_LureLit('DosingLure2'))
++  enable('BW3DosingValve',live and st=='Dosing' and self:_DosingValveReady()) -- (R46) no prompt under the film
++  enable('BW3DosingLamp',live and st=='Dosing' and self:_DosingLampReady())
+   for _,i in TAPS do enable('BW3Tap'..i,live and st=='Samples' and not self._taps[i]) end
+   enable('BW3Analyse',live and st=='Samples' and self._tapCount>=NEED and not self._analyse)
+   for i=1,6 do if i~=4 then enable('BW3Bed'..i,live and st=='Beds' and not self._beds[i]) end end
+@@ -261,18 +263,41 @@
+  local wet=self._water:Covers(r,valve.Position,Config.Light.Cover+(self._dosingWet and 1 or 0))
+  self._dosingWet=wet;return wet
+ end
+--- the crew comes into the dosing room: the film wakes and goes for the lit work lamp
++-- The first lamp teaches the rule. A missing prop must never lock the switch.
++function Floor:_DosingShown()
++ local m=self.Model
++ if m:GetAttribute('LureOut_DosingLure1') or not self:_ReachIn('Dosing') or not Ref(m,'DosingLure1') then return true end
++ local woke=m:GetAttribute('DosingWokeAt')
++ return woke~=nil and self:_Now()-woke>=Config.Light.DosingShowSeconds
++end
++function Floor:_DosingLampReady()
++ return (not self._windows or self._windows:Passed('Dose')) and self:_DosingShown() and not self:_LureLit('DosingLure2')
++end
++function Floor:_DosingValveReady()
++ if self._windows and not self._windows:Passed('Dose') then return false end
++ return not self:_DosingCovered()
++end
+ function Floor:_DosingStep()
+- if self._stage~='Dosing' then return end
++ if self._state~='Active' or self._stage~='Dosing' then return end
+  local r=self:_ReachIn('Dosing');local lamp=Ref(self.Model,'DosingLure1')
+  if r and lamp and r.folder:GetAttribute('Asleep') then
+-  for _,p in self:_Crew()do
+-   local root=rootOf(p)
+-   if root and (root.Position-lamp.Position).Magnitude<=24 then self._water:Wake(r.id);self.Model:SetAttribute('DosingWokeAt',self:_Now());break end
++  local wake=false
++  if self._windows and self._windows._hasDose then
++   local dose=self.Model:GetAttribute('WinDoseAt')
++   wake=dose~=nil and self:_Now()-dose>=Config.Light.DosingWakeDelay
++  else
++   for _,p in self:_Crew()do
++    local root=rootOf(p)
++    if root and (root.Position-lamp.Position).Magnitude<=24 then wake=true;break end
++   end
+   end
+- end
+- local covered=self:_DosingCovered()
+- if covered~=self._wasCovered then self._wasCovered=covered;self:_Publish() end
++  if wake then self._water:Wake(r.id);self.Model:SetAttribute('DosingWokeAt',self:_Now()) end
++ end
++ local covered,shown=self:_DosingCovered(),self:_DosingShown()
++ if covered~=self._wasCovered or shown~=self._wasShown then
++  self._wasCovered,self._wasShown=covered,shown
++  self:_Publish()
++ end
+ end
+ -- (R45b) Filter 4: the overflow lies over the wheel until the sump lamp draws it back to the drain
+ function Floor:_F4Covered()
+@@ -518,12 +543,12 @@
+   function()
+    if not at('Dosing') then return false,'Unavailable' end
+    if self._windows and not self._windows:Passed('Dose') then return false,'NeedDose' end -- (Dec 14 f3windows) the dose first
+-   if self:_DosingCovered() then return false,'BlackWater' end
++   if not self:_DosingValveReady() then return false,'BlackWater' end
+    return true
+   end)
+  -- 1b (R45) the far work lamp: the film runs to it and leaves the valve
+  job('BW3DosingLamp','DosingLampSwitch','WORK LAMP',{holdDuration=Config.Holds.Lamp},
+-  function()return at('Dosing') and not self:_LureLit('DosingLure2'),'Unavailable' end,
++  function()return at('Dosing') and self:_DosingLampReady(),'Unavailable' end,
+   function()
+    local l=Ref(m,'DosingLure2');if l then l:SetAttribute('LureSeconds',Config.Light.WorkLampSeconds);BlackWater.SetLure(l,true) end
+    -- (Dec 11 fix: 'cant press E, it cycles between the 2 tasks') the film always draws off the valve while the lamp
