@@ -110,7 +110,8 @@ function Checks.Run()
   -- (Dec 11 tasks) StepHold: three turns; a turn while the needle is in the red kicks back and costs one
   local dv=f._stepJobs.BW3DosingValve
   assert(use(defs,'BW3DosingValve') and dv.step==1,'first valve turn')
-  local okK,whyK=use(defs,'BW3DosingValve');assert(not okK and whyK=='TooSoon','a turn in the red was accepted')
+  local okK,whyK=use(defs,'BW3DosingValve');assert(not okK and whyK=='TooSoon' and dv.step==1,'a press in the red was accepted or cost a turn') -- (Dec 12) FreeBegin
+  okK,whyK=dv:Land(P);assert(not okK and whyK=='TooSoon','a turn that landed in the red was accepted')
   assert(dv.step==0,'the kickback did not cost a turn')
   for _=1,Config.Step.Dosing.Turns do dv.pushAt=nil;assert(use(defs,'BW3DosingValve')) end
   assert(f._stage=='Vent','dosing did not lead to the fan')
@@ -254,15 +255,13 @@ function Checks.Run()
   if f._npc then f._npc.Parent=nil end
   assert(not roof:_OnLanding())
   roof:Noise(Vector3.zero,1)
-  local figure=Config.Grey.Figure;Config.Grey.Figure=true
-  local opened,why=pcall(f._OpenBypass,f);Config.Grey.Figure=figure;assert(opened,why)
+  f._boothFigure=true;f:_OpenBypass()
   assert(roof.stopped and not roof.noise and not roof.huntArmed)
   assert(type(m:GetAttribute('GreyFaceAt'))=='number' and m:GetAttribute('BoothMartyAt')==m:GetAttribute('GreyFaceAt'))
  end)end)
  test('Bypass booth stays empty while the figure is switched off',function()fixture(function(f,_,m)
   if f._npc then f._npc.Parent=nil end
-  local figure=Config.Grey.Figure;Config.Grey.Figure=false
-  local opened,why=pcall(f._OpenBypass,f);Config.Grey.Figure=figure;assert(opened,why)
+  f._boothFigure=false;f:_OpenBypass()
   assert(f._marty.stopped and type(m:GetAttribute('GreyFaceAt'))=='number' and m:GetAttribute('BoothMartyAt')==nil)
  end)end)
  test('Bypass booth stays empty with a teammate on the landing',function()fixture(function(f,_,m)
