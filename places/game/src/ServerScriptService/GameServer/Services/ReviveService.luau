@@ -35,6 +35,8 @@ function Service.new()
 		_passUsed = {},
 		_tokenUsed = {},
 		_heldToken = {}, -- (R49) [player] = true while a spent Life token waits for its revive
+		_moving = 0, -- (R57) token payments and refunds still being saved: a closing server waits for them
+		_closing = false,
 		_owns = {},
 		_busy = {},
 		_leaving = {},
@@ -138,6 +140,14 @@ function Service:_Frame(p)
 			)
 		or nil
 end
+-- (R57) give a Life token back in the background; BindToClose waits until it is saved
+function Service:_Refund(p)
+	self._moving += 1
+	task.spawn(function()
+		pcall(self._tokens.Refund, self._tokens, p, 'Life')
+		self._moving -= 1
+	end)
+end
 function Service:_Revive(p, kind)
 	if self._busy[p] then
 		return false, 'Busy'
@@ -174,7 +184,23 @@ function Service:_Revive(p, kind)
 			self._busy[p] = nil
 			return false, 'TokensUnavailable'
 		end
-		local used, useWhy = self._tokens:Use(p, 'Life')
+		if self._closing then
+			self._busy[p] = nil
+			return false, 'TokensUnavailable'
+		end
+		self._moving += 1
+		local okUse, used, useWhy = pcall(self._tokens.Use, self._tokens, p, 'Life')
+		self._moving -= 1
+		if not okUse then
+			warn('[ElevatorHorror] Life token use failed: ' .. tostring(used))
+			used, useWhy = false, 'SaveFailed'
+		end
+		if used and self._closing then
+			-- (R57) the server began to close while the payment was being saved: straight back, no revive
+			self:_Refund(p)
+			self._busy[p] = nil
+			return false, 'TokensUnavailable'
+		end
 		if used then
 			paid = 'Token'
 			self._heldToken[p] = true
@@ -247,7 +273,7 @@ function Service:_Revive(p, kind)
 		if paid == 'Token' then
 			-- (Dec 4) retried, and saved by user id even if the player has already left
 			if tokenHeld then
-				task.spawn(self._tokens.Refund, self._tokens, p, 'Life')
+				self:_Refund(p)
 			end
 			self._tokenUsed[p] = nil
 		else
@@ -455,20 +481,15 @@ function Service:Start()
 	self._scope:Add(Players.PlayerAdded:Connect(watch))
 	-- (R49, Codex audit) a server that shuts down while a spent Life token waits for its revive gives it back
 	game:BindToClose(function()
-		local list = {}
-		for p in self._heldToken do
-			table.insert(list, p)
-		end
+		self._closing = true
+		local held = self._heldToken
 		self._heldToken = {}
-		local left = #list
-		for _, p in list do
-			task.spawn(function()
-				pcall(self._tokens.Refund, self._tokens, p, 'Life')
-				left -= 1
-			end)
+		for p in held do
+			self:_Refund(p)
 		end
+		-- (R57) also a payment still being saved, and a refund already on its way for someone who just left
 		local t0 = os.clock()
-		while left > 0 and os.clock() - t0 < 20 do
+		while self._moving > 0 and os.clock() - t0 < 25 do
 			task.wait(0.2)
 		end
 	end)

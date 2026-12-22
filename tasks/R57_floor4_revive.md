@@ -2,7 +2,7 @@
 
 Chinmay played Floor 4, could not revive a teammate, and asked for the revive back on that floor. This replaces Ryan's Dec 4 instant death there. Floor 3 is unchanged.
 
-**State: in git only. NOT in Studio, NOT playtested, NOT reviewed.** Paused at 74% of the 5-hour limit.
+**State: reviewed, four fixes made (see the end of `R54_motion.md`). In git only. NOT in Studio, NOT playtested.** Waiting in the Studio line behind `floor3`. `ReviveService` is part of the install now.
 
 ## Change (`Floors/MartyFloor4.luau` only)
 - The catch sends `bypassDowned = false`: the victim is Downed for 30 s. Solo, nobody else standing, or a second catch on the floor is still death (`SurvivalService.Damage`, `RevivesPerFloor` 1).

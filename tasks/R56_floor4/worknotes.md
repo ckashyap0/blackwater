@@ -1,0 +1,97 @@
+# R56 worknotes (raw, evidence first; not a deliverable)
+
+Paths: L4F = places/game/src/ServerScriptService/GameServer/Floors/Level4Floor.luau, MF4 = Floors/MartyFloor4.luau (server),
+CF4 = ReplicatedStorage/Game/Shared/Utilities/MartyFloor4.luau (client), CORE = Utilities/MartyF4Core.luau, SCARES = Utilities/MartyF4Scares.luau, CFG = Shared/Config/Level4.luau, CRC = Controllers/ControlRoomController.luau
+
+## From code (verified by reading, 2026-12-22, git f23c372)
+- Stage list Keycard, Jobs, Reboot, Lift. Marty talk first: objective 'Talk to Marty' (L4F:60-63), wall at Anchors.MartyTalkBarrier.
+- Keycard: one of up to 8 KeycardSpotN, objective names the room (L4F:69). hold .58 s. Outline target = Keycard itself, so room + outline give it away.
+- Jobs: ALL five prompts live at once (L4F:88-91). Four are 2D windows (Upload, Wires, Dials, Radio), hold .35 s to open. Breakers: 5 plain holds .8 s 'PULL' (L4F:366). Config.Work.Breaker=.6 is unused by the breaker registration (stale); CLAUDE.md and vault say Lever job: stale.
+- Upload = wait: server only checks 6 s x .8 elapsed (L4F:193). No input during it?
+- Dials tolerance 7 (of 100), radio tolerance .25 of 6 fixed frequencies.
+- Job lock: distance 20, 120 s; not life state (downed holder blocks job up to 120 s) (L4F:463-468).
+- Wrong breaker: whole bank resets, toast (L4F:169-176). No other cost.
+- Blackout at 5/5 jobs. Red phase: NOTHING appears. MF4 'Dark': beat 2 is `if false and` (dead, MF4 Step). Core hall stand removed (CORE:516-517). Remaining: PA line at 16 s with player's name, one lamp dip at 24 s.
+- Hunt, Grab, Neck, Lean, Walking states: unreachable (only entered from Away, Away only from Grab/Hunt). ~400 lines dead + WakeSpots, DroppedTorches wired for nothing.
+- Restart: 28 s stand-in-room bar (RebootSeconds), leave = -2% then -2.5%/s. All standing crew must be inside to START (idle player blocks). Core hunt after 3.5 s outside. Room box 79 x 32 studs.
+- During the 28 s the player does nothing: no job, no choice.
+- 100%: cut 8.1 s, then chase 1.6 s later. Objective text '...' and target ControlBox (outline on lift control).
+- Catch = instant kill, bypassDowned (MF4 _Kill Damage lethal), so teammates cannot revive; checkpoint revive is core room. Solo: one catch ends the run or costs an Extra Life / token.
+- Chase speeds 9.5 -> 14.25 over 4 s; player 12 / 18 for 5 s. Lift cabin is the only safe place; vent = he waits outside.
+- Papers: prompt removed Dec 5 (L4F:389), so Mercer log, 1962 record etc cannot be read. The floor's lore now is radio subtitles only.
+- Radio ambient: 5 lines, every 70-120 s, no repeat guard (L4F:476-478): same line can play twice in a row.
+- SCARES header claims four scares; live ones: ServerDoor head drop only + 'behind you' (CF4)?, core ones dormant (CORE RED_QUIET).
+- MP audit still open for F4: idle veto, paid revive wrong floor, lock held by downed player.
+- RADIO IS OFF: CRC:419-420 only stores RadioAt ("Dec 13, Ryan: no radio outside floor 3"); _RadioCall never runs. So Arrival, DoorOpen, Tuned, RebootHalf, "...{name}. I can see your light", RebootDone and all 5 ambient lines are never seen or heard. Tune-the-radio job has no payoff. CFG.ShowRadioSubtitles=true is stale. Server still stamps them.
+- Papers off too (L4F:389): the floor tells no story at all except Marty's lobby talk, VOSS_M.rec line in the upload terminal, and the 'STAY IN THE CONTROL ROOM' CRT line.
+- Marty L4 talk (MartyTalk L41): "Hey. Is everything alright? / No! You weren't normal back there! / ... / Was that you?? / I think you're seeing things. Don't worry about it." then L42 "Lift's right there. Go on." The code comment says it was written for AFTER the power is back; it now plays on ARRIVAL. L42 at arrival points to the lift the crew just left.
+- L3A1 on Floor 3 says "Your arms were black": the black-arm grab on F4 is dead code, crew never sees it (check MartyDeathCut).
+- Upload (CRC:646-696): press RUN (or Enter), then wait ~6 s + 1.1 s stall. Dials (777-820): hold + or - per bar until it locks itself, band +-11; no failure. Radio (822-866): hold one button 3.2 s; no tuning. Wires: only job with a choice (drag/tap by colour, 4 pairs). Breakers: order on screen, colour swatches.
+- Effective verbs: hold E x6, press+wait, hold, hold, match colours, stand still 28 s.
+- CCTV beat (CF4 feedBuild ~1353): finds the CRT within 6 studs of WORLD (99,-126,-66) and copies parts in world box y -131..-113, but the floor plays 150 studs higher (y about 20). Expect nil every time: scare never appears. VERIFY LIVE. Same check: inHallB uses no y (ok), lineStep uses x/z only (ok), knockStep/chairStep x/z only (ok).
+- Footprints and 'last light' reveal need MartyLastPos; with the red beat removed MartyPos is nil unless a core hunt ran, so both usually do nothing.
+- Live scares left on F4: server-door head drop (SCARES), behind-you breathing once, hall crossing once (50 s into jobs, needs hall sightline), locker knock + badge, break room chair turns, CCTV (broken?), STAY line at 3 jobs, core-drum peek (MartyPeek Stage=Reboot, check marker), echo steps in the dark, core hunt if you leave, final chase + death cut, bang on lift door.
+- Hud: objective 'Do the jobs on your list (n/5)' + JobList panel + restart bar + objective % = same number twice.
+- Restart hint 'Stay close to the core' but the zone is the whole room; reads as a circle.
+- Live vs git (22 Dec 15:10): all Floor 4 scripts identical (Level4Floor, MartyFloor4 server+client, Core, Scares, ControlRoomController, Config.Level4, MartyTalk, DeathCut, F4Ambience, JobWindow, ReviveService, ClientMotion). MartyPeek (28420 live vs 28005 git) and Cinematics (6766 vs 7075) differ.
+- MAP (authoring x,z; floor y -130; plays +150): lift (0,-8) doors to -z; vestibule/spine N z -16..-57; Hall A z -64 (x -88..88); control room x -26..26?, z -72..-120 with doors on Hall A (0,-71) and Hall B (0,-121); Hall B z -128; spine S; core room z -151..-185, x +-39. Rooms: Server Room west of x -88 at z -64, UploadTerminal at x -149; Wiring Room x -88.., z -128 (panel -118,-120); Monitoring x 88.., z -64 (radio 118,-78); Break Room x 88.., z -128. Inner rooms: Supervisor's Office (-32..-57,-71..), Store Room (-32,-121), Records Office (32,-71), Locker Room (32,-121). Corridors W/E x +-80 join the halls. The vault Floor 4 map is the OLD layout: stale.
+- Keycard spots: only 3: Break Room (104,-118), Monitoring (96,-66), Records (38,-98). Reader at (-87,-70).
+- Breaker bank (22,-90) and dial desk (0,-101) both in the control room; job text says 'Control Room walkway', no walkway there now (check).
+- Final-chase spawns all in the core room corners (x +-34, z -158/-177).
+- 342 model kinds; full list tasks/R56_floor4/inventory.csv. Models with 0 visible parts (dead shells): F4Fridge, F4Kitchenette, RF_Kitchen, PalletLoad, F4ArchiveBoxes, LiftingTrolley, VentGrate, HoseDrops_Dec5 (some replaced by bake meshes).
+- Interactables plain-part counts: MainControlDesk 109 plain of 110 (+BW28), Radios 108 plain/188 parts, UploadTerminal 63 plain (+5 BW28), CardReader 16/24, BreakerBank 78 parts, WirePanel 84 parts, DroppedTorches 18 parts each (dead feature).
+## Cross-floor facts (Edit datamodel, 22 Dec)
+| | F5 | F4 | F3 | L2_R50 |
+|---|---|---|---|---|
+| parts/meshes | 5110/1477 | 3454/2766 | 3078/4615 | 602/714 |
+| lights (shadowed) | 109 (31) | 175 (52, all PointLight types seen) | 112 (28, mostly SpotLight) | 87 (7) |
+| main lamp colour | 255,214,160 / 215,172,91 amber | 181,194,162 green tube + 255,150,96 | 215,172,91 / 255,206,150 | 236,238,214 / 255,214,170 |
+| world fonts | Arimo 28, Inconsolata 8, RobotoMono 7 | Arimo 22, RobotoMono 14, Inconsolata 1 | Arimo 133 | Arimo 170 |
+| labels | CLOSE VALVE 3 s, OPEN GATE lever, START COMPRESSOR 1, LOCK .55, SWITCH ON | TAKE KEYCARD .58, USE KEYCARD, UPLOAD LOGS/FIX WIRES/SET DIALS/TUNE RADIO .35, PULL .8, RESTART 1.2 | StepHold jobs: TURN VALVE (n/n), PRIME, START NOW, HEAVE, PUMP, TURN (n/n), WAIT FOR THE NEEDLE | - |
+| objective style | full sentence, reason first: 'Stop the leak flooding the lift shaft: close the valve' | generic: 'Do the jobs on your list (2/5)', '...' in the chase | place in CAPS + how: 'Shut the valve in the DOSING ROOM' | - |
+| job UI | world objects | 4 of 5 in 2D windows, RobotoMono, stroke 92,88,80 | world objects + F3Tasks | - |
+Talk panels BuilderSans; objective bar GothamSSm; F4 job windows and HUD RobotoMono; lore reader mixed.
+## UI facts (StarterGui, Edit)
+- ControlRoomTasks Window 620x360 px (JobWindow scales it). Close X 22x22 px; Upload RUN 170x32 "[ ENTER ]  UPLOAD"; dial +/- 84x44; wire plugs 76x52; radio HOLD 320x56; text 10-14 px (tick labels 10, SIGNAL 10). Done card "JOB COMPLETE / Logged to the control room".
+- JobList 268 px wide, rows 34 px, title 16; RestartBar 440x62 "CORE RESTART / Stay close to the core", text 12-13; Toast 460 wide, 14; MartyF4Line "SCADA L4 JOBS / > [NOW] STAY IN THE CONTROL ROOM".
+- UploadTerminal world screen: "DATA UPLOAD / SECURITY LOGS: 3 / > PRESS E_" (wrong on phone and pad). Breaker display "MAIN BREAKERS - FLIP IN THIS ORDER / STEP 1 / 5" + 5 swatches. Reader "SWIPE / CARD". RebootScreen "OFFLINE_". Radio window 88..108.
+- Room plates (Arimo): 4.01 CONTROL ROOM x2, 4.02 SUPERVISOR'S OFFICE, 4.03 RECORDS OFFICE, 4.04 STORE ROOM, 4.05 LOCKER ROOM, 4.06 SERVER ROOM, 4.07 WIRING ROOM, 4.08 MONITORING, 4.09 BREAK ROOM, 4.10 CORE ROOM. No directional signs or floor map found in the text dump. No safety signs (F3 has 15_R45.SafetySigns).
+- MartyWhisper: 45% chance per job key, 40-90 s gap, once per key; MartyVoice.StartAmbience quiet laugh. Only voice on the floor.
+- Death cut: his black stretched MOUTH, not black arms. So F3 line "Your arms were black" matches nothing on F4 (floor3 session owns L3A text; landing patch may change it: check tasks/R53_marty_landing.patch).
+- L51 on F5: "The lift just dropped! It slammed into the bottom!" F5->F4 has a lift scare, so L41 "You weren't normal back there!" refers to that lift scare; reads fine only if the crew connects the two.
+
+## STATE / NEXT STEPS (update this block)
+- Done: rules, earlier audits, vault notes, all F4 server + client code, Config, UI dump, inventory.csv, cross-floor counts.
+- Studio turn: background task `turn.py wait floor4-audit "walk and captures" 50` running since ~15:15; line was motion (holding), floor3, floor4-audit. Studio id b64f902a-15b4-43f6-bfb5-5790b2bdf33d (Game). Edit reads allowed without a turn.
+- In my turn: (1) start_stop_play, ElevatorDebug:Invoke('SkipIntro') x2 6 s apart, SkipFloor until EncounterId Level4; (2) check runtime floor offset (+150 y) and CCTV gui Adornee; (3) teleport with raycast, capture with `python tools/studio/studio_bridge.py shots tasks/R56_floor4/shots.json <out> --place Game` (check it uses Client in Play) or tools/studio/r51/cap.py (torch option); convert to JPG; (4) time paths with PathfindingService; (5) walk stages; (6) stop play, release turn.
+- Then: verdict table per model, consistency table, evidence pack, council (llm-council:llm-council, start only < 65% of 5 h), audit, plan, builder check of 5 random items, commit own files by name, push, vault Round Log + Floors/Floor 4.md note, wrap_up, final report (score, ten changes, counts, owner choices, not verified).
+- Rules: read-only; no uploads/saves; coin tools never; usage stop at 75% 5 h (add session id to ~/.claude/blackwater_resume.txt).
+- System note mid-session: make slow commands finish sooner, run independent checks in parallel, still run every check.
+- Capture driver: python tasks/R56_floor4/capture.py tasks/R56_floor4/shots.json tasks/R56_floor4/shots (teleports the test character + Client capture, JPG). Untested until my turn.
+- Routes (Edit pathfinder, 12 studs/s walk): lift>talk 24; break room card>reader 236 (20 s); monitoring card>reader 183 (15 s); records card>reader 142 (12 s); wires>dials 129 (11 s); dials>breakers 25 (2 s); breakers>radio 144 (12 s); radio>core 222 (18 s). Blocked by the talk wall / server door in Edit, so estimated from the map: talk>card 90/130/200, reader>upload 65, upload>wires 165, core>lift 170. About 1,400 studs = 115 s of walking solo; hands-on job time about 40 s; restart wait 28 s.
+- tasks/R56_floor4_evidence.md drafted (council pack). Two sections marked TO FILL FROM THE WALK: playtest results, pictures. No conclusions of mine go in it.
+
+- 15:25: dumped lights.csv (every light), interactable_parts.txt (every part of the ten interactables), kit_sizes.txt (all reusable kits: R45, R50, R51, R53, BW_ModelKitF4). Usage 53% of 5 h; council must start under 65% or after the 17:00 reset.
+- 15:15 LEAD NOTE: Studio viewport is 1x1 (0 frames), captures would be blank. No computer use for Studio (Chinmay declined): do not request it or work around it. At turn start check workspace.CurrentCamera.ViewportSize FIRST. If 1,1: do only the no-picture parts (stage timing, chase, CCTV scare, soft locks), release the turn, report. No "keep" verdicts and NO council until captures exist.
+- Close-ups: run prop_views.lua on Client in Play -> views.json, then sheets.py, then tile.py. Shared machine clock; earlier note "15:25" was wrong (15:11).
+- Motion saved v1758: Floor 4 scripts + ReviveService live = git (rechecked), MF4 line refs still valid.
+- No-picture test driver ready (untested): play_run.py setup, jobs, restart_run, log, stop; then setup, jobs, restart_stand (caught), log, stop. Setup starts a playtest: only while holding the turn and Studio is in Edit.
+
+- LEAD NOTE 2 (from Chinmay): judge everything against the quality bar. All three parts read, 7 refs viewed: see bar.md. Object table, room scores, council pack and plan must carry it. Final chase DECIDED: teammate revive returns (motion building), not an owner choice any more. Rescue and lift hold assessed in findings_draft.md R1-R5.
+- Usage 70% of 5 h (resets 17:00). When the turn starts: under 75% = no-picture run; 75% or more = release the turn, add own session id to ~/.claude/blackwater_resume.txt, end. Council only after captures and under 65%.
+
+## HANDOFF 15:28 (usage 77% of 5 h; turn released unused; viewport still 1x1; Studio in Edit, untouched)
+On wake ("Usage window has reset"):
+1. get_usage. Then `python tools/studio/turn.py wait floor4-audit "walk and captures" 50` in the background.
+2. On the turn: check mode is Edit and ViewportSize (scratchpad chk.lua, or read workspace.CurrentCamera.ViewportSize).
+3. Always: play_run.py setup, jobs, restart_run, log, stop. First run, so read play_setup.txt before going on. If motion's revive is in, re-read MartyFloor4 first, then also do setup, jobs, restart_stand, log, stop.
+4. Only if the view draws: capture.py with shots.json (rooms), prop_views.lua on Client to a views.json, sheets.py, tile.py. All unrun so far.
+5. Release the turn. Then object table and room scores (bar.md columns), fill the two TO FILL sections of the evidence pack, consistency table, council (< 65%, captures required), audit, plan, builder check, commit by name, push, vault, primer, report.
+Nothing committed yet: every tasks/R56_* file is local only.
+
+## STATE 22 Dec 17:20 (replaces the 15:28 handoff and LEAD NOTE 1; the view draws again, 1106x804)
+- Order in line: floor3, motion, floor4-audit. Waiting in the background (turn.py wait). Game v1769.
+- LAST STEP, only after council + audit + plan + builder check: follow tasks/R56_floor4_jetpost.md (Jetpost note to Ryan, mention Ryan's agent). The lead relays this as Chinmay's words; it is outside posting, so state it plainly to Chinmay when done. No build before Ryan answers.
+- texel.lua/texel.py: px/stud, triangles, texture size per distinct mesh, writes texel.csv. No turn needed.
+- Extra facts: F4 has no placed room sound (F4Ambience = 3 flat 2D loops + one-shots at random points; F3 has 8 RoomTone emitters). Wrong-room kit: F4SectionalTank in SupervisorOffice, F4ChlorineRack/F4Header/F4Analyser in RecordsOffice, F4UVReactor/F4HoseReel in MonitoringRoom, F4ChemDosing/F4Eyewash/F4EndSuctionPump in StoreRoom.
+- Reusable engine for world jobs: Floors/StepHold.luau (short holds + in-world Gauge), used by Level3Floor stepJob (line 523 on).

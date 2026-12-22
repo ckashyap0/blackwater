@@ -29,9 +29,10 @@ Done: motion's R54 fixes (v1758), and the Floor 3 scripts, landing Marty and Dos
 1. **floor3**: switch the booth figure off, run `Level3Checks` and the playtest, save. Then release, and build its teammate revive (`R58_floor3_revive.md`) offline.
 2. **motion**: the Floor 4 teammate revive (`R57_floor4_revive.md`).
 3. **floor4-audit**: walk and captures, on motion's version.
-4. **floor3** again: its teammate revive.
-5. **yard**: when nobody above is waiting.
-6. **codex**: from 27 December, only what `floor3` didn't capture.
+4. **floor3** again: its teammate revive, sentence-case objectives and missing outlines.
+5. **floor3-audit**: walk and captures, only after 3 and 4 are done (`R60_floor3_audit_brief.md`).
+6. **yard**: when nobody above is waiting. It may go before `floor3-audit` while that one is parked.
+7. **codex**: from 27 December, only what `floor3` didn't capture.
 
 If the session ahead of you is not ready, ask the lead or let it `leave` the line. Never take the turn out of order.
 
@@ -44,7 +45,11 @@ On 22 December Chinmay read the status of each session and wrote: "Yes get every
 | Push the R54 fixes to Studio, playtest, save | motion |
 | Floor 4: a teammate can revive someone Marty caught. Chinmay, 22 December: "yep i couldn't revive him, reinstate the revive on that floor". Replaces Ryan's 4 December instant death on Floor 4 | motion |
 | Floor 3: the same teammate revive. The lead asked Chinmay "Should I bring the revive back on Floor 3 too?" and the answer was "Yes" (22 December) | floor3, because its branch already edits `MartyF3` |
+| Floor 3 objectives in sentence case, like the other floors. One research agent on real water works signs. The signs themselves wait for Chinmay to see a proposal (`R59_floor3_signs.md`) | floor3 |
+| Missing white outlines on Floor 3 (filter wheels, climbing out) | floor3 |
+| Floor 3 audit like Floor 4's: read-only, council, plan, Jetpost for Ryan | floor3-audit |
 | Build and install the service truck, then carry on down the R55 list | yard |
+| After the audit: post it in Jetpost, share it with Ryan and ask Ryan's Claude to agree the next steps with him (`R56_floor4_jetpost.md`). The Floor 4 build waits for that answer | floor4-audit |
 | Commit the Floor 3 drafts, install them in Studio, upload the reviewed local art, playtest, save | floor3 |
 | Post the Marty rule note for Ryan's agent in `ServerStorage.AgentNotes` | floor3 |
 | `filler_lamp`, because its review says to install it together with the lamp warning | floor3 |
