@@ -35,6 +35,11 @@ Branch `claude/floor3-integration-e57fa4`, base f23c372. Usage rules apply, no o
 - Marty is at `Level3.MartyMarkers.Marty`, the Dosing switch at (-87.2, -275.6, -30.75) with no overlaps (`R53From` kept), Ryan's note is posted. Ryan's account (PandaPenguin472) was in the Team Create session.
 - **Saved: Game v1761. NOT playtested, NOT published.** Level3Checks not run. Stopped at 77% of the 5-hour limit.
 
+## Playtest turn, 22 Dec 17:08
+- Results: `R53_playtest.md`. Booth figure off, 14 of 14 checks, saved **v1790**, not published.
+- A stray `--help` entry (no purpose text) stood first in the Studio line. Removed with `turn.py leave --help`.
+- Next: R58 offline, then its turn, then the art turn (steps 5 and 6 below).
+
 ## Handoff: next steps
 1. Take the turn (`turn.py wait floor3 "Floor 3 playtest"`), check usage under 65%, `push.py f23c372 check` must say ALREADY NEW for all 14.
 2. Play. Run Level3Checks (cloned module, in task.spawn, poll an attribute). Any failure on the new code: fix, or restore from `ServerStorage.BackupR53b`.
