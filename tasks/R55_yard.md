@@ -89,26 +89,20 @@ Not to touch: `Hale` and his desk art, Marty and his markers, `BW28_*`, triggers
 
 - 2026-12-21: audit and spec. `studio_bridge.py shots` fixed (screen_capture now needs `datamodel_type`).
 
-## Status 2026-12-21, evening
+## Status 2026-12-21, 9:20 PM
 
-**Done**
-- Hale's typing: live in Game v1741, git 0733496.
-- Saloon, estate, nine number plates: modelled. Kit source `art/hq/kits/yard_car.py`. Nothing in the yard is swapped yet.
-- Shared wheel: 5.3k triangles. Whole car about 41k with four wheels.
+**Done and saved (Game v1754, not published)**
+- Hale's typing (v1741, git 0733496).
+- All nine cars: the arrival saloon, and four saloons and four estates in the car park. Builder `tools/studio/r55/gen_cars.py`, kit `ServerStorage.R55_Kits`, old cars `ServerStorage.BackupR55.Replaced_*`.
+- Checked in Play: arrival drive, wheels turning, headlights, car park, 0 script errors. Frame rate with the cars shown 30 to 32, hidden 30 to 31 (PC at 100% CPU).
+- Not checked: phone, two players, a camera inside the car during Play.
 
-**Upload unblocked, 2026-12-21 8:50 PM.** The Open Cloud token was too long because too many permissions were on. On the owner's request, these MCP Permissions groups were set to Deny and saved for BlackWater: Players & social, Save & load data, Connect to the internet, Money & monetization, Player consequences, Security & credentials, Other (except `studio.plugin:apis` and `studio:write`). A test read of asset 121372153715925 returned 200. No file is uploaded yet. If "x-api-key too long" comes back, permissions were switched on again.
+**Next steps:** service truck, then street lamp / floodlight / barrier, railings and pipes, building kits, tanks, walls, ground.
 
-The estate is baked and verified (`YARD/wagon`). `smcplib.py` now finds StudioMCP.exe by itself; not run since that edit.
-
-**Before step 3:** another playtest was running in Game at 8:50 PM (not this session's). Wait for Edit mode.
-
-**Next steps**
-1. `python -u tools/studio/kit_upload.py C:/Users/chinm/Downloads/BlackWaterModels/YARD/<body|sedan|cabin|plates|wagon> <prefix>`. For `plates` add `Plate1.png` to `Plate8.png`. The sedan folder lacks the body and cabin maps on purpose: they come from `body` and `cabin`. Use the body and cabin meshes from those folders too, not from `YardCar.fbx`.
-2. Insert the FBX files, clone the parts out of the package, scale .01, check against `size_studs` in each manifest.
-3. Build `ServerStorage.R55_Kits`. Car_Body: SurfaceAppearance ColorMap = `CarBody_Overlay` with AlphaMode Overlay, part Color = that car's old Car_Body colour. Car_Glass keeps the old Glass settings and gets no maps.
-4. Swap: keep the model, `CarRoot`, `Collision` and `LightRig`. New part CFrame = `CarRoot.CFrame * CFrame.new(bbox_centre_from_origin_roblox_studs)`; set the same offset as `CarLocal` on the arrival car. Wheels: one mesh at (+-2.9, 1.2, -5.4 / 5.6); left ones turned 180 degrees about Y. Names stay `Car_TyreFL` and so on.
-5. Parked cars: `EmissiveStrength` 0 on lights and tail, CastShadow on. Arrival car: CastShadow off as before. Give each parked car its own plate map. Parked estates have `Model=Wagon`.
-6. Old cars to `ServerStorage.BackupR55` with `BackupOf`. Play the arrival cutscene, check the seats, wheels turning, lamp positions (headlamp lens is at y 2.13, the light attachment at 2.05).
-7. Then the rest of the build order: truck, street lamp, barrier, railings and pipes, building kits, tanks, walls, ground.
+**Upload and texture traps**
+- "x-api-key too long": too many Open Cloud permissions are on. Groups denied on the owner's request: Players & social, Save & load data, Connect to the internet, Money & monetization, Player consequences, Security & credentials, Other (except `studio.plugin:apis`, `studio:write`).
+- Metal looks like flat paint: Studio's TexturePack upload was rate limited (429, reset time in the output). After the reset, clear and re-set RoughnessMap on each unique set, 2.5 s apart.
+- Reflections are scaled to .45 in this place, so bare metal shows its base colour. Tint chrome with `SurfaceAppearance.Color` (122,126,134).
+- Judge metal and frame rate in Play or night lighting. Edit's noon light turns all metal white.
 
 **Bake traps found:** a mesh cut with booleans must go through `Car.take`, which cleans slivers (verify.py fails otherwise). An extruded outline must use `extrude_x`, or its faces can point inward and vanish in game.
