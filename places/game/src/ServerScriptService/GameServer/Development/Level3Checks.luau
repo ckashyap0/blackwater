@@ -110,7 +110,8 @@ function Checks.Run()
   -- (Dec 11 tasks) StepHold: three turns; a turn while the needle is in the red kicks back and costs one
   local dv=f._stepJobs.BW3DosingValve
   assert(use(defs,'BW3DosingValve') and dv.step==1,'first valve turn')
-  local okK,whyK=use(defs,'BW3DosingValve');assert(not okK and whyK=='TooSoon','a turn in the red was accepted')
+  local okK,whyK=use(defs,'BW3DosingValve');assert(not okK and whyK=='TooSoon' and dv.step==1,'a press in the red was accepted or cost a turn') -- (Dec 12) FreeBegin
+  okK,whyK=dv:Land(P);assert(not okK and whyK=='TooSoon','a turn that landed in the red was accepted')
   assert(dv.step==0,'the kickback did not cost a turn')
   for _=1,Config.Step.Dosing.Turns do dv.pushAt=nil;assert(use(defs,'BW3DosingValve')) end
   assert(f._stage=='Vent','dosing did not lead to the fan')
@@ -254,9 +255,14 @@ function Checks.Run()
   if f._npc then f._npc.Parent=nil end
   assert(not roof:_OnLanding())
   roof:Noise(Vector3.zero,1)
-  f:_OpenBypass()
+  f._boothFigure=true;f:_OpenBypass()
   assert(roof.stopped and not roof.noise and not roof.huntArmed)
   assert(type(m:GetAttribute('GreyFaceAt'))=='number' and m:GetAttribute('BoothMartyAt')==m:GetAttribute('GreyFaceAt'))
+ end)end)
+ test('Bypass booth stays empty while the figure is switched off',function()fixture(function(f,_,m)
+  if f._npc then f._npc.Parent=nil end
+  f._boothFigure=false;f:_OpenBypass()
+  assert(f._marty.stopped and type(m:GetAttribute('GreyFaceAt'))=='number' and m:GetAttribute('BoothMartyAt')==nil)
  end)end)
  test('Bypass booth stays empty with a teammate on the landing',function()fixture(function(f,_,m)
   assert(f._marty:_OnLanding())
@@ -287,6 +293,59 @@ function Checks.Run()
   assert(mm.state=='Telegraph','Marty dropped before four seconds')
   mm.stateAt=os.clock()-4.1;mm:Step(.2)
   assert(mm.state=='Drop','Marty did not drop after the restarted warning')
+ end)end)
+ -- (R58) a catch with stand-in players: the real MartyF3._Kill, the real life rules (Data.SurvivalModel), no live player
+ local function catchFixture(count,fn)fixture(function(f,_,m)
+  local Model=require(root.Data.SurvivalModel);local mm=f._marty;local people={};local hits={};local states={}
+  for i=1,count do
+   local c=Instance.new('Model');local r=Instance.new('Part');r.Name='HumanoidRootPart';r.Size=Vector3.new(2,2,1);r.Anchored=true
+   r.Position=mm:_W(Vector3.new(i*6,-289.5,-160));r.Parent=c;c.PrimaryPart=r;c.Parent=m
+   local at={EHLifeState='Alive'};local p={UserId=-900-i,Character=c,Parent=game}
+   function p:GetAttribute(k)return at[k] end
+   function p:SetAttribute(k,v)at[k]=v end
+   people[i]=p;states[p.UserId]=Model.New()
+  end
+  function f:_Crew()local out={};for _,p in people do if p:GetAttribute('EHLifeState')=='Alive' then table.insert(out,p) end end;return out end
+  local function set(p,s)states[p.UserId]=s;p:SetAttribute('EHLifeState',s.lifeState) end
+  mm.context=table.clone(mm.context)
+  mm.context.Damage=function(d)
+   table.insert(hits,d);local s,why=Model.Damage(states[d.targetUserId],d,os.clock());if not s then return false,why end
+   for _,p in people do if p.UserId==d.targetUserId then set(p,s) end end
+   return true,s.lifeState
+  end
+  mm:OnStage('Filter4');mm.pos=people[1].Character.PrimaryPart.Position
+  local function catch(p)mm:_Enter('Hunt',{repath=0});mm:_Kill(p);assert(mm.state=='Kill' and p.Character.PrimaryPart.Anchored);task.wait(3.9) end
+  local function revive(target,by)local s,why=Model.Revive(states[target.UserId],states[by.UserId],os.clock());assert(s,why);set(target,s) end
+  mm:_Crew();for _,p in people do mm._grace[p].until_=0 end -- past the landing grace
+  assert(#mm:_Crew()==count,'stand-ins are not in his crew')
+  fn({f=f,m=m,mm=mm,people=people,hits=hits,states=states,catch=catch,revive=revive})
+ end)end
+ test('A catch leaves you down for a teammate, and a second catch is death',function()catchFixture(2,function(k)
+  local a,b=k.people[1],k.people[2]
+  k.catch(a)
+  assert(a:GetAttribute('EHLifeState')=='Downed','caught player is '..tostring(a:GetAttribute('EHLifeState')))
+  assert(not a.Character.PrimaryPart.Anchored and a:GetAttribute('EHMartyKillAt')==nil and k.m:GetAttribute('MF3KillUserId')==nil,'the catch did not let go')
+  assert(k.mm.state=='Climb','he stayed on the rescuer: '..k.mm.state)
+  k.mm.stateAt=os.clock()-2;k.mm:Step(.1)
+  k.mm:OnStage('Power') -- the blackout cuts his break short, but never into the downed time
+  assert(k.mm.state=='Hidden' and k.mm.data.until_-os.clock()>28,'he is back before the downed time ends')
+  k.revive(a,b);assert(a:GetAttribute('EHLifeState')=='Alive')
+  local seen=k.mm:_Crew();assert(#seen==1 and seen[1].p==b,'he can hunt somebody just revived')
+  k.catch(a);assert(a:GetAttribute('EHLifeState')=='Dead','second catch on the floor was not death')
+ end)end)
+ test('The last one standing goes to the checkpoint and can come back for the other',function()catchFixture(2,function(k)
+  local a,b=k.people[1],k.people[2]
+  k.catch(a);assert(a:GetAttribute('EHLifeState')=='Downed')
+  local cp=assert(Refs.Find(k.m,'SoloCheckpoint'),'no SoloCheckpoint');local downAt=a.Character.PrimaryPart.Position
+  k.catch(b);assert(#k.hits==1 and b:GetAttribute('EHLifeState')=='Alive','the last one standing was hurt')
+  task.wait(1.3)
+  assert((b.Character.PrimaryPart.Position-cp.Position).Magnitude<12,'not moved to the checkpoint')
+  assert((a.Character.PrimaryPart.Position-cp.Position).Magnitude>12 or (downAt-cp.Position).Magnitude<=12,'the push moved the one who is down')
+  k.revive(a,b)
+ end)end)
+ test('A catch that ends after the floor stopped hurts nobody',function()catchFixture(2,function(k)
+  local a=k.people[1];k.mm:_Enter('Hunt',{repath=0});k.mm:_Kill(a);k.mm.stopped=true;task.wait(3.9)
+  assert(#k.hits==0 and a:GetAttribute('EHLifeState')=='Alive' and not a.Character.PrimaryPart.Anchored)
  end)end)
  return {results=results}
 end

@@ -1,6 +1,6 @@
 # R53 | Dosing Room, first-time employee walkthrough | 2026-12-21
 
-Status: **Parts 1 and 3 are drafted and reviewed in scratch, not installed. Part 2 is spec only.** Fix owner: Claude. Based on the live Studio source and geometry (Game, Edit mode, read-only), not on git. Git is behind Studio for this room (see Dependencies).
+Status (22 Dec): **Parts 1, 2 and 3 are in Studio (Game v1790, not published). Results per criterion: `R53_playtest.md`. Still to place: the pump tag.** Fix owner: Claude. Based on the live Studio source and geometry (Game, Edit mode, read-only), not on git. Git is behind Studio for this room (see Dependencies).
 
 ## The gap
 

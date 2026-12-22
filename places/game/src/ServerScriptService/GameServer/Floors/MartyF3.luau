@@ -92,6 +92,7 @@ function M:Prepare(context)
     -- (Dec 14 martymech) believable only: not hidden or in a vent, past the landing grace, and no wall between the
     -- bodies (6.5 studs covers the network delay between your screen and the server)
     if player:GetAttribute('EHHiding')~=nil or player:GetAttribute('EHInVent')~=nil or player:GetAttribute('EHMartyKillAt') then return end
+    if player:GetAttribute('EHLifeState')~='Alive' then return end -- (R58) someone down or dead is never caught again
     if os.clock()-(self.huntStart or 0)<GRACE or self:_Graced(player) then return end -- (Dec 20) spawn grace
     local r=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
     if r and self.pos and flat(r.Position-self.pos).Magnitude<=6.5 and math.abs(r.Position.Y-3-self.pos.Y)<5 and self:_Clear(self.pos+Vector3.new(0,2.5,0),r.Position) then self:_Kill(player) end
@@ -182,7 +183,7 @@ function M:OnStage(stage)
  -- (Dec 5 b) the dark Power job and the loud pit pumps can set him off too; at most 3 a run, with breathers
  if stage=='Filter4' or stage=='Power' or stage=='Pumps' then self.huntArmed=os.clock()+(({Filter4=10,Power=6,Pumps=12,Bypass=18})[stage]) end
  -- (R45 playtest) the blackout is the scariest window: cut any breather short so he is back in the roof for it
- if stage=='Power' and self.state=='Hidden' and self.data then self.data.until_=math.min(self.data.until_ or 0,os.clock()+4) end
+ if stage=='Power' and self.state=='Hidden' and self.data then self.data.until_=math.min(self.data.until_ or 0,math.max(os.clock()+4,self.downUntil or 0)) end -- (R58) never while someone he caught can still be revived
  if stage=='Lift' then self.huntArmed=nil;if self.state~='Kill' then self:_Enter('Hidden',{until_=math.huge}) end end
 end
 -- a scripted scare for the players it concerns (client side, ledger-guarded per player)
@@ -641,8 +642,12 @@ function M:_Kill(p)
     self.model:SetAttribute('MF3SoloPushAt',now())
    end
   elseif not self.stopped and p.Parent and self.context.Damage then -- (Dec 12, code review) no catch lands after the floor stopped
-   local ok,code=self.context.Damage({targetUserId=p.UserId,sourceId='MartyF3',damageType='Attack',lethal=true,bypassDowned=true})
-   if not ok then warn('[ElevatorHorror] Marty F3 catch not applied: '..tostring(code)) end
+   -- (R58, Chinmay) you go DOWN and a teammate can pick you up, once per floor. A second catch, or nobody left standing,
+   -- is still death (SurvivalService.Damage). He stays hidden at least until the downed time is over (downUntil), so the
+   -- 4 s hold has room, and GRACE_RESPAWN keeps him off whoever was just revived for longer than their protection.
+   local ok,code=self.context.Damage({targetUserId=p.UserId,sourceId='MartyF3',damageType='Attack',lethal=true,bypassDowned=false})
+   if not ok then warn('[ElevatorHorror] Marty F3 catch not applied: '..tostring(code))
+   elseif code=='Downed' then self.downUntil=os.clock()+require(game.ReplicatedStorage.Game.Shared.Config.SurvivalConfig).DownedSeconds end
   end
   p:SetAttribute('EHMartyKillAt',nil);self.model:SetAttribute('MF3KillUserId',nil)
   if not self.stopped then self:_Enter('Climb') end

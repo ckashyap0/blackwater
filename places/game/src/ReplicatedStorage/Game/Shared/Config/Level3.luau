@@ -151,7 +151,8 @@ return Freeze({
 	-- (Dec 5 b) Marty no longer speaks over the radio on this floor (he changed). Kept empty for shared readers.
 	Marty={},
 	-- (kept for shared modules that still read them: RadioLine, KnockSignal, MartyGrey)
-	Grey={Delay=2.7,Hold=4,LineAt=3,Dark=.3,Empty=1.2,End=8,EyesAt=3.2,CompleteAfter=45,
+	-- (Dec 22 R53) Figure=false: the booth stays empty until Marty has been looked at through the glass in game light
+	Grey={Figure=false,Delay=2.7,Hold=4,LineAt=3,Dark=.3,Empty=1.2,End=8,EyesAt=3.2,CompleteAfter=45,
 		-- (R47) his one line, caption only (static from the booth, no radio box)
 		Line={Text="It's open. Go back up to the lift.",Seconds=3.2}},
 	Knock={Gap=.38,Pause=1.1,Sound='rbxassetid://9116642648',Speed=.8,Volume=.5},

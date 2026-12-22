@@ -410,6 +410,7 @@ function Floor:_OpenBypass()
  if self._bypassOpen then return end
  local m=self.Model;local t=self:_Now();local G=Config.Grey
  self._bypassOpen=true;self._turns=Config.Work.BypassWheel
+ if self._boothFigure==nil then self._boothFigure=G.Figure end
  -- (R45c) the hatch film drains while the grey face plays (the water loop stops once the floor completes at Lift)
  local hr=self:_ReachIn('Hatch');if hr and self._water then self._water:SetRestSpeed(hr.id,0,nil) end
  -- Reserve the booth only after the roof actor has retired. A chase keeps the room empty.
@@ -420,7 +421,7 @@ function Floor:_OpenBypass()
   roof.huntArmed=nil;roof.noise=nil
   roof:Stop()
  end
- m:SetAttribute('BoothMartyAt',clear and at or nil)
+ m:SetAttribute('BoothMartyAt',clear and self._boothFigure and at or nil)
  m:SetAttribute('BypassOpenAt',t);m:SetAttribute('GreyFaceAt',at)
  self:_Publish()
  task.delay(G.Delay+G.End,function()

@@ -61,10 +61,10 @@ Recorded in `CLAUDE.md`. **Codex:** your reconciliation is unchanged. Keep the D
 |---|---|---|---|---|
 | 1 | Source reconciliation | Codex | nothing | Done 21 Dec: applied to git and pushed (72 scripts), tasks/R53_source_sync.md. Do not apply the .patch again. 4 Floor 1 scripts and 12 art tools held for the owner |
 | 2 | Review and apply the patch | Claude | 1, owner OK to commit | Done 21 Dec with row 1 |
-| 3 | Dosing Part 1 (script and checks) | Claude | 2 | Reviewed and accepted in scratch. Integration approved, Play pending |
-| 4 | Dosing Part 2 (switch) and one Play session, with the vent traversal check | Claude | 3, owner OK for Studio writes | Waiting |
-| 5 | Dosing Part 3 (Marty's landing briefing and pump tag) | Claude | 2, then owner OK for Studio writes | Approved by Chinmay. [Patch](R53_marty_landing.patch) drafted, not installed |
-| 6 | Ordinary Marty in the bypass booth | Claude | 5 playtested, then owner OK for Studio writes | Reviewed and accepted in scratch. Integration approved. Show Chinmay the capture through the glass |
+| 3 | Dosing Part 1 (script and checks) | Claude | 2 | **Installed and played** (Game v1790, `R53_playtest.md`). Two players and phone not tested |
+| 4 | Dosing Part 2 (switch) and one Play session, with the vent traversal check | Claude | 3, owner OK for Studio writes | **Installed and played** (v1790). One-cycle solo finish not met by script; vents walk both ways |
+| 5 | Dosing Part 3 (Marty's landing briefing and pump tag) | Claude | 2, then owner OK for Studio writes | **Briefing installed and played** (v1790). Pump tag waits for the art turn |
+| 6 | Ordinary Marty in the bypass booth | Claude | 5 playtested, then owner OK for Studio writes | Installed, figure switched OFF: the window cuts his head off. Capture sent to Chinmay 22 Dec, needs a choice (lower him, or leave the booth empty) |
 
 ### 22 December, 3:30 PM • Lead • Teammate revive on Floor 3
 
