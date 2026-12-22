@@ -1,7 +1,7 @@
 # --!strict
 """Floor 2 high-lift hall. Assemble with art/hq/assemble.py. Use --cycles-review
 for the stock rig, or --inspect for a fast CPU review of the baked PBR maps.
---review-mounts checks the four assembled pump components in an existing FBX.
+--review-mounts checks the six assembled pump components in an existing FBX.
 Setting-out in studs. Room 3's primitives convert to metres before making vertices.
 """
 # kit-requires: f2_room2_clearwell_a.py
@@ -47,24 +47,22 @@ def finish_maps(name):
     if name == 'RedDeck':
         walk = sm(abs(dist(u,.466+.029*np.sin(v*TAU)))+.34*age,.205,.02)
         score = .071*field(220,14)+.06*grit
-        wear = age+.23*walk+score
+        wear = age+.12*walk+score
         bare = sm(wear,.216,.255)
         lip = sm(abs(wear-.21),.035,.002)
-        stripe = sm(abs(abs(dist(u,.468))-.244),.006,.004)*sm(5*age+grit,-.75,.45)
-        c = np.array([.532,.192,.121],np.float32)+(.20*age+.1*grit+.08*walk)[...,None]
-        c = tint(c,(.92,.772,.435),.6*stripe)
-        c = tint(c,(.31,.188,.12),.62*lip)
-        concrete_rgb = np.array([.49,.462,.422],np.float32)+(.24*grit+.16*age+.067*field(91))[...,None]
+        c = np.array([.372,.178,.138],np.float32)+(.19*age+.1*grit+.04*walk)[...,None]
+        c = tint(c,(.235,.152,.112),.62*lip)
+        concrete_rgb = np.array([.405,.388,.36],np.float32)+(.24*grit+.16*age+.067*field(91))[...,None]
         c = tint(c,concrete_rgb,bare)
         oil = np.zeros_like(age)
         rust = oil.copy()
-        for x,y,r,mask in [(.174,.26,.123,oil),(.286,.32,.047,oil),(.608,.793,.053,oil),
+        for x,y,r,mask in [(.174,.26,.123,oil),(.286,.32,.047,oil),(.608,.793,.034,oil),
                            (.889,.625,.081,rust),(.862,.56,.033,rust),(.125,.854,.045,rust)]:
-            d = np.hypot(dist(u,x),dist(v,y)) / r + 2.75*age+.22*grit
-            mask[:] = np.maximum(mask,.72*sm(d,1.28,.49)+.23*sm(abs(d-.98),.11,.01))
-        c = tint(c,(.763,.352,.093),rust)
+            d = np.hypot(dist(u,x),dist(v,y)) / r + 4.1*age+.22*grit
+            mask[:] = np.maximum(mask,.46*sm(d,1.5,.2)+.1*sm(abs(d-.98),.11,.01))
+        c = tint(c,(.39,.226,.128),rust)
         c = tint(c,(.071,.064,.05),oil)
-        h = .38*age+(.29+.54*bare)*grit-.68*bare+.22*lip+.12*stripe
+        h = .38*age+(.29+.54*bare)*grit-.68*bare+.22*lip
         rough = .535+.16*grit+.22*bare-.115*walk-.37*oil+.16*rust
     else:
         # 225 x 75 mm courses. Alternate full stretches and half-width headers,
@@ -88,19 +86,19 @@ def finish_maps(name):
             h = 4.4*cap-1.75*roll-1.1*grout+.06*grit+.22*age-.67*flake*roll-.23*scratch
             rough = .207+.085*grit+.16*streak+.43*grout+.25*flake*roll
         else:
-            tide = dist(v,.817)+.18*age+.029*streak+.011*grit
-            salts = sm(abs(tide),.016,.001)
-            wet = sm(abs(tide-.07),.153,.048)
-            soot = sm(abs(dist(v,.109))+.4*age+.078*streak,.247,.014)
-            peel = sm(age+.24*streak+.145*grit+.053*roll,.134,.198)
-            raw = np.array([.568,.257,.154],np.float32)+(.185*tone+.23*grit+.11*age)[...,None]
-            c = np.array([.863,.795,.659],np.float32)+(.064*tone+.17*age+.083*grit-.047*roll)[...,None]
+            # No height bands: a 42 stud wall repeats this three and a half times.
+            blotch = .36*field(5)+.36*field(9)+.28*field(21)-.5
+            soot = sm(blotch+.1*streak,.02,.23)
+            damp = sm(-blotch+.12*streak,.05,.26)
+            peel = sm(age+.24*streak+.145*grit+.053*roll,.158,.222)
+            raw = np.array([.452,.238,.163],np.float32)+(.185*tone+.23*grit+.11*age)[...,None]
+            c = np.array([.715,.672,.571],np.float32)+(.064*tone+.17*age+.083*grit-.047*roll)[...,None]
             c = tint(c,raw,np.maximum(peel,flake))
             c = tint(c,(.515,.45,.367),grout*(.42+.54*peel))
-            c = tint(c,(.164,.144,.114),soot*(.31+.48*streak)+.36*wet)
-            c = tint(c,(.658,.518,.308),.62*salts+.37*wet*sm(streak,-.012,.212))
+            c = tint(c,(.2,.182,.152),soot*(.2+.36*streak))
+            c = tint(c,(.43,.388,.29),damp*(.25+.45*streak))
             h = .69*tone+.86*age+(.54+.55*peel)*grit-1.7*roll-1.75*grout-.63*peel-.55*flake
-            rough = .603+.142*grit+.152*peel+.113*grout-.155*wet
+            rough = .603+.142*grit+.152*peel+.113*grout-.1*damp
     scale = n/(2000*STUD*pitch)
     du = (np.roll(h,1,1)-np.roll(h,-1,1))*scale
     dv = (np.roll(h,-1,0)-np.roll(h,1,0))*scale if not dado else np.gradient(h,axis=0)*2*scale
@@ -164,11 +162,24 @@ def tread_finish(nb):
             nb.mixf(exposed,m,.83),nb.add(h,nb.mul(lug,1.46)))
 
 
+def rail_paint(nb):
+    # Tube has no edges for paint() to chip. Flake it in patches, with grime in the lows.
+    c,r,m,h = paint(nb,(.62,.345,.05),rough=.46,chips=.85,rust=.9,gloss_wear=.6)
+    flakes = nb.add(nb.noise(17,8,.74,seed=11.3),nb.mul(.2,nb.sub(nb.noise(95,4,.6,seed=4.8),.5)))
+    chip = nb.smooth(flakes,.568,.592)
+    core = nb.smooth(flakes,.622,.652)
+    soil = nb.smooth(nb.noise(7,6,.66,seed=8.1),.44,.72)
+    c = nb.mixc(nb.mul(soil,.62),c,(.115,.082,.043))
+    c = nb.mixc(chip,c,(.118,.108,.09))
+    c = nb.mixc(core,c,nb.mixc(nb.noise(60,4,.7),(.132,.05,.018),(.25,.112,.042)))
+    r = nb.mixf(core,nb.mixf(chip,nb.mixf(soil,r,.68),.55),.83)
+    return c,r,nb.mixf(chip,m,.12),nb.sub(h,nb.mul(chip,.21))
+
+
 def finishes(props):
     specs = room_finishes(props)
     specs.update(Tread=surface(tread_finish),
-                 Rail=surface(paint,base=(.769,.424,.047),rough=.4,chips=.85,rust=.84,
-                              gloss_wear=.81,hand=(.896,1.08,.42)),
+                 Rail=surface(rail_paint),Saffron=surface(rail_paint),
                  Frame=surface(paint,base=(.09,.13,.126),chips=.82,hammer=.62,rust=.81,streak=.76),
                  Coal=surface(paint,base=(.049,.062,.06),chips=.73,rust=.72,hammer=.95))
     hall_specs(specs,{k for p in props for group in p.slots.values() for k in group})
@@ -379,6 +390,7 @@ def inspection(props,groups):
     doc = read_manifest()
     mounted = []
     pump_seats = {'PumpPlinth':(0,0,0),'SplitCasePump':(0,0,1.5),
+                  'PumpBase':(0,0,1.5),'PumpMotor':(0,0,1.5),
                   'PumpVentCock':(-4.52,-.96,5.94),'PumpGauge':(-3.03,-1.41,5.63)}
     entries = {m['name']:m for m in doc['meshes']}
     for p in props:
@@ -658,10 +670,10 @@ def runway():
 
 
 def girder():
-    p = part('CraneGirder','Centre of bridge underside, long axis X. Runways parallel to Y at X=+/-21, '
+    p = part('CraneGirder','Centre of bridge underside, long axis X. Runways parallel to Y at X=+/-20, '
              'wheel contact Z=0. Set hook datum at underside.','free',2048,'large')
     # Splices under the web stiffeners let the side and flange UV strips pack at full scale.
-    for a,b in [(-20.62,-4.96),(-4.96,4.96),(4.96,20.62)]:
+    for a,b in [(-19.62,-4.96),(-4.96,4.96),(4.96,19.62)]:
         x = (a+b)/2
         fs = block(p,'Ochre',(b-a,1.34,1.973),(x,0,1.1115),.038,seg=1)
         block(p,'Coal',(b-a,1.578,.125),(x,0,.0625),.021,seg=1)
@@ -675,13 +687,13 @@ def girder():
         for dx in (-.376,.376):
             plate_y0 = [(-1.988,.19),(-2.071,.43),(-2.014,.865),(-.75,1.32),
                         (.75,1.32),(2.014,.865),(2.071,.43),(1.988,.19)]
-            rolled_x(p,'Frame',plate_y0,s*21+dx-.101,s*21+dx+.101,bev=.048)
+            rolled_x(p,'Frame',plate_y0,s*20+dx-.101,s*20+dx+.101,bev=.048)
         for y in (-1.34,1.34):
-            at = (21*s,y,.441)
+            at = (20*s,y,.441)
             turn(p,'Iron',[(0,-.25),(.494,-.25),(.494,-.205),(.441,-.199),(.441,.199),
                            (.494,.205),(.494,.25),(0,.25)],at,'X',20)
             turn(p,'Steel',[(0,-.545),(.158,-.545),(.175,-.51),(.175,.51),(.158,.545),(0,.545)],at,'X',12)
-        for x in (4.96,10.15,15.34,20.05):
+        for x in (4.96,9.82,14.68,19.05):
             for y in (-.698,.698):
                 block(p,'Ochre',(.129,.152,2),(s*x,y,1.117),.023,seg=1)
                 for z in (.327,1.875):
@@ -802,8 +814,15 @@ def concrete_base(nb):
     return c,nb.mixf(stain,.74,.283),0,nb.sub(nb.mul(grain,1.21),nb.mul(grit,1.46))
 
 
-def rimmed_base(p,w,d,top,wall):
-    block(p,'Coal',(w,d,top),(0,0,top*.5),min(.083,top*.27))
+def rimmed_base(p,w,d,top,wall,frame=False):
+    bev = min(.083,top*.27)
+    if frame:
+        # Four beams. A solid plate spends a quarter of the atlas on the part under the sludge.
+        for s in (-1,1):
+            block(p,'Coal',(w,.5,top),(0,s*(d-.5)*.5,top*.5),bev)
+            block(p,'Coal',(.5,d-1,top),(s*(w-.5)*.5,0,top*.5),bev)
+    else:
+        block(p,'Coal',(w,d,top),(0,0,top*.5),bev)
     block(p,'Sludge',(w-.196,d-.196,.021),(0,0,top+.01),.009,seg=1)
     for s in (-1,1):
         block(p,'Rust',(w,.11,wall),(0,s*(d-.11)*.5,top+wall/2),.029)
@@ -850,19 +869,14 @@ def bearing(p,x):
 
 
 def pump_set():
-    p = part('SplitCasePump','Bedplate floor centre. Seat at Z=1.5 on PumpPlinth. '
+    p = part('SplitCasePump','Casing on the bedplate floor centre. Seat at Z=1.5 on PumpPlinth with '
+             'PumpBase and PumpMotor at the same datum. '
              'Suction (-3.75,2.5,2.7) +Y, discharge (-3.75,0.6,5.68) +Z. '
              'Roblox (3.75,2.7,2.5) +Z and (3.75,5.68,0.6) +Y. '
              'Vent seat (-4.52,-0.96,4.44), gauge seat (-3.03,-1.41,4.13). '
              'Blank 1.55 by 0.5 front plate at (-3.75,-1.942,3.244), normal -Y.',
-             'floor',2048,'machine')
-    rimmed_base(p,16,5,.36,.137)
-    for x in (-7.49,-3.75,.52,4.862,7.49):
-        for y in (-2.172,2.172):
-            pin(p,'Iron',.131,.176,(x,y,.452),n=6,b=.021)
+             'free',2048,'machine')
     pin(p,'Steel',.216,9.051,(-2.697,0,2.7),'X',28,.019)
-    for x in (-6.641,-.859):
-        bearing(p,x)
     core = (-3.75,0,2.7)
     # Barrel halves swell into the spiral collector, with a narrower waterway at the glands.
     prof = [(.253,-1.692),(.638,-1.692),(.73,-1.645),(.739,-1.488),(.876,-1.361),
@@ -902,6 +916,19 @@ def pump_set():
         turn(p,'Navy',[(.304,z-.652),(.194,z-.088),(.163,z),(0,z)],(x,y,0),n=20)
     block(p,'Navy',(1.72,.418,.643),(-3.75,-1.694,3.244),.066)
     faceplate(p,'Cream',1.55,.50,-3.75,-1.922,3.244,.04)
+    p.views = [(0,9),(-38,28),(124,12)]
+    return detail(p,(-4.361,-1.278,2.677),6.42,-35,24)
+
+
+def pump_base():
+    p = part('PumpBase','Bedplate floor centre, shared datum with SplitCasePump and PumpMotor. '
+             'Drip rim, bearing pedestals and coupling guard.','floor',2048,'machine')
+    rimmed_base(p,16,5,.36,.137,frame=True)
+    for x in (-7.49,-3.75,.52,4.862,7.49):
+        for y in (-2.172,2.172):
+            pin(p,'Iron',.131,.176,(x,y,.452),n=6,b=.021)
+    for x in (-6.641,-.859):
+        bearing(p,x)
     # Folded, arched perforated coupling shroud, mounted on its own legs.
     shape = [(-.708,2.021),(.708,2.021)]+[(.708*cos(i*pi/16),2.71+.708*sin(i*pi/16)) for i in range(17)]
     rolled_x(p,'Guard',shape,-.124,1.28,bev=.026)
@@ -909,6 +936,13 @@ def pump_set():
         block(p,'Iron',(.126,1.213,1.702),(x,0,1.21),.023)
         for y in (-.711,.711):
             rivet(p,(x,y,2.187),.068,sign=1 if y>0 else -1)
+    p.views = [(0,9),(-38,28),(124,12)]
+    return detail(p,(-5.9,-.7,1.6),6.2,-35,24)
+
+
+def pump_motor():
+    p = part('PumpMotor','Bedplate floor centre, shared datum with SplitCasePump and PumpBase. '
+             'Blank 1.684 by 0.638 brass plate at (4.11,-1.656,2.7), normal -Y.','free',2048,'machine')
     # Drip-proof motor, cast saddles, cooling ribs and flared bearing end bells.
     for x in (2.264,5.862):
         block(p,'Navy',(.603,3.392,.216),(x,0,.49),.052)
@@ -941,7 +975,7 @@ def pump_set():
         block(p,'Frame',(.087,span,.067),(7.754,0,2.7+z),.016,seg=1)
     pin(p,'Navy',.327,.121,(7.824,0,2.7),'X',24,.021)
     p.views = [(0,9),(-38,28),(124,12)]
-    return detail(p,(-4.361,-1.278,2.677),6.42,-35,24)
+    return detail(p,(4.3,-1.2,2.6),5.4,-30,18)
 
 
 def primer():
@@ -1002,7 +1036,7 @@ def plinth():
     return detail(p,(-7.81,-3.215,1.116),4.443,-41,36)
 
 
-PROPS.update(SplitCasePump=pump_set,PumpVentCock=primer,PumpGauge=gauge,PumpPlinth=plinth)
+PROPS.update(SplitCasePump=pump_set,PumpBase=pump_base,PumpMotor=pump_motor,PumpVentCock=primer,PumpGauge=gauge,PumpPlinth=plinth)
 
 
 
@@ -1131,7 +1165,7 @@ def mimic_paint():
         route((107,y),(296,y))
     route((318,394),(446,394))
     route((446,183),(446,605))
-    words = [('CLEARWELL',202,564,36),('TRUNK MAIN',1365,326,41)]
+    words = [('CLEARWELL',202,564,36),('TRUNK MAIN',1365,306,41)]
     for i,y in enumerate((183,394,605)):
         route((446,y),(665,y))
         words.append(('HLP '+str(i+1),684,y-97,41))
@@ -1387,7 +1421,7 @@ def main():
     if '--sheet' in ARGS:
         return contact_sheet(read_manifest())
     if '--review-mounts' in ARGS:
-        keys = ('PumpPlinth','SplitCasePump','PumpVentCock','PumpGauge')
+        keys = ('PumpPlinth','PumpBase','SplitCasePump','PumpMotor','PumpVentCock','PumpGauge')
         return review_export(KIT,[PROPS[k]() for k in keys])
     room_main()
 
