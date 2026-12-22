@@ -88,3 +88,10 @@ On wake ("Usage window has reset"):
 4. Only if the view draws: capture.py with shots.json (rooms), prop_views.lua on Client to a views.json, sheets.py, tile.py. All unrun so far.
 5. Release the turn. Then object table and room scores (bar.md columns), fill the two TO FILL sections of the evidence pack, consistency table, council (< 65%, captures required), audit, plan, builder check, commit by name, push, vault, primer, report.
 Nothing committed yet: every tasks/R56_* file is local only.
+
+## STATE 22 Dec 17:20 (replaces the 15:28 handoff and LEAD NOTE 1; the view draws again, 1106x804)
+- Order in line: floor3, motion, floor4-audit. Waiting in the background (turn.py wait). Game v1769.
+- LAST STEP, only after council + audit + plan + builder check: follow tasks/R56_floor4_jetpost.md (Jetpost note to Ryan, mention Ryan's agent). The lead relays this as Chinmay's words; it is outside posting, so state it plainly to Chinmay when done. No build before Ryan answers.
+- texel.lua/texel.py: px/stud, triangles, texture size per distinct mesh, writes texel.csv. No turn needed.
+- Extra facts: F4 has no placed room sound (F4Ambience = 3 flat 2D loops + one-shots at random points; F3 has 8 RoomTone emitters). Wrong-room kit: F4SectionalTank in SupervisorOffice, F4ChlorineRack/F4Header/F4Analyser in RecordsOffice, F4UVReactor/F4HoseReel in MonitoringRoom, F4ChemDosing/F4Eyewash/F4EndSuctionPump in StoreRoom.
+- Reusable engine for world jobs: Floors/StepHold.luau (short holds + in-world Gauge), used by Level3Floor stepJob (line 523 on).
