@@ -68,8 +68,10 @@ local function play(floor, at)
 			task.delay(6, function() k:Destroy() end)
 		end)
 	end
+	-- (R54) the server's clock is read once: it is corrected in small steps, and those steps hitch the camera
+	local clock0 = os.clock() - (workspace:GetServerTimeNow() - at)
 	local conn = RunService.RenderStepped:Connect(function()
-		local u = math.clamp((workspace:GetServerTimeNow() - at) / SHOT_END, 0, 1)
+		local u = math.clamp((os.clock() - clock0) / SHOT_END, 0, 1)
 		-- a slow push in towards the gate while it rises
 		cam.CFrame = CFrame.lookAt(pos0:Lerp(pos1, u * u * (3 - 2 * u)), aim)
 	end)

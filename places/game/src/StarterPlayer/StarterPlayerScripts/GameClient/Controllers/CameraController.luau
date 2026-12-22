@@ -57,6 +57,25 @@ function Controller:_SetPartTransparency(part,transparency)
 	transparency=math.clamp(transparency,0,1)
 	if math.abs(part.LocalTransparencyModifier-transparency)>.005 then part.LocalTransparencyModifier=transparency end
 end
+-- (R54) the character's own parts and worn accessories, kept between frames instead of searched for every frame.
+-- Looked up again when something is added or removed, and once a second in case a part only moved inside the body.
+function Controller:_BodyParts(c)
+	local now=os.clock()
+	if self._partsOf~=c then
+		self._partsOf=c;self._parts=nil
+		if self._partsAdded then self._partsAdded:Disconnect();self._partsRemoved:Disconnect()end
+		self._partsAdded=c.DescendantAdded:Connect(function()self._parts=nil end)
+		self._partsRemoved=c.DescendantRemoving:Connect(function()self._parts=nil end)
+	end
+	if not self._parts or now>=self._partsUntil then
+		local parts={}
+		for _,p in c:GetDescendants()do
+			if p:IsA("BasePart")and (p.Parent==c or p:FindFirstAncestorOfClass("Accessory"))then table.insert(parts,p)end
+		end
+		self._parts=parts;self._partsUntil=now+1
+	end
+	return self._parts
+end
 function Controller:_Visibility(dt)
 	dt=math.clamp(dt or 1/60,0,.1)
 	local c=self._player.Character
@@ -87,8 +106,8 @@ function Controller:_Visibility(dt)
 	local humanoid=c:FindFirstChildOfClass("Humanoid")
 	self._offsetTarget=self:_AlignedOffset(c,self._alignWeight)
 	self:_ApplyBodyOffset(humanoid,true)
-	for _,p in c:GetDescendants()do
-		if p:IsA("BasePart")and (p.Parent==c or p:FindFirstAncestorOfClass("Accessory"))then
+	for _,p in self:_BodyParts(c)do
+		if p.Parent then
 			local target=1
 			if p.Parent==c and bodyPartNames[p.Name]then
 				target=armPartNames[p.Name]and 1 or 1-reveal
@@ -424,6 +443,7 @@ function Controller:Start()
 	self:_Update()
 end
 function Controller:Destroy()
+	if self._partsAdded then self._partsAdded:Disconnect();self._partsRemoved:Disconnect();self._partsAdded=nil;self._partsOf=nil end
 	if self._scope then self._scope:Destroy()end
 	self._first=false;self:_Visibility();self:_ApplyBodyOffset(nil,false);UIS.MouseIconEnabled=self._original.icon
 	local p=self._player;p.CameraMode=self._original.mode;p.CameraMaxZoomDistance=self._original.max;p.CameraMinZoomDistance=self._original.min

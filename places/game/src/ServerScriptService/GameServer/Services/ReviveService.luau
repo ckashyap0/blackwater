@@ -190,11 +190,24 @@ function Service:_Revive(p, kind)
 	-- nearest checkpoint - is far enough from Marty, then stand up there
 	p:SetAttribute('EHReviveHold', paid) -- (Dec 5) 'Pass' or 'Token': the client shows the right black card
 	local at = p:GetAttribute('EHDeadAt')
-	local okSpot, frame = pcall(ReviveSpot.Choose, self._spot[p] and self._spot[p].cf, function()
+	local function floorId()
+		local s = self._runs:GetSnapshot()
+		return s and s.currentFloorInstanceId or nil
+	end
+	local function waiting()
 		return p.Parent == Players
 			and p:GetAttribute('EHDeadAt') == at
 			and self._survival:GetLifeState(p.UserId) == 'Dead'
-	end, self:_Frame(p))
+	end
+	-- (R54) the wait can outlast the floor: if the lift leaves meanwhile, that spot is inside the next floor, so choose
+	-- again from where the floor change put the body (its cabin slot, see Start)
+	local okSpot, frame, fid
+	repeat
+		fid = floorId()
+		okSpot, frame = pcall(ReviveSpot.Choose, self._spot[p] and self._spot[p].cf, function()
+			return waiting() and floorId() == fid
+		end, self:_Frame(p))
+	until floorId() == fid or not waiting()
 	if not okSpot then
 		warn('[ElevatorHorror] ReviveSpot failed: ' .. tostring(frame))
 		frame = self:_Frame(p)

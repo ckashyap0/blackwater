@@ -26,3 +26,20 @@ Chinmay, 21 Dec: drop the motion blur, put the R52 motion fixes in the game with
 ### Tested in Studio, 21 Dec
 Ramp 12 to 18 in about 0.35 s with no jump; server confirms after about 0.1 s; sprint to empty then exhausted at 12; slowdown and downed handover (attributes set by hand); aim returns to 180.000 after 10 shakes while walking and several thunderclaps. CharacterChecks 15/15 ran before the last fixes.
 Not tested: phone, gamepad, high ping, more than one player, a real downed player, vents, real FPS.
+
+## Server review of the synced code (Codex, 21 Dec): 1 and 2 fixed the same day, 3 and 4 belong with the Dosing Room work
+1. ReviveService `_Revive`: a revive waiting for a safe spot keeps the old floor's coordinates if the lift leaves meanwhile. Fix: note the floor id, choose again from the cabin slot if it changed.
+2. MartyF3 `_HuntStep`: past `HUNT_MAX` (55 s), seeing a player sends him Search -> Hunt -> Search and renews the 6 s give-up each time. Fix: no new Hunt once the give-up is running.
+3. Level3Windows: the lock is not released by the server when its holder goes down. The client normally cancels when the player leaves the floor context. Fix: release on life state too, and check it on Done.
+4. Level3Windows `MinOpen` (0.6 s): a correct answer sent sooner is dropped while the client shows success. Rare. Fix: close on the server's answer.
+
+## Motion part 2: started 21 Dec, paused for the 5-hour usage limit
+Done and playtested: Cinematic and GateCut read the server clock once (Studio's clock has no steps, so the gain only shows in a live server); CameraController keeps its list of body parts instead of searching the character every frame; ReviveService and MartyF3 fixes above.
+`Cinematic` in Studio still lacks git's Floor 1 sky code (held for the owner); only the clock lines were added there. `CameraController` in Studio also holds someone's unfinished vent climb-out edit (`cushion`), which is not in git: do not push git's copy over it.
+
+Next steps, in order:
+1. Level5Floor `tween` (line ~106) and its callers (lever, key, needle, valve): server stamps a start time and end pose, each client plays the move. Late joiners get the end pose.
+2. MartyFloor4 caught body (server file, about lines 907-939): same idea, client follows Marty's hand.
+3. Crank and valve progress: ease the replicated 1% steps on the client (InteractionService `EHWorkProgress`).
+4. Per-frame scans left: SetPieceFX 164-169, MechanismController 338, ScreenFade 351, SetPieceController 121 and 223 (held script: edit Studio's copy by insertion).
+5. Playtest Floors 5 and 4, save, commit.

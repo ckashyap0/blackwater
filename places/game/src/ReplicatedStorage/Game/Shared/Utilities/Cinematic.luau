@@ -147,8 +147,10 @@ local function play(floor,def,at)
 	end
 	local started={}
 	local name='BlackwaterCinematic'
+	-- (R54) read the server's clock once: it is corrected in small steps, and read every frame those steps hitch the camera
+	local clock0=os.clock()-(workspace:GetServerTimeNow()-at)
 	RunService:BindToRenderStep(name,Enum.RenderPriority.Camera.Value+4,function()
-		local now=workspace:GetServerTimeNow()-at
+		local now=os.clock()-clock0
 		local s=shots[#shots]
 		for _,x in shots do if now<x.t1 then s=x;break end end
 		local d=s.def

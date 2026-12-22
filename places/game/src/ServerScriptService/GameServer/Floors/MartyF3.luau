@@ -535,7 +535,11 @@ function M:_HuntStep(dt,crew)
  if d.heardAt and os.clock()-d.heardAt>6 then d.heard=nil;d.heardAt=nil end
  local age=os.clock()-(self.huntStart or self.stateAt)
  if seen then
-  if self.state=='Search' then self:_Enter('Hunt',{repath=0,target=d.target,targetSince=d.targetSince});d=self.data end
+  if self.state=='Search' then
+   -- (R54) past HUNT_MAX the chase is over: seeing someone no longer restarts it or renews the time he has left
+   if age>HUNT_MAX then d.giveUp=math.min(d.giveUp or math.huge,os.clock()+6)
+   else self:_Enter('Hunt',{repath=0,target=d.target,targetSince=d.targetSince});d=self.data end
+  end
   if d.target~=seen.p then d.target=seen.p;d.targetSince=os.clock() end
   d.last=seen.pos;d.lastVel=seen.vel;d.lastAt=os.clock()
  end
