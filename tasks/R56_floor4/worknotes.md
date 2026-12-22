@@ -95,3 +95,4 @@ Nothing committed yet: every tasks/R56_* file is local only.
 - texel.lua/texel.py: px/stud, triangles, texture size per distinct mesh, writes texel.csv. No turn needed.
 - Extra facts: F4 has no placed room sound (F4Ambience = 3 flat 2D loops + one-shots at random points; F3 has 8 RoomTone emitters). Wrong-room kit: F4SectionalTank in SupervisorOffice, F4ChlorineRack/F4Header/F4Analyser in RecordsOffice, F4UVReactor/F4HoseReel in MonitoringRoom, F4ChemDosing/F4Eyewash/F4EndSuctionPump in StoreRoom.
 - Reusable engine for world jobs: Floors/StepHold.luau (short holds + in-world Gauge), used by Level3Floor stepJob (line 523 on).
+- 18:06: motion holds the turn since 17:43; I am next (wait restarted, 58 min). texel_summary.txt written; design_draft.md holds the redesign ideas. Then: play_run.py setup, jobs, restart_run, log, stop; capture.py; prop_views.lua; sheets.py; tile.py.
