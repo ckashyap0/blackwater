@@ -4,7 +4,7 @@ Ryan's order: redo every model on Floor 4 in the Floor 5 style. Where Floor 5 al
 
 Counts come from `R56_floor4/inventory.csv` (22 December). Floor 5 models are in `ServerStorage.BW_ModelKit_F5_claude56`, `_place2` and `_astra`.
 
-**Nothing on Floor 4 has been changed for this. Floor 4 is held by R56 until the owners agree.**
+**Status:** Ryan says Chinmay has OK'd starting (22 December, evening). Sections A and B are being placed. Section C waits for the R56 plan.
 
 Style: worn 1974 works. Varied old colours, very little green, minimal text, soft bevels, nothing floating, clipping or overlapping. Each swap keeps the old name, position, attributes, tags and collision, and the old model goes to a backup.
 
