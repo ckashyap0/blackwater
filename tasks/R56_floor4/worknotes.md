@@ -96,3 +96,12 @@ Nothing committed yet: every tasks/R56_* file is local only.
 - Extra facts: F4 has no placed room sound (F4Ambience = 3 flat 2D loops + one-shots at random points; F3 has 8 RoomTone emitters). Wrong-room kit: F4SectionalTank in SupervisorOffice, F4ChlorineRack/F4Header/F4Analyser in RecordsOffice, F4UVReactor/F4HoseReel in MonitoringRoom, F4ChemDosing/F4Eyewash/F4EndSuctionPump in StoreRoom.
 - Reusable engine for world jobs: Floors/StepHold.luau (short holds + in-world Gauge), used by Level3Floor stepJob (line 523 on).
 - 18:06: motion holds the turn since 17:43; I am next (wait restarted, 58 min). texel_summary.txt written; design_draft.md holds the redesign ideas. Then: play_run.py setup, jobs, restart_run, log, stop; capture.py; prop_views.lua; sheets.py; tile.py.
+
+## 22 Dec 18:45, from the lead: Ryan's agent is swapping Floor 4 models now (tasks/Ryan_floor4_model_list.md)
+- Sections A (copies from F5) and B (new Blender models) are his. Give verdicts + what to preserve + how to check, no full spec. Say with a capture where I disagree.
+- Full specs from me: his section C (MainControlDesk, BreakerBank, WirePanel, UploadTerminal, RadioSet, CardReader, RebootConsole, ServerDoor+frame), visible things he misses, all gameplay, script, text, light, sound.
+- Captures: note time + place version, mark old/new (new = MeshId not in texel.csv, which lists the old floor at 17:10-17:25). Reshoot rooms that change before judging. Same bar for new models.
+- He LISTS the wrong-room equipment for rebuilding in place (F4SectionalTank Supervisor's Office, F4ChlorineRack/F4Header/F4Analyser Records, F4UVReactor Monitoring). My point: those need removing or moving, not remodelling. Tell him early in the Jetpost note.
+- He leaves alone: vents, papers, plates, services overhead (SpineN..HallB, 122 px/stud, up to 54k tris each). Judge those myself.
+- Signs decision on F3 (R60 brief): small, plain, true to a real works, never a walkthrough; follow it on F4.
+- Jetpost question for Ryan = job machines, gameplay, points where we differ.

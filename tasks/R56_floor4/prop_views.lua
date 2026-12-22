@@ -33,7 +33,7 @@ for _,k in order do
     end
   end
   n+=1 if n%25==0 then task.wait() end
-  if best then table.insert(out,{id=k,cam={best.c.X,best.c.Y,best.c.Z},at={best.a.X,best.a.Y,best.a.Z},path=(best.m:GetFullName():gsub('^.-Level4','Level4')),size=string.format('%.1fx%.1fx%.1f',best.s.X,best.s.Y,best.s.Z),n=#kinds[k]})
+  if best then table.insert(out,{id=k,cam={best.c.X,best.c.Y,best.c.Z},at={best.a.X,best.a.Y,best.a.Z},path=(best.m:GetFullName():gsub('^.-Level4','Level4')),size=string.format('%.1fx%.1fx%.1f',best.s.X,best.s.Y,best.s.Z),n=#kinds[k],mesh=(function() local t={} for _,p in best.m:GetDescendants() do if p:IsA('MeshPart') and #t<8 then table.insert(t,(p.MeshId:match('%d+'))) end end return t end)()})
   else table.insert(out,{id=k,none=true}) end
 end
 return game:GetService('HttpService'):JSONEncode(out)
