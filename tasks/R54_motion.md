@@ -62,3 +62,7 @@ Playtested 22 Dec (solo), all passed:
 Not tested: anything drawn on screen (Studio rendered 0 frames, window hidden), a real revive across a floor change (a dead solo player ends the run in Transit, so it needs two players), a catch where the character is replaced, phones, real FPS.
 Seen, not from these scripts: Studio's TexturePack uploads failed (500, then 429 rate limit), so PBR textures may be missing on some new parts until it retries.
 Still open: Level3Windows findings 3 and 4 (Dosing work).
+
+## Codex review owed (out of usage until 27 Dec)
+- 45caa13 ReviveService: body held after a revive that did not happen.
+- R57 MartyFloor4: Floor 4 catch leaves the victim Downed (tasks/R57_floor4_revive.md).
