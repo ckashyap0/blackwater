@@ -79,6 +79,7 @@ local KILL_SECONDS = 4.5 -- (Nov 26 b: grab, smirk, scream - quicker; = MartyDea
 -- (R57, Chinmay) a catch leaves you DOWN while a teammate can still come. He is gone this long afterwards, or nobody
 -- could ever stand still for the 4 s hold (SurvivalConfig.ReviveHoldSeconds)
 local DOWN_AWAY = 7
+local PROTECT_GAP = 8 -- (R57) he waits this far from someone just revived, when there is nobody else to go for
 local CHASE_AWAY = 3 -- after a kill he is gone this long, then comes again out of sight
 -- (Nov 25 f, Ryan: 'when you get out of the core room Marty goes after you, but it takes him a few seconds to get to
 -- you') THE CORE HUNT, while the restart is running: anyone out of the core room this long and the REAL Marty comes
@@ -1243,7 +1244,17 @@ function M:_ChaseStep(dt)
 	elseif lineGoal then
 		goalPos = lineGoal -- (walking up to the lift line)
 	else
+		-- (R57) someone just revived cannot be caught yet: he goes for the others first
+		local prey = {}
 		for _, c in crew do
+			if not protected(c.p) then
+				table.insert(prey, c)
+			end
+		end
+		if #prey == 0 then
+			prey = crew
+		end
+		for _, c in prey do
 			local d = (c.pos - self.pos).Magnitude
 			if d < td and canSee(self, c) then
 				target, td = c, d
@@ -1257,7 +1268,7 @@ function M:_ChaseStep(dt)
 			and os.clock() - self.hunt.t < SIGHT_MEMORY
 			and flat(self.hunt.pos - self.pos).Magnitude > 3
 		then
-			for _, c in crew do
+			for _, c in prey do
 				if c.p == self.hunt.p then
 					target = c
 				end
@@ -1266,7 +1277,7 @@ function M:_ChaseStep(dt)
 		end
 		if not goalPos then
 			self.hunt = nil
-			for _, c in crew do
+			for _, c in prey do
 				local d = (c.pos - self.pos).Magnitude
 				if d < td then
 					target, td = c, d
@@ -1289,6 +1300,15 @@ function M:_ChaseStep(dt)
 	if target and not waitAt then
 		local feet = target.pos - Vector3.new(0, 3, 0)
 		local d = flat(feet - self.pos)
+		-- (R57) nobody to go for but someone just revived: he stands off and faces them until they can be caught. He
+		-- must never run right onto them (d.Unit of nothing is not a number, and his position would stay broken)
+		if d.Magnitude < 0.05 or (protected(target.p) and d.Magnitude <= PROTECT_GAP and bodiesClear(self, target.pos)) then
+			local yaw = d.Magnitude > 0.3 and math.atan2(-d.X, -d.Z) or self.yaw
+			self.path = nil
+			self:_Publish(self.pos, yaw, 0)
+			self:_Set('Chase')
+			return
+		end
 		if
 			d.Magnitude < 18
 			and math.abs(feet.Y - self.pos.Y) < 1.5

@@ -64,5 +64,13 @@ Seen, not from these scripts: Studio's TexturePack uploads failed (500, then 429
 Still open: Level3Windows findings 3 and 4 (Dosing work).
 
 ## Codex review owed (out of usage until 27 Dec)
-- 45caa13 ReviveService: body held after a revive that did not happen.
+- 45caa13 with 82a1f36, and the R57 shutdown fixes, ReviveService: paid revive. Tell Chinmay before any publish that Codex has not seen it.
 - R57 MartyFloor4: Floor 4 catch leaves the victim Downed (tasks/R57_floor4_revive.md).
+
+## Review of 22 Dec, 5:15 PM (Claude `code-review`, high; Codex has NOT seen it)
+Scope: R57 (714c450) and the paid revive (45caa13 with 82a1f36). Fixed in git, not in Studio yet, not run yet.
+1. MartyFloor4: Marty could run exactly onto a just-revived player who stood still. His position became not-a-number and he was gone for the rest of the floor. He now stops 8 studs short (`PROTECT_GAP`).
+2. MartyFloor4: he pinned the revived player and grabbed them as protection ended, ignoring everyone else. He now goes for unprotected players first.
+3. ReviveService, token charged with no revive: a player who left during the revive wait as the last one in the server got a refund that the closing server did not wait for. `BindToClose` now waits for every payment and refund in progress (`_moving`, 25 s at most).
+4. ReviveService, same loss: the server started to close while the token payment was being saved. It is now refunded and the revive refused.
+Read and found sound: no refund plus revive (a shutdown clears `_heldToken`, which ends the wait, and nothing yields between that check and `Resurrect`); the body is released only after a revive that happened; a player leaving mid-wait gets one refund.
