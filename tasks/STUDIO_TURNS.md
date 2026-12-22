@@ -14,13 +14,18 @@ One Roblox Studio runs on Chinmay's PC and several agents share it. Read this be
 - Check `get_studio_state` as well. If Studio is in Play and you hold the turn, someone outside this list is testing: wait.
 - Studio ids change on reconnect. Pick the Game by place id 96605018559143.
 
-## Order on 22 December
+## Order on 22 December, after the 5 PM reset
 
-1. **motion**: push the R54 fixes, playtest, save. First, because the saved build has two paid-revive bugs.
-2. **floor3** and **floor4-audit**: whoever is ready first. Both have offline work to do before they need Studio. `floor3` also runs `R53_edit_session.md`, because Codex is out of weekly usage until 27 December, 8:19 AM.
-3. **codex**: when it is back, only what `floor3` didn't capture.
-4. **motion**: the Floor 4 teammate revive (approved below), after `floor4-audit` and before `yard`.
-5. **yard**: Blender work first, then the import.
+Done: motion's R54 fixes (v1758), and the Floor 3 scripts, landing Marty and Dosing switch (v1761, not playtested). Until the reset, `yard` may use Studio whenever it is ready, because the others are paused.
+
+1. **floor3**: switch the booth figure off, run `Level3Checks` and the playtest, save. Then release, and build its teammate revive (`R58_floor3_revive.md`) offline.
+2. **motion**: the Floor 4 teammate revive (`R57_floor4_revive.md`).
+3. **floor4-audit**: walk and captures, on motion's version.
+4. **floor3** again: its teammate revive.
+5. **yard**: when nobody above is waiting.
+6. **codex**: from 27 December, only what `floor3` didn't capture.
+
+If the session ahead of you is not ready, ask the lead or let it `leave` the line. Never take the turn out of order.
 
 ## What Chinmay approved
 

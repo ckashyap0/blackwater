@@ -17,7 +17,10 @@ Chinmay played Floor 4, could not revive a teammate, and asked for the revive ba
 
 ## Next steps
 1. `code-review` skill at high on the R57 commit. Fix what is real.
-2. `turn.py take motion` (rejoin the line). Compare Studio's MartyFloor4 with 45caa13, back up to `ServerStorage.BackupR57`, push.
+   - **From the lead (a message that never reached you):** give the paid-revive change the same review: 45caa13 together with 82a1f36. So far it was only read through. Look for a token charged with no revive, a refund plus a revive, a body left held, and a player leaving or the server closing midway. Fix what is real, write the result in `R54_motion.md`, and tell Chinmay before any publish that Codex has not seen it.
+   - The lead accepts the 7 s `DOWN_AWAY`. Chinmay has been told and can change it.
+2. Rejoin the line with `turn.py wait motion`. After the reset you go after `floor3` and before `floor4-audit`, so the audit tests your version. Checked 22 Dec, 3:30 PM: Studio's MartyFloor4 is still 45caa13. Never roll back to v1759 or v1760, they may hold your untested version.
+   Then: Compare Studio's MartyFloor4 with 45caa13, back up to `ServerStorage.BackupR57`, push.
 3. Test with two players if a local server test can be started. If not, say so, and run the real `_Kill` and `SurvivalService` with a second scripted participant: Downed, revive, second catch, solo, both caught, leaving while Downed, core back mid-catch, lift held then released, catch at the lift line, 7 s away, protected player not caught, Extra Life pass not spent.
 4. Studio draws no frames: mark visuals "not seen by eye". Do not request computer use.
 5. AgentNote for Ryan's agent (Dec 4 instant death on Floor 4 reversed by Chinmay, and why), save, release the turn, claim line, commit, push. Never publish.
