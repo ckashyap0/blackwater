@@ -161,10 +161,13 @@ function M.Beacons(parts,seconds)
 		for _,p in parts do for _,g in glowIn(p) do local sa=glowSA(g);if sa then sa.EmissiveStrength=if on then g:GetAttribute('BWGlowEmissive') else 0 end end end
 	end
 	glow(true)
+	-- (R54) lights and spinner are looked up once per beacon, not every frame
+	local found={}
+	for i,p in parts do found[i]={lights=lightsIn(p),spin=p:FindFirstChild('Spinner',true)} end
 	local conn=RunService.RenderStepped:Connect(function(dt)
-		for _,p in parts do
-			for _,l in lightsIn(p) do l.Enabled=true end
-			local spin=p:FindFirstChild('Spinner',true)
+		for _,b in found do
+			for _,l in b.lights do l.Enabled=true end
+			local spin=b.spin
 			if spin and spin:IsA('BasePart') then spin.CFrame*=CFrame.Angles(0,dt*7,0) end
 		end
 	end)

@@ -9,7 +9,7 @@ Chinmay, 21 Dec: drop the motion blur, put the R52 motion fixes in the game with
 | 2 | Motion part 1: no blur, instant sprint and crouch, speed ramps, shake and sway fixes | Claude | nothing | Done 21 Dec, saved, not published |
 | 3 | Review the sync patch, apply to git, commit | Claude | 1 | Done 21 Dec: 72 scripts in git. Owner to decide 4 Floor 1 scripts and 12 art tools |
 | 4 | Floor 3 Dosing parts 1 to 3 (see R53_coordination.md) | Claude lead session | 3 | Next |
-| 5 | Motion part 2: Cinematic and GateCut on the smoothed clock, Level 5 levers and valve moved to the client, F4 caught body, per-frame scans in CameraController, SetPieceFX and MechanismController | Claude | 3, because these scripts differ from git | Waiting |
+| 5 | Motion part 2: Cinematic and GateCut on the smoothed clock, Level 5 levers and valve moved to the client, F4 caught body, per-frame scans in CameraController, SetPieceFX and MechanismController | Claude | 3 | Done 21 Dec, not published |
 | 6 | Measure FPS per floor on a real client, then shadow and light-range cuts | Claude + owner | 5 | Waiting |
 | 7 | Lighting pass in one Floor 3 room, phone check, then roll out | Claude | 6 | Waiting |
 | 8 | Third-person walk, run and crouch animations; Marty idle easing; lobby easing | owner choice first | 5 | Waiting |
@@ -33,14 +33,15 @@ Not tested: phone, gamepad, high ping, more than one player, a real downed playe
 3. Level3Windows: the lock is not released by the server when its holder goes down. The client normally cancels when the player leaves the floor context. Fix: release on life state too, and check it on Done.
 4. Level3Windows `MinOpen` (0.6 s): a correct answer sent sooner is dropped while the client shows success. Rare. Fix: close on the server's answer.
 
-## Motion part 2: started 21 Dec, paused for the 5-hour usage limit
+## Motion part 2: done 21 Dec
 Done and playtested: Cinematic and GateCut read the server clock once (Studio's clock has no steps, so the gain only shows in a live server); CameraController keeps its list of body parts instead of searching the character every frame; ReviveService and MartyF3 fixes above.
 `Cinematic` in Studio still lacks git's Floor 1 sky code (held for the owner); only the clock lines were added there. `CameraController` in Studio also holds someone's unfinished vent climb-out edit (`cushion`), which is not in git: do not push git's copy over it.
 
-Next steps, in order:
-1. Level5Floor `tween` (line ~106) and its callers (lever, key, needle, valve): server stamps a start time and end pose, each client plays the move. Late joiners get the end pose.
-2. MartyFloor4 caught body (server file, about lines 907-939): same idea, client follows Marty's hand.
-3. Crank and valve progress: ease the replicated 1% steps on the client (InteractionService `EHWorkProgress`).
-4. Per-frame scans left: SetPieceFX 164-169, MechanismController 338, ScreenFade 351, SetPieceController 121 and 223 (held script: edit Studio's copy by insertion).
-5. Playtest Floors 5 and 4, save, commit.
-6. Codex review of commit 8f13f58 (ReviveService `_Revive`, MartyF3 `_HuntStep`) did not run: Codex hit its own usage limit, back at 10:55 PM on 21 Dec. Run it then.
+Finished later the same evening (Chinmay lifted the usage limit for it):
+- `Shared.Utilities.ClientMotion` (new): the server stamps an end pose, every client draws the move. Level5Floor's wheel, needle, lever, key and linkage moves use it, and so does the Floor 4 catch (lift, hold, drop).
+- Crank progress needed nothing: SetPieceController already eased it. ScreenFade had no per-frame scan either. R52 was wrong or out of date on both.
+- SetPieceFX.Beacons and MechanismController's gate beacons look their lights up once; SetPieceController's wheels stop writing once at rest.
+- On the current Floor 5 only `ValveWheel` exists of the parts these moves target; GaugeNeedle, CompressorLever and VerifyKey are not in the model.
+Tested in Studio: valve wheel, plus needle and key moves on temporary parts; the F4 catch with a stubbed damage call; all 8 Floor 3 wheels; beacon. Not tested: a second player watching, a full death through the catch, phones, real FPS.
+Debug gotcha: calling SkipIntro three times 2 s apart can drop the player out of the world. Leave 6 s between calls.
+Open: Codex review of 8f13f58 and the part 2 commit (Codex limit resets 10:55 PM); Level3Windows findings 3 and 4 (Dosing work).

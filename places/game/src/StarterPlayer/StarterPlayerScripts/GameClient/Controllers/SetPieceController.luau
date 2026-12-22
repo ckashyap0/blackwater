@@ -227,7 +227,10 @@ function Controller:_MachineStep(dt)
 				local work=t:GetAttribute('EHWork') or 1
 				local p=(t:GetAttribute('EHWorkProgress') or 0)
 				local want=m.spin and p*work*m.deg or p*m.deg
+				if m.settled and m.want==want then continue end -- (R54) at rest: nothing to write
+				m.want=want
 				m.shown+=(want-m.shown)*(1-math.exp(-dt*8))
+				m.settled=math.abs(want-m.shown)<.02;if m.settled then m.shown=want end
 				local a=math.rad(m.shown)
 				local r=m.axis=='Y' and CFrame.Angles(0,a,0) or m.axis=='Z' and CFrame.Angles(0,0,a) or CFrame.Angles(a,0,0)
 				if m.parts then m.parts:PivotTo(m.base*r) else m.part.CFrame=m.base*r end

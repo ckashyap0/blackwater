@@ -3,6 +3,7 @@ local Config=require(game.ReplicatedStorage.Game.Shared.Config.Level5)
 local Scope=require(game.ReplicatedStorage.Game.Shared.Utilities.CleanupScope)
 local TweenService=game:GetService('TweenService')
 local Refs=require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs)
+local Motion=require(game.ReplicatedStorage.Game.Shared.Utilities.ClientMotion) -- (R54) every screen draws the move itself
 local Hazards=require(script.Parent.SlipHazards)
 -- Operable parts are found by their Ref attribute, never by where they sit in Explorer.
 local function Ref(root,name)return Refs.Find(root,name)end
@@ -74,16 +75,17 @@ end
 function Floor:_Swing(part,degrees,seconds,axis)
  if not part then return end
  local pivot=part:GetAttribute('PivotFrame')
- if not pivot then self:_Tween(part,{CFrame=part.CFrame*(axis=='x' and CFrame.Angles(math.rad(degrees),0,0) or CFrame.Angles(0,0,math.rad(degrees)))},seconds);return end
- local offset=pivot:ToObjectSpace(part.CFrame)
+ if not pivot then Motion.Move(part,Motion.Pose(part)*(axis=='x' and CFrame.Angles(math.rad(degrees),0,0) or CFrame.Angles(0,0,math.rad(degrees))),seconds);return end
+ local from=Motion.Pose(part)
+ local offset=pivot:ToObjectSpace(from)
  local turn=axis=='x' and CFrame.Angles(math.rad(degrees),0,0) or CFrame.Angles(0,0,math.rad(degrees))
  local target=pivot*turn*offset
- self:_Tween(part,{CFrame=target},seconds)
+ Motion.Move(part,target,seconds)
  -- detail parts riding on the lever (LeverOf = its Ref) swing with it
  local ref=part:GetAttribute('Ref')
  if ref and part.Parent then
   for _,p in part.Parent:GetDescendants()do
-   if p:IsA('BasePart') and p~=part and p:GetAttribute('LeverOf')==ref then self:_Tween(p,{CFrame=target*part.CFrame:ToObjectSpace(p.CFrame)},seconds) end
+   if p:IsA('BasePart') and p~=part and p:GetAttribute('LeverOf')==ref then Motion.Move(p,target*from:ToObjectSpace(Motion.Pose(p)),seconds) end
   end
  end
 end
@@ -92,12 +94,12 @@ function Floor:_Needle(needle,degrees,seconds)
  if not needle then return end
  local pivot=needle:GetAttribute('PivotFrame')
  local target=pivot and pivot*CFrame.Angles(0,0,math.rad(degrees))*CFrame.new(0,needle.Size.Y/2,0) or CFrame.new(needle.Position)*CFrame.Angles(0,0,math.rad(degrees))
- self:_Tween(needle,{CFrame=target},seconds)
+ Motion.Move(needle,target,seconds)
 end
 function Floor:_Linkage(name)
  for _,p in self.Model:GetDescendants()do
   local offset=p:IsA('BasePart') and p:GetAttribute('MechanismOf')==name and p:GetAttribute('MoveOffset')
-  if offset then self:_Tween(p,{CFrame=p.CFrame+offset},.45)end
+  if offset then Motion.Move(p,Motion.Pose(p)+offset,.45)end
  end
 end
 function Floor:_Available(stage)return self._state=='Active' and self._stage==stage and (stage~=1 or self._metMarty) and not self._context.IsSuspended(),'Unavailable'end
@@ -236,9 +238,9 @@ function Floor:Prepare(context)
     local wheel=Ref(self.Model,'ValveWheel')
     if wheel then
      -- the whole hand wheel (rim and spokes) turns about the stem axis
-     local pivot=wheel.CFrame;local turn=CFrame.Angles(0,0,math.rad(165))
-     self:_Tween(wheel,{CFrame=pivot*turn},1)
-     for _,p in self.Model:GetDescendants()do if p:IsA('BasePart')and p:GetAttribute('RotatesWith')=='ValveWheel'then self:_Tween(p,{CFrame=pivot*turn*pivot:ToObjectSpace(p.CFrame)},1)end end
+     local pivot=Motion.Pose(wheel);local turn=CFrame.Angles(0,0,math.rad(165))
+     Motion.Move(wheel,pivot*turn,1)
+     for _,p in self.Model:GetDescendants()do if p:IsA('BasePart')and p:GetAttribute('RotatesWith')=='ValveWheel'then Motion.Move(p,pivot*turn*pivot:ToObjectSpace(Motion.Pose(p)),1)end end
      self:_Sound(wheel,'valve')
     end
     self:_Needle(Ref(self.Model,'GaugeNeedle'),70,1.4)

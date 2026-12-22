@@ -24,6 +24,7 @@ local Players = game:GetService('Players')
 local PathfindingService = game:GetService('PathfindingService')
 local Refs = require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs)
 local Poses = require(game.ReplicatedStorage.Game.Shared.Config.MartyF4Poses)
+local Motion = require(game.ReplicatedStorage.Game.Shared.Utilities.ClientMotion)
 local M = {}
 M.__index = M
 -- his walk is played so his feet never slide: one cycle (two steps) covers 2*Stride metres, at his scale
@@ -908,49 +909,35 @@ function M:_Kill(victim)
 	local t0 = now()
 	m:SetAttribute('MartyKillAt', t0)
 	m:SetAttribute('MartyKillUserId', p.UserId)
+	-- (R54) the lift, the hold and the drop are drawn by every screen (ClientMotion); written here each frame they
+	-- arrived in network steps. The server only puts the body on the floor once the drop is over.
+	local a, b = held(1), held(2)
+	local ground = Vector3.new(b.X, floorY + 3, b.Z)
+	local groundFrame = CFrame.lookAt(ground, ground - f)
+	Motion.Hold(p, {
+		a = CFrame.lookAt(a, a - f),
+		b = CFrame.lookAt(b, b - f),
+		ground = groundFrame,
+		pullAt = HOLD_IN,
+		dropAt = KILL_SECONDS,
+	})
+	r.Anchored = true
 	p:SetAttribute('EHMartyHeldAt', t0)
 	p:SetAttribute('EHMartyKillAt', t0)
 	self:_Set('Kill')
 	-- you: anchored, facing him, lifted by the neck (a smooth rise), drawn in, and at the end dropped to the floor
-	r.Anchored = true
-	local start = r.Position
 	task.spawn(function()
-		local face = -f
 		while p.Parent and r.Parent and self.state == 'Kill' do
-			local t = now() - t0
-			if t >= KILL_SECONDS then
+			if now() - t0 >= KILL_SECONDS + Motion.DROP then
 				break
 			end
-			local a = held(1)
-			local b = held(2)
-			local pos
-			if t < 0.3 then
-				local u = t / 0.3
-				u = u * u * (3 - 2 * u)
-				pos = start:Lerp(a, u) -- (Nov 24: the lift is quicker)
-			-- (Nov 25, Ryan: 'his hand rocks') held dead still in his grip - only a faint tremor
-			elseif t < HOLD_IN then
-				pos = a + Vector3.new(0, math.noise(t * 6, 1) * 0.01, 0)
-			else
-				local u = math.clamp((t - HOLD_IN) / 0.3, 0, 1)
-				u = u * u * (3 - 2 * u)
-				pos = a:Lerp(b, u) + Vector3.new(0, math.noise(t * 6, 2) * 0.008, 0)
-			end
-			r.CFrame = CFrame.lookAt(pos, pos + face)
 			task.wait()
 		end
-		-- dropped: down onto the floor where you hang
-		local from = r.Position
-		local ground = Vector3.new(from.X, floorY + 3, from.Z)
-		for i = 1, 8 do
-			if not r.Parent then
-				break
-			end
-			local u = i / 8
-			r.CFrame = CFrame.lookAt(from:Lerp(ground, u * u), from:Lerp(ground, u * u) - f)
-			task.wait()
+		if r.Parent then
+			r.CFrame = groundFrame
 		end
 		p:SetAttribute('EHMartyHeldAt', nil)
+		Motion.Release(p)
 		if p.Parent then
 			local ok, code = false, 'NoContext'
 			-- (Dec 4 c, Ryan: 'let him do the scare scene, then show the screen') the scare IS the death: straight to

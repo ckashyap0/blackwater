@@ -337,7 +337,8 @@ function Controller:Start()
     -- (one even, eased lift - gentle start, steady middle, soft stop - instead of the old snap)
     local eased=smoother(a)
     m:PivotTo(s.closed+(m:GetAttribute('OpenOffset')*eased))
-    for _,l in m.Parent:GetDescendants()do if l:IsA('Light')and l.Name=='GateBeaconLight'then l.Enabled=a>0 and a<1 end end
+    if not s.beacons then s.beacons={};for _,l in m.Parent:GetDescendants()do if l:IsA('Light')and l.Name=='GateBeaconLight'then table.insert(s.beacons,l)end end end -- (R54: looked up once, not every frame)
+    for _,l in s.beacons do l.Enabled=a>0 and a<1 end
    end
   end
  end))

@@ -1482,6 +1482,9 @@ function Controller:Start()
 		require(game.ReplicatedStorage.Game.Shared.Utilities.MartyFloor4).Start()
 	end) -- (Nov 21) Level 4: the blackout, and Marty in the dark
 	pcall(function()
+		require(game.ReplicatedStorage.Game.Shared.Utilities.ClientMotion).Start()
+	end) -- (R54) levers, needles and a caught player, moved smoothly on this screen
+	pcall(function()
 		require(game.ReplicatedStorage.Game.Shared.Utilities.GateCut).Start()
 	end) -- (R37) Level 5 shaft gate opening: short cut to the gate for the whole crew
 	task.spawn(function()
