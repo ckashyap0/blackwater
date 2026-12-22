@@ -1,0 +1,373 @@
+{
+  "version": 1754,
+  "utc": 1797970527,
+  "parts": 53,
+  "pinMeanMinusRailPivot": [
+    -0.14999961853027344,
+    0.0,
+    0.0
+  ],
+  "slots": [
+    {
+      "slot": 1,
+      "pitch": null,
+      "pinAxisErrorDeg": 0.0,
+      "pinMinusPreview": [
+        0.0,
+        0.0,
+        0.7200007629394527
+      ],
+      "dropHeight": 5.14250851869582,
+      "dropBelowWorldBox": 0.4224957416049051,
+      "wetOffsetXZ": [
+        0.06999969482421875,
+        0.0
+      ],
+      "dripInsideHorizontalBounds": true,
+      "hatFromPin": [
+        0.0,
+        -0.337493896484375,
+        -0.9099998474121094
+      ],
+      "offsetMinusV3": [
+        0.0020159999999997957,
+        0.17684610351562502,
+        -0.5155228474121094
+      ],
+      "wall": "backward",
+      "floor": {
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Landing.Floor.Floor",
+        "collide": true,
+        "distance": 5.15252685546875,
+        "transparency": 0,
+        "query": true,
+        "status": "hit",
+        "minusWetY": -0.010009765625,
+        "position": [
+          17.25,
+          -280,
+          -22
+        ]
+      },
+      "forward": {
+        "status": "unproven"
+      },
+      "backward": {
+        "normal": [
+          -1,
+          0,
+          0
+        ],
+        "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Landing.WallE.Wall",
+        "position": [
+          18.299999237060547,
+          -273.79998779296875,
+          -22
+        ],
+        "query": true,
+        "status": "hit",
+        "distance": 0.20999908447265625,
+        "collide": true,
+        "transparency": 0
+      },
+      "pinGap": 0.20999908447265625,
+      "gapMinusV3": 0.04583208447265624,
+      "facingDeg": 0.0
+    },
+    {
+      "slot": 2,
+      "pitch": 1.6000003814697266,
+      "pinAxisErrorDeg": 0.0,
+      "pinMinusPreview": [
+        0.0,
+        0.0,
+        0.3600003814697281
+      ],
+      "dropHeight": 5.14250851869582,
+      "dropBelowWorldBox": 0.4224957416049051,
+      "wetOffsetXZ": [
+        0.06999969482421875,
+        0.0
+      ],
+      "dripInsideHorizontalBounds": true,
+      "hatFromPin": [
+        0.0,
+        -0.337493896484375,
+        -0.9099998474121094
+      ],
+      "offsetMinusV3": [
+        0.013778000000000068,
+        0.17210910351562503,
+        -0.47303684741210933
+      ],
+      "wall": "backward",
+      "floor": {
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Landing.Floor.Floor",
+        "collide": true,
+        "distance": 5.15252685546875,
+        "transparency": 0,
+        "query": true,
+        "status": "hit",
+        "minusWetY": -0.010009765625,
+        "position": [
+          17.25,
+          -280,
+          -23.600000381469727
+        ]
+      },
+      "forward": {
+        "status": "unproven"
+      },
+      "backward": {
+        "normal": [
+          -1,
+          0,
+          0
+        ],
+        "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Landing.WallE.Wall",
+        "position": [
+          18.299999237060547,
+          -273.79998779296875,
+          -23.600000381469727
+        ],
+        "query": true,
+        "status": "hit",
+        "distance": 0.20999908447265625,
+        "collide": true,
+        "transparency": 0
+      },
+      "pinGap": 0.20999908447265625,
+      "gapMinusV3": 0.04583208447265624,
+      "facingDeg": 0.0
+    },
+    {
+      "slot": 3,
+      "pitch": 1.6000003814697266,
+      "pinAxisErrorDeg": 0.0,
+      "pinMinusPreview": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dropHeight": 5.14250851869582,
+      "dropBelowWorldBox": 0.4224957416049051,
+      "wetOffsetXZ": [
+        0.06999969482421875,
+        0.0
+      ],
+      "dripInsideHorizontalBounds": true,
+      "hatFromPin": [
+        0.0,
+        -0.337493896484375,
+        -0.9099998474121094
+      ],
+      "offsetMinusV3": [
+        0.004971,
+        0.180961103515625,
+        -0.48941984741210937
+      ],
+      "wall": "backward",
+      "floor": {
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Landing.Floor.Floor",
+        "collide": true,
+        "distance": 5.15252685546875,
+        "transparency": 0,
+        "query": true,
+        "status": "hit",
+        "minusWetY": -0.010009765625,
+        "position": [
+          17.25,
+          -280,
+          -25.200000762939453
+        ]
+      },
+      "forward": {
+        "status": "unproven"
+      },
+      "backward": {
+        "normal": [
+          -1,
+          0,
+          0
+        ],
+        "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Landing.WallE.Wall",
+        "position": [
+          18.299999237060547,
+          -273.79998779296875,
+          -25.200000762939453
+        ],
+        "query": true,
+        "status": "hit",
+        "distance": 0.20999908447265625,
+        "collide": true,
+        "transparency": 0
+      },
+      "pinGap": 0.20999908447265625,
+      "gapMinusV3": 0.04583208447265624,
+      "facingDeg": 0.0
+    },
+    {
+      "slot": 4,
+      "pitch": 1.6000003814697266,
+      "pinAxisErrorDeg": 0.0,
+      "pinMinusPreview": [
+        0.0,
+        0.0,
+        -0.3600003814697281
+      ],
+      "dropHeight": 5.14250851869582,
+      "dropBelowWorldBox": 0.4224957416049051,
+      "wetOffsetXZ": [
+        0.06999969482421875,
+        0.0
+      ],
+      "dripInsideHorizontalBounds": true,
+      "hatFromPin": [
+        0.0,
+        -0.337493896484375,
+        -0.9099998474121094
+      ],
+      "offsetMinusV3": [
+        0.004261999999999988,
+        0.165521103515625,
+        -0.5306968474121094
+      ],
+      "wall": "backward",
+      "floor": {
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Landing.Floor.Floor",
+        "collide": true,
+        "distance": 5.15252685546875,
+        "transparency": 0,
+        "query": true,
+        "status": "hit",
+        "minusWetY": -0.010009765625,
+        "position": [
+          17.25,
+          -280,
+          -26.80000114440918
+        ]
+      },
+      "forward": {
+        "status": "unproven"
+      },
+      "backward": {
+        "normal": [
+          -1,
+          0,
+          0
+        ],
+        "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Landing.WallE.Wall",
+        "position": [
+          18.299999237060547,
+          -273.79998779296875,
+          -26.80000114440918
+        ],
+        "query": true,
+        "status": "hit",
+        "distance": 0.20999908447265625,
+        "collide": true,
+        "transparency": 0
+      },
+      "pinGap": 0.20999908447265625,
+      "gapMinusV3": 0.04583208447265624,
+      "facingDeg": 0.0
+    },
+    {
+      "slot": 5,
+      "pitch": 1.6000003814697266,
+      "pinAxisErrorDeg": 0.0,
+      "pinMinusPreview": [
+        0.0,
+        0.0,
+        -0.7200007629394527
+      ],
+      "dropHeight": 5.14250851869582,
+      "dropBelowWorldBox": 0.4224957416049051,
+      "wetOffsetXZ": [
+        0.06999969482421875,
+        0.0
+      ],
+      "dripInsideHorizontalBounds": true,
+      "hatFromPin": [
+        0.0,
+        -0.337493896484375,
+        -0.9099998474121094
+      ],
+      "offsetMinusV3": [
+        0.007296000000000191,
+        0.18001410351562497,
+        -0.4652558474121094
+      ],
+      "wall": "backward",
+      "floor": {
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Landing.Floor.Floor",
+        "collide": true,
+        "distance": 5.15252685546875,
+        "transparency": 0,
+        "query": true,
+        "status": "hit",
+        "minusWetY": -0.010009765625,
+        "position": [
+          17.25,
+          -280,
+          -28.400001525878906
+        ]
+      },
+      "forward": {
+        "status": "unproven"
+      },
+      "backward": {
+        "normal": [
+          -1,
+          0,
+          0
+        ],
+        "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Landing.WallE.Wall",
+        "position": [
+          18.299999237060547,
+          -273.79998779296875,
+          -28.400001525878906
+        ],
+        "query": true,
+        "status": "hit",
+        "distance": 0.20999908447265625,
+        "collide": true,
+        "transparency": 0
+      },
+      "pinGap": 0.20999908447265625,
+      "gapMinusV3": 0.04583208447265624,
+      "facingDeg": 0.0
+    }
+  ],
+  "warnings": [
+    "Expected 48 pre-swap parts",
+    "Reversed or unordered hooks"
+  ],
+  "hook1RoomSide": "right",
+  "railFacingDeg": 0.0
+}

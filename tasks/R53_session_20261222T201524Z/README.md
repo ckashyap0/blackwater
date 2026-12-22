@@ -1,0 +1,1 @@
+Read-only evidence at Game v1758 (the version field is the opening version, 1754). No views: Studio's viewport was not drawing and nobody was at the PC to grant screen access. Shot lists are here for reuse.

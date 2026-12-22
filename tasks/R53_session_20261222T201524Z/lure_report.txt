@@ -1,0 +1,3501 @@
+{
+  "version": 1754,
+  "utc": 1797970525,
+  "fixtures": {
+    "DosingLure1": {
+      "anchor": [
+        -79.0,
+        -278.20001,
+        -60.0
+      ],
+      "rotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "nearby": [
+        {
+          "id": 529,
+          "path": "Workspace.BlackwaterAuthoring.Level3.07_BlackWater.Reach1.Seg6",
+          "distance": 2.61194,
+          "nearest": [
+            -80.7913903936,
+            -279.89,
+            -60.870094497915
+          ],
+          "size": [
+            3.2,
+            0.1,
+            4.79101
+          ],
+          "localCenter": [
+            -3.25,
+            -1.7399899999999775,
+            -3.3500000000000014
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.05882,
+            0.96999,
+            0.48419
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -6.25248
+        },
+        {
+          "id": 699,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.DosingLamp1.BW3_BulbCage.Steel",
+          "distance": 0.20938,
+          "nearest": [
+            -79.0,
+            -277.99063,
+            -60.0
+          ],
+          "size": [
+            0.44,
+            0.25,
+            0.44
+          ],
+          "localCenter": [
+            0.0,
+            0.3343800000000101,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.675,
+            -0.66895,
+            -0.6
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.63667
+        },
+        {
+          "id": 700,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.DosingLamp1.BW3_BulbCage.Galv",
+          "distance": 0.09186,
+          "nearest": [
+            -79.0,
+            -278.29187499999995,
+            -60.0
+          ],
+          "size": [
+            0.69,
+            0.36755,
+            0.69
+          ],
+          "localCenter": [
+            0.0,
+            -0.27563999999995303,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.8,
+            -0.62813,
+            -0.725
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.76167
+        },
+        {
+          "id": 701,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.DosingLamp1.Base",
+          "distance": 1.59998,
+          "nearest": [
+            -79.0,
+            -279.79999,
+            -60.0
+          ],
+          "size": [
+            1,
+            0.2,
+            1
+          ],
+          "localCenter": [
+            0.0,
+            -1.6999799999999823,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.955,
+            0.87998,
+            -0.88
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -0.91667
+        },
+        {
+          "id": 702,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.DosingLamp1.Pole",
+          "distance": 0.29999,
+          "nearest": [
+            -79.0,
+            -278.5,
+            -60.0
+          ],
+          "size": [
+            1.5,
+            0.22,
+            0.22
+          ],
+          "localCenter": [
+            0.0,
+            -1.0499899999999798,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.565,
+            -0.42001,
+            -0.49
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.52667
+        },
+        {
+          "id": 703,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.DosingLamp1.Bulb",
+          "distance": 0.25,
+          "nearest": [
+            -78.75,
+            -278.20001,
+            -60.0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "localCenter": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lights": [
+            {
+              "enabled": false,
+              "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.DosingLamp1.Bulb.PointLight",
+              "brightness": 1.600000023841858,
+              "shadows": true,
+              "parent": "Workspace.BlackwaterAuthoring.Level3.15_R45.DosingLamp1.Bulb",
+              "owner": 703,
+              "range": 23,
+              "kind": "PointLight"
+            }
+          ],
+          "attachments": [],
+          "labels": [],
+          "warning": "inside bounds, check by eye",
+          "axisGaps": [
+            -0.705,
+            -0.97,
+            -0.63
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.66667
+        },
+        {
+          "id": 1493,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Dosing.Floor.Floor",
+          "distance": 1.79999,
+          "nearest": [
+            -79.0,
+            -280.0,
+            -60.0
+          ],
+          "size": [
+            32,
+            1,
+            32
+          ],
+          "localCenter": [
+            -3.0,
+            -2.2999899999999798,
+            -3.5
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -13.455,
+            1.07999,
+            -12.88
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -19.91667
+        },
+        {
+          "id": 2357,
+          "path": "Workspace.BlackwaterAuthoring.Level3.05_Anchors.FloorBounds",
+          "distance": 32.79999,
+          "nearest": [
+            -79.0,
+            -311.0,
+            -60.0
+          ],
+          "size": [
+            410,
+            90,
+            290
+          ],
+          "localCenter": [
+            79.0,
+            12.20001000000002,
+            -80.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "warning": "inside bounds, check by eye",
+          "axisGaps": [
+            -126.455,
+            -33.67832,
+            -65.38
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -225.41667
+        },
+        {
+          "id": 10753,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.BigPlant.DosingBig.F3DayTank.F3DayTank__WhiteDirty",
+          "distance": 2.43311,
+          "nearest": [
+            -76.6,
+            -278.20001,
+            -59.6
+          ],
+          "size": [
+            5.2,
+            8.75,
+            5.2
+          ],
+          "localCenter": [
+            5.0,
+            2.5750100000000202,
+            3.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            1.945,
+            -2.67832,
+            -0.01667
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -0.01667
+        },
+        {
+          "id": 10761,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.BigPlant.DosingBig.F3DayTank.Collider",
+          "distance": 2.66578,
+          "nearest": [
+            -76.34,
+            -278.20001,
+            -59.824495
+          ],
+          "size": [
+            4.68,
+            9.59998,
+            5.13899
+          ],
+          "localCenter": [
+            5.0,
+            3.0,
+            2.7449999999999974
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            2.205,
+            -2.67832,
+            -0.24116
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -0.24116
+        }
+      ],
+      "tiltDeg": 0.0,
+      "facing": [
+        -0.0,
+        -0.0,
+        -1.0
+      ],
+      "gaps": "unproven until wall direction confirmed",
+      "outlineSize": [
+        0.91,
+        1.598333,
+        0.796667
+      ],
+      "outlineCenter": [
+        -79.0,
+        -278.12084300000004,
+        -59.981666
+      ]
+    },
+    "DosingLure2": {
+      "anchor": [
+        -107.0,
+        -278.20001,
+        -71.5
+      ],
+      "rotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "nearby": [
+        {
+          "id": 707,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.DosingLamp2.BW3_BulbCage.Steel",
+          "distance": 0.20938,
+          "nearest": [
+            -107.0,
+            -277.99063,
+            -71.5
+          ],
+          "size": [
+            0.44,
+            0.25,
+            0.44
+          ],
+          "localCenter": [
+            0.0,
+            0.3343800000000101,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.675,
+            -0.66895,
+            -0.6
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.63667
+        },
+        {
+          "id": 708,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.DosingLamp2.BW3_BulbCage.Galv",
+          "distance": 0.09186,
+          "nearest": [
+            -107.0,
+            -278.29187499999995,
+            -71.5
+          ],
+          "size": [
+            0.69,
+            0.36755,
+            0.69
+          ],
+          "localCenter": [
+            0.0,
+            -0.27563999999995303,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.8,
+            -0.62813,
+            -0.725
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.76167
+        },
+        {
+          "id": 709,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.DosingLamp2.Bulb",
+          "distance": 0.25,
+          "nearest": [
+            -106.75,
+            -278.20001,
+            -71.5
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "localCenter": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lights": [
+            {
+              "enabled": false,
+              "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.DosingLamp2.Bulb.PointLight",
+              "brightness": 1.100000023841858,
+              "shadows": false,
+              "parent": "Workspace.BlackwaterAuthoring.Level3.15_R45.DosingLamp2.Bulb",
+              "owner": 709,
+              "range": 20,
+              "kind": "PointLight"
+            }
+          ],
+          "attachments": [],
+          "labels": [],
+          "warning": "inside bounds, check by eye",
+          "axisGaps": [
+            -0.705,
+            -0.97,
+            -0.63
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.66667
+        },
+        {
+          "id": 711,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.DosingLamp2.Pole",
+          "distance": 0.29999,
+          "nearest": [
+            -107.0,
+            -278.5,
+            -71.5
+          ],
+          "size": [
+            1.5,
+            0.22,
+            0.22
+          ],
+          "localCenter": [
+            0.0,
+            -1.0499899999999798,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.565,
+            -0.42001,
+            -0.49
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.52667
+        },
+        {
+          "id": 712,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.DosingLamp2.Base",
+          "distance": 1.59998,
+          "nearest": [
+            -107.0,
+            -279.79999,
+            -71.5
+          ],
+          "size": [
+            1,
+            0.2,
+            1
+          ],
+          "localCenter": [
+            0.0,
+            -1.6999799999999823,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.955,
+            0.87998,
+            -0.88
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -0.91667
+        },
+        {
+          "id": 1495,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Dosing.Floor.Floor",
+          "distance": 1.79999,
+          "nearest": [
+            -107.0,
+            -280.0,
+            -71.5
+          ],
+          "size": [
+            32,
+            1,
+            32
+          ],
+          "localCenter": [
+            -7.0,
+            -2.2999899999999798,
+            8.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -9.455,
+            1.07999,
+            -8.41667
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -8.41667
+        },
+        {
+          "id": 2357,
+          "path": "Workspace.BlackwaterAuthoring.Level3.05_Anchors.FloorBounds",
+          "distance": 32.79999,
+          "nearest": [
+            -107.0,
+            -311.0,
+            -71.5
+          ],
+          "size": [
+            410,
+            90,
+            290
+          ],
+          "localCenter": [
+            107.0,
+            12.20001000000002,
+            -68.5
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "warning": "inside bounds, check by eye",
+          "axisGaps": [
+            -98.455,
+            -33.67832,
+            -76.88
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -213.91667
+        },
+        {
+          "id": 6830,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.DosingFill.F3TonCylinders.F3TonCylinders__PaintGrey",
+          "distance": 1.5,
+          "nearest": [
+            -108.5,
+            -278.20001,
+            -71.5
+          ],
+          "size": [
+            8,
+            2.4,
+            6
+          ],
+          "localCenter": [
+            -5.5,
+            0.5500200000000177,
+            -0.5
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            1.045,
+            -1.52831,
+            -2.88
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -3.91667
+        },
+        {
+          "id": 6834,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.DosingFill.F3TonCylinders.F3TonCylinders__DarkSteel",
+          "distance": 2.6,
+          "nearest": [
+            -109.60000000000001,
+            -278.20001,
+            -71.5
+          ],
+          "size": [
+            7.2,
+            2.65,
+            6.8
+          ],
+          "localCenter": [
+            -6.200000000000003,
+            -0.47497999999995955,
+            -0.5
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            2.145,
+            -1.57002,
+            -3.28
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -4.31667
+        },
+        {
+          "id": 6836,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.DosingFill.F3TonCylinders.F3TonCylinders__Steel",
+          "distance": 2.65754,
+          "nearest": [
+            -109.6,
+            -278.75001000000003,
+            -71.5
+          ],
+          "size": [
+            5.8,
+            0.4,
+            5.4
+          ],
+          "localCenter": [
+            -5.5,
+            -0.75,
+            -0.5
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            2.145,
+            -0.17,
+            -2.58
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -3.61667
+        },
+        {
+          "id": 6840,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.DosingFill.F3TonCylinders.Collider",
+          "distance": 1.98,
+          "nearest": [
+            -108.979995,
+            -278.20001,
+            -71.5
+          ],
+          "size": [
+            8.63997,
+            4.8,
+            6.12
+          ],
+          "localCenter": [
+            -6.299980000000005,
+            0.6000000000000227,
+            -0.5
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            1.525,
+            -2.67833,
+            -2.94
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -3.97667
+        }
+      ],
+      "tiltDeg": 0.0,
+      "facing": [
+        -0.0,
+        -0.0,
+        -1.0
+      ],
+      "gaps": "unproven until wall direction confirmed",
+      "outlineSize": [
+        0.91,
+        1.598333,
+        0.796667
+      ],
+      "outlineCenter": [
+        -107.0,
+        -278.12084300000004,
+        -71.481666
+      ]
+    },
+    "SumpLure": {
+      "anchor": [
+        49.5,
+        -290.70001,
+        -124.5
+      ],
+      "rotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "nearby": [
+        {
+          "id": 540,
+          "path": "Workspace.BlackwaterAuthoring.Level3.07_BlackWater.Reach4.Seg1",
+          "distance": 2.52584,
+          "nearest": [
+            51.09710310228,
+            -292.39,
+            -123.51356210385
+          ],
+          "size": [
+            3.2,
+            0.1,
+            4.89625
+          ],
+          "localCenter": [
+            3.200000000000003,
+            -1.7399899999999775,
+            3.049999999999997
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.17865,
+            0.96999,
+            -0.01441
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -0.01441
+        },
+        {
+          "id": 664,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.SumpLamp.BW3_BulbCage.Galv",
+          "distance": 0.09186,
+          "nearest": [
+            49.5,
+            -290.79187499999995,
+            -124.5
+          ],
+          "size": [
+            0.69,
+            0.36755,
+            0.69
+          ],
+          "localCenter": [
+            0.0,
+            -0.27563999999995303,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.8,
+            -0.62813,
+            -0.725
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.76167
+        },
+        {
+          "id": 665,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.SumpLamp.BW3_BulbCage.Steel",
+          "distance": 0.20938,
+          "nearest": [
+            49.5,
+            -290.49063,
+            -124.5
+          ],
+          "size": [
+            0.44,
+            0.25,
+            0.44
+          ],
+          "localCenter": [
+            0.0,
+            0.3343800000000101,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.675,
+            -0.66895,
+            -0.6
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.63667
+        },
+        {
+          "id": 666,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.SumpLamp.Bulb",
+          "distance": 0.25,
+          "nearest": [
+            49.75,
+            -290.70001,
+            -124.5
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "localCenter": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lights": [
+            {
+              "enabled": false,
+              "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.SumpLamp.Bulb.PointLight",
+              "brightness": 1.100000023841858,
+              "shadows": true,
+              "parent": "Workspace.BlackwaterAuthoring.Level3.15_R45.SumpLamp.Bulb",
+              "owner": 666,
+              "range": 16,
+              "kind": "PointLight"
+            }
+          ],
+          "attachments": [],
+          "labels": [],
+          "warning": "inside bounds, check by eye",
+          "axisGaps": [
+            -0.705,
+            -0.97,
+            -0.63
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.66667
+        },
+        {
+          "id": 668,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.SumpLamp.Pole",
+          "distance": 0.29999,
+          "nearest": [
+            49.5,
+            -291.0,
+            -124.5
+          ],
+          "size": [
+            1.5,
+            0.22,
+            0.22
+          ],
+          "localCenter": [
+            0.0,
+            -1.0499899999999798,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.565,
+            -0.42001,
+            -0.49
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.52667
+        },
+        {
+          "id": 669,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.SumpLamp.Base",
+          "distance": 1.59998,
+          "nearest": [
+            49.5,
+            -292.29999,
+            -124.5
+          ],
+          "size": [
+            1,
+            0.2,
+            1
+          ],
+          "localCenter": [
+            0.0,
+            -1.6999799999999823,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.955,
+            0.87998,
+            -0.88
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -0.91667
+        },
+        {
+          "id": 2026,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Hall.Floor.Slab.Slab",
+          "distance": 1.79999,
+          "nearest": [
+            49.5,
+            -292.5,
+            -124.5
+          ],
+          "size": [
+            32,
+            1,
+            32
+          ],
+          "localCenter": [
+            8.5,
+            -2.2999899999999798,
+            14.5
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -7.955,
+            1.07999,
+            -1.91667
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -1.91667
+        },
+        {
+          "id": 2048,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Hall.Floor.Slab.Slab",
+          "distance": 2.34307,
+          "nearest": [
+            49.5,
+            -292.5,
+            -126.0
+          ],
+          "size": [
+            32,
+            1,
+            3
+          ],
+          "localCenter": [
+            0.0,
+            -2.2999899999999798,
+            -3.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -16.455,
+            1.07999,
+            1.12
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -4.91667
+        },
+        {
+          "id": 2357,
+          "path": "Workspace.BlackwaterAuthoring.Level3.05_Anchors.FloorBounds",
+          "distance": 20.29999,
+          "nearest": [
+            49.5,
+            -311.0,
+            -124.5
+          ],
+          "size": [
+            410,
+            90,
+            290
+          ],
+          "localCenter": [
+            -49.5,
+            24.70001000000002,
+            -15.5
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "warning": "inside bounds, check by eye",
+          "axisGaps": [
+            -155.955,
+            -21.17832,
+            -129.88
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -160.91667
+        }
+      ],
+      "tiltDeg": 0.0,
+      "facing": [
+        -0.0,
+        -0.0,
+        -1.0
+      ],
+      "gaps": "unproven until wall direction confirmed",
+      "outlineSize": [
+        0.91,
+        1.598333,
+        0.796667
+      ],
+      "outlineCenter": [
+        49.5,
+        -290.62084300000004,
+        -124.481666
+      ]
+    },
+    "HatchLure": {
+      "anchor": [
+        -21.0,
+        -290.70001,
+        -134.5
+      ],
+      "rotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "nearby": [
+        {
+          "id": 690,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.HatchLamp.Bulb",
+          "distance": 0.25,
+          "nearest": [
+            -20.75,
+            -290.70001,
+            -134.5
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "localCenter": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lights": [
+            {
+              "enabled": false,
+              "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.HatchLamp.Bulb.PointLight",
+              "brightness": 1,
+              "shadows": false,
+              "parent": "Workspace.BlackwaterAuthoring.Level3.15_R45.HatchLamp.Bulb",
+              "owner": 690,
+              "range": 16,
+              "kind": "PointLight"
+            }
+          ],
+          "attachments": [],
+          "labels": [],
+          "warning": "inside bounds, check by eye",
+          "axisGaps": [
+            -0.705,
+            -0.97,
+            -0.63
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.66667
+        },
+        {
+          "id": 693,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.HatchLamp.BW3_BulbCage.Steel",
+          "distance": 0.20938,
+          "nearest": [
+            -21.0,
+            -290.49063,
+            -134.5
+          ],
+          "size": [
+            0.44,
+            0.25,
+            0.44
+          ],
+          "localCenter": [
+            0.0,
+            0.3343800000000101,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.675,
+            -0.66895,
+            -0.6
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.63667
+        },
+        {
+          "id": 694,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.HatchLamp.BW3_BulbCage.Galv",
+          "distance": 0.09186,
+          "nearest": [
+            -21.0,
+            -290.79187499999995,
+            -134.5
+          ],
+          "size": [
+            0.69,
+            0.36755,
+            0.69
+          ],
+          "localCenter": [
+            0.0,
+            -0.27563999999995303,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.8,
+            -0.62813,
+            -0.725
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.76167
+        },
+        {
+          "id": 695,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.HatchLamp.Pole",
+          "distance": 0.29999,
+          "nearest": [
+            -21.0,
+            -291.0,
+            -134.5
+          ],
+          "size": [
+            1.5,
+            0.22,
+            0.22
+          ],
+          "localCenter": [
+            0.0,
+            -1.0499899999999798,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.565,
+            -0.42001,
+            -0.49
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.52667
+        },
+        {
+          "id": 696,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.HatchLamp.Base",
+          "distance": 1.59998,
+          "nearest": [
+            -21.0,
+            -292.29999,
+            -134.5
+          ],
+          "size": [
+            1,
+            0.2,
+            1
+          ],
+          "localCenter": [
+            0.0,
+            -1.6999799999999823,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.955,
+            0.87998,
+            -0.88
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -0.91667
+        },
+        {
+          "id": 2065,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Hall.Floor.Slab.Slab",
+          "distance": 1.79999,
+          "nearest": [
+            -21.0,
+            -292.5,
+            -134.5
+          ],
+          "size": [
+            32,
+            1,
+            23
+          ],
+          "localCenter": [
+            15.0,
+            -2.2999899999999798,
+            -6.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -1.455,
+            1.07999,
+            -5.88
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -17.91667
+        },
+        {
+          "id": 2072,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Hall.Floor.Slab.Slab",
+          "distance": 2.05912,
+          "nearest": [
+            -22.0,
+            -292.5,
+            -134.5
+          ],
+          "size": [
+            32,
+            1,
+            23
+          ],
+          "localCenter": [
+            -17.0,
+            -2.2999899999999798,
+            -6.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            0.545,
+            1.07999,
+            -5.88
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -17.91667
+        },
+        {
+          "id": 2357,
+          "path": "Workspace.BlackwaterAuthoring.Level3.05_Anchors.FloorBounds",
+          "distance": 20.29999,
+          "nearest": [
+            -21.0,
+            -311.0,
+            -134.5
+          ],
+          "size": [
+            410,
+            90,
+            290
+          ],
+          "localCenter": [
+            21.0,
+            24.70001000000002,
+            -5.5
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "warning": "inside bounds, check by eye",
+          "axisGaps": [
+            -184.455,
+            -21.17832,
+            -139.88
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -150.91667
+        },
+        {
+          "id": 2424,
+          "path": "Workspace.BlackwaterAuthoring.Level3.00_Kept.Fog.HallFogShaft15",
+          "distance": 0.98692,
+          "nearest": [
+            -21.0,
+            -290.70001,
+            -133.51308
+          ],
+          "size": [
+            10,
+            24,
+            10
+          ],
+          "localCenter": [
+            -0.9691499999999991,
+            1.7000100000000202,
+            5.986919999999998
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -4.48585,
+            -11.17832,
+            0.57025
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": 0.57025
+        }
+      ],
+      "tiltDeg": 0.0,
+      "facing": [
+        -0.0,
+        -0.0,
+        -1.0
+      ],
+      "gaps": "unproven until wall direction confirmed",
+      "outlineSize": [
+        0.91,
+        1.598333,
+        0.796667
+      ],
+      "outlineCenter": [
+        -21.0,
+        -290.62084300000004,
+        -134.481666
+      ]
+    },
+    "DosingLampSwitch": {
+      "anchor": [
+        -50.78,
+        -275.60001,
+        -44.2
+      ],
+      "rotation": [
+        [
+          0.0,
+          0.0,
+          1.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "nearby": [
+        {
+          "id": 721,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.DosingLampSwitch",
+          "distance": 0.25,
+          "nearest": [
+            -50.53,
+            -275.60001,
+            -44.2
+          ],
+          "size": [
+            1.2,
+            1.8,
+            0.5
+          ],
+          "localCenter": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [
+            {
+              "owner": 721,
+              "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.DosingLampSwitch.SurfaceGui",
+              "face": "Front",
+              "size": [
+                1.2,
+                1.8
+              ],
+              "spare": [
+                -0.517,
+                -1.518
+              ],
+              "fits": false
+            }
+          ],
+          "warning": "inside bounds, check by eye",
+          "axisGaps": [
+            -0.97167,
+            -1.46333,
+            -0.5
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.5
+        },
+        {
+          "id": 722,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.DosingLampSwitch.LabelPlate",
+          "distance": 1.09167,
+          "nearest": [
+            -50.59,
+            -274.525,
+            -44.2
+          ],
+          "size": [
+            1.9,
+            0.55,
+            0.06
+          ],
+          "localCenter": [
+            0.0,
+            1.3500099999999975,
+            0.21999999999999886
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [
+            {
+              "owner": 722,
+              "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.DosingLampSwitch.LabelPlate.SurfaceGui",
+              "face": "Front",
+              "size": [
+                1.9,
+                0.55
+              ],
+              "spare": [
+                -1.217,
+                -0.268
+              ],
+              "fits": false
+            }
+          ],
+          "axisGaps": [
+            -1.32167,
+            0.24834,
+            -0.06
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -0.06
+        },
+        {
+          "id": 725,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.DosingLampSwitch.Toggle",
+          "distance": 0.25,
+          "nearest": [
+            -51.03,
+            -275.60001,
+            -44.2
+          ],
+          "size": [
+            0.3,
+            0.6,
+            0.3
+          ],
+          "localCenter": [
+            0.0,
+            0.2999899999999798,
+            -0.3999999999999986
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.52167,
+            -0.82668,
+            -0.33
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.8
+        },
+        {
+          "id": 1391,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Concourse.DoorFrame.FrameJamb",
+          "distance": 2.80578,
+          "nearest": [
+            -50.6,
+            -275.60001,
+            -47.0
+          ],
+          "size": [
+            1.2,
+            10,
+            0.25
+          ],
+          "localCenter": [
+            2.924999999999997,
+            0.6000099999999975,
+            0.7800000000000011
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            2.42833,
+            -5.22666,
+            -0.07
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -0.07
+        },
+        {
+          "id": 1431,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Concourse.WallW.Wall",
+          "distance": 1.62433,
+          "nearest": [
+            -50.5,
+            -273.99999,
+            -44.2
+          ],
+          "size": [
+            1,
+            3.2,
+            12.3
+          ],
+          "localCenter": [
+            -3.3500000000000014,
+            3.200019999999995,
+            0.7800000000000011
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -3.17167,
+            0.77335,
+            0.03
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": 0.03
+        },
+        {
+          "id": 1434,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Concourse.WallW.PaintEdge",
+          "distance": 1.28141,
+          "nearest": [
+            -49.5,
+            -275.54001,
+            -44.2
+          ],
+          "size": [
+            0.085,
+            0.08002,
+            16.5
+          ],
+          "localCenter": [
+            -5.450000000000003,
+            0.10000999999999749,
+            1.322499999999998
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -3.17167,
+            -0.70335,
+            1.03
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": 1.03
+        },
+        {
+          "id": 1435,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Concourse.WallW.LowerPaint",
+          "distance": 1.28,
+          "nearest": [
+            -49.5,
+            -275.60001,
+            -44.2
+          ],
+          "size": [
+            0.065,
+            4.5,
+            16.5
+          ],
+          "localCenter": [
+            -5.450000000000003,
+            -2.1499900000000025,
+            1.3125
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -3.17167,
+            -0.66334,
+            1.03
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": 1.03
+        },
+        {
+          "id": 1440,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Concourse.WallW.PaintEdge",
+          "distance": 0.15628,
+          "nearest": [
+            -50.625,
+            -275.58001,
+            -44.2
+          ],
+          "size": [
+            0.125,
+            0.16002,
+            16.5
+          ],
+          "localCenter": [
+            -5.450000000000003,
+            0.10000999999999749,
+            0.21750000000000114
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -3.17167,
+            -0.74335,
+            -0.095
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.095
+        },
+        {
+          "id": 1441,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Concourse.WallW.LowerPaint",
+          "distance": 0.235,
+          "nearest": [
+            -50.545,
+            -275.60001,
+            -44.2
+          ],
+          "size": [
+            0.045,
+            4.5,
+            16.5
+          ],
+          "localCenter": [
+            -5.450000000000003,
+            -2.1499900000000025,
+            0.2575000000000003
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -3.17167,
+            -0.66334,
+            -0.015
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.015
+        },
+        {
+          "id": 1443,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Concourse.WallW.Wall",
+          "distance": 0.28,
+          "nearest": [
+            -50.5,
+            -275.60001,
+            -44.2
+          ],
+          "size": [
+            1,
+            6,
+            16.5
+          ],
+          "localCenter": [
+            -5.450000000000003,
+            -1.3999900000000025,
+            0.7800000000000011
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -3.17167,
+            -2.16334,
+            0.03
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": 0.03
+        },
+        {
+          "id": 2357,
+          "path": "Workspace.BlackwaterAuthoring.Level3.05_Anchors.FloorBounds",
+          "distance": 35.39999,
+          "nearest": [
+            -50.78,
+            -311.0,
+            -44.2
+          ],
+          "size": [
+            410,
+            90,
+            290
+          ],
+          "localCenter": [
+            95.8,
+            9.600009999999997,
+            50.78
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "warning": "inside bounds, check by eye",
+          "axisGaps": [
+            -49.57167,
+            -36.22666,
+            -154.47
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -154.47
+        },
+        {
+          "id": 2537,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.Entry.F3Workbench.ENT_Workbench",
+          "distance": 1.55499,
+          "nearest": [
+            -49.225010000000005,
+            -275.60001,
+            -44.2
+          ],
+          "size": [
+            8,
+            8,
+            3.4
+          ],
+          "localCenter": [
+            -1.7000000000000028,
+            -0.3999900000000025,
+            3.2549899999999994
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -2.67167,
+            -4.16334,
+            1.30499
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": 1.30499
+        }
+      ],
+      "tiltDeg": 0.0,
+      "facing": [
+        -1.0,
+        -0.0,
+        -0.0
+      ],
+      "gaps": "unproven until wall direction confirmed",
+      "outlineSize": [
+        0.743333,
+        1.39,
+        0.83
+      ],
+      "outlineCenter": [
+        -50.945,
+        -275.468343,
+        -44.2
+      ]
+    },
+    "SumpLampSwitch": {
+      "anchor": [
+        69.75,
+        -288.0,
+        -102.0
+      ],
+      "rotation": [
+        [
+          0.0,
+          0.0,
+          1.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "nearby": [
+        {
+          "id": 714,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.SumpLampSwitch",
+          "distance": 0.25,
+          "nearest": [
+            70.0,
+            -288.0,
+            -102.0
+          ],
+          "size": [
+            1.2,
+            1.8,
+            0.5
+          ],
+          "localCenter": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [
+            {
+              "owner": 714,
+              "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.SumpLampSwitch.SurfaceGui",
+              "face": "Front",
+              "size": [
+                1.2,
+                1.8
+              ],
+              "spare": [
+                -0.517,
+                -1.518
+              ],
+              "fits": false
+            }
+          ],
+          "warning": "inside bounds, check by eye",
+          "axisGaps": [
+            -0.97167,
+            -1.46333,
+            -0.5
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.5
+        },
+        {
+          "id": 715,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.SumpLampSwitch.LabelPlate",
+          "distance": 1.09167,
+          "nearest": [
+            69.94,
+            -286.92499,
+            -102.0
+          ],
+          "size": [
+            1.9,
+            0.55,
+            0.06
+          ],
+          "localCenter": [
+            0.0,
+            1.3500099999999975,
+            0.21999999999999886
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [
+            {
+              "owner": 715,
+              "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.SumpLampSwitch.LabelPlate.SurfaceGui",
+              "face": "Front",
+              "size": [
+                1.9,
+                0.55
+              ],
+              "spare": [
+                -1.217,
+                -0.268
+              ],
+              "fits": false
+            }
+          ],
+          "axisGaps": [
+            -1.32167,
+            0.24834,
+            -0.06
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -0.06
+        },
+        {
+          "id": 718,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.SumpLampSwitch.Toggle",
+          "distance": 0.25,
+          "nearest": [
+            69.5,
+            -288.0,
+            -102.0
+          ],
+          "size": [
+            0.3,
+            0.6,
+            0.3
+          ],
+          "localCenter": [
+            0.0,
+            0.2999899999999798,
+            -0.4000000000000057
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.52167,
+            -0.82668,
+            -0.33
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.8
+        },
+        {
+          "id": 1106,
+          "path": "Workspace.BlackwaterAuthoring.Level3.17_Anomalies.C.BedClean.Bed4",
+          "distance": 1.83741,
+          "nearest": [
+            71.5,
+            -288.55999,
+            -102.0
+          ],
+          "size": [
+            57,
+            0.04,
+            33
+          ],
+          "localCenter": [
+            8.0,
+            -0.5799900000000093,
+            30.25
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -8.87167,
+            -0.00334,
+            1.5
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": 1.5
+        },
+        {
+          "id": 1817,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Beds.Bed4.TankWall",
+          "distance": 0.25,
+          "nearest": [
+            70.0,
+            -288.0,
+            -102.0
+          ],
+          "size": [
+            1.5,
+            5,
+            33
+          ],
+          "localCenter": [
+            8.0,
+            -2.0,
+            1.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -8.87167,
+            -1.06333,
+            0.0
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": 0.0
+        },
+        {
+          "id": 1821,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Beds.Bed4.Coping",
+          "distance": 0.52202,
+          "nearest": [
+            69.9,
+            -287.499995,
+            -102.0
+          ],
+          "size": [
+            1.7,
+            0.20001,
+            32.8
+          ],
+          "localCenter": [
+            8.0,
+            0.6000099999999975,
+            1.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -8.77167,
+            -0.32666,
+            -0.1
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.1
+        },
+        {
+          "id": 1823,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Beds.Bed4.Sand",
+          "distance": 2.65754,
+          "nearest": [
+            71.5,
+            -290.0,
+            -102.0
+          ],
+          "size": [
+            57,
+            2.5,
+            33
+          ],
+          "localCenter": [
+            8.0,
+            -3.25,
+            30.25
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -8.87167,
+            1.43667,
+            1.5
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": 1.5
+        },
+        {
+          "id": 1826,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Beds.Bed4.Water",
+          "distance": 1.85,
+          "nearest": [
+            71.5,
+            -288.599995,
+            -102.0
+          ],
+          "size": [
+            57,
+            1.39999,
+            33
+          ],
+          "localCenter": [
+            8.0,
+            -1.2999899999999798,
+            30.25
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -8.87167,
+            0.03666,
+            1.5
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": 1.5
+        },
+        {
+          "id": 2357,
+          "path": "Workspace.BlackwaterAuthoring.Level3.05_Anchors.FloorBounds",
+          "distance": 23.0,
+          "nearest": [
+            69.75,
+            -311.0,
+            -102.0
+          ],
+          "size": [
+            410,
+            90,
+            290
+          ],
+          "localCenter": [
+            38.0,
+            22.0,
+            -69.75
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "warning": "inside bounds, check by eye",
+          "axisGaps": [
+            -107.37167,
+            -23.82667,
+            -135.83
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -275.0
+        },
+        {
+          "id": 7903,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.Railings.F3RailBed4.F3RailBed4__DarkSteel",
+          "distance": 1.13584,
+          "nearest": [
+            70.61169,
+            -287.25998999999996,
+            -102.0
+          ],
+          "size": [
+            58.77662,
+            0.05,
+            34.786
+          ],
+          "localCenter": [
+            8.0,
+            0.765010000000018,
+            30.25
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -9.76467,
+            -0.08666,
+            0.61169
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": 0.61169
+        },
+        {
+          "id": 7905,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.Railings.F3RailBed4.F3RailBed4__Yellow",
+          "distance": 1.07814,
+          "nearest": [
+            70.57,
+            -287.30001500000003,
+            -102.0
+          ],
+          "size": [
+            58.86,
+            3.56749,
+            34.86
+          ],
+          "localCenter": [
+            8.0,
+            2.48372999999998,
+            30.25
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -9.80167,
+            -0.12668,
+            0.57
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": 0.57
+        }
+      ],
+      "tiltDeg": 0.0,
+      "facing": [
+        -1.0,
+        -0.0,
+        -0.0
+      ],
+      "gaps": "unproven until wall direction confirmed",
+      "outlineSize": [
+        0.743333,
+        1.39,
+        0.83
+      ],
+      "outlineCenter": [
+        69.585,
+        -287.868333,
+        -102.0
+      ]
+    },
+    "HatchLampSwitch": {
+      "anchor": [
+        -8.0,
+        -288.0,
+        -137.0
+      ],
+      "rotation": [
+        [
+          -0.76491,
+          0.0,
+          -0.64414
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.64414,
+          0.0,
+          -0.76491
+        ]
+      ],
+      "nearby": [
+        {
+          "id": 593,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.HatchLampSwitch",
+          "distance": 0.25,
+          "nearest": [
+            -8.161035,
+            -288.0,
+            -137.1912275
+          ],
+          "size": [
+            1.2,
+            1.8,
+            0.5
+          ],
+          "localCenter": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [
+            {
+              "owner": 593,
+              "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.HatchLampSwitch.SurfaceGui",
+              "face": "Front",
+              "size": [
+                1.2,
+                1.8
+              ],
+              "spare": [
+                -0.517,
+                -1.518
+              ],
+              "fits": false
+            }
+          ],
+          "warning": "inside bounds, check by eye",
+          "axisGaps": [
+            -0.97167,
+            -1.46333,
+            -0.5
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.5
+        },
+        {
+          "id": 594,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.HatchLampSwitch.SwitchPost",
+          "distance": 0.25499,
+          "nearest": [
+            -8.164251514566448,
+            -288.0,
+            -137.19504707984555
+          ],
+          "size": [
+            0.25,
+            6.17502,
+            0.25
+          ],
+          "localCenter": [
+            1.2882999989582977e-06,
+            -1.4125099999999975,
+            0.3799948884000025
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.49667,
+            -2.23833,
+            0.005
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": 0.005
+        },
+        {
+          "id": 596,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.HatchLampSwitch.LabelPlate",
+          "distance": 1.09167,
+          "nearest": [
+            -8.12238124243675,
+            -286.92499,
+            -137.14532653797937
+          ],
+          "size": [
+            1.9,
+            0.55,
+            0.06
+          ],
+          "localCenter": [
+            5.958299995445504e-06,
+            1.3500099999999975,
+            0.21999248510000508
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [
+            {
+              "owner": 596,
+              "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.HatchLampSwitch.LabelPlate.SurfaceGui",
+              "face": "Front",
+              "size": [
+                1.9,
+                0.55
+              ],
+              "spare": [
+                -1.217,
+                -0.268
+              ],
+              "fits": false
+            }
+          ],
+          "axisGaps": [
+            -1.32166,
+            0.24834,
+            -0.06001
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": -0.06001
+        },
+        {
+          "id": 599,
+          "path": "Workspace.BlackwaterAuthoring.Level3.15_R45.HatchLampSwitch.Toggle",
+          "distance": 0.25001,
+          "nearest": [
+            -7.8389603840944675,
+            -288.0,
+            -136.80876701866154
+          ],
+          "size": [
+            0.3,
+            0.6,
+            0.3
+          ],
+          "localCenter": [
+            8.052000017022554e-07,
+            0.2999899999999798,
+            -0.40000862510000135
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -0.52167,
+            -0.82668,
+            -0.32999
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -0.80001
+        },
+        {
+          "id": 2357,
+          "path": "Workspace.BlackwaterAuthoring.Level3.05_Anchors.FloorBounds",
+          "distance": 23.0,
+          "nearest": [
+            -8.0,
+            -311.0,
+            -137.0
+          ],
+          "size": [
+            410,
+            90,
+            290
+          ],
+          "localCenter": [
+            -8.0517,
+            22.0,
+            -2.8583900000000004
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "warning": "inside bounds, check by eye",
+          "axisGaps": [
+            -242.52682,
+            -23.82667,
+            -240.68226
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -246.06904
+        }
+      ],
+      "tiltDeg": 0.0,
+      "facing": [
+        0.64414,
+        -0.0,
+        0.76491
+      ],
+      "gaps": "unproven until wall direction confirmed",
+      "outlineSize": [
+        0.743333,
+        1.39,
+        0.83
+      ],
+      "outlineCenter": [
+        -7.8937169,
+        -287.868333,
+        -136.87378985
+      ]
+    },
+    "DosePump": {
+      "anchor": [
+        -90.2,
+        -278.02499,
+        -66.0
+      ],
+      "rotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "nearby": [
+        {
+          "id": 523,
+          "path": "Workspace.BlackwaterAuthoring.Level3.07_BlackWater.Reach1.Seg3",
+          "distance": 2.34351,
+          "nearest": [
+            -91.6033793528664,
+            -279.89,
+            -66.21050314776323
+          ],
+          "size": [
+            3.2,
+            0.1,
+            4.94475
+          ],
+          "localCenter": [
+            -3.799999999999997,
+            -1.9150099999999952,
+            -0.8999900000000025
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": []
+        },
+        {
+          "id": 525,
+          "path": "Workspace.BlackwaterAuthoring.Level3.07_BlackWater.Reach1.Seg4",
+          "distance": 1.86501,
+          "nearest": [
+            -90.19999945424,
+            -279.89,
+            -66.00000027288
+          ],
+          "size": [
+            3.2,
+            0.1,
+            5.02311
+          ],
+          "localCenter": [
+            0.20000000000000284,
+            -1.9150099999999952,
+            -0.09999999999999432
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": []
+        },
+        {
+          "id": 527,
+          "path": "Workspace.BlackwaterAuthoring.Level3.07_BlackWater.Reach1.Seg5",
+          "distance": 2.5634,
+          "nearest": [
+            -88.54010161595849,
+            -279.89,
+            -65.419036280077
+          ],
+          "size": [
+            3.2,
+            0.1,
+            5.13792
+          ],
+          "localCenter": [
+            4.200000000000003,
+            -1.9150099999999952,
+            1.1000099999999975
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": []
+        },
+        {
+          "id": 1493,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Dosing.Floor.Floor",
+          "distance": 1.97501,
+          "nearest": [
+            -90.2,
+            -280.0,
+            -66.0
+          ],
+          "size": [
+            32,
+            1,
+            32
+          ],
+          "localCenter": [
+            8.200000000000003,
+            -2.4750099999999975,
+            2.5
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": []
+        },
+        {
+          "id": 2357,
+          "path": "Workspace.BlackwaterAuthoring.Level3.05_Anchors.FloorBounds",
+          "distance": 32.97501,
+          "nearest": [
+            -90.2,
+            -311.0,
+            -66.0
+          ],
+          "size": [
+            410,
+            90,
+            290
+          ],
+          "localCenter": [
+            90.2,
+            12.024990000000003,
+            -74.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "warning": "inside bounds, check by eye"
+        },
+        {
+          "id": 6479,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.DosingFill.Pipes.FeedB.Run",
+          "distance": 2.45771,
+          "nearest": [
+            -90.72,
+            -275.90001,
+            -64.88
+          ],
+          "size": [
+            7.66,
+            0.56,
+            0.56
+          ],
+          "localCenter": [
+            -0.7999999999999972,
+            5.954979999999978,
+            1.4000000000000057
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": []
+        },
+        {
+          "id": 6481,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.DosingFill.Pipes.FeedB.Run",
+          "distance": 1.23483,
+          "nearest": [
+            -90.72,
+            -278.02499,
+            -64.88
+          ],
+          "size": [
+            2.79001,
+            0.56,
+            0.56
+          ],
+          "localCenter": [
+            -0.7999999999999972,
+            0.7400200000000154,
+            1.4000000000000057
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": []
+        },
+        {
+          "id": 6486,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.DosingFill.Pipes.FeedB.Flange",
+          "distance": 1.20583,
+          "nearest": [
+            -90.55,
+            -278.67999,
+            -65.05
+          ],
+          "size": [
+            0.12,
+            0.9,
+            0.9
+          ],
+          "localCenter": [
+            -0.7999999999999972,
+            -0.714999999999975,
+            1.4000000000000057
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": []
+        },
+        {
+          "id": 6500,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.DosingFill.Pipes.FeedA.Flange",
+          "distance": 2.62054,
+          "nearest": [
+            -92.552,
+            -278.67999,
+            -65.04799999999999
+          ],
+          "size": [
+            0.12,
+            0.896,
+            0.896
+          ],
+          "localCenter": [
+            -2.799999999999997,
+            -0.714999999999975,
+            1.4000000000000057
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": []
+        },
+        {
+          "id": 6503,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.DosingFill.Pipes.FeedA.Run",
+          "distance": 2.75768,
+          "nearest": [
+            -92.72,
+            -278.02499,
+            -64.88
+          ],
+          "size": [
+            2.79004,
+            0.56,
+            0.56
+          ],
+          "localCenter": [
+            -2.799999999999997,
+            0.7400200000000154,
+            1.4000000000000057
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": []
+        },
+        {
+          "id": 13580,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.Dosing.F3DosingSkid.F3DosingSkid__Charcoal",
+          "distance": 1.575,
+          "nearest": [
+            -90.2,
+            -276.44999,
+            -66.0
+          ],
+          "size": [
+            0.7,
+            0.1,
+            0.7
+          ],
+          "localCenter": [
+            0.0,
+            1.625,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": []
+        },
+        {
+          "id": 13582,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.Dosing.F3DosingSkid.F3DosingSkid__DarkSteel",
+          "distance": 0.775,
+          "nearest": [
+            -90.2,
+            -278.79999,
+            -66.0
+          ],
+          "size": [
+            6.12,
+            1.2,
+            3
+          ],
+          "localCenter": [
+            -1.8599999999999994,
+            -1.375,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": []
+        },
+        {
+          "id": 13584,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.Dosing.F3DosingSkid.F3DosingSkid__Amber",
+          "distance": 1.96461,
+          "nearest": [
+            -91.833425,
+            -278.57999,
+            -65.06
+          ],
+          "size": [
+            0.13315,
+            0.14,
+            0.04
+          ],
+          "localCenter": [
+            -1.7000000000000028,
+            -0.625,
+            0.9599999999999937
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": []
+        },
+        {
+          "id": 13585,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.Dosing.F3DosingSkid.F3DosingSkid__WhiteDirty",
+          "distance": 1.0,
+          "nearest": [
+            -89.2,
+            -278.02499,
+            -66.0
+          ],
+          "size": [
+            2,
+            3.15,
+            2
+          ],
+          "localCenter": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "warning": "inside bounds, check by eye"
+        },
+        {
+          "id": 13587,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.Dosing.F3DosingSkid.F3DosingSkid__Plate",
+          "distance": 1.57501,
+          "nearest": [
+            -90.2,
+            -279.6,
+            -66.0
+          ],
+          "size": [
+            5.9,
+            0.05,
+            2.9
+          ],
+          "localCenter": [
+            -1.7999999999999972,
+            -1.6000099999999975,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": []
+        },
+        {
+          "id": 13589,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.Dosing.F3DosingSkid.F3DosingSkid__PaintGrey",
+          "distance": 1.30216,
+          "nearest": [
+            -91.5,
+            -278.10001,
+            -66.0
+          ],
+          "size": [
+            3.35,
+            1.5,
+            2.65
+          ],
+          "localCenter": [
+            -2.9749999999999943,
+            -0.825019999999995,
+            0.07500000000000284
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": []
+        },
+        {
+          "id": 13591,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.Dosing.F3DosingSkid.F3DosingSkid__Grey",
+          "distance": 0.98,
+          "nearest": [
+            -91.17999999999999,
+            -278.02499,
+            -66.0
+          ],
+          "size": [
+            2.27,
+            2.57,
+            2.22
+          ],
+          "localCenter": [
+            -2.114999999999995,
+            0.0,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": []
+        },
+        {
+          "id": 13593,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.Dosing.F3DosingSkid.F3DosingSkid__GreenLamp",
+          "distance": 1.90911,
+          "nearest": [
+            -91.833425,
+            -278.32999,
+            -65.06
+          ],
+          "size": [
+            0.13315,
+            0.14,
+            0.04
+          ],
+          "localCenter": [
+            -1.7000000000000028,
+            -0.375,
+            0.9599999999999937
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": []
+        },
+        {
+          "id": 13594,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.Dosing.F3DosingSkid.F3DosingSkid__Glass",
+          "distance": 1.0,
+          "nearest": [
+            -91.2,
+            -278.02499,
+            -66.0
+          ],
+          "size": [
+            0.06,
+            2.3,
+            0.12
+          ],
+          "localCenter": [
+            -1.0300000000000011,
+            0.07497999999998228,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": []
+        },
+        {
+          "id": 13595,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.Dosing.F3DosingSkid.F3DosingSkid__Galv",
+          "distance": 0.97999,
+          "nearest": [
+            -91.17999499999999,
+            -278.02499,
+            -66.0
+          ],
+          "size": [
+            3.81511,
+            1.6807,
+            1.68
+          ],
+          "localCenter": [
+            -2.8875499999999903,
+            -0.42025999999998476,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": []
+        },
+        {
+          "id": 13597,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.Dosing.F3DosingSkid.Collider",
+          "distance": 0.89392,
+          "nearest": [
+            -89.306075,
+            -278.02499,
+            -66.0
+          ],
+          "size": [
+            5.50793,
+            3.65,
+            2.7
+          ],
+          "localCenter": [
+            -1.860039999999998,
+            -0.14999999999997726,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "warning": "inside bounds, check by eye"
+        },
+        {
+          "id": 13671,
+          "path": "Workspace.BlackwaterAuthoring.Level3.04_Interactables.DosePump",
+          "distance": 1.1,
+          "nearest": [
+            -89.10000000000001,
+            -278.02499,
+            -66.0
+          ],
+          "size": [
+            2.2,
+            3.25,
+            2.2
+          ],
+          "localCenter": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "warning": "inside bounds, check by eye"
+        }
+      ],
+      "tiltDeg": 0.0,
+      "facing": [
+        -0.0,
+        -0.0,
+        -1.0
+      ],
+      "gaps": "unproven until wall direction confirmed"
+    },
+    "PlannedDosingBay": {
+      "anchor": [
+        -88.0,
+        -275.60001,
+        -30.9
+      ],
+      "rotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "nearby": [
+        {
+          "id": 1499,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Dosing.WallN.Wall",
+          "distance": 0.4,
+          "nearest": [
+            -88.0,
+            -275.60001,
+            -30.5
+          ],
+          "size": [
+            81,
+            16,
+            1
+          ],
+          "localCenter": [
+            -2.0,
+            3.6000099999999975,
+            0.8999999999999986
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -38.87167,
+            -5.22666,
+            0.4
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": 0.4
+        },
+        {
+          "id": 1500,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Dosing.WallN.PaintEdge",
+          "distance": 0.2377,
+          "nearest": [
+            -88.0,
+            -275.54001,
+            -30.67
+          ],
+          "size": [
+            81.09,
+            0.08002,
+            0.17
+          ],
+          "localCenter": [
+            -2.0,
+            0.10000999999999749,
+            0.3149999999999977
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -38.91667,
+            -0.70335,
+            0.23
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": 0.23
+        },
+        {
+          "id": 1501,
+          "path": "Workspace.BlackwaterAuthoring.Level3.01_Shell.Dosing.WallN.LowerPaint",
+          "distance": 0.355,
+          "nearest": [
+            -88.0,
+            -275.60001,
+            -30.544999999999998
+          ],
+          "size": [
+            81.07999,
+            4.565,
+            0.065
+          ],
+          "localCenter": [
+            -2.0,
+            -2.182520000000011,
+            0.3874999999999993
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            -38.91166,
+            -0.66331,
+            0.355
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": 0.355
+        },
+        {
+          "id": 2357,
+          "path": "Workspace.BlackwaterAuthoring.Level3.05_Anchors.FloorBounds",
+          "distance": 35.39999,
+          "nearest": [
+            -88.0,
+            -311.0,
+            -30.900000000000006
+          ],
+          "size": [
+            410,
+            90,
+            290
+          ],
+          "localCenter": [
+            88.0,
+            9.600009999999997,
+            -109.1
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "warning": "inside bounds, check by eye",
+          "axisGaps": [
+            -117.37167,
+            -36.22666,
+            -36.73
+          ],
+          "possibleOverlap": true,
+          "backToNearFace": -254.1
+        },
+        {
+          "id": 6693,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.DosingFill.F3JunctionBox.F3JunctionBox__PaintGrey",
+          "distance": 0.63474,
+          "nearest": [
+            -88.60032000000001,
+            -275.39999,
+            -30.84996
+          ],
+          "size": [
+            1.2,
+            1,
+            0.35
+          ],
+          "localCenter": [
+            -1.200320000000005,
+            0.700019999999995,
+            0.2250399999999999
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            0.22865,
+            -0.62665,
+            0.05004
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": 0.05004
+        },
+        {
+          "id": 6695,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.DosingFill.F3JunctionBox.F3JunctionBox__Galv",
+          "distance": 0.71032,
+          "nearest": [
+            -88.71032000000001,
+            -275.60001,
+            -30.89997
+          ],
+          "size": [
+            0.98,
+            1.22,
+            0.3056
+          ],
+          "localCenter": [
+            -1.200320000000005,
+            0.5100100000000225,
+            0.15282999999999802
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            0.33865,
+            -0.92666,
+            3e-05
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": 3e-05
+        },
+        {
+          "id": 6697,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.DosingFill.F3JunctionBox.F3JunctionBox__DarkSteel",
+          "distance": 0.69737,
+          "nearest": [
+            -88.65032000000001,
+            -275.34999,
+            -30.869970000000002
+          ],
+          "size": [
+            1.1,
+            0.9,
+            0.02
+          ],
+          "localCenter": [
+            -1.200320000000005,
+            0.700019999999995,
+            0.04002999999999801
+          ],
+          "lights": [],
+          "attachments": [],
+          "labels": [],
+          "axisGaps": [
+            0.27865,
+            -0.57665,
+            0.03003
+          ],
+          "possibleOverlap": false,
+          "backToNearFace": 0.03003
+        }
+      ],
+      "tiltDeg": 0.0,
+      "facing": [
+        -0.0,
+        -0.0,
+        -1.0
+      ],
+      "gaps": "unproven until wall direction confirmed",
+      "outlineSize": [
+        0.743333,
+        1.39,
+        0.83
+      ],
+      "outlineCenter": [
+        -88.0,
+        -275.468343,
+        -31.314999999999998
+      ],
+      "assumption": "position only, trial local -Z front at wall"
+    }
+  },
+  "panelCandidates": [
+    {
+      "id": 13585,
+      "query": true,
+      "collide": false,
+      "part": "Workspace.BlackwaterAuthoring.Level3.06_Props.Dosing.F3DosingSkid.F3DosingSkid__WhiteDirty",
+      "center": [
+        -89.2,
+        -278.02499,
+        -65.9375
+      ],
+      "normal": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "status": "unproven",
+      "reasons": [
+        "sample spacing and visible surface require inspection",
+        "collision only: Box",
+        "non-query parts nearby"
+      ],
+      "queryOff": [
+        523,
+        525,
+        527,
+        6481,
+        6486,
+        6500,
+        6503,
+        13582,
+        13587,
+        13589,
+        13595,
+        13597
+      ],
+      "straight": [
+        -86.7,
+        -278.02499,
+        -65.9375
+      ],
+      "angled": [
+        -86.9,
+        -277.72499,
+        -67.2875
+      ]
+    },
+    {
+      "id": 13585,
+      "query": true,
+      "collide": false,
+      "part": "Workspace.BlackwaterAuthoring.Level3.06_Props.Dosing.F3DosingSkid.F3DosingSkid__WhiteDirty",
+      "center": [
+        -90.2625,
+        -278.02499,
+        -65.0
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "status": "unproven",
+      "reasons": [
+        "sample spacing and visible surface require inspection",
+        "collision only: Box",
+        "non-query parts nearby"
+      ],
+      "queryOff": [
+        523,
+        525,
+        527,
+        6481,
+        6486,
+        6500,
+        6503,
+        13582,
+        13587,
+        13589,
+        13595,
+        13597
+      ],
+      "straight": [
+        -90.2625,
+        -278.02499,
+        -62.5
+      ],
+      "angled": [
+        -88.91250000000001,
+        -277.72499,
+        -62.7
+      ]
+    },
+    {
+      "id": 13585,
+      "query": true,
+      "collide": false,
+      "part": "Workspace.BlackwaterAuthoring.Level3.06_Props.Dosing.F3DosingSkid.F3DosingSkid__WhiteDirty",
+      "center": [
+        -90.1375,
+        -278.02499,
+        -67.0
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "status": "unproven",
+      "reasons": [
+        "sample spacing and visible surface require inspection",
+        "collision only: Box",
+        "non-query parts nearby"
+      ],
+      "queryOff": [
+        523,
+        525,
+        527,
+        6481,
+        6486,
+        6500,
+        6503,
+        13582,
+        13587,
+        13589,
+        13595,
+        13597
+      ],
+      "straight": [
+        -90.1375,
+        -278.02499,
+        -69.5
+      ],
+      "angled": [
+        -91.4875,
+        -277.72499,
+        -69.3
+      ]
+    }
+  ],
+  "scan": [
+    {
+      "out": [
+        1,
+        0,
+        0
+      ],
+      "skipped": [
+        {
+          "rays": 184,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.Dosing.F3DosingSkid.Collider",
+          "query": false,
+          "id": 13597,
+          "transparency": 1,
+          "collide": true
+        },
+        {
+          "rays": 425,
+          "path": "Workspace.BlackwaterAuthoring.Level3.04_Interactables.DosePump",
+          "query": true,
+          "id": 13671,
+          "transparency": 1,
+          "collide": false
+        }
+      ],
+      "blocked": 0
+    },
+    {
+      "out": [
+        -1,
+        0,
+        0
+      ],
+      "skipped": [
+        {
+          "rays": 425,
+          "path": "Workspace.BlackwaterAuthoring.Level3.04_Interactables.DosePump",
+          "query": true,
+          "id": 13671,
+          "transparency": 1,
+          "collide": false
+        }
+      ],
+      "blocked": 0
+    },
+    {
+      "out": [
+        0,
+        0,
+        1
+      ],
+      "skipped": [
+        {
+          "rays": 696,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.Dosing.F3DosingSkid.Collider",
+          "query": false,
+          "id": 13597,
+          "transparency": 1,
+          "collide": true
+        },
+        {
+          "rays": 404,
+          "path": "Workspace.BlackwaterAuthoring.Level3.04_Interactables.DosePump",
+          "query": true,
+          "id": 13671,
+          "transparency": 1,
+          "collide": false
+        }
+      ],
+      "blocked": 0
+    },
+    {
+      "out": [
+        0,
+        0,
+        -1
+      ],
+      "skipped": [
+        {
+          "rays": 696,
+          "path": "Workspace.BlackwaterAuthoring.Level3.06_Props.Dosing.F3DosingSkid.Collider",
+          "query": false,
+          "id": 13597,
+          "transparency": 1,
+          "collide": true
+        },
+        {
+          "rays": 404,
+          "path": "Workspace.BlackwaterAuthoring.Level3.04_Interactables.DosePump",
+          "query": true,
+          "id": 13671,
+          "transparency": 1,
+          "collide": false
+        }
+      ],
+      "blocked": 0
+    }
+  ]
+}
