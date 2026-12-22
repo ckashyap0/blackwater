@@ -31,3 +31,14 @@ Branch `claude/floor3-integration-e57fa4`, base f23c372. Usage rules apply, no o
 ## Studio turn, 22 Dec 15:15
 - 14 scripts pushed, backups in `ServerStorage.BackupR53b`.
 - **Mistake, undone:** the push also wrote motion's R57 `Floors.MartyFloor4` (714c450, not playtested), which had reached main while this branch was merging. Restored within minutes to the v1758 text, hash 33d9af3f checked. `push.py` now uses a fixed file list. R57 is still NOT in Studio.
+- Versions 1759 and 1760 were saved between v1758 and mine, not by this session. Either could hold the brief R57 Floor 4 script. Never roll back to them; use v1758 or v1761+.
+- Marty is at `Level3.MartyMarkers.Marty`, the Dosing switch at (-87.2, -275.6, -30.75) with no overlaps (`R53From` kept), Ryan's note is posted. Ryan's account (PandaPenguin472) was in the Team Create session.
+- **Saved: Game v1761. NOT playtested, NOT published.** Level3Checks not run. Stopped at 77% of the 5-hour limit.
+
+## Handoff: next steps
+1. Take the turn (`turn.py wait floor3 "Floor 3 playtest"`), check usage under 65%, `push.py f23c372 check` must say ALREADY NEW for all 14.
+2. Play. Run Level3Checks (cloned module, in task.spawn, poll an attribute). Any failure on the new code: fix, or restore from `ServerStorage.BackupR53b`.
+3. Criteria in R53_dosing.md, vent traversal (R53_vent_review.md), booth capture to Chinmay. Look at the film under the pump skid first.
+4. Images need Studio's window in front with a drawing viewport (it was 1x1, 0 frames). Chinmay declined computer use to the lead: do not request it; ask for Studio to be brought up by hand. Then `python tools/studio/r53/captures.py`.
+5. Save, release, push main. Then the art turn: tag v3, switch v2, hats v3 last with R53_hat_wet.patch. Lure lamp v2 and CAM 07 pictures do not fit: report only.
+6. Docs: CLAUDE.md old-rule sentence, coordination board rows 3 to 6, R53_dosing.md status, vault Round Log and Floor 3 note.

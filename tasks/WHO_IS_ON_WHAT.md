@@ -7,7 +7,7 @@ Format: `area | who (person / agent and PC) | since | what | status`
 | Area | Who | Since | What | Status |
 |---|---|---|---|---|
 | R56 Floor 4 audit (read-only): playthrough, models, clarity, consistency, council, full action plan | Chinmay's agent (Claude, Chinmay's PC), session floor4-audit | 2026-12-22 | Owner order 2026-12-22. Output tasks/R56_floor4_audit.md and tasks/R56_floor4_action_plan.md | Started. No Floor 4 edits by anyone until the plan is accepted |
-| R53 Floor 3 integration (Level3Floor, Config.Level3, MartyF3, MartyGrey, Level3Windows, Level3Checks, FiltrationController, BlackWaterController, Dosing switch, landing and booth Marty, reviewed Floor 3 art) | Chinmay's agent (Claude, Chinmay's PC), session floor3 | 2026-12-22 | Owner OK 2026-12-22, see tasks/STUDIO_TURNS.md. Takes over the lead's Dosing claim below | Started |
+| R53 Floor 3 integration (Level3Floor, Config.Level3, MartyF3, MartyGrey, Level3Windows, Level3Checks, FiltrationController, BlackWaterController, Dosing switch, landing and booth Marty, reviewed Floor 3 art) | Chinmay's agent (Claude, Chinmay's PC), session floor3 | 2026-12-22 | Owner OK 2026-12-22, see tasks/STUDIO_TURNS.md. Takes over the lead's Dosing claim below | Scripts, landing Marty and Dosing switch in Studio, saved v1761, NOT playtested. Next: playtest, then art (tasks/R53_integration.md) |
 | R53 Edit session | Chinmay / Codex | 2026-12-22 | R53_edit_session.md ready. Live evidence pending | Offline only |
 | R53 CAM 07 | Chinmay / Codex | 2026-12-22 | R53_work_cam07.md. M6 pair ready for review. Live IDs pending | Local only |
 | R53 dosing part 1 | Chinmay / Codex | 2026-12-22 | R53_work_dosing_close.md. Valve corrected in scratch, Play pending | Claude integrates |
