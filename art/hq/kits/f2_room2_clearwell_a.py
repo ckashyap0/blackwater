@@ -1029,6 +1029,7 @@ def skyline(rects, W, m):
     side = []   # available shelves beside a particularly broad walking surface
     edge = 0
     side_h = 0
+    broad = 0   # height of that surface. The side shelves end here, not at the growing top
     for i in sorted(range(len(rects)),key=lambda i:(min(rects[i]),max(rects[i])), reverse=True):
         a,b = rects[i]
         w,h = max(a,b)+m, min(a,b)+m
@@ -1036,11 +1037,11 @@ def skyline(rects, W, m):
             return None,1e18
         if top == 0 and w*h > .2 and w < W:
             places[i] = (0,0,a<b)
-            top,edge = h,w
+            top,edge,broad = h,w,h
             continue
         if edge and w <= W-edge:
             k = bisect.bisect_left(side,(w,))
-            if k < len(side) or side_h+h <= top:
+            if k < len(side) or side_h+h <= broad:
                 if k == len(side):
                     free,y = W-edge,side_h
                     side_h += h
