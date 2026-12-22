@@ -227,10 +227,6 @@ function Service:_Revive(p, kind)
 	if not waiting() then
 		frame = nil
 	end
-	local held = p.Character and p.Character:FindFirstChild('HumanoidRootPart')
-	if held and held.Anchored then
-		held.Anchored = false
-	end
 	local done, reason = false, 'NoSpot'
 	if frame then
 		done, reason = self._survival:Resurrect(p.UserId, frame)
@@ -241,6 +237,11 @@ function Service:_Revive(p, kind)
 	self._heldToken[p] = nil
 	if done then
 		self._spot[p] = nil
+		-- (R54) only now: a revive that did not happen leaves the body held where it is
+		local held = p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+		if held and held.Anchored then
+			held.Anchored = false
+		end
 	end
 	if not done then
 		if paid == 'Token' then
