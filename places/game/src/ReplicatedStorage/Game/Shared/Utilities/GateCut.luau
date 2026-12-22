@@ -14,7 +14,7 @@ local M = {}
 local started = false
 local FADE = .35
 local SHOT_END = 4.5 -- (Nov 21, Ryan: a slower gate) the leaf now takes 3.6 s (GateLeafVisual.OpenSeconds)
-local REGROUP_HOLD = 5.1 -- seconds after the stamp the black lifts (the regroup happens at 3.75 on the server) -- seconds after the stamp when the fade back to your view starts (the lift takes 2.4)
+local REGROUP_HOLD = 5.6 -- seconds after the stamp the black lifts (the regroup happens at 3.75 on the server) -- seconds after the stamp when the fade back to your view starts (the lift takes 2.4)
 local MOTOR = 'rbxassetid://9119630180' -- the barrier motor already used in the yard, slowed down
 local CREAK = 'rbxassetid://9116799448' -- (Nov 21) the metal creak already used by the yard gate and Level 3, pitched down
 

@@ -1060,6 +1060,11 @@ function Controller:_SpawnCover(dt)
 		-- the arrival drive and wake-up)
 		local need = (cabin and cabin:GetAttribute('Boarding') == true) and 0.1 or 3
 		if c.stable >= need or (c.rootSince and os.clock() - c.rootSince > 15) or os.clock() - c.start > 90 then
+			c.readyAt = c.readyAt or os.clock()
+		end
+		-- (Dec 22, Ryan: 'when I join the models still load') the loading screen stays up until the place you start in has
+		-- loaded (AssetWarmupController), 10 s longer at most: the opening lines are skipped for anyone later than that
+		if c.readyAt and (self._player:GetAttribute('EHWarmReady') == true or os.clock() - c.readyAt > 10) then
 			c.revealAt = os.clock()
 			-- the loading screen (ReplicatedFirst) fades its words out over the black now
 			self._player:SetAttribute('EHArrivalReady', true)

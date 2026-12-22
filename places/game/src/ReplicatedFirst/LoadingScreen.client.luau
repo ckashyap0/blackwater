@@ -60,6 +60,23 @@ conn=RunService.RenderStepped:Connect(function()
   if now-fadeAt>.7 then conn:Disconnect();gui:Destroy() end
  end
 end)
+-- (Dec 22) STILL LOADING after the opening lines (ArrivalDrive sets EHWarmHold while it waits in the black for the yard):
+-- the same words fade in over that black after a second, and out again as soon as it is ready
+player:GetAttributeChangedSignal('EHWarmHold'):Connect(function()
+ if player:GetAttribute('EHWarmHold')~=true then return end
+ task.wait(1);if player:GetAttribute('EHWarmHold')~=true then return end
+ local c=card();c.Name='WarmHoldCard';c.Black.BackgroundTransparency=1
+ local base={};for _,o in c.Panel:GetChildren() do if o:IsA('TextLabel') then base[o]=o.TextTransparency;o.TextTransparency=1 elseif o:IsA('Frame') then base[o]=o.BackgroundTransparency;o.BackgroundTransparency=1 end end
+ c.Parent=player:WaitForChild('PlayerGui')
+ local k=0;local h
+ h=RunService.RenderStepped:Connect(function(dt)
+  local on=player:GetAttribute('EHWarmHold')==true
+  k=math.clamp(k+(on and dt or -dt)/.35,0,1)
+  for o,b in base do if o:IsA('TextLabel') then o.TextTransparency=1-(1-b)*k else o.BackgroundTransparency=1-(1-b)*k end end
+  c.Panel.Status.Text=FRAMES[(math.floor(os.clock()/STEP)%#FRAMES)+1]
+  if not on and k<=0 then h:Disconnect();c:Destroy() end
+ end)
+end)
 -- LEAVING (Dec 2, Ryan: 'when you go back go a black screen then does the BlackWater . . . loading screen and does NOT
 -- show you in the elevator at all'). The moment you choose to leave - LOBBY / PLAY AGAIN on the death screen, Return to
 -- lobby on the results screen (they set EHLeavingLocal on your own player), or the server saying you are going back -

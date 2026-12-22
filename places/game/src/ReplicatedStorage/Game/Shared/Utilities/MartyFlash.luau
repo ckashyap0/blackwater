@@ -26,12 +26,9 @@ local M = {}
 M.FROM_FLOOR = 5
 M.AT = 3.2          -- seconds into the ride
 M.SHOW = .5         -- how long he is there (the glitch animation's length)
+M.BEATS = {hush = .6, there = .72, dark = .5, back = .55} -- seconds: the hush, him, the dark with his eyes, the light back
 M.SCREEN_X = .42    -- where he stands across your view (0 = middle, 1 = right edge of the view)
-local SOUNDS = {
-	{'rbxassetid://9047014318', 1.1, 1.05, 7},  -- (Dec 20 f5verify) APMOfficial 'Beautiful Horror - Stinger 1' (was a non-vetted upload)
-	{'rbxassetid://9125474229', 1.3, 1.15},       -- short creature screech
-	{'rbxassetid://9120188288', .9, .7},          -- metal hit, low
-}
+local Floor5Audio = require(script.Parent.Floor5ScareAudio)
 local CRACKLE = 'rbxassetid://9116279339'   -- electrical crackle under the glitch
 
 local played = {}
@@ -100,8 +97,7 @@ local function playReal(a, cam)
 	a.t0 = os.clock()
 	active = a
 	pcall(Rig.Eyes, a, REAL.Eyes)
-	sound(SOUNDS[1][1], .9, SOUNDS[1][3])
-	sound(SOUNDS[3][1], .7, SOUNDS[3][3])
+	Floor5Audio.Play("Lift")
 	local c = sound(CRACKLE, .3, 1.1, REAL.Crackle + .2); pcall(function() c.TimePosition = math.random() * 3 end)
 	task.delay(REAL.Crackle, function() if c.Parent then c:Stop() end end)
 	local twitchAt = REAL.Twitch[1] + math.random() * (REAL.Twitch[2] - REAL.Twitch[1])
@@ -176,32 +172,79 @@ function M.Play(cabin)
 	if not sets then sets, order, fps = Rig.GlitchSets() end
 	local a = Rig.Build(feet, sets); if not a then return end
 	if REALISM then playReal(a, cam); return end
+	-- (Dec 22, Ryan: 'like poof him in and out... very very very scary') THE LIFT, in four beats, on this screen only:
+	--   hush    the plant and the lift's hum fall away and the lamps sink; two eyes are already open in the dark corner
+	--   there   the light comes back and he is standing under them: the hit, his glitch, his jaw drops, he leans at you
+	--   dark    the light goes with him in it. Only the eyes are left, and they come closer
+	--   gone    the eyes go out, a breath of air, the lamps come back on an empty corner
+	-- The light goes down and up twice in about 2.4 s (under 3 a second); the eyes never blink.
+	local H = M.BEATS
 	Rig.Set(a, 'G' .. order[1])
-	for _, d in a.model:GetDescendants() do if d:IsA('BasePart') then d.CastShadow = false end end
+	local parts = {}
+	for _, d in a.model:GetDescendants() do if d:IsA('BasePart') then d.CastShadow = false; if d.Name ~= 'RootPart' then table.insert(parts, d) end end end
+	local shown = nil
+	local function body(on) if shown == on then return end; shown = on; for _, q in parts do q.LocalTransparencyModifier = on and 0 or 1 end end
+	body(false)
 	a.model.Parent = cam -- (local only)
 	a.t0 = os.clock()
 	active = a
-	Rig.Eyes(a, 1)
-	for _, s in SOUNDS do sound(s[1], s[2], s[3], s[4]) end
-	local c = sound(CRACKLE, .35, 1.1, 1.2); pcall(function() c.TimePosition = math.random() * 3 end)
-	local parts = {}
-	for _, d in a.model:GetDescendants() do if d:IsA('BasePart') and d.Name ~= 'RootPart' then table.insert(parts, d) end end
-	local lastF = -1
+	a.cc = exposure(cam)
+	pcall(function() require(script.Parent.MartyFear).Duck(H.hush + H.there + H.dark, .05) end)
+	Floor5Audio.Play("LiftHush")
+	local toward = (Vector3.new(head.Position.X, p.Y, head.Position.Z) - p)
+	local room = math.max(0, toward.Magnitude - 2.6) -- never on top of you
+	toward = toward.Magnitude > .01 and toward.Unit or Vector3.zero
+	local base = a.model:GetPivot()
+	local hit, crackle, left, lastF = false, nil, false, -1
 	a.conn = RunService.RenderStepped:Connect(function()
 		if active ~= a then return end
 		local t = os.clock() - a.t0
-		if t >= M.SHOW then finish(a); if c.Parent then c:Stop() end; return end
-		local f = math.clamp(math.floor(t * fps), 0, #order - 1)
-		if f ~= lastF then
-			lastF = f
-			Rig.Set(a, 'G' .. order[f + 1])
-			-- (Dec 20 f5verify) photosensitivity: no more blink-outs (was 4 in 0.5 s = 16 changes/s) and no per-frame eye
-			-- strobe. He appears once and goes once (2 changes); the glitch is the snapping pose frames, the crackle and
-			-- the stinger. The eyes swell up and settle back smoothly (no hard steps).
-			local u = math.clamp(t / M.SHOW, 0, 1)
-			Rig.Eyes(a, .55 + .45 * math.sin(u * math.pi))
+		local cc = a.cc
+		if t < H.hush then
+			local u = t / H.hush
+			local s = u * u * (3 - 2 * u)
+			cc.Brightness = -.34 * s; cc.Contrast = .12 * s; cc.Saturation = -.5 * s
+			Rig.Halo(a, math.clamp((u - .45) / .3, 0, 1) * .8)
+			return
 		end
+		t -= H.hush
+		if t < H.there then
+			if not hit then
+				hit = true; body(true)
+				Floor5Audio.Play("Lift")
+				crackle = sound(CRACKLE, .24, 1.1, 1.2); pcall(function() crackle.TimePosition = math.random() * .12 end)
+				cc.Brightness = .02; cc.Contrast = .16; cc.Saturation = -.25
+			end
+			-- his glitch in, a held stare while the jaw drops, then the glitch's last frames carry him out
+			local f
+			if t < .22 then f = math.floor(t * fps) elseif t < H.there - .12 then f = 14 else f = 22 + math.floor((t - (H.there - .12)) * fps) end
+			f = math.clamp(f, 0, #order - 1)
+			local lean = math.clamp((t - .2) / (H.there - .3), 0, 1); lean = lean * lean
+			a.model:PivotTo(base + toward * math.min(room, 1.5) * lean)
+			if f ~= lastF then lastF = f; Rig.Set(a, 'G' .. order[f + 1]) end
+			pcall(Rig.Face, a, math.clamp((t - .1) / .32, 0, 1) * 1.05)
+			Rig.Eyes(a, 1); Rig.Halo(a, 1.2)
+			return
+		end
+		t -= H.there
+		if t < H.dark then
+			if not left then
+				left = true; body(false)
+				Floor5Audio.Play("LiftOut")
+				if crackle and crackle.Parent then crackle:Stop() end
+				Rig.Eyes(a, 0)
+			end
+			local u = t / H.dark
+			cc.Brightness = -.42; cc.Contrast = .12; cc.Saturation = -.6
+			a.model:PivotTo(base + toward * math.min(room, 1.5 + 1.6 * u))
+			Rig.Halo(a, u < .72 and 1.3 or 1.3 * (1 - (u - .72) / .28))
+			return
+		end
+		t -= H.dark
+		local u = math.clamp(t / H.back, 0, 1); local s = u * u * (3 - 2 * u)
+		Rig.Halo(a, 0)
+		cc.Brightness = -.42 * (1 - s); cc.Contrast = .12 * (1 - s); cc.Saturation = -.6 * (1 - s)
+		if u >= 1 then finish(a) end
 	end)
 end
-
 return M
