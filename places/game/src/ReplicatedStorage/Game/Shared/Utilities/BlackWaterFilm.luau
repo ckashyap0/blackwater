@@ -16,6 +16,8 @@ local BODY = { 'FilmA', 'FilmB', 'FilmC' }
 local OVERLAP = 0.9 -- a Seg is this much longer than its stretch of path
 local PIECE_OVERLAP = 0.8 -- a body piece is this much longer than its stretch: less, and the fading rims of two pieces show a seam
 local TIP = 0.5 -- the fingers reach this far past Head
+local COVER = 3.4 -- a body piece ends in a straight cut. It shows once the head is this far past it, so the cut lies under the sheet
+local AIM = 5.3 -- the straight head points at the path this far back. 5 to 5.5 covers every bend there is; 4.5 and 7 leave a bare strip
 local FOLLOW = 6 -- how fast the drawn head follows the server's number (as before)
 local GROW, SHRINK, STAIN = 0.6, 0.9, 20
 local STAIN_ALPHA = 0.55 -- transparency of a fresh stain
@@ -146,7 +148,7 @@ function Film.new(folder: Instance, segs: { BasePart }, cum: { number }, kit: In
 	-- what is already wet when the player arrives is simply there
 	for i, p in pieces do
 		p.part.Size, p.part.CFrame = p.size, p.at
-		if head >= cum[i] - 0.1 then
+		if head >= cum[i] + COVER then
 			p.wet, p.grow, p.alpha = true, 1, 0
 			p.part.Transparency = 0
 		end
@@ -215,11 +217,10 @@ function Film.Step(self: View, dt: number, target: number, calm: boolean)
 	end
 
 	local head = self.Head
-	-- a piece reaches a little past its own stretch, so it waits until the head has gone over all of it: shown any
-	-- sooner it would lie in front of the fingers. The head is longer than a piece and covers the gap. (.1 early: the
-	-- drawn head only ever comes close to the end of the path)
+	-- the head is long enough to cover the floor back to the last piece shown. The pieces nearest the end of a full reach
+	-- never show at all: the head lies there
 	for i, p in self._pieces do
-		stepPiece(p, head >= self._cum[i] - (if p.wet then 0.4 else 0.1), dt, calm)
+		stepPiece(p, head >= self._cum[i] + COVER - (if p.wet then 0.1 else 0), dt, calm)
 	end
 
 	local out = head > SHOWN
@@ -228,7 +229,7 @@ function Film.Step(self: View, dt: number, target: number, calm: boolean)
 		-- near the drain the head is short: its back end never lies behind the drain by more than the pool covers
 		local length = math.clamp(head + TIP + 2, 2.4, self._headSize.Z)
 		part.Size = Vector3.new(self._headSize.X * swell, self._headSize.Y, length)
-		local tip, back = self:_At(head), self:_At(head - 3)
+		local tip, back = self:_At(head), self:_At(head - AIM)
 		local along = tip.Position - back.Position
 		local face = if along.Magnitude > 0.5 then CFrame.lookAlong(tip.Position, along.Unit, tip.UpVector) else tip
 		part.CFrame = face * CFrame.new(0, self._headSize.Y / 2 + 0.02, length / 2 - TIP)

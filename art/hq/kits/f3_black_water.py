@@ -4,7 +4,7 @@ Photos: tasks/R63_bar/refs.md (tar seep, molasses on a road, oil stain on concre
 Studs here: x across the flow, y along it, the front is -y (Roblox -Z). Flat side on z 0, .12 high at most.
 FilmA/B/C  4.6 long body pieces that meet every 4 studs. At both ends all have the same width and the same curve
            across, so two pieces run into each other. The rim is along the sides only
-FilmHead   three fingers of different length, thicker at the tip
+FilmHead   8.4 long: three threads of different length, thicker at the tip, and the sheet they run out of
 FilmPool   over the drain. It dips in the middle so the bars of a grating stand just out of it
 FilmEdge, FilmEdgeB   for D3: 12.5 wide, two ragged fronts. The last .8 stud at both ends is the same on both, in
            outline and in paint, so they fit each other in any order. Each has its own maps (M10)
@@ -120,15 +120,18 @@ THREADS = (((-.15, .9, .5), (.05, -.4, .44), (.02, -1.4, .34), (.40, -2.32, .42)
 TIPS = [t[-1][:2] for t in THREADS]
 
 
+TAIL = 5.66                          # back end of the head: 8.4 long in all, so it covers the floor back to the last body piece
+
+
 def head_shape():
-    X, Y = grid(6, 6.4)
+    X, Y = grid(6, 11.6)
     # the sheet narrows and rounds off, and three threads run on out of it, each bent its own way
-    front = np.clip(1.5 - Y, 0, 6)
-    F = np.maximum(np.abs(X + .1 * np.sin(Y * 1.3)) - (END - .5 * front ** 1.7), Y - 2.72)
+    front = np.clip(.75 - Y, 0, 6)
+    F = np.maximum(np.abs(X + .1 * np.sin(Y * 1.3) * np.clip((TAIL - Y) / 1.5 - .3, 0, 1)) - (END - .75 * front ** 1.4), Y - TAIL)
     for path in THREADS:
         for n, (a, b) in enumerate(zip(path, path[1:])):
             F = soft_min(F, capsule(X, Y, a[:2], b[:2], a[2], b[2]), .12 if n else .36)
-    return X, Y, -F + .04 * speckle(5, 1.5)(X, Y)
+    return X, Y, -F + .04 * speckle(5, 1.5)(X, Y) * np.clip((TAIL - Y) / 1.5 - .3, 0, 1)
 
 
 def pool_shape():
@@ -272,7 +275,7 @@ def plan(name, line, rim_step, ring_step, core_step):
 
 
 STEPS = {'FilmA': (.24, .42, .66), 'FilmB': (.24, .42, .66), 'FilmC': (.24, .42, .66),
-         'FilmHead': (.28, .40, .60), 'FilmPool': (.32, .48, .74), 'FilmEdge': (.22, .48, 1.0), 'FilmEdgeB': (.22, .48, 1.0)}
+         'FilmHead': (.15, .40, .60), 'FilmPool': (.32, .48, .74), 'FilmEdge': (.22, .48, 1.0), 'FilmEdgeB': (.22, .48, 1.0)}
 
 
 def picture(path):
@@ -346,7 +349,7 @@ def black_water(nb, repeat=0, second=False):
     thin = nb.add(d, nb.add(nb.mul(nb.sub(mid, .5), .22), nb.mul(nb.sub(fine, .5), .05)))
     # the mesh rim itself is always clear, whatever the noise says
     wet = nb.mul(nb.smooth(thin, .07, .16), nb.smooth(d, .0, .06))
-    wet = nb.mul(wet, nb.smooth(nb.add(end, nb.mul(nb.sub(mid, .5), .3)), .06, .34))      # an end melts into the next piece
+    wet = nb.mul(wet, nb.smooth(nb.add(end, nb.mul(nb.sub(mid, .5), .10)), .03, .21))     # an end melts into the next piece. Solid from .26 on: Level3Checks counts on .3
     nb.opaque = wet
     rim = nb.smooth(thin, .30, .10)
     col = nb.mixc(nb.mul(slow, .6), (.0085, .0080, .0075), (.0150, .0125, .0105))
@@ -357,6 +360,10 @@ def black_water(nb, repeat=0, second=False):
     skin = nb.mul(nb.smooth(noise(.8, 5, 14.2), .62, .70), nb.smooth(d, .5, .9))
     rough = nb.mixf(nb.mul(skin, .7), rough, .42)
     col = nb.mixc(nb.mul(skin, .5), col, (.030, .024, .019))
+    if repeat:                                                   # the big front carries silt in long drifts, laid differently on its two pieces
+        silt = nb.mul(nb.smooth(nb.add(nb.mul(noise(2.6, 3, 25.4), .8), nb.mul(fine, .2)), .47, .56), nb.smooth(d, .2, .6))
+        col = nb.mixc(silt, col, (.048, .039, .028))
+        rough = nb.mixf(nb.mul(silt, .5), rough, .34)
     height = nb.add(nb.mul(slow, 13.0), nb.add(nb.mul(mid, 2.4), nb.mul(skin, .12)))
     return col, rough, 0.0, height
 

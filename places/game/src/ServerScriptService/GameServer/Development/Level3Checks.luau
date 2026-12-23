@@ -451,7 +451,7 @@ function Checks.Run()
  local function film(head,fn)
   local Film=require(game.ReplicatedStorage.Game.Shared.Utilities.BlackWaterFilm)
   local kit=Instance.new('Folder');local folder=Instance.new('Folder');local segs,cum={},{}
-  for n,s in {FilmA=Vector3.new(4,.12,4.6),FilmB=Vector3.new(4,.12,4.6),FilmC=Vector3.new(4,.12,4.6),FilmHead=Vector3.new(5,.12,5.5),FilmPool=Vector3.new(6,.12,6)} do
+  for n,s in {FilmA=Vector3.new(4,.12,4.6),FilmB=Vector3.new(4,.12,4.6),FilmC=Vector3.new(4,.12,4.6),FilmHead=Vector3.new(5,.12,8.4),FilmPool=Vector3.new(6,.12,6)} do
    local p=Instance.new('MeshPart');p.Name=n;p.Size=s;Instance.new('SurfaceAppearance').Parent=p;p.Parent=kit
   end
   local st=Instance.new('SurfaceAppearance');st.Name='StainLook';st.Parent=kit
@@ -470,10 +470,10 @@ function Checks.Run()
    local h=folder.FilmHead;assert(h.Transparency==0,'the head is gone')
    assert(math.abs(front(h)-(v.Head+.5))<.05,'the head is not at the front')
    local back=-h.Position.Z-h.Size.Z/2;local reach=3 -- the pool
-   for i=1,6 do local p=folder['Film'..i];if p.Transparency<1 then assert(front(p)<=front(h)+.05,'piece '..i..' is in front of the head');reach=math.max(reach,front(p)) end end
+   for i=1,6 do local p=folder['Film'..i];if p.Transparency<1 then assert(front(p)<=front(h)-3.3,'the cut end of piece '..i..' shows between the threads');reach=math.max(reach,front(p)) end end
    assert(back<reach-.3,string.format('a gap of %.2f behind the head at %.1f',back-reach,v.Head))
   end
-  run(1.5,24);for i=1,6 do local p=folder['Film'..i];assert(p.Transparency==0 and math.abs(p.Size.X-4)<.01,'piece '..i..' is not whole') end
+  run(1.5,24);for i=1,5 do local p=folder['Film'..i];assert(p.Transparency==0 and math.abs(p.Size.X-4)<.01,'piece '..i..' is not whole') end
   assert(v:Count()<=24)
  end)end)
  test('The old boxes and their rings stay hidden, and the film lies on the floor',function()film(9,function(_,folder,run)
@@ -505,7 +505,7 @@ function Checks.Run()
  test('No bare strip shows behind the head on any real path, bends included',function()
   local Film=require(game.ReplicatedStorage.Game.Shared.Utilities.BlackWaterFilm)
   local kit=Instance.new('Folder')
-  for n,s in {FilmA=Vector3.new(4.3,.12,4.7),FilmB=Vector3.new(4.3,.12,4.7),FilmC=Vector3.new(4.3,.12,4.7),FilmHead=Vector3.new(3.8,.12,5.48),FilmPool=Vector3.new(5.8,.12,5.5)} do
+  for n,s in {FilmA=Vector3.new(4.3,.12,4.7),FilmB=Vector3.new(4.3,.12,4.7),FilmC=Vector3.new(4.3,.12,4.7),FilmHead=Vector3.new(4,.12,8.4),FilmPool=Vector3.new(5.8,.12,5.5)} do
    local p=Instance.new('Part');p.Name=n;p.Size=s;p.Parent=kit end
   local ok,err=xpcall(function()
    local seen=0
@@ -513,15 +513,16 @@ function Checks.Run()
     local folder=authored:Clone();local segs,cum,total={},{},0
     while folder:FindFirstChild('Seg'..(#segs+1)) do local g=folder['Seg'..(#segs+1)];total+=g.Size.Z-.9;table.insert(segs,g);table.insert(cum,total) end
     local v=Film.new(folder,segs,cum,kit,0);seen+=1
-    -- solid = where a piece hides the floor for certain: inside its fading rim, and for the head only the sheet behind the threads
+    -- solid = where a piece hides the floor for certain: inside its fading rim, and for the head only the sheet behind the threads (measured: 1.74 to its narrowest side, deepest notch 2.55 behind the tip, .3 of rim)
     local function solid(p,at,wide,front,back)
      local l=p.CFrame:PointToObjectSpace(at);return p.Transparency==0 and math.abs(l.X)<=wide and l.Z>=-p.Size.Z/2+front and l.Z<=p.Size.Z/2-back end
     local s=0
     while s<total do
      s=math.min(total,s+.1);v.Head=s;v:Step(1/60,s,true);for _=1,45 do v:Step(1/60,s,true) end
-     for d=0,s-2.6,.2 do for _,x in {-1.1,0,1.1} do
+     -- the last piece shown ends 3.0 behind the head at the least: from there back nothing may be bare
+     for d=0,s-3,.1 do for _,x in {-1.1,0,1.1} do
       local at=(v:_At(d)*CFrame.new(x,0,0)).Position
-      local hid=solid(folder.FilmPool,at,2.2,.5,.5) or solid(folder.FilmHead,at,1.2,3*folder.FilmHead.Size.Z/5.48,.25)
+      local hid=solid(folder.FilmPool,at,2.2,.5,.5) or solid(folder.FilmHead,at,1.4,2.9*folder.FilmHead.Size.Z/8.4,.25)
       for i=1,#segs do hid=hid or solid(folder['Film'..i],at,1.3,.3,.3) end
       assert(hid,string.format('%s: bare floor %.1f from the drain, %.1f to the side, head at %.1f',authored.Name,d,x,s))
      end end

@@ -159,14 +159,15 @@ def render(delivery, out, quick):
         """head: studs from the drain. dried: this many pieces behind... the front has drawn back from."""
         made = []
         for i, (x, y, dx, dy) in enumerate(path):
-            wet_here = head >= (i + 1) * 4 - .1
+            wet_here = head >= (i + 1) * 4 + 3.4
             if wet_here or i < dried:
-                made.append(lay('Film' + 'ABC'[i % 3], (x, y), (dx, dy), .01 if i % 2 else .0, wet if wet_here else dry, turned=(i // 3) % 2 == 1))
+                made.append(lay('Film' + 'ABC'[i % 3], (x, y), (dx, dy), .01 if i % 2 else .0, wet if wet_here else dry,
+                                (1, (SEGS[i][4] - .1) / 4.6, 1), turned=(i // 3) % 2 == 1))
         i = min(int(head // 4), len(path) - 1)
         x, y, dx, dy = path[i]
         s = head - i * 4 - 2
         tip = (x + dx * s, y + dy * s)
-        size = 5.48
+        size = 8.4
         length = min(max(head + 2.4, 2.4), size)
         back = length / 2 - .4
         made.append(lay('FilmHead', (tip[0] - dx * back, tip[1] - dy * back), (dx, dy), .02, wet, (1, length / size, 1)))
@@ -238,12 +239,12 @@ def render(delivery, out, quick):
     eye = tip + ahead * 4.4 + side * 2.4 + Vector((0, 0, 3.6))
     shoot('front', eye, tip - ahead * 1.6, 52, [torch(eye, tip - ahead * 2.6, 2600), light('POINT', tuple(mid - ahead * 6 + Vector((0, 0, 6))), (0, 0, 0), warm, 500, shadow_soft_size=.32)], .6)
     clear(made)
-    made, tip, ahead = reach(9, dried=5)
+    made, tip, ahead = reach(12.5, dried=5)
     eye = mid - ahead * 3 + side * 7 + Vector((0, 0, 4.8))
     shoot('dry', eye, mid + ahead * 1.5, 60, [work_lamp(4200)], 1.2)
     clear(made)
     far = 300
-    spots = [('FilmA', -7, 4.2), ('FilmB', -1.5, 4.2), ('FilmC', 4, 4.2), ('FilmHead', -6, -1.8), ('FilmPool', .6, -1.8), ('FilmEdge', -6.25, -7.2), ('FilmEdgeB', 6.25, -7.2)]
+    spots = [('FilmA', -7, 4.2), ('FilmB', -1.5, 4.2), ('FilmC', 4, 4.2), ('FilmHead', -6, -.4), ('FilmPool', .6, -1.8), ('FilmEdge', -6.25, -7.2), ('FilmEdgeB', 6.25, -7.2)]
     box('Floor2', (60, 60, 1), (far, 0, -.5), conc)
     made = [lay(n, (far + x, y), (0, -1), .003, edge.get(n, wet)) for n, x, y in spots]
     key = light('AREA', (far - 9, 9, 11), (far, -1, 0), warm, 2600, size=3)
