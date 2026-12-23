@@ -160,3 +160,14 @@ Not to touch: `Hale` and his desk art, Marty and his markers, `BW28_*`, triggers
 - Install after the pipes: `gen_walls.py art/hq/out/yard --insert`, run `walls_build.luau`, delete the `R55_walls` package, `walls_swap.luau` with `DRY = true`, then `false`. Then texture packs, `WarmHolders.Build()`, playtest.
 - Look at in Play: window glass against the new frames, corner flashings, the downpipe step at the gutter, the caged ladder on the head house's west side.
 - Not covered: hall and booth columns, booth wall panels, workshop, dosing building, sheds, substation, generator, storage. `Louvre` is in the kit but not placed.
+
+## Status 2026-12-22, 8:15 PM: rails, pipes and buildings IN STUDIO (Game v1826, not published)
+
+- Seen in Play: truck, lamps, flood poles, barrier, railings, pipe bridges, catwalks, head house, pump house, filtration hall, shaft hall inside and out. Real drive through the barrier works (arm to 80 degrees before the car moves). SkipIntro still loads Floor 5. No script errors.
+- Frame rate 60 at four spots, GPU 9 to 10 ms, up to 1.37 million triangles. The truck costs about .7 ms: no trimming needed. Not measured on a phone.
+- **Blank paint, cause and fix:** truck cab, tyres, lamps, barrier and others drew plain white. The colour came back only when BOTH ColorMap and NormalMap were fresh uploads. `rgb_maps.py` drops the unused alpha channel, `kit_upload.py` sends the maps, `gen_rgb_swap.py` repoints. [UNCLEAR] whether the alpha channel or the fresh pair did it: BW_CladdingSheet had no alpha and was blank too.
+- `texpack_yard.luau`: run after every art change until it says "missing 0". 12 sets had no saved pack after this install (429 limit).
+- `BW_CladdingSheet` rebuilt (old one in `BackupR55`), hall inside dressed (`hall_inside.luau`, backup `YardHallInside`).
+- Still blank, not mine: pump skid pipe, steel and plinth, `F4GaugeBoard`, `F4OfficeDesk`, gatehouse `Stall_*` and `Kiosk_*`. No source pictures found yet for the pump skid.
+- Restore point before the install: v1821.
+- Next: tanks (treatment pods, silos, digesters), perimeter wall, ground; then booth walls, workshop, dosing building, sheds, substation, generator, storage.
