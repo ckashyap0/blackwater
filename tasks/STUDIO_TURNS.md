@@ -93,4 +93,4 @@ On 22 December Chinmay read the status of each session and wrote: "Yes get every
 - Placing the new gauges. Show the sample first.
 - Any Floor 4 change except the teammate revive and the six R62 fixes above. The audit only reads.
 
-The usage rules in `CLAUDE.md` still apply to everyone. An approval here is not a usage override.
+The usage rules in `CLAUDE.md` still apply to everyone. An approval here is not a usage override. On 23 December, 2:20 PM, Chinmay ended every override (lead and yard): all sessions stop at 75% of the 5-hour limit or 85% weekly.
