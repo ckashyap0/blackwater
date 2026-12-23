@@ -64,3 +64,6 @@ Next, in one Studio turn (rejoin the line):
 4. Delete the two inserted packages, run `ArtTools.WarmHolders.Build()`, Camera back to Fixed, save.
 - **Hats: held for Ryan.** Ryan's rail (`17_Anomalies.B.HatRail`) has a `PendingMesh` attribute pointing at Ryan's own `BW3_HookRail.fbx`. Ours is uploaded (98409213925359) but not placed, and `R53_hat_wet.patch` is not applied. Ask Ryan which rail to use.
 - **Not used:** the new lure lamp body (does not fit) and the CAM 07 pictures.
+
+## Header pump in a crew of two (note for floor3-audit J2, 22 Dec)
+Measured from the live floor: header pump to bypass wheel is about 132 studs in a straight line. The latch counts who is within 40 studs of either, so a player walking between them is near neither for roughly the middle 50 studs, and more along the real path. With 60% pressure the header then latches for good. That supports J2. **Not seen in play:** this turn had one player, and a crew of one latches by design. No fix made.

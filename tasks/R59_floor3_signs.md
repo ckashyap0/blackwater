@@ -29,7 +29,7 @@ Every place keeps a name you can read from the walkway. Sizes in studs, larger t
 | Dosing room | Shrink, fix to the wall | DOSING ROOM, 4 x 1 over the door | Marty's line ("on your left"), outline |
 | Treatment hall | Shrink, fix over the opening | TREATMENT HALL, 5 x 1.2 | Outline, stair lamp |
 | Lab | Shrink, fix to the wall | LABORATORY, 4 x 1 | Outline on the analyser |
-| Filter 1 to 6 (six boards) | Replace | FILTER No. 1 to 6, 2.4 x 0.8 on each filter's stand, both sides | **New outline on the next wheel**, order board, objective |
+| Filter 1 to 6 (six boards) | Replace | FILTER 1 to 6 (same words, a script needs them), 2.4 x 0.8 on each filter's stand, both sides | **New outline on the next wheel**, order board, objective |
 | Motor control (two) | Shrink | MOTOR CONTROL, 4 x 1. The order stays on each panel | Outline on the breakers |
 | Bypass hatch | Shrink | BYPASS HATCH, 2.6 x 0.8 at the hatch rail (same words as the objective) | Outline on the stand; **new outline on the ladder** |
 | Mezzanine | Shrink, fix to the stair post | MEZZANINE, 2.6 x 0.8 (the objective uses this word), plus a BYPASS tag under the key hook | Outline on the pump, then the key |
@@ -57,3 +57,13 @@ Every outline named here was seen working in Play on 22 Dec, including through w
 
 ## Choice for Chinmay
 A. **The table above (recommended).** B. Only the six filter boards and the order board label change; the rest stay. C. Leave them all.
+
+## For whoever builds it: one script depends on these boards
+`F3Beats/Numbers.luau` (the "wrong numbers" anomaly) looks for `TextLabel`s **inside `Wayfinding`** whose text is **exactly** `FILTER 4` or `FILTER 6`, and swaps them to `FILTER 3` and `FILTER 7`. If the text changes or the plates leave `Wayfinding`, two of its three variants stop with no error. So in the same step as the filter plates:
+- keep the plates under `Wayfinding`, even when they sit on the stands;
+- change `FROM` and `TO` in line 11 to the new wording ("FILTER No. 4" and so on), or keep the plain wording `FILTER 4`, which needs no script change;
+- test variants a and b: the plate is smaller and lower, and a puts itself right inside 20 studs, so it may never be noticed.
+
+**Simplest: keep "FILTER 4".** It also matches the objective and the order board exactly.
+
+A search of the Game scripts for the other sign texts (rooms, mezzanine, motor control, hatch, taps, tanks) and for the sign model names found no other lookup. The third variant uses the order board itself (`BedBoard`, `Row5`), which stays.
