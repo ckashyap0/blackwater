@@ -11,7 +11,7 @@ import math
 import os
 import sys
 
-SHOTS = [('lamp', 'After: under one warm lamp'), ('torch', 'After: by torch light, about the same spot as "before"'),
+SHOTS = [('lamp', 'After: running to the work lamp'), ('torch', 'After: by torch light, about the same spot as "before"'),
          ('front', 'The front, close, with the torch'), ('dry', 'A stretch it has left: a dull stain (gone after 20 s)'),
          ('six', 'All pieces from above. Bottom row: the two edge pieces side by side')]
 
@@ -38,6 +38,7 @@ def render(delivery, out, quick):
     from mathutils import Matrix, Vector
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
+    delivery, out = os.path.abspath(delivery), os.path.abspath(out)
     man = json.load(open(os.path.join(delivery, 'manifest.json'), encoding='utf-8'))
     kit = man['kit']
     bpy.ops.import_scene.fbx(filepath=os.path.join(delivery, kit + '.fbx'), use_custom_normals=True, use_image_search=False)
@@ -132,7 +133,8 @@ def render(delivery, out, quick):
     conc = material('Concrete', concrete)
     box('Floor', (120, 120, 1), (0, 0, -.5), conc)
     paint, steel = material('Paint', plain((.13, .2, .15), .4)), material('Steel', plain((.2, .19, .17), .45))
-    box('Wall', (60, 1, 20), (0, 22, 10), paint)
+    for size, at in (((84, 1, 24), (10, 24, 12)), ((84, 1, 24), (10, -34, 12)), ((1, 60, 24), (46, -5, 12)), ((1, 60, 24), (-30, -5, 12))):
+        box('Wall', size, at, paint)
     for x in (-9, -2, 5):
         bpy.ops.mesh.primitive_cylinder_add(radius=2.4, depth=8, location=(x, 17.5, 4))
         bpy.context.object.data.materials.append(steel)
@@ -143,6 +145,7 @@ def render(delivery, out, quick):
         me.materials.clear()
         me.materials.append(mat)
         o = put(me, prop)
+        o.visible_shadow = False                                 # CastShadow is off in the game
         a = math.atan2(ahead[1], ahead[0]) + math.pi / 2 + (math.pi if turned else 0)
         o.matrix_world = Matrix.Translation((at[0], at[1], z)) @ Matrix.Rotation(a, 4, 'Z') @ Matrix.Diagonal((*scale, 1))
         return o
@@ -215,22 +218,29 @@ def render(delivery, out, quick):
     side = Vector((-ahead.y, ahead.x, 0))
     mid = Vector((path[2][0], path[2][1], 0))
 
-    def lamp(at, power=1500):
-        return light('SPOT', at, (at[0], at[1], 0), warm, power, spot_size=math.radians(125), spot_blend=.7, shadow_soft_size=.35)
-
     def torch(at, to, power=5200):
         hand = Vector(at) + Vector((.5, 0, -1.0))
         return light('SPOT', hand, to, cold, power, spot_size=math.radians(46), spot_blend=.85, shadow_soft_size=.12)
-    eye = tip + ahead * 6.5 + side * 5.5 + Vector((0, 0, 4.6))
-    shoot('lamp', eye, mid * .35 + tip * .65, 55, [lamp(tuple(tip * .6 + mid * .4 - side * 3 + Vector((0, 0, 8))))])
-    eye = mid + side * 10 + ahead * 3 + Vector((0, 0, 4.6))
-    shoot('torch', eye, mid + ahead * 1.5, 58, [torch(eye, mid + ahead * 1.5)])
-    eye = tip + ahead * 4.2 + side * 1.6 + Vector((0, 0, 3.2))
-    shoot('front', eye, tip - ahead * 1.4, 50, [torch(eye, tip - ahead * 1.6, 1900)])
+    # In the game the work lamp stands beyond the end of the reach: the water runs to it. So it does here
+    post = tip + ahead * 5 - side * 2.5 + Vector((0, 0, 6))
+    bulb = material('Bulb', lambda nt, b: (b.inputs['Emission Color'].__setattr__('default_value', (*warm, 1)),
+                                           b.inputs['Emission Strength'].__setattr__('default_value', 30)))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=.3, location=post)
+    bpy.context.object.data.materials.append(bulb)
+
+    def work_lamp(power):
+        return light('POINT', tuple(post - Vector((0, 0, .1))), (0, 0, 0), warm, power, shadow_soft_size=.32)
+    eye = mid - ahead * 5 + side * 4.5 + Vector((0, 0, 4.6))
+    shoot('lamp', eye, tip - ahead * 1.0, 60, [work_lamp(2600)], 1.0)
+    eye = mid + side * 8.5 + Vector((0, 0, 4.6))
+    aim = mid + ahead * 2.5
+    shoot('torch', eye, aim, 62, [torch(eye, aim - side * 1.5), work_lamp(700)], 1.0)
+    eye = tip + ahead * 4.4 + side * 2.4 + Vector((0, 0, 3.6))
+    shoot('front', eye, tip - ahead * 1.6, 52, [torch(eye, tip - ahead * 2.6, 2600), light('POINT', tuple(mid - ahead * 6 + Vector((0, 0, 6))), (0, 0, 0), warm, 500, shadow_soft_size=.32)], .6)
     clear(made)
     made, tip, ahead = reach(9, dried=5)
-    eye = mid + side * 8 + ahead * 7 + Vector((0, 0, 4.8))
-    shoot('dry', eye, mid + ahead * 1.0, 55, [lamp(tuple(mid + ahead * 2 - side * 3 + Vector((0, 0, 8))))])
+    eye = mid - ahead * 3 + side * 7 + Vector((0, 0, 4.8))
+    shoot('dry', eye, mid + ahead * 1.5, 60, [work_lamp(4200)], 1.2)
     clear(made)
     far = 300
     spots = [('FilmA', -7, 4.2), ('FilmB', -1.5, 4.2), ('FilmC', 4, 4.2), ('FilmHead', -6, -1.8), ('FilmPool', .6, -1.8), ('FilmEdge', -6.25, -7.2), ('FilmEdgeB', 6.25, -7.2)]

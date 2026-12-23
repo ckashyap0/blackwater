@@ -2,7 +2,8 @@
 
 Photos: tasks/R63_bar/refs.md (tar seep, molasses on a road, oil stain on concrete).
 Studs here: x across the flow, y along it, the front is -y (Roblox -Z). Flat side on z 0, .12 high at most.
-FilmA/B/C  4.6 long body pieces that meet every 4 studs, all the same width at both ends
+FilmA/B/C  4.6 long body pieces that meet every 4 studs. At both ends all have the same width and the same curve
+           across, so two pieces run into each other. The rim is along the sides only
 FilmHead   three fingers of different length, thicker at the tip
 FilmPool   over the drain. It dips in the middle so the bars of a grating stand just out of it
 FilmEdge, FilmEdgeB   for D3: 12.5 wide, two ragged fronts. The last .8 stud at both ends is the same on both, in
@@ -16,8 +17,9 @@ import sys
 import numpy as np
 
 KIT = 'F3BlackWater'
+SURF_W = {}                          # texture weight per surface: all alike here
 HIGH, FADE, STEP = .12, .4, .04      # studs: thickest point, width of the fading rim, grid of the outlines
-END = 1.66                           # half width of every body piece at both ends
+END = 1.90                           # half width of every body piece at both ends
 
 
 # ---------------------------------------------------------------- outlines (numpy only)
@@ -104,11 +106,11 @@ def body(seed, wide, lean):
     side = []
     for k in (0, 1):
         slow, quick = waves(seed + k, 9.2, 1, 3), waves(seed + 7 + k, 9.2, 4, 8)
-        side.append((wide + .17 * slow(Y)) * (1 - end) + END * end + .055 * quick(Y))
+        side.append((wide + .17 * slow(Y)) * (1 - end) + END * end + .06 * quick(Y) * (1 - end))
     mid = lean * np.cos(Y / 2.3 * math.pi / 2) ** 2
-    cap = 2.27 - .035 * waves(seed + 20, 9, 2, 6)(X)
+    cap = 2.3
     across = np.where(X > mid, side[1] - (X - mid), side[0] + (X - mid))
-    F = -soft_min(-across, -(cap - np.abs(Y)), -.5)             # rounded corners
+    F = -soft_min(-across, -(cap - np.abs(Y)), -.06)
     return X, Y, F
 
 
@@ -122,7 +124,7 @@ def head_shape():
     X, Y = grid(6, 6.4)
     # the sheet narrows and rounds off, and three threads run on out of it, each bent its own way
     front = np.clip(1.5 - Y, 0, 6)
-    F = np.maximum(np.abs(X + .1 * np.sin(Y * 1.3)) - (END - .42 * front ** 1.7), Y - 2.72)
+    F = np.maximum(np.abs(X + .1 * np.sin(Y * 1.3)) - (END - .5 * front ** 1.7), Y - 2.72)
     for path in THREADS:
         for n, (a, b) in enumerate(zip(path, path[1:])):
             F = soft_min(F, capsule(X, Y, a[:2], b[:2], a[2], b[2]), .12 if n else .36)
@@ -243,32 +245,34 @@ def plan(name, line, rim_step, ring_step, core_step):
         ends = np.abs(P[:, 0]) > WIDE / 2 - 1e-6
         dist[ends] = P[ends, 1] - front[0, 1]
     lift = dist.copy()
-    if name in ('FilmA', 'FilmB', 'FilmC'):                      # the ends lie under the next piece: rise fast, so the seam has no trough
-        across = np.min(
-            [np.where(P[:, 0] > 0, np.interp(P[:, 1], *side(fine, 1)) - P[:, 0], P[:, 0] - np.interp(P[:, 1], *side(fine, -1)))], 0)
-        lift = np.minimum(np.maximum(across, 0), (2.3 - np.abs(P[:, 1])) * 3)
-        lift[:len(rim)] = 0
-    top = HIGH
-    H = top * (1 - (1 - np.clip(lift / (.75 if name == 'FilmHead' else 1.5), 0, 1)) ** 2)
-    if name == 'FilmHead':                                       # the trunk runs a little thinner than the tips
-        tips = np.array(TIPS)
-        near = np.exp(-(np.linalg.norm(P[:, None] - tips, axis=2).min(1) / .62) ** 2)
-        H = np.maximum(H * .82, HIGH * near * np.clip(dist / .3, 0, 1))
+    ends = np.full(len(P), 9.0)                                  # distance to an end that lies in the next piece
+    if name in ('FilmA', 'FilmB', 'FilmC', 'FilmHead'):
+        long = resample(line, .05)
+        lo, hi = line[:, 1].min() + .12, line[:, 1].max() - .12
+        flank = long[(long[:, 1] < hi) & ((long[:, 1] > lo) | (name == 'FilmHead'))]
+        lift = np.linalg.norm(P[:, None] - flank, axis=2).min(1)
+        ends = line[:, 1].max() - P[:, 1]
+        if name != 'FilmHead':
+            ends = np.minimum(ends, P[:, 1] - line[:, 1].min())
+        at_end = ends < .1
+        lift = np.where(at_end, np.maximum(END - np.abs(P[:, 0]), 0), lift)
+        lift[:len(rim)] = np.where(at_end[:len(rim)], lift[:len(rim)], 0)
+        dist = lift.copy()
+    H = HIGH * (1 - (1 - np.clip(lift / 1.5, 0, 1)) ** 2)
+    if name == 'FilmHead':                                       # the threads are narrow: they rise faster and swell at the tip
+        thread = np.clip((.6 - P[:, 1]) / 1.2, 0, 1)
+        fast = HIGH * .8 * (1 - (1 - np.clip(lift / .6, 0, 1)) ** 2)
+        H = np.maximum(H, fast * thread)
+        near = np.exp(-(np.linalg.norm(P[:, None] - np.array(TIPS), axis=2).min(1) / .5) ** 2)
+        H = np.maximum(H, HIGH * near * np.clip(lift / .3, 0, 1))
     if name == 'FilmPool':                                       # iron bars at .05 stand out of it here
         dip = np.clip(np.linalg.norm(P / [1.35, 1.1], axis=1), 0, 1.35) / 1.35
         H = np.minimum(H, .03 + .09 * dip ** 2)
-    return P, len(rim), dist, H
+    return P, len(rim), dist, H, ends
 
 
-def side(line, s):
-    """Outermost x of the outline for each y, on one side."""
-    y = np.linspace(-2.3, 2.3, 60)
-    x = [np.max(s * line[np.abs(line[:, 1] - v) < .09][:, 0], initial=.2) * s for v in y]
-    return y, np.array(x)
-
-
-STEPS = {'FilmA': (.30, .42, .66), 'FilmB': (.30, .42, .66), 'FilmC': (.30, .42, .66),
-         'FilmHead': (.28, .40, .60), 'FilmPool': (.32, .48, .74), 'FilmEdge': (.30, .48, 1.0), 'FilmEdgeB': (.30, .48, 1.0)}
+STEPS = {'FilmA': (.24, .42, .66), 'FilmB': (.24, .42, .66), 'FilmC': (.24, .42, .66),
+         'FilmHead': (.28, .40, .60), 'FilmPool': (.32, .48, .74), 'FilmEdge': (.22, .48, 1.0), 'FilmEdgeB': (.22, .48, 1.0)}
 
 
 def picture(path):
@@ -278,7 +282,7 @@ def picture(path):
     d = ImageDraw.Draw(im)
     for (name, line), at in zip(outlines().items(), ((250, 260), (740, 260), (1230, 260), (270, 780), (850, 780), (700, 1180), (700, 1240))):
         s = k if not name.startswith('FilmEdge') else 90
-        P, n, _, H = plan(name, line, *STEPS[name])
+        P, n, _, H, _ = plan(name, line, *STEPS[name])
         rim = P[:n]
         d.polygon([(at[0] + x * s, at[1] + y * s * (1 if not name.startswith('FilmEdge') else .3)) for x, y in line], fill=(14, 13, 12))
         for q, h in zip(P, H):
@@ -296,7 +300,7 @@ def picture(path):
 def sheet_prop(name, line):
     from mathutils.geometry import delaunay_2d_cdt
     p = Prop(name, 'floor', texture_set=KIT + name[4:] if name.startswith('FilmEdge') else KIT, density_class='machine')
-    P, n, dist, H = plan(name, line, *STEPS[name])
+    P, n, dist, H, ends = plan(name, line, *STEPS[name])
     edges = [(i, (i + 1) % n) for i in range(n)]
     co, _, faces, origin, _, _ = delaunay_2d_cdt([Vector(q) for q in P], edges, [], 1, 1e-6)
     if len(co) != len(P):
@@ -311,7 +315,7 @@ def sheet_prop(name, line):
         face = b.faces.new(f)
         face.material_index, face.smooth = mi, True
         for loop in face.loops:
-            loop[uv].uv = (dist[at[loop.vert]], 0)
+            loop[uv].uv = (dist[at[loop.vert]], ends[at[loop.vert]])
     p.views = [(0, 35), (-50, 18), (90, 89.9)]
     p.detail = (Vector((0, float(P[:, 1].min() + .9) * STUD, .02)), 2.6 * STUD, -28, 24)
     return p
@@ -319,7 +323,7 @@ def sheet_prop(name, line):
 
 def black_water(nb, repeat=0, second=False):
     """Tar, not paint: a dark mirror with slow swells, red-brown and duller where the layer runs out."""
-    d = nb.duv()[0]
+    d, end = nb.duv()[0], nb.duv()[1]
     studs = nb.vmul(nb.co(), (S, S, S))
 
     def noise(size, detail, seed):
@@ -339,20 +343,21 @@ def black_water(nb, repeat=0, second=False):
         t = nb.math('DIVIDE', nb.add(nb.xyz(studs)[0], repeat / 2), repeat)
         return nb.mixf(t, a, nb.noise(1 / size, detail, .55, vec=shift.outputs[0], seed=seed))
     slow, mid, fine = noise(1.7, 2, 3.1), noise(.55, 3, 6.3), noise(.13, 4, 9.7)
-    thin = nb.add(d, nb.add(nb.mul(nb.sub(mid, .5), .26), nb.mul(nb.sub(fine, .5), .16)))
+    thin = nb.add(d, nb.add(nb.mul(nb.sub(mid, .5), .22), nb.mul(nb.sub(fine, .5), .05)))
     # the mesh rim itself is always clear, whatever the noise says
-    wet = nb.mul(nb.smooth(thin, .06, .20), nb.smooth(d, .0, .07))
+    wet = nb.mul(nb.smooth(thin, .07, .16), nb.smooth(d, .0, .06))
+    wet = nb.mul(wet, nb.smooth(nb.add(end, nb.mul(nb.sub(mid, .5), .3)), .06, .34))      # an end melts into the next piece
     nb.opaque = wet
-    rim = nb.smooth(thin, .85, .16)
+    rim = nb.smooth(thin, .30, .10)
     col = nb.mixc(nb.mul(slow, .6), (.0085, .0080, .0075), (.0150, .0125, .0105))
-    col = nb.mixc(nb.mul(rim, .8), col, (.060, .030, .014))
+    col = nb.mixc(nb.mul(rim, .75), col, (.034, .017, .009))
     rough = nb.add(.10, nb.mul(nb.smooth(mid, .45, .75), .06))
-    rough = nb.mixf(rim, rough, .5)
+    rough = nb.mixf(nb.smooth(thin, .42, .12), rough, .5)
     # skins and specks that ride on it: a few dull islands
     skin = nb.mul(nb.smooth(noise(.8, 5, 14.2), .62, .70), nb.smooth(d, .5, .9))
     rough = nb.mixf(nb.mul(skin, .7), rough, .42)
     col = nb.mixc(nb.mul(skin, .5), col, (.030, .024, .019))
-    height = nb.add(nb.mul(slow, 9.0), nb.add(nb.mul(mid, 1.1), nb.mul(skin, .12)))
+    height = nb.add(nb.mul(slow, 13.0), nb.add(nb.mul(mid, 2.4), nb.mul(skin, .12)))
     return col, rough, 0.0, height
 
 
