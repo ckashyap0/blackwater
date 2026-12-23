@@ -126,7 +126,7 @@ local function addOne(f,d)
  elseif d:IsA('BasePart') then
   if d:GetAttribute('EmergencyLens') then table.insert(f.emLens,{obj=d,off=d.Color,offMat=d.Material,offTr=d.Transparency,on=d:GetAttribute('LensOn') or Color3.fromRGB(255,70,50),pos=d.Position}) -- (Nov 29, Ryan: 'the red thing on the light makes no sense') unlit, the lens is plain frosted glass; it only glows red when the lamp strikes
   elseif d.Material==Enum.Material.Neon and d:GetAttribute('Circuit')~='Core' and not own then table.insert(f.parts,{obj=d,color=d.Color,pos=d.Position}) end
-  if d.Name=='F4CRT2__Screen' then table.insert(f.crts,d) end
+  if d.Name=='F4CRT3__Screen' or d.Name=='F4CRT2__Screen' then table.insert(f.crts,d) end
  elseif d:IsA('SurfaceGui') and d.Enabled then
   if not own then table.insert(f.guis,d);if f.guisBase then f.guisBase[d]=d.Brightness end end
  elseif d:IsA('Sound') and d.Looped then table.insert(f.sounds,{obj=d,vol=d.Volume})
@@ -602,7 +602,7 @@ local function martyStep(floor,now,dt)
  place(A)
  if state~='Neck' then A.neck=nil end
  if state~='Chase' and A.burst then A.burst:Finish();A.burst=nil end
- if state~='Chase' then A.bob,A.sway,A.lean,A.bank=nil,nil,nil,nil;A.lunge=nil;A.lastYawRun=nil;A.accLean=nil;pcall(ChaseFx.Clear) end
+ if state~='Chase' then A.bob,A.sway,A.lean,A.bank=nil,nil,nil,nil;A.lunge=nil;A.lastYawRun=nil;A.accLean=nil;A.chaseSteps=nil;pcall(ChaseFx.Clear) end
  -- the pose
  if state~='Bang' then A.bangT=nil end
  if state=='Bang' then
@@ -694,7 +694,7 @@ local function martyStep(floor,now,dt)
      A.lean=math.rad(3)*k+math.rad(6)*A.accLean
      local yr=0;if A.lastYawRun then yr=math.atan2(math.sin(A.yaw-A.lastYawRun),math.cos(A.yaw-A.lastYawRun))/math.max(dt,1/240) end
      A.lastYawRun=A.yaw
-     A.bank=(A.bank or 0)+(math.clamp(-yr*(A.runV or 0)*.008,-.12,.12)-(A.bank or 0))*(1-math.exp(-dt*6))
+     A.bank=(A.bank or 0)+(math.clamp(yr*(A.runV or 0)*.008,-.12,.12)-(A.bank or 0))*(1-math.exp(-dt*6))
      local pelvis=math.rad(6)*k*swL
      local drop=math.rad(1.8)*k*math.sin(ph)
      if want.LowerTorso then want.LowerTorso=want.LowerTorso*CFrame.Angles(0,pelvis,drop) end
@@ -717,8 +717,10 @@ local function martyStep(floor,now,dt)
     -- is, the heavier and louder each footfall, and it carries further down the halls
     local me=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
     local dm=me and (A.pos-me.Position).Magnitude or 999;local near=math.clamp(1-dm/95,0,1)^1.4 -- (Dec 1, Ryan: 'his footsteps approach you - the closer, the louder')
-    local st=Instance.new('Sound');st.SoundId=STEP_C;st.Volume=.55+2.6*near;st.PlaybackSpeed=Pitch.Get(.72-.1*near);st.RollOffMinDistance=16+14*near;st.RollOffMaxDistance=220;st.Parent=A.feetAtt;st:Play()
-    if dm<28 then Fear.Cue('whomp',{at=A.feetAtt,vol=.5+1.2*(1-dm/28),speed=.36,exact=true,near=8,far=60,life=1.2}) end
+    -- (R62) the first two steps of a chase start low, then he is at full weight
+    A.chaseSteps=(A.chaseSteps or 0)+1;local soft=A.chaseSteps==1 and .4 or A.chaseSteps==2 and .7 or 1
+    local st=Instance.new('Sound');st.SoundId=STEP_C;st.Volume=(.55+2.6*near)*soft;st.PlaybackSpeed=Pitch.Get(.72-.1*near);st.RollOffMinDistance=16+14*near;st.RollOffMaxDistance=220;st.Parent=A.feetAtt;st:Play()
+    if dm<28 then Fear.Cue('whomp',{at=A.feetAtt,vol=(.5+1.2*(1-dm/28))*soft,speed=.36,exact=true,near=8,far=60,life=1.2}) end
     if me then pcall(ChaseFx.Footfall,(A.pos-me.Position).Magnitude) end
     task.delay(1.5,function()st:Destroy()end)
    end
@@ -1350,14 +1352,23 @@ end
 
 ------------------------------------------------------------------ the camera feed (before the blackout)
 local feed=nil
+-- (R62) the feed's fixed spots are written for the floor as authored; it plays about 150 studs higher. The lift dock tells how far.
+local function feedShift(floor)
+ local anchors=floor:FindFirstChild('Anchors');local dock=anchors and anchors:FindFirstChild('ElevatorDock')
+ return dock and dock.Position-Vector3.new(0,-130,-8) or nil
+end
 local function feedBuild(f)
  local floor=f.floor;local mf=floor:FindFirstChild('MartyF4');local cc=mf and mf:FindFirstChild('CCTV')
  local camPart=cc and cc:FindFirstChild('Camera');local spot=cc and cc:FindFirstChild('WallSpot')
  if not camPart or not spot then return nil end
+ local shift=feedShift(floor);if not shift then return nil end
  -- the desk CRT in the Monitoring Room (the one nearest the radio desk)
  local screen,bd=nil,math.huge
- for _,c in f.crts do local d=(c.Position-Vector3.new(99,-126,-66)).Magnitude;if d<bd then screen,bd=c,d end end
+ for _,c in f.crts do local d=(c.Position-shift-Vector3.new(99,-126,-66)).Magnitude;if d<bd then screen,bd=c,d end end
  if not screen or bd>6 then return nil end
+ -- (R62) the picture is copied once: wait until you are in the room, so the hall behind it has streamed in
+ local me=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
+ if not me or (me.Position-screen.Position).Magnitude>22 then return nil end
  local tpl=player.PlayerGui:FindFirstChild('MartyF4CCTV');if not tpl then return nil end
  local gui=tpl;gui.Adornee=screen;gui.Enabled=true
  local vf=gui.Bg.Feed
@@ -1365,7 +1376,7 @@ local function feedBuild(f)
  local wm=Instance.new('WorldModel');wm.Parent=vf
  local cam=Instance.new('Camera');cam.FieldOfView=62;cam.CFrame=camPart.CFrame;cam.Parent=vf;vf.CurrentCamera=cam
  -- the hall as the camera sees it: architecture and dressing in a box around the shot
- local lo,hi=Vector3.new(28,-131,-137),Vector3.new(92,-113,-119)
+ local lo,hi=shift+Vector3.new(28,-131,-137),shift+Vector3.new(92,-113,-119)
  local function inBox(p) return p.X>lo.X and p.X<hi.X and p.Y>lo.Y and p.Y<hi.Y and p.Z>lo.Z and p.Z<hi.Z end
  local n=0
  for _,root in {floor:FindFirstChild('Architecture'),floor:FindFirstChild('Dressing'),floor:FindFirstChild('Services'),floor:FindFirstChild('LightingGroups'),floor:FindFirstChild('RoomPipework')} do
@@ -1379,7 +1390,7 @@ local function feedBuild(f)
  -- him, facing the wall
  local a=Rig.Build(spot.CFrame,Poses.Poses)
  if a then a.model.Parent=wm;Rig.Set(a,'Wall1');Rig.Eyes(a,0) end
- return {gui=gui,vf=vf,wm=wm,cam=cam,spot=spot,screen=screen,a=a,ghosts={},next=0,gone=false,staticUntil=0}
+ return {gui=gui,vf=vf,wm=wm,cam=cam,spot=spot,screen=screen,shift=shift,a=a,ghosts={},next=0,gone=false,staticUntil=0}
 end
 local function inHallB(p) return p.X>36 and p.X<90 and p.Z>-136 and p.Z<-120 end
 local function ghostOf(fd,p)
@@ -1440,7 +1451,7 @@ local function feedStep(f,now,dt)
    -- rebuild the picture: this room, from the corner camera
    local floor=f.floor;local cc=floor.MartyF4.CCTV;local c2=cc:FindFirstChild('Camera2')
    fd.wm:ClearAllChildren()
-   local lo,hi=Vector3.new(86,-131,-89),Vector3.new(122,-113,-55)
+   local lo,hi=fd.shift+Vector3.new(86,-131,-89),fd.shift+Vector3.new(122,-113,-55)
    local n=0
    for _,root in {floor:FindFirstChild('Architecture'),floor:FindFirstChild('Dressing'),floor:FindFirstChild('LightingGroups'),floor:FindFirstChild('Interactables')} do
     if root then for _,dd in root:GetDescendants() do

@@ -370,6 +370,10 @@ function Service:Start()
 	-- (Nov 25 g, Ryan: 'if you have the Extra Life gamepass it automatically gives you a revive and doesn't bring you
 	-- that screen') the moment you die with the pass unused this run you are stood back up, after a short beat
 	local AUTO_BEAT = 1.6
+	-- (R62) Floor 4's catch lasts 4.5 s, so by then his scene has played: straight up again. Floor 3 kills at 3.6 s with the
+	-- older cut still on screen, and keeps the longer beat
+	local CATCH_BEAT, CATCH_SCENE = 0.15, 4.3
+	local caughtAt = setmetatable({}, { __mode = 'k' }) -- player -> when Marty last took hold of them
 	local function autoPass(p)
 		local at = p:GetAttribute('EHDeadAt')
 		if type(at) ~= 'number' then
@@ -404,8 +408,10 @@ function Service:Start()
 			end
 		end
 		-- (Dec 4 c) a Marty catch: let his whole scare play out first (it ends in black at ~3.6 s)
-		local k = p:GetAttribute('EHMartyKillAt')
-		local beat = (type(k) == 'number' and now() - k < 8) and math.max(AUTO_BEAT, 3.8 - (now() - k)) or AUTO_BEAT
+		-- (R62) the floor clears EHMartyKillAt in the same step as the death, so the time is remembered here
+		local k = p:GetAttribute('EHMartyKillAt') or caughtAt[p]
+		local since = if type(k) == 'number' then now() - k else math.huge
+		local beat = if since >= CATCH_SCENE and since < 8 then CATCH_BEAT else AUTO_BEAT
 		task.delay(beat, attempt)
 	end
 	-- (Dec 2) a body that dies in mid-air over a drop keeps falling (bodies are only held still once they are on the
@@ -464,6 +470,9 @@ function Service:Start()
 				self:_PublishPass(p)
 			end
 		end)
+		self._scope:Add(p:GetAttributeChangedSignal('EHMartyKillAt'):Connect(function()
+			caughtAt[p] = p:GetAttribute('EHMartyKillAt') or caughtAt[p]
+		end))
 		self._scope:Add(p:GetAttributeChangedSignal('EHDeadAt'):Connect(function()
 			if p:GetAttribute('EHDeadAt') ~= nil then
 				local s = self._spot[p]

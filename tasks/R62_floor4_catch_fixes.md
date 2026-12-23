@@ -1,0 +1,25 @@
+# R62: small Floor 4 fixes that Ryan's agent asked for
+
+Owner's order (22 December, 10:25 PM): Chinmay answered "Make the fixes" to "Should motion make those fixes?". Session: motion, in the same Studio turn as R61 Part 1. The requests come from `Ryan_Dec22_floor4_night.md`. Line numbers are git f76cee3. Only the changes below are approved.
+
+| # | File | Now | Change |
+|---|---|---|---|
+| 1 | server `Services/ReviveService`, `autoPass`, about line 408 | After a Marty catch, Extra Life waits at least `AUTO_BEAT` (1.6 s). By then the 4.5 s catch is over, so the 3.8 s part never matters | About .15 s after a Marty catch. Every other death keeps 1.6 s. The new catch holds the black until the right screen is ready, so check that Extra Life lifts into its own card with no flash of the room |
+| 2 | server `Floors/MartyFloor4`, `_Kill`, line 918 | `_Snap()` makes him jump on every screen at the start of the catch | Remove that one call. Keep the other `_Snap()` calls. Check from a teammate's screen that he does not slide through the victim |
+| 3 | same function, `ground`, about line 926 | The drop spot is taken from his hand, with no check that it is free | Check that a body fits there (leave out characters). If not, use the spot where the player stood when caught, then the nearest free spot. It must work for a downed player a teammate has to reach. `MartyCatch.clearSpot` already does this on the player's screen; the server should get it right first |
+| 4 | client `Utilities/MartyFloor4`, line 697 | `clamp(-yr*...)` | `clamp(yr*...)`. Look at him in a left and a right turn: he must lean into the turn |
+| 5 | same file, about line 720 | The first steps of a chase are as loud as the rest | Make the first two quieter, then normal. Keep "the closer, the louder" (Ryan, 1 December) |
+| 6 | same file, line 129 and from line 1354 | The camera scare never shows, for two reasons. It looks for a part named `F4CRT2__Screen`, which is now `F4CRT3__Screen`. It also uses fixed world positions: the screen near (99,-126,-66), the hall box Y -131 to -113, and the `Camera2` room box in the second picture. The floor plays about 150 studs higher | Accept the new name and keep the old one as a fallback. Turn all three fixed positions into offsets from a part of the floor, so they follow it. Check that Ryan's new props are in the folders the picture copies |
+
+## Rules
+- **Ryan's agent is still working near here** (the behind-you scare, the server door, how teammates see the hold). Read the live scripts from Studio first, compare them with git, and change only these lines in the live text. If one of its edits is in the same lines, stop and tell the lead.
+- Back up the three live scripts in `ServerStorage.BackupR62`. Leave a note in `ServerStorage.AgentNotes` that says which of its requests are done.
+- The teammate revive (R57) and the token refunds stay as they are. Run their checks again after 1, 2 and 3.
+- Codex is out until 27 December. Use the `code-review` skill for the two server files and add them to the list of owed reviews in `R54_motion.md`.
+
+## Done when
+- A solo catch with Extra Life and one without both end on the right screen.
+- A catch with the stand-in second player, beside a wall and in the open: the victim lands on free floor and the teammate can revive them.
+- The camera scare shows Hall B on the Monitoring Room screen, then the second picture. Send a capture of each.
+- Lean and steps checked in a real chase.
+- Saved, committed and pushed, with the version number here. Not published.

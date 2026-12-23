@@ -95,7 +95,11 @@ catchParams.FilterType = Enum.RaycastFilterType.Exclude
 catchParams.RespectCanCollide = true
 local function bodiesClear(self, root)
 	local ex = {}
-	for _, p in self.context.GetPlayers() do if p.Character then table.insert(ex, p.Character) end end
+	for _, p in self.context.GetPlayers() do
+		if p.Character then
+			table.insert(ex, p.Character)
+		end
+	end
 	catchParams.FilterDescendantsInstances = ex
 	local from = self.pos + Vector3.new(0, 3.5, 0)
 	return workspace:Raycast(from, root - from, catchParams) == nil
@@ -878,6 +882,50 @@ end
 -- Where the neck sits in his hand, in his feet frame (studs; X = his right, -Z = ahead), measured on the rig:
 local HOLD_NECK = { Vector3.new(1.28, 4.25, -2.88), Vector3.new(1.23, 4.5, -2.8) } -- your root, held (Hold1 / Hold2)
 local HOLD_IN = 1.15 -- (Nov 26 b: = MartyDeathCut T_PULL) seconds into the catch when he draws you in (Nov 24: quicker, matches MartyDeathCut T_PULL)
+-- (R62) where the body is put down: under his hand if a body fits there with nothing between it and where the player
+-- stood, else that spot itself, else the nearest free floor a step or two from it (a teammate has to reach them)
+local function dropSpot(hand, stood, floorY, characters)
+	local over = OverlapParams.new()
+	over.FilterType = Enum.RaycastFilterType.Exclude
+	over.FilterDescendantsInstances = characters
+	over.RespectCanCollide = true
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Exclude
+	ray.FilterDescendantsInstances = characters
+	ray.RespectCanCollide = true
+	-- the floor they stood on (they may be on a landing above him, or in mid-jump)
+	local below = workspace:Raycast(stood, Vector3.new(0, -14, 0), ray)
+	local bodyY = (if below then below.Position.Y else floorY) + 3
+	local from = Vector3.new(stood.X, bodyY, stood.Z)
+	local function free(x, z)
+		local under = workspace:Raycast(Vector3.new(x, bodyY, z), Vector3.new(0, -5, 0), ray)
+		if not under then
+			return nil
+		end
+		local at = Vector3.new(x, under.Position.Y + 3, z)
+		if
+			#workspace:GetPartBoundsInBox(CFrame.new(at + Vector3.new(0, 0.3, 0)), Vector3.new(1.8, 3.2, 1.8), over) > 0
+		then
+			return nil
+		end
+		local way = at - from
+		return if way.Magnitude < 0.05 or not workspace:Raycast(from, way, ray) then at else nil
+	end
+	local spot = free(hand.X, hand.Z) or free(stood.X, stood.Z)
+	if spot then
+		return spot
+	end
+	for _, reach in { 1.5, 3, 4.5, 6 } do
+		for i = 0, 11 do
+			local a = i * math.pi / 6
+			spot = free(stood.X + math.cos(a) * reach, stood.Z + math.sin(a) * reach)
+			if spot then
+				return spot
+			end
+		end
+	end
+	return from
+end
 function M:_Kill(victim)
 	local m = self.model
 	local p = victim.p
@@ -915,15 +963,14 @@ function M:_Kill(victim)
 		local o = HOLD_NECK[i]
 		return frame * Vector3.new(o.X, o.Y, o.Z)
 	end
-	self:_Snap()
-	self:_Publish(mp, yaw, 0)
+	self:_Publish(mp, yaw, 0) -- (R62) no _Snap: every screen eases him the last step in
 	local t0 = now()
 	m:SetAttribute('MartyKillAt', t0)
 	m:SetAttribute('MartyKillUserId', p.UserId)
 	-- (R54) the lift, the hold and the drop are drawn by every screen (ClientMotion); written here each frame they
 	-- arrived in network steps. The server only puts the body on the floor once the drop is over.
 	local a, b = held(1), held(2)
-	local ground = Vector3.new(b.X, floorY + 3, b.Z)
+	local ground = dropSpot(b, r.Position, floorY, ex)
 	local groundFrame = CFrame.lookAt(ground, ground - f)
 	Motion.Hold(p, {
 		a = CFrame.lookAt(a, a - f),
@@ -940,7 +987,11 @@ function M:_Kill(victim)
 	task.spawn(function()
 		-- still this catch: same body, same floor. Anything else lets go without the drop or the damage
 		local function holding()
-			return not self.stopped and self.state == 'Kill' and p.Parent ~= nil and r.Parent ~= nil and p.Character == c
+			return not self.stopped
+				and self.state == 'Kill'
+				and p.Parent ~= nil
+				and r.Parent ~= nil
+				and p.Character == c
 		end
 		while holding() and now() - t0 < KILL_SECONDS + Motion.DROP do
 			task.wait()
@@ -1230,7 +1281,12 @@ function M:_ChaseStep(dt)
 	end
 	-- anyone in arm's reach is caught
 	for _, c in crew do
-		if not protected(c.p) and flat(c.pos - self.pos).Magnitude <= CHASE_REACH and math.abs(c.pos.Y - 3 - self.pos.Y) < 5 and bodiesClear(self, c.pos) then
+		if
+			not protected(c.p)
+			and flat(c.pos - self.pos).Magnitude <= CHASE_REACH
+			and math.abs(c.pos.Y - 3 - self.pos.Y) < 5
+			and bodiesClear(self, c.pos)
+		then
 			self:_Kill(c)
 			return
 		end
@@ -1302,7 +1358,9 @@ function M:_ChaseStep(dt)
 		local d = flat(feet - self.pos)
 		-- (R57) nobody to go for but someone just revived: he stands off and faces them until they can be caught. He
 		-- must never run right onto them (d.Unit of nothing is not a number, and his position would stay broken)
-		if d.Magnitude < 0.05 or (protected(target.p) and d.Magnitude <= PROTECT_GAP and bodiesClear(self, target.pos)) then
+		if
+			d.Magnitude < 0.05 or (protected(target.p) and d.Magnitude <= PROTECT_GAP and bodiesClear(self, target.pos))
+		then
 			local yaw = d.Magnitude > 0.3 and math.atan2(-d.X, -d.Z) or self.yaw
 			self.path = nil
 			self:_Publish(self.pos, yaw, 0)
