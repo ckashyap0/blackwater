@@ -244,7 +244,7 @@ def render(delivery, out, quick):
     shoot('dry', eye, mid + ahead * 1.5, 60, [work_lamp(4200)], 1.2)
     clear(made)
     far = 300
-    spots = [('FilmA', -7, 4.2), ('FilmB', -1.5, 4.2), ('FilmC', 4, 4.2), ('FilmHead', -6, -.4), ('FilmPool', .6, -1.8), ('FilmEdge', -6.25, -7.2), ('FilmEdgeB', 6.25, -7.2)]
+    spots = [('FilmA', -3.5, 4.2), ('FilmB', 2, 4.2), ('FilmC', 7.5, 4.2), ('FilmHead', -9.5, 1.4), ('FilmPool', 2, -1.8), ('FilmEdge', -6.25, -7.2), ('FilmEdgeB', 6.25, -7.2)]
     box('Floor2', (60, 60, 1), (far, 0, -.5), conc)
     made = [lay(n, (far + x, y), (0, -1), .003, edge.get(n, wet)) for n, x, y in spots]
     key = light('AREA', (far - 9, 9, 11), (far, -1, 0), warm, 2600, size=3)

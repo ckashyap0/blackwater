@@ -275,7 +275,7 @@ def plan(name, line, rim_step, ring_step, core_step):
 
 
 STEPS = {'FilmA': (.24, .42, .66), 'FilmB': (.24, .42, .66), 'FilmC': (.24, .42, .66),
-         'FilmHead': (.15, .40, .60), 'FilmPool': (.32, .48, .74), 'FilmEdge': (.22, .48, 1.0), 'FilmEdgeB': (.22, .48, 1.0)}
+         'FilmHead': (.15, .48, .95), 'FilmPool': (.32, .48, .74), 'FilmEdge': (.22, .48, 1.0), 'FilmEdgeB': (.22, .48, 1.0)}
 
 
 def picture(path):
