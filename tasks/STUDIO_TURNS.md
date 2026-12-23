@@ -33,7 +33,7 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
 - **Scripts and texture ids changed on Floor 5, the lift and the yard.** Pull git first, and compare a live script with git before you write it.
 - **After any art or material change**, run `ServerStorage.ArtTools.WarmHolders.Build()` in Edit mode. Ryan's agent asks for this, so new models don't pop in when players join.
 
-## Now (23 December, 12:40 PM)
+## Now (23 December, 12:30 PM)
 
 - **Studio draws no frames.** The view size is normal (1106x804) but 0 frames in 3 seconds. A background `app_screenshot` did not wake it this time. Chinmay has to click inside the 3D view. Count `RenderStepped` for 3 seconds at the start of a turn: at 0, do only work that needs no picture, play feel or frame rate, then release.
 - **Game saved v1874** by floor3, not published. The pump tag and three lamp switches are in; the tag floated in v1873 and rests on feed pipe A now (lead checked against the real meshes). It also holds the yard's 2,492 new pieces (tanks, perimeter wall, ground). Nobody has seen them on screen. The old 389 are in `BackupR55.YardTanks`.
