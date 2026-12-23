@@ -203,24 +203,26 @@ local function otherMarty(marker)
 end
 
 ------------------------------------------------------------------ (R48) REALISM PATH
+-- (Dec 22 n, Ryan: 'quickly, scary, natural') Floor 4's peeks are out, a look, and gone in about a second (was 3-6 s).
+-- Same poses and the same order of hands, face and body: only the time between them went.
 local TUNE = {
-	CREEP_T = {1.6, 2.4}, -- s for the whole creep (fingers, then half the face) at full speed
-	HALF = {.45, .6}, -- how far toward pose A he leans while creeping (D = 0, A = 1): one eye, cheek and fingers
-	STARE = {.6, 1.4}, -- s he holds your stare once caught
-	STARE2 = {.5, .9}, -- s of the second stare after he leaned all the way out while you looked away
-	SLIP = {1.5, 3}, -- s he waits half out when nobody looks straight at him, then slips back with no sound
-	RETREAT_T = {.35, .5}, -- s for the pull back (a rush makes it 0.6x)
+	CREEP_T = {.28, .4}, -- s for the whole creep (fingers, then half the face) at full speed
+	HALF = {.6, .75}, -- how far toward pose A he leans while creeping (D = 0, A = 1): one eye, cheek and fingers
+	STARE = {.34, .46}, -- s he holds your stare once caught
+	STARE2 = {.3, .4}, -- s of the second stare after he leaned all the way out while you looked away
+	SLIP = {.6, .9}, -- s he waits half out when nobody looks straight at him, then slips back with no sound
+	RETREAT_T = {.13, .17}, -- s for the pull back (a rush makes it 0.6x)
 	OLD_STYLE_CHANCE = .25, -- this share of peeks uses the old quick full lean (CREEP_FAST, half = 1)
-	CREEP_FAST = {.75, .95},
+	CREEP_FAST = {.22, .3},
 	PERIPH_DEG = 65, -- the corner may be this far off the centre of view for the creep to start
-	STRAIGHT_SPD = .3, -- creep speed while you look straight at the corner before he is caught (so it still plays)
-	OFF_SPD = .5, -- creep speed while the corner is outside PERIPH_DEG
-	CATCH_T = .15, -- s of looking straight at him (once his fingers show) before he freezes
+	STRAIGHT_SPD = 1, -- creep speed while you look straight at the corner before he is caught (so it still plays)
+	OFF_SPD = 1, -- creep speed while the corner is outside PERIPH_DEG
+	CATCH_T = .05, -- s of looking straight at him (once his fingers show) before he freezes
 	CATCH_MIN = .3, -- creep progress before he can be caught (something must be showing)
 	AWAY_T = .3, -- s of looking away during the stare before he leans all the way out
-	EXTEND_T = .9,
-	TILT_T = .22, TILT_DEG = 4, -- the small head tilt before he goes
-	MAX_T = 9, -- s from the first move: after this he always pulls back
+	EXTEND_T = .25,
+	TILT_T = .14, TILT_DEG = 9, -- the small head tilt before he goes
+	MAX_T = 1.6, -- s from the first move: after this he always pulls back
 	BREATH_DEG = .8, BREATH_HZ = .25, DRIFT_DEG = 1.6, -- micro motion so a still man is never perfectly still
 	BED_VOL = .035, STARE_VOL = .09, FLICK_VOL = .34, STING_VOL = .4,
 	MUFFLE = {High = -30, Mid = -12, Low = 0}, -- the static bed is low-passed while he creeps, opens when caught
@@ -486,6 +488,87 @@ local function stepReal(a, cam, root, char, dt, now)
 	end
 end
 
+------------------------------------------------------------------ (Dec 23) FLOOR 4, ONE CLOCK
+-- 'everyone sees it at the same exact time': the server (Floors.F4ScareSync) stamps the start, MartyF4Scares calls
+-- Play on every screen, and where he is depends only on that clock. .97 s in all: out, one look, a tilt, gone.
+local SYNC_T = {OUT = .3, HIT = .24, TILT = .58, TILT_T = .12, GO = .82, BACK = .15}
+local pre = nil -- the copy made ready while a peek may play (never built in the frame it is needed)
+local function unprep() if pre then pre.a.model:Destroy() pre = nil end end
+local function prep(marker)
+	if pre and pre.marker == marker then return pre.a end
+	unprep()
+	local a = build(marker)
+	if not a then return nil end
+	a.marker = marker; a.hideShift = marker:GetAttribute('HideShift') or 1.2
+	a.peekHead = pointAt(a, 'A', 'Head', .12)
+	a.mustHide = {pointAt(a, 'A', 'LowerTorso', .05), pointAt(a, 'A', 'RightLowerLeg'), pointAt(a, 'A', 'LeftLowerLeg'),
+		pointAt(a, 'D', 'Head') - a.feet.RightVector * a.hideShift}
+	pre = {marker = marker, a = a}
+	return a
+end
+-- is this screen well placed for it: the corner near the middle of the view, and only his head and hands would show?
+function M.Ready(marker)
+	local cam = workspace.CurrentCamera; local char = Players.LocalPlayer.Character
+	local root = char and char:FindFirstChild('HumanoidRootPart')
+	if not cam or not root or active or otherMarty(marker) then return false end
+	local d = (root.Position - marker.Position).Magnitude
+	if d > (marker:GetAttribute('ViewMax') or 60) or d < (marker:GetAttribute('ViewMin') or 15) then return false end
+	local a = prep(marker)
+	if not a then return false end
+	local vis, dot = sight(cam, a.peekHead, {char})
+	return vis and dot > math.cos(math.rad(marker:GetAttribute('SeeDeg') or 28)) and bodyHiddenFrom(a, cam, char) and inZone(marker, root)
+end
+function M.Play(marker, variant, at, seed)
+	if active then finish(active) end
+	local a = prep(marker)
+	if not a then return false end
+	pre = nil
+	local rng = Random.new(seed)
+	a.variant = variant; a.sync = at; a.cur = copyPose(a.tf.D); a.hide = 1; a.bornAt = os.clock()
+	a.v = {half = .78 + .22 * rng:NextNumber(), seed = rng:NextNumber() * 100 + .37, ph = rng:NextNumber() * math.pi * 2}
+	a.half = {}
+	for _, n in Poses.Order do a.half[n] = a.tf.D[n]:Lerp(a.tf.A[n], a.v.half) end
+	if variant == 'low' then local dn = Vector3.new(0, -LOW, 0); a.base += dn; a.feet += dn; a.peekHead += dn end
+	if variant == 'shape' then
+		local h = Instance.new('Highlight'); h.Name = 'MartyShape'; h.FillColor = Color3.fromRGB(4, 4, 5); h.OutlineColor = h.FillColor
+		h.FillTransparency = 0; h.OutlineTransparency = 0; h.DepthMode = Enum.HighlightDepthMode.Occluded; h.Adornee = a.model; h.Parent = a.model
+	end
+	pose(a, 'D', 'D', 0); place(a, 1)
+	a.model.Parent = workspace.CurrentCamera
+	active = a
+	return true
+end
+function M.Playing() return active ~= nil and active.sync ~= nil end
+function M.Stop() if M.Playing() then finish(active) end end
+M.Unprep = unprep
+local function stepSync(a, cam, char, now)
+	local T = SYNC_T
+	local t = workspace:GetServerTimeNow() - a.sync
+	if t < 0 then return end
+	if t >= T.GO + T.BACK then finish(a) return end
+	if t < T.GO then
+		local chest = blendReal(a, a.tf.D, a.half, t / T.OUT, LEAD, inOut)
+		a.hide = 1 - a.v.half * chest; place(a, a.hide)
+		micro(a, now, .6)
+		if LAYERS then Rig.Nudge(a, 'Head', Rig.Rot(a, 'Head', 'Z', math.rad(TUNE.TILT_DEG) * inOut((t - T.TILT) / T.TILT_T))) end
+		a.eye0 = inOut((t - .1) / .16)
+		if t >= T.HIT and not a.hit then
+			a.hit = true
+			local vis, dot = sight(cam, a.peekHead, {char, a.model})
+			if vis and dot > .5 and t < .6 then
+				if a.variant ~= 'shape' then peekCue(a.marker, TUNE.STING_VOL) end
+				heartbeat()
+			end
+		end
+	else
+		if not a.src then a.src = liveSnap(a); a.hide0 = a.hide end
+		local chest = blendReal(a, a.src, a.tf.D, (t - T.GO) / T.BACK, TRAIL, quartInOut)
+		a.hide = a.hide0 + (1 - a.hide0) * chest; place(a, a.hide)
+	end
+	-- (the wall takes his eyes with his face: they never fade by themselves)
+	if a.variant == 'shape' then Rig.Halo(a, .9 * (a.eye0 or 0)) else eyes(a, EYE * (a.eye0 or 0)) end
+end
+
 local function tryPlace(marker, cam, root, char)
 	if otherMarty(marker) then return end -- (Nov 16) never two of him
 	local real = REALISM and not (not REALISM_F5 and (floorOf(marker) and floorOf(marker):GetAttribute('EncounterId')) == 'Level5') -- (Dec 20 f5fix)
@@ -496,6 +579,7 @@ local function tryPlace(marker, cam, root, char)
 	if d > maxD + 25 or d < minD then return end
 	local variant, on4 = f4Variant(marker)
 	if on4 then
+		if f4 and f4.Synced then return end -- (Dec 23) the server says when: M.Play
 		if variant == nil then return end -- (the deck is not drawn yet)
 		if variant == 'off' then done[marker] = true return end
 		if not f4Ledger().Ready('f4_peek', Players.LocalPlayer) then return end -- (never on top of another scare)
@@ -524,6 +608,7 @@ local function tryPlace(marker, cam, root, char)
 end
 
 local function step(a, cam, root, char, dt, now)
+	if a.sync then stepSync(a, cam, char, now) return end
 	if a.real then stepReal(a, cam, root, char, dt, now) return end
 	-- (Dec 22) his eyes burn while any of him is out, and the hall sinks a little round him (smooth, no flashing)
 	do

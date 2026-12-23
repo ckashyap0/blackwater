@@ -20,3 +20,9 @@ Edits are marked "Dec 23b"; originals are in `ServerStorage.BW_ScriptBackups/*_D
 - NOT tested: two real players, a real teammate revive, Extra Life, core restart, blackout, the Floor 4 jobs, phones. Tested solo with stand-in players only.
 - One playtest found `GameServer.Bootstrap` disabled. It is enabled now. If that was your R62 test, fine.
 - The stray `print()` in `Floors.TemporaryFloor` is gone in Studio (checked 23 Dec).
+
+### Dec 23, later: scares are in Studio too (Game v1891 saved, not published)
+- New server Script `Floors.F4ScareSync` plans Floor 4's scares and stamps each start time, so every screen plays the same one on the same clock (floor attributes `F4Armed`, `F4Scare`, `F4Feed`; player attribute `F4ScareMe`; RemoteEvent `Network.F4ScareReady`, checked on the server and rate limited). It never moves or hurts a player.
+- `MartyF4Scares`, `MartyPeek`, `MartyCatch`, `MartyGlitchFx`: last night's round plus the synced playback. Backups `*_Dec23a`.
+- Played solo with everything together: loads to Floor 4, no script errors on client or server. Not tested with two real players.
+- One natural run through the jobs, chase and lift is being played now; small fixes in both `MartyFloor4` files are possible until the finish note.

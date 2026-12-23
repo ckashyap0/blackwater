@@ -257,12 +257,15 @@ if RunService:IsClient() then task.spawn(function()
 end) end
 
 ------------------------------------------------------------------ the scene, on your screen
-local lastSide,lastRoar,lastLead=nil,nil,math.random(0,2)
-local function vary()
-	lastSide=lastSide and -lastSide or (math.random()<.5 and -1 or 1)
-	local i;repeat i=math.random(lastRoar and 1 or 2,#ROAR_AT) until i~=lastRoar;lastRoar=i
-	lastLead=lastLead%3+1
-	return {side=lastSide,roar=ROAR_AT[i],lead=lastLead}
+-- (Dec 22 n) worked out from the catch's own time stamp, so the crew watching see him roar on the same beat as the one he has
+local seenCatch={} -- [user id]={at,n,i,side}: his last catch of each player, counted on every screen
+function Catch.Vary(uid,killAt)
+	local c=seenCatch[uid];if c and c.at==killAt then return c end
+	c=c or {n=0,i=0};seenCatch[uid]=c;c.n+=1;c.at=killAt
+	local ms=math.floor(killAt*1000);local first=c.n>1 and 1 or 2;local span=#ROAR_AT-first+1
+	local i=first+ms%span;if i==c.i then i=first+(i-first+1)%span end
+	c.i=i;c.roar=ROAR_AT[i];c.side=c.side and -c.side or (ms%2==0 and 1 or -1);c.lead=ms%3+1
+	return c
 end
 -- stood up again after a catch: the card (or the death screen) already lifts from black, so the eyelids do not open a
 -- second time underneath it
@@ -286,7 +289,7 @@ function Catch.Play(killAt,feet)
 	local player=Players.LocalPlayer;local cam=workspace.CurrentCamera
 	local char=player and player.Character
 	if not (cam and char) then return false end
-	local var=vary()
+	local vk=Catch.Vary(player.UserId,killAt);local var={side=vk.side,roar=vk.roar,lead=vk.lead}
 	local ok,S=pcall(Catch.Scene,feet,var)
 	if not ok or not S then warn('[MartyCatch] not built: '..tostring(S));return false end
 	playing=killAt
@@ -547,6 +550,111 @@ if RunService:IsClient() then
 		end
 		last=cf
 	end)
+	-- THE HOLD (Dec 22 n, Ryan: 'to other players make sure the guy is holding the player up from the ground'): he has them
+	-- by the collar at the end of his arm, feet FEET_UP off the floor whatever size they are; his hand is really there (the
+	-- arm is solved to their neck each frame), they swing from it, he tips his head at them, leans in and roars on the same
+	-- beat as their own screen. Drawn over the floor's own pose, on every screen but the one he holds. It only poses the two
+	-- bodies that are there: no parts, nothing to leave behind. HOLD=false = the floor's plain pose.
+	local HOLD=true
+	local FEET_UP=1.25           -- studs of air under their feet
+	local NECK={1.18,3}          -- where he holds them: to his right, ahead (studs, his feet frame)
+	local GRIP=.62               -- his wrist to the middle of their neck
+	local DROP=8/60              -- = ClientMotion.DROP
+	local don,H=nil,nil
+	local Order=require(RS.Game.Shared.Config.MartyPeekPoses).Order
+	local function donor()
+		if don then return don end
+		local r=Rig.Build(CFrame.new(0,-400,0),Poses.Poses);if not r then return nil end
+		don={tf=r.tf,axes=r.axes,fp=r.fp,off=r.feet:Inverse()*r.base};r.model:Destroy();return don
+	end
+	local function swing(from,to)
+		local ax=from:Cross(to);local m=ax.Magnitude;if m<1e-6 then return CFrame.identity end
+		return CFrame.fromAxisAngle(ax/m,math.atan2(m,from:Dot(to)))
+	end
+	-- turn a bone about its own joint by a world rotation
+	local function turnBone(b,q) local W=b.TransformedWorldCFrame;b.Transform=b.Transform*(W:Inverse()*CFrame.new(W.Position)*q*CFrame.new(-W.Position)*W) end
+	local function reach(rig,T,w)
+		local U,L,Ha=rig.bones.RightUpperArm,rig.bones.RightLowerArm,rig.bones.RightHand
+		local Sp,E,W=U.TransformedWorldCFrame.Position,L.TransformedWorldCFrame.Position,Ha.TransformedWorldCFrame.Position
+		T=W:Lerp(T,w)
+		local a,b=(E-Sp).Magnitude,(W-E).Magnitude;local to=T-Sp;local dist=math.clamp(to.Magnitude,math.abs(a-b)+.05,(a+b)*.995)
+		local dir=to.Unit;local pole=(E-Sp)-dir*(E-Sp):Dot(dir);pole=pole.Magnitude>1e-3 and pole.Unit or -Vector3.yAxis
+		local x=(a*a-b*b+dist*dist)/(2*dist);local h=math.sqrt(math.max(0,a*a-x*x))
+		local E2=Sp+dir*x+pole*h;local W2=Sp+dir*dist
+		local keep=Ha.TransformedWorldCFrame.Rotation
+		turnBone(U,swing(E-Sp,E2-Sp))
+		local Lp=L.TransformedWorldCFrame.Position;local Wp=Ha.TransformedWorldCFrame.Position
+		turnBone(L,swing(Wp-Lp,W2-Lp))
+		local now=Ha.TransformedWorldCFrame.Rotation;turnBone(Ha,keep*now:Inverse())
+	end
+	local function neckOf(c)
+		local ut=c:FindFirstChild('UpperTorso') or c:FindFirstChild('Torso');local hd=c:FindFirstChild('Head')
+		local at=ut and ut:FindFirstChild('NeckRigAttachment') or ut and ut:FindFirstChild('NeckAttachment') or hd and hd:FindFirstChild('NeckRigAttachment')
+		if at then return at.WorldPosition end
+		return hd and hd.Position-hd.CFrame.UpVector*hd.Size.Y*.55 or nil
+	end
+	-- the whole picture at time t. feet = where he stands, live = where the floor has the body this frame
+	function Catch.PoseHold(rig,feet,char,t,var,st0)
+		local root=char:FindFirstChild('HumanoidRootPart');local hum=char:FindFirstChildOfClass('Humanoid');local neck=neckOf(char)
+		if not (root and neck) then return end
+		local st=t-var.roar;local tc=var.roar-CRACK
+		local go=smoother(st/.15)*(1-smooth((st-ROAR_LEN)/.4))
+		local out=sat((t-LEN)/DROP)                    -- he lets go
+		local w=smooth(t/.28)*(1-smooth(out))
+		local k=smooth((t-1.15)/.3)
+		-- him
+		for _,n in Order do local b=rig.bones[n];local p=rig.tf.Hold1[n]:Lerp(rig.tf.Hold2[n],k);b.Transform=(st0 and t<.28) and st0[n]:Lerp(p,smooth(t/.28)) or p end
+		Rig.Nudge(rig,'UpperTorso',Rig.Rot(rig,'UpperTorso','X',d((-9*go+4*smooth((st+.3)/.2)*(1-smoother(st/.12))*(st>-.4 and 1 or 0)+n2(t,3)*1*go)*(1-out))))
+		-- them: hung by the neck from the end of his arm, on their own weight
+		local rel=root.CFrame:PointToObjectSpace(neck)
+		local leg=hum and hum.RigType==Enum.HumanoidRigType.R15 and hum.HipHeight+root.Size.Y/2 or 3
+		local y=math.clamp(rel.Y+leg+FEET_UP,4.7,7)
+		local N=feet*V(NECK[1],y,-NECK[2]+.18*k)
+		local Sp=rig.bones.RightUpperArm.TransformedWorldCFrame.Position
+		local arm=(rig.bones.RightLowerArm.TransformedWorldCFrame.Position-Sp).Magnitude+(rig.bones.RightHand.TransformedWorldCFrame.Position-rig.bones.RightLowerArm.TransformedWorldCFrame.Position).Magnitude
+		local far=arm*.985+GRIP;if (N-Sp).Magnitude>far then N=Sp+(N-Sp).Unit*far end
+		local sway=CFrame.Angles(d(3*math.sin(t*3.1)*math.exp(-t*.45)-7*go),0,d(2.5*math.sin(t*2.3+1)*math.exp(-t*.35)+n2(t,9)*2*go))
+		local rot=root.CFrame.Rotation*sway
+		local want=N-rot*rel
+		local pw=smooth(t/.3)*(1-out*out)
+		root.CFrame=CFrame.new(root.Position:Lerp(want,pw))*root.CFrame.Rotation:Lerp(rot,pw)
+		local at=root.CFrame*rel
+		-- his hand, at their collar; his face, on theirs
+		reach(rig,at+(Sp-at).Unit*GRIP-V(0,.06,0),w)
+		local hb=rig.bones.Head;local W=hb.TransformedWorldCFrame;local fwd=W:VectorToWorldSpace(-rig.axes.Head.Z)
+		local hd=char:FindFirstChild('Head');local to=((hd and hd.Position or at)-(W.Position+W.Rotation*V(0,.3,0))).Unit
+		local q=swing(fwd,to);local ax,ang=q:ToAxisAngle();turnBone(hb,CFrame.fromAxisAngle(ax,math.min(ang,1)*w))
+		local crack=smoother((t-tc)/.13)
+		hb.Transform=hb.Transform*Rig.Rot(rig,'Head','Z',d(var.side*(8*smooth((t-.35)/math.max(.3,tc-.35))+26*crack)*(1-go)*w+n2(t,15)*3*go))*Rig.Rot(rig,'Head','X',d(12*go))
+		if rig.fp then local g=.6*smooth((t-.35)/.6)*(1-go)*(1-out);Rig.FaceMix(rig,{grin=g,roar=go}) end
+		return N
+	end
+	Catch._donor=donor
+	if HOLD then
+		RunService:BindToRenderStep('BlackwaterHoldOthers',Enum.RenderPriority.Camera.Value+10,function() -- (after the glide above)
+			local m=workspace:FindFirstChild('MartyF4Local');local who,at=nil,nil
+			if m then
+				pcall(donor) -- (built while he is about, so the catch itself never waits for it)
+				for _,p in Players:GetPlayers() do local v=p:GetAttribute('EHMartyHeldAt');if type(v)=='number' and p.Character and watched(p) then who,at=p,v end end
+			end
+			if not who or not don then H=nil;return end
+			if not H or H.at~=at or H.model~=m then
+				H={at=at,model=m,bones={},from={},roared=false}
+				for _,b in m:GetDescendants() do if b:IsA('Bone') then H.bones[b.Name]=b end end
+				for _,n in Order do if not H.bones[n] then H.bad=true;break end;H.from[n]=H.bones[n].Transform end
+				H.rig={model=m,bones=H.bones,tf=don.tf,axes=don.axes,fp=don.fp}
+			end
+			if H.bad then return end
+			local t=workspace:GetServerTimeNow()-at
+			local var=Catch.Vary(who.UserId,at)
+			local held=RunService:IsStudio() and workspace:GetAttribute('BWDebugCutT');if type(held)=='number' then t=held end
+			local ok,err=pcall(Catch.PoseHold,H.rig,m:GetPivot()*don.off:Inverse(),who.Character,math.clamp(t,0,LEN+DROP),var,H.from)
+			if not ok then warn('[MartyCatch] hold: '..tostring(err));H.bad=true;return end
+			if t>=var.roar-.05 and not H.roared then H.roared=true
+				if t<var.roar+.6 then pcall(function() require(RS.Game.Shared.Utilities.MartyRoar).Sound(H.bones.Head.TransformedWorldCFrame.Position,1) end) end
+			end
+		end)
+	end
 	Players.PlayerRemoving:Connect(function(p) held[p]=nil;facing[p]=nil;turn[p]=nil end)
 end
 
