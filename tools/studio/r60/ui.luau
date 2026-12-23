@@ -56,7 +56,7 @@ pump.Set.Label.TextSize = 32
 local scope = body.Scope
 local scr = scope.Screen
 set(scr.Tag, { Text = 'REF 4 MAR 74', TextSize = 32, Position = O(14, 4), Size = O(260, 38) })
-set(scr.Stamp, { TextSize = 32, Position = U(1, -14, 0, 4), Size = O(220, 38) })
+set(scr.Stamp, { TextSize = 32, Position = U(1, -72, 0, 4), Size = O(220, 38) }) -- clear of the close button
 for _, n in { 'Grid', 'Ref', 'Live' } do set(scr[n], { Position = O(14, 46), Size = U(1, -28, 1, -60) }) end
 for _, n in { 'Freq', 'Gain' } do
 	local g = scope[n]

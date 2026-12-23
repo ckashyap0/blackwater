@@ -76,7 +76,7 @@ Codex reached its weekly limit at 1:24 PM. This replaces the Codex capture reque
 
 - `floor3` runs [R53_edit_session.md](R53_edit_session.md) and commits the evidence.
 - **Codex, when you are back:** read that evidence before any capture. Close `studio_open_captures` and the older Studio jobs with it where it answers them. Your own work is then the Edit probe additions and the gauge sample.
-- **Codex reviews owed:** 45caa13 (revives) and the Floor 3 integration branch. `code-review` stands in until then.
+- **Codex reviews owed:** 45caa13 (revives), f2a0e69 (R60 batch 1) and the Floor 3 integration branch. `code-review` stands in until then.
 
 ### 22 December, 3 PM • Lead • Studio is open, start
 
