@@ -18,7 +18,7 @@ Backup: `ServerStorage.BackupR60` (`B1_Scripts`, `B1_Screens`). Tools: `tools/st
 | A6 lift opens after the ending | PASS | Run: Lift 35.6 s, cut 35.7 s, hall lights die 43.6 s, floor complete 44.2 s. Without a payoff: complete after 17.9 s. Checks: pause in the middle, refused completion, completes once |
 | A7 key always reachable | PASS in checks | Top, middle and foot of the shaft and over nothing: moved to the stand. Beside the hatch: left alone. A key dropped by hand in Play: Not tested |
 | A8 Marty leaves at the end | PASS | Run: real catch at 133.7 s, Lift forced at 134.7 s, player returned to the checkpoint, he was Hidden at 137.3 s, lift opened after. Checks: with a crewmate the caught player goes down |
-| A9 dosing gauge clear of the wheel | PASS by numbers | Rays from five standing spots reach the wheel's own collider, never the gauge. Post foot at floor height (-280). Picture: Not tested, Studio draws no frames |
+| A9 dosing gauge clear of the wheel | PASS by numbers | Rays from five standing spots reach the wheel's own collider, never the gauge. Post foot at floor height (-280). Picture: [batch1_pictures.jpg](batch1_pictures.jpg), Play, 23 December 2:35 PM. Gauge and wheel are both clear from the south and the west. From the east you see the board's edge only. The view from the door was not taken |
 | A10 windows and gauges readable | PASS by numbers | Buttons 45 px at 375 x 812 and 71 px at 812 x 375, text 16.4 px or more, no text cut off, gauge states 23% to 31% of the board. The sample stamp was moved 58 px left after this measurement, clear of the close button: worked out, not measured again in Play. Phone and picture: Not tested |
 | A11 HIDE and first warning | PASS | Run: one warning for a player in the hall. Checks: HIDE follows his state, warning once and only in the hall. The warning stays 4.6 s |
 | A12 time slip on the hall floor | PASS | Run: it started on the hall floor beside breaker 4. A runner (18 studs/s) crosses from a breaker to the hatch in about 4 s, under the 6 s rule, so a runner can miss it there. A walker (12) gets it |
@@ -28,13 +28,13 @@ Backup: `ServerStorage.BackupR60` (`B1_Scripts`, `B1_Screens`). Tools: `tools/st
 | Line | Result | Proof or reason |
 |---|---|---|
 | J1 answer within .15 s | Not tested | Needs a hand on the key and a drawn screen |
-| J2 three signs per step | Not tested | Breakers keep their light, sound and gauge text; nobody has watched them |
+| J2 three signs per step | Not tested | One picture only (breaker 4 in the blackout): sign and "OFF" are easy to read. The step itself, its light and its sound: Not tested. Seen in passing: every panel shows yellow, red and green lamps lit at once while the power is out |
 | J3 every hold moves a part | Not tested | This batch changed no moving part |
 | J4 holds .8 to 3 s, no empty wait over 6 s | Holds: PASS by numbers. Wait: open | Lead check: `InteractionService` adds .5 s (`HoldBonus`) to every hold, so a player feels .8 s on a step and 1.3 s on a breaker. With no payoff cut the lift takes up to 18 s |
 | J9 one, two, four players | Not tested with real players | Stand-ins cover one and two workers, a partner down, a pause, two on one breaker. Four players and joining late: no |
 | W1 objectives | PASS | All lines measured with the bar's real width at 375 px: two lines at most, one on desktop |
 | W2 sounds like people | Not tested | `humanizer` found nothing to change, no long dash. Chinmay still has to read the lines aloud |
-| W7 windows | PASS by numbers | See A10. A real phone: Not tested |
+| W7 windows | PASS by numbers | See A10. Pictures at both phone scales in batch1_pictures.jpg: all text and buttons readable, the stamp is clear of the X. A real phone: Not tested |
 | P5 scripts | PASS | No new per-frame loop. Server console: no error or warning. Client: only the old shadowed PointLight notes |
 | P6 server decides | PASS | Stage and Alive checks unchanged, the end is decided by the server alone. `code-review` found no important issues. Codex review owed after 27 December: f2a0e69 |
 
