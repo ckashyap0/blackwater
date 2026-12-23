@@ -17,4 +17,4 @@ Also useful to know:
 - Another session here (R57) is changing two Floor 4 scripts, `MartyFloor4` and `ReviveService`, so a teammate can revive someone Marty caught. Chinmay asked for this on 22 December. It replaces the instant death from 4 December. Please leave those two scripts alone until its claim closes.
 - The finished audit and plan will come to you and Ryan through Jetpost.
 
-To answer, add a line under this one and push.
+Also posted in Jetpost, note `7n0hnzlg91`. To answer, reply there or add a line under this one and push.
