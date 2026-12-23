@@ -447,6 +447,61 @@ function Checks.Run()
   local a=k.people[1];k.mm:_Enter('Hunt',{repath=0});k.mm:_Kill(a);k.mm.stopped=true;task.wait(3.9)
   assert(#k.hits==0 and a:GetAttribute('EHLifeState')=='Alive' and not a.Character.PrimaryPart.Anchored)
  end)end)
+ -- (R60 D4) the look of the black water, with plain parts in place of the art
+ local function film(head,fn)
+  local Film=require(game.ReplicatedStorage.Game.Shared.Utilities.BlackWaterFilm)
+  local kit=Instance.new('Folder');local folder=Instance.new('Folder');local segs,cum={},{}
+  for n,s in {FilmA=Vector3.new(4,.12,4.6),FilmB=Vector3.new(4,.12,4.6),FilmC=Vector3.new(4,.12,4.6),FilmHead=Vector3.new(5,.12,5.5),FilmPool=Vector3.new(6,.12,6)} do
+   local p=Instance.new('MeshPart');p.Name=n;p.Size=s;Instance.new('SurfaceAppearance').Parent=p;p.Parent=kit
+  end
+  local st=Instance.new('SurfaceAppearance');st.Name='StainLook';st.Parent=kit
+  for i=1,6 do
+   local g=Instance.new('Part');g.Name='Seg'..i;g.Size=Vector3.new(3.2,.1,4.9);g.CFrame=CFrame.new(0,10,-(i-.5)*4);g.Parent=folder
+   Instance.new('Texture').Parent=g;segs[i]=g;cum[i]=i*4
+  end
+  local v=Film.new(folder,segs,cum,kit,head)
+  local function run(sec,target,calm)for _=1,math.round(sec*60)do v:Step(1/60,target,calm==true) end end
+  local ok,err=xpcall(function()fn(v,folder,run)end,debug.traceback);folder:Destroy();kit:Destroy();assert(ok,err)
+ end
+ local function front(p)return -(p.Position.Z)+p.Size.Z/2 end -- how far along the path a part reaches
+ test('The film never lies in front of its own head, and never leaves a gap behind it',function()film(1,function(v,folder,run)
+  for step=1,24*4 do
+   run(.1,math.min(24,1+step*.3))
+   local h=folder.FilmHead;assert(h.Transparency==0,'the head is gone')
+   assert(math.abs(front(h)-(v.Head+.4))<.05,'the head is not at the front')
+   local back=-h.Position.Z-h.Size.Z/2;local reach=3 -- the pool
+   for i=1,6 do local p=folder['Film'..i];if p.Transparency<1 then assert(front(p)<=front(h)+.05,'piece '..i..' is in front of the head');reach=math.max(reach,front(p)) end end
+   assert(back<reach-.3,string.format('a gap of %.2f behind the head at %.1f',back-reach,v.Head))
+  end
+  run(1.5,24);for i=1,6 do local p=folder['Film'..i];assert(p.Transparency==0 and math.abs(p.Size.X-4)<.01,'piece '..i..' is not whole') end
+  assert(v:Count()<=24)
+ end)end)
+ test('The old boxes and their rings stay hidden, and the film lies on the floor',function()film(9,function(_,folder,run)
+  run(1,9)
+  for i=1,6 do assert(folder['Seg'..i].Texture.Transparency==1,'rings still draw') end
+  for _,p in folder:GetChildren()do if p.Name:match('^Film') then local low=p.Position.Y-p.Size.Y/2;assert(low>=9.95-1e-3 and low<=9.98,p.Name..' at '..low) end end
+  assert(math.abs(folder.Film1.Position.Y-folder.Film2.Position.Y)>.009,'two pieces lie in one plane')
+  assert(not folder.Film1.CanQuery and not folder.FilmHead.CanCollide)
+ end)end)
+ test('It swells once before it goes, holds still in Reduce Motion, and always catches up',function()
+  film(9,function(v,folder,run)
+   run(1,9);local most=0;for _=1,24 do run(1/60,14);most=math.max(most,folder.FilmHead.Size.X) end
+   assert(most>5.6 and most<5.8,'swell '..most);assert(math.abs(v.Head-9)<.3,'it left before the swell was over')
+   run(1.2,14);assert(math.abs(v.Head-14)<.1 and math.abs(folder.FilmHead.Size.X-5)<.01)
+  end)
+  film(9,function(v,folder,run)
+   run(1,9,true);for _=1,90 do run(1/60,17,true);assert(math.abs(folder.FilmHead.Size.X-5)<.01,'swelled');for i=1,6 do local p=folder['Film'..i];assert(p.Transparency==1 or math.abs(p.Size.X-4)<.01,'a piece grew') end end
+   assert(math.abs(v.Head-17)<.1)
+  end)
+ end)
+ test('Where it has been a dull stain dries in twenty seconds, and wet film comes back over it',function()film(24,function(v,folder,run)
+  run(3,0);local p=folder.Film3
+  assert(folder.FilmHead.Transparency==1 and folder.FilmPool.Transparency==1,'the drain is still wet')
+  assert(p.Transparency>.5 and p.Transparency<.7,'no stain: '..p.Transparency);assert(p:FindFirstChild('StainLook'),'the stain still shines')
+  run(3,24);assert(p.Transparency==0 and not p:FindFirstChild('StainLook'),'it did not get wet again')
+  run(24,0);for i=1,6 do assert(folder['Film'..i].Transparency==1,'stain '..i..' is still there') end
+  assert(p.Parent==folder and v.Head<.05,'TimeSlip needs every piece in the folder')
+ end)end)
  return {results=results}
 end
 return Checks

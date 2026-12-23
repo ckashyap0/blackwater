@@ -4,7 +4,8 @@
 -- Presentation only; the server owns all state (Floors.BlackWaterReach, Floors.Level3Floor).
 --  * BLACK WATER: each reach (a Folder tagged BlackWaterReach) publishes Head, its wet length. The film
 --    parts up to Head fade in; the rest fade out. Nearby film ripples with nothing touching it. A wet crawl
---    sound follows the head while it moves.
+--    sound follows the head while it moves. (R60 D4) On Level 3 the film is drawn with meshes by
+--    Utilities.BlackWaterFilm; Floors 2 and 1 keep the fading boxes below.
 --  * TORCH OUT: the authored FiltrationHud.Torch panel while black water holds the flashlight dead, a fizz as
 --    the beam dies and a dead click on F.
 --  * HAZE: the player's own blur and grade from EHL3Haze (standing on film).
@@ -25,6 +26,7 @@ local Refs=require(Shared.Utilities.FloorRefs)
 local Config=require(Shared.Config.Level3)
 local Knock=require(Shared.Utilities.KnockSignal)
 local MartyGrey=require(Shared.Utilities.MartyGrey)
+local BlackWaterFilm=require(Shared.Utilities.BlackWaterFilm)
 local Controller={};Controller.__index=Controller
 local EASE=TweenInfo.new(.3,Enum.EasingStyle.Quart,Enum.EasingDirection.Out)
 local L=Config.Light
@@ -51,13 +53,15 @@ end
 ------------------------------------------------------------------ bind a floor copy
 function Controller:_Bind(floor)
  local b={reaches={}}
+ local kit=floor:GetAttribute('EncounterId')=='Level3' and BlackWaterFilm.Kit() or nil
  for _,f in CS:GetTagged('BlackWaterReach')do
   if f:IsDescendantOf(floor) then
    local segs={}
    for _,s in f:GetChildren()do local n=s:IsA('BasePart') and tonumber(string.match(s.Name,'^Seg(%d+)$'));if n then segs[n]=s end end
    local cum,total={},0
    for i,s in ipairs(segs)do total+=math.max(0,s.Size.Z-.9);cum[i]=total;s.LocalTransparencyModifier=0;s.Transparency=1 end
-   table.insert(b.reaches,{folder=f,segs=segs,cum=cum,alpha=table.create(#segs,0),head=f:GetAttribute('Head') or 0})
+   local head=f:GetAttribute('Head') or 0
+   table.insert(b.reaches,{folder=f,segs=segs,cum=cum,alpha=table.create(#segs,0),head=head,film=kit and #segs>0 and BlackWaterFilm.new(f,segs,cum,kit,head) or nil})
   end
  end
  b.monitor=Refs.Find(floor,'ChamberMonitor')
@@ -70,7 +74,8 @@ function Controller:_Film(b,dt,eye)
  local t=os.clock()
  for _,r in b.reaches do
   local target=r.folder:GetAttribute('Head') or 0
-  r.head+=(target-r.head)*(1-math.exp(-dt*6))
+  if r.film then r.film:Step(dt,target,self._player:GetAttribute('EHReduceMotion')==true);r.head=r.film.Head
+  else r.head+=(target-r.head)*(1-math.exp(-dt*6)) end
   -- (R44) a wet crawl you can hear while the film is moving, from its head
   local moving=math.abs(target-r.head)>.3
   -- (R45b playtest) the film's rings stream the way it moves, so a film drawn to a lamp reads as running to it
@@ -95,7 +100,7 @@ function Controller:_Film(b,dt,eye)
     c.snd.Volume=c.vol
    end
   end
-  for i,s in ipairs(r.segs)do
+  if not r.film then for i,s in ipairs(r.segs)do
    local start=(r.cum[i-1] or 0)
    local want=r.head>start+.4 and 1 or 0
    local a=r.alpha[i]
@@ -113,7 +118,7 @@ function Controller:_Film(b,dt,eye)
      tex.Transparency=.55+.3*math.sin(t*1.3+i*2.1)
     end
    end
-  end
+  end end
  end
 end
 ------------------------------------------------------------------ beds
