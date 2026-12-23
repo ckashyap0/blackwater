@@ -1,7 +1,7 @@
 # Floor 3 (Chemical Plant): action plan
 
 Round R60, 23 December 2026. Answers `R60_floor3_audit.md` (finding IDs F3-01 to F3-44). Written for a builder who has read nothing else.
-**Do not start before Chinmay and Ryan have both agreed.** Chinmay said yes to Q1 to Q5 and picked sign option A on 23 December. Ryan has not answered. Nothing in this plan has been built.
+**Both owners agreed on 23 December: build it.** Chinmay said yes to Q1 to Q5 and picked sign option A. Ryan approved the same day (Chinmay asked in person and passed it on). Batches go in order. Status of each batch: `R63_bar/<batch>.md`.
 
 > **The bar: `R63_quality_bar.md`. Read it before you touch anything.** Chinmay, 23 December: "make sure the additions are true to the game and every single new model or aspect is set to a very high bar of quality". It gives a number or a test for every model, job, sound, light and word here. A piece that fails one line does not go into the game. An item is accepted when its own **Accept** line and every line of the bar that applies have passed.
 
@@ -17,7 +17,7 @@ The plan is written around the defaults. Changing an answer changes only the ite
 | Q5 | Do the later machines (reverse osmosis, UV, speed drive, UPS, digital analyser rack) leave this 1974 floor? | Yes | E2 |
 | Q6 | Which sign option, A, B or C? Asked in `R59_floor3_signs.md` | **A** (Chinmay, 23 December) | F1 |
 
-Chinmay: yes to all five defaults, 23 December. Ryan: open.
+Chinmay: yes to all five defaults, 23 December. Ryan: approved, 23 December, through Chinmay.
 
 Settled, not questions: Marty may be seen and heard here outside a chase as the supervisor (Chinmay, 21 December, replaces Ryan's 14 December rule). A teammate can revive someone he catches (Chinmay, 22 December, replaces the instant death). The booth shows ordinary Marty. Every step keeps its white outline, never on a person. Objectives are in sentence case. Do not say on this floor that the bad water reaches a town: that belongs to Floor 1.
 

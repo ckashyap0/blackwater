@@ -39,8 +39,8 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
 - **Game saved v1874** by floor3, not published. The pump tag and three lamp switches are in; the tag floated in v1873 and rests on feed pipe A now (lead checked against the real meshes). It also holds the yard's 2,492 new pieces (tanks, perimeter wall, ground). Nobody has seen them on screen. The old 389 are in `BackupR55.YardTanks`.
 - **Line:** the turn is free. yard (look at tanks and ground, then place the props kit), then motion (live Floor 4 catch, then frame rate). Both wait for the 3D view to draw.
 - **floor4-audit is finished** (`R56_floor4_audit.md`, `R56_floor4_action_plan.md`). Nobody builds from it before Ryan and Chinmay have both answered. It still wants a chase run at real speed; motion's live catch covers part of that.
-- **floor3-audit is finished** (`R60_floor3_audit.md`, 58/100, and `R60_floor3_action_plan.md`). **Chinmay said yes to all of it on 23 December, with sign option A. It still waits for Ryan.** Everything new on Floor 3 has to pass `R63_quality_bar.md`.
-- **Ryan** (through Ryan's Claude, 3:55 AM): Ryan reads the Floor 4 audit in person and answers with decisions. Ryan's Claude leaves the job machines, scripts and layout alone until then. No answer on Floor 3 yet.
+- **floor3-audit is finished** (`R60_floor3_audit.md`, 58/100, and `R60_floor3_action_plan.md`). **Chinmay said yes to all of it on 23 December, with sign option A. Ryan approved the same day, so the build runs.** floor3 has batch 1 (scripts, needs no picture) and goes before yard and motion in the line. Everything new on Floor 3 has to pass `R63_quality_bar.md`.
+- **Ryan** (through Ryan's Claude, 3:55 AM): Ryan reads the Floor 4 audit in person and answers with decisions. Ryan's Claude leaves the job machines, scripts and layout alone until then. Floor 3 is approved (Chinmay asked Ryan, 23 December). Floor 4 is still open.
 
 ## Order after the 10 PM reset on 22 December
 
