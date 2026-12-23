@@ -1,6 +1,7 @@
-"""Which yard texture packs has Roblox really built? Reads only, needs no Studio turn (Studio open in Edit mode).
+"""Which texture packs has Roblox really built? Reads only, needs no Studio turn (Studio open in Edit mode).
 
-  python tools/studio/r55/pack_built.py
+  python tools/studio/r55/pack_built.py                 the yard
+  python tools/studio/r55/pack_built.py Level3 Level4   other floors (names under BlackwaterAuthoring)
 
 Studio draws a pack from the source pictures, so a pack can look right there and still not be built on Roblox's side.
 """
@@ -19,14 +20,14 @@ local function pack(d)
 	return id and #id > 9 and id or "0"
 end
 local seen, used, o = {}, {}, {}
-for _, d in workspace.BlackwaterAuthoring.SurfaceYard:GetDescendants() do
+for _, root in { ROOTS } do for _, d in workspace.BlackwaterAuthoring[root]:GetDescendants() do
 	if d:IsA("SurfaceAppearance") then
 		local k = d.ColorMap .. d.NormalMap .. d.RoughnessMap .. d.MetalnessMap
-		if not seen[k] then seen[k] = true o[#o + 1] = d.Parent.Name .. " " .. pack(d) end
+		if not seen[k] then seen[k] = true o[#o + 1] = d.Parent.Name:gsub(" ", "_") .. " " .. pack(d) end
 	elseif d:IsA("BasePart") and d.MaterialVariant ~= "" then used[d.MaterialVariant] = true end
-end
+end end
 for _, m in game:GetService("MaterialService"):GetDescendants() do
-	if m:IsA("MaterialVariant") and used[m.Name] then o[#o + 1] = m.Name .. " " .. pack(m) end
+	if m:IsA("MaterialVariant") and used[m.Name] then o[#o + 1] = m.Name:gsub(" ", "_") .. " " .. pack(m) end
 end
 return table.concat(o, "\n")
 '''
@@ -51,7 +52,7 @@ def ask(rows, out):
 
 
 b = B.Bridge(timeout=60)
-ok, text, _ = b.tool("execute_luau", {"studio_id": b.studio_id("Game"), "datamodel_type": "Edit", "code": LIST})
+ok, text, _ = b.tool("execute_luau", {"studio_id": b.studio_id("Game"), "datamodel_type": "Edit", "code": LIST.replace("ROOTS", ", ".join('"%s"' % x for x in sys.argv[1:] or ["SurfaceYard"]))})
 b.close()
 if not ok:
     raise SystemExit(text)
