@@ -58,7 +58,7 @@ This covers every model, script, sound, light, word and movement added by `R60_f
 ## Every new model, its class and its limit
 `bar.py` reads this table. The name is the `Prop` name in the kit. Parts a hand touches are props of their own, so they get the hand class. Need a model that is not here? Add its row first, and the lead agrees to it.
 
-**Four copies or more (M10):** `PedestalBody`, `PedestalWheel`, `PedestalScale`, `GaugeCase`, `BreakerHandle`, `WashTableBody`, `WashTableTop`, `HideLocker`, `DuctSection`
+**Four copies or more (M10):** `PedestalBody`, `PedestalWheel`, `PedestalScale`, `GaugeCase`, `BreakerHandle`, `WashTableBody`, `WashTableTop`, `HideLocker`, `DuctSection`, `FilmEdge`
 
 **Has to move (M12):** `SamplePointTaps`, `PedestalWheel`, `PedestalScale`, `BreakerHandle`, `WashTableTop`, `BypassWheel`, `HeaderLever`, `FanStarterControls`, `FanRotor`
 

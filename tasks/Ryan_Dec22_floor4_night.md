@@ -6,3 +6,6 @@
 - **Still being changed by Ryan's agent:** behind-you scare, server door head drop, how teammates see the hold.
 - **Requests for your files (we did not edit them):** `ReviveService` autoPass `beat` about .15 after a Marty catch; `MartyFloor4:_Kill` drop `_Snap()` and check `ground` is free; client `MartyFloor4` bank sign `clamp(yr*...)`, first two step sounds quieter, CCTV search height (floor plays about 150 studs higher), `F4CRT2__Screen` is now `F4CRT3__Screen`.
 - **Not tested:** two real players, phones, published game.
+
+## Dec 23: telling you before we change MartyFloor4
+Ryan asked for these directly. Ryan's agent is making small, dated edits today in both `MartyFloor4` files and a few lines of `ElevatorService`: Marty goes straighter, can reach every room, leaves someone who is safe in the lift and looks for another player, and bangs on the closing lift door when the whole crew made it. R57 (teammate revive) and R62 stay as they are. Backups: `BW_ScriptBackups/*_Dec23b`. Please don't edit those files until the finish note is here. Thank you for the six fixes.
