@@ -19,7 +19,7 @@ F4Mug|repair|shape good, plain|M3
 F4StackChair|keep|red vinyl, chrome legs, rubber feet: matches the reference kitchen|M4
 F4Lunchbox|keep|worn blue steel, clasp|M4
 F4Thermos|repair|plain cream cylinder|M3
-F4Bottle|replace|three green wine bottles on a works break table, in a game for 13+. Use a milk bottle and a squash bottle|L1
+F4Bottle|replace|two green wine bottles on a works break table, in a game for 13+. Use a milk bottle and a squash bottle|L1
 WallTelephone|keep|dial, cord, enamel: one of the best small props|M2 M4
 F4BreakTable|repair|plain cream top and legs|M3
 F4WaterCooler|repair|plain white body, grey bottle|M3
