@@ -67,3 +67,10 @@ Next, in one Studio turn (rejoin the line):
 
 ## Header pump in a crew of two (note for floor3-audit J2, 22 Dec)
 Measured from the live floor: header pump to bypass wheel is about 132 studs in a straight line. The latch counts who is within 40 studs of either, so a player walking between them is near neither for roughly the middle 50 studs, and more along the real path. With 60% pressure the header then latches for good. That supports J2. **Not seen in play:** this turn had one player, and a crew of one latches by design. No fix made.
+
+## Paused 22 Dec 11:57 PM at 87% usage (resets 3 AM)
+Got the Studio turn at 11:56 PM and gave it back with **no change in Studio**. Latest confirmed save is v1866 (motion's R62). My own last save is v1861. After the reset:
+1. Check usage, read `STUDIO_TURNS.md`, then `turn.py wait floor3 "pump tag and three lamp switches, WarmHolders, save"`.
+2. Follow "Art turn, prepared" above. In Play, also check the outlines on the dosing valve and the dosing and hatch lamp switches, then run Level3Checks (19 expected).
+3. Save, write the version here, release. Then tell the lead that `floor3-audit` can start.
+Waiting on Chinmay: sign option A, B or C. Waiting on Ryan: which hat rail.
