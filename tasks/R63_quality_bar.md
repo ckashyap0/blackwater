@@ -13,7 +13,7 @@ This covers every model, script, sound, light, word and movement added by `R60_f
 |---|---|---|
 | 1. Reference | Builder | Three photos of the real thing found first, one of them British, and at least one dated 1975 or earlier or showing equipment from then. Links, year and the real size in cm go in `R63_bar/refs.md`. No photo, no model |
 | 2. Rough | Builder | Plain grey at the right size, in the right place, played. The job works before anyone paints it |
-| 3. Numbers | `python art/hq/bar.py <delivery>` | Prints `ready for the eye checks`. Any FAIL stops here |
+| 3. Numbers | `python art/hq/bar.py <delivery>` | Prints `ready for the eye checks`. Any FAIL stops here. The script does not measure M2, M3, M10 and M12 yet: the builder adds them before the first model of batch 3 and proves them on the desk lamp and the wall phone. Until then no model passes this gate |
 | 4. Eyes | A fresh critic who sees pictures only | Grade A- for what a player uses or reads, B+ for the rest (grades below) |
 | 5. First one | Chinmay | The first finished model of each batch goes to Chinmay as one picture, beside its photo and a PASS piece. The rest of that batch waits for the answer |
 | 6. In the game | Lead | Runs gate 3 again, reads the captures, checks every line below. The builder never signs off their own work |
@@ -46,7 +46,7 @@ This covers every model, script, sound, light, word and movement added by `R60_f
 | M3 | Round things are round | Sides by width: under .3 stud 16, to 1 stud 24, to 3 studs 32, to 6 studs 48, above that 64. No corner visible on an outline from 3 studs |
 | M4 | Modelled, not painted on | Anything that sticks out .03 stud or more is geometry: bolts, handles, hinges, rims, pipes, dial frames. A bolt head drawn on a flat face fails |
 | M5 | Sharp up close | Pixels per stud at the worst visible spot: **hand 256** (used, held or read), **machine 128** (can be walked up to), **large 64** (more than 8 studs up, or never closer than 10). The class is in the table below. A builder may not lower it |
-| M6 | **No repeated picture** | A model has its own maps and no part of them is used twice (stacked texture .05% at most). Today 377 of the 593 textured meshes on Floor 3 fail this. High pixels per stud means nothing without it |
+| M6 | **No repeated picture** | A model has its own maps and no part of them is used twice (stacked texture .05% at most). One exception, in writing: the large tanks and machines listed under "Repainted, not rebuilt". Today 377 of the 593 textured meshes on Floor 3 fail this. High pixels per stud means nothing without it |
 | M7 | Big things | One 2048 map covers 141 square studs at 128, or 35 at 256. Above that, split the model, or use the big-tank method in the plan (E1). Never stretch one map over it |
 | M8 | Four maps | Colour, normal, roughness, metal. Middle brightness of the paint 50 or more out of 255 (our first jacket went black in game light). Roughness spread .15 or more on machines, so dry paint, bare metal and grease shine differently |
 | M9 | Wear with a cause | At least four of these, each where it would happen: chips on edges, bare metal where a hand goes, rust runs down from a bolt or seam, dust on top, a tide line, grease at a bearing, a repair. The critic names the cause of each. No mark appears twice on one object |
@@ -104,7 +104,66 @@ This covers every model, script, sound, light, word and movement added by `R60_f
 | OfficeShiftBoard | hand | 600 | yes | E4 | Handwritten names and times from 4 March, pins, an old corner torn off |
 | SignPlate | hand | 120 | no | F1 | Bevelled edge, two screws, cream with black letters pressed or painted in |
 
-**Already good enough, use these first.** They pass gate 3 and cost nothing: `ServerStorage.R51_Kits` (desk lamp, mug, chair, logbook, wall phone, kettle, notice board) for the site office, and the shapes and paints in `art/hq/kits/f2_room4_pumphall.py` (gate valve, pump gauge, starter panel, header pipe, mimic panel) as the start for D1, B5, E3, D2 and C2. Three of our own fail and need a rebake first: the coat (stacked texture .45%), the pump gauge (.44%) and the filing cabinet (93 px per stud, needs 128).
+## Repainted, not rebuilt (E1)
+These keep their shape and get new surfaces. **The class, triangle limit and gate 3 apply to them like to any new model.**
+
+**Own maps.** Small enough for one set at 128 px per stud.
+
+| Prop | Class | Most triangles | Colour test | Plan | Maps |
+|---|---|---|---|---|---|
+| F3BottleCrate | machine | 1,200 | no | E1, 6d | Own maps, 1024, two sets (12 copies) |
+| F3DamperSection | machine | 3,900 | yes | E1, 6c | Own maps, 2048 |
+| F3DosingPumpSkid | machine | 5,200 | yes | E1, 6b | Own maps, 2048 |
+| F3JunctionBox | machine | 300 | yes | E1, 6d | Own maps, 1024, two sets (59 copies) |
+| F3LabFridge | machine | 800 | yes | E1, 6c | Own maps, 2048, two sets (6 copies) |
+| F3LouvreVent | machine | 300 | yes | E1, 6c | Own maps, 1024, two sets (13 copies) |
+| F3PartsWasher | machine | 3,300 | yes | E1, 6c | Own maps, 2048 |
+| F3PressureVessel | machine | 1,800 | yes | E1, 6b | Own maps, 2048, two sets (14 copies) |
+| F3SpillBin | machine | 600 | yes | E1, 6c | Own maps, 1024, two sets (9 copies) |
+| F3SpillKit | machine | 1,300 | yes | E1, 6c | Own maps, 2048 |
+
+**Paint plus stains.** Too large for one map: they would need about 130 sets. This is the only exception to M6.
+- **Paint:** four plain tiling paints (cream, works green, grey, dark steel), one 2048 set each over 16 studs. Test: `python art/hq/bar.py --tile <Color.png>`. No patch may differ from the middle of the paint by more than 12%. Our yard asphalt measures 7%. `BW3_TankPoly`, an older tank paint of ours, measures 41%, and there you see the grid.
+- **Stains:** two shared 2048 sheets with at least 16 different marks each, on thin patches .02 stud off the surface, only where a cause is: under a flange, a seam, a bolt, a hatch. The patches have to reach 128 px per stud, 64 above 8 studs. Never one see-through skin around the whole tank: that is where the blur came from.
+- **No mark twice on one object, and no mark twice in one view from 20 studs.** The critic gets that view and looks for a pair.
+- One bulk tank first, seen in Play, before the other 22. If the layers flicker or shine wrong, stop and tell the lead.
+
+| Prop | Class | Most triangles | Colour test | Plan | Layouts |
+|---|---|---|---|---|---|
+| F3AirHandlerStains | machine | 600 | no | E1, 6b | One layout |
+| F3BeltPressStains | machine | 600 | no | E1, 6b | One layout |
+| F3BlowerStains | machine | 600 | no | E1, 6b | One layout |
+| F3BulkTankStains | machine | 600 | no | E1, 6a | One layout |
+| F3CentrifugalFanStains | machine | 600 | no | E1, 6b | One layout |
+| F3ChemTankStains | machine | 600 | no | E1, 6a | One layout |
+| F3CompressorStains | machine | 600 | no | E1, 6b | One layout |
+| F3CoolingCoilStains | machine | 600 | no | E1, 6b | One layout |
+| F3DayTankStains | machine | 600 | no | E1, 6a | Two layouts (11 copies) |
+| F3DuctSilencerStains | machine | 600 | no | E1, 6b | One layout |
+| F3EvaporatorStains | machine | 600 | no | E1, 6b | One layout |
+| F3FilterBankStains | machine | 600 | no | E1, 6b | One layout |
+| F3FumeHoodStains | machine | 600 | no | E1, 6b | One layout |
+| F3HorizTankStains | machine | 600 | no | E1, 6a | Two layouts (4 copies) |
+| F3IBCStains | machine | 600 | no | E1, 6b | One layout |
+| F3MixTankStains | machine | 600 | no | E1, 6b | One layout |
+| F3PolymerUnitStains | machine | 600 | no | E1, 6b | Two layouts (4 copies) |
+| F3ScrubberStains | machine | 600 | no | E1, 6b | One layout |
+| F3SiloStains | machine | 600 | no | E1, 6a | One layout |
+| F3SkipStains | machine | 600 | no | E1, 6b | One layout |
+| F3SludgeScrewStains | machine | 600 | no | E1, 6b | One layout |
+| F3TransformerStains | machine | 600 | no | E1, 6b | Two layouts (7 copies) |
+| F3TreatVesselStains | machine | 600 | no | E1, 6a | Two layouts (8 copies) |
+
+## Already good enough
+| Prop | Class | Most triangles | Colour test | Plan | Use |
+|---|---|---|---|---|---|
+| DeskLamp | hand | 5,300 | yes | E4 | Site office |
+| OperatorMug | hand | 1,500 | no | E4 | Site office |
+| OperatorChair | machine | 6,200 | yes | E4 | Site office |
+| ShiftLogbook | hand | 1,200 | no | E4 | Site office |
+| WallPhone | hand | 3,400 | yes | E4 | The shape for WallPhoneBlack |
+
+These five are in `ServerStorage.R51_Kits`, pass gate 3 and cost nothing. Use them first, then the shapes and paints in `art/hq/kits/f2_room4_pumphall.py` (gate valve, pump gauge, starter panel, header pipe, mimic panel) as the start for D1, B5, E3, D2 and C2. Three of our own fail and need a rebake first: the coat (stacked texture .45%), the pump gauge (.44%) and the filing cabinet (93 px per stud, needs 128).
 
 # 3. Jobs
 | # | Line | Number |
@@ -115,7 +174,7 @@ This covers every model, script, sound, light, word and movement added by `R60_f
 | J4 | Time | No hold shorter than .8 s or longer than 3 s. No wait over 6 s with nothing to do or watch |
 | J5 | Not the same thing twice | Two jobs in a row never use the same movement on the same kind of handle |
 | J6 | Failing teaches | A mistake shows its cause on the machine and costs 10 s at most |
-| J7 | Found without the bar | With the bar and outline off, two of three first-time viewers point to the right machine from the room's entrance |
+| J7 | Found without the bar | With the bar and outline off, two of three fresh critics point to the right machine in a picture from the room's entrance. The first crew test confirms it with people |
 | J8 | Everyone works | Two players finish C3 in 65% of the solo time or less. Nobody waits more than 20 s with no job, except in Marty's talk |
 | J9 | Nothing breaks it | Alone, two, four. Someone leaves, goes down, or joins at every step. Two press in the same frame. No dead state in any of them |
 | J10 | The floor as a whole | Solo hands-on time from 27 s to 55 s or more, walking from 277 s to 235 s or less. Worked out from the plan, not played: measure both after batch 4 |
@@ -127,7 +186,7 @@ This covers every model, script, sound, light, word and movement added by `R60_f
 | V2 | Smooth | No visible step at 60 frames a second. Movement drawn on the player's screen, not sent from the server frame by frame |
 | S1 | Its own sound | Each new moving part has a start, a stop, and a loop if it runs. No sound shared with another kind of machine. No stand-in |
 | S2 | From the right place | Plays from the part that makes it. Heard within 60 studs at most, pitch varied by 5% so a repeat is not identical |
-| S3 | Quiet floor | The black water, Marty and the lamps are heard over every machine. One person listens to the whole floor with headphones before it counts |
+| S3 | Quiet floor | The black water, Marty and the lamps are heard over every machine. Chinmay or Ryan listens to the whole floor with headphones before it counts. No agent can hear |
 | L1 | Readable without the torch | From 15 studs in game light, torch off: the part to use has a mean brightness of 20 or more and its brightest tenth reaches 60, out of 255 (our fire point: 23 and 74, readable. Our cabinet corner: 9 and 21, not). Exceptions: the blackout, and the sight glass in C3 |
 | L2 | A lamp you can see | All light comes from a fitting in the picture. Too dark? Fix the paint or hang a lamp. Do not raise the light of the whole floor |
 | L3 | Shadows | No new shadow lamp unless one goes. Every new model shows a contact shadow where it stands |
@@ -136,7 +195,7 @@ This covers every model, script, sound, light, word and movement added by `R60_f
 | # | Line | Number |
 |---|---|---|
 | W1 | Objectives | Sentence case, two lines at most at 375 px wide, says what to do and where. Every one is true |
-| W2 | Sounds like people | Read aloud by someone else without stumbling. No long dash. Run the `humanizer` skill on every new line |
+| W2 | Sounds like people | Chinmay reads each new line aloud once without stumbling. No long dash. Run the `humanizer` skill on every new line |
 | W3 | Signs (option A) | Sizes from the table in `R59_floor3_signs.md`. Fixed to the wall, door or machine they name. A sign says what a thing **is**, never what to do. No hanging board |
 | W4 | Plates | Capitals, black on cream, the way the photos show them: noun first, then the number. `FILTER 4` and `FILTER 6` stay word for word, a script reads them |
 | W5 | Readable | Letters .16 stud high or more, read from 8 studs on a 375 px wide screen |
@@ -149,7 +208,7 @@ This covers every model, script, sound, light, word and movement added by `R60_f
 | P1 | Baseline first | Frame rate measured before batch 2 (`R61_frame_rate_and_room_light.md`). No baseline, no batch |
 | P2 | Each batch | .3 ms a frame at most at the busiest spot, same PC, same load. Never under 60 on Chinmay's PC or 30 on a real phone |
 | P3 | Triangles | Never above today's 2.79 million. Below 2.1 million after E5 |
-| P4 | Maps | Six new 2048 sets a batch at most (a 1024 set counts as a quarter). Texture memory written down before and after |
+| P4 | Maps | Six new 2048 sets a batch at most (a 1024 set counts as a quarter). Batches 5 and 6 of the plan are split so that each part fits. Texture memory (`GraphicsTexture`) written down before and after each |
 | P5 | Scripts | No new loop for each part or each frame when an event will do. Every connection is cleaned up. No error and no new warning in the console from lift to lift |
 | P6 | Server decides | Stage, distance and Alive checked on every completion, then the server review from `CLAUDE.md` |
 
@@ -161,10 +220,17 @@ A batch is done when all of this is in `R63_bar/<batch>.md`:
 4. The ten worst things a blind critic found, and what happened to each.
 5. The old models in `ServerStorage.BackupR60.<Batch>`, the save version, and "not published".
 
-**Not possible today:** Studio draws no picture, so no game capture can be made. No real phone and no second player either. Until they exist, L1, W5, W7, P2 and J8 stay open, and no batch is done.
+**Not possible today**
+- **No picture from Studio:** gates 4 to 6, the six-picture packet, the picture proof for T1 to T3, J7, V2, L1, L3, W5, P1 and P2. Without P1 there is no batch 2.
+- **No real phone:** W5, W7 and the phone half of P2.
+- **No second player:** J8, and the real leave, down and join cases of J9. Stand-ins count for the script only.
+- **No ears:** S1 to S3 and W2 wait for a person.
+
+These lines stay open until then, and no batch is done.
 
 # How the numbers were set
 - Measured on 23 December from our own PASS pieces: the 10 props of Room 1 kit B (worst visible spot 174 to 1,954 px per stud, stacked texture 0% except the coat), the Room 1 console (129 or more), the pump hall kit, the Floor 3 radio, torch and clock.
+- Sizes in the E1 tables: surfaces measured from the game's meshes, one 2048 set at 55% use. The 12% for tiling paint comes from 28 of our own textures: asphalt and gravel measure 7 to 8%, paints with stains in them 40% or more. It is for plain paint only, a slab with joints measures 13 to 15%.
 - Repeats on Floor 3: `R60_floor3/texel.csv`. The live tool reads a 2048 map as 1024, so judge sharpness from the delivery, not from that file.
 - Roblox shows maps up to 4096 since 30 January 2026 (`research/R51_props.md`). We have not confirmed it with our own eyes: do it with the first pedestal, close up in Play.
 - The grades, J1, J4, J8, V1, S2, P2 and P4 are the lead's judgement, not measured. Change them only with Chinmay's OK, in this file.

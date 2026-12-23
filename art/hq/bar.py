@@ -1,6 +1,8 @@
 """Pass or fail for a model delivery, against the table in tasks/R63_quality_bar.md. Run it before any upload.
 
   python art/hq/bar.py <delivery folder> [more folders]
+  python art/hq/bar.py --only DeskLamp,OperatorMug <delivery folder>   some props of a kit
+  python art/hq/bar.py --tile <Color.png> [more]         a tiling paint has no patch the eye can find twice
   python art/hq/bar.py --live <texel.csv> [name ...]     repeated pictures on models already in the game
 
 Checks: listed in the table, sharpness class not lowered, sharpness, triangles, maps present, no repeated or stacked
@@ -22,7 +24,7 @@ HERE = Path(__file__).resolve().parent
 DOC = HERE.parents[1] / 'tasks' / 'R63_quality_bar.md'
 BLENDER = os.environ.get('BLENDER', r'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe')
 TARGET = {'hand': 256, 'machine': 128, 'large': 64}
-OVERLAP, DARK, FLAT = .05, 50, .15
+OVERLAP, DARK, FLAT, PATCH = .05, 50, .15, .12
 
 
 def table():
@@ -43,7 +45,7 @@ def maps(folder, info):
     return a
 
 
-def check(folder, rows):
+def check(folder, rows, only=None):
     out = []
 
     def add(ok, prop, what):
@@ -54,7 +56,11 @@ def check(folder, rows):
         return [('FAIL', folder.name, 'no manifest.json: build it with run_kit')]
     man = json.loads(path.read_text(encoding='utf-8'))
     tris, sets = {}, {}
-    for m in man['meshes']:
+    unknown = set(only or ()) - {m['prop'] for m in man['meshes']}
+    if unknown:
+        add(False, folder.name, 'not in this delivery: ' + ', '.join(sorted(unknown)))
+    meshes = [m for m in man['meshes'] if not only or m['prop'] in only]
+    for m in meshes:
         tris[m['prop']] = tris.get(m['prop'], 0) + m['tris']
         sets.setdefault(m['prop'], set()).add(m['texture_set'])
     for prop, n in tris.items():
@@ -92,9 +98,17 @@ def check(folder, rows):
         found = re.findall(r'^OVL (\S+)\s+used \S+ overlap ([\d.]+)%', text, re.M)
         add(len(found) == len(man['meshes']), folder.name, 'overlap read for %d of %d meshes' % (len(found), len(man['meshes'])))
         for name, v in found:
-            if float(v) > OVERLAP:
+            if float(v) > OVERLAP and name in {m['name'] for m in meshes}:
                 add(False, name, 'stacked texture %s%%, at most %.2f%%' % (v, OVERLAP))
     return out
+
+
+def tile(path):
+    """Largest difference between a patch (1/16 of the width) and the middle of the paint, in any colour channel."""
+    a = np.asarray(Image.open(path).convert('RGB').resize((512, 512), Image.BOX), float)
+    b = a.reshape(16, 32, 16, 32, 3).mean((1, 3)).reshape(-1, 3)
+    worst = float(np.abs(b - np.median(b, 0)).max() / max(1, (a @ [.2126, .7152, .0722]).mean()))
+    return 'PASS' if worst <= PATCH else 'FAIL', Path(path).stem[:24], 'patch differs %.0f%%, at most %.0f%%' % (worst * 100, PATCH * 100)
 
 
 def live(path, names):
@@ -113,9 +127,12 @@ if __name__ == '__main__':
         sys.exit(__doc__)
     if args[0] == '--live':
         result = live(args[1], args[2:])
+    elif args[0] == '--tile':
+        result = [tile(a) for a in args[1:]]
     else:
+        only = args[1].split(',') if args[0] == '--only' else None
         rows = table()
-        result = [x for a in args for x in check(Path(a).resolve(), rows)]
+        result = [x for a in args[2 if only else 0:] for x in check(Path(a).resolve(), rows, only)]
     for x in result:
         print('%s  %-24s %s' % x)
     bad = sum(x[0] == 'FAIL' for x in result)

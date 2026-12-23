@@ -44,8 +44,16 @@ Each batch is one Studio turn of 45 minutes at most, leaves the floor playable, 
 | 2 | The monster | D4 | Film mesh, controller | - | 67 |
 | 3 | Work at hand | B1, B3, B4, B5, C1 | Models, scripts | 1 | 71 |
 | 4 | The filter hall's job | C2, C3 | Panel, tables, script | 3 | 77 |
-| 5 | The bypass and the way out | D1, D2, D3 | Main, console, script | 1, 2 | 80 |
-| 6 | Surfaces and rooms | E1 to E5, F1 | Texture bake, kits | 3 to 5 | 83 |
+| 5a | The bypass | D1 | Main, valve, stand, wheel (about 5 sets) | 1, 2 | |
+| 5b | The way out | D2, D3 | Desk, key, script (about 3 sets) | 5a | 80 |
+| 6a | Tanks | E1: paints, stain sheets, six tank kinds | 6 sets | 3 to 5 | |
+| 6b | Machines and walls | E1: 17 large machines, pressure vessels, dosing skid, hall walls | 5 sets | 6a | |
+| 6c | Small things in the plant | E1: six kinds with own maps | 6 sets | 6a | |
+| 6d | Fan and late machines | E2, E3, bottle crate, junction box | about 5 sets | 6b | |
+| 6e | Rooms | E4 | about 6 sets, count before you bake | 6d | |
+| 6f | Triangles, then signs | E5, F1 | 1 set | 6e | 83 |
+
+"Sets" are new 2048 map sets, six at most a batch (bar line P4). The split is from 23 December, after the Floor 3 session found that the old batches 5 and 6 broke that line. The numbers for 5a, 5b, 6d and 6e are estimates.
 
 After batch 1, before anything big: measure the frame rate (`R61_frame_rate_and_room_light.md`), play once with two real people and once on a phone. Write the numbers down. They are the baseline for every later batch. The last points to 85 come from a real crew, a phone and a listening pass, not from building.
 
@@ -284,9 +292,11 @@ Backup `BackupR60.B5_Bypass`.
 Backup `BackupR60.B6_Art`. Each item can be its own turn.
 
 ### E1. Wear where it belongs
-- **Solves** F3-32, F3-39 (M3, M4). **Priority** 2. **Size** large, offline. The 34 kinds marked `fix`, `E1` in the audit's table.
-- **How:** in Blender bake one colour, normal and roughness set per kind from its own shape: rain and rust runs below flanges and bands, chips on edges, a clean ring at hand height, dust on top, one or two stains that occur once. Base paint keeps today's colours. Kinds with four copies or more get a second set.
-- **Map size (lead, 23 December, replaces "2048 px for the big tanks"):** one 2048 map over a whole tank comes out at 24 to 43 px per stud, blurrier than today. One 2048 set carries 141 square studs at 128 px. For anything larger (`F3BulkTank`, `F3Silo`, `F3TreatVessel`, `F3HorizTank`, `F3ChemTank`): the paint is a tiling MaterialVariant, 2048 px over 16 studs (128 px per stud), with no mark in it that an eye can find twice. All stains, runs and chips sit on a thin second mesh, .02 stud outside the first, with its own see-through map. Make one bulk tank this way first and look at it in Play. If the two layers flicker or shine wrong, cut the tank in bands with a set each instead.
+- **Solves** F3-32, F3-39 (M3, M4). **Priority** 2. **Size** large, offline. The 33 kinds marked `fix`, `E1` in the audit's table, and the hall walls.
+- **How:** two ways, by size. The list of kinds, limits and tests is in `R63_quality_bar.md`, "Repainted, not rebuilt".
+  - **Up to 141 square studs (10 kinds):** bake one colour, normal, roughness and metal set per kind from its own shape: rust runs below flanges and bands, chips on edges, a clean ring at hand height, dust on top, one or two stains that occur once. Four copies or more: a second set.
+  - **Larger (23 kinds):** a plain tiling paint, and stains on thin patches from two shared sheets. One 2048 map gives 24 px per stud on a whole bulk tank and 69 on a chemical tank, where the bar asks 128. No new shape is needed: remove the old `SurfaceAppearance` and set the new MaterialVariant.
+  - Base paint keeps today's colours. Make one bulk tank first and look at it in Play.
 - **Hall walls:** three bands: green gloss to 6 studs, a dark line, dirty cream above, then bare concrete from 24 studs. Downpipes every 50 studs. Texture tile of at least 16 studs.
 - **Order:** first what stands within 15 studs of a job: bulk tanks, treatment vessels, day tanks, pressure vessels.
 - **Accept:** in `hall_W`, `tanks` and `R59_shots/06` no mark appears twice on one object. (R1, R5)
