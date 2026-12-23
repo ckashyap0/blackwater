@@ -33,11 +33,12 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
 - **Scripts and texture ids changed on Floor 5, the lift and the yard.** Pull git first, and compare a live script with git before you write it.
 - **After any art or material change**, run `ServerStorage.ArtTools.WarmHolders.Build()` in Edit mode. Ryan's agent asks for this, so new models don't pop in when players join.
 
-## Now (23 December, 1:10 PM)
+## Now (23 December, 2:40 PM)
 
-- **Studio draws again** (1:05 PM: 177 frames in 3 s, view 1106x804). Still count `RenderStepped` at the start of a turn.
-- **Game saved v1876** by floor3, not published: batch 1 of the Floor 3 plan (A1 to A12). The lead checked five scripts against git. It also holds the yard's 2,492 pieces, which nobody has seen on screen. The old 389 are in `BackupR55.YardTanks`.
-- **Line:** motion first (frame rate, Floor 3 before the other floors, because batch 2 waits for it), then yard, then floor3 with pictures of batch 1. **No Blender bakes while motion measures.**
+- **Restart Studio when it has been open for a day.** After 23 hours it drew every textured surface blank. Reopening the place did not help, restarting the program did (yard, 1:54 PM). Pictures from before 1:54 PM on 23 December do not prove a surface is white.
+- **Game saved v1897** by the yard, not published: yard tanks, wall, ground and props. It also holds Floor 3 batch 1 (v1876) and Ryan's Floor 4 work of today (v1891, v1896).
+- **Line:** floor3 (15 minutes of batch 1 pictures), then yard (10 minutes: a fix for one stuck paint set). Nothing else starts: weekly usage is 78% and the rule stops new work at 85%.
+- **Before publishing:** 17 yard paint sets and 6 props on Floors 3 and 4 have texture packs Roblox has not built. Players may see them blank. Look at them in the published test first.
 - **floor4-audit is finished** (`R56_floor4_audit.md`, `R56_floor4_action_plan.md`). Nobody builds from it before Ryan and Chinmay have both answered. It still wants a chase run at real speed; motion's live catch covers part of that.
 - **floor3-audit is finished** (`R60_floor3_audit.md`, 58/100, and `R60_floor3_action_plan.md`). **Chinmay said yes to all of it on 23 December, with sign option A. Ryan approved the same day, so the build runs.** Batch 1 is in, batch 2 is being prepared offline. Everything new on Floor 3 has to pass `R63_quality_bar.md`.
 - **Ryan** (through Ryan's Claude, 3:55 AM): Ryan reads the Floor 4 audit in person and answers with decisions. Ryan's Claude leaves the job machines, scripts and layout alone until then. Floor 3 is approved (Chinmay asked Ryan, 23 December). Floor 4 is still open.

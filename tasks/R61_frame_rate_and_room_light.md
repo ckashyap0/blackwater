@@ -41,6 +41,7 @@ Not part of this: the walk, run and crouch animations, Marty's idle movement and
 
 
 # Baseline, 23 December 2026, 1:06 to 1:38 PM (motion)
+**Lead, 2:40 PM: repeat this before batch 2.** Studio had been open for about 23 hours. At 1:54 PM the yard session restarted it, because it drew every textured surface blank by then. Nobody knows whether it already did so during these readings. Triangles and draw calls should hold. Do not trust milliseconds and texture memory until the 8 Floor 3 spots are read again in a fresh Studio, with no Blender running (about 4 minutes, see "Repeat this test").
 
 Place: Game v1876 as it was open in Studio (whether anyone had unsaved edits was not checked), not published. Studio playtest on Chinmay's PC, 3D view 1106 x 804, graphics quality **Automatic**, one player. Nothing was changed or saved. No Blender bake was running. Average CPU load during the readings: Floor 3 81%, Floor 5 81%, Floor 4 75%, yard 86% (peaks 100%), 1.5 to 2.5 GB free.
 
@@ -119,6 +120,6 @@ Single frames of .4 to .9 s while the floor loads. This is one run.
 Cuts to try, none made: small parts and clutter on Floor 4 stop casting shadows; the same in the dosing room and on the landing on Floor 3; shorter range on the shadow lamps there. Each needs a before and after in one playtest, and an owner's yes.
 
 ## Textures that failed to load
-The console repeated "No asset content representation found" for these ids: 90768218700477, 71920344165348, 82924509463226, 110044653069733, 86386503007109, 138148779571755, 132708530293258, 136601859694124, 71297164417291, 80985761782760. Which parts use them was not checked. Their memory is missing from the totals, so texture memory may rise once they are fixed.
+The console repeated "No asset content representation found" for these ids: 90768218700477, 71920344165348, 82924509463226, 110044653069733, 86386503007109, 138148779571755, 132708530293258, 136601859694124, 71297164417291, 80985761782760. Six are saved texture packs (lead, 2:40 PM): Floor 3 `F3LureSwitch_Lever` 80985761782760 and `F3PumpTag` 71297164417291; Floor 4 `BW5_UPSCabinet` 90768218700477, `BW5_PAHorn` 138148779571755, `BW5_PenCup` 82924509463226, `BW5_CorePlatformR` 136601859694124. No prop on Floors 2 to 5, the lift or the yard uses the other four as a map or a pack. It looks like the fault the yard has on 17 paint sets (`tasks/R55_yard.md`, end), so the same fix should serve. Packs read from the saved format: 168 of 238 MaterialVariants have none, and one lift paint set (`DoorL_Trim`). Their memory is missing from the totals, so texture memory may rise once they are fixed.
 
 Part 2 (hall light) is not started. Its scripts are in git (f85a43c), not in Studio.
