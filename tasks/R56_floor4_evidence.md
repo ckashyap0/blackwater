@@ -78,12 +78,12 @@ World effects after a job: the desk lamps light after the dials, and the wires i
 | Peeks | Jobs: by the Supervisor's Office and Locker Room doors. Restart: by the control room's south door | He leans out past a door frame, then pulls back | Once each |
 | Knocking | First time in the Locker Room during the jobs | Three knocks from a locker, a badge swings | Once |
 | The chair | You leave the Break Room and return | A chair has turned to face the door | Once |
-| CCTV | Monitoring Room desk screen | Meant to show him standing in Hall B. See the playtest table for whether it shows | none |
+| CCTV | Monitoring Room desk screen | Meant to show him standing in Hall B. It never shows (see Playtest results) | none |
 | Whisper | Starting a job | 45% chance of a whisper at one ear, at least 40 s apart | Once per job |
 | Blackout | Fifth job done | The lights die in a wave, black, then red lamps. 24 s later the lamps dip once. Your footsteps have an echo that takes one step too many. Marty does not appear while the crew walks to the core room | Once |
 | Core hunt | The restart is running and somebody stays outside the core room for 3.5 s | Marty comes running at that player from out of sight, eyes lit. If everyone goes back in, he glitches away | Each time |
 | Final chase | 1.6 s after the core cut | He runs, from 9.5 up to 14.25 studs a second. He sees you down a whole hall. A vent stops him, but he waits outside it. The lift is safe | Comes back after each catch |
-| Being caught | He touches you | A 4.5 s close-up: he lifts you by the neck, smiles, screams. Then you are dead. Teammates cannot revive you today. The owner has decided that a teammate revive comes back, and it is being built. A paid or owned revive stands you up in the core room and he comes again | none |
+| Being caught | He touches you | A 4.5 s close-up: he lifts you by the neck, smiles, screams. Then you are down for 30 s if a teammate stands, or dead if you are alone or caught twice (see Playtest results). A paid or owned revive stands you up in the core room and he comes again | none |
 
 ## Co-op facts
 - 2 players: jobs can be split. The walk from one job to the next is 2 to 18 s.
@@ -101,7 +101,30 @@ The owner's order: "for EVERYTHING we need THIS model quality". The bar for repl
 - `tasks/R56_floor4/bar.md`: the same bar as numbered lines, with what each picture shows. Quote the line numbers in your answer.
 
 ## Playtest results
-TO FILL FROM THE WALK
+One tester, Studio, 22 December, 19:13 to 19:35. Teleports between jobs, so walking times come from the map, not from this run.
+
+| Step | Measured |
+|---|---|
+| Marty's talk to the first objective | 17.5 s |
+| Keycard | Objective: "Find the keycard (check the Monitoring Room)". The door plate there says MONITORING |
+| Upload | Walk 25 studs away and the window closes, no message. Coming back starts it again. 5 s of waiting to finish |
+| Wrong breaker lever | "Wrong order! The breakers tripped. Check the screen and start again." All levers reset |
+| CCTV scare | Never shows. The desk screen stays on its normal picture through the whole Jobs stage, because the script looks for the screen at the wrong height |
+| Blackout | Watched for 36 s from the breakers: no Marty, one lamp dip |
+| Leaving the restart early | Two runs. The bar fell from about 12% to 0% in 5 s. Marty appeared 4 s after the tester left, 41 and 47 studs away, eyes lit. When the tester went back in he glitched away |
+| Restart from 0% | 28 s of standing in the room |
+| Final chase | The text "..." shows 8.2 s after 100%. Both times Marty appeared at the same spot, in the east of the core room, about 25 to 30 studs from the player |
+| Caught, solo | The run ends |
+
+Not measured: the run to the lift at real speed (the test character moved at 5.4 studs/s, the game walks at 12 and sprints at 18, so its death proves nothing), two real players, a phone, frame rate.
+
+Change since the first draft of this pack: teammate revive is back on this floor. A caught player goes down for 30 s if a teammate still stands. Marty leaves for 7 s, then hunts again, and does not catch a rescuer within 8 studs of the downed player. A second catch, or a catch with nobody standing, kills. Tested with a scripted second player only.
 
 ## Pictures
-TO FILL FROM THE WALK
+All in `tasks/R56_floor4/`, taken in Play with the game's own light and the torch on. Look at them before you write.
+- `shots/`: 45 room views in the Jobs stage. Names: `break_`, `control_`, `core_`, `cross_`, `ecorr_`, `wcorr_`, `hallA_`, `hallB_`, `lift_out`, `locker_`, `monitor_`, `records_`, `server_`, `spineN`, `spineS`, `store_`, `superv_`, `vestibule_back`, `wiring_`. Job machines: `breaker`, `dialdesk`, `radio`, `server_door`, `server_term`, `wire_panel`, `core_console`.
+- `shots/lit_core_a`, `_b`, `_c`: the core room after the restart. Marty is in `_b`.
+- `dark/`: nine views in the red phase between the blackout and the restart.
+- `props/`: 220 close views. Some point at a wall or sit above the ceiling: ignore those, they are camera mistakes.
+
+Do not judge the colour of these: the break room and locker room floors, the cable reel and the mechanical bench drew plain white because their textures did not load in Studio. White outlines on far objects are the game's own job markers, and they do show through walls in play.
