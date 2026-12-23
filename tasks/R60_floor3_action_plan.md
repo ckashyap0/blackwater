@@ -147,6 +147,7 @@ Backup `BackupR60.B1_Scripts` (every script named here). No models change except
 Backup `BackupR60.B2_Film` (`L3.07_BlackWater`, `BlackWaterController`).
 
 ### D4. The black water looks like water
+- **Lead, 23 December, after the first build:** (1) a body piece appears once the head has passed its end, not its start. (2) When the water draws back, the head keeps facing outward. (3) `FilmEdge` is 12.5 wide, so D3 needs 24 copies. They come in two different outlines, `FilmEdge` and `FilmEdgeB`, that fit each other in any order. No two neighbours look the same.
 - **Solves** F3-24 (L7, M4). **Priority** 1. **Size** medium. **Script** `BlackWaterController:_Film`. **Place** `L3.07_BlackWater.Reach1` to `Reach5`.
 - **Now:** each reach is a row of boxes `Seg1..SegN`, 3.2 x .1 x 4.9 studs, black `SmoothPlastic`. Whole boxes fade in, so the front is a square corner.
 - **Model:** one FBX with six thin meshes (the sixth, `FilmEdge`, is for D3): `FilmA`, `FilmB`, `FilmC` (body, 4.6 long, ragged sides, 3.4 to 4.8 wide; the segments sit 4 studs apart), `FilmHead` (three thin fingers, 5.5 long, up to 5 wide), `FilmPool` (round, 6 across, for the drain). Top slightly domed, .12 high in the middle, 0 at the rim. At most 300 triangles each. Colour near black with a faint brown rim, roughness .12 in the middle and .5 at the rim, normal map with slow swells. Alpha only on the last .4 stud of the rim. Not `Glass`.
