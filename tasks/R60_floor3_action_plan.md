@@ -250,9 +250,9 @@ Backup `BackupR60.B5_Bypass`.
 
 ### D2. The header console and the key
 - **Solves** F3-40 (L1, G2). **Priority** 2. **Size** medium. **Place** `L3.06_Props.Mezzanine.HeaderConsole` (20,-279), `KeyHook` (-20,-280), Refs `HeaderPump`, `GaugeHeader`, `KeyHook`, `BypassKey`.
-- **Model `F3HeaderConsole`:** a green works desk 4.5 wide with a sloping top, one large pressure dial (`GaugeHeader`), a long pump handle at the right (Ref `HeaderLever`, one swing for each stroke), two pipes into the wall. The dead screen goes. No screen replaces it.
+- **Model `F3HeaderConsole`:** a green works desk 4 wide, centred at x 19.8 (the hiding closet beside it begins at x 22.1), with a sloping top, one large pressure dial (`GaugeHeader`), a long pump handle at the right (Ref `HeaderLever`, one swing for each stroke), two pipes into the wall. The dead screen goes. No screen replaces it.
 - **Model `F3KeyCabinet`:** a red steel cabinet 2 x 2.4 with an open door, five hooks, four empty with paper tags, the T key on the fifth, plate `BYPASS KEY`. A caged lamp above it, warm, range 12, no shadow.
-- **Free the space:** move the machines within 6 studs of the desk so that it stands alone against the wall.
+- **Free the space:** move the machines within 6 studs of the desk. The closet `Closet_Mezz` stays.
 - **Accept:** from the top of the stair a player finds both without the outline. (R1, R5)
 
 ### D3. The last water comes close enough to be seen
@@ -283,7 +283,7 @@ Backup `BackupR60.B6_Art`. Each item can be its own turn.
 
 ### E3. The fan and its starter
 - **Solves** F3-35 (L2, M1). **Priority** 2. **Size** medium. `L3.00_Kept.Fan`, Ref `FanStarter` at (-199.1,-275.5,-50).
-- **Starter:** a cast floor cabinet 2.4 x 4.6 x 1.4 with a door, `GaugeFan` in its upper third, a primer pump handle at the left (`LeverRef`), a green START knob and one red pilot lamp in a brass ring. Stands on the floor beside the fan, front to the room.
+- **Starter:** a cast floor cabinet 2.4 x 4.6 x 1.4 with a door, `GaugeFan` in its upper third, a primer pump handle at the left (`LeverRef`), a green START knob and one red pilot lamp in a brass ring. Stands on the floor beside the fan with its back 0.1 from the west wall (x -199.7), centre at (-198.9,-280,-50), front to the room (+x).
 - **Fan:** six blades with a real twist, a cast hub, a wire guard, housing at 256 px per stud. Keep the names `FanRotor` and `FanHousing` and the axis.
 - **Accept:** from the door the starter is found before the scenery machines. Handle moves with each stroke. (R1)
 
@@ -324,6 +324,7 @@ Backup `BackupR60.B6_Art`. Each item can be its own turn.
 - **Hats.** Ryan has a rail of his own waiting.
 
 # Known gaps in this plan
+- Every new position for B1, B4, B5, C2, C3, D1, D2 and E3 was tested against all parts of the floor on 23 December, in Studio and in the exported part list. All are clear once the old object they replace is gone. Test again before placing: the floor may have changed.
 - Nobody has watched the floor in Play since v1861. Before batch 1, walk it once and time it.
 - The numbers in C3, D1 and D3 are worked out, not played. Each has a test that decides.
 - The bottle in the hand (B1) is the first held object of its kind on this floor. If it fights with the torch, show it only while the torch is off.
