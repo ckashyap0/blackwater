@@ -26,7 +26,7 @@ About 34 holds of E on a clean solo run. Every stepped job uses the same hold: .
 
 ### Jobs and pace
 - **J1 [read] The climax takes about 2.4 s.** The bypass wheel is 3 turns of .8 s (CFG Step.Wheel, Holds.Step; L3F:714-731). It is the point of the whole floor and is shorter than the fan.
-- **J2 [read, distances to measure] The two-player pump job can solve itself.** `_HeaderAlone` (L3F:453-458) latches the header for good when at most one player is within 40 studs of the pump or the wheel, and `_Step` checks it five times a second at 60% or more (L3F:817). While one player pumps and the other walks between the two, only the pumper is near. Expect "LATCHED" before the wheel is touched. Dec 12 added this for an idle teammate. Measure pump to wheel, then test with two players.
+- **J2 [read, distances to measure] The two-player pump job can solve itself.** `_HeaderAlone` (L3F:453-458) latches the header for good when at most one player is within 40 studs of the pump or the wheel, and `_Step` checks it five times a second at 60% or more (L3F:817). While one player pumps and the other walks between the two, only the pumper is near. Expect "LATCHED" before the wheel is touched. Dec 12 added this for an idle teammate. **Measured by floor3 (R58): pump to wheel about 132 studs**, so a player walking between them is near neither for at least the middle 50. Supports the finding. Still not seen with two players.
 - **J3 [read] One verb.** Valve, fan, stands, F4 wheel, breakers, pump and wheel are the same .8 s hold of E. Only the gauge timing differs, and stands and breakers have no timing. Bar line G1 (no verb twice in a row) fails at Beds, Filter4, Power.
 - **J4 [read] The filter order puzzle gives its answer.** The objective names the next filter ("Shut filter %d next") and R59 outlines that stand (L3F:190-191). Nobody needs the board. The outline is an approved decision, so the open question is what the board is for.
 - **J5 [read] Breakers do the opposite.** Order matters and a wrong one resets the bank, but all four are outlined at once (L3F:198-200). A player who follows outlines, as Beds just taught, trips it. Outlining only the next one would match Beds.
@@ -49,7 +49,7 @@ About 34 holds of E on a clean solo run. Every stepped job uses the same hold: .
 - **S2 [read] The client director loses a slot in half of all runs.** It picks 3 of 6 beats, one of them `bed`, which can never play because Marty beats are capped at 0 (CL:28, 1283, 1300-1303). `closet` is dead for the same reason.
 - **S3 [read] Between the landing and the first hunt he is only heard.** Hunts arm in Filter4 and Power only, two at most, never in the first 180 s (MF3:184, 389). None in Bypass.
 - **S4 [read] Closets still offer HIDE through Bypass** (L3F:351-353), when no new hunt can start. The prompt promises a threat that will not come.
-- **S5 [read] The booth beat now shows an empty lit booth.** With `Figure=false` the lamp, buzz, static and heartbeat still play (`MartyGrey.run`) and nobody is there. The lead's rule for switching him on is in R58.
+- **S5 WITHDRAWN 23 Dec.** Ordinary Marty now stands in the booth (`Figure=true`, v1861, pictures `R59_shots/30` to `33`). To judge in Play: does he read as a man who could not have walked there, and is his line heard?
 - **S6 [read] A solo catch costs a walk.** Checkpoint, 10 s of grace, 60 to 90 s without him. Fair for a new player, but check that it still scares.
 - **S7 [read] The "lie" beat changes the objective to "Go back to the lift" for 6 s** (CL:1265). That works against "stay easy to follow". Owner choice; suggest keeping it out of a player's first run.
 
@@ -84,5 +84,34 @@ About 34 holds of E on a clean solo run. Every stepped job uses the same hold: .
 4. Solo walk with a timed log (reuse `R56_floor4/play_run.py`, `boot.py`, `capture.py`), then captures by room and prop.
 5. Two players for J2 and C1. If no second player is available, test stand-ins and say so.
 
-## Not read yet
-`F3Anomalies.luau` body, `F3ShiftChange` body, most of `MartyF3Client` (telegraph and drawing), `ReviveService`, `SurvivalService`, `R53_coordination.md`, `research/R59_water_works_signs.md`, the history half of the vault Floor 3 note, and the general audits in the Floor 4 brief.
+## Second reading, 23 December, 3:10 AM (documents, no Studio)
+
+### Corrections to the notes above
+- **T1 must respect an owner rule:** the town reveal belongs to Floor 1's ending (`Cinematics.luau:46`). So the plan must NOT have Floor 3 tell players that dirty water reaches the town. The fair question is smaller: does a player know what the bypass does on this floor ("the water goes round the filters")? Check the payoff captions, the pages and the wheel sign.
+- **R1:** `floor3` checked it and recommends keeping the plain words "FILTER 4". Then nothing breaks.
+- **Signs:** the second lines on the big boards have been hidden since 6 December. Players see place names only.
+- **Outlines:** `floor3` read every stage in Play. The dosing pump had none and now has one. Still unread: dosing valve, dosing lamp switch, hatch lamp switch. No phone check.
+- **Solo catch** works in Play: 4 s kill, back at the hall checkpoint.
+
+### What the older rounds show
+- **H1 The same complaint three times.** R42 (17 Nov): 11 of 13 jobs were the same hold of E, and the owner called the tasks repetitive. The lineup changed twice since; by the code nearly every job is still one hold of E (J3). The plan should change verbs, not add jobs. R42's ideas not used so far: trace the stained dosing line to the right valve; close only the beds that are in service, from a service board; one player baits the water with a lamp while another turns the wheel; the wheel as one long hold that stalls when pressure dips.
+- **H2 The first design had one strong co-op moment:** one player at the wheel, the rest holding the header 130 studs away. The auto latch (J2) removes it for a pair.
+- **H3 R42 found the film invisible in the dark hall.** The R53 playtest found a flat black strip with square corners. Judge it in Play, torch on and off.
+- **H4 The closing Shift Change film is `Glass` with .12 reflectance** (F3ShiftChange:63), 292 studs wide. Our own notes say Glass water turns milky and mirrors the sky. Capture it.
+- **H5 Three dates on one floor to line up:** tapes and scope stamp 1974, older Floor 3 papers 1996, Floor 4's terminal 1987. Read which papers are still live.
+
+### Real plant facts for "a bit more true to its name" (R59 research, small sample)
+- Filter halls repeat one identical unit in a straight row: a stand with a wheel, paired gauges and one small plate each. Labels sit where the hand goes, walls stay bare.
+- Real words: LOSS OF HEAD, WASH OUTLET VALVE, AIRSCOUR, BACKWASHING, RAW WATER, FILTERED, IN SERVICE, OUT OF SERVICE, WASHING. A backwash (air scour, then wash, then back in service) is the one job every filter plant has, and Floor 3 has none.
+- Yellow triangle signs and WARNING or DANGER header bands are later than 1974 or American.
+- A lamp panel that shows each filter's state is a period way to say "what is left to do", and could replace the order board.
+
+### Method taken from the Floor 4 audit
+- Council gets one evidence pack and must not see my findings first. Its Floor 4 run accepted 15 claims and rejected 4 after checking against code, so check every claim.
+- First-person captures: put the HEAD at the wanted spot, not the camera. Test one key press before any timed run. Confirm a black picture with a second look before calling it a fault.
+- Prop list to start from: `R53_floor3_inventory.csv` (607 rows; `06_Props` holds 3,320 textured meshes and 1,634 material-variant parts, `01_Shell` is still 850 plain parts). It is from before the R59 changes, so refresh it.
+
+## Start check, 23 December, 3:10 AM
+Not started. `R56_floor4_action_plan.md` is not on main (floor4-audit is writing it), and `floor3` has one save left (pump tag, lamp switches, then it tells the lead). The document and code phase is done, so the next wake-up should go straight to the real audit.
+
+Still unread, low value before Play: `F3Anomalies` body, `MartyF3Client` drawing code, the 8 log page texts, `SurvivalService`.
