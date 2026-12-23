@@ -1,6 +1,6 @@
 # Floor 3 (Chemical Plant): audit
 
-Round R60, 23 December 2026, Game v1873. Read-only: nothing on the floor, in the scripts or in the place was changed, saved or published. The plan that answers this audit is `R60_floor3_action_plan.md`.
+Round R60, 23 December 2026, Game v1873 and v1874. Read-only: nothing on the floor, in the scripts or in the place was changed, saved or published. The plan that answers this audit is `R60_floor3_action_plan.md`.
 
 ## One page
 
@@ -45,7 +45,7 @@ Round R60, 23 December 2026, Game v1873. Read-only: nothing on the floor, in the
 - **Code:** every Floor 3 script read. The live scripts match git, except three shared files that do not change these findings.
 - **Measured in Studio, Edit mode:** all 7,709 parts, 689 meshes, 112 lights, 133 labels, overlaps and gaps, walking distances by the game's pathfinder.
 - **Pictures:** 23 real game pictures from 22 December (`R59_shots/`, `R53_playtest_shots/`), and 50 room views plus 263 object pictures **rebuilt in Blender** from the real models, positions and textures (`R60_floor3/rooms`, `props`). Studio drew no frames on 23 December, so this audit has no new game captures.
-- **Played before:** two solo playtests on 22 December by the `floor3` session (`R53_playtest.md`, `R58_floor3_revive.md`). This audit did not play the floor itself.
+- **Played before:** two solo playtests on 22 December (`R53_playtest.md`, `R58_floor3_revive.md`). This audit did not play the floor itself.
 - **Council:** five independent playthroughs from an evidence pack (`R60_floor3_council.md`). Every claim was checked before it was used.
 
 **V** = verified in code or by measurement. **P** = seen in a picture. **I** = inferred.
