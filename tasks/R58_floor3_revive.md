@@ -56,3 +56,11 @@ Next, in one Studio turn (rejoin the line):
 - **Booth Marty is on** (`Grey.Figure=true`, stand 1.45 studs lower, old place in attribute `R59From`). Whole face in the window from far and near. Straight down through the glass, also from jump height, his legs end behind the sill; the booth has no way in. Ordinary face. Pictures `R59_shots/30` to `33`.
 - `TemporaryFloor` is clean in v1861.
 - Not tested: phone size (the emulator can't be set from here), a revive between two real players.
+
+## Art turn, prepared 22 Dec 10:50 PM, NOT placed (waiting in the Studio line)
+1. `insert_asset` 119143652984712 (pump tag) and 77421148562794 (lamp switches) into the Game, Edit mode.
+2. Run `tools/studio/r59/art_place.lua`. It checks sizes and axes first, keeps the old switches in `ServerStorage.BackupR59`, and hides the old boxes but keeps them as prompt targets.
+3. Look at each one in Play. **Check the tag against the two small lamps on the grey box and that its back touches the face** (z -64.89 comes from an earlier measurement). Check no map draws white; the maps were uploaded again without alpha for that reason.
+4. Delete the two inserted packages, run `ArtTools.WarmHolders.Build()`, Camera back to Fixed, save.
+- **Hats: held for Ryan.** Ryan's rail (`17_Anomalies.B.HatRail`) has a `PendingMesh` attribute pointing at Ryan's own `BW3_HookRail.fbx`. Ours is uploaded (98409213925359) but not placed, and `R53_hat_wet.patch` is not applied. Ask Ryan which rail to use.
+- **Not used:** the new lure lamp body (does not fit) and the CAM 07 pictures.
