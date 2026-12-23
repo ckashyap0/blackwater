@@ -42,7 +42,7 @@ def plinth():
     p = wnew('Plinth_Block'); s = 'WallPlinth'
     p.extrude_x(s, [(0, 0), (-.3, 0), (-.3, 3.78), (-.16, 4.0), (0, 4.0)], -3.985, 3.985)
     for x in (-2.6, 0, 2.6):
-        for y in (1.0, 2.9): p.disc_z('WallHole', (x, y, -.3), [(.10, -.004), (.10, .004), (.075, .004), (.05, .001), (0, .001)], -1, 10)      # plugged tie holes
+        for y in (1.0, 2.9): p.disc_z('WallHole', (x, y, -.3), [(.06, -.004), (.06, .004), (.045, .004), (.03, .001), (0, .001)], -1, 10)      # plugged tie holes
     p.views = [(-30, 8)]; p.detail = (V(0, 3, -.3), 2, -25, 10); return p
 
 
@@ -152,8 +152,8 @@ def brickwork(nb):
     f = nb.noise(120, 5, .65, seed=61); n = nb.noise(3, 7, .66, seed=62); g = nb.noise(26, 7, .7, seed=63); wob = nb.mul(nb.sub(g, .5), .03)
     dx = nb.mul(nb.math('PINGPONG', u, .5), L); dy = nb.mul(nb.math('PINGPONG', nb.math('DIVIDE', Y, C), .5), C); d = nb.add(nb.math('MINIMUM', dx, dy), wob); face = nb.smooth(d, .012, .030)
     rnd = nb.n('ShaderNodeTexWhiteNoise', 'Value', Vector=nb.n('ShaderNodeCombineXYZ', X=c, Y=row, Z=3.0))
-    b = nb.mixc(rnd, (.095, .040, .026), (.215, .088, .052)); b = nb.mixc(nb.smooth(rnd, .9, .93, 0, .6), b, (.07, .05, .045)); b = nb.mixc(nb.mul(f, .4), b, (.25, .13, .085))
-    col = nb.mixc(face, nb.mixc(g, (.13, .122, .105), (.23, .215, .185)), b); col = nb.mixc(nb.smooth(n, .52, .8, 0, .45), col, (.045, .038, .032)); col = nb.mixc(nb.smooth(nb.noise(5, 7, .72, seed=66), .60, .74, 0, .4), col, (.33, .31, .28))
+    b = nb.mixc(rnd, (.070, .034, .025), (.150, .068, .045)); b = nb.mixc(nb.smooth(rnd, .9, .93, 0, .6), b, (.07, .05, .045)); b = nb.mixc(nb.mul(f, .4), b, (.25, .13, .085))
+    col = nb.mixc(face, nb.mixc(g, (.13, .122, .105), (.23, .215, .185)), b); col = nb.mixc(nb.smooth(n, .42, .75, 0, .6), col, (.045, .038, .032)); col = nb.mixc(nb.smooth(nb.noise(5, 7, .72, seed=66), .60, .74, 0, .4), col, (.33, .31, .28))
     return col, .93, 0.0, nb.add(nb.mul(face, .55), nb.mul(f, .12))
 
 
@@ -172,14 +172,14 @@ SURF_W.update({'WallHole': .4, 'WallScrew': .7})
 def wall_specs():
     return {'WallClad': (clad_paint, {}), 'WallBrick': (brickwork, {}), 'WallRender': (cement, {}), 'WallPlinth': (cement, dict(lo=(.085, .085, .076), hi=(.165, .162, .146), board=1.0, stain=.7)), 'WallCoping': (cement, dict(lo=(.12, .118, .105), hi=(.24, .232, .208), stain=.7)),
             'WallFlash': (outdoor, dict(base=(.066, .076, .080), rough=.5, rust=.6, foot_y=-.1, foot_h=.8)), 'WallWindow': (outdoor, dict(base=(.030, .034, .036), rough=.48, rust=.85, foot_y=.1, foot_h=.7)), 'WallIron': (outdoor, dict(base=(.040, .045, .047), rough=.55, rust=.7, foot_y=-9.0, foot_h=.5)),
-            'WallShutter': (outdoor, dict(base=(.115, .128, .130), rough=.5, rust=.7, foot_y=.2, foot_h=1.2, streaks=.5)), 'WallHole': (black_steel, {}), 'WallScrew': (metal, dict(base=(.26, .25, .235), rough=.5, tarnish=.7, rust=.7, grime=.8))}
+            'WallShutter': (outdoor, dict(base=(.115, .128, .130), rough=.5, rust=.7, foot_y=.2, foot_h=1.2, streaks=.5)), 'WallHole': (black_steel, {}), 'WallScrew': (metal, dict(base=(.12, .115, .105), rough=.6, tarnish=.8, rust=.9, grime=.9))}
 
 
 W_SHOTS = [('front', (-16, 7, -26), (2, 6, 0), 44), ('near', (-5, 5, -8), (-2, 4.5, 0), 46), ('window', (3.5, 8, -6), (6.4, 7.6, 0), 48), ('shutter', (16, 5, -13), (20, 4.4, 0), 44), ('eaves', (-7, 13, -5), (-3, 15.6, 0), 46), ('ladder', (-19, 5, -9), (-13, 6, 0), 44)]
 
 
 def walls_main():
-    props = [clad(), slab('Brick_Panel', 'WallBrick', 7.2, 6, .12, .008), slab('Render_Panel', 'WallRender', 7.2, 6, .1, .008), plinth(), coping(), corner(), eaves(), window(), gutter(), downpipe(), shoe(), louvre(), shutter(), shutter_box(), ladder()]
+    props = [clad(), slab('Brick_Panel', 'WallBrick', 7.2, 6, .12, .003), slab('Render_Panel', 'WallRender', 7.2, 6, .1, .003), plinth(), coping(), corner(), eaves(), window(), gutter(), downpipe(), shoe(), louvre(), shutter(), shutter_box(), ladder()]
     if '--shape' in ARGS: return run_kit('YardWalls', props, wall_specs())
     if '--clay' in ARGS or '--assembled' in ARGS:
         T = lambda x, y, z=0: Matrix.Translation(V(x, y, z)); want = {}
