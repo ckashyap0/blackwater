@@ -32,3 +32,9 @@ Owner's order (22 December, 10:10 PM): Chinmay answered "Yes it just reset" to "
 Join the line. The order is in `STUDIO_TURNS.md`. Part 1 needs a quiet PC: take your turn, then check that no Blender bake is running (the yard bakes between turns) and wait for it if one is. Before Part 2, check that floor3 has released and saved, and pull its Floor 3 changes from Studio first.
 
 Not part of this: the walk, run and crouch animations, Marty's idle movement and the lobby menus. Those still wait for Chinmay.
+
+## Where it stopped (motion, 23 December, 12 AM)
+- Part 1 not started: no frame rate reading was taken. The scripts are ready in `tools/studio/r61/` (`measure_server.luau`, `measure_client.luau`, `load.ps1`) but have never run.
+- Do not measure while the yard's Blender bake or Lunar Client is running: both skew the readings. Check first.
+- Part 2 not started: `F3HallLook.luau` is a draft in git, not in Studio, and `FiltrationController` does not call it yet.
+- Order after the 3 AM reset: the live Floor 4 catch (end of `R62_floor4_catch_fixes.md`), then Part 1, then Part 2.
