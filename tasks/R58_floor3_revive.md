@@ -89,3 +89,5 @@ Waiting on Chinmay: sign option A, B or C. Waiting on Ryan: which hat rail.
 `tools/studio/r59/front_map.py` (rays against the real meshes) shows the tag hangs in the air in front of the skid, half behind feed pipe A. The "grey box face" in `R53_integration.md` was only the outer bounds of the `Grey` mesh. The real control box is x -92.25 to -91.55, front z -64.60: too narrow for the 1.28 tag.
 - Fix ready, NOT run: `tools/studio/r59/tag_move.lua` hangs it on the front of feed pipe A (x -93.0, y -277.1, z -64.317), between the wheel and the pump, with nothing in front. Then run `front_map.py -96 -88.5 -280.4 -275.5 -62 5 0.06 out.png` to check, save, release.
 - Switches: backs sit exactly on the walls (z -30.5 and x 70); the hatch one sits on the front of its post.
+
+**Fixed 23 Dec, 6:59 AM. Game saved v1874, NOT published.** `front_map.py` after the move: the tag rests on feed pipe A (gap 0.002 studs), nothing in front, clear of the wheel and the pump. Still not seen on screen.

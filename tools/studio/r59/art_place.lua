@@ -38,11 +38,11 @@ local function put(name, set, wall, off, parent)
 	p.CFrame = wall * CFrame.new(off) p:SetAttribute("R59Built", true) p.Parent = parent
 	return p
 end
--- 1. the tag, on the grey box beside the dosing pump (its +Z face), under the skid model
+-- 1. the tag, on the front of feed pipe A beside the dosing pump, under the skid model
 local skid = m["06_Props"].Dosing.F3DosingSkid
 if not skid:FindFirstChild("F3PumpTag") then
-	local face = CFrame.lookAt(Vector3.new(-92.6, -277.55, -64.89), Vector3.new(-92.6, -277.55, -64.89) + Vector3.zAxis)
-	put("F3PumpTag", "tag", face, Vector3.new(0, 0, -.0226 - .004), skid)
+	local face = CFrame.lookAt(Vector3.new(-93, -277.1, -64.317), Vector3.new(-93, -277.1, -64.317) + Vector3.zAxis)
+	put("F3PumpTag", "tag", face, Vector3.new(0, 0, -.0226), skid)
 	table.insert(out, "tag placed")
 end
 -- 2. switches: the old box stays as the prompt target, hidden; the outline follows the new model
