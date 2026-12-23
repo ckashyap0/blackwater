@@ -211,9 +211,9 @@ These five are in `ServerStorage.R51_Kits`, pass gate 3 and cost nothing. Use th
 # 6. It still runs
 | # | Line | Number |
 |---|---|---|
-| P1 | Baseline first | Frame rate measured before batch 2 (`R61_frame_rate_and_room_light.md`). No baseline, no batch |
+| P1 | Baseline first | Frame rate measured before batch 2 (`R61_frame_rate_and_room_light.md`). No baseline, no batch. **Done 23 December, 1:38 PM:** Floor 3 takes 16.6 to 21.1 ms a frame (47 to 60 a second) in a Studio playtest on this PC. Repeat the test exactly as that file says |
 | P2 | Each batch | .3 ms a frame at most at the busiest spot, same PC, same load. Never under 60 on Chinmay's PC or 30 on a real phone |
-| P3 | Triangles | Never above today's 2.79 million. Below 2.1 million after E5 |
+| P3 | Triangles | Never above the baseline at the same spot: 2.90 million in the hall from the mezzanine while the camera turns, shadows included. Below 2.1 million after E5 |
 | P4 | Maps | Six new 2048 sets a batch at most (a 1024 set counts as a quarter). Batches 5 and 6 of the plan are split so that each part fits. Texture memory (`GraphicsTexture`) written down before and after each |
 | P5 | Scripts | No new loop for each part or each frame when an event will do. Every connection is cleaned up. No error and no new warning in the console from lift to lift |
 | P6 | Server decides | Stage, distance and Alive checked on every completion, then the server review from `CLAUDE.md` |
@@ -235,6 +235,7 @@ A batch is done when all of this is in `R63_bar/<batch>.md`:
 These lines stay open until then, and no batch is done.
 
 # How the numbers were set
+- **Open, needs Chinmay:** P2 cannot be met as written. "Never under 60" fails today, before anything new is placed, and .3 ms is smaller than the noise between two readings (up to 3.4 ms). Proposal: no spot slower or heavier than the baseline, .3 ms measured by switching old and new back and forth in one playtest, and 60 a second in the published game when the plan is done.
 - Measured on 23 December from our own PASS pieces: the 10 props of Room 1 kit B (worst visible spot 174 to 1,954 px per stud, stacked texture 0% except the coat), the Room 1 console (129 or more), the pump hall kit, the Floor 3 radio, torch and clock.
 - Sizes in the E1 tables: surfaces measured from the game's meshes, one 2048 set at 55% use. The 12% for tiling paint comes from 28 of our own textures: asphalt and gravel measure 7 to 8%, paints with stains in them 40% or more. It is for plain paint only, a slab with joints measures 13 to 15%.
 - Sharp and coarse limits: measured on 12 Room 1 props, the Room 1 console, the pump hall kit and our two older Floor 3 kits. An earlier version of M2 and M3 asked for more than our own best pieces have, so it was corrected before anything was built.
