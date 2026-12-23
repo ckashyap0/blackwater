@@ -195,7 +195,7 @@ Trap: `BackupR46.YardBake2` stores containers, totes, transformers, pipe stacks 
 **12:40 AM, 23 Dec:** tank bake finished and checked (0 overlap), uploaded, kit `Tanks` (23 meshes) is in `ServerStorage.R55_Kits`. NOT saved yet, nothing placed. Ground bake running, props bake queued behind it (`art/hq/out/yard/propsfull.sh`). yard holds the Studio turn since 12:35.
 `tools/studio/r55/inside_out.py` checks closed pieces for faces pointing inward (Roblox hides those). All yard kits pass; open sheets cannot be tested that way.
 
-## Status 23 Dec, about 1:45 AM: tanks, perimeter wall and ground are placed. Game saved v1871. NOT published, NOT yet seen on screen
+## Status 23 Dec, 6:50 AM: tanks, perimeter wall and ground are placed. Game saved v1871. NOT published, NOT yet seen on screen
 - Placed by `tanks_swap.luau`: 2,492 pieces (2,428 kit, 64 kept originals), 34 repainted surfaces, 3 new MaterialVariants (`BW_YardAsphalt`, `BW_YardSlab`, `BW_YardGravel`). Texture packs 0 missing, WarmHolders rebuilt.
 - Checked in Play without pictures: server and client start, no script errors, both clarifier bridges turn, no new piece is solid or blocks rays, no hole along the drive and walk line (x -6 to 6, z -420 to 90).
 - NOT checked: how any of it looks in the game, frame rate, the full drive, stairs on foot, phone, two players. Studio drew 0 frames (Play view 1x1, Edit view stuck too); its monitor was probably asleep. A background picture of the window did not wake it this time, and Chinmay was away for the full control request.
