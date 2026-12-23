@@ -878,6 +878,45 @@ end
 -- Where the neck sits in his hand, in his feet frame (studs; X = his right, -Z = ahead), measured on the rig:
 local HOLD_NECK = { Vector3.new(1.28, 4.25, -2.88), Vector3.new(1.23, 4.5, -2.8) } -- your root, held (Hold1 / Hold2)
 local HOLD_IN = 1.15 -- (Nov 26 b: = MartyDeathCut T_PULL) seconds into the catch when he draws you in (Nov 24: quicker, matches MartyDeathCut T_PULL)
+-- (R62) where the body is put down: under his hand if a body fits there with nothing between it and where the player
+-- stood, else that spot itself, else the nearest free floor a step or two from it (a teammate has to reach them)
+local function dropSpot(hand, stood, floorY, characters)
+	local over = OverlapParams.new()
+	over.FilterType = Enum.RaycastFilterType.Exclude
+	over.FilterDescendantsInstances = characters
+	over.RespectCanCollide = true
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Exclude
+	ray.FilterDescendantsInstances = characters
+	ray.RespectCanCollide = true
+	local from = Vector3.new(stood.X, floorY + 3, stood.Z)
+	local function free(x, z)
+		local under = workspace:Raycast(Vector3.new(x, floorY + 3, z), Vector3.new(0, -5, 0), ray)
+		if not under then
+			return nil
+		end
+		local at = Vector3.new(x, under.Position.Y + 3, z)
+		if #workspace:GetPartBoundsInBox(CFrame.new(at + Vector3.new(0, 0.3, 0)), Vector3.new(1.8, 3.2, 1.8), over) > 0 then
+			return nil
+		end
+		local way = at - from
+		return if way.Magnitude < 0.05 or not workspace:Raycast(from, way, ray) then at else nil
+	end
+	local spot = free(hand.X, hand.Z) or free(stood.X, stood.Z)
+	if spot then
+		return spot
+	end
+	for _, reach in { 1.5, 3, 4.5, 6 } do
+		for i = 0, 11 do
+			local a = i * math.pi / 6
+			spot = free(stood.X + math.cos(a) * reach, stood.Z + math.sin(a) * reach)
+			if spot then
+				return spot
+			end
+		end
+	end
+	return stood
+end
 function M:_Kill(victim)
 	local m = self.model
 	local p = victim.p
@@ -915,15 +954,14 @@ function M:_Kill(victim)
 		local o = HOLD_NECK[i]
 		return frame * Vector3.new(o.X, o.Y, o.Z)
 	end
-	self:_Snap()
-	self:_Publish(mp, yaw, 0)
+	self:_Publish(mp, yaw, 0) -- (R62) no _Snap: every screen eases him the last step in
 	local t0 = now()
 	m:SetAttribute('MartyKillAt', t0)
 	m:SetAttribute('MartyKillUserId', p.UserId)
 	-- (R54) the lift, the hold and the drop are drawn by every screen (ClientMotion); written here each frame they
 	-- arrived in network steps. The server only puts the body on the floor once the drop is over.
 	local a, b = held(1), held(2)
-	local ground = Vector3.new(b.X, floorY + 3, b.Z)
+	local ground = dropSpot(b, r.Position, floorY, ex)
 	local groundFrame = CFrame.lookAt(ground, ground - f)
 	Motion.Hold(p, {
 		a = CFrame.lookAt(a, a - f),
