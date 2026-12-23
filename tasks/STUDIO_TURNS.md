@@ -35,7 +35,7 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
 
 ## Order after the 10 PM reset on 22 December
 
-Done: Floor 4 teammate revive (v1809), Floor 3 revive, objectives and outlines (v1817), the first half of the Floor 4 audit. The yard's rails, pipes and buildings are in (v1826, the current version, saved after the server fix below).
+Done: Floor 4 teammate revive (v1809), Floor 3 revive, objectives and outlines (v1817), the first half of the Floor 4 audit. The yard's rails, pipes and buildings are in (v1826, saved after the server fix below).
 
 **The Game server starts again.** The stray `print()` at the end of `Floors.TemporaryFloor` was gone from the live script at 7:42 PM (not removed by the lead). The server reached `Running`, and all 247 game scripts compile. The saved versions v1809 and v1817 still have the line, so don't go back to them. No repair of the running copy is needed any more.
 
@@ -45,9 +45,12 @@ Done: Floor 4 teammate revive (v1809), Floor 3 revive, objectives and outlines (
 
 1. **floor3**: walk every stage, a real catch, sign pictures, then the art turn. `R58_floor3_revive.md` has the steps.
 2. **floor4-audit**: the missing pictures and a proper chase run. Council, plan and Jetpost note after that, offline.
-3. **floor3-audit**: when 1 is done and the Floor 4 plan is on main (`R60_floor3_audit_brief.md`).
-4. **yard**: when nobody above is waiting.
-5. **codex**: from 27 December, only what `floor3` didn't capture.
+3. **motion**: frame rate on every floor, then new light in one Floor 3 room, switched off by default (`R61_frame_rate_and_room_light.md`). Chinmay said yes at 10:10 PM.
+4. **floor3-audit**: when 1 is done and the Floor 4 plan is on main (`R60_floor3_audit_brief.md`).
+5. **yard**: when nobody above is waiting. No Blender bakes while motion measures the frame rate.
+6. **codex**: from 27 December, only what `floor3` didn't capture.
+
+**Ryan's agent changed Floor 4 again tonight** (`Ryan_Dec22_floor4_night.md`): nearly every prop is new, including the five machines the lead had asked to leave for last, and Marty has a new catch. Its last confirmed save is v1853; later texture and Marty badge work may not be saved. Never roll back past it. It asks for small changes in `ReviveService` and `MartyFloor4`: don't make them until Chinmay says yes.
 
 If the session ahead of you is not ready, ask the lead or let it `leave` the line. Never take the turn out of order.
 
@@ -62,6 +65,7 @@ On 22 December Chinmay read the status of each session and wrote: "Yes get every
 | Floor 3: the same teammate revive. The lead asked Chinmay "Should I bring the revive back on Floor 3 too?" and the answer was "Yes" (22 December) | floor3, because its branch already edits `MartyF3` |
 | Floor 3 objectives in sentence case, like the other floors. One research agent on real water works signs. The signs themselves wait for Chinmay to see a proposal (`R59_floor3_signs.md`) | floor3 |
 | Missing white outlines on Floor 3 (filter wheels, climbing out) | floor3 |
+| Measure the frame rate on every floor, then relight one Floor 3 room as a sample behind a switch that is off by default. Chinmay, 22 December, 10:10 PM: "Yes" | motion |
 | Floor 3 audit like Floor 4's: read-only, council, plan, Jetpost for Ryan | floor3-audit |
 | Build and install the service truck, then carry on down the R55 list | yard |
 | After the audit: post it in Jetpost, share it with Ryan and ask Ryan's Claude to agree the next steps with him (`R56_floor4_jetpost.md`). The Floor 4 job, script and layout changes wait for that answer. Ryan's agent has already started the model swaps | floor4-audit |
