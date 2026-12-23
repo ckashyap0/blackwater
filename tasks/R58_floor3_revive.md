@@ -1,6 +1,6 @@
 # R58 | Floor 3: a teammate can revive someone Marty catches
 
-Status: **written, code-review pass done, committed (2e526c4). NOT in Studio, NOT playtested.** Relayed by the lead session, 22 Dec: Chinmay answered "Yes" to bringing the revive back on Floor 3 too. Owner: session floor3, after the 5 PM reset. MartyF3 is this session's file.
+Status: **written, code-review pass done, committed (2e526c4). In Studio since 22 Dec, 7:40 PM. Level3Checks 19 of 19. No real catch played yet.** Relayed by the lead session, 22 Dec: Chinmay answered "Yes" to bringing the revive back on Floor 3 too. Owner: session floor3, after the 5 PM reset. MartyF3 is this session's file.
 
 **Cause:** `MartyF3:_Kill` calls `context.Damage` with `bypassDowned=true`, so the victim is Dead, never Downed.
 
@@ -28,10 +28,20 @@ Own commit, `code-review` pass, add to "Codex review owed", AgentNote for Ryan's
 - `Floors/MartyF3.luau`: the catch sends `bypassDowned=false`. Everything else was already in `SurvivalService`: 30 s down, one revive per floor, death on the second catch or with nobody standing.
 - No 7 s wait like Floor 4: after a catch he hides 60 to 90 s anyway. **One gap closed:** the Power stage cut that break to 4 s, so finishing Filter 4 with someone down put him back over the rescuer. He now stays away until the 30 s are over.
 - **Second gap closed:** the `MartyF3Touch` remote never checked that the player was standing. A downed or dead player's client could start another catch and be moved to the checkpoint.
-- No protection check needed: he ignores anyone revived for 10 s, protection lasts 3 s.
+- He ignores anyone revived for 10 s (protection lasts 3 s). The checks showed this grace never started, because his scan skips downed players. Fixed in 500be8b.
 - `Level3Checks`: three new tests with stand-in players on the real `_Kill` and `SurvivalModel` (down, revive, second catch; last one standing pushed, the other left where they are; floor stopped mid-catch).
 - By reading: black water, the chamber zone and PushBack act on standing players only; the lift waits 30 s at most.
 
 ## Studio turn
 `push.py <sha before> push` for MartyF3 and Level3Checks, run Level3Checks (expect 17 of 17), then a real catch. Bodies on a ladder, catwalk or by a vent mouth, and two real players, are still to prove.
 Codex review owed (27 Dec): 2e526c4.
+
+## HANDOFF, 22 Dec 7:40 PM (stopped at 73% usage, resumes after the 10 PM reset)
+In Studio and saved as Game v1817 (not published): revive, sentence-case objectives, outline links (`tools/studio/r59/outlines.lua`), AgentNote for Ryan's agent. All 19 checks pass, with stand-in players.
+**The Game server does not start** while `Floors.TemporaryFloor` ends with the stray `print()` (R57 note). For a test only: in the Server datamodel clone `GameServer`, fix the clone's TemporaryFloor, set its `BootstrapState` attribute to nil, destroy the old one, parent the clone.
+Next, in one Studio turn (rejoin the line):
+1. Walk every Floor 3 stage in Play. Confirm the outline on: dosing pump, valve, lamp switch, fan, taps, analyser, order board + next wheel, F4 wheel, breakers, header pump, key, stand, bypass wheel, **hatch ladder**, lift. Also at phone size.
+2. A real catch (alone: checkpoint). Two real players still need Chinmay and a friend.
+3. Pictures of the signs from walking height for `R59_floor3_signs.md`, then send the proposal to Chinmay.
+4. Art turn: pump tag, switch v2, hat rail (one hat first, `R53_hat_wet.patch` last), then `ServerStorage.ArtTools.WarmHolders.Build()` in Edit, save.
+5. Then tell the lead that `floor3-audit` can start. Codex owed: 2e526c4, 500be8b.
