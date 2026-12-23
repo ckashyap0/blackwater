@@ -31,3 +31,15 @@ Owner's order (22 December, 10:25 PM): Chinmay answered "Make the fixes" to "Sho
 - Floor 4 reached with SkipIntro/SkipFloor (about 4 minutes on this PC). For the feed: `Stage` = Jobs on the floor model, player at (96.4, 23.2, -71.2).
 - **Still to do:** live catch with and without Extra Life (right screen, no flash), lean and steps in a real chase, teammate view of the grab, AgentNote, save. Then R61 Part 1 and Part 2 (`F3HallLook` draft is untracked in the working tree; hooks into `FiltrationController` not written).
 - Owed to Codex after 27 December: add 9abe70e, 6edad18, 830582b.
+
+## Handoff (motion, 23 December, 12:00 AM). Game saved v1866, NOT published.
+- The three scripts are in Studio and saved. Sizes match git. Backup `ServerStorage.BackupR62`, note `2026-12-22_R62_Floor4CatchFixes`. Studio turn released.
+- **Live catch NOT tested.** One try: Marty started his chase at (33, 20, -158) but the player still stood in the lift (0, 23.6, 1). He never left the start spot in 45 s and nobody was caught. Likely the lift protects the player; not confirmed. If he also stays put with the player out in a hall, that is a real bug.
+- No footstep was recorded in that try, so the soft first steps and the lean are not tested either.
+- Next, in a new Studio turn (`python tools/studio/r61/run.py <file> Server|Client`):
+  1. In Edit set `GameServer.Bootstrap.Enabled = false`, start Play, set it back to true in Edit at once.
+  2. `catch_hook.luau` (Server), `go_floor4.luau` (Server, 4 min), `catch_record_client.luau` (Client).
+  3. Move the player out of the lift into a hall (Hall B is near (60, 23.2, -128)), then `catch_chase_server.luau` (Server).
+  4. Read `ReplicatedStorage.R62Rec` on the Client: Extra Life card, black screen, steps and lean. Repeat with `BWDebugOwnLifePass` off.
+  5. Teammate's view of the grab, and a picture of the Hall B camera screen.
+- Then R61: frame rate per floor, then the filter bed hall. Nothing of it has run. `F3HallLook.luau` is a draft, not used by any script.

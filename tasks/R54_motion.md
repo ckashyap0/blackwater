@@ -64,6 +64,8 @@ Seen, not from these scripts: Studio's TexturePack uploads failed (500, then 429
 Still open: Level3Windows findings 3 and 4 (Dosing work).
 
 ## Codex review owed (out of usage until 27 Dec)
+
+- R62 (22 Dec): 9abe70e, 6edad18, 830582b: server `MartyFloor4` and `ReviveService`.
 - 45caa13 with 82a1f36, and the R57 shutdown fixes, ReviveService: paid revive. Tell Chinmay before any publish that Codex has not seen it.
 - R57 MartyFloor4: Floor 4 catch leaves the victim Downed (tasks/R57_floor4_revive.md).
 
