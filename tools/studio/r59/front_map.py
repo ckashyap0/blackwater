@@ -1,4 +1,5 @@
 """Depth picture of a spot in the Edit place, seen along -Z, with no Studio view: rays against the real meshes, not collision boxes.
+Round Cylinder parts are treated as boxes: right on their centre line only.
 python tools/studio/r59/front_map.py <x0> <x1> <y0> <y1> <z_from> <depth> <step> <out.png>"""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))

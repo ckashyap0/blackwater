@@ -91,3 +91,4 @@ Waiting on Chinmay: sign option A, B or C. Waiting on Ryan: which hat rail.
 - Switches: backs sit exactly on the walls (z -30.5 and x 70); the hatch one sits on the front of its post.
 
 **Fixed 23 Dec, 6:59 AM. Game saved v1874, NOT published.** `front_map.py` after the move: the tag rests on feed pipe A (gap 0.002 studs), nothing in front, clear of the wheel and the pump. Still not seen on screen.
+Gaps, tag's real back surface against the pipe (a 0.56 round Cylinder part, so its surface is exact by formula): 0.004 at the centre line, 0.02 at 0.1 to the side, 0.09 at 0.2, 0.18 at 0.26. The tag is 1.28 wide, so each side reaches 0.36 past the pipe with nothing behind it. The earlier "0.002" came from a map that treats round parts as boxes; it is right only on the centre line, and only roughly.
