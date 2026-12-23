@@ -49,3 +49,21 @@ Next, in one Studio turn (rejoin the line):
 ## Answers from the lead, 22 Dec 7:45 PM
 - **Stray `print()`:** gone from the live script, and the server starts. Skip the test-copy repair above. Save once in your turn, because v1817 still has the line.
 - **Booth Marty:** Chinmay left this choice to the lead: ordinary Marty stands in the booth, never the grey face. Lower him until his whole face shows in the window, but only if no player can see his feet sink into the floor, from outside or by entering. If they can, leave him off and send the lead a picture. Capture him from the chamber either way.
+
+## Studio turn 22 Dec, 10:08 to 10:45 PM (Game v1861, not published)
+- **Every step has an outline and moves on.** Read from the client at each stage: fan, both taps, analyser, order board + next filter wheel (all five), sump lamp, breakers, header pump, key, stand, bypass wheel, hatch ladder, lift box. One gap found: the **dosing pump had none**. Fixed with an `OutlineTarget` to the skid's white tank, where the prompt is, and seen on screen. Stages were jumped by script and the key's states were set by hand. Dosing valve and its lamp switch were not in this readout.
+- **Solo catch works:** hunt, 4 s kill, back at the hall checkpoint alive, no script errors.
+- **Booth Marty is on** (`Grey.Figure=true`, stand 1.45 studs lower, old place in attribute `R59From`). Whole face in the window from far and near. Straight down through the glass, also from jump height, his legs end behind the sill; the booth has no way in. Ordinary face. Pictures `R59_shots/30` to `33`.
+- `TemporaryFloor` is clean in v1861.
+- Not tested: phone size (the emulator can't be set from here), a revive between two real players.
+
+## Art turn, prepared 22 Dec 10:50 PM, NOT placed (waiting in the Studio line)
+1. `insert_asset` 119143652984712 (pump tag) and 77421148562794 (lamp switches) into the Game, Edit mode.
+2. Run `tools/studio/r59/art_place.lua`. It checks sizes and axes first, keeps the old switches in `ServerStorage.BackupR59`, and hides the old boxes but keeps them as prompt targets.
+3. Look at each one in Play. **Check the tag against the two small lamps on the grey box and that its back touches the face** (z -64.89 comes from an earlier measurement). Check no map draws white; the maps were uploaded again without alpha for that reason.
+4. Delete the two inserted packages, run `ArtTools.WarmHolders.Build()`, Camera back to Fixed, save.
+- **Hats: held for Ryan.** Ryan's rail (`17_Anomalies.B.HatRail`) has a `PendingMesh` attribute pointing at Ryan's own `BW3_HookRail.fbx`. Ours is uploaded (98409213925359) but not placed, and `R53_hat_wet.patch` is not applied. Ask Ryan which rail to use.
+- **Not used:** the new lure lamp body (does not fit) and the CAM 07 pictures.
+
+## Header pump in a crew of two (note for floor3-audit J2, 22 Dec)
+Measured from the live floor: header pump to bypass wheel is about 132 studs in a straight line. The latch counts who is within 40 studs of either, so a player walking between them is near neither for roughly the middle 50 studs, and more along the real path. With 60% pressure the header then latches for good. That supports J2. **Not seen in play:** this turn had one player, and a crew of one latches by design. No fix made.
