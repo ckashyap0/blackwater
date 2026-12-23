@@ -36,14 +36,14 @@ Walks are measured with the game's pathfinder in studs. At walking speed divide 
 | 2 | Set the dose on the dosing pump from the shift log | A window opens: a shift log with three rows (01.03, 02.03, 03.03) and a faded fourth for today, and a dial. Match the fourth number, press SET | ~102 | one window |
 | 3 | Shut the valve in the dosing room, then: Black water on the valve | Black water runs from a drain over the valve toward a lamp. 11.8 s after SET the lamp dies. No outline shows until then | near | 11.8 s of waiting |
 | 4 | Black water on the valve. Flip the work lamp switch on the wall | Flip the switch. The film leaves the valve and goes to the lamp, which lasts 11 s | 25 | 1 press |
-| 5 | Shut the valve while the lamp holds it | Three quarter turns, each a 0.8 s hold of E. A needle jumps up after each turn. Too early kicks back | 25 | 3 holds, 4.8 s |
+| 5 | Shut the valve while the lamp holds it | Three quarter turns, each a 0.8 s hold of E. A needle jumps up after each turn and settles in 2.2 s. A turn that lands too early kicks back | 25 | 3 holds, 4.8 s |
 | 6 | Start the extract fan in the fan room | Three primer strokes (0.8 s each), then START while a sweeping needle is in a green band. 3.6 s camera cut of the fan | 103 | 4 holds |
 | 7 | Fill both sample taps: chemical store, pump room (0/2) | Down the stair to the store on one side of the hall, then the pump room on the other side. TAKE SAMPLE at each | 391 + 321 | 2 holds of 1.7 s |
 | 8 | Take the samples to the lab analyser | Back up the stair to the lab. A window opens: match two values to a reference marked REF 04.03.74 | 312 | one window |
 | 9 | Stay at the analyser (0%) | Stand within 16 studs for 14 s | none | 14 s |
 | 10 | Shut filter 1 next. The order is on the board (0/5) | Five wheels in the hall, in an order drawn at random each run. The bar names the next filter and that wheel is outlined. A wrong one opens all of them again | 159 to the board, then 279 to 664 for the five (average 474) | 5 holds |
 | 11 | Filter 4 is overflowing. Shut its wheel, then: Black water on the wheel. Switch on the sump lamp | Black water covers the wheel. Flip the sump lamp switch. Then four HEAVE holds; a surge every 5 s throws back a heave made during it. Camera cut 4 s | 104 to 191 | 1 press, 4 holds |
-| 12 | Power is out. Reset the breakers at motor control in order (0/4) | The hall goes dark. Four breakers, numbered on boards, order 1 to 4. All four outlined. A wrong one resets all | 195 + 26 + 188 + 26 | 4 holds |
+| 12 | Power is out. Reset the breakers at motor control in order (0/4) | The hall goes dark. Four breakers, numbered on boards. The order is drawn each run (one cabinet pair, then the other) and printed on the boards: RESET ORDER: 3 > 4 > 2 > 1. All four are outlined at once. A wrong one resets all | 195 + 26 + 188 + 26 | 4 holds |
 | 13 | Pump the header on the mezzanine, then take the key | Three strokes to raise the pressure to 60%. Alone, it then stays up. Take the key from a hook | 282 + 39 | 3 holds, 1 press |
 | 14 | Take the key down the bypass hatch | Climb down a ladder through a hatch in the hall floor | 164 | the climb |
 | 15 | Turn the bypass wheel (0/3) | Put the key in the stand, three turns of the wheel | in the room | 1 press, 3 holds, 2.4 s |
