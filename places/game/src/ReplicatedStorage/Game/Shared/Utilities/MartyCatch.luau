@@ -14,6 +14,9 @@
 --   roar+1.12  his open mouth comes over you
 --   roar+1.32  hard cut: black, silence
 --   +0.60  one breath, at one ear          4.50  you hit the floor (the server's drop)
+--   then   the black STAYS until the server has decided and the screen that belongs there is ready under it (the death
+--          screen / the EXTRA LIFE card / your view from the floor), and lifts straight into it (REVEAL). From the grab to
+--          that moment the room is never seen again, whatever happens on the way (see the black part of step)
 -- The room is left behind on the first black (nobody can see it change): he and the camera stand in a small black box
 -- far above the floor, so no wall, locker or crewmate behind you can ever be in the shot or cut through it.
 -- Every value is a function of the scene time alone (no springs, no per-frame randomness), so it plays the same at any
@@ -35,6 +38,8 @@ local ROAR_LEN=1.32
 local CRACK=.46          -- seconds before the roar
 local STAGE_UP=700       -- studs above the catch
 local LOUD=1             -- master level of the whole cut
+local REVEAL=.35         -- the fade from black into the right screen
+local PATIENCE=5         -- seconds past the server's drop the black waits for an answer before it lets go anyway
 
 local Catch={}
 local d=math.rad
@@ -259,19 +264,32 @@ local function vary()
 	lastLead=lastLead%3+1
 	return {side=lastSide,roar=ROAR_AT[i],lead=lastLead}
 end
+-- stood up again after a catch: the card (or the death screen) already lifts from black, so the eyelids do not open a
+-- second time underneath it
+local lidsOff=nil
+function Catch._OneFade(player,pg)
+	if lidsOff then lidsOff:Disconnect() end
+	lidsOff=player:GetAttributeChangedSignal('EHReturnSerial'):Connect(function()
+		lidsOff:Disconnect();lidsOff=nil
+		local sp=pg and pg:FindFirstChild('SurvivalPresentation');local lids=sp and sp:FindFirstChild('Lids');if not lids then return end
+		lids.Visible=false;task.delay(2.4,function() lids.Visible=true end) -- (their opening is 2.0 s)
+	end)
+end
 local playing=false
+local nextCatch=nil -- {killAt, feet}: caught again before the last one had ended
 function Catch.Busy() return playing end
 
 -- feet = where he stands. true = the scene has started; false = it can't be built (the caller plays the older cut)
 function Catch.Play(killAt,feet)
-	if playing then return true end
+	if playing then if killAt~=playing then nextCatch={killAt,feet} end;return true end
+	if RunService:IsStudio() and workspace:GetAttribute('BWDebugWatchCatch') then return true end -- (Studio only: see a catch as a team mate does)
 	local player=Players.LocalPlayer;local cam=workspace.CurrentCamera
 	local char=player and player.Character
 	if not (cam and char) then return false end
 	local var=vary()
 	local ok,S=pcall(Catch.Scene,feet,var)
 	if not ok or not S then warn('[MartyCatch] not built: '..tostring(S));return false end
-	playing=true
+	playing=killAt
 	player:SetAttribute('EHCinematic',true) -- controls locked, HUD away
 	player:SetAttribute('EHTorchDipAt',os.clock())
 	local pg=player:FindFirstChild('PlayerGui');local g=pg and pg:FindFirstChild('MartyJumpscare')
@@ -283,10 +301,13 @@ function Catch.Play(killAt,feet)
 	do local o,p=pcall(function() return game:GetService('GuiService').ReducedMotionEnabled end);if player:GetAttribute('EHReduceMotion')==true or (o and p==true) then calm=.35 end end
 	local fov0,eye0=cam.FieldOfView,cam.CFrame
 	cam.CameraType=Enum.CameraType.Scriptable
+	local stood=char:FindFirstChild('HumanoidRootPart') and char.HumanoidRootPart.CFrame
+	-- (the news of the catch arrives a moment late: the scene starts at its first frame all the same and has caught up with
+	-- the server's clock a second later, so the wrench never begins part-way round)
+	local late=math.clamp(workspace:GetServerTimeNow()-killAt,0,.6)
 	S.rig.model.Parent=workspace;S.box.Parent=workspace
 	-- off your screen: you, what you hold, his other copies, every other GUI
-	local hid,guisOff,own={},{},{}
-	for _,p in char:GetDescendants() do if p:IsA('BasePart') or p:IsA('Decal') then own[p]=true end end
+	local hid,guisOff={},{}
 	local function hide(x)
 		local function one(p) if (p:IsA('BasePart') or p:IsA('Decal')) and p.LocalTransparencyModifier~=1 then if hid[p]==nil then hid[p]=p.LocalTransparencyModifier end;p.LocalTransparencyModifier=1 end end
 		one(x);for _,p in x:GetDescendants() do one(p) end
@@ -299,6 +320,8 @@ function Catch.Play(killAt,feet)
 		for _,x in cam:GetChildren() do if x:IsA('Model') or x:IsA('BasePart') or x:IsA('Folder') then hide(x) end end
 		if pg then for _,x in pg:GetChildren() do if x:IsA('ScreenGui') and x~=g and x.Enabled then x.Enabled=false;guisOff[x]=true end end end
 	end
+	local function showAgain() for p,v in hid do if p.Parent then p.LocalTransparencyModifier=v end end;table.clear(hid) end
+	local function guisBack() for x in guisOff do if x.Parent then x.Enabled=true end end;table.clear(guisOff) end
 	-- the picture
 	local grade=Instance.new('ColorCorrectionEffect');grade.Name='MartyDeathGrade';grade.Parent=Lighting
 	local fx={};for _,x in cam:GetChildren() do if x:IsA('PostEffect') and x.Enabled then x.Enabled=false;table.insert(fx,x) end end
@@ -337,29 +360,70 @@ function Catch.Play(killAt,feet)
 
 	local name='BlackwaterMartyCatch'
 	local done,inBox=false,false
-	local function finish()
+	local blackAt,endAt,freeAt,fadeAt=nil,nil,nil,nil
+	-- back to your own eyes, still under the black: control, camera and lens are home before anything is shown
+	local function letGo()
+		if freeAt then return end;freeAt=os.clock()
+		local okI,IC=pcall(require,RS.Game.Shared.Config.ImmersionConfig)
+		cam.FieldOfView=okI and IC.IdleFOV or fov0
+		if player:GetAttribute('EHLifeState')~='Dead' then cam.CameraType=Enum.CameraType.Custom end
+		player:SetAttribute('EHCinematic',nil)
+	end
+	local soundOn=false
+	local function soundBack(sec) -- the world comes back up with the picture, it is not switched on
+		if soundOn then return end;soundOn=true
+		for _,c in conns do c:Disconnect() end;table.clear(conns)
+		local t0=os.clock();local c;c=RunService.Heartbeat:Connect(function()
+			local u=sat((os.clock()-t0)/sec);local db=-80*(1-u)^3
+			for _,q in mutes do q.LowGain=db;q.MidGain=db;q.HighGain=db end
+			if u>=1 then c:Disconnect();for _,q in mutes do q:Destroy() end;table.clear(mutes) end
+		end)
+	end
+	local function clean()
+		pcall(roomLight);pcall(function() if S.rig then S:Destroy() end end)
+		if grade.Parent then grade:Destroy() end
+		for _,x in fx do if x.Parent then x.Enabled=true end end;table.clear(fx)
+		pcall(showAgain);pcall(guisBack)
+	end
+	local function finish(quick)
 		if done then return end;done=true
 		RunService:UnbindFromRenderStep(name)
-		for _,c in conns do c:Disconnect() end
-		pcall(roomLight);pcall(function() S:Destroy() end)
-		grade:Destroy()
-		for _,x in fx do if x.Parent then x.Enabled=true end end
-		for p,v in hid do if p.Parent then p.LocalTransparencyModifier=own[p] and 0 or v end end
-		for x in guisOff do if x.Parent then x.Enabled=true end end
-		for _,q in mutes do q:Destroy() end
-		stopAll(list)
+		clean();stopAll(list);letGo()
+		soundBack(.8)
+		if player:GetAttribute('EHLifeState')=='Dead' then Catch._OneFade(player,pg) end
 		task.delay(2,function() stopAll(after);bus:Destroy() end) -- (the floor hit rings out)
-		local okI,IC=pcall(require,RS.Game.Shared.Config.ImmersionConfig)
-		cam.FieldOfView=okI and IC.IdleFOV or fov0;cam.CameraType=Enum.CameraType.Custom
-		player:SetAttribute('EHCinematic',nil)
+		if g then g.Vignette.Visible=false;if not quick then g.Black.BackgroundTransparency=1;g.Enabled=false end end
 		playing=false
-		if g then
-			g.Vignette.Visible=false
-			local t1=os.clock();local c;c=RunService.RenderStepped:Connect(function()
-				local u=sat((os.clock()-t1)/1.6);g.Black.BackgroundTransparency=u
-				if u>=1 then c:Disconnect();g.Enabled=false end
-			end)
+		local n=nextCatch;nextCatch=nil
+		if n and workspace:GetServerTimeNow()-n[1]<2 then Catch.Play(n[1],n[2]) end
+	end
+	-- the server puts you down where his hand was: if that is inside something, back to the spot you were standing on
+	local function clearSpot()
+		local c=player.Character;local root=c==char and c:FindFirstChild('HumanoidRootPart')
+		if not root or root.Anchored or not stood then return end
+		local op=OverlapParams.new();op.FilterType=Enum.RaycastFilterType.Exclude;op.RespectCanCollide=true
+		local ex={};for _,o in Players:GetPlayers() do if o.Character then table.insert(ex,o.Character) end end;op.FilterDescendantsInstances=ex
+		local function free(p) return #workspace:GetPartBoundsInBox(CFrame.new(p+V(0,.3,0)),V(1.8,3.2,1.8),op)==0 end
+		if not free(root.Position) and free(stood.Position) then root.AssemblyLinearVelocity=Vector3.zero;c:PivotTo(stood) end
+	end
+	-- is the screen that belongs here ready under the black? 'fade' = lift into it, 'cut' = it is black itself: just go
+	local function ready()
+		local life=player:GetAttribute('EHLifeState')
+		local card=pg and pg:FindFirstChild('LifeNotice');local offer=pg and pg:FindFirstChild('ReviveOffer')
+		if card and card.Enabled and card.Black.BackgroundTransparency<.02 then return 'cut' end
+		if life=='Dead' then
+			if player:GetAttribute('EHReviveHold') then return nil end -- (being stood up again: its own card is on the way)
+			return offer and offer.Enabled and (offer.Panel.Visible or offer.Spectate.Visible) and 'fade' or nil
 		end
+		-- down on the floor, or let go: your own eyes, once they are where they belong
+		if not freeAt then letGo();return nil end
+		if os.clock()-freeAt<.12 then return nil end
+		if not fadeAt then pcall(clearSpot) end
+		if life=='Downed' then
+			local h=player.Character and player.Character:FindFirstChildOfClass('Humanoid')
+			if h and h.CameraOffset.Y>-2.35 and os.clock()-freeAt<1.4 then return nil end -- (the view is still sinking to the floor)
+		elseif os.clock()-freeAt<.3 then return nil end
+		return 'fade'
 	end
 	local fired={}
 	local function once(k,fn) if not fired[k] then fired[k]=true;fn() end end
@@ -368,18 +432,39 @@ function Catch.Play(killAt,feet)
 	local function step()
 		local t=workspace:GetServerTimeNow()-killAt
 		local held=RunService:IsStudio() and workspace:GetAttribute('BWDebugCutT') -- (Studio only: hold one moment for a picture)
-		if type(held)=='number' then t=held end
+		held=type(held)=='number' and held or nil;if held then t=held end
+		local st=workspace:GetServerTimeNow()-killAt
+		if not held then t=t-late*(1-smooth((t-late)/1)) end
 		t=math.max(t,0)
-		if t>=S.T_BLACK then
+		if not endAt and player:GetAttribute('EHMartyKillAt')~=killAt then endAt=os.clock() end
+		-- (let go early - he left, the floor ended, a new body: straight to black, and out the same way)
+		if blackAt or t>=S.T_BLACK or (endAt and st<LEN) or player.Character~=char then
 			once('black',function()
-				if g then g.Black.BackgroundTransparency=0;vig(0) end
-				grade.Brightness=-1
-				stopAll(list);S:Destroy()
+				blackAt=os.clock()
+				if g then g.Enabled=true;g.Black.Visible=true;g.Black.BackgroundTransparency=0;vig(0) end
+				stopAll(list);clean()
+				if not g then grade=Instance.new('ColorCorrectionEffect');grade.Name='MartyDeathGrade';grade.Brightness=-1;grade.Parent=Lighting end
 			end)
-			clearView(true)
-			if t>=S.T_BLACK+.6 then once('breath',function() play(bus,after,P.exhale[3],9,.92,{pan=math.random()<.5 and -1 or 1,high=3,from=2.1,len=2.8}) end) end
-			if t>=LEN then once('floor',function() play(bus,after,P.whomp[1],1.6,.55,{low=6,high=-24});play(bus,after,P.thump[2],.5,.6,{high=-14}) end) end
-			if t>LEN+.4 then finish() end
+			if not fadeAt then
+				if g then g.Enabled=true;g.Black.Visible=true;g.Black.BackgroundTransparency=0 end -- (nobody else opens it)
+				if not freeAt and player:GetAttribute('EHLifeState')~='Dead' then
+					local h=player.Character and player.Character:FindFirstChild('Head')
+					if h then cam.CameraType=Enum.CameraType.Scriptable;cam.CFrame=CFrame.new(h.Position)*CFrame.lookAt(V(),feet.LookVector*-1).Rotation end
+				end
+			end
+			if os.clock()-blackAt>=.6 and not endAt then once('breath',function() play(bus,after,P.exhale[3],9,.92,{pan=math.random()<.5 and -1 or 1,high=3,from=2.1,len=2.8}) end) end
+			if st>=LEN and player.Character==char then once('floor',function() play(bus,after,P.whomp[1],1.6,.55,{low=6,high=-24});play(bus,after,P.thump[2],.5,.6,{high=-14}) end) end
+			if nextCatch then finish(true);return end
+			if not fadeAt then
+				if not endAt and st<LEN+PATIENCE then return end
+				local how=ready()
+				if not how and st<LEN+PATIENCE+3 and os.clock()-(endAt or blackAt)<PATIENCE then return end
+				fadeAt=os.clock();letGo();soundBack(how=='cut' and 1.6 or .9)
+				if how=='cut' then finish();return end
+			end
+			local u=(os.clock()-fadeAt)/REVEAL
+			if g then g.Black.BackgroundTransparency=smooth(u) end
+			if u>=1 then finish() end
 			return
 		end
 		local vp=cam.ViewportSize;local aspect=math.clamp(vp.X/math.max(1,vp.Y),.4,2.4)
@@ -395,7 +480,7 @@ function Catch.Play(killAt,feet)
 			grade.Saturation=-.8*k;grade.Brightness=-k;vig(k)
 			return
 		end
-		if not inBox then inBox=true;S.Enter(feet+V(0,STAGE_UP,0)) end -- (on the first black)
+		if not inBox then inBox=true;S.Enter(feet+V(0,STAGE_UP,0));showAgain() end -- (on the first black; the room is out of sight now)
 		boxLight()
 		local cf,fov,x=S:At(t,aspect,calm)
 		cam.CFrame=cf;cam.FieldOfView=fov
@@ -416,6 +501,53 @@ function Catch.Play(killAt,feet)
 		if not o and not done then warn('[MartyCatch] scene error, restoring: '..tostring(err));pcall(finish) end
 	end)
 	return true
+end
+
+------------------------------------------------------------------ the one he holds, on every screen
+-- while he has somebody by the neck nothing pushes them and they push nothing (props, crew, doors); their own collisions
+-- are put back the moment he lets go. Local to each screen, like the hold itself (Utilities.ClientMotion).
+if RunService:IsClient() then
+	local held={} -- [player]={c=character, was={[part]=CanCollide}}
+	local function drop(p) local h=held[p];if not h then return end;held[p]=nil;for x,v in h.was do if x.Parent then x.CanCollide=v end end end
+	RunService.PreSimulation:Connect(function()
+		for _,p in Players:GetPlayers() do
+			local c=p.Character
+			if c and p:GetAttribute('EHMartyHeldAt')~=nil then
+				local h=held[p];if h and h.c~=c then drop(p);h=nil end
+				if not h then h={c=c,was={}};held[p]=h end
+				for _,x in c:GetChildren() do if x:IsA('BasePart') and x.CanCollide then h.was[x]=true;x.CanCollide=false end end
+			elseif held[p] then drop(p) end
+		end
+	end)
+	-- a team mate being taken, as you see it: the floor steps him to the spot his hand needs in one frame and turns the
+	-- one he holds round to him in one frame. Here both glide there while the arm comes up (.3 s, the lift).
+	local GLIDE=.3
+	local me=Players.LocalPlayer
+	local function watched(p) return p~=me or (RunService:IsStudio() and workspace:GetAttribute('BWDebugWatchCatch')==true) end
+	local facing,turn={},{}
+	RunService:BindToRenderStep('BlackwaterHeldTurn',Enum.RenderPriority.Camera.Value-4,function() -- (just after ClientMotion)
+		for _,p in Players:GetPlayers() do
+			local at=p:GetAttribute('EHMartyHeldAt');local root=p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+			if type(at)=='number' and root and watched(p) then
+				if turn[p]==nil then turn[p]={from=facing[p] or root.CFrame.Rotation,t0=os.clock()} end
+				local u=(os.clock()-turn[p].t0)/GLIDE
+				if u<1 then root.CFrame=CFrame.new(root.Position)*turn[p].from:Lerp(root.CFrame.Rotation,smooth(u)) end
+			else turn[p]=nil;facing[p]=root and root.CFrame.Rotation or nil end
+		end
+	end)
+	local last,off,t0,seen=nil,nil,0,nil
+	RunService:BindToRenderStep('BlackwaterHoldStep',Enum.RenderPriority.Camera.Value+9,function() -- (just after the floor has placed him)
+		local m=workspace:FindFirstChild('MartyF4Local');if not m then last=nil;off=nil;return end
+		local at=nil;for _,p in Players:GetPlayers() do local v=p:GetAttribute('EHMartyHeldAt');if type(v)=='number' and watched(p) then at=v end end
+		local cf=m:GetPivot()
+		if at and at~=seen then seen=at;if last and (last.Position-cf.Position).Magnitude<7 then off=cf:Inverse()*last;t0=os.clock() end end
+		if off then
+			local u=(os.clock()-t0)/GLIDE
+			if u>=1 then off=nil else cf=cf*ID:Lerp(off,1-smooth(u));m:PivotTo(cf) end
+		end
+		last=cf
+	end)
+	Players.PlayerRemoving:Connect(function(p) held[p]=nil;facing[p]=nil;turn[p]=nil end)
 end
 
 return Catch
