@@ -141,3 +141,8 @@ Part 2 (hall light) is not started. Its scripts are in git (f85a43c), not in Stu
 - **Ryan's agent is changing `LightingTiersController`.** The live file has 22,219 characters, git 18,762. Its new lines are dated "Dec 23 e5, Ryan": on Floor 4 each lamp's shadow is decided once, not by distance. The lead's order was to stop if Ryan changes one of these files.
 - The hall look does not edit that file. It needs only the new `F3HallLook` and hooks in `FiltrationController`. It does change bloom, which the tiers script switches on and off.
 - `AtmosphereController`, `RuntimeLighting` and `MobilePerf` are the same in Studio and git. `FiltrationController` in git is the live text (with floor3's longer toast line) plus the hall hooks. Nothing of the hall look is in Studio.
+
+## Paused until Monday 28 December, 4 PM (weekly usage reset; the lead restarts motion)
+Next, in this order:
+1. Repeat the 8 Floor 3 spots once the view draws and no Blender bake runs (steps above), old and new side by side.
+2. The lead's answer on the hall look while Ryan's lighting work is open. If yes: compare the live scripts again, put `F3HallLook` and `FiltrationController` in Studio, take the three before and after pictures with the blackout and black water cases, measure with the switch on, then stop for Chinmay.
