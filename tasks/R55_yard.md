@@ -152,3 +152,11 @@ Not to touch: `Hale` and his desk art, Marty and his markers, `BW28_*`, triggers
 4. Texture packs: `texpack_repair.luau`, then look at a capture (a pack can say Success and still draw blank, see `Ryan_Dec22_floor5_and_textures.md`).
 5. `ServerStorage.ArtTools.WarmHolders`: run a fresh clone's `Build()` in Edit mode (usage in its header).
 6. Playtest, walk the rails, save, release the turn with the version.
+
+## Status 2026-12-22, 7:30 PM: building parts ready, NOT in Studio
+
+- Kit `art/hq/kits/yard_walls.py`: 16 meshes, 2 texture sheets, verified and uploaded (`Downloads/BlackWaterModels/YARD/walls`).
+- `walls_swap.luau` dry run: 676 new parts, 189k triangles, on the shaft head house and tower, pump house, filtration hall, shaft hall and booth roof edge. Old wall boxes stay behind the sheets as backing and colliders. Wall signs move out by the rib depth (old place in `R55From`).
+- Install after the pipes: `gen_walls.py art/hq/out/yard --insert`, run `walls_build.luau`, delete the `R55_walls` package, `walls_swap.luau` with `DRY = true`, then `false`. Then texture packs, `WarmHolders.Build()`, playtest.
+- Look at in Play: window glass against the new frames, corner flashings, the downpipe step at the gutter, the caged ladder on the head house's west side.
+- Not covered: hall and booth columns, booth wall panels, workshop, dosing building, sheds, substation, generator, storage. `Louvre` is in the kit but not placed.

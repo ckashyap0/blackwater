@@ -4,14 +4,14 @@
 """R55 yard building parts, shared by the head house, pump house, filtration hall, booth and sheds. Studs, car axes.
 
 Walls face -Z with their back on z 0. X runs along the wall, y 0 is the bottom. Sizes (width x height):
-Clad_Sheet 4 x 11 (rib every stud, laps the sheet below by .3). Brick_Panel and Render_Panel 7.2 x 6. Plinth_Block 8 x 4, .3 deep.
+Clad_Sheet 4 x 11 (rib every stud, laps the sheet below by .3); Clad_Plain is the far version. Brick_Panel and Render_Panel 7.2 x 6. Plinth_Block 8 x 4, .3 deep.
 Coping 8 long, for a wall .8 thick, centred on z 0. Flash_Corner 11 tall, corner edge at the origin, legs toward +X and +Z. Flash_Eaves and Gutter 8 long.
 Win_Steel 3.6 x 3.4 with sill and lintel drip, glass is not included. Louvre 4 x 3. Shutter 12 x 4.8. Shutter_Box 12.8 x 1.5.
 Down_Pipe 4 tall, axis at the origin. Down_Shoe turns out toward -Z at the ground. Ladder_Cage 4.8 tall, stands off toward -Z.
 """
 
 
-def wnew(name): return Car(name, 'floor', texture_set='YardWalls' if name in ('Clad_Sheet', 'Brick_Panel', 'Render_Panel', 'Plinth_Block', 'Shutter') else 'YardTrim', density_class='machine')
+def wnew(name): return Car(name, 'floor', texture_set='YardWalls' if name in ('Clad_Sheet', 'Clad_Plain', 'Brick_Panel', 'Render_Panel', 'Plinth_Block', 'Shutter') else 'YardTrim', density_class='machine')
 
 
 def screw(p, x, y, z, r=.045): p.disc_z('WallScrew', (x, y, z), [(r*1.5, 0), (r*1.5, .012), (r, .016), (r, .05), (0, .05)], -1, 6)
@@ -32,6 +32,12 @@ def clad():
     for y, o in ((-.14, .022), (3.6, 0), (7.3, 0), (10.8, 0)):
         for x in (-1.0, 0.0, 1.0): screw(p, x, y, -.05-o)
     p.views = [(-30, 8), (0, 5)]; p.detail = (V(0, .2, -.1), 1.6, -30, 14); return p
+
+
+def clad_plain():
+    """The same sheet with no fixings and no lap, for walls nobody gets near."""
+    p = wnew('Clad_Plain'); p.strip('WallClad', [(0, 0, 0), (0, 11, 0)], [(x, -z) for z, x in rib_profile()], (0, 0, 1), caps=True)
+    p.views = [(-30, 8)]; p.detail = (V(0, .2, -.1), 1.6, -30, 14); return p
 
 
 def slab(name, surf, w, h, d, bevel=.02):
@@ -179,7 +185,7 @@ W_SHOTS = [('front', (-16, 7, -26), (2, 6, 0), 44), ('near', (-5, 5, -8), (-2, 4
 
 
 def walls_main():
-    props = [clad(), slab('Brick_Panel', 'WallBrick', 7.2, 6, .12, .003), slab('Render_Panel', 'WallRender', 7.2, 6, .1, .003), plinth(), coping(), corner(), eaves(), window(), gutter(), downpipe(), shoe(), louvre(), shutter(), shutter_box(), ladder()]
+    props = [clad(), clad_plain(), slab('Brick_Panel', 'WallBrick', 7.2, 6, .12, .003), slab('Render_Panel', 'WallRender', 7.2, 6, .1, .003), plinth(), coping(), corner(), eaves(), window(), gutter(), downpipe(), shoe(), louvre(), shutter(), shutter_box(), ladder()]
     if '--shape' in ARGS: return run_kit('YardWalls', props, wall_specs())
     if '--clay' in ARGS or '--assembled' in ARGS:
         T = lambda x, y, z=0: Matrix.Translation(V(x, y, z)); want = {}
