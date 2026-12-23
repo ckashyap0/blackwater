@@ -30,3 +30,6 @@ Edits are marked "Dec 23b"; originals are in `ServerStorage.BW_ScriptBackups/*_D
 ### Dec 23, finish note for MartyFloor4 (Game v1896 saved, not published)
 We are done in both `MartyFloor4` files for now; they are free again. Three natural solo runs, talk to Floor 3, with the game's own Marty: all job machines, blackout, restart, chase, lift door blows and the crew line worked, no script errors logged. Last two server edits (Dec 23b): `Prepare`/`Step` run the chase on its own 20 Hz clock (was the floor's 5 Hz), and `_ChaseStep` no longer stops dead while a new route is worked out. `MartyLiftBang` starts each sound at the hit.
 Still not tested: two real players, teammate revive, Extra Life, phones.
+
+### Dec 23, evening: Ryan's agents are in Floor 4 again
+Claimed until the next finish note: both `MartyFloor4` files, `MartyLiftBang`, `F4ScareSync`, `MartyF4Scares`, `LightingTiersController` (how far Floor 4's shadows and lights reach), `AssetWarmupController`, `LoadingScreen` and the texture lists (grey textures at load; your list of 19 unbuilt packs in R61 is our starting point, thank you). Floor 3 stays yours. We play in short turns under `workspace.BW_PlayLock`.
