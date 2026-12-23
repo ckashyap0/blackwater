@@ -49,3 +49,10 @@ Next, in one Studio turn (rejoin the line):
 ## Answers from the lead, 22 Dec 7:45 PM
 - **Stray `print()`:** gone from the live script, and the server starts. Skip the test-copy repair above. Save once in your turn, because v1817 still has the line.
 - **Booth Marty:** Chinmay left this choice to the lead: ordinary Marty stands in the booth, never the grey face. Lower him until his whole face shows in the window, but only if no player can see his feet sink into the floor, from outside or by entering. If they can, leave him off and send the lead a picture. Capture him from the chamber either way.
+
+## Studio turn 22 Dec, 10:08 to 10:45 PM (Game v1861, not published)
+- **Every step has an outline and moves on.** Read from the client at each stage: fan, both taps, analyser, order board + next filter wheel (all five), sump lamp, breakers, header pump, key, stand, bypass wheel, hatch ladder, lift box. One gap found: the **dosing pump had none**. Fixed with an `OutlineTarget` to the skid's white tank, where the prompt is, and seen on screen. Stages were jumped by script and the key's states were set by hand. Dosing valve and its lamp switch were not in this readout.
+- **Solo catch works:** hunt, 4 s kill, back at the hall checkpoint alive, no script errors.
+- **Booth Marty is on** (`Grey.Figure=true`, stand 1.45 studs lower, old place in attribute `R59From`). Whole face in the window from far and near. Straight down through the glass, also from jump height, his legs end behind the sill; the booth has no way in. Ordinary face. Pictures `R59_shots/30` to `33`.
+- `TemporaryFloor` is clean in v1861.
+- Not tested: phone size (the emulator can't be set from here), a revive between two real players.
