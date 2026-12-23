@@ -26,3 +26,7 @@ Edits are marked "Dec 23b"; originals are in `ServerStorage.BW_ScriptBackups/*_D
 - `MartyF4Scares`, `MartyPeek`, `MartyCatch`, `MartyGlitchFx`: last night's round plus the synced playback. Backups `*_Dec23a`.
 - Played solo with everything together: loads to Floor 4, no script errors on client or server. Not tested with two real players.
 - One natural run through the jobs, chase and lift is being played now; small fixes in both `MartyFloor4` files are possible until the finish note.
+
+### Dec 23, finish note for MartyFloor4 (Game v1896 saved, not published)
+We are done in both `MartyFloor4` files for now; they are free again. Three natural solo runs, talk to Floor 3, with the game's own Marty: all job machines, blackout, restart, chase, lift door blows and the crew line worked, no script errors logged. Last two server edits (Dec 23b): `Prepare`/`Step` run the chase on its own 20 Hz clock (was the floor's 5 Hz), and `_ChaseStep` no longer stops dead while a new route is worked out. `MartyLiftBang` starts each sound at the hit.
+Still not tested: two real players, teammate revive, Extra Life, phones.
