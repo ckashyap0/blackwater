@@ -75,7 +75,7 @@ Got the Studio turn at 11:56 PM and gave it back with **no change in Studio**. L
 3. Save, write the version here, release. Then tell the lead that `floor3-audit` can start.
 Waiting on Chinmay: sign option A, B or C. Waiting on Ryan: which hat rail.
 
-## Tag and lamp switches in, 23 Dec about 7:10 AM. Game saved v1873, NOT published
+## Tag and lamp switches in, 23 Dec, 6:54 AM. Game saved v1873, NOT published
 - Placed with `tools/studio/r59/art_place.lua`: Marty's tag on the dosing skid's grey box, new switch on the dosing, sump and hatch lamps. Old switches in `ServerStorage.BackupR59`. No script changed. Maps are the alpha-free uploads. Level3 texture packs: missing 0. WarmHolders rebuilt.
 - Level3Checks 19 of 19. Sump lamp: the outline moves to the new switch, the job works, the objective moves on to the wheel.
 - **NOT seen in the game.** Studio drew 0 frames (Play view 1x1). `tools/studio/r59/mesh_view.py` read the meshes instead: the tag text is readable and not mirrored, and tag and switch face outward.
