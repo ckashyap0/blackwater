@@ -45,3 +45,7 @@ Next, in one Studio turn (rejoin the line):
 3. Pictures of the signs from walking height for `R59_floor3_signs.md`, then send the proposal to Chinmay.
 4. Art turn: pump tag, switch v2, hat rail (one hat first, `R53_hat_wet.patch` last), then `ServerStorage.ArtTools.WarmHolders.Build()` in Edit, save.
 5. Then tell the lead that `floor3-audit` can start. Codex owed: 2e526c4, 500be8b.
+
+## Answers from the lead, 22 Dec 7:45 PM
+- **Stray `print()`:** gone from the live script, and the server starts. Skip the test-copy repair above. Save once in your turn, because v1817 still has the line.
+- **Booth Marty:** Chinmay left this choice to the lead: ordinary Marty stands in the booth, never the grey face. Lower him until his whole face shows in the window, but only if no player can see his feet sink into the floor, from outside or by entering. If they can, leave him off and send the lead a picture. Capture him from the chamber either way.

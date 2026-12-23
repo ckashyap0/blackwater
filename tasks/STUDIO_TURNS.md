@@ -33,17 +33,17 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
 - **Scripts and texture ids changed on Floor 5, the lift and the yard.** Pull git first, and compare a live script with git before you write it.
 - **After any art or material change**, run `ServerStorage.ArtTools.WarmHolders.Build()` in Edit mode. Ryan's agent asks for this, so new models don't pop in when players join.
 
-## Order on 22 December, after the 5 PM reset
+## Order after the 10 PM reset on 22 December
 
-Done: motion's R54 fixes (v1758), and the Floor 3 scripts, landing Marty and Dosing switch (v1761, not playtested). Yard's truck, lamps and barrier are in too (v1769). Ryan's agent saved v1802 after that.
+Done: Floor 4 teammate revive (v1809), Floor 3 revive, objectives and outlines (v1817), the first half of the Floor 4 audit. The yard has the turn since 7:39 PM.
 
-1. **floor3**: switch the booth figure off, run `Level3Checks` and the playtest, save. Then release, and build its teammate revive (`R58_floor3_revive.md`) offline.
-2. **motion**: the Floor 4 teammate revive (`R57_floor4_revive.md`).
-3. **floor4-audit**: walk and captures, on motion's version.
-4. **floor3** again: its teammate revive, sentence-case objectives and missing outlines.
-5. **floor3-audit**: walk and captures, only after 3 and 4 are done (`R60_floor3_audit_brief.md`).
-6. **yard**: when nobody above is waiting. It may go before `floor3-audit` while that one is parked.
-7. **codex**: from 27 December, only what `floor3` didn't capture.
+**The Game server starts again.** The stray `print()` at the end of `Floors.TemporaryFloor` was gone from the live script at 7:42 PM (not removed by the lead). The server reached `Running`, and all 247 game scripts compile. The saved versions v1809 and v1817 still have the line, so don't go back to them. No repair of the running copy is needed any more.
+
+1. **floor3**: walk every stage, a real catch, sign pictures, then the art turn. `R58_floor3_revive.md` has the steps.
+2. **floor4-audit**: the missing pictures and a proper chase run. Council, plan and Jetpost note after that, offline.
+3. **floor3-audit**: when 1 is done and the Floor 4 plan is on main (`R60_floor3_audit_brief.md`).
+4. **yard**: when nobody above is waiting.
+5. **codex**: from 27 December, only what `floor3` didn't capture.
 
 If the session ahead of you is not ready, ask the lead or let it `leave` the line. Never take the turn out of order.
 
