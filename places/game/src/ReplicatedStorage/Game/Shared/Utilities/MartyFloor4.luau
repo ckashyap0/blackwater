@@ -1366,6 +1366,9 @@ local function feedBuild(f)
  local screen,bd=nil,math.huge
  for _,c in f.crts do local d=(c.Position-shift-Vector3.new(99,-126,-66)).Magnitude;if d<bd then screen,bd=c,d end end
  if not screen or bd>6 then return nil end
+ -- (R62) the picture is copied once: wait until you are in the room, so the hall behind it has streamed in
+ local me=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
+ if not me or (me.Position-screen.Position).Magnitude>22 then return nil end
  local tpl=player.PlayerGui:FindFirstChild('MartyF4CCTV');if not tpl then return nil end
  local gui=tpl;gui.Adornee=screen;gui.Enabled=true
  local vf=gui.Bg.Feed
