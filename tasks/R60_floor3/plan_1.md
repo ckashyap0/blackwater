@@ -124,7 +124,7 @@ Backup `BackupR60.B1_Scripts` (every script named here). No models change except
 
 ### A12. Everyone gets the 1974 morning
 - **Solves** F3-15. **Priority** 2. **Size** small. **Script** `F3Beats/TimeSlip` (`canRun`).
-- **New:** the mezzanine rule stays. Add: in Bypass, a player who stands on the hall floor, 25 studs or more from the hatch, for 6 s. In `_Finish`'s place it can no longer start.
+- **New:** the mezzanine rule stays. Add: in Bypass, a player who stands on the hall floor, 25 studs or more from the hatch, for 6 s. It cannot start once the stage is Lift.
 - **Edge cases:** the player is in a hold, carries nothing special, is hunted or in a cut: the existing `claim` refuses, try again. Reduce Motion keeps its slow fade.
 - **Accept:** one stand-in crosses the hall from Power straight to the hatch and sees it. One on the mezzanine sees it. Nobody sees it twice. (R4)
 
