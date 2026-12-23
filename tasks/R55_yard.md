@@ -203,3 +203,16 @@ Trap: `BackupR46.YardBake2` stores containers, totes, transformers, pipe stacks 
 - Undo tanks and ground: delete every folder named `R55_Tanks` in SurfaceYard, put back `BackupR55.YardTanks` (attribute `BackupOf`), restore parts from their `R55Old*`, `R55Transparency` and `R55From` attributes.
 
 **Next, in order:** 1. Wake Studio (click into its window). 2. Play, run `tools/studio/r55/play_cam.luau` on the client, then `python tools/studio/r55/play_shots.py tools/studio/r55/shots_tanks_ground.json <out>`. Look for blank white paint, soft pod plates, seams, z-fighting on the ground. 3. Frame rate at four spots. 4. `props_swap.luau` with DRY = false, `texpack_yard.luau` until missing 0, WarmHolders, Play, save.
+
+## Status 23 Dec, 2:55 PM: props placed, whole yard SEEN in Play. Game saved v1897. NOT published
+- **White yard, cause:** the Studio program itself. After 23 hours open it drew every PBR surface blank, also a brand new one with only a colour map, while the same picture as a plain texture drew fine. Reopening the place did not help. Closing and restarting Studio did. Restart Studio before judging or rebuilding "blank" art.
+- `open_place` needs `universe_id` 10767297004, without it the call is refused.
+- Props and small buildings placed: 1,135 pieces, none solid, 126 old items in `BackupR55.YardProps`. Undo: delete the folders named `R55_Props`, put the backup back by `BackupOf`.
+- Fixed after looking: `dosing_corners.luau` (four corner piers over bare old brick), `light_tower_move.luau` (laydown light tower stood inside digester A before R55; moved 26 studs south, old place in `R55From`).
+- Lamps only light near the player: move the character with the camera when taking Play pictures. Spots: `shots_night.json`; daylight Edit spots: `shots_props_edit.json`.
+- Material packs: Studio sends about 180 material packs at every open and Play and is refused (429). `BW_YardAsphalt`, `BW_YardSlab`, `BW_YardGravel` have a saved pack now. Send one, wait a minute, send the next.
+- Ask Roblox if a pack is really built: `open_cloud_invoke` GET `/asset-delivery-api/v1/assetId/<pack>?contentRepresentationPriorityList=<base64 of [{"format":"ktx2","majorVersion":"8","fidelity":"AEA="}]>&doNotFallbackToBaselineRepresentation=true`. A `location` means built, 406 means not yet.
+- Checked in Play: arrival drive, booth stair on foot, ride to Floor 5, no script errors. Six spots 31 to 49 fps while another session rendered in Blender; new pieces hidden or shown: 43 / 41 and 58 / 58 fps.
+- NOT checked: phone, two players, the published game.
+- Left: three light tower trailers are still plain boxes; two or three small materials have no saved pack (`BW5_P_PaintYellow`, `BW5_P_PaintRed`, `BW5_P_WoodWorn`, `BW5_P_Plastic`).
+- **Open: 17 paint sets are not built on Roblox's side** (pods, silos, digester roof, basin walls, perimeter wall, lying tanks, racks, containers, totes, pallets, grating, some number plates). They draw in Studio; players may see them blank [UNCLEAR]. 15 of them have a colour picture Roblox never built. Sending the pack again returns the same id. Next: fresh upload of those pictures, check they get built, then point the surfaces at them in one short Studio turn.
