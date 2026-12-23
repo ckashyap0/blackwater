@@ -97,7 +97,7 @@ About 34 holds of E on a clean solo run. Every stepped job uses the same hold: .
 - **H1 The same complaint three times.** R42 (17 Nov): 11 of 13 jobs were the same hold of E, and the owner called the tasks repetitive. The lineup changed twice since; by the code nearly every job is still one hold of E (J3). The plan should change verbs, not add jobs. R42's ideas not used so far: trace the stained dosing line to the right valve; close only the beds that are in service, from a service board; one player baits the water with a lamp while another turns the wheel; the wheel as one long hold that stalls when pressure dips.
 - **H2 The first design had one strong co-op moment:** one player at the wheel, the rest holding the header 130 studs away. The auto latch (J2) removes it for a pair.
 - **H3 R42 found the film invisible in the dark hall.** The R53 playtest found a flat black strip with square corners. Judge it in Play, torch on and off.
-- **H4 The closing Shift Change film is `Glass` with .12 reflectance** (F3ShiftChange:63), 292 studs wide. Our own notes say Glass water turns milky and mirrors the sky. Capture it.
+- **H4 The closing Shift Change film is `Glass` with .12 reflectance** (F3ShiftChange:47), 292 studs wide. Our own notes say Glass water turns milky and mirrors the sky. Capture it.
 - **H5 Three dates on one floor to line up:** tapes and scope stamp 1974, older Floor 3 papers 1996, Floor 4's terminal 1987. Read which papers are still live.
 
 ### Real plant facts for "a bit more true to its name" (R59 research, small sample)
