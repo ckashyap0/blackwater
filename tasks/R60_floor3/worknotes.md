@@ -165,7 +165,7 @@ Pictures: `rooms/` (50), `sheets/rooms_01..08.jpg`. Data and .blend: `C:/Users/c
 - Beds, Filter 4 wheel, header pump and fan already check answers on `land`/`begin`: all of it is one engine (StepHold).
 - Design ideas to weigh (mine, before the council): (1) one backwash on a filter in place of five identical wheel holds: shut inlet, air scour with the blower, wash, open; uses BackwashPump, F3Blower. (2) order board becomes a lamp panel. (3) header latch only when the crew is 1 or the others are AFK. (4) tap 1 moved near the stair. (5) chamber gets the bypass main with a valve body, water sound, 3 longer turns that open something visible. (6) breakers: outline the next one.
 
-## COUNCIL, part 1 done (7:33 AM). Letters: A Executor, B Outsider, C Expansionist, D Contrarian, E First Principles. Files council_<name>.md, council_anon.md
+## COUNCIL, part 1 done (7:25 AM). Letters: A Executor, B Outsider, C Expansionist, D Contrarian, E First Principles. Files council_<name>.md, council_anon.md
 **NEXT: 5 reviewers (prompt = read R60_floor3/council_review.md), then 1 chairman. Only when the 5-hour limit is below 65% (reset 8:00 AM).** Then assemble `tasks/R60_floor3_council.md` like the Floor 4 one.
 All five independently say: (1) replace the filter order (and mostly the breakers) with ONE BACKWASH, blower and pump models exist; (2) the sample run is dead time: bottle in hand, one tap nearer, no 14 s wait, a plain result; (3) black film must look like water, not a rectangle. Do not touch: dosing lesson (2), booth Marty (2), landing talk (1).
 Claims to check, with my result so far:
@@ -179,7 +179,7 @@ Claims to check, with my result so far:
 - C8 blower and backwash pumps exist: yes. Blowers at Entry (47,-280,-69) and PumpRoomFill (184,-290,-243); BackwashPump1-3 at (175,-290,-120/-160/-200); F3BackwashPump (30,-290,-195) in the hall; F3JarTester (76,-274,-55) in the lab.
 - C6 ACCEPTED: TimeSlip.canRun needs stage Bypass, power on and the player on the mezzanine (looking out, or 15 s there). A player who goes straight to the chamber never gets it.
 
-## DESIGN for the plan (decided 7:40 AM; reviewers/chairman may still change it)
+## DESIGN for the plan (decided 7:26 AM; reviewers/chairman may still change it)
 Batches: A scripts, B stations at hand, C filter hall job, D bypass and ending, E art, F signs/light. IDs already used in objects.md: B3 taps, B4 stands, B5 gauges, C1 analyser, C2 lamp panel, D1 chamber, D2 header+key, E1 wear, E2 era, E3 fan, E4 small props, E5 triangles, F1 signs (R59).
 - **A1 breakers in any order.** Drop the order check, `ResetOrder` boards and `_BreakerTrip`; outlines stay on all open ones (then outline = truth again). Floor 4 keeps the ordered five (X18). Two players can take a side each.
 - **A2 header latch by crew, not distance:** latch only if at most one player is Alive and has moved in the last 60 s.
@@ -193,4 +193,5 @@ Batches: A scripts, B stations at hand, C filter hall job, D bypass and ending, 
 - Order: A, B, C, D, F1, E.
 - Placement checked against parts (authored coords): RAW WATER tap at (-66.5,-292.5,-81.5) (free wall x -77..-56), FILTERED WATER at (38,-292.5,-81.5) (free wall x 32..44), both on the hall north wall facing +z -> into the hall is -z. Stair foot (0,-292.5,-104). Sample trip about 618 studs instead of 1,024 (arithmetic from the measured legs, not pathfound). Operating tables at the stands: x -66 / +66, z = stand z + 6 (-104,-154,-204), clear on all beds except bed 4 (work lamp at 61,-104). Basin wall top -287.3 is above a standing player's eyes (about -288), so players cannot see INTO a bed from the stand: the sight glass on the table must tell the story, plus spray above the coping.
 - Writing `R60_floor3_audit.md` = `audit_head.md` + object table + tail (`build_audit.py`). Score draft 58/100.
-- 7:45 AM: audit drafted (`R60_floor3_audit.md`, built by build_audit.py; 58/100). NEXT: reviewers + chairman after 8:00, council file, then the PLAN (IDs: A1-A12, B1, B3-B5, C1-C3, D1-D4 (D4 = film look, D3 = walk out), E1-E5, F1).
+- 7:27 AM: audit drafted (`R60_floor3_audit.md`, built by build_audit.py; 58/100). NEXT: reviewers + chairman after 8:00, council file, then the PLAN (IDs: A1-A12, B1, B3-B5, C1-C3, D1-D4 (D4 = film look, D3 = walk out), E1-E5, F1).
+- 7:32 AM: `plan_1.md` written (decisions, read first, order, A1-A12). NEXT: plan_2.md = D4 film, B1 B3 B4 B5 C1, C2 C3, D1 D2 D3, E1-E5, F1. Then cat both to `R60_floor3_action_plan.md`.
