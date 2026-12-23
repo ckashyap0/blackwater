@@ -1,6 +1,6 @@
 # Floor 3 (Chemical Plant): action plan
 
-Round R60, 23 December 2026. Answers `R60_floor3_audit.md` (finding IDs F3-01 to F3-43). Written for a builder who has read nothing else.
+Round R60, 23 December 2026. Answers `R60_floor3_audit.md` (finding IDs F3-01 to F3-44). Written for a builder who has read nothing else.
 **Do not start before Chinmay and Ryan have both agreed.** Nothing in this plan has been built.
 
 ## Decisions for the owners
@@ -9,7 +9,7 @@ The plan is written around the defaults. Changing an answer changes only the ite
 | # | Question | Default | Items |
 |---|---|---|---|
 | Q1 | May one real backwash replace the five wheels in a random order? | Yes | C2, C3 |
-| Q2 | May the four breakers be reset in any order? Floor 4 keeps its ordered five | Yes | A1 |
+| Q2 | May the four breakers be reset in any order? Floor 4 keeps its ordered five. The council's chairman would keep a drawn order that can only be read by torch light, while the light calls the water | Yes, any order | A1 |
 | Q3 | May the sample taps move from the chemical store and pump room to the foot of the stair? | Yes | B1, B3 |
 | Q4 | May the "Go back to the lift" lie leave the objective bar? | Yes, dropped | A3 |
 | Q5 | Do the later machines (reverse osmosis, UV, speed drive, UPS, digital analyser rack) leave this 1974 floor? | Yes | E2 |
@@ -20,9 +20,9 @@ Settled, not questions: Marty may be seen and heard here outside a chase as the 
 ## Read this first
 - **Where things are.** Models: `Workspace.BlackwaterAuthoring.Level3`, written `L3.` below. Positions are authored coordinates. In play the whole floor is moved up, so scripts use Refs and offsets from a part, never world numbers. Floors: upper rooms y -280, hall -292.5, mezzanine -280.8, chamber about -306. +z points to the lift.
 - **Scripts** (git mirror `places/game/src`). Server, in `ServerScriptService/GameServer/Floors`: `Level3Floor` (all jobs), `StepHold` (stepped holds with a gauge), `Level3Windows` (dose and scope), `BlackWaterReach` (film), `MartyF3`, `HideSpots`. Shared: `Config/Level3`, `Utilities/MartyF3Client`, `Utilities/MartyTalk`, `Utilities/F3Beats/*`, `Utilities/F3ShiftChange`. Client: `FiltrationController`, `BlackWaterController`, `F3WindowController`, `ObjectiveController`.
-- **Holds.** `Config.Level3.Holds.Step` is .3 and `InteractionService` adds .5, so a step is .8 s. A new step length is written below as the total the player feels: set `holdDuration` to that minus .5.
-- **StepHold.** A job is `stepJob(id,refName,stage,def,can)`. `def.read` drives the gauge, `def.check` may refuse a step at `begin` or `land`, `def.kick` returns how many steps are lost, `def.done` ends the job.
-- **Moving parts.** `SetPieceController` turns a part when its target has `LeverRef` (with `LeverDeg`, `LeverAxis`) or `SpinRef`, and `EHWorkProgress` changes. A `stepJob` publishes that number only with `spin=true` in its `def`, and only when a step lands, so the part moves after each step, not during the hold. A plain `job` sets `EHWorkProgress` to 1 on its target in `complete`. An endless job (the header pump) sets 1, then 0 after .4 s. Put each moving part in a Model of its own with the pivot at its hinge: the controller turns the whole parent Model.
+- **Holds.** `Config.Level3.Holds.Step` is .3 and `InteractionService` adds .5, so a step is .8 s. A new step length is written below as the total the player feels: that minus .5 is the value in the script. `stepJob` uses `Holds.Step` for every job today (`Level3Floor`, inside `stepJob`). Batch 1 gives it an optional `def.hold`, default `Holds.Step`: 1.3 s felt = `hold=.8`, 1.6 = 1.1, 3 = 2.5.
+- **StepHold.** A job is `stepJob(id,refName,stage,def,can)`. `def.read` drives the gauge, `def.check` may refuse a step at `begin` or `land`, `def.kick` returns how many steps are lost, `def.done` ends the job. One target can carry one job only: `InteractionService` keeps one id per target. Progress only rises.
+- **Moving parts.** `SetPieceController` turns a part when its target has `LeverRef` (with `LeverDeg`, `LeverAxis`) or `SpinRef`, and `EHWorkProgress` changes. It moves one part per target, and `SpinRef` wins over `LeverRef`. A `stepJob` publishes that number only with `spin=true` in its `def`, and only when a step lands, so the part moves after each step, not during the hold. A plain `job` sets `EHWorkProgress` to 1 on its target in `complete`. An endless job (the header pump) sets 1, then 0 after .4 s. Put each moving part in a Model of its own with the pivot at its hinge: the controller turns the whole parent Model.
 - **Refs.** Scripts find parts by the attribute `Ref`. Keep every `Ref`, tag and attribute named under an item.
 - **Security.** The server decides everything. A client sends nothing except through `InteractionService` and the existing `Level3Task` remote. Every `complete` checks stage, distance and `EHLifeState` Alive. After a change to a server file run the server review from `CLAUDE.md`.
 - **Checks.** `Development.Level3Checks` has 14 checks. An item that changes a rule changes its check in the same commit.
@@ -43,7 +43,7 @@ Each batch is one Studio turn of 45 minutes at most, leaves the floor playable, 
 | 5 | The bypass and the way out | D1, D2, D3 | Main, console, script | 1, 2 | 80 |
 | 6 | Surfaces and rooms | E1 to E5, F1 | Texture bake, kits | 3 to 5, Q6 | 83 |
 
-After batch 1 test with two people. The last points to 85 come from a real crew, a phone and a listening pass, not from building.
+After batch 1, before anything big: measure the frame rate (`R61_frame_rate_and_room_light.md`), play once with two real people and once on a phone. Write the numbers down. They are the baseline for every later batch. The last points to 85 come from a real crew, a phone and a listening pass, not from building.
 
 # Batch 1: honest and fair
 Backup `BackupR60.B1_Scripts` (every script named here). No models change except A9.
@@ -52,14 +52,14 @@ Backup `BackupR60.B1_Scripts` (every script named here). No models change except
 - **Solves** F3-03, F3-08, part of F3-14 (G2, H2). **Priority** 1. **Size** small. **Scripts** `Level3Floor` (Prepare, `_BreakerTrip`), `Config.Level3`, `Level3Checks`.
 - **Now:** a drawn order counts, but all four breakers are outlined.
 - **New:** remove `_breakerOrder`, the attribute `BreakerOrder`, the `check` and `kick` of `BW3Breaker1` to `4`, `orderText` and the loop that writes `ResetOrder` labels. Gauge title becomes `BREAKER 1` to `4`, state `OFF` or `ON`. Text `Power='The hall has lost power. Reset the four breakers at motor control (%d/4)'`. Keep all open breakers outlined. Delete `BreakerTrip` text and the beats `BreakerTrip1` to `4`.
-- **Step length:** 1.3 s each, so a breaker feels heavier than a switch.
+- **Step length:** `def.hold=.8`, so 1.3 s each: a breaker feels heavier than a switch. The light rule stays in the job: both hall pools lie in front of the cabinets and come for a lit torch.
 - **Edge cases:** two players on one breaker: the first to land takes it, the other gets `Unavailable`. A player who leaves in mid-hold loses only that hold.
 - **Accept:** any order finishes. Two stand-ins on both sides finish in one pass. Check "wrong breaker resets" is replaced by "any order completes". (R4, R6)
 
 ### A2. The header needs two people while two are standing
 - **Solves** F3-13 (H2, H4). **Priority** 1. **Size** small. **Script** `Level3Floor:_HeaderAlone`.
 - **Now:** latches for good when one player at most is within 40 studs of the pump or the wheel.
-- **New:** latch when the number of working players is one or none. A player counts as working when `EHLifeState` is Alive and their root has moved 2 studs or more, or held an interaction, in the last 60 s. Keep one table `self._lastMove[player]={pos,at}` updated in `_Step`, weak keys. Distance no longer matters.
+- **New:** latch when the number of working players is one or none. A player counts as working when `EHLifeState` is Alive and their root has moved 2 studs or more, or held an interaction, in the last 60 s. Keep one table `self._lastMove[player]={pos,at}` updated in `_Step`, weak keys. `at` uses `self:_Now()`, so the checks can move the clock. A player seen for the first time counts as moved now. Distance no longer matters.
 - **Edge cases:** the partner goes down: only one is Alive, it latches, the rescuer can finish. The partner is revived: the latch stays, because taking it back would punish the rescue. The partner stands still for 60 s: it latches.
 - **Accept:** stand-in crew of two, one walks from pump to wheel: no latch, needle falls 4% a second. One idle 61 s: latch. Solo: latch at 60% as now. New check for each. Then once with two real players. (R4)
 
@@ -93,9 +93,10 @@ Backup `BackupR60.B1_Scripts` (every script named here). No models change except
 ### A6. The lift waits for the ending
 - **Solves** F3-16 (H5). **Priority** 2. **Size** small. **Script** `Level3Floor` (`_SetStage`, `_Payoff`, `_Step`).
 - **Now:** `CompleteObjective` runs the moment the stage becomes Lift. The payoff cut comes when the chamber is empty, or 8 s later (`Payoff.After`).
-- **New:** in `_SetStage('Lift')` only set the stage. A new function `_Finish`, run once, calls `CompleteObjective` and sets `_state='Completed'`. It runs `Cinematic.LEAD+CUT.Payoff+.5` seconds after `_Payoff` starts, or 18 s after the stage began, whichever is first.
-- **Edge cases:** `_state` stays Active for these seconds, so `_Step` keeps running its normal branch. That is wanted: the payoff check runs there too, and a catch already in progress can end (A8). Film: let `_water:Stop()` run in `_Finish`, or when the D3 sheet has stopped, not before. If the run is suspended when the timer ends, try again every second. Everyone left: the run ends as now. `Level3Checks` reads `Completed` at once after the wheel: move that check behind the timer.
-- **Accept:** a stand-in waiting in the lift cannot leave before the cut ends. `CompleteObjective` is called once. (R4, R6)
+- **New:** in `_SetStage('Lift')` only set the stage. A new function `_Finish` calls `CompleteObjective`. When that returns ok it sets `_state='Completed'` and is done. When it refuses, try again each second.
+- **When:** `Cinematic.LEAD+CUT.Payoff+1.5` seconds after `_Payoff` starts (the cut's fades are not in `CUT.Payoff`, the camera returns at about 7.5 s). Only if `_Payoff` has not started at all: after 18 s in Lift, counted in `_Step`, so that suspended time does not count. Once `_Payoff` has started, always wait for it.
+- **Edge cases:** `_state` stays Active for these seconds, so `_Step` keeps running its normal branch. That is wanted: the payoff check runs there too, and a catch in progress can end (A8). Everyone left: the run ends as now. `Level3Checks` expects `Completed` right after the wheel: move its clock past the wait first.
+- **Accept:** a stand-in waiting in the lift cannot leave before the camera is back. A run suspended in the middle of Lift still shows the cut, then completes. `CompleteObjective` succeeds once. (R4, R6)
 
 ### A7. The key can always be reached
 - **Solves** F3-17 (H4). **Priority** 2. **Size** small. **Script** `Level3Floor`.
@@ -115,13 +116,14 @@ Backup `BackupR60.B1_Scripts` (every script named here). No models change except
 
 ### A10. Windows and gauges on a phone
 - **Solves** F3-41 (H3). **Priority** 2. **Size** medium. **Place:** `StarterGui.F3Tasks`, `StarterGui.FiltrationHud`, the `Gauge` SurfaceGuis.
-- **New:** close button 44 x 44 px (picture may stay small, the button area grows). Window text at least 16 px, dial buttons at least 56 x 56. Gauge state text at least 22% of the board's height. The shift log gets the head `Shift log, March 1974`, and today's row says `04.03  today`.
+- **New:** close button 44 x 44 px (picture may stay small, the button area grows). Window text at least 16 px, dial buttons at least 56 x 56. Gauge state text at least 22% of the board's height. The shift log gets the head `Shift log, March 1974`. Write every date as `4 MAR 74`, also the stamp in the microscope window (`F3WindowController`, two places say `04.03.74`), because Americans read that as April.
 - **Accept:** device preview at 375 x 812 and 812 x 375: every button at least 44 px on screen, nothing cut off. A real phone when one is available. (R1)
 
-### A11. HIDE only when he can come
-- **Solves** F3-27. **Priority** 3. **Size** small. **Script** `Level3Floor:HideAllowed`.
+### A11. HIDE only when he can come, and one line that explains it
+- **Solves** F3-27, F3-44. **Priority** 2. **Size** small. **Scripts** `Level3Floor:HideAllowed`, `MartyF3:_StartTelegraph`.
 - **New:** true in Filter4 and Power, or while `MF3State` is Telegraph, Drop, Hunt or Search. A player already inside when it turns false may stay until they leave or 45 s pass.
-- **Accept:** no HIDE prompt in Beds or Bypass. A hunt that runs past the end of Power keeps it. (R4)
+- **The line:** at the first Telegraph of a run, `_Toast` to everyone in the hall: `Something is on the roof. Get into a locker or out of its sight`. Once per player per run.
+- **Accept:** no HIDE prompt in Beds or Bypass. A hunt that runs past the end of Power keeps it. The line shows before he drops, and once only. (R4)
 
 ### A12. Everyone gets the 1974 morning
 - **Solves** F3-15. **Priority** 2. **Size** small. **Script** `F3Beats/TimeSlip` (`canRun`).
@@ -135,7 +137,7 @@ Backup `BackupR60.B2_Film` (`L3.07_BlackWater`, `BlackWaterController`).
 ### D4. The black water looks like water
 - **Solves** F3-24 (L7, M4). **Priority** 1. **Size** medium. **Script** `BlackWaterController:_Film`. **Place** `L3.07_BlackWater.Reach1` to `Reach5`.
 - **Now:** each reach is a row of boxes `Seg1..SegN`, 3.2 x .1 x 4.9 studs, black `SmoothPlastic`. Whole boxes fade in, so the front is a square corner.
-- **Model:** one FBX with five thin meshes, all 4.9 long plus .6 overlap at each end: `FilmA`, `FilmB`, `FilmC` (body, ragged sides, 3.4 to 4.8 wide), `FilmHead` (three thin fingers, 5.5 long, up to 5 wide), `FilmPool` (round, 6 across, for the drain). Top slightly domed, .12 high in the middle, 0 at the rim. At most 300 triangles each. Colour near black with a faint brown rim, roughness .12 in the middle and .5 at the rim, normal map with slow swells. Alpha only on the last .4 stud of the rim. Not `Glass`.
+- **Model:** one FBX with six thin meshes (the sixth, `FilmEdge`, is for D3), all 4.9 long plus .6 overlap at each end: `FilmA`, `FilmB`, `FilmC` (body, ragged sides, 3.4 to 4.8 wide), `FilmHead` (three thin fingers, 5.5 long, up to 5 wide), `FilmPool` (round, 6 across, for the drain). Top slightly domed, .12 high in the middle, 0 at the rim. At most 300 triangles each. Colour near black with a faint brown rim, roughness .12 in the middle and .5 at the rim, normal map with slow swells. Alpha only on the last .4 stud of the rim. Not `Glass`.
 - **New behaviour (client only):**
   1. Keep every `Seg` part: the server reads its position. Its own transparency stays 1. The client puts a clone of `FilmA`, `B` or `C` (by number, turned 0 or 180 degrees) at each segment.
   2. `FilmHead` sits at `r.head` and faces the way it moves. It slides along the path. It does not fade in.
@@ -167,11 +169,11 @@ Backup `BackupR60.B3_Stations` (`L3.04_Interactables`, `L3.07_StepGauges`, the p
 
 ### B4. Filter stands that face the player
 - **Solves** F3-31 (G3, M1). **Priority** 1. **Size** medium. **Place** `L3.06_Props.Hall.BedStand1` to `6`, `BedWheel1` to `6`, targets `BedStand1` to `6` and `F4Wheel`.
-- **Model `F3FilterPedestal`:** cast pedestal 3.4 high with a square foot and four bolts, a gearbox on top, a rising brass spindle, a scale from OPEN to SHUT with a pointer, one plate `FILTER 1` to `6`. Wheel 1.65 across on the side towards the player, oxide red, worn bright at the grip. Separate parts: `Body`, `Wheel` (Ref `BedWheel<i>`), `Pointer` (Ref `BedPointer<i>`). At most 3,500 triangles.
+- **Model `F3FilterPedestal`:** cast pedestal 3.4 high with a square foot and four bolts, a gearbox on top, a rising brass spindle, a scale from OPEN to SHUT with a pointer, one plate `FILTER 1` to `6`. Wheel 1.65 across on the side towards the player, oxide red, worn bright at the grip. Separate Models inside it: `Body`, `Wheel`, `Pointer` (Ref `BedPointer<i>`). **Keep the Refs that scripts and checks use:** the wheels are `BedWheelProp1`, `2`, `3`, `5`, `6` and `F4WheelProp`, and each target's `SpinRef` names its wheel. Repoint the outline link of each target to the new wheel (`tools/studio/r59/outlines.lua` shows how they were set). `FiltrationController` moves `BedPointer<i>` from the target's `EHWorkProgress`, because the controller turns only one part per target. At most 3,500 triangles.
 - **Place it** at the old post's spot, turned so the wheel points to the middle aisle: wheel centre at |x| 66.6, y -289.1, z unchanged. Move targets and `F4Wheel` by the same step. The gauge of Filter 4 goes with B5.
-- **Filter 4:** the film `Reach4` must still cover the wheel. Its last segment ends at (62.7,-114.9), so the wheel comes closer to it, not farther. Check `_F4Covered` with the new place.
+- **Filter 4:** the film `Reach4` must still cover the wheel. Its path ends at (66.4,-110.6), 2.2 studs from the wheel now and .6 from the new place, inside `Config.Light.Cover` (3). No change to the reach.
 - **Bypass stand:** see D1.
-- **Accept:** from 5 studs in the aisle all six wheels are in full view and the prompt shows on the wheel. The wheel turns with the hold, the pointer moves to SHUT. Filter 4's film and lamp job still completes. (R1, R2, R4)
+- **Accept:** from 5 studs in the aisle all six wheels are in full view and the prompt shows on the wheel. The wheel turns as each step lands, the pointer moves to SHUT. Filter 4's film and lamp job still completes. (R1, R2, R4)
 
 ### B5. Gauges that belong to the machines
 - **Solves** F3-34, F3-36 (L1, L2). **Priority** 2. **Size** medium. **Place** `L3.07_StepGauges`.
@@ -186,7 +188,7 @@ Backup `BackupR60.B3_Stations` (`L3.04_Interactables`, `L3.07_StepGauges`, the p
 | `GaugeHeader` | Part of the new console (D2) | Its sloping desk |
 | `GaugeWheel` | Case 1.6 x 1.1 on the main (D1) | Left of the wheel at eye height |
 
-- **Breaker handles:** a new part `BreakerHandle<i>`, a black grip .9 long on a steel plate, Ref'd, driven through `LeverRef` from down to up. It stays up when reset, and the cabinet's lamps go from red to green.
+- **Breaker handles:** a new part `BreakerHandle<i>`, a black grip .9 long on a steel plate, Ref'd, driven through `LeverRef` with `spin=true`, from down to up. It stays up when reset, and the cabinet's lamps go from red to green.
 - **Accept:** no black board stands free on the floor. Each reads at 8 studs on a 375 px wide screen. (R1, R2)
 
 ### C1. The lab gives an answer
@@ -209,29 +211,30 @@ Backup `BackupR60.B4_Wash`.
 - **Accept:** from the stair foot a player can say which filters need washing. (R1, R5)
 
 ### C3. The backwash
-- **Solves** F3-01, F3-02, F3-07, F3-09, F3-10, F3-14 (G1, H1, H2). **Priority** 1. **Size** large. **Scripts** `Level3Floor` (stage Beds), `Config.Level3`, `FiltrationController`, `Level3Checks`. **Place** four new tables.
+- **Solves** F3-01, F3-02, F3-07, F3-09, F3-10, F3-14 (G1, H1, H2). **Priority** 1. **Size** large. **Scripts** `Level3Floor` (stage Beds), `Config.Level3`, `FiltrationController`, `Level3Checks`. **Place** five new tables.
 - **What it is:** the one job every filter plant has. Shut the filter, blow air through the sand, wash it until the water runs clear, put it back.
-- **How many:** `Config.Level3.Wash.Count={2,2,3,4}` by the number of Alive players when the stage starts. Filters are drawn from {1,2,3,5,6}: the first two always one on each side of the hall, then any. Set `Wash<n>='Due'`. No order. Several players work at different filters at the same time.
-- **Model `F3WashTable`,** five copies, one beside each stand except Filter 4: a waist-high cast desk 2.6 wide, 1.4 deep, 3.2 high, works green. On top two levers, `AIR` and `WASH`, a round pressure gauge, and an upright sight glass 1.6 high and .4 across with a lamp behind it. Two pipes go down into the floor and one into the basin wall. At most 5,000 triangles. Places: x -66 for filters 1 to 3 and +66 for 5 and 6, y -292.5, z = the stand's z + 6. All five spots are clear. Filter 4 is not washed, it is the one that floods.
-- **Refs:** `WashAir<n>`, `WashLever<n>`, `WashGlass<n>`. The wheel is `BedStand<n>`.
-- **Steps at one filter** (`self._wash[n].step`, all `stepJob`s on stage Beds):
+- **Build it rough first.** Plain grey tables, the script, no art. Play it alone and with two people. Only then model the tables.
+- **How many:** `Config.Level3.Wash.Count={2,2,3,4}`, indexed by the number of Alive players when the stage starts, clamped to 1 to 4. Filters are drawn from {1,2,3,5,6}: the first two always one on each side of the hall, then any. No order. Several players work at different filters at the same time. Two, not one, because a player must see a wash go right before one goes wrong.
+- **Model `F3WashTable`,** five copies, one beside each stand except Filter 4: a waist-high cast desk 2.6 wide, 1.4 deep, 3.2 high, works green. On top two levers, `AIR` and `WASH`, a round pressure gauge, and an upright sight glass 1.6 high and .4 across with a pale enamel plate behind it. **No lamp in it:** it is read by torch, which is the floor's own rule. Two pipes go down into the floor and one into the basin wall. At most 5,000 triangles. Places: x -66 for filters 1 to 3 and +66 for 5 and 6, y -292.5, z = the stand's z + 6. All five spots are clear. Filter 4 is not washed, it is the one that floods.
+- **Targets, one job each:** `BedStand<n>` (the wheel), `WashAir<n>`, `WashLever<n>`. Each is a plain `job` with its own `holdDuration`. All three read `self._wash[n].step` in `canUse` and move it on in `complete`. They set their own label and publish `EHWorkProgress` themselves: wheel 1 = shut and 0 = open, levers 1 = down and 0 = up. Do not use `stepJob` here: one target would need two jobs, and its progress cannot go back.
 
-| Step | Target, prompt | Hold | What the player sees and hears |
+| `step` | Target, prompt | Felt hold | What the player sees and hears |
 |---|---|---|---|
-| 1 | Wheel, `SHUT FILTER 2` | 2 turns of 1.3 s | Pointer goes to SHUT, amber lamp |
-| 2 | AIR lever, `BLOW AIR` | one hold of 3 s | A roar, spray jumps 2 studs over the basin wall, the glass turns brown |
-| 3 | WASH lever, `START WASH` | .8 s | Water rushes. The glass goes from brown to clear in 5 to 8 s, drawn per filter |
-| 4 | WASH lever, `STOP WASH` | .8 s | Press while the glass is clear. Too early: `Still dirty. Wash it again`, back to step 3 |
-| 5 | Wheel, `OPEN FILTER 2` | 2 turns of 1.3 s | Pointer to OPEN, green lamp |
+| 1 | Wheel, `SHUT FILTER 2` | 2.5 s | Pointer goes to SHUT, amber lamp |
+| 2 | AIR, `BLOW AIR` | 3 s | A roar, spray jumps 2 studs over the basin wall, the glass turns brown |
+| 3 | WASH, `START WASH` | .8 s | Water rushes. The glass goes from brown to clear in 5 to 8 s, drawn per filter |
+| 4 | WASH, `STOP WASH` | .8 s | Press while the glass is clear. Too early: `Still dirty. Wash it again`, back to step 3 |
+| 5 | Wheel, `OPEN FILTER 2` | 2.5 s | Pointer to OPEN, green lamp |
 
-- **The last filter goes wrong:** at the last filter still in work the glass clears, then turns black from below at the moment step 4 can be pressed. The prompt says `SHUT IT`. When the wash is stopped, that filter's water turns black, `Wash<n>='Black'`, the stage ends without step 5, and Filter 4 overflows as it does now. So the crew's own work causes the overflow.
-- **Text:** `Beds='Wash the filters with a red lamp (%d/%d)'`. With one filter in work the bar adds the step: `Filter 2: blow air through the sand`, `Filter 2: watch the glass, stop the wash when it runs clear`, `Filter 2: open the wheel again`. With two or more in work it shows only the count.
-- **Outlines:** for every open filter only the next thing to touch. At the start also the panel.
-- **The glass** is driven by the server attribute `WashClearAt<n>` (server time). The client colours it. `check` on step 4 compares server time with `WashClearAt<n>`, .25 s of grace.
-- **Edge cases:** a player leaves or goes down in the middle: the filter keeps its step and anyone can go on. Two players on one lever: the first to land wins. The crew shrinks: filters not yet begun drop back to `Service` until the count fits the new size, never below one left. A late joiner gets state from attributes. Colour-blind: the glass also has a float that sinks as the water clears, and the lamps differ by place.
+- **Server attributes on the floor model:** `Wash<n>` = `Due`, `Washing`, `Service` or `Black`. `WashStep<n>` = 1 to 5. `WashClearAt<n>` = server time when the glass is clear. Step 4 compares `self:_Now()` with it, .25 s of grace. The client draws lamps, glass and pointer from these three, so a late joiner sees the same.
+- **The last one goes wrong:** the last drawn filter to reach START WASH turns black. Its glass begins to clear, then black rises from below and leans towards the nearest lit torch, at the moment `WashClearAt` is reached. The prompt becomes `SHUT IT`. When it is stopped: `Wash<n>='Black'`, no step 5. If others are still in work, the bar says `Finish the other filter`. The stage ends when that one is black and every other drawn filter is back in `Service`. Then Filter 4 overflows as it does now. So the crew's own work causes the overflow.
+- **Text:** `Beds='The filters are clogged. Wash the ones with a red lamp (%d/%d)'`. With one filter in work the bar adds the step: `Filter 2: blow air through the sand`, `Filter 2: light the glass, stop the wash when it runs clear`, `Filter 2: open the wheel again`. With two or more in work it shows only the count.
+- **Outlines:** for every drawn filter only the next thing to touch. At the start also the panel.
+- **What replaces the old order code:** `self._order` becomes `self._washSet` (drawn filters) and `_bedIdx-1` becomes the number done. It is read in `_Publish` (the Beds text and `BedsShut`), and in the debug commands `Stage`, `Order` and `State`: change all five places. `Bed<n>ShutAt` drives the water level and the bubbles in `FiltrationController:_Beds`: set it at step 1, clear it at step 5.
+- **Edge cases:** no hunt can start here, Marty hunts only in Filter 4 and Power. A player leaves or goes down in the middle: the filter keeps its step and anyone can go on. Two players on one target: the first to land wins. The crew shrinks: filters still `Due` drop back to `Service` until the count fits, but never the last `Due` one while none has turned black. Colour-blind or no torch left: a white float in the glass sinks to a marked line as the water clears, and lamps differ by place.
 - **Remove** the shuffle, `_WrongBed`, `Text.WrongBed`, the beat `BedWrong`.
-- **Expected:** solo about 45 s of work and 250 studs of walking, against 4 s and 630 now.
-- **Accept:** solo from panel to Filter 4 in 70 to 100 s. Two stand-ins work in parallel and finish in 65% of that or less. Stopping early costs one wash, never more. Leaving at every step leaves no dead state. Checks: count by crew, parallel progress, early stop, last filter turns black. (R1, R4, R6)
+- **Expected:** solo about 30 s of work and 250 studs of walking, against 4 s and 630 now.
+- **Accept:** solo from panel to Filter 4 in 45 to 65 s. Two stand-ins work in parallel and finish in 65% of that or less. Both start the wash in the same second: one turns black, the other ends in `Service`, the stage ends. Stopping early costs one wash, never more. Leaving at every step leaves no dead state. Checks: count by crew (also with no player), parallel progress, early stop, last filter turns black. (R1, R4, R6)
 
 # Batch 5: the bypass and the way out
 Backup `BackupR60.B5_Bypass`.
@@ -243,7 +246,7 @@ Backup `BackupR60.B5_Bypass`.
 - **Behind the main** (z -158 to -170): a dark sump, floor 3 studs lower, a rail, one dripping pipe. It is seen, not walked: a collider closes it.
 - **Stand and wheel:** the B4 pedestal at twice the width with a wheel 2.4 across. Post at (0,-306.5,-151), wheel towards the ladder at z -149.4, y -302.5. Refs `BypassStand` and `BypassWheel` move with it.
 - **Walls:** keep the board-marked concrete, but turn its pattern so the boards run upright and use 4 studs per tile, so it no longer reads as a plank floor. The floor becomes `BW4_EpoxyConcrete` with a drain channel. A tide line of black at 1.5 studs.
-- **The work:** 3 turns become 5 turns of 1.6 s each, 8 s in all. After turn 2 and turn 4 the header drops by 15% (`_SetPressure`), once each, unless it is latched: the second player has to answer. The main groans louder each turn. The port goes from dry to rushing black at turn 5, the room shakes at amplitude .15, dust falls. Text `Wheel='Turn the bypass wheel (%d/5)'`.
+- **The work:** 3 turns become 5 turns of 1.6 s each (`def.hold=1.1`), 8 s in all. After turn 2 and turn 4 the header drops by 15% (`_SetPressure`), once each, unless it is latched: the second player has to answer. The main groans louder each turn. The port goes from dry to rushing black at turn 5, the room shakes at amplitude .15, dust falls. Text `Wheel='Turn the bypass wheel (%d/5)'`.
 - **Then** Marty behind the glass, unchanged: same line, no sting, no extra line. The bar stays empty and the ladder has no outline until he has gone (`Grey.End`, 8 s), so that players look at him.
 - **Edge cases:** solo, the header is latched and does not drop. The wheel turner goes down: turns are kept.
 - **Accept:** from the ladder's foot the wheel, the valve and the main are in one view. The water's way can be explained from the room. Five turns with a stand-in at the pump finish with one answer to each drop. Marty is on screen when he speaks in 8 of 10 blind plays. (R1, R2, R4, R5)
@@ -258,12 +261,14 @@ Backup `BackupR60.B5_Bypass`.
 ### D3. The last water comes close enough to be seen
 - **Solves** F3-19, part of F3-28 (G1). **Priority** 2. **Size** medium. **Scripts** `Level3Floor`, `F3ShiftChange` (client), `Config.Level3.ShiftChange`. Needs A6, D4.
 - **Now:** after the cut the hall lamps die from the back, and each client draws a black sheet from the back wall (z -276) to z -124 in 18 s. The crew climbs out at z -126.5, two seconds from the stair, so nobody meets it. It hurts nothing and touches no torch.
-- **New, server:** when `Beat_LightsDie` is stamped, `_ShiftStep` runs from `_Step` in both branches (Active and Completed). It keeps one number, the authored z of the front, and publishes it as `ShiftFront` 5 times a second. It starts at z -190, two seconds after the lamps begin to die, and stops at z -112, short of the stair foot. Speed 8 studs a second. While a standing player in the hall within 45 studs of the front has a lit torch it is 12. A torch behind the front, or within 3 studs of it, goes out through `self._water:Snuff(player)`. Stop `_water` when the front has stopped, not before.
-- **New, client:** draw the sheet from `ShiftFront`, eased, and no longer from its own clock. Use the D4 surface: today it is `Glass`, which shines like the sky. Fingers run ahead of it towards a lit torch. The low glow path stays.
-- **What it asks of the player:** linger with the torch on and it is there in about 5 s, with it off in about 8. Walk and it never arrives. Nobody is hurt or slowed.
+- **New, server:** when `Beat_LightsDie` is stamped, `_ShiftStep` runs from `_Step` in both branches (Active and Completed). It keeps one number, the authored z of the front, and publishes it as `ShiftFront` 5 times a second. It starts at z -190, two seconds after the stamp, and stops at z -112, short of the stair foot, where it stamps `ShiftStoppedAt`. Speed 8 studs a second. While a standing player in the hall within 45 studs of the front has a lit torch it is 12. A lit torch behind the front, or within 3 studs of it, goes out through `self._water:Snuff(player)`, again each time it is lit there.
+- **The film code must stay alive:** in the Completed branch of `_Step` remove the early `_water:Stop()` (`_waterStopped`) and call `_water:Step(dt)` instead, or slowdown and haze freeze on a player who stands on film. `Stop` then runs only in `Floor:Stop()`, which clears every torch block before the next floor.
+- **New, client:** the number `u`, which today comes from the client's own clock, comes from `ShiftFront`, eased. It also narrows the glow path, as now. The three knocks and the end of the effect use `ShiftStoppedAt` instead of `at+DELAY+RUN`.
+- **Look:** the sheet stays one flat part, 292 wide, but in `SmoothPlastic` with the variant `BW3_BlackWater`, not `Glass`, which shines like the sky. Its front edge is a sixth mesh in the D4 kit, `FilmEdge`, 25 wide and 5 deep with a ragged front, 12 copies side by side. Three `FilmHead` fingers run 4 studs ahead of it towards the nearest lit torch.
+- **What it asks of the player:** linger with the torch on and it is there about 7 s after it starts, with it off about 8 to 10. Walk and it never arrives. Nobody is hurt.
 - **Words:** none. Marty's line on the landing is the warning. No radio line.
 - **Edge cases:** nobody in the hall: it runs at 8 and stops. A late joiner reads `ShiftFront`. Reduce Motion: no change, it is slow.
-- **Accept:** from the hatch, looking back, the water is in view within 2 s of the end of the cut. A stand-in who waits there with a lit torch loses it in 4 to 7 s. One who walks at once never does. The torch works again in the next floor. (R1, R4)
+- **Accept:** from the hatch, looking back, the water is in view within 4 s of the end of the cut. A stand-in who waits there with a lit torch loses it 4 to 8 s after the front starts. It does not come back while they stand in the water. One who walks at once never loses it. The torch works on the next floor. (R1, R4)
 
 # Batch 6: surfaces and rooms
 Backup `BackupR60.B6_Art`. Each item can be its own turn.

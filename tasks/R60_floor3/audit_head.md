@@ -110,6 +110,7 @@ Solo, following the bar. Clock worked out from measured walks at walking speed.
 | F3-25 | S2 | Five scares are sent and always dropped | sweep, window, crawl, scream, reflect sit in the client's cut list | V |
 | F3-26 | S3 | One of six personal beats can never play | `bed` is capped at 0, so half of the players lose a slot | V |
 | F3-27 | S3 | HIDE is offered when nobody can hunt | Closets open from Filter 4 to the end; hunts only in Filter 4 and Power | V |
+| F3-44 | S2 | Nobody says what HIDE is for | The prompt appears at Filter 4, no line on the floor mentions hiding or the roof (council) | V |
 | F3-28 | S3 | After a solo catch the threat may be over | 60 to 90 s without him, and hunts live in two short stages | V numbers, I effect |
 | F3-29 | S3 | He can stay on the roof ladder for good | `OnStage` skips a catch already running, and nothing steps him once the floor is complete | V in code, unlikely |
 
