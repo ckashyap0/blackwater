@@ -15,6 +15,7 @@ The plan is written around the defaults. Changing an answer changes only the ite
 | Q5 | Is one page readable on this floor? Papers became props on 5 December | One page, in Marty's office | E2 |
 | Q6 | Is the paid revive offer hidden on this floor until the chase passes its test? Owned revives keep working | Yes | A12 |
 | Q7 | Does a solo catch still end the run? | Yes, unchanged | none |
+| Q8 | Chinmay only: may the 17 old `BW28` parts be hidden, and the five inside the old upload terminal go into the backup with it? `CLAUDE.md` says never touch `BW28` | Not answered. Without a yes, leave out F4 and keep the five in place in C4 | F4, C4 |
 
 Settled, not a question: the teammate revive (Chinmay, 22 December), and plain holds for breakers (Ryan, 22 November).
 
@@ -206,7 +207,7 @@ Backup `BackupR56.B4_Machines` with the full `L4.Interactables`. Needs A13 first
 - **Accept:** solvable in greyscale by the letters. Solo in 15 to 25 s. A second player can finish a half-done box.
 
 ### C4. The upload terminal becomes a 1987 machine
-- **Solves** F4-29, F4-25, F4-17. **Size** medium. **Replaces** `L4.Interactables.UploadTerminal` at (-149.6,-130,-64), facing +X. Keep Refs `UploadTerminal`, `UploadScreen`, attribute `L4Screen=Upload`, `OutlineGroup`. It stays a window job: a terminal is a screen.
+- **Solves** F4-29, F4-25, F4-17. **Size** medium. **Replaces** `L4.Interactables.UploadTerminal` at (-149.6,-130,-64), facing +X. Keep Refs `UploadTerminal`, `UploadScreen`, attribute `L4Screen=Upload`, `OutlineGroup`. It stays a window job: a terminal is a screen. The old terminal holds five protected `BW28` parts: see Q8 first.
 - **Model** `BW5_LogTerminal`: steel desk 4.4 by 2.8 by 2.6 deep (one drawer stack right). On it a deep CRT terminal in one beige housing, 3.0 wide, 2.7 high, 2.6 deep, tapering at the back, curved glass 2.1 by 1.6 set .15 in, a brightness knob; a detached keyboard 2.2 by .2 by .8 with a coiled cable; a tape cartridge drive (1.4 by .5 by 1.4) with a cartridge half in. Everything stays within the desk edge. Yellowed plastic (188,176,142), grime round the keys, a paper label. 5,500 triangles, 1024 set for the terminal at 200 px per stud, 1024 for the desk.
 - **World text:** `BWWA SECNET 4.2 / LOGS WAITING: 9 / READY`, green on black. No key name. The prompt already names the key for the device.
 - **Window text:** file names in 8.3 capitals: ACCESS.LOG, DOORS.LOG, CAM03.REC, STAFF.LST, ROTA.TXT, ALARM.LOG, VOSS_M.REC, PUMPS.LOG, MERCER_B.TXT. "last login Tue 03:12" stays.

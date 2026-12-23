@@ -33,6 +33,14 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
 - **Scripts and texture ids changed on Floor 5, the lift and the yard.** Pull git first, and compare a live script with git before you write it.
 - **After any art or material change**, run `ServerStorage.ArtTools.WarmHolders.Build()` in Edit mode. Ryan's agent asks for this, so new models don't pop in when players join.
 
+## Now (23 December, 3:35 AM)
+
+- **yard holds the turn and is stuck.** Since 1:23 AM it waits for Chinmay to allow Roblox Studio screen access. Its playtest is still running. Nobody stops it or clears the turn without Chinmay's word.
+- **Not saved:** at 1:06 AM the yard placed 2,492 new pieces (tanks, perimeter wall, ground; 389 old ones in `BackupR55.YardTanks`). Nobody has seen them in Play. The last save is v1866. The next save by anyone includes them.
+- **Line after the yard:** floor3 (pump tag, three lamp switches, 20 minutes), then motion (live Floor 4 catch, then frame rate).
+- **floor4-audit is finished** (`R56_floor4_audit.md`, `R56_floor4_action_plan.md`). Nobody builds from it before Ryan and Chinmay have both answered. It still wants a chase run at real speed; motion's live catch covers part of that.
+- **floor3-audit** starts when floor3 has saved.
+
 ## Order after the 10 PM reset on 22 December
 
 Done: Floor 4 teammate revive (v1809), Floor 3 revive, objectives and outlines (v1817), the first half of the Floor 4 audit. The yard's rails, pipes and buildings are in (v1826, saved after the server fix below).
