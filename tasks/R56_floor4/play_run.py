@@ -2,7 +2,7 @@
 python tasks/R56_floor4/play_run.py setup|jobs|restart_run|restart_stand|log|stop   (saved to play_<step>.txt)
 restart_run: leave the core room for 7 s, come back, finish, then sprint to the lift.
 restart_stand: the same, then stand still and get caught."""
-import os, sys, time
+import os, re, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "tools", "studio"))
 from studio_bridge import Bridge
 
@@ -90,7 +90,7 @@ table.sort(out) return table.concat(out,' ')..' me='..tostring(R and R.Position)
 
 def setup():
     ok, t, _ = b.tool("get_studio_state", {"studio_id": sid}); say("before", t[:160])
-    say(b.tool("start_stop_play", {"is_start": True, "studio_id": sid})[1][:100]); time.sleep(12)
+    if "Mode: Play" not in t: say("run boot.py first (starts the playtest and repairs the running copy)"); return
     D = "local f=game.ServerScriptService:FindFirstChild('ElevatorDebug',true) return f and tostring(f:Invoke('%s')) or 'nodebug'"
     for _ in range(14):
         r = S(D % "SkipIntro"); say("SkipIntro", r[:120])
@@ -108,16 +108,18 @@ def setup():
     say(S("local c=Ref('RebootZone') return 'RebootZone '..tostring(c and c.Position)")); say("cctv", C(CCTV))
 
 
-def jobs():
-    say(S("""local n for _,x in game:GetService('CollectionService'):GetTagged('MartyNPC') do if x:IsDescendantOf(L) and x:GetAttribute('TalkSets')=='L4' then n=x end end
-if not n then return 'no marty' end local p=n:GetPivot().Position P.Character:PivotTo(CFrame.new(p.X,R.Position.Y,p.Z+6)) return 'marty '..tostring(p)"""))
-    time.sleep(1); t = time.time(); say(C("game.ReplicatedStorage.Game.Network.MartyTalk:FireServer() return 'talk'"))
-    while "Talk to Marty" in S(STATE) and time.time() - t < 60: time.sleep(.5)
-    say("talk gate opened after %.1f s" % (time.time() - t), S(STATE))
-    act("Keycard", .9); say(S(STATE)); act("CardReader", 1.4); time.sleep(2.5); say(S(STATE))
-    act("UploadTerminal", .7, "BW4JobUpload"); say("task", S("return tostring(P:GetAttribute('EHL4Task'))"))
-    S("P.Character:PivotTo(P.Character:GetPivot()+Vector3.new(25,0,0)) return 1"); time.sleep(.8)
-    say("25 studs away, task", S("return tostring(P:GetAttribute('EHL4Task'))"))
+def jobs(rest=False):
+    if not rest:
+        say(S("""local n for _,x in game:GetService('CollectionService'):GetTagged('MartyNPC') do if x:IsDescendantOf(L) and x:GetAttribute('TalkSets')=='L4' then n=x end end
+    if not n then return 'no marty' end local p=n:GetPivot().Position P.Character:PivotTo(CFrame.new(p.X,R.Position.Y,p.Z+6)) return 'marty '..tostring(p)"""))
+        time.sleep(1); t = time.time(); say(C("game.ReplicatedStorage.Game.Network.MartyTalk:FireServer() return 'talk'"))
+        while "Talk to Marty" in S(STATE) and time.time() - t < 60: time.sleep(.5)
+        say("talk gate opened after %.1f s" % (time.time() - t), S(STATE))
+        act("Keycard", .9); say(S(STATE)); act("CardReader", 1.4); time.sleep(2.5); say(S(STATE))
+        if step == "open": return
+        act("UploadTerminal", .7, "BW4JobUpload"); say("task", S("return tostring(P:GetAttribute('EHL4Task'))"))
+        S("P.Character:PivotTo(P.Character:GetPivot()+Vector3.new(25,0,0)) return 1"); time.sleep(.8)
+        say("25 studs away, task", S("return tostring(P:GetAttribute('EHL4Task'))"))
     act("UploadTerminal", .7, "BW4JobUpload"); time.sleep(5.2); say(C(TASK % "nil")); time.sleep(.5); say(S(STATE))
     o = [int(x) for x in S("return L:GetAttribute('BreakerOrder')").replace('"', "").strip().split(",")]; say("order", o)
     for k in (o[0], o[2]): act("BreakerHit%d" % k, 1.1, "BW4Breaker%d" % k)
@@ -128,14 +130,14 @@ if not n then return 'no marty' end local p=n:GetPivot().Position P.Character:Pi
     act("DialDesk", .7, "BW4JobDials"); say(C(TASK % DIALS)); time.sleep(.5); say(S(STATE))
     for k in o: act("BreakerHit%d" % k, 1.1, "BW4Breaker%d" % k)
     say(S(STATE))
-    for _ in range(18): say("dark", S(MARTY)[:420]); time.sleep(2)
+    for _ in range(1 if rest else 18): say("dark", S(MARTY)[:420]); time.sleep(2)
 
 
 def restart(ran):
     act("RebootButton", 1.6, "BW4Reboot"); say(S(STATE)); time.sleep(4)
     S("P.Character:PivotTo(CFrame.new(0,R.Position.Y,-135)) return 1"); say("left the core room")
     for _ in range(7): time.sleep(.8); say("outside", S("return tostring(L:GetAttribute('RebootProgress'))"), S(MARTY)[:320])
-    say("back in", S(NEAR % "RebootButton")[:80]); s = ""
+    say("back in", S("P.Character:PivotTo(CFrame.new(8,23.7,-172)) return tostring(P.Character:GetPivot().Position)")); s = ""
     for _ in range(26):
         time.sleep(1.5); s = S(STATE)
         if "stage=Lift" in s: break
@@ -150,14 +152,15 @@ if path.Status~=Enum.PathStatus.Success then return 'nopath' end
 task.spawn(function() local t0=os.clock() for _,w in path:GetWaypoints() do local t=os.clock()
  repeat h:MoveTo(w.Position) task.wait(.05) until (Vector3.new(w.Position.X,0,w.Position.Z)-Vector3.new(R.Position.X,0,R.Position.Z)).Magnitude<2.5 or os.clock()-t>4 end
  P:SetAttribute('R56RunSeconds',os.clock()-t0) end) return 'running '..#path:GetWaypoints()"""))
-    for _ in range(40):
-        say("chase", S(MARTY)[:340], S("return 'spd '..tostring(R and R.AssemblyLinearVelocity.Magnitude)")); time.sleep(.5)
+    for _ in range(34):
+        say("chase", re.sub(r"Marty(At|Glow|LastPos|SilentUntil|SnapAt|VanishAt|Yaw)=(-?[\d.]+(, )?)+|MartyGlow=true", "", S(MARTY))[:200], S("return 'spd '..tostring(R and R.AssemblyLinearVelocity.Magnitude)")); time.sleep(.5)
     if ran: say("run seconds", C("return tostring(P:GetAttribute('R56RunSeconds'))"))
     say(S(STATE))
 
 
 if step == "setup": setup()
-elif step == "jobs": jobs()
+elif step in ("jobs", "open"): jobs()
+elif step == "jobs2": jobs(True)
 elif step == "restart_run": restart(True)
 elif step == "restart_stand": restart(False)
 elif step == "log": say(S("local v=game.ServerStorage:FindFirstChild('R56Log') return v and v.Value or 'none'"))

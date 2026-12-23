@@ -1,0 +1,52 @@
+[   0.1] marty 4.800004959106445, 20, -29.800003051757812
+[   1.2] talk
+[  18.7] talk gate opened after 17.5 s stage=Keycard | text=Find the keycard (check the Monitoring Room) | done= | reboot=nil | life=Alive | pos=4.79998779296875, 23.624755859375, -23.79998779296875
+[  20.7] act Keycard at 99.51370239257812, 23.383878707885742, -67.1602783203125 los=true blocked=2 label=TAKE KEYCARD sent BW4Keycard
+[  21.1] stage=Keycard | text=Put the keycard in the Server Room door | done= | reboot=nil | life=Alive | pos=99.5234375, 23.624755859375, -68.519775390625
+[  23.4] act CardReader at -83.68000030517578, 20, -69.6500015258789 los=true blocked=0 label=USE KEYCARD sent BW4CardReader
+[  26.3] stage=Jobs | text=Do the jobs on your list (0/5) | done= | reboot=nil | life=Alive | pos=-83.68017578125, 23.624755859375, -69.64990234375
+[  27.8] act UploadTerminal at -146.35000610351562, 20, -64 los=true blocked=0 label=UPLOAD LOGS sent BW4JobUpload
+[  28.2] task Upload
+[  29.2] 25 studs away, task nil
+[  30.7] act UploadTerminal at -146.35000610351562, 20, -64 los=true blocked=0 label=UPLOAD LOGS sent BW4JobUpload
+[  36.3] fired Upload
+[  36.9] stage=Jobs | text=Do the jobs on your list (1/5) | done=Upload | reboot=nil | life=Alive | pos=-146.35009765625, 23.625, -64
+[  37.0] order [3, 1, 2, 4, 5]
+[  38.9] act BreakerHit3 at 19.700000762939453, 20, -87.40192413330078 los=true blocked=0 label=PULL sent BW4Breaker3
+[  41.2] act BreakerHit2 at 19.700000762939453, 20, -85.2019271850586 los=true blocked=0 label=PULL sent BW4Breaker2
+[  41.7] wrong lever: Wrong order! The breakers tripped. Check the screen and start again.
+[  43.2] act WirePanel at -115.99517059326172, 20, -116.13018035888672 los=true blocked=0 label=FIX WIRES sent BW4JobWires
+[  43.6] fired Wires
+[  44.2] stage=Jobs | text=Do the jobs on your list (2/5) | done=Upload,Wires | reboot=nil | life=Alive | pos=-115.999267578125, 23.624755859375, -115.93310546875
+[  45.7] act RadioSet at 116.61000061035156, 23.14999771118164, -75.45702362060547 los=true blocked=1 label=TUNE RADIO sent BW4JobRadio
+[  49.1] cctv beside the desk gui=MartyF4CCTV enabled=false adornee=nil feedParts=0 nearest=F4CRT3__Screen dist=0.5 at=99.19805908203125, 23.832000732421875, -66.37592315673828 cam=86, 34.399993896484375, -134.5 viewport=1106, 804
+[  49.2] fired Radio
+[  51.3] stage=Jobs | text=Do the jobs on your list (3/5) | done=Upload,Wires,Radio | reboot=nil | life=Alive | pos=115.935791015625, 23.624755859375, -73.998779296875
+[  51.3] cctv gui=MartyF4CCTV enabled=false adornee=nil feedParts=0 nearest=F4CRT3__Screen dist=0.5 at=99.19805908203125, 23.832000732421875, -66.37592315673828 cam=86, 34.399993896484375, -134.5 viewport=1106, 804
+[  52.8] act DialDesk at 2.897777557373047, 23.024993896484375, -99.82353973388672 los=true blocked=1 label=SET DIALS sent BW4JobDials
+[  53.3] fired Dials
+[  53.9] stage=Jobs | text=Do the jobs on your list (4/5) | done=Upload,Wires,Dials,Radio | reboot=nil | life=Alive | pos=2.898193359375, 23.624755859375, -97.6748046875
+[  55.8] act BreakerHit3 at 19.700000762939453, 20, -87.40192413330078 los=true blocked=0 label=PULL sent BW4Breaker3
+[  58.0] act BreakerHit1 at 21.976457595825195, 20, -82.70222473144531 los=true blocked=0 label=PULL sent BW4Breaker1
+[  60.3] act BreakerHit2 at 19.700000762939453, 20, -85.2019271850586 los=true blocked=0 label=PULL sent BW4Breaker2
+[  62.5] act BreakerHit4 at 19.700000762939453, 20, -89.60192108154297 los=true blocked=0 label=PULL sent BW4Breaker4
+[  64.8] act BreakerHit5 at 19.700000762939453, 20, -91.80192565917969 los=true blocked=0 label=PULL sent BW4Breaker5
+[  65.2] stage=Reboot | text=Restart the system: press the red button in the Core Room | done=Upload,Wires,Breakers,Dials,Radio | reboot=nil | life=Alive | pos=19.82373046875, 23.624755859375, -92.697021484375
+[  65.3] dark MartyState=Hidden me=19.82373046875, 23.624755859375, -92.697021484375 life=Alive
+[  67.4] dark MartyState=Hidden me=19.82373046875, 23.624755859375, -92.697021484375 life=Alive
+[  69.5] dark MartyState=Hidden me=19.82373046875, 23.624755859375, -92.697021484375 life=Alive
+[  71.6] dark MartyState=Hidden me=19.82373046875, 23.624755859375, -92.697021484375 life=Alive
+[  73.7] dark MartyState=Hidden me=19.82373046875, 23.624755859375, -92.697021484375 life=Alive
+[  75.9] dark MartyState=Hidden me=19.82373046875, 23.624755859375, -92.697021484375 life=Alive
+[  78.0] dark MartyState=Hidden me=19.82373046875, 23.624755859375, -92.697021484375 life=Alive
+[  80.1] dark MartyState=Hidden me=19.82373046875, 23.624755859375, -92.697021484375 life=Alive
+[  82.2] dark MartySilentUntil=1797985021.695923 MartyState=Hidden me=19.82373046875, 23.624755859375, -92.697021484375 life=Alive
+[  84.4] dark MartySilentUntil=1797985021.695923 MartyState=Hidden me=19.82373046875, 23.624755859375, -92.697021484375 life=Alive
+[  86.6] dark MartySilentUntil=1797985021.695923 MartyState=Hidden me=19.82373046875, 23.624755859375, -92.697021484375 life=Alive
+[  88.7] dark MartySilentUntil=1797985021.695923 MartyState=Hidden me=19.82373046875, 23.624755859375, -92.697021484375 life=Alive
+[  90.8] dark MartySilentUntil=1797985021.695923 MartyState=Hidden me=19.82373046875, 23.624755859375, -92.697021484375 life=Alive
+[  92.9] dark MartySilentUntil=1797985021.695923 MartyState=Hidden me=19.82373046875, 23.624755859375, -92.697021484375 life=Alive
+[  95.0] dark MartySilentUntil=1797985021.695923 MartyState=Hidden me=19.82373046875, 23.624755859375, -92.697021484375 life=Alive
+[  97.1] dark MartySilentUntil=1797985021.695923 MartyState=Hidden me=19.82373046875, 23.624755859375, -92.697021484375 life=Alive
+[  99.2] dark MartySilentUntil=1797985021.695923 MartyState=Hidden me=19.82373046875, 23.624755859375, -92.697021484375 life=Alive
+[ 101.4] dark MartySilentUntil=1797985021.695923 MartyState=Hidden me=19.82373046875, 23.624755859375, -92.697021484375 life=Alive

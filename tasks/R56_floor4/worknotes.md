@@ -105,3 +105,39 @@ Nothing committed yet: every tasks/R56_* file is local only.
 - He leaves alone: vents, papers, plates, services overhead (SpineN..HallB, 122 px/stud, up to 54k tris each). Judge those myself.
 - Signs decision on F3 (R60 brief): small, plain, true to a real works, never a walkthrough; follow it on F4.
 - Jetpost question for Ryan = job machines, gameplay, points where we differ.
+
+## MY TURN, started 19:12, v1809 (22 Dec). Playtest via boot.py (repairs TemporaryFloor's stray print() in the running copy only; the place is untouched)
+- Marty's F4 revive (R57) is in Studio and matches git (MF4 hash). Tested solo + scripted partner by motion, not with 2 real players.
+- jobs run OK (play_jobs.txt): talk gate 17.5 s; upload closes when you walk 25 studs away; wrong breaker = toast + full reset; all 5 finish through the real remotes; blackout: MartyState Hidden for all 36 s watched = EMPTY, confirmed live. Keycard text says 'Monitoring Room', the plate says MONITORING.
+- CCTV gui never enabled standing at the desk (adornee nil, feedParts 0). Trigger still to check.
+- Red phase captures: dark/ (9, 19:17). Halls flat bright red end to end; control room and core room near black, only the torch disc shows (L5 fail). READY screen sits above the red button, legible.
+- Console: Studio gets 429 on TexturePack uploads: plain grey textures in captures may be a Studio fault, not the art. Check before blaming a model.
+- restart_run (play_restart_run.txt): start 1.6%/tick; left at ~14%: bar fell 12.5 > 0 in 5 s, he spawned (-34,-158) 3.5-4 s after I left and was 17 studs from the console door side when I went back in, then Gone. From 0 it took 28 s standing. '...' shows 8.2 s after 100%. Final chase: spawn (33,20,-177), 30 studs from the console; reached a player standing at it in ~4.2 s at 10 > 13.9 studs/s; solo = Dead, stage Lift, text '...'. 
+- TEST ARTEFACT: my character stood ON the reboot console (y 27), so the scripted run to the lift had no path: run time to the lift NOT measured. Redo from the floor at (0,20,-172).
+- Note: a player can stand on top of the reboot console (blocked=0, y 27): check collision.
+- 19:22 second playtest: all_shots.sh = setup, open (talk+keycard+door), capture.py rooms -> shots/, prop_views.lua -> views.json (with mesh ids), sheets.py -> props/. Lights on, Jobs stage, v1809. Then: sprint run from the core floor to the lift (time it), CCTV trigger check, stop the playtest, RELEASE THE TURN (floor3 next). Then look at the pictures (tile.py). Usage 67% at 19:21: stop at 75%, council after the 22:00 reset.
+- H1 VERIFIED LIVE (19:20): CCTV scare never plays. feedStep runs every frame in Jobs with no trigger; feedBuild (CF4:1353) compares CRT positions with Vector3(99,-126,-66) and box y -131..-113, the floor runs at y +20, so bd>6 and it returns nil. In Jobs, beside the desk: gui.Enabled=false, Adornee=nil, feed parts 0; the CRT is really at (99.2,23.8,-66.4). Fix = offset both by the floor's height (+150). What is lost: CAM 01 Hall B with him in it, clock 03:12:ss, then CAM 02: you at the desk with him right behind your chair, NO SIGNAL when you turn.
+### Seen by eye, rooms (shots/, 19:24, v1809, lights on, Jobs stage; contact sheets via tile.py)
+- White outlines of far job targets draw through walls from every room (dial desk slab, breaker bank as a tangle of slot outlines, racks): in halls you see 3-5 floating white shapes. Clutter; not the clean outline of ref_6.
+- Control room: the main desk seen from behind is a large blank slab in the middle of the room; three white meters face north only. Walls read well. Breaker colour strip is saturated flat colour blocks (yellow, green, red, blue, white), glows; levers sit under it with no colour label you can match at a glance except lever paint.
+- Core room: near black in the Jobs stage AND the red stage. Only torch disc visible. Core drum, pumps unseen. L5 fail.
+- Locker + break room floors: bright white, blown out under the lamps, hard black shadow grid lines from ceiling pipes. Check whether the tile texture is blank (texture pack) before judging.
+- Halls: strong perspective, dark dado band, overhead services good; long straight runs with one prop every 20-30 studs. Wall plaster has oversized blotch noise close up (ecorr shots).
+- lift_out: best looking view (warm floodlit walls, blue dado); the far end shows a wall console with 3 meters and an office chair: a control desk visible straight through.
+- wcorr/ecorr shots hit a wall: the corridor is not at x=+-80 there; find the right spot and reshoot.
+- Records Office (records_a/b): two big yellow gas cylinders on a yellow frame lie mid-floor; reads as a chlorine store, not an office. CONFIRMED wrong room.
+- Supervisor's Office (superv_a/b): a room-height blue panelled water tank with a ladder fills it; no desk seen, only a chair and a white cabinet. CONFIRMED wrong room.
+- Store: two white IBC/barrel tanks, orange dosing tank, shelves. Plausible as a store. Very dark.
+- Monitoring: CRT bank with cyan/green graphs (saturated), dark; radio is a flat box with a yellow glowing dial, printed scale '88 92 96 100 / 104 108' wraps onto two lines; a second small speaker outlined.
+- Server room: strong silhouette, rack aisle; rack side panels plain pale slabs at the aisle ends; tiny LEDs. Terminal: flat-topped black box desk, CRT on it, text 'SECNET v4.2 / logs waiting: 9 / node4:~$ press E_' (live text differs from the authored 'SECURITY LOGS: 3'), blue floodlight, modern shell prompt in a 1970s works.
+- Server door: hazard-striped frame with red striped lamp and cyan lamp: arcade look; reader is a small dark box right of the door.
+- Wire panel: a white box with four rubbery saturated cables (pink, yellow, blue, orange/red), floating look, light glare on the back plate.
+- Wiring room: generator, fuel tank, switchgear, terminal frames: reads as a plant room, good props, too dark.
+- SpineS: core drum fills the core room doorway like a barred gate: reads as a closed gate, not a room to enter.
+- Vestibule: desk with a yellow bread-bin shaped terminal, chair, clock on the side wall, lift with red light behind. Objective text fine.
+- Torch model: copper/orange banded, the same everywhere (not F4).
+- 19:31 last.sh running in the background (corridor reshoots x=+-64, jobs2, restart_run from the FLOOR of the core room, lit core shots lit_core_*, then stop). Output of the chase: /tmp/rr2.txt and play_restart_run.txt. AFTER IT: check Studio is in Edit, reset the Edit camera if touched, `python tools/studio/turn.py release floor4-audit "..."`. 153+ prop sheets are in props/ (221 views, views.json has mesh ids). NOT YET LOOKED AT. Usage 68%.
+- 19:36 TURN RELEASED. Studio in Edit, camera Fixed, TemporaryFloor untouched (1664 chars, still broken).
+- Second restart run (play_restart_run.txt): leaving the core at 11 % gave a chase spawn at (-40,-110) 4 s later, 47 studs off; bar to 0 in 5 s; 28 s to refill. Final spawn again (33,20,-177), 25 studs from me: SAME spot twice.
+- INVALID: my scripted run moved at 5.4 studs/s (game walk 12, sprint 18: MovementConfig.luau:4) and died in 4.6 s. It says nothing about fairness. Chase timing at real speed = NOT VERIFIED; needs one more short turn with real key input (Shift+W) or a person. Same turn: CCTV after a fix, phone preset, reshoot of rooms Ryan changes.
+- Pictures on disk: shots/ 45 rooms + 3 lit_core (after restart), dark/ 9 (red phase), props/ 220 of 221 views (views.json). Old/new model marks: compare views.json mesh ids with texel.csv.

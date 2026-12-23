@@ -1,0 +1,28 @@
+[   0.1] before - Current Studio Mode: Play
+- Available DataModels: Client, Server
+- Focused DataModel in the viewport: Client
+- Edit is also available during this playtest to 
+[   0.1] SkipIntro Boarding->Descent
+[   6.5] SkipIntro IntroSkipped
+[  21.5] SkipIntro Phase:FloorActive
+[  22.3] SkipFloor true Closing
+[  26.8] SkipFloor NotOpen:Closed
+[  55.6] task active true
+[  55.8] log on
+[  55.8] stage=Keycard | text=Talk to Marty | done= | reboot=nil | life=Alive | pos=0, 23.624755859375, 1
+[  56.0] RebootZone 0, 23, -179.10000610351562
+[  56.1] cctv gui=MartyF4CCTV enabled=false adornee=nil feedParts=0 nearest=F4CRT3__Screen dist=0.5 at=99.19805908203125, 23.832000732421875, -66.37592315673828 cam=86, 34.399993896484375, -134.5 viewport=1106, 804
+[   0.2] before - Current Studio Mode: Play
+- Available DataModels: Client, Server
+- Focused DataModel in the viewport: Client
+- Edit is also available during this playtest to 
+[   0.3] SkipIntro Boarding->Descent
+[   6.6] SkipIntro IntroSkipped
+[  17.9] SkipIntro Phase:FloorActive
+[  18.3] SkipFloor true Closing
+[  22.6] SkipFloor NotOpen:Closed
+[  35.1] task active true
+[  35.2] log on
+[  35.3] stage=Keycard | text=Talk to Marty | done= | reboot=nil | life=Alive | pos=0, 23.624755859375, 1
+[  35.4] RebootZone 0, 23, -179.10000610351562
+[  35.4] cctv gui=MartyF4CCTV enabled=false adornee=nil feedParts=0 nearest=F4CRT3__Screen dist=0.5 at=99.19805908203125, 23.832000732421875, -66.37592315673828 cam=86, 34.399993896484375, -134.5 viewport=1106, 804

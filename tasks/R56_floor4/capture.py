@@ -16,8 +16,9 @@ shots = json.load(open(sys.argv[1], encoding="utf-8")); out = sys.argv[2]; os.ma
 b = Bridge(timeout=90); sid = b.studio_id("Game")
 for s in shots:
     c, a = s["cam"], s["at"]
-    ok, t, _ = b.tool("execute_luau", {"code": TP % (c[0], c[1], c[2], a[0], a[2]), "datamodel_type": "Server", "studio_id": sid})
-    time.sleep(s.get("wait", 1.2))
+    if '--stay' in sys.argv: t = 'stay'
+    else: ok, t, _ = b.tool("execute_luau", {"code": TP % (c[0], c[1], c[2], a[0], a[2]), "datamodel_type": "Server", "studio_id": sid})
+    time.sleep(0 if "--stay" in sys.argv else s.get("wait", 1.2))
     ok2, t2, im = b.tool("screen_capture", {"studio_id": sid, "capture_id": s["id"], "datamodel_type": "Client", "camera_position": c, "look_at_position": a}, 90)
     if im:
         g = Image.open(io.BytesIO(im[0][1])).convert("RGB"); g.thumbnail((1280, 1280)); g.save(os.path.join(out, s["id"] + ".jpg"), quality=80)

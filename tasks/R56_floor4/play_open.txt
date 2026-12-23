@@ -1,0 +1,7 @@
+[   0.1] marty 4.800004959106445, 20, -29.800003051757812
+[   1.2] talk
+[  19.2] talk gate opened after 17.9 s stage=Keycard | text=Find the keycard (check the Break Room) | done= | reboot=nil | life=Alive | pos=4.79998779296875, 23.624755859375, -23.79998779296875
+[  21.1] act Keycard at 100.13629913330078, 20, -116.9647216796875 los=false blocked=0 label=TAKE KEYCARD sent BW4Keycard
+[  21.5] stage=Keycard | text=Put the keycard in the Server Room door | done= | reboot=nil | life=Alive | pos=100.13623046875, 23.624755859375, -116.964599609375
+[  23.8] act CardReader at -83.68000030517578, 20, -69.6500015258789 los=true blocked=0 label=USE KEYCARD sent BW4CardReader
+[  26.7] stage=Jobs | text=Do the jobs on your list (0/5) | done= | reboot=nil | life=Alive | pos=-83.68017578125, 23.624755859375, -69.64990234375
