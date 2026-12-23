@@ -151,7 +151,11 @@ function Checks.Run()
   assert(m:GetAttribute('Bed'..order[1]..'ShutAt')==nil,'a reopened filter still reads shut')
   for _,i in order do assert(use(defs,'BW3Bed'..i)) end
   assert(f._stage=='Filter4')
-  assert(f:HideAllowed() and not (function()f._stage='Beds';local a=f:HideAllowed();f._stage='Filter4';return a end)(),'HIDE allowed before Filter 4')
+  -- (R60 A11) HIDE: the two hunt stages, or while a hunt runs
+  local function hideAt(stage,state)local s,o=f._stage,m:GetAttribute('MF3State');f._stage=stage;m:SetAttribute('MF3State',state);local a=f:HideAllowed();f._stage=s;m:SetAttribute('MF3State',o);return a end
+  for _,s in {'Filter4','Power'} do assert(hideAt(s,'Hidden'),'no HIDE in '..s) end
+  for _,s in {'Beds','Bypass','Lift'} do for _,o in {'Hidden','Overhead','Climb'} do assert(not hideAt(s,o),'HIDE allowed in '..s..' while he is '..o) end end
+  for _,o in {'Telegraph','Drop','Hunt','Search'} do assert(hideAt('Bypass',o),'a running hunt lost its HIDE: '..o) end
   -- (R45b) the overflow over the wheel blocks it; the sump lamp draws it off
   local r4=f:_ReachIn('Filter4');assert(r4,'no Filter 4 reach')
   assert(f:_F4Covered(),'the overflow did not cover the wheel at once')
@@ -171,10 +175,13 @@ function Checks.Run()
   f._cutUntil=os.clock()+5;assert(not defs.BW3Breaker1.canUse(P),'a breaker could start during a camera cut');f._cutUntil=0;assert(defs.BW3Breaker1.canUse(P),'breaker blocked after the cut')
   -- (R45) the hall black water wakes in the blackout
   for _,rr in f._water._reaches do if rr.folder:GetAttribute('Zone')=='Hall' then assert(not rr.folder:GetAttribute('Asleep'),'hall film still asleep in the blackout') end end
-  -- (Dec 11 tasks) Floor 4's breaker rules: the order, and a wrong one trips the bank back
-  local bo=f._breakerOrder;assert(#bo==4,'no breaker order')
-  assert(use(defs,'BW3Breaker'..bo[1]) and f._breakerCount==1)
-  local okT,whyT=use(defs,'BW3Breaker'..bo[3]);assert(not okT and whyT=='Trip' and f._breakerCount==0 and type(m:GetAttribute('BreakerTripAt'))=='number','a wrong breaker did not trip the bank')
+  -- (R60 A1) any order completes; two on one breaker: the second to land gets nothing and costs nothing
+  local bo={4,2,3,1}
+  assert(math.abs(defs.BW3Breaker1.holdDuration-.8)<1e-6 and defs.BW3BypassWheel.holdDuration==Config.Holds.Step,'breaker hold length')
+  assert(use(defs,'BW3Breaker4') and f._breakerCount==1)
+  local okT,whyT=use(defs,'BW3Breaker4');assert(not okT and whyT=='Unavailable' and f._breakerCount==1,'a breaker counted twice')
+  assert(m:GetAttribute('TaskTargets')=='Breaker1,Breaker2,Breaker3','the open breakers are not all outlined')
+  table.remove(bo,1)
   f._Crew=function()return {{},{},{}} end -- (Dec 12) the hatch film only comes up for crews of 3+
   for _,i in bo do assert(use(defs,'BW3Breaker'..i)) end
   assert(f._stage=='Bypass' and m:GetAttribute('HallPower')==1,'hall power did not come back')
@@ -195,10 +202,11 @@ function Checks.Run()
   assert(not use(defs,'BW3BypassWheel'),'wheel turned twice')
   assert(rh.rest==0,'hatch film does not drain once the bypass is open')
   task.wait(Config.Grey.Delay+Config.Grey.End+.4)
-  assert(f._stage=='Lift' and count()==1,'grey face did not hand over to the lift')
+  assert(f._stage=='Lift' and f._state=='Active' and count()==0,'the lift was free before the payoff cut was over')
   assert(rh.folder:GetAttribute('Head')==0,'hatch film still over the hatch at the lift')
-  f:_Step(.2);assert(count()==1,'objective completed twice')
-  assert(type(m:GetAttribute('Beat_ClearWaterTurns'))=='number','payoff did not play with nobody in the chamber')
+  f:_Step(.2);assert(count()==0 and type(m:GetAttribute('Beat_ClearWaterTurns'))=='number','payoff did not play with nobody in the chamber')
+  f._paid-=20;f:_Step(.2);assert(count()==1 and f._state=='Completed','the floor did not complete after the payoff')
+  f._finishNext=0;f:_Step(.2);f:_Step(1);assert(count()==1,'objective completed twice')
   assert(m:GetAttribute('FumesActive')==false,'the fumes never cleared after the fan')
  end)end)
  -- (Dec 11 tasks) the header is pumped in strokes; the wheel turns only while it is green; too much trips the relief
@@ -306,6 +314,73 @@ function Checks.Run()
   mm.stateAt=os.clock()-4.1;mm:Step(.2)
   assert(mm.state=='Drop','Marty did not drop after the restarted warning')
  end)end)
+ -- (R60 A6) no payoff at all, a pause in the middle, a refused completion
+ test('The lift waits for the ending and a pause never loses it',function()fixture(function(f,_,_,count)
+  local ctx=f._context;f:Debug('Stage=Bypass')
+  f:_SetStage('Lift');assert(f._state=='Active' and count()==0)
+  f:_Step(17);assert(count()==0,'completed before the payoff had its time')
+  ctx.IsSuspended=function()return true end;for _=1,5 do f:_Step(20) end
+  assert(count()==0 and not f._paid,'suspended time counted')
+  ctx.IsSuspended=function()return false end
+  f._greyDoneAt=os.clock();f:_Step(.2);assert(f._paid and count()==0,'no cut after the pause')
+  f:_Step(5);assert(count()==0,'completed in the middle of the cut')
+  local real,tries=ctx.CompleteObjective,0
+  f._finishWarned=true;ctx.CompleteObjective=function()tries+=1;return false,'Refused' end
+  f._paid-=20;f:_Step(.2);f:_Step(.2);assert(tries==1 and f._state=='Active','a refusal was not spaced out')
+  ctx.CompleteObjective=real;f._finishNext=0;f:_Step(.2);assert(count()==1 and f._state=='Completed')
+ end)
+ fixture(function(f,_,_,count)
+  f:Debug('Stage=Bypass');f:_SetStage('Lift');f:_Step(17.5);assert(count()==0);f:_Step(.6);assert(count()==1,'no payoff: the lift never opened')
+ end)end)
+ -- (R60 A2) crews of stand-ins; the clock is the floor's own
+ test('The header latches only when one working player is left',function()
+  local function crewCase(n,fn)fixture(function(f,defs)
+   f:Debug('Stage=Bypass');local now=f:_Now();f._Now=function()return now end
+   local crew={}
+   for i=1,n do local at={};local root={Position=Vector3.new(i*300,0,0)};crew[i]={root=root,at=at,UserId=-i,Character={FindFirstChild=function()return root end},GetAttribute=function(_,k)return at[k] end} end
+   f._Crew=function()return crew end;f._water=nil;f._marty=nil
+   f:_Step(.2);f:_SetPressure(80)
+   fn(f,crew,function(s,each)for _=1,s do now+=1;if each then each() end;f:_Step(.2) end end,function()f:_SetPressure(80) end)
+  end)end
+  crewCase(1,function(f)f:_Step(.2);assert(f._latched,'a solo header did not latch') end)
+  crewCase(2,function(f,crew,wait,pump)
+   wait(70,function()for _,c in crew do c.root.Position+=Vector3.new(3,0,0) end end);assert(not f._latched,'latched with two walking')
+   pump();local p=f:_Pressure();wait(2,function()crew[1].root.Position+=Vector3.new(3,0,0) end)
+   assert(math.abs(p-f:_Pressure()-2*Config.Step.Header.Decay)<.1,'the needle does not fall')
+   crew[2].at.EHActiveInteraction='BW3BypassWheel';wait(61,function()crew[1].root.Position+=Vector3.new(3,0,0) end);pump();f:_Step(.2)
+   assert(not f._latched,'someone holding a job counted as idle')
+   crew[2].at.EHActiveInteraction=nil;f._context.IsSuspended=function()return true end;wait(90);f._context.IsSuspended=function()return false end
+   pump();f:_Step(.2);assert(not f._latched,'a pause counted as idle time')
+   wait(61,function()crew[1].root.Position+=Vector3.new(3,0,0) end);pump();f:_Step(.2);assert(f._latched,'an idle partner still holds the header')
+   f._Crew=function()return crew end;crew[2].root.Position+=Vector3.new(9,0,0);f:_Step(.2);assert(f._latched and f:_Pressure()==100,'the latch was taken back')
+  end)
+  crewCase(2,function(f,crew)table.remove(crew,2);f:_Step(.2);assert(f._latched,'a partner who is down still counted') end)
+ end)
+ -- (R60 A7) the key at the top, middle and foot of the ladder, over nothing, and where it should stay
+ test('A dropped key always ends where someone can pick it up',function()fixture(function(f,_,m)
+  local key,stand,ladder=Refs.Get(m,'BypassKey'),Refs.Get(m,'BypassStand'),Refs.Get(m,'HatchLadder')
+  local home=key.CFrame
+  f:Debug('Stage=Bypass')
+  for _,dy in {6.5,0,-6.3} do
+   key.CFrame=CFrame.new(ladder.Position+Vector3.new(.5,dy,-1));assert(f:_RescueKey(),'left in the shaft at '..dy)
+   local d=key.Position-stand.Position;assert(Vector3.new(d.X,0,d.Z).Magnitude<4.5 and d.Y<0 and d.Y>-6,'not in front of the stand: '..tostring(d))
+   assert(key.Anchored and not f:_KeyLost(key),'still lost after the rescue')
+  end
+  key.CFrame=home+Vector3.new(0,60,0);assert(f:_KeyLost(key),'a key over nothing counts as fine')
+  key.CFrame=CFrame.new(ladder.Position+Vector3.new(3,7.7,0));assert(not f:_RescueKey(),'a key beside the hatch on the hall floor was moved')
+  key.CFrame=CFrame.new(ladder.Position+Vector3.new(.5,0,0));key:SetAttribute('EHItemState','Dropped');task.wait(1.4)
+  assert((key.Position-stand.Position).Magnitude<7,'the drop was not watched')
+  assert(string.find(m:GetAttribute('TaskTargets') or '','BypassKey',1,true),'the dropped key lost its outline')
+ end)end)
+ test('His first warning tells the hall once, and only the hall',function()fixture(function(f)
+  local mm=f._marty;f:_OpenPassage();mm.stage='Filter4'
+  local said={};f._Toast=function(_,p,t)table.insert(said,{p,t}) end
+  local function stand(id,pos)return {UserId=id,Character={FindFirstChild=function()return {Position=mm:_W(pos)} end}} end
+  local a,b=stand(-1,Vector3.new(0,-289.5,-160)),stand(-2,Vector3.new(-90,-277,-60))
+  f._Crew=function()return {a,b} end;mm._Crew=function()return {} end
+  mm:_StartTelegraph();assert(mm.state=='Telegraph' and #said==1 and said[1][1]==a and said[1][2]==Config.Text.RoofWarning,'warning')
+  mm:_StartTelegraph();assert(#said==1,'said twice')
+ end)end)
  -- (R58) a catch with stand-in players: the real MartyF3._Kill, the real life rules (Data.SurvivalModel), no live player
  local function catchFixture(count,fn)fixture(function(f,_,m)
   local Model=require(root.Data.SurvivalModel);local mm=f._marty;local people={};local hits={};local states={}
@@ -355,6 +430,18 @@ function Checks.Run()
   assert((b.Character.PrimaryPart.Position-cp.Position).Magnitude<12,'not moved to the checkpoint')
   assert((a.Character.PrimaryPart.Position-cp.Position).Magnitude>12 or (downAt-cp.Position).Magnitude<=12,'the push moved the one who is down')
   k.revive(a,b)
+ end)end)
+ -- (R60 A8) the floor ends in the middle of a catch
+ test('A catch at the very end still lands, then he is gone',function()catchFixture(2,function(k)
+  local a=k.people[1];local f=k.f;local done=0
+  f:Debug('Stage=Bypass');f._context.CompleteObjective=function()done+=1;return true end
+  k.mm:_Enter('Hunt',{repath=0});k.mm:_Kill(a)
+  f:_SetStage('Lift');assert(k.mm.state=='Kill','the catch was cut short')
+  f._paid=os.clock()-20;f:_Step(.2);assert(done==0,'the lift opened during a catch')
+  task.wait(3.9)
+  assert(a:GetAttribute('EHLifeState')=='Downed','caught player is '..tostring(a:GetAttribute('EHLifeState')))
+  assert(k.mm.state=='Hidden' and k.m:GetAttribute('MF3State')=='Hidden' and k.mm.data.until_==math.huge,'he is still about: '..k.mm.state)
+  f:_Step(.2);assert(done==1,'the lift never opened')
  end)end)
  test('A catch that ends after the floor stopped hurts nobody',function()catchFixture(2,function(k)
   local a=k.people[1];k.mm:_Enter('Hunt',{repath=0});k.mm:_Kill(a);k.mm.stopped=true;task.wait(3.9)

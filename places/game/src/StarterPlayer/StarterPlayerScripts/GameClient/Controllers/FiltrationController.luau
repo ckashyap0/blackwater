@@ -106,7 +106,8 @@ function Controller:_Toast(text)
  local t=self._toast;self._screen.Enabled=true;t.Visible=true;self._toastLabel.Text=text
  TweenService:Create(t,TweenInfo.new(.25),{GroupTransparency=0}):Play()
  local serial=(self._toastSerial or 0)+1;self._toastSerial=serial
- task.delay(2.6,function()if self._toastSerial==serial then local tw=TweenService:Create(t,TweenInfo.new(.4),{GroupTransparency=1});tw:Play();tw.Completed:Wait();if self._toastSerial==serial then t.Visible=false end end end)
+ -- (R60) a long line stays long enough to read
+ task.delay(math.max(2.6,1+#text*.05),function()if self._toastSerial==serial then local tw=TweenService:Create(t,TweenInfo.new(.4),{GroupTransparency=1});tw:Play();tw.Completed:Wait();if self._toastSerial==serial then t.Visible=false end end end)
 end
 function Controller:_Fog(floor,b,dt,eye)
  local fanAt=floor:GetAttribute('ExtractFanAt')

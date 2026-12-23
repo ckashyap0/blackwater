@@ -20,7 +20,7 @@ return Freeze({
 	-- (R59, Chinmay) sentence case, as on Floors 5 and 4: no place or object names in capitals. Prompt labels keep theirs
 	Text={
 		Arrival='Talk to Marty', -- (Dec 21 R53) the landing talk is back
-		DosingWatch='Black water on the valve',
+		DosingWatch='Black water on the valve. Wait and watch where it goes',
 		DosingFilm='Black water on the valve. Flip the work lamp switch on the wall',
 		Dosing='Shut the valve in the dosing room',
 		DosingGo='Shut the valve while the lamp holds it',
@@ -31,19 +31,18 @@ return Freeze({
 		Filter4='Filter 4 is overflowing. Shut its wheel',
 		Filter4Film='Black water on the wheel. Switch on the sump lamp',
 		Filter4Go='Shut the wheel while the lamp holds it',
-		Vent='Start the extract fan in the fan room',
+		Vent='Fumes are building up. Start the extract fan in the fan room',
 		HatchFilm='Black water at the hatch. Use the hatch lamp',
-		KeyOnHook='Take the bypass key from the mezzanine',
+		KeyOnHook='The filters are lost. Take the bypass key from the mezzanine',
 		-- (Dec 12 QA) a solo player pumps the header first (it latches), so the key trip is not a double-back
-		KeyOnHookSolo='Pump the header on the mezzanine, then take the key',
+		KeyOnHookSolo='The filters are lost. Pump the header on the mezzanine, then take the key',
 		KeyDown='Take the key down the bypass hatch',
 		KeyDropped='Pick up the key. Take it down the bypass hatch',
-		KeyIn='Put the key in the bypass stand',
 		Wheel='Turn the bypass wheel (%d/3)',
 		Header='Keep the header pumped (%d%%)',
-		Lift='Get back up to the lift and go down',
+		Lift='Take the lift down',
 		BypassOpen='Bypass is open. Climb out',
-		Power='Power is out. Reset the breakers at motor control in order (%d/4)',
+		Power='The hall has lost power. Reset the four breakers at motor control (%d/4)',
 		WrongBed='Not that one! Every filter opened again. Check the board.',
 		-- (Dec 11 tasks) StepHold jobs: prompt labels and what a refused step says (toast)
 		ValveTurn='TURN VALVE (%d/%d)',ValveWait='WAIT FOR THE NEEDLE',
@@ -55,13 +54,11 @@ return Freeze({
 		Pump='PUMP',PumpHigh='WAIT - PRESSURE HIGH',
 		Relief='Too much pressure. The relief valve blew.',
 		WheelTurn='TURN (%d/%d)',
-		BreakerTrip='Wrong order! The breakers tripped. Follow the reset order on the panels.',
+		RoofWarning='Something is on the roof. Get into a locker or out of its sight', -- (R60 A11) his first warning of a run
 		NoPressure="It won't move. Someone has to pump the header.",
-		TapDone='This tap is done.',
 		NeedSamples='You need both samples first.',
-		UnderFilm="It won't turn. The black water is on it.",
 	},
-	Holds={Sample=1.2,Analyse=1,Bed=1.6,Key=.5,Socket=.8,Lamp=.4,Step=.3},
+	Holds={Sample=1.2,Analyse=1,Bed=1.6,Key=.5,Socket=.8,Lamp=.4,Step=.3,Breaker=.8},
 	-- (Dec 11 tasks) StepHold jobs (Floors.StepHold): each step is a Holds.Step hold (+ InteractionService's .5 s).
 	-- Fractions are of the gauge track (0-1); seconds are server time.
 	Step={
@@ -130,25 +127,11 @@ return Freeze({
 		-- (Dec 5 b) the story runs through the plant's OLD operator tapes. Years ago a new hire called Marty worked
 		-- this floor; the tapes drift from routine to him, up in the roof, to nobody having seen him since.
 		T1={who='Shift Tape, 1974',text="Fourth of March, 1974. Morning shift."},
-		T5={who='Shift Tape, 1974',text="Then start the extract fan, past the dosing room. The fumes off that drum get in your head."},
-		T2={who='Shift Tape, 1974',text="Next, the water samples, both taps down in the hall. Run them in the lab."},
-		T3={who='Shift Tape, 1974',text="Shut the filters in the order on the board. The new lad, Marty, wrote it out."},
-		T4={who='Shift Tape, 1974',text="If four overflows, the wheel's on its stand. Marty keeps saying he hears something in the roof."},
-		TP={who='Shift Tape, 1974',text="If four floods, the hall trips. Breakers are on the cabinets. If Marty's up on the trusses, don't shout."},
-		T6={who='Shift Tape, 1974',text="Nobody's seen Marty on shift since Tuesday."},
-		T7={who='Shift Tape, 1974',text="That's the shift. If something knocks on the roof, keep going."},
 	},
-	-- (Dec 11) SHIFT CHANGE, the Floor 3 hook (MartyF3:_ShiftTape + Utilities.F3ShiftChange). The tape stops being a
-	-- recording: it talks in the present tense, about the crew. Delay/Seconds: the black water's run to the stairs.
+	-- (Dec 11) SHIFT CHANGE, the Floor 3 hook (Utilities.F3ShiftChange). Delay/Seconds: the black water's run to the stairs.
 	ShiftChange={
-		Lines={
-			{at=1.5,who='Shift Tape, 1974',text="Shift change. They're putting the hall lights out, back to front. You're still down there."},
-			{at=13,who='Shift Tape, 1974',text="The water's coming in behind the dark. Keep to the lamps. Walk to the lift. Don't stop."},
-		},
 		Delay=2,Seconds=18, -- (Dec 12 QA: was 5/40, it played out behind the crew)
 	},
-	-- (Dec 11) abstract scare texts (MartyF3Client): the objective lies once
-	Scares={Lie='Go back to the lift'},
 	-- (Dec 5 b) Marty no longer speaks over the radio on this floor (he changed). Kept empty for shared readers.
 	Marty={},
 	-- (kept for shared modules that still read them: RadioLine, KnockSignal, MartyGrey)
@@ -181,10 +164,6 @@ return Freeze({
 		HeaderRelief={{fx='Burst',ref='HeaderPump',kind='Steam',seconds=1.2},{fx='Sound',ref='HeaderPump',sound='rbxassetid://9119380766',volume=1,speed=.8,life=3}},
 		StepWheel={{fx='Sound',ref='BypassWheel',sound='rbxassetid://9116799448',volume=.7,speed=.9,life=2}},
 		BedWrong={{fx='Sound',ref='BedBoard',sound='rbxassetid://9114533169',volume=1,speed=.5,life=3},{fx='Shake',ref='BedBoard',amp=.15,seconds=.4}},
-		BreakerTrip1={{fx='Burst',ref='Breaker1',kind='Sparks',seconds=.25},{fx='Sound',ref='Breaker1',sound='rbxassetid://9116279339',volume=1,speed=1,life=3},{fx='Shake',ref='Breaker1',amp=.2,seconds=.4}},
-		BreakerTrip2={{fx='Burst',ref='Breaker2',kind='Sparks',seconds=.25},{fx='Sound',ref='Breaker2',sound='rbxassetid://9116279339',volume=1,speed=1,life=3},{fx='Shake',ref='Breaker2',amp=.2,seconds=.4}},
-		BreakerTrip3={{fx='Burst',ref='Breaker3',kind='Sparks',seconds=.25},{fx='Sound',ref='Breaker3',sound='rbxassetid://9116279339',volume=1,speed=1,life=3},{fx='Shake',ref='Breaker3',amp=.2,seconds=.4}},
-		BreakerTrip4={{fx='Burst',ref='Breaker4',kind='Sparks',seconds=.25},{fx='Sound',ref='Breaker4',sound='rbxassetid://9116279339',volume=1,speed=1,life=3},{fx='Shake',ref='Breaker4',amp=.2,seconds=.4}},
 	},
 	-- (Dec 11 sound pass) every id here is ProSoundEffects/APMOfficial-licensed. heart = PSE Synth Whomps 8 (was an
 	-- unknown uploader), crackle = PSE Quick Electrical Bursts 52, bulb = PSE Light Bulb Buzz 1 (was empty). Room tones:

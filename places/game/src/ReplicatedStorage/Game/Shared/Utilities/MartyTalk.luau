@@ -61,7 +61,7 @@ M.Sets = {
 		{who = 'him', text = "There you are. Everyone get down from Four all right?"},
 		{who = 'you', text = "Stay back! You came at us in the dark up there!"},
 		{who = 'him', text = "Came at you? I've been down here all shift."},
-		{who = 'you', text = "Your arms were black. Are you even human?"},
+		{who = 'you', text = "You ran at us! Are you even human?"},
 		{who = 'him', text = "Am I human? Listen to yourself."},
 		{who = 'you', text = "...Then why are your sleeves dripping?"},
 		{who = 'him', text = "Leaky pipes. Dosing room's on your left. Set the pump, then shut the valve."},

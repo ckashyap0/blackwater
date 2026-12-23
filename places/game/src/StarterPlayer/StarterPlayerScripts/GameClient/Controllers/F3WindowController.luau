@@ -47,7 +47,7 @@ function Controller:_JobDose(w,body)
  local book,pump=p.Log,p.Pump
  for i=1,4 do
   local row=book['Row'..i]
-  row.Text=string.format('0%d.03     %.1f',i,log[i]/10)
+  row.Text=string.format('%d MAR 74  %.1f',i,log[i]/10)
   -- the older lines are plain; today's (4 March) has nearly faded out
   row.TextColor3=i<4 and MUTED or INK;row.TextTransparency=i<4 and .15 or .62
  end
@@ -55,7 +55,7 @@ function Controller:_JobDose(w,body)
  local v=target;while math.abs(v-target)<15 do v=math.random(4,16)*5 end
  local disp=pump.Display;local echoed=false
  disp.TextColor3=INK
- local function draw()disp.Text=string.format('%.1f',v/10);if echo.Visible then echo.Text=string.format('05.03     %.1f',v/10) end end
+ local function draw()disp.Text=string.format('%.1f',v/10);if echo.Visible then echo.Text=string.format('5 MAR 74  %.1f',v/10) end end
  draw()
  local function nudge(d)
   if w.done then return end
@@ -92,7 +92,7 @@ function Controller:_JobScope(w,body)
  while val[1]==ref[1] do val[1]=math.random(1,9) end
  while val[2]==ref[2] do val[2]=math.random(1,9) end
  local stamp,tag=scr.Stamp,scr.Tag
- stamp.Text='SAMPLE';stamp.TextColor3=PHOS;tag.Text='REF  04.03.74';tag.TextColor3=MUTED
+ stamp.Text='SAMPLE';stamp.TextColor3=PHOS;tag.Text='REF 4 MAR 74';tag.TextColor3=MUTED
  local matched,mirrorUntil,mirrorUsed=false,0,false
  local function pips(group,n)for k=1,9 do group.Pips['P'..k].BackgroundTransparency=k<=n and 0 or .8 end end
  local function refresh()pips(p.Freq,val[1]);pips(p.Gain,val[2]) end
@@ -109,7 +109,7 @@ function Controller:_JobScope(w,body)
    self:_Sound('flip',.5,.8)
    -- the stamp rewrites itself, letter by letter: the sample is the reference
    task.spawn(function()
-    local to='04.03.74'
+    local to='4 MAR 74'
     for i=1,#to do if self._window~=w then return end;stamp.Text=string.sub(to,1,i)..string.rep(' ',#to-i);task.wait(.07) end
     stamp.TextColor3=INK
     task.wait(.5);if self._window==w then self._jw:Success(w,{val[1],val[2]}) end

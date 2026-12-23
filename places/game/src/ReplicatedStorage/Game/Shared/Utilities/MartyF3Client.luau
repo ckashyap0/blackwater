@@ -791,7 +791,7 @@ end
 -- and every moving piece follows an arc; poses are the Blender-baked IK poses (Config.MartyF3Poses).
 -- No gore: shapes, sound, light and timing only.
 local X={}
-local NEW={'closet','table','duct','peek','phones','rattle','drum','bed','fan','dust','mimic','fingers','objective','arrival','stairs'}
+local NEW={'closet','table','duct','peek','phones','rattle','drum','bed','fan','dust','mimic','fingers','arrival','stairs'}
 local function smoother(u)u=math.clamp(u,0,1);return u*u*u*(u*(u*6-15)+10) end
 local function eyeOf()local c=workspace.CurrentCamera;return c and c.CFrame end
 local function lookingAt(pos,dot)local c=workspace.CurrentCamera;if not c then return false end;local d=pos-c.CFrame.Position;return d.Magnitude>.1 and c.CFrame.LookVector:Dot(d.Unit)>(dot or .95) end
@@ -1119,14 +1119,6 @@ function X.fingers(floor)
  while os.clock()-t0<.12 do m:PivotTo(b1:Lerp(b0*CFrame.new(0,-3,0),(os.clock()-t0)/.12));task.wait() end
  m:Destroy();sound(Config.Sounds.clunk,atPoint(edge.Position-Vector3.new(0,10,0)),.9,.6,2);return true
 end
------------------------------------------------------------------- 13 objective: the task bar glitches to TURN AROUND for a heartbeat (existing authored label)
-function X.objective(floor)
- local gui=player:FindFirstChild('PlayerGui');local tb=gui and gui:FindFirstChild('TaskBar',true);local lab=tb and tb:FindFirstChild('Objective')
- if not lab or not lab:IsA('TextLabel') or not lab.Visible or not take('objective') then return false end
- local old=lab.Text
- for _,t in {'T','TU','TURN AR','TURN AROUND','TURN AROUND'} do lab.Text=t;sound(Config.Sounds.crackle,SoundService,.15,1.4,1);task.wait(.07) end
- task.wait(.5);if lab.Text=='TURN AROUND' then lab.Text=old end;return true
-end
 ------------------------------------------------------------------ 14 arrival: the lift doors open; down the landing he stands for one lamp flicker
 function X.arrival(floor)
  if not take('arrival') then return false end
@@ -1261,34 +1253,18 @@ function X.knock(floor)
  hold(2.4);ramp(.05,1,2.5)
  restore();return true
 end
------------------------------------------------------------------- A4 lie: the objective says to go back to the lift. Once. Then it is right again.
-function X.lie(floor)
- local gui=player:FindFirstChild('PlayerGui');local tb=gui and gui:FindFirstChild('TaskBar',true);local lab=tb and tb:FindFirstChild('Objective')
- if not lab or not lab:IsA('TextLabel') or not lab.Visible or lab.Text=='' then return false end
- local st=floor:GetAttribute('Stage')
- if st=='Arrival' or st=='Lift' or string.find(string.lower(lab.Text),'lift',1,true) then return false end
- local LIE=(Config.Scares and Config.Scares.Lie) or 'Go back to the lift'
- if not take('lie') then return false end
- local old=lab.Text
- -- put back only if the bar still shows the lie (a real new objective always wins)
- local restore,over=guard(function()if lab.Parent and lab.Text==LIE then lab.Text=old end end)
- sound(Config.Sounds.crackle,SoundService,.12,1.3,1);lab.Text=LIE
- local t0=os.clock();while not over() and os.clock()-t0<6 and lab.Text==LIE and not busy(floor) do task.wait(.1) end
- if not over() and lab.Text==LIE then sound(Config.Sounds.crackle,SoundService,.12,.8,1) end
- restore();return true
-end
 ------------------------------------------------------------------ (Dec 11) THE DIRECTOR: menace, not a clock
--- Per run: 3 of the 6 POOL beats, shuffled. Nothing for 90 s after arrival. Menace builds while it is quiet (faster
+-- Per run: 3 of the 4 POOL beats, shuffled. Nothing for 90 s after arrival. Menace builds while it is quiet (faster
 -- alone or in the dark; Marty's own pressure holds it down); when it is due the director plays the next beat that
 -- fits the moment, or once a floor decides 'nothing happens' and lets the quiet go on. After any beat: 40-60 s
 -- forced quiet. At most 6 beats a floor, at most 2 that SHOW Marty (1 before the Bypass, so the black screen keeps
 -- its slot). Server-sent beats (reflect, sweep) go through the same budget. Cut beats stay in the file, dormant.
-local POOL={'breathe','late','knock','lie','phones','bed'}
+local POOL={'breathe','late','knock','phones'} -- (R60 A3) no lie: the objective bar is always true; no bed: it shows him, so it never played
 local REACT={'closet','mimic'} -- only when the moment offers itself (hiding a while; a crewmate far off)
-local ABSTRACT={'breathe','late','knock','lie'}
+local ABSTRACT={'breathe','late','knock'}
 local MARTY={reflect=true,sweep=true,closet=true,bed=true,crawl=true,window=true,table=true,arrival=true,scream=true,peek=true,duct=true,fan=true,dust=true,fingers=true,stairs=true}
 local CUT={peek=true,fingers=true,stairs=true,duct=true,fan=true,dust=true,scream=true,drum=true,rattle=true, -- the brief's cut list
- arrival=true,table=true,crawl=true,window=true,objective=true} -- not on the keep list (objective -> the lie)
+ arrival=true,table=true,crawl=true,window=true} -- not on the keep list
 local MAX_BEATS=6
 local D={}
 local function dReset(floor)

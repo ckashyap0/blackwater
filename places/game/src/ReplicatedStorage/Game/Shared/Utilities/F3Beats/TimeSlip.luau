@@ -1,5 +1,5 @@
 --!nonstrict
--- (Dec 13, package C) A7 TIME SLIP - the hero beat (Bypass, mezzanine). Vault: Research/'Dec13 - Horror Research and Floor 3
+-- (Dec 13, package C) A7 TIME SLIP - the hero beat (Bypass, mezzanine or hall floor). Vault: Research/'Dec13 - Horror Research and Floor 3
 -- Beat Map' (Part 5, A7). Client only, guaranteed once per player (noSkip; ledger f3a_timeslip).
 -- You stand at the mezzanine rail looking out over the hall: every sound sinks to 10% over 1 s, then over ONE 0.6 s fade
 -- the hall IS the 4 March 1974 morning shift for ~11 s, and it ends on ONE blink (0.25 s to black, 0.25 s back = a single
@@ -27,10 +27,18 @@ local function onMezz(ctx)
 	local p=e.CFrame:PointToObjectSpace(r.Position)
 	return math.abs(p.X)<e.Size.X/2 and p.Z>-12 and p.Z<1.5 and p.Y>-1 and p.Y<9,e
 end
+-- (R60 A12) someone who never climbs the mezzanine: HALL_WAIT s on the hall floor, HATCH_CLEAR studs or more from the hatch
+local HALL_WAIT,HATCH_CLEAR=6,25
+local function onHall(ctx)
+	local h=ctx.find('HatchLadderTarget');local r=ctx.root();if not h or not r then return false end
+	local d=r.Position-h.Position -- the hall floor lies 7.5 over the ladder's anchor, the mezzanine 19 over it
+	return d.Y>8.5 and d.Y<14 and math.abs(d.X)<150 and math.abs(d.Z)<150 and Vector3.new(d.X,0,d.Z).Magnitude>=HATCH_CLEAR
+end
 function B.canRun(ctx)
 	if ctx.stage()~='Bypass' or ctx.attr('HallPower')==0 then return false end
 	local on,e=onMezz(ctx)
-	if not on then ctx._mezzT=nil;return false end
+	if on or not onHall(ctx) then ctx._hallT=nil else ctx._hallT=ctx._hallT or os.clock() end
+	if not on then ctx._mezzT=nil;return ctx._hallT~=nil and os.clock()-ctx._hallT>=HALL_WAIT end
 	ctx._mezzT=ctx._mezzT or os.clock()
 	local cam=workspace.CurrentCamera;if not cam then return false end
 	local lv=cam.CFrame.LookVector;local f=Vector3.new(lv.X,0,lv.Z)

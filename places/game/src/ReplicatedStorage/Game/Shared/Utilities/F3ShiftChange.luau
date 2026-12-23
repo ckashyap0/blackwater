@@ -8,7 +8,7 @@
 --     ones left shrink, so the lit path narrows toward the lift
 --   * when it reaches the foot of the stairs it stops; three knocks from the back of the hall (KnockSignal, in sync)
 --   * standing in it: your heartbeat. Nothing else: no damage, no slowdown.
--- The tape talks in the present tense (server: MartyF3:_ShiftTape, texts Config.Level3.ShiftChange.Lines).
+-- No tape line plays over it (Dec 13, Ryan: one radio line on this floor, at the start).
 -- SAFETY: everything here is client-side, Anchored, CanCollide/CanQuery/CanTouch off, and never touches the floor's
 -- own lamps, doors or the lift. It ends by itself (on the landing after the water has stopped, after 90 s, or when
 -- the floor goes away) and destroys all it made. Studio: L3:Scare=shift (stamps Beat_LightsDie) or L3:Payoff.

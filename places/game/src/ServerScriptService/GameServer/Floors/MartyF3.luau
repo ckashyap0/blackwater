@@ -21,6 +21,7 @@
 -- MF3Roof (bool), MF3TeleAt, MF3AngryAt, MF3KillUserId, MF3DropFrom, MF3Menace.
 local Players=game:GetService('Players')
 local PathfindingService=game:GetService('PathfindingService')
+local Config=require(game.ReplicatedStorage.Game.Shared.Config.Level3)
 local M={};M.__index=M
 local ROOF=-238.5          -- underside of the hall roof slab (authored; +300 in game)
 local FLOOR=-292.5         -- the hall floor (authored)
@@ -73,7 +74,6 @@ function M:Prepare(context)
  if dock and dock:IsA('BasePart') then self._offset=dock.Position-Vector3.new(0,-280,-8) end
  local m=self.model
  m:SetAttribute('MF3State','Hidden');m:SetAttribute('MF3Roof',true)
- self.floor._scope:Add(m:GetAttributeChangedSignal('Beat_LightsDie'):Connect(function()pcall(self._ShiftTape,self)end)) -- (Dec 11) Shift Change
  local net=game.ReplicatedStorage.Game:FindFirstChild('Network')
  if net then
   local r=net:FindFirstChild('MartyF3Lit') or Instance.new('RemoteEvent');r.Name='MartyF3Lit';r.Parent=net
@@ -99,19 +99,11 @@ function M:Prepare(context)
   end))
  end
 end
--- (Dec 11) SHIFT CHANGE (the Floor 3 hook): when the hall lights die (Beat_LightsDie, stamped by Level3Floor after the
--- payoff cut) the tape speaks in the present tense, through the floor's own tape/RadioLine path. Clients draw the rest
--- (Utilities.F3ShiftChange). Marty is already Hidden for good at Lift (OnStage), so nothing can hunt during it.
-function M:_ShiftTape()
- do return end -- (Dec 13, Ryan: radio only once at the start of floor 3) the Shift Change tape lines are off; the set-piece itself still plays
- if self._shiftSaid or self.stopped then return end;self._shiftSaid=true
- local C=require(game.ReplicatedStorage.Game.Shared.Config.Level3)
- for _,e in (C.ShiftChange and C.ShiftChange.Lines) or {} do
-  task.delay(e.at or 0,function()
-   if self.stopped or not self.floor._Line then return end
-   for _,p in self.floor:_Crew() do pcall(self.floor._Line,self.floor,p,e.who or 'Shift Tape','Old',e.text) end
-  end)
- end
+-- (R60 A8) the floor is done: hidden for good. A catch already playing runs to its end first (_Kill), so whoever he has
+-- still goes down or back to the checkpoint. Not Stop(), which would cut it short.
+function M:Retire()
+ self.retired=true;self.huntArmed=nil
+ if not self.stopped and self.state~='Kill' and self.state~='Hidden' then self:_Enter('Hidden',{until_=math.huge}) end
 end
 function M:Activate()self.activeAt=os.clock();self:_Enter('Hidden',{until_=os.clock()+40}) end
 function M:Stop()self.stopped=true;self.state='Gone';pcall(function()self.model:SetAttribute('MF3State','Gone')end) end
@@ -189,7 +181,7 @@ end
 -- a scripted scare for the players it concerns (client side, ledger-guarded per player)
 -- (Dec 11) cut beats (vault "Dec11 - Horror Direction"): never sent in a run; a forced Studio scare still plays them.
 -- 'shift' (Studio only) stamps Beat_LightsDie: the hall lamps die and Shift Change runs. Abstract beats (breathe, late,
--- knock, lie) are normally picked by each client's director; L3:Scare=<id> forces one on the first player.
+-- knock) are normally picked by each client's director; L3:Scare=<id> forces one on the first player.
 -- (Dec 14 martymech) the beam (sweep) and the black screen (reflect) are cut too. (Dec 21 R53, Chinmay) they stay cut: outside a
 -- chase he may be seen on Floor 3 as the supervisor (landing, booth), never as a jump scare
 local CUT={sweep=true,reflect=true,scream=true,window=true,crawl=true,peek=true,fingers=true,stairs=true,duct=true,fan=true,dust=true,drum=true,rattle=true,arrival=true,table=true,objective=true}
@@ -403,6 +395,18 @@ function M:_StartTelegraph()
  self._dropSpot=spot;self.bay=self:_BayNear(spot)
  self.pos=self:_W(Vector3.new(math.clamp(a.X,HALL.x0+4,HALL.x1-4),ROOF,a.Z))
  self:_Enter('Telegraph')
+ self:_WarnHall()
+end
+-- (R60 A11) the first warning says what to do: once per player per run, to whoever is in the hall
+function M:_WarnHall()
+ if not self.floor._Toast then return end
+ self._warned=self._warned or {}
+ for _,p in self.floor:_Crew()do
+  local r=p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+  if r and not self._warned[p.UserId] and self:_InHall(r.Position) then
+   self._warned[p.UserId]=true;self.floor:_Toast(p,Config.Text.RoofWarning)
+  end
+ end
 end
 -- a drop spot: open floor in the hall, 26-40 studs from the nearest (non-AFK) player and 18+ from everyone, between
 -- two trusses (the body above it never clips one), out of everybody's sight if any such spot exists
@@ -652,7 +656,7 @@ function M:_Kill(p)
    elseif code=='Downed' then self.downUntil=os.clock()+require(game.ReplicatedStorage.Game.Shared.Config.SurvivalConfig).DownedSeconds end
   end
   p:SetAttribute('EHMartyKillAt',nil);self.model:SetAttribute('MF3KillUserId',nil)
-  if not self.stopped then self:_Enter('Climb') end
+  if not self.stopped then if self.retired then self:_Enter('Hidden',{until_=math.huge}) else self:_Enter('Climb') end end
  end)
 end
 return M
