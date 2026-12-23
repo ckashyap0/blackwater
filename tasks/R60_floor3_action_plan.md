@@ -25,7 +25,7 @@ Settled, not questions: Marty may be seen and heard here outside a chase as the 
 - **Moving parts.** `SetPieceController` turns a part when its target has `LeverRef` (with `LeverDeg`, `LeverAxis`) or `SpinRef`, and `EHWorkProgress` changes. It moves one part per target, and `SpinRef` wins over `LeverRef`. A `stepJob` publishes that number only with `spin=true` in its `def`, and only when a step lands, so the part moves after each step, not during the hold. A plain `job` sets `EHWorkProgress` to 1 on its target in `complete`. An endless job (the header pump) sets 1, then 0 after .4 s. Put each moving part in a Model of its own with the pivot at its hinge: the controller turns the whole parent Model.
 - **Refs.** Scripts find parts by the attribute `Ref`. Keep every `Ref`, tag and attribute named under an item.
 - **Security.** The server decides everything. A client sends nothing except through `InteractionService` and the existing `Level3Task` remote. Every `complete` checks stage, distance and `EHLifeState` Alive. After a change to a server file run the server review from `CLAUDE.md`.
-- **Checks.** `Development.Level3Checks` has 14 checks. An item that changes a rule changes its check in the same commit.
+- **Checks.** `Development.Level3Checks` has 19 checks. An item that changes a rule changes its check in the same commit.
 - **Backup.** Before a batch copy its scripts and models to `ServerStorage.BackupR60.<Batch>`, each with `BackupOf` = its full name. Never edit `BW28_*`.
 - **Models.** Blender only, one FBX per batch, 1 stud = 0.28 m. Imports arrive at 100 times scale. Local Y up, local -Z front, pivot at the base centre. Box collision. Own colour, normal and roughness maps. 256 px per stud on what a player holds or reads, 128 elsewhere. Wear: chips at edges and hand height, rust under bolts, runs below flanges, dust on top. Colours: cream enamel (196,186,160), works green (86,104,92), dark steel (56,57,56), oxide red (118,38,30). Print is Arimo.
 - **White after import:** a blank surface needs its colour map and its normal map uploaded fresh, on a new SurfaceAppearance (end of `tasks/R55_yard.md`).
@@ -87,7 +87,7 @@ Backup `BackupR60.B1_Scripts` (every script named here). No models change except
 | `Text.Lift` | Get back up to the lift and go down | Take the lift down |
 | `L3A1` line 4 | Your arms were black. Are you even human? | You ran at us! Are you even human? |
 
-- Delete `KeyIn`, `TapDone`, `UnderFilm`, `WrongBed` (with C3), `AnalyserResult` (with C1) tapes `T2` to `T7` and `TP`, and `ShiftChange.Lines` with `MartyF3:_ShiftTape`, after a search shows no reader. Ryan asked for one radio line only, at the start of the floor (13 December). Keep it so.
+- Delete `KeyIn`, `TapDone`, `UnderFilm`, `WrongBed` (with C3), `AnalyserResult` (with C1) tapes `T2` to `T7` and `TP`, and `ShiftChange.Lines` with `MartyF3:_ShiftTape`, after a search shows no reader. The tape names also stand in the table `tape` in `_SetStage` (`Level3Floor`): cut it down to `Dosing='T1'` in the same step. They never play today, because `RADIO_KEEP` lets only `T1` through. Ryan asked for one radio line only, at the start of the floor (13 December). Keep it so.
 - **Accept:** `OpenAtLine` is still 8 and the barrier opens on the light warning. Each line fits the bar at 375 px wide in two lines. (R6)
 
 ### A6. The lift waits for the ending
@@ -183,7 +183,7 @@ Backup `BackupR60.B3_Stations` (`L3.04_Interactables`, `L3.07_StepGauges`, the p
 
 | Ref | Case | Place |
 |---|---|---|
-| `GaugeDosing` | Round-cornered cast case 1.6 x 1.1 on the pump's own pipe | On the skid beside the wheel, at (-97.6,-277.4,-65.4), facing the player at the valve |
+| `GaugeDosing` | Round-cornered cast case 1.6 x 1.1 on the pump's own pipe | On the front of feed pipe B, centre (-91,-277.1,-64.1), facing +z to the player at the valve. (Lead, 23 December: the first place, x -97.6, hung 1.7 studs off the end of the skid with nothing to hold it. This one is clear, and 0.6 studs from Marty's tag on feed pipe A) |
 | `GaugeFan` | Part of the new starter (E3) | Upper third of its door |
 | `GaugeF4` | Case 1.6 x 1.1 on the pedestal's shoulder | Above Filter 4's wheel, y -287.6 |
 | `GaugeBreaker1` to `4` | Label strip 1.8 x .5 above the handle, not over the windows | On each cabinet's own door |
@@ -337,6 +337,7 @@ Backup `BackupR60.B6_Art`. Each item can be its own turn.
 # Known gaps in this plan
 - A builder who had read nothing else checked eight items against the scripts: A2, A6, B4, C1, C3, D1, D3, D4. A2 passed at once, A6 and B4 passed after a fix. For C1, C3, D1, D3 and D4 every fault found was fixed, but nobody checked them a third time. The other items had only the author's own check. Read each item's scripts before you build it.
 - Every new position for B1, B4, B5, C2, C3, D1, D2 and E3 was tested against all parts of the floor on 23 December, in Studio and in the exported part list. All are clear once the old object they replace is gone. Test again before placing: the floor may have changed.
+- The lead checked the plan against the scripts on 23 December: the names and current values in A1 to A8, A10 to A12, C2, D1 and D3, and the places of B1, C3 and D1. Three lines were corrected (number of checks, the tape table in A5, the dosing gauge in B5). This was reading and measuring, not building.
 - Nobody has watched the floor in Play since v1861. Before batch 1, walk it once and time it.
 - The numbers in C3, D1 and D3 are worked out, not played. Each has a test that decides.
 - The bottle in the hand (B1) is the first held object of its kind on this floor. If it fights with the torch, show it only while the torch is off.
