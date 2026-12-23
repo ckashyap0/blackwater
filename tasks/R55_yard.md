@@ -136,7 +136,7 @@ Not to touch: `Hale` and his desk art, Marty and his markers, `BW28_*`, triggers
 
 ## Status 2026-12-22, 6:55 PM: rail and pipe kit ready, NOT in Studio
 
-> **Do not install the uploaded kit yet.** Its `YardSteel` parts are wrong: `Rack_Beam` lies on its side, `Pipe_Saddle` is five times too thick, `Pipe_Arm` and `Pipe_Strut` open the wrong way. Fixed in `yard_pipes.py`. Rebake that sheet only: `yard_pipes.py -- art/hq/out/yard/pipes --norender --only YardSteel`, then verify and upload the FBX and the four YardSteel maps again. Rails and pipes are fine.
+> **Steel fixed and uploaded again at 7:05 PM.** `Rack_Beam`, `Pipe_Saddle`, `Pipe_Arm` and `Pipe_Strut` had turned profiles in the first upload. `upmap.json` now points at the good FBX and YardSteel maps. The kit is safe to install.
 > Cause: `Car.strip` profiles are (sideways, minus along ref). `verify.py` does not catch a turned profile, so read the part's size against its spec.
 
 - Next kit started: `art/hq/kits/yard_walls.py`, 15 building parts (cladding, brick, render, plinth, coping, flashings, window, gutter, downpipe, louvre, shutter, ladder). Measurements of every building: `art/hq/out/yard/buildings_survey.txt`.
