@@ -74,3 +74,5 @@ Scope: R57 (714c450) and the paid revive (45caa13 with 82a1f36). Fixed in git, n
 3. ReviveService, token charged with no revive: a player who left during the revive wait as the last one in the server got a refund that the closing server did not wait for. `BindToClose` now waits for every payment and refund in progress (`_moving`, 25 s at most).
 4. ReviveService, same loss: the server started to close while the token payment was being saved. It is now refunded and the revive refused.
 Read and found sound: no refund plus revive (a shutdown clears `_heldToken`, which ends the wait, and nothing yields between that check and `Resurrect`); the body is released only after a revive that happened; a player leaving mid-wait gets one refund.
+
+**22 Dec, 7:15 PM:** the ReviveService fixes are in Studio (Game v1809, not published). Payment cases passed with a stand-in token store, and a live pass revive worked. Details in `R57_floor4_revive.md`.
