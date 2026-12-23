@@ -121,7 +121,7 @@ end
 
 function M.new(floor)
 	local self =
-		setmetatable({ floor = floor, model = floor.Model, state = 'Idle', lit = {}, seen = {}, torches = {} }, M)
+		setmetatable({ floor = floor, model = floor.Model, state = 'Idle', lit = {}, seen = {}, torches = {}, noWay = {} }, M)
 	local root = self.model:FindFirstChild('MartyF4')
 	self.root = root
 	return self
@@ -491,6 +491,9 @@ function M:_Publish(pos, yaw, speed)
 	m:SetAttribute('MartyPos', pos)
 	m:SetAttribute('MartyYaw', yaw)
 	m:SetAttribute('MartySpeed', speed or 0)
+	if not speed or speed == 0 then
+		self.pace, self.turn = 0, 0 -- (Dec 23b: he starts again from standing)
+	end
 	m:SetAttribute('MartyAt', now())
 end
 -- the spawn at the end of a hall farthest from (and out of sight of) everyone
@@ -515,27 +518,166 @@ function M:_FarSpawn()
 	end
 	return best
 end
+------------------------------------------------------------------ the chase line (Dec 23b)
+-- (Ryan: 'he turns too much, he should go straight, and he should be able to go everywhere') he runs at the farthest point
+-- of his route he can reach in a straight line at his real width, turns like a heavy man (a limited turn rate that builds up
+-- and dies away) and slows for a sharp corner. He always runs where he faces.
+local BODY = 2.3 -- studs of free width he wants on a straight line
+local TURN_MAX, TURN_NEAR, TURN_ACC = 4.2, 6, 26 -- rad/s (NEAR: within 10 studs of where he is going), rad/s2
+local RUN_ACC, RUN_BRAKE = 15, 30 -- studs/s2
+local lineParams = RaycastParams.new()
+lineParams.FilterType = Enum.RaycastFilterType.Exclude
+lineParams.RespectCanCollide = true
+local function lineReady(self)
+	local ex = {}
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(ex, p.Character)
+		end
+	end
+	lineParams.FilterDescendantsInstances = ex
+end
+-- could he run from a to b (feet) without touching anything, on floor all the way? (lineReady first)
+local function walkLine(a, b, width)
+	local d = b - a
+	local f = flat(d)
+	if f.Magnitude < 0.2 then
+		return true
+	end
+	if math.abs(d.Y) > 1.2 then
+		return false
+	end
+	local at = a + Vector3.new(0, 4.2, 0)
+	if workspace:Blockcast(CFrame.lookAt(at, at + f), Vector3.new(width, 5, 0.4), d, lineParams) then
+		return false
+	end
+	-- (a cast ignores what it starts inside of: two plain rays catch a wall he is already touching)
+	for _, h in { 1.9, 5.4 } do
+		if workspace:Raycast(a + Vector3.new(0, h, 0), d, lineParams) then
+			return false
+		end
+	end
+	local n = math.floor(f.Magnitude / 4)
+	for i = 1, n do
+		if not workspace:Raycast(a + d * (i / (n + 1)) + Vector3.new(0, 2, 0), Vector3.new(0, -3.6, 0), lineParams) then
+			return false
+		end
+	end
+	return true
+end
+-- string pulling: only the corners of a route are left
+local function straighten(self, pts)
+	if #pts < 3 then
+		return pts
+	end
+	lineReady(self)
+	local out, i = { pts[1] }, 1
+	while i < #pts do
+		local far, miss = i + 1, 0
+		for j = i + 2, #pts do
+			if walkLine(pts[i], pts[j], BODY) then
+				far, miss = j, 0
+			else
+				miss += 1
+				if miss >= 4 then
+					break
+				end
+			end
+		end
+		table.insert(out, pts[far])
+		i = far
+	end
+	return out
+end
+local function wrap(a)
+	return (a + math.pi) % (2 * math.pi) - math.pi
+end
+-- the point of his route he heads for now (nil: the route is used up)
+function M:_Aim()
+	local p = self.path
+	if not p or not p[self.wp] then
+		return nil
+	end
+	if self.aim and self.aimPath == p and os.clock() < (self.aimAt or 0) then
+		return self.aim
+	end
+	self.aimAt, self.aimPath = os.clock() + 0.06, p
+	lineReady(self)
+	while p[self.wp + 1] and walkLine(self.pos, p[self.wp + 1], BODY) do
+		self.wp += 1
+	end
+	local aim, nxt = p[self.wp], p[self.wp + 1]
+	local d = flat(aim - self.pos).Magnitude
+	if d < 1.2 then
+		self.wp += 1
+		aim = nxt
+	elseif nxt and d < 9 then
+		-- coming up to a corner: he looks round it and cuts it as far as there is room
+		local leg = math.min(1, 9 / math.max(0.1, flat(nxt - aim).Magnitude))
+		for _, k in { 0.8, 0.5, 0.25 } do
+			local q = aim:Lerp(nxt, leg * k)
+			if walkLine(self.pos, q, BODY) then
+				aim = q
+				break
+			end
+		end
+	end
+	self.aim = aim
+	return aim
+end
+-- one step of running towards aim: returns his new position and heading
+function M:_Run(dt, aim, top)
+	local to = flat(aim - self.pos)
+	local dist = to.Magnitude
+	if dist < 0.05 then
+		return self.pos, self.yaw, 0
+	end
+	lineReady(self)
+	local err = wrap(math.atan2(-to.X, -to.Z) - self.yaw)
+	local cap = dist < 10 and TURN_NEAR or TURN_MAX
+	local want = math.clamp(err * 6, -cap, cap)
+	self.turn = (self.turn or 0) + math.clamp(want - (self.turn or 0), -TURN_ACC * dt, TURN_ACC * dt)
+	local dy = self.turn * dt
+	if math.abs(err) < 0.004 or (dy * err > 0 and math.abs(dy) > math.abs(err)) then
+		dy, self.turn = err, 0
+	end
+	local yaw = self.yaw + dy
+	-- a sharp corner costs him speed; turning right round, he all but stops first
+	local goal = top * (1 - 0.8 * math.clamp((math.abs(err) - 0.4) / 1.3, 0, 1))
+	self.pace = (self.pace or 0) + math.clamp(goal - (self.pace or 0), -RUN_BRAKE * dt, RUN_ACC * dt)
+	local step = math.min(self.pace * dt, dist)
+	local fwd = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
+	local chest = self.pos + Vector3.new(0, 4.2, 0)
+	if workspace:Blockcast(CFrame.lookAt(chest, chest + fwd), Vector3.new(1.5, 5, 0.3), fwd * (step + 0.7), lineParams) then
+		fwd = to.Unit -- (his swing would brush a wall: he keeps to the clear line)
+	end
+	local pos = self.pos + fwd * step
+	return Vector3.new(pos.X, self.pos.Y + (aim.Y - self.pos.Y) * math.min(1, step / dist), pos.Z), yaw, self.pace
+end
 function M:_Path(from, to)
 	local path = PathfindingService:CreatePath({
 		AgentRadius = 1.4,
-		AgentHeight = 7.4,
+		AgentHeight = 6.6, -- (Dec 23b: 7.4 found no way through the server room door, so that whole room was safe)
 		AgentCanJump = false,
 		AgentCanClimb = false,
 		WaypointSpacing = 3,
 	})
 	-- (someone standing tight against a desk or console has no free floor under them: the nearest free spot round
 	-- them is used instead)
+	-- (Dec 23b) that spot has to be on their side of the wall or cabinet: first only spots he could step straight in from
+	-- (before, he could end up behind the wall they stood against, and they were safe there), then any spot at all
 	local found = false
-	for _, r in { 0, 3, 5 } do
+	lineReady(self)
+	local chest = Vector3.new(0, 3.5, 0)
+	for _, r in { 0, 2, 3.2, 5, 7.5, -3, -5 } do
+		local ring = math.abs(r)
 		for k = 0, (r == 0 and 0 or 7) do
-			local goal = to
-				+ (
-					r > 0 and Vector3.new(math.cos(k * math.pi / 4) * r, 0, math.sin(k * math.pi / 4) * r)
-					or Vector3.zero
-				)
-			local ok = pcall(function()
-				path:ComputeAsync(from + Vector3.new(0, 2.5, 0), goal)
-			end)
+			local goal = to + Vector3.new(math.cos(k * math.pi / 4) * ring, 0, math.sin(k * math.pi / 4) * ring)
+			local open = r <= 0 or not workspace:Raycast(to + chest, goal - to, lineParams)
+			local ok = open
+				and pcall(function()
+					path:ComputeAsync(from + Vector3.new(0, 2.5, 0), goal)
+				end)
 			if ok and path.Status == Enum.PathStatus.Success then
 				found = true
 				break
@@ -584,7 +726,7 @@ function M:_Path(from, to)
 			end
 		end
 	end
-	return pts
+	return straighten(self, pts)
 end
 function M:_WakeSpot(victimPos)
 	local list = self.root and self.root:FindFirstChild('WakeSpots')
@@ -672,6 +814,18 @@ end
 -- (Dec 4 c, Ryan: 'make an animation where he bangs on the elevator door') the lift's DoorState (ElevatorService sets it
 -- on the cabin): once the doors are shutting on the crew he steps up and POUNDS on them (state 'Bang', clients play
 -- Utilities.MartyAnim.Bang) until they open again or the lift leaves
+-- (Dec 23b, Ryan: 'if all players make it on time in the elevator before getting caught do loud banging noises and him
+-- physically banging on the elevator door as it closes and you depart') the whole crew alive and in: one plan of uneven
+-- blows for everybody, on server time ({seconds after the first, weight, fist}); the last heavy one lands as the lift starts
+-- to move, then two muffled ones (M) fall away above. Utilities.MartyLiftBang plays it from the cabin.
+local BANG_PLANS = {
+	{ { 0, 0.8, 'R' }, { 0.36, 0.7, 'L' }, { 0.98, 1.05, 'B' }, { 1.42, 0.75, 'R' }, { 1.77, 0.8, 'L' }, { 2.2, 0.9, 'R' }, { 2.95, 1.3, 'B' } },
+	{ { 0, 0.9, 'B' }, { 0.62, 0.7, 'L' }, { 0.98, 0.8, 'R' }, { 1.36, 0.75, 'L' }, { 2.05, 1.1, 'B' }, { 2.44, 0.75, 'R' }, { 3.0, 1.3, 'B' } },
+	{ { 0, 0.75, 'L' }, { 0.4, 0.8, 'R' }, { 0.76, 0.75, 'L' }, { 1.12, 0.9, 'R' }, { 1.85, 1.1, 'B' }, { 2.3, 0.8, 'L' }, { 2.68, 0.8, 'R' }, { 3.15, 1.3, 'B' } },
+}
+local LOOK_SECONDS, LOOK_IN, LOOK_WITHIN = 1.5, 0.95, 42 -- at the lift: how long he looks in, then away; how near he must be
+local BANG_LAST = 3.65 -- the last heavy blow, seconds after the doors start to close (they take 2)
+local BANG_AFTER = { { 0.6, 0.8, 'M' }, { 1.15, 0.6, 'M' } }
 local BANG_Z = -8 - 2.45 -- his feet: an arm's length from the door leaves (they close on z = -8, facing -Z)
 local liftCabin = nil
 local function liftDoorState()
@@ -688,6 +842,59 @@ local function liftDoorState()
 		end
 	end
 	return liftCabin and liftCabin:GetAttribute('DoorState')
+end
+-- (Dec 23b) everybody still in the run is standing and in the lift
+function M:_AllSafe()
+	local n = 0
+	for _, p in self.context.GetPlayers() do
+		local r = p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+		local life = p:GetAttribute('EHLifeState')
+		if not r or life == 'Dead' or life == 'Downed' or p:GetAttribute('EHMartyKillAt') or not inCabin(r.Position) then
+			return false
+		end
+		n += 1
+	end
+	return n > 0
+end
+function M:_PlanBang(spot)
+	local cabin = liftCabin
+	if not cabin then
+		return
+	end
+	local t0 = cabin:GetAttribute('DoorStartedAt') or now()
+	local plan = BANG_PLANS[math.random(1, #BANG_PLANS)]
+	-- the first blow lands when he gets there; if he is far off, the first ones are left out, never moved past the end
+	local arrive = (now() - t0) + math.max(0.4, flat(spot - self.pos).Magnitude / CHASE_SPEED + 0.25)
+	local last = plan[#plan][1]
+	local shift = math.max(BANG_LAST - last, 0)
+	local out = {}
+	for i, h in plan do
+		local t = h[1] + shift
+		if t >= arrive or i >= #plan - 2 then
+			table.insert(out, string.format('%.2f:%.2f:%s', t, h[2], h[3]))
+		end
+	end
+	for _, h in BANG_AFTER do
+		table.insert(out, string.format('%.2f:%.2f:%s', BANG_LAST + h[1], h[2], h[3]))
+	end
+	cabin:SetAttribute('MartyBangPlan', table.concat(out, ','))
+	cabin:SetAttribute('MartyBangAt', t0)
+	self.bangSet = true
+	task.delay(12, function()
+		if cabin.Parent and cabin:GetAttribute('MartyBangAt') == t0 then
+			cabin:SetAttribute('MartyBangAt', nil)
+			cabin:SetAttribute('MartyBangPlan', nil)
+		end
+	end)
+end
+function M:_DropBang()
+	if self.bangSet then
+		self.bangSet = nil
+		if liftCabin then
+			liftCabin:SetAttribute('MartyBangAt', nil)
+			liftCabin:SetAttribute('MartyBangPlan', nil)
+		end
+	end
 end
 -- can Marty see this crew member? eyes to their head, nothing solid between (other people do not block him)
 local sightParams = RaycastParams.new()
@@ -1054,36 +1261,14 @@ function M:_Vanish(awayFor)
 	self:_Publish(self.pos, self.yaw, 0)
 	self:_Set('Vanish')
 end
--- (Nov 22 f, Ryan: 'when I just go in a circle he tries to get me but can't') close and in the open he does not follow
--- a path computed half a second ago (always aimed where you WERE): he runs straight at where you ARE. 'In the open'
--- = nothing between his body and yours, at knee and chest height, across his shoulder width.
-local runParams = RaycastParams.new()
-runParams.FilterType = Enum.RaycastFilterType.Exclude
-runParams.RespectCanCollide = true
-local function clearRun(self, from, to)
-	local ex = {}
-	for _, p in self.context.GetPlayers() do
-		if p.Character then
-			table.insert(ex, p.Character)
-		end
-	end
-	runParams.FilterDescendantsInstances = ex
-	local d = flat(to - from)
-	if d.Magnitude < 0.1 then
-		return true
-	end
-	local side = Vector3.new(-d.Unit.Z, 0, d.Unit.X) * 1.1
-	for _, h in { 1.6, 4.2 } do
-		for _, o in { Vector3.zero, side, -side } do
-			if workspace:Raycast(from + Vector3.new(0, h, 0) + o, d, runParams) then
-				return false
-			end
-		end
-	end
-	return true
-end
 function M:_ChaseStep(dt)
 	local st = self.state
+	if self.bangSet then
+		local ds = liftDoorState()
+		if ds == 'Opening' or ds == 'Open' then
+			self:_DropBang() -- (Dec 23b: someone stepped back into the doorway)
+		end
+	end
 	if st == 'Kill' then
 		return
 	end
@@ -1267,7 +1452,27 @@ function M:_ChaseStep(dt)
 		else
 			self.closedAt = nil
 		end
-		if ds ~= nil and ds ~= 'Open' and ds ~= 'Opening' and flat(spot - self.pos).Magnitude < 7 then
+		-- (Dec 23b) the whole crew made it: he runs right up to the leaves and hits them, on one plan for every screen
+		if (ds == 'Closing' or ds == 'Closed') and (self.bangSet or self:_AllSafe()) then
+			spot = Vector3.new(math.clamp(self.pos.X, -0.6, 0.6), self.pos.Y, BANG_Z)
+			if not self.bangSet then
+				self:_PlanBang(spot)
+			end
+			local d = flat(spot - self.pos)
+			lineReady(self)
+			if d.Magnitude < 0.5 then
+				self.path = nil
+				self:_Publish(self.pos, self.yaw + math.clamp(wrap(math.pi - self.yaw), -8 * dt, 8 * dt), 0)
+				self:_Set('Bang')
+				return
+			elseif walkLine(self.pos, spot, 1.6) then
+				local pos, yaw, pace = self:_Run(dt, spot, CHASE_SPEED)
+				self.path = nil
+				self:_Publish(pos, yaw, pace)
+				self:_Set('Chase')
+				return
+			end
+		elseif ds ~= nil and ds ~= 'Open' and ds ~= 'Opening' and flat(spot - self.pos).Magnitude < 7 then
 			local d = flat(spot - self.pos)
 			local p = d.Magnitude > 0.05 and self.pos + d.Unit * math.min(d.Magnitude, 5 * dt) or spot
 			self.path = nil
@@ -1291,6 +1496,52 @@ function M:_ChaseStep(dt)
 			return
 		end
 	end
+	-- (Dec 23b, Ryan: 'you get to the elevator, make Marty go look for someone else') the one he was after is safe in the lift
+	-- and somebody else is still out: he pulls up, looks in at them, turns his head away and goes for the other one. (Before,
+	-- he ran on to where he last saw them and stood at the lift for up to SIGHT_MEMORY seconds.)
+	if self.hunt and #crew > 0 then
+		for _, c in caged do
+			if c.p == self.hunt.p then
+				self.hunt, self.path = nil, nil
+				if flat(self.pos - Vector3.new(0, 0, -8)).Magnitude < LOOK_WITHIN and canSee(self, c) then
+					self.look = { t = os.clock(), pos = c.pos }
+				end
+				break
+			end
+		end
+	end
+	if self.look then
+		local e = os.clock() - self.look.t
+		if e < LOOK_SECONDS and #crew > 0 then
+			local at, near = self.look.pos, math.huge
+			if e > LOOK_IN then
+				for _, c in crew do
+					local d = (c.pos - self.pos).Magnitude
+					if d < near then
+						at, near = c.pos, d
+					end
+				end
+			end
+			self.model:SetAttribute('MartyLook', at)
+			local face = flat(self.look.pos - self.pos)
+			local yaw = self.yaw
+			if face.Magnitude > 0.3 then
+				yaw += math.clamp(wrap(math.atan2(-face.X, -face.Z) - yaw), -5 * dt, 5 * dt)
+			end
+			local pace = math.max(0, (self.pace or 0) - RUN_BRAKE * dt)
+			local pos = self.pos + Vector3.new(-math.sin(yaw), 0, -math.cos(yaw)) * pace * dt
+			lineReady(self)
+			if nearLift(pos) or not walkLine(self.pos, pos, 1.6) then
+				pos, pace = self.pos, 0
+			end
+			self.pace = pace
+			self:_Publish(pos, yaw, pace)
+			self:_Set('Chase')
+			return
+		end
+		self.look = nil
+		self.model:SetAttribute('MartyLook', nil)
+	end
 	-- WHO he runs after: the nearest one he can SEE. Lost sight: he runs to where he last saw them (for a few
 	-- seconds); nobody seen at all: the nearest one (he still knows roughly where you are)
 	local target, td = nil, math.huge
@@ -1303,7 +1554,8 @@ function M:_ChaseStep(dt)
 		-- (R57) someone just revived cannot be caught yet: he goes for the others first
 		local prey = {}
 		for _, c in crew do
-			if not protected(c.p) then
+			-- (Dec 23b) nor anyone he just found no way to, while there is somebody else
+			if not protected(c.p) and os.clock() >= (self.noWay[c.p] or 0) then
 				table.insert(prey, c)
 			end
 		end
@@ -1367,21 +1619,20 @@ function M:_ChaseStep(dt)
 			self:_Set('Chase')
 			return
 		end
-		if
-			d.Magnitude < 18
-			and math.abs(feet.Y - self.pos.Y) < 1.5
-			and not nearLift(feet)
-			and clearRun(self, self.pos, feet)
-		then
-			local step = math.min(d.Magnitude, speed * dt)
-			local dir = d.Unit
-			local pos = self.pos + dir * step
-			local want = math.atan2(-dir.X, -dir.Z)
-			local dy = (want - self.yaw + math.pi) % (2 * math.pi) - math.pi
-			self.path = nil
-			self:_Publish(pos, self.yaw + math.clamp(dy, -9 * dt, 9 * dt), speed)
-			self:_Set('Chase')
-			return
+		-- (Dec 23b) a clear line at any distance: straight at them (was: within 18 studs). Close in he squeezes through
+		-- narrower gaps, and a jump does not send him back to his route
+		if math.abs(feet.Y - self.pos.Y) < 6 and not nearLift(feet) then
+			local ground = Vector3.new(feet.X, self.pos.Y, feet.Z)
+			lineReady(self)
+			if walkLine(self.pos, ground, d.Magnitude < 7 and 1.2 or BODY) then
+				local pos, yaw, pace = self:_Run(dt, ground, speed)
+				if not nearLift(pos) then
+					self.path = nil
+					self:_Publish(pos, yaw, pace)
+					self:_Set('Chase')
+					return
+				end
+			end
 		end
 	end
 	self.repath -= dt
@@ -1390,25 +1641,21 @@ function M:_ChaseStep(dt)
 		self.pathGoal = goalPos
 		if not self.computing then
 			self.computing = true
-			local from, goal = self.pos, goalPos - Vector3.new(0, 3, 0)
+			local from, goal, after = self.pos, goalPos - Vector3.new(0, 3, 0), target and target.p
 			task.spawn(function()
 				local route = self:_Path(from, goal)
 				self.computing = false
+				if not route and after then
+					self.noWay[after] = os.clock() + 3
+				end
 				if route and self.state == 'Chase' then
-					local best, bd = 1, math.huge
-					for i, pt in route do
-						local d = flat(pt - self.pos).Magnitude
-						if d < bd then
-							best, bd = i, d
-						end
-					end
 					self.path = route
-					self.wp = math.min(#route, best + 1)
+					self.wp = math.min(#route, 2) -- (only the corners are left: 1 is where he was; _Aim skips on)
 				end
 			end)
 		end
 	end
-	if not self.path or not self.path[self.wp] then
+	if not self.path then
 		-- (Dec 14 martymech) no route for 3 s (the pathfinder failed): he comes again from out of sight, never frozen
 		self.noRouteFor = (self.noRouteFor or 0) + dt
 		if self.noRouteFor > 3 and not self.computing and not seenByAnyone(self.pos + Vector3.new(0, 5, 0)) then
@@ -1427,25 +1674,25 @@ function M:_ChaseStep(dt)
 		return
 	end
 	self.noRouteFor = 0
-	local left = speed * dt
-	local pos = self.pos
-	local dir = nil
-	while left > 0 and self.path[self.wp] do
-		local goal = self.path[self.wp]
-		local to = flat(goal - pos)
-		if to.Magnitude <= left then
-			pos = goal
-			left -= to.Magnitude
-			self.wp += 1
-			if to.Magnitude > 0.01 then
-				dir = to.Unit
-			end
+	local aim = self:_Aim()
+	if not aim then
+		-- (Dec 23b) the route ends beside them (they are tight in a corner or against a desk): the last steps, straight in
+		local last = target and not waitAt and Vector3.new(target.pos.X, self.pos.Y, target.pos.Z)
+		lineReady(self)
+		if last and flat(last - self.pos).Magnitude < 9 and walkLine(self.pos, last, 0.8) then
+			aim = last
 		else
-			dir = to.Unit
-			pos = pos:Lerp(goal, left / to.Magnitude)
-			left = 0
+			local face = flat(goalPos - self.pos)
+			local yaw = self.yaw
+			if face.Magnitude > 0.3 then
+				yaw += math.clamp(wrap(math.atan2(-face.X, -face.Z) - yaw), -6 * dt, 6 * dt)
+			end
+			self:_Publish(self.pos, yaw, 0)
+			self:_Set('Chase')
+			return
 		end
 	end
+	local pos, yaw, pace = self:_Run(dt, aim, speed)
 	-- the lift edge: he will not take that step. He stops on the line and turns to stare in at them
 	if nearLift(pos) then
 		local face = flat(goalPos - self.pos)
@@ -1461,13 +1708,7 @@ function M:_ChaseStep(dt)
 		self:_Set('Chase')
 		return
 	end
-	local yaw = self.yaw
-	if dir then
-		local want = math.atan2(-dir.X, -dir.Z)
-		local d = (want - yaw + math.pi) % (2 * math.pi) - math.pi
-		yaw += math.clamp(d, -7 * dt, 7 * dt)
-	end
-	self:_Publish(pos, yaw, speed)
+	self:_Publish(pos, yaw, pace)
 	self:_Set('Chase')
 end
 

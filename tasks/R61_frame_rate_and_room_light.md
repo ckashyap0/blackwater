@@ -38,3 +38,87 @@ Not part of this: the walk, run and crouch animations, Marty's idle movement and
 - Do not measure while the yard's Blender bake or Lunar Client is running: both skew the readings. Check first.
 - Part 2 not started: `F3HallLook.luau` is a draft in git, not in Studio, and `FiltrationController` does not call it yet.
 - Order after the 3 AM reset: the live Floor 4 catch (end of `R62_floor4_catch_fixes.md`), then Part 1, then Part 2.
+
+
+# Baseline, 23 December 2026, 1:06 to 1:38 PM (motion)
+
+Place: Game v1876 as it was open in Studio (whether anyone had unsaved edits was not checked), not published. Studio playtest on Chinmay's PC, 3D view 1106 x 804, graphics quality **Automatic**, one player. Nothing was changed or saved. No Blender bake was running. Average CPU load during the readings: Floor 3 81%, Floor 5 81%, Floor 4 75%, yard 86% (peaks 100%), 1.5 to 2.5 GB free.
+
+## Floor 3 (the baseline for batch 2)
+Measured at the start of the floor, stage `Arrival`. Positions are play positions (authored height plus 300).
+
+| Spot | Eye, look | Middle ms (1st / 2nd) | Slowest 1% ms | CPU / GPU ms (2nd) | Triangles seen / shadow (M) | Draw calls seen / shadow | Lights in reach / with shadows | GraphicsTexture MB |
+|---|---|---|---|---|---|---|---|---|
+| Hall, from mezzanine | (0,24,-272) to (0.00,0.00,1.00) | 18.3 / 17.4 | 32 / 23 | 13.0 / 9.0 | 0.87 / 1.27 | 438 / 661 | 38 / 6 | 570 |
+| Hall, mezzanine west corner | (-100,24,-272) to (0.71,0.00,0.71) | 18.1 / 18.1 | 30 / 27 | 13.5 / 9.2 | 1.10 / 1.12 | 524 / 583 | 24 / 5 | 570 |
+| Hall floor, south end | (0,13,-230) to (0.00,0.00,1.00) | 19.1 / 17.2 | 35 / 43 | 13.4 / 8.7 | 0.53 / 1.25 | 294 / 655 | 39 / 5 | 570 |
+| Hall, just inside door | (0,18,-92) to (0.00,0.00,-1.00) | 20.9 / 18.4 | 33 / 28 | 14.0 / 7.7 | 1.00 / 0.02 | 474 / 13 | 40 / 5 | 570 |
+| Dosing room | (-90,25,-50) to (-0.71,0.00,-0.71) | 24.1 / 20.7 (over 15% apart, not reliable) | 52 / 34 | 16.4 / 12.2 | 0.17 / 2.25 | 135 / 923 | 36 / 4 | 570 |
+| Lab | (90,25,-45) to (0.00,0.00,-1.00) | 18.7 / 18.4 | 27 / 25 | 13.8 / 7.4 | 0.39 / 0.03 | 252 / 15 | 37 / 6 | 570 |
+| Landing | (0,25,-20) to (0.00,0.00,-1.00) | 21.2 / 21.1 | 30 / 30 | 16.6 / 12.9 | 0.41 / 1.60 | 374 / 923 | 48 / 6 | 570 |
+| Bypass chamber | (0,3,-142) to (0.71,0.00,0.71) | 16.6 / 16.6 | 26 / 21 | 11.0 / 7.4 | 0.03 / 1.10 | 27 / 606 | 51 / 5 | 570 |
+
+**The busiest spot in the hall is "Hall, from mezzanine"**: 2.90 M triangles while the camera turns (0.87 seen, 2.03 shadow), 2.14 M standing still. The heaviest room on the floor is the **dosing room**: 0.17 M triangles seen, 2.25 M drawn for shadows.
+
+## Repeat this test
+1. Take the turn, no Blender or Lunar Client running, view 1106 x 804. Start a playtest.
+2. `python tools/studio/r61/run.py <file> Client|Server` runs a file. To reach a floor: in the Client send `/floor transfer 3` in chat (`transfer5.luau` and `transfer4.luau` do it for 5 and 4). Wait until `TaskActive` is true.
+3. `bash tools/studio/r61/go.sh tools/studio/r61/f3_read.luau` takes all 8 Floor 3 spots twice, 12 s each after 2 s to settle, and prints the numbers above. `load.ps1` logs the CPU. `f3_scan.luau` looks round 16 places in 8 directions, to find a new busiest view.
+4. Compare the second reading with the second reading.
+
+## What these numbers can and can't prove
+- **Milliseconds are too noisy for the .3 ms line (P2).** The same spot differed by up to 3.4 ms between two readings a few minutes apart. Triangles, draw calls and texture memory repeat almost exactly, so judge a batch by those. To see .3 ms, old and new must be switched back and forth in the same playtest.
+- **"Never under 60" already fails here.** The middle frame on Floor 3 is 16.6 to 21.1 ms (47 to 60 fps) in the second reading, in Studio, with this PC busy. Studio runs the server and the client together, so the published game may be faster. Not measured.
+- Frames stop at about 60 a second, so a spot near 16.7 ms may have room to spare that this doesn't show.
+- Shadow triangles are lower when the camera stands still than when it turns. Likely the engine reuses shadows that did not change; not confirmed. Automatic quality could also move the numbers.
+- P3 says "today's 2.79 million". I don't know how that was counted. The highest view found in the hall here is 2.90 M (turning), and 3.70 M from a vent (`VentCover36B`).
+- **Not measured:** a phone, two or more players, the published game, later stages (blackout, flood, Marty's chase on Floor 3), and the full ride down (the transfer cuts it short).
+
+## Floor 4
+| Spot | Eye, look | Middle ms (1st / 2nd) | Slowest 1% ms | CPU / GPU ms (2nd) | Triangles seen / shadow (M) | Draw calls seen / shadow | Lights in reach / with shadows | GraphicsTexture MB |
+|---|---|---|---|---|---|---|---|---|
+| Core | (0,25,-145) to (0.00,0.00,1.00) | 17.9 / 17.8 | 29 / 26 | 13.9 / 7.9 | 0.22 / 4.63 | 143 / 1677 | 148 / 6 | 701 |
+| Upload room | (-143,25,-64) to (1.00,0.00,0.00) | 17.0 / 16.8 | 25 / 24 | 13.0 / 8.5 | 0.41 / 4.28 | 199 / 1180 | 91 / 6 | 701 |
+| Landing | (0,25,-20) to (0.00,0.00,-1.00) | 18.2 / 18.1 | 36 / 47 | 14.3 / 7.9 | 0.21 / 4.24 | 157 / 1530 | 149 / 6 | 701 |
+| Breakers | (15,25,-90) to (-0.71,0.00,-0.71) | 18.1 / 18.1 | 36 / 35 | 14.1 / 9.6 | 0.22 / 3.96 | 165 / 1305 | 99 / 6 | 700 |
+| Hall B | (60,25,-128) to (-1.00,0.00,0.00) | 18.1 / 18.2 | 39 / 37 | 14.4 / 8.1 | 0.23 / 4.65 | 153 / 1731 | 116 / 6 | 701 |
+| Monitoring | (96,25,-71) to (0.00,0.00,-1.00) | 17.4 / 17.4 | 37 / 39 | 13.6 / 7.9 | 0.04 / 3.54 | 40 / 1355 | 99 / 6 | 701 |
+
+## Floor 5
+| Spot | Eye, look | Middle ms (1st / 2nd) | Slowest 1% ms | CPU / GPU ms (2nd) | Triangles seen / shadow (M) | Draw calls seen / shadow | Lights in reach / with shadows | GraphicsTexture MB |
+|---|---|---|---|---|---|---|---|---|
+| Puddle by the switches | (5,25,-180) to (-1.00,0.00,0.00) | 16.5 / 16.6 | 29 / 23 | 10.2 / 6.5 | 0.17 / 0.00 | 120 / 0 | 37 / 0 | 646 |
+| Hose link | (-100,25,-185) to (0.71,0.00,0.71) | 16.6 / 16.7 | 19 / 32 | 11.2 / 6.7 | 0.24 / 0.00 | 170 / 0 | 30 / 0 | 647 |
+| Landing | (0,25,-20) to (0.00,0.00,-1.00) | 16.6 / 17.2 | 20 / 48 | 15.4 / 6.4 | 0.10 / 0.07 | 113 / 70 | 33 / 0 | 647 |
+| Valve | (-105,25,-102) to (0.71,0.00,-0.71) | 16.7 / 16.5 | 19 / 51 | 12.9 / 5.2 | 0.16 / 0.00 | 122 / 0 | 41 / 2 | 647 |
+| Gate | (185,25,-134) to (0.00,0.00,1.00) | 16.7 / 16.7 | 19 / 18 | 9.1 / 6.6 | 0.11 / 0.00 | 66 / 0 | 10 / 0 | 647 |
+
+## Yard
+| Spot | Eye, look | Middle ms (1st / 2nd) | Slowest 1% ms | CPU / GPU ms (2nd) | Triangles seen / shadow (M) | Draw calls seen / shadow | Lights in reach / with shadows | GraphicsTexture MB |
+|---|---|---|---|---|---|---|---|---|
+| Lift landing | (-8,26,-18) to (0.00,0.00,-1.00) | 17.9 / 17.5 | 27 / 28 | 15.9 / 10.7 | 1.30 / 3.89 | 485 / 1023 | 51 / 5 | 465 |
+| Shaft hall | (-15,26,-60) to (0.71,0.00,-0.71) | 16.5 / 16.5 | 24 / 24 | 13.9 / 9.2 | 1.59 / 3.22 | 535 / 872 | 44 / 6 | 465 |
+| Gate plaza | (-13,26,-235) to (0.00,0.00,1.00) | 16.4 / 16.5 | 24 / 25 | 14.9 / 10.0 | 1.15 / 3.54 | 450 / 806 | 54 / 6 | 465 |
+| Middle of the yard | (-13,26,-150) to (0.00,0.00,1.00) | 16.5 / 16.4 | 22 / 27 | 14.6 / 9.6 | 0.67 / 2.38 | 317 / 682 | 56 / 5 | 465 |
+
+## Lift, yard to Floor 4 (cut short by the transfer, player's own view, 5 s a row)
+```
+0 s: n207 med18.42 p99 110.27 tri1.15M sh4.12M dc391 sdc1010 cpu17.05 gpu8.88 y26 floors 2
+5 s: n146 med16.71 p99 664.79 tri0.02M sh0.02M dc17 sdc30 cpu13.52 gpu5.16 y24 floors 3
+10 s: n74 med33.97 p99 378.91 tri0.11M sh1.47M dc97 sdc612 cpu34.12 gpu26.61 y26 floors 3
+15 s: n86 med17.99 p99 906.45 tri0.24M sh0.03M dc172 sdc25 cpu36.23 gpu6.13 y26 floors 3
+20 s: n293 med16.29 p99 42.56 tri0.24M sh0.00M dc174 sdc0 cpu11.24 gpu4.77 y26 floors 3
+```
+Single frames of .4 to .9 s while the floor loads. This is one run.
+
+## Three heaviest things
+1. **Shadows.** Floor 4 sees .04 to .41 M triangles and draws 3.5 to 4.8 M for shadows, in 1,200 to 1,750 draw calls. Floor 3's dosing room and landing have the same pattern.
+2. **Number of lamps.** Up to 149 lamps in reach on Floor 4 and 51 on Floor 3, though at most 6 cast shadows at these spots.
+3. **The CPU side of drawing.** It takes longer than the GPU side at every spot. Fewer draw calls should help more than smaller textures; not tested.
+
+Cuts to try, none made: small parts and clutter on Floor 4 stop casting shadows; the same in the dosing room and on the landing on Floor 3; shorter range on the shadow lamps there. Each needs a before and after in one playtest, and an owner's yes.
+
+## Textures that failed to load
+The console repeated "No asset content representation found" for these ids: 90768218700477, 71920344165348, 82924509463226, 110044653069733, 86386503007109, 138148779571755, 132708530293258, 136601859694124, 71297164417291, 80985761782760. Which parts use them was not checked. Their memory is missing from the totals, so texture memory may rise once they are fixed.
+
+Part 2 (hall light) is not started. Its scripts are in git (f85a43c), not in Studio.

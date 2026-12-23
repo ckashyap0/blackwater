@@ -9,3 +9,14 @@
 
 ## Dec 23: telling you before we change MartyFloor4
 Ryan asked for these directly. Ryan's agent is making small, dated edits today in both `MartyFloor4` files and a few lines of `ElevatorService`: Marty goes straighter, can reach every room, leaves someone who is safe in the lift and looks for another player, and bangs on the closing lift door when the whole crew made it. R57 (teammate revive) and R62 stay as they are. Backups: `BW_ScriptBackups/*_Dec23b`. Please don't edit those files until the finish note is here. Thank you for the six fixes.
+
+### Dec 23, 14:00: chase and lift door are in Studio (not saved, not published)
+Edits are marked "Dec 23b"; originals are in `ServerStorage.BW_ScriptBackups/*_Dec23b`. Please keep off both `MartyFloor4` files until the scares work is finished too; a last note will follow here.
+- Server `Floors.MartyFloor4`: `walkLine`, `straighten`, `_Aim`, `_Run` (straight lines, limited turn rate, speed built up from standing); `_Path` AgentHeight 7.4 -> 6.6 because no route went through the server room door; `_AllSafe`, `_PlanBang`, `_DropBang` (blows on the lift door when everyone is alive and in the lift); `_ChaseStep`: looks into the lift and goes for whoever is still out, skips players with no route for 3 s. `clearRun` removed (unused).
+- `_Kill`, `_Vanish`, `dropSpot` and the protection rules (R57, R62) are unchanged.
+- Client `Utilities.MartyFloor4`: starts `MartyLiftBang`, speed-capped follow, faster yaw, legs at his real speed, `MartyLook` head turn. The R62 lean sign is unchanged.
+- `ElevatorService`: `_MartyAtLift`, called from `_Seal` 2.9 s after leaving Floor 4 if he banged; it shows `CrewLine`. Door and ride timing unchanged.
+- New: `Utilities.MartyLiftBang`, `CrewLine`, `TalkPanel`. Talk boxes (`MartyTalk`, `CheckInTalk`) changed for sharper portraits.
+- NOT tested: two real players, a real teammate revive, Extra Life, core restart, blackout, the Floor 4 jobs, phones. Tested solo with stand-in players only.
+- One playtest found `GameServer.Bootstrap` disabled. It is enabled now. If that was your R62 test, fine.
+- The stray `print()` in `Floors.TemporaryFloor` is gone in Studio (checked 23 Dec).

@@ -5,6 +5,13 @@
 local Players = game:GetService('Players')
 local M = {}
 local COVERS = {'DescentFade', 'ArrivalCover', 'WakeLids', 'ArrivalText', 'IntroHud', 'IntroEyes'}
+-- (Dec 23) a black fade or arrival cover is up (CrewLine asks only this: it may show during the lift ride)
+function M.Covered()
+	local player = Players.LocalPlayer
+	local pg = player and player:FindFirstChild('PlayerGui')
+	if pg then for _, n in COVERS do local c = pg:FindFirstChild(n); if c and c:IsA('ScreenGui') and c.Enabled then return true end end end
+	return false
+end
 function M.Blocked()
 	local player = Players.LocalPlayer
 	if not player then return false end
@@ -15,8 +22,6 @@ function M.Blocked()
 	-- (only the floor-to-floor ride: the surface descent's DescendAt stays set for the whole run, which blocked
 	-- Marty's Level 5 talk; that descent's black fade is caught by the cover check below)
 	if cabin and cabin:GetAttribute('TravelStartedAt') ~= nil then return true end
-	local pg = player:FindFirstChild('PlayerGui')
-	if pg then for _, n in COVERS do local c = pg:FindFirstChild(n); if c and c:IsA('ScreenGui') and c.Enabled then return true end end end
-	return false
+	return M.Covered()
 end
 return M

@@ -1,0 +1,1 @@
+workspace:SetAttribute('BWMeasureJob',[==[{"mode": "scan", "at": [["arrival", [-4, 26, -370]], ["gatehouse", [-13, 26, -300]], ["gatePlaza", [-13, 26, -235]], ["yardMid", [-13, 26, -150]], ["eastYard", [80, 26, -110]], ["westYard", [-100, 26, -110]], ["shaftHall", [-15, 26, -60]], ["liftLanding", [-8, 26, -18]]]}]==]) return 'ok'

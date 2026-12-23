@@ -78,11 +78,20 @@ local function places()
 	return found
 end
 
+-- scan these standing places instead: {name, {x, y, z}}
+local function given(list)
+	local found = {}
+	for _, s in list do
+		table.insert(found, { name = s[1], p = Vector3.new(table.unpack(s[2])) })
+	end
+	return found
+end
+
 workspace:SetAttribute('BWMeasureState', 'running')
 task.spawn(function()
 	local ok, err = pcall(function()
 		if job.mode == 'scan' then
-			for _, s in places() do
+			for _, s in if job.at then given(job.at) else places() do
 				moveTo(s.p, Vector3.zAxis, s.name)
 				for a = 0, 7 do
 					local look = CFrame.Angles(0, a * math.pi / 4, 0).LookVector

@@ -169,9 +169,7 @@ function M.Start()
 	local player = Players.LocalPlayer
 	local AuthoredGui = require(script.Parent.AuthoredGui)
 	local gui = AuthoredGui.Get(player:WaitForChild('PlayerGui'), 'MartyTalk')
-	-- (Dec 20, Ryan: 'on mobile the dialogue box overlaps the crouch button') on touch the box is inset on both sides
-	do local UIS=game:GetService('UserInputService');local box=gui:FindFirstChild('Box',true)
-		if box and UIS.PreferredInput==Enum.PreferredInput.Touch then box.Size=UDim2.new(0.56,0,box.Size.Y.Scale,box.Size.Y.Offset) end end
+	local Panel = require(script.Parent.TalkPanel) -- (Dec 23) sharp portraits, box fade, phone layout
 	gui.Enabled = false
 	local box = gui:WaitForChild('Root'):WaitForChild('Box')
 	local text = box:WaitForChild('Text')
@@ -202,10 +200,9 @@ function M.Start()
 			fitting = false
 		end
 	end
-	task.spawn(function()
-		local ok, img = pcall(function() return Players:GetUserThumbnailAsync(player.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150) end)
-		if ok then face.Image = img end
-	end)
+	Panel.Headshot(player.UserId, face)
+	local npcFace = portrait:FindFirstChild('NpcFace') -- (Dec 23) his drawn portrait; the viewport is the fallback
+	local pictureReady = Panel.NpcPicture(npcFace)
 	-- Marty's portrait: a still copy of him in the viewport, framed on his face from the front
 	local builtFor = nil
 	local function buildMarty()
@@ -266,6 +263,7 @@ function M.Start()
 		player:SetAttribute('EHMartyTalkSet', 'Gone'); player:SetAttribute('EHMartyTalkAt', now + .5)
 	end)
 	local Guard = require(script.Parent.TalkGuard)
+	task.spawn(function() require(script.Parent.CrewLine).Start() end) -- (Dec 23) a crew member's line, same box
 	-- (R47, owner: 'put the shift tape in the dialogue box we use for hale and marty') a Floor 3 tape line
 	-- (RadioLine protocol, EHRadioKind 'Old': the 1974 tapes, the Shift Change lines, the analyser result) plays in
 	-- this panel with no portrait. RadioLine skips those lines. A Marty talk always wins over a tape line.
@@ -290,6 +288,7 @@ function M.Start()
 			fitting = false
 			line.RichText = false
 			line.Text = txt
+			Panel.Place(box, boxPos)
 			task.spawn(Fit.Fit, box, line, txt, baseH, baseTS, 54)
 			speaker.Text = player:GetAttribute('EHRadioWho') or 'Shift Tape'
 			portrait.Visible = false
@@ -300,11 +299,10 @@ function M.Start()
 		line.MaxVisibleGraphemes = (k >= 1) and -1 or math.floor(n * k + .5)
 		Tick.Step(key, (k >= 1) and n or math.floor(n * k + .5), line.ContentText)
 		local a = smooth(t / .3) * smooth((total - t) / .8)
-		box.GroupTransparency = 1 - a
-		box.Position = boxPos
+		a = Panel.Fade(box, a)
 		line.Position = basePos
-		line.TextTransparency, line.TextStrokeTransparency = baseT, baseS
-		speaker.TextTransparency = baseSp
+		line.TextTransparency, line.TextStrokeTransparency = 1 - (1 - baseT) * a, 1 - (1 - baseS) * a
+		speaker.TextTransparency = 1 - (1 - baseSp) * a
 		return true
 	end
 	RunService.RenderStepped:Connect(function()
@@ -337,21 +335,23 @@ function M.Start()
 			fitting = false
 			line.RichText = false
 			line.Text = (string.gsub(l.text, '{name}', player.Name))
+			Panel.Place(box, boxPos)
 			task.spawn(Fit.Fit, box, line, line.Text, baseH, baseTS, 54) -- (54 = the box's 22 px inset + the 32 px speaker row above the line)
 			speaker.Text = (string.gsub(M.Speakers[l.who] or '', '{name}', player.Name))
 			portrait.Visible = true -- (R47) a tape line hides it
 			local hideHim = M.NoPortrait[set] == true
-			if l.who == 'him' and not hideHim then buildMarty() end
-			face.Visible = l.who == 'you'; npcView.Visible = l.who == 'him' and not hideHim
+			local him, drawn = l.who == 'him' and not hideHim, pictureReady()
+			if him and not drawn then buildMarty() end
+			face.Visible = l.who == 'you'; npcView.Visible = him and not drawn
+			if npcFace then npcFace.Visible = him and drawn end
 		end
 		local n = utf8.len(line.ContentText) or #line.Text
 		fitStep()
 		line.MaxVisibleGraphemes = (k >= 1) and -1 or math.floor(n * k + .5)
 		Tick.Step(key, (k >= 1) and n or math.floor(n * k + .5), line.ContentText)
 		local b = smooth((t - first.shown) / .3) * smooth((last.finish - t) / .8) -- (R36) a slower, clearly visible fade out once the talk is done
-		box.GroupTransparency = 1 - b
-		box.Position = boxPos -- fades in place, as Hale's does (Nov 8)
-		local a = smooth((t - tl.shown) / M.FadeIn) * smooth((tl.finish - t) / M.FadeOut)
+		b = Panel.Fade(box, b)
+		local a = smooth((t - tl.shown) / M.FadeIn) * smooth((tl.finish - t) / M.FadeOut) * b
 		line.TextTransparency = 1 - (1 - baseT) * a
 		line.TextStrokeTransparency = 1 - (1 - baseS) * a
 		-- (Nov 21, Ryan) the name stays up with the portrait (set below with it)
@@ -363,7 +363,8 @@ function M.Start()
 		local nextSame = list[i + 1] and list[i + 1].who == l.who
 		local pIn = prevSame and 1 or smooth((t - tl.shown) / M.FadeIn)
 		local pOut = nextSame and 1 or smooth((tl.finish - t) / M.FadeOut)
-		local pa = pIn * pOut
+		local pa = pIn * pOut * b
+		if npcFace then npcFace.ImageTransparency = 1 - pa end
 		face.ImageTransparency = 1 - pa; npcView.ImageTransparency = 1 - pa
 		speaker.TextTransparency = 1 - (1 - baseSp) * pa
 	end)

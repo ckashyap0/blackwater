@@ -43,3 +43,12 @@ Owner's order (22 December, 10:25 PM): Chinmay answered "Make the fixes" to "Sho
   4. Read `ReplicatedStorage.R62Rec` on the Client: Extra Life card, black screen, steps and lean. Repeat with `BWDebugOwnLifePass` off.
   5. Teammate's view of the grab, and a picture of the Hall B camera screen.
 - Then R61: frame rate per floor, then the filter bed hall. Nothing of it has run. `F3HallLook.luau` is a draft, not used by any script.
+
+
+## Live catch, 23 December, 1:36 PM: PASS (motion, one real player in Hall B)
+- Marty left his start point at once and caught the player after 9.9 s. In the earlier try he never moved, with the player standing in the lift. The lift protecting the player is still only the likely reason.
+- With Extra Life (test pass): catch, black, Extra Life card, back alive. The screen was covered the whole way, no flash of the room in the log.
+- Without it: catch, black, then YOU DIED with PLAY AGAIN and LOBBY (picture taken).
+- Lean: he rolls into the turn, up to 10 degrees right and 11 left. First steps: .67, 1.09, then 1.45, and louder as he gets close.
+- The live server `MartyFloor4` is 73,546 characters. Git had 63,417 at v1866, so someone changed it since. This test ran on the live one. Pull it into git before anyone edits it.
+- Still open: a teammate's view of the grab, two real players, the Hall B camera picture. Repeat: `catch_hook.luau`, `catch_record_client.luau`, `catch_hall_server.luau`.

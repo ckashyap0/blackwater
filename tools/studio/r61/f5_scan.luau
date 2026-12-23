@@ -1,0 +1,1 @@
+workspace:SetAttribute('BWMeasureJob',[==[{"mode": "scan", "at": [["landing", [0, 25, -20]], ["valve", [-105, 25, -102]], ["switches", [8, 25, -145]], ["tank", [-46, 25, -128]], ["mop", [-18, 25, -45]], ["puddle", [5, 25, -180]], ["gate", [185, 25, -134]], ["link", [-100, 25, -185]], ["mid", [60, 25, -110]], ["return", [24, 25, -55]]]}]==]) return 'ok'

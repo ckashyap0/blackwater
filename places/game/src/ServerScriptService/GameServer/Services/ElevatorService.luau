@@ -443,6 +443,18 @@ function Service:_Load(snapshot)
 	end
 	return ok
 end
+local MARTY_LINE_AFTER=2.9 -- seconds after the lift leaves (the last muffled blow is at 2.8)
+function Service:_MartyAtLift()
+	local crew={}
+	for _,p in self._players:GetPlayers()do
+		local life=p:GetAttribute("EHLifeState")
+		if life~="Dead" and life~="Downed" and p.Character then table.insert(crew,p)end
+	end
+	local module=game.ReplicatedStorage.Game.Shared.Utilities:FindFirstChild("CrewLine")
+	if #crew==0 or not module then return end
+	local ok,err=pcall(function()require(module).Say(crew[math.random(1,#crew)],"MartyAtLift")end)
+	if not ok then warn("[ElevatorHorror] crew line: "..tostring(err))end
+end
 function Service:_Seal()
 	local ok=self:CanDepart();if not ok then self:_State("Opening","DOORS BLOCKED");return end
 	local t=os.clock()
@@ -464,6 +476,9 @@ function Service:_Seal()
 	if leaving==3 then self._cabin:SetAttribute("RoofKnockAt",workspace:GetServerTimeNow()+1.6) end
 	self._cabin:SetAttribute("TravelStartedAt",workspace:GetServerTimeNow());self._cabin:SetAttribute("TravelSeconds",ride)
 	local motor=self._cabin:FindFirstChild("DescentMotor",true);if motor then motor.PlaybackSpeed=1;motor:Play()end
+	-- (Dec 23b, Ryan: 'then bring up a dialogue box: man was that Marty?') the whole crew got away and he beat on the doors
+	-- (Floors.MartyFloor4 set MartyBangAt): once it has faded above, one of them says it (Shared.Utilities.CrewLine)
+	if leaving==4 and self._cabin:GetAttribute("MartyBangAt") then task.delay(MARTY_LINE_AFTER,function()self:_MartyAtLift()end)end
 	self:_ApplyAdminTarget()
 	if not self:_Command("PrepareFloor").ok then self:_Failure("LoadFailed")end
 	mark("PrepareFloor",t)
