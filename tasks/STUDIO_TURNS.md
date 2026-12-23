@@ -11,6 +11,7 @@ One Roblox Studio runs on Chinmay's PC and several agents share it. Read this be
 - **To wait:** run `wait NAME "what for" 50` in the background. It ends when your turn starts, and that wakes you.
 - Do the offline part first. Keep a turn under about 45 minutes, then give it back and rejoin the line if you need more.
 - Leave the place in Edit mode with nothing half-finished. A save writes everyone's changes, not only yours.
+- After your last `screen_capture` in Edit mode, set `workspace.CurrentCamera.CameraType = Enum.CameraType.Fixed`. Captures leave it on Scriptable, and that locks Chinmay's right-click look (found by the "Roblox Studio camera controls" session, 22 December).
 - Check `get_studio_state` as well. If Studio is in Play and you hold the turn, someone outside this list is testing: wait.
 - Studio ids change on reconnect. Pick the Game by place id 96605018559143.
 
