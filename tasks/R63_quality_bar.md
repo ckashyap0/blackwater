@@ -13,7 +13,7 @@ This covers every model, script, sound, light, word and movement added by `R60_f
 |---|---|---|
 | 1. Reference | Builder | Three photos of the real thing found first, one of them British, and at least one dated 1975 or earlier or showing equipment from then. Links, year and the real size in cm go in `R63_bar/refs.md`. No photo, no model |
 | 2. Rough | Builder | Plain grey at the right size, in the right place, played. The job works before anyone paints it |
-| 3. Numbers | `python art/hq/bar.py <delivery>` | Prints `ready for the eye checks`. Any FAIL stops here. The script does not measure M2, M3, M10 and M12 yet: the builder adds them before the first model of batch 3 and proves them on the desk lamp and the wall phone. Until then no model passes this gate |
+| 3. Numbers | `python art/hq/bar.py <delivery>` | Prints `ready for the eye checks`. Any FAIL stops here. It measures M2, M3, M5, M6, M8, M10 and M12, and the triangle limit |
 | 4. Eyes | A fresh critic who sees pictures only | Grade A- for what a player uses or reads, B+ for the rest (grades below) |
 | 5. First one | Chinmay | The first finished model of each batch goes to Chinmay as one picture, beside its photo and a PASS piece. The rest of that batch waits for the answer |
 | 6. In the game | Lead | Runs gate 3 again, reads the captures, checks every line below. The builder never signs off their own work |
@@ -42,21 +42,27 @@ This covers every model, script, sound, light, word and movement added by `R60_f
 | # | Line | Number |
 |---|---|---|
 | M1 | Real proportions | Every main measure within 10% of the real thing at 28 cm a stud. Print and handles may be larger so a phone can use them: write down which |
-| M2 | No sharp edges | Every edge a player can see has a bevel of two steps or more: at least .015 stud on small things, .03 on machines, .08 on castings |
-| M3 | Round things are round | Sides by width: under .3 stud 16, to 1 stud 24, to 3 studs 32, to 6 studs 48, above that 64. No corner visible on an outline from 3 studs |
+| M2 | No sharp edges | Every outer edge a player can see is bevelled and shaded smooth. One step will do up to .06 stud wide, two or more above that. A sheet rim thinner than .03 stud needs none. The script allows 2% of the edge length without a bevel. Our Room 1 pieces measure 0 to .7%, the old entry kit 5 to 97% |
+| M3 | Round things are round | Sides by width: to .12 stud 8, to .3 stud 12, to 1 stud 24, to 3 studs 32, to 6 studs 48, above that 64. Six-sided nuts and bolts are fine. The script allows 15% fewer sides, and 6% of the round edge length below that. No corner visible on an outline from 3 studs: the critic checks it |
 | M4 | Modelled, not painted on | Anything that sticks out .03 stud or more is geometry: bolts, handles, hinges, rims, pipes, dial frames. A bolt head drawn on a flat face fails |
 | M5 | Sharp up close | Pixels per stud at the worst visible spot: **hand 256** (used, held or read), **machine 128** (can be walked up to), **large 64** (more than 8 studs up, or never closer than 10). The class is in the table below. A builder may not lower it |
 | M6 | **No repeated picture** | A model has its own maps and no part of them is used twice (stacked texture .05% at most). One exception, in writing: the large tanks and machines listed under "Repainted, not rebuilt". Today 377 of the 593 textured meshes on Floor 3 fail this. High pixels per stud means nothing without it |
 | M7 | Big things | One 2048 map covers 141 square studs at 128, or 35 at 256. Above that, split the model, or use the big-tank method in the plan (E1). Never stretch one map over it |
 | M8 | Four maps | Colour, normal, roughness, metal. Middle brightness of the paint 50 or more out of 255 (our first jacket went black in game light). Roughness spread .15 or more on machines, so dry paint, bare metal and grease shine differently |
 | M9 | Wear with a cause | At least four of these, each where it would happen: chips on edges, bare metal where a hand goes, rust runs down from a bolt or seam, dust on top, a tide line, grease at a bearing, a repair. The critic names the cause of each. No mark appears twice on one object |
-| M10 | Copies differ | Four or more copies: two sets of maps. Two copies side by side never show the same face the same way |
+| M10 | Copies differ | Four or more copies: two sets of maps, the second as a prop of the same name with a `B` at the end. Two copies side by side never show the same face the same way |
 | M11 | It stands somewhere | Gap .05 stud at most, overlap .1 at most (`PropCheck`). Feet, bolts or brackets show how it is fixed. Pipes and cables end in a machine, a wall sleeve or a capped flange |
-| M12 | Moving parts are right | Its own model, pivot on the hinge or shaft, stops at a real end stop, clears everything by .02 stud over the whole travel |
+| M12 | Moving parts are right | Its own model, pivot on the hinge or shaft, stops at a real end stop, clears everything by .02 stud over the whole travel. The manifest says how it moves (`moves`, explained at the top of `art/hq/shape.py`), and the script turns it through 25 positions |
 | M13 | Nobody gets stuck | Box collision. 5 studs of free path beside it. A walk past it from both sides, no snag |
 
 ## Every new model, its class and its limit
 `bar.py` reads this table. The name is the `Prop` name in the kit. Parts a hand touches are props of their own, so they get the hand class. Need a model that is not here? Add its row first, and the lead agrees to it.
+
+**Four copies or more (M10):** `PedestalBody`, `PedestalWheel`, `PedestalScale`, `GaugeCase`, `BreakerHandle`, `WashTableBody`, `WashTableTop`, `HideLocker`, `DuctSection`
+
+**Has to move (M12):** `SamplePointTaps`, `PedestalWheel`, `PedestalScale`, `BreakerHandle`, `WashTableTop`, `BypassWheel`, `HeaderLever`, `FanStarterControls`, `FanRotor`
+
+**Judged by eye for M2 and M3 (cloth):** `WorkJacket`
 
 | Prop | Class | Most triangles | Colour test | Plan | Fails without |
 |---|---|---|---|---|---|
@@ -163,7 +169,7 @@ These keep their shape and get new surfaces. **The class, triangle limit and gat
 | ShiftLogbook | hand | 1,200 | no | E4 | Site office |
 | WallPhone | hand | 3,400 | yes | E4 | The shape for WallPhoneBlack |
 
-These five are in `ServerStorage.R51_Kits`, pass gate 3 and cost nothing. Use them first, then the shapes and paints in `art/hq/kits/f2_room4_pumphall.py` (gate valve, pump gauge, starter panel, header pipe, mimic panel) as the start for D1, B5, E3, D2 and C2. Three of our own fail and need a rebake first: the coat (stacked texture .45%), the pump gauge (.44%) and the filing cabinet (93 px per stud, needs 128).
+These five are in `ServerStorage.R51_Kits`, pass gate 3 and cost nothing. Use them first, then the shapes and paints in `art/hq/kits/f2_room4_pumphall.py` (gate valve, pump gauge, starter panel, header pipe, mimic panel) as the start for D1, B5, E3, D2 and C2. Three of our own fail and need a rebake first: the coat (stacked texture .45%), the pump gauge (.44%) and the filing cabinet (93 px per stud, needs 128). The pump hall shapes are a start, not a finish: the gate valve has 12% sharp edges and 44% coarse round parts, so give it more sides before D1.
 
 # 3. Jobs
 | # | Line | Number |
@@ -231,6 +237,7 @@ These lines stay open until then, and no batch is done.
 # How the numbers were set
 - Measured on 23 December from our own PASS pieces: the 10 props of Room 1 kit B (worst visible spot 174 to 1,954 px per stud, stacked texture 0% except the coat), the Room 1 console (129 or more), the pump hall kit, the Floor 3 radio, torch and clock.
 - Sizes in the E1 tables: surfaces measured from the game's meshes, one 2048 set at 55% use. The 12% for tiling paint comes from 28 of our own textures: asphalt and gravel measure 7 to 8%, paints with stains in them 40% or more. It is for plain paint only, a slab with joints measures 13 to 15%.
+- Sharp and coarse limits: measured on 12 Room 1 props, the Room 1 console, the pump hall kit and our two older Floor 3 kits. An earlier version of M2 and M3 asked for more than our own best pieces have, so it was corrected before anything was built.
 - Repeats on Floor 3: `R60_floor3/texel.csv`. The live tool reads a 2048 map as 1024, so judge sharpness from the delivery, not from that file.
 - Roblox shows maps up to 4096 since 30 January 2026 (`research/R51_props.md`). We have not confirmed it with our own eyes: do it with the first pedestal, close up in Play.
 - The grades, J1, J4, J8, V1, S2, P2 and P4 are the lead's judgement, not measured. Change them only with Chinmay's OK, in this file.
