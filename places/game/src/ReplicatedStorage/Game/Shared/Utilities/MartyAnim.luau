@@ -119,7 +119,7 @@ function Clip:recoil(n,t)
 	return out
 end
 function Clip:applyReal(rig,t,base,weight)
-	local hits=self.HITS~=nil and self.loop
+	local hits=self.HITS~=nil and (self.loop or self.plan)
 	for _,n in Order do
 		local b=rig.bones[n]
 		if b and base[n] then
@@ -170,6 +170,31 @@ function Anim.Bang.Hits(e0,e1)
 		for i,h in Anim.Bang.HITS do local at=c*L+h;if at>e0 and at<=e1 then table.insert(out,{at=at,heavy=Anim.Bang.HEAVY[i]==true}) end end
 	end
 	return out
+end
+-- (Dec 23b) the same blows on a plan the server made: hits = {{t=seconds, w=weight 0-1.3, k='L' | 'R' | 'B' (both)}, ...}.
+-- One fist strikes while the other stays on the door; his chest and hips go into every blow, further into the heavy ones.
+local function strike(wind,k,w)
+	local a=wind and (w>1 and BIG or WIND) or (w>1 and HEAVY or HIT);local o={}
+	for _,s in {'Left','Right'} do
+		local on=k=='B' or k==s:sub(1,1)
+		for _,p in {'UpperArm','LowerArm','Hand'} do o[s..p]=(on and a or PRESS)[s..p] end
+	end
+	local turn=k=='L' and 1 or k=='R' and -1 or 0 -- (the striking shoulder goes back on the wind-up and through on the blow)
+	if wind then o.LowerTorso={-3,4*turn,0};o.UpperTorso={-2,11*turn,0};o.Head={2,-9*turn,0}
+	else o.LowerTorso={-6-3*w,-4*turn,0};o.UpperTorso={-12-9*w,-10*turn,0};o.Head={-9-3*w,8*turn,0} end
+	return o
+end
+function Anim.BangPlan(hits)
+	local T,K,H,V={-.6},{READY},{},{}
+	local last=-.6
+	local function key(t,k) t=math.max(t,last+.05);table.insert(T,t);table.insert(K,k);last=t end
+	for i,h in hits do
+		if h.t-last>.62 then if i>1 then key(last+.14,PRESS) end;key(h.t-.4,i>1 and PRESS or READY) end
+		key(h.t-.2,strike(true,h.k,h.w));key(h.t-.04,strike(false,h.k,h.w))
+		H[i]=h.t;V[i]=h.w>1
+	end
+	key(last+.3,PRESS);key(last+3,PRESS)
+	return Anim.Clip({plan=true,T=T,K=K,LAG=Anim.Bang.LAG,HITS=H,HEAVY=V})
 end
 -- in-between the rest (Stand) and the loop, for starting / stopping without a pop
 function Anim.Bang.Blend(rig,e,k) Anim.Bang:apply(rig,e,nil,smooth(k)) end
@@ -343,7 +368,7 @@ local RUN={
 	LEAN=d(3),LEAN_ACC=d(7),LEAN_FULL=10, -- the cycle's own lean; the most added, at LEAN_FULL studs/s2
 	BANK=.55,BANK_MAX=d(12),G=35, -- share of a true corner lean, its cap, gravity at his size
 	PLANT=.45, -- a planted foot is held at most this far from where the cycle has it (studs)
-	HITCH={2.8,5.5},HITCH_HOLD=.06,HITCH_OUT=.16,
+	HITCH={1e9,1e9},HITCH_HOLD=.06,HITCH_OUT=.16, -- (Dec 23b, Ryan: 'fix his running') off (was {2.8,5.5}): it read as a stutter
 }
 Anim.RUN=RUN
 local UPPER={'UpperTorso','LeftUpperArm','LeftLowerArm','LeftHand','RightUpperArm','RightLowerArm','RightHand'}

@@ -511,6 +511,7 @@ local ChaseFx=require(script.Parent.MartyChaseFx) -- (Nov 29) what the chase fee
 -- required BELOW martyStep, so inside martyStep it was nil - every frame he was not chasing, martyStep stopped at
 -- ChaseFx.Clear before posing him (frozen bones), and in the chase everything after his footsteps was skipped
 local Anim=require(script.Parent.MartyAnim) -- (Dec 4 c) one module for his keyframed acting (the lift door)
+local LiftBang=require(script.Parent.MartyLiftBang) -- (Dec 23b) the end scene at the lift door
 local Roar=require(script.Parent.MartyRoar) -- (Dec 2) used by the hunt's roar (martyStep) and the unused hall run
 local function martyStep(floor,now,dt)
  local state=floor:GetAttribute('MartyState')
@@ -589,10 +590,20 @@ local function martyStep(floor,now,dt)
  if snapAt~=A.snapAt then A.snapAt=snapAt;A.pos=target;A.yaw=yaw;snapped=true -- (moved in the dark of a dip)
  elseif pinned then -- stays exactly where he stopped
  elseif (target-A.pos).Magnitude>12 then A.pos=target;snapped=true
+ elseif state=='Chase' then
+  -- (Dec 23b, Ryan: 'fix his running') he has a real speed of his own here: it is eased towards the server's and may only
+  -- run a little over it to make up a gap (the old ease could throw him forward at 32 studs/s for a moment)
+  local gap=Vector3.new(target.X-A.pos.X,0,target.Z-A.pos.Z)
+  local go=Vector3.new(fwd.X*speed,0,fwd.Z*speed)+gap*4
+  local cap=math.max(speed*1.15,3)+math.max(0,gap.Magnitude-4)*1.5
+  if go.Magnitude>cap then go=go.Unit*cap end
+  A.vel=(A.vel or Vector3.zero):Lerp(go,1-math.exp(-dt*12))
+  A.pos=Vector3.new(A.pos.X,A.pos.Y+(target.Y-A.pos.Y)*(1-math.exp(-dt*7)),A.pos.Z)+A.vel*dt
  else A.pos=A.pos:Lerp(target,1-math.exp(-dt*7)) end
+ if state~='Chase' or snapped then A.vel=nil end
  if not pinned or snapped then
   local dy=(yaw-A.yaw+math.pi)%(2*math.pi)-math.pi
-  A.yaw+=dy*(1-math.exp(-dt*6))
+  A.yaw+=dy*(1-math.exp(-dt*(state=='Chase' and 11 or 6))) -- (Dec 23b: the server already turns him smoothly)
  end
  local moved=snapped and 0 or Vector3.new(A.pos.X-before.X,0,A.pos.Z-before.Z).Magnitude
  -- (feet on the real floor under him: the route's points sit a little above or below it in places)
@@ -611,10 +622,20 @@ local function martyStep(floor,now,dt)
   -- the door, one heavy blow; loops), eased in from where he stood. Each blow: a heavy metal hit on the door, and
   -- inside the lift the view jolts.
   local e0=A.bangT or 0
+  if not A.bangT then A.bangFrom=Rig.Snapshot(A) end
   A.bangT=e0+dt
-  Anim.Bang.Blend(A,A.bangT,math.clamp(A.bangT/.35,0,1))
+  -- (Dec 23b) the whole crew is in and the doors are closing: the blows run on the server's plan, the same for everyone.
+  -- Utilities.MartyLiftBang plays their sound, the jolt of the door and cabin and the dip of the light (it goes on after
+  -- this floor is gone); here he only acts them. No plan (someone was left behind) = the loop as before.
+  local plan=LiftBang.Plan()
+  if plan then
+   if A.bangPlan~=plan then A.bangPlan=plan;A.bangClip=Anim.BangPlan(plan.hits) end
+   A.bangClip:apply(A,now-plan.at)
+   A.bangFrom=A.bangFrom or Rig.Snapshot(A);Rig.BlendFrom(A,A.bangFrom,math.clamp(A.bangT/.22,0,1),{ease=Rig.Ease.smooth})
+  else Anim.Bang.Blend(A,A.bangT,math.clamp(A.bangT/.35,0,1)) end
+  for _,n in Order do A.cur[n]=A.bones[n].Transform end
   local door=A.pos+Vector3.new(0,5.2,2.45)
-  for _,h in Anim.Bang.Hits(e0,A.bangT) do
+  for _,h in plan and {} or Anim.Bang.Hits(e0,A.bangT) do
    Fear.Cue('metal',{at=door,vol=h.heavy and 2.2 or 1.5,speed=h.heavy and .6 or .72,near=10,far=120,life=3,muffle=false})
    Fear.Cue('impact',{at=door,vol=h.heavy and 1.4 or .9,speed=.8,near=10,far=120,life=3})
    if h.heavy then Fear.Cue('rattle',{at=door,vol=1,near=8,far=80,life=3}) end
@@ -630,11 +651,13 @@ local function martyStep(floor,now,dt)
   -- longer make it stutter) and the 16 keys are blended linearly, so there is no hitch on each key
   local sp=floor:GetAttribute('MartySpeed') or 0
   local v=moved/math.max(dt,1/240)
-  A.runV=(A.runV or v)+(v-(A.runV or v))*(1-math.exp(-dt*6))
-  if sp>.5 or A.runV>1.5 then
+  A.runV=(A.runV or v)+(v-(A.runV or v))*(1-math.exp(-dt*14)) -- (Dec 23b: was 6; his speed is smooth now, so his legs match it)
+  if A.runV>1.2 then
    local NF=Poses.RunFrames or 4
    local b0=A.phase
-   A.phase+=A.runV*dt/(2*Poses.RunStride*SCALE)
+   -- (Dec 23b) starting and stopping: shorter, lower steps out of (and back into) standing, not a full sprint in slow motion
+   local gait=math.clamp(A.runV/9,0,1)^.7
+   A.phase+=A.runV*dt/(2*Poses.RunStride*SCALE*math.max(gait,.4))
    local x=(A.phase%1)*NF;local i=math.floor(x);local u=x-i
     local A1,B1=A.tf['R'..(i+1)],A.tf['R'..((i+1)%NF+1)]
     local A0,B2=A.tf['R'..((i-1)%NF+1)],A.tf['R'..((i+2)%NF+1)]
@@ -649,6 +672,7 @@ local function martyStep(floor,now,dt)
       local c2=p2*CFrame.identity:Lerp(p3:Inverse()*p1,1/6)
       local q1,q2,q3=p1:Lerp(c1,u),c1:Lerp(c2,u),c2:Lerp(p2,u)
       want[n]=q1:Lerp(q2,u):Lerp(q2:Lerp(q3,u),u)
+      if gait<1 and A.tf.Stand[n] then want[n]=A.tf.Stand[n]:Lerp(want[n],gait) end
      end
     -- (Nov 25 g / Nov 26, Ryan: 'his whole arms should move - his first half moves but the other doesn't'; 'improve his
     -- running, a bit more movement from his upper arm') a sprinter's arms: the shoulder swings ~45-60 deg each way and
@@ -725,7 +749,18 @@ local function martyStep(floor,now,dt)
     task.delay(1.5,function()st:Destroy()end)
    end
   else
-   drive(A,A.tf.Stand,8,dt);A.bob,A.sway,A.lean,A.bank=nil,nil,nil,nil;A.lastYawRun=nil
+   -- (Dec 23b) standing at the lift he looks in at someone, then turns his head to the next one before he goes (the
+   -- server's MartyLook: where he looks)
+   local want=A.tf.Stand;local look=floor:GetAttribute('MartyLook')
+   local y=0
+   if typeof(look)=='Vector3' then
+    local rel=feetCF(A.pos,A.yaw):PointToObjectSpace(look);y=math.clamp(math.atan2(-rel.X,-rel.Z),-1.15,1.15)
+   end
+   A.lookY=(A.lookY or 0)+(y-(A.lookY or 0))*(1-math.exp(-dt*7))
+   if math.abs(A.lookY)>.01 then
+    want=table.clone(want);want.Head=want.Head*CFrame.Angles(0,A.lookY*.72,0);want.UpperTorso=want.UpperTorso*CFrame.Angles(0,A.lookY*.28,0)
+   end
+   drive(A,want,8,dt);A.bob,A.sway,A.lean,A.bank=nil,nil,nil,nil;A.lastYawRun=nil
   end
   local root=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
   local cam0=workspace.CurrentCamera
@@ -1697,6 +1732,7 @@ local reverbSet=nil -- (the reverb that was there before this floor)
 function M.Start()
  if started or not RunService:IsClient() then return end
  started=true
+ pcall(LiftBang.Start)
  pcall(function() require(script.Parent.F4Ambience).Start() end) -- (Nov 25) Floor 4's soundscape
  RunService.PreSimulation:Connect(function(dt) pcall(heldStep,math.min(dt,1/20)) end)
  RunService:BindToRenderStep('BlackwaterMartyF4',Enum.RenderPriority.Camera.Value+8,function(dt)

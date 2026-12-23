@@ -123,9 +123,7 @@ function M.Start()
 		end)
 	end
 	local gui = AuthoredGui.Get(player:WaitForChild('PlayerGui'), 'CheckInTalk')
-	-- (Dec 20, Ryan: 'on mobile the dialogue box overlaps the crouch button') on touch the box is inset on both sides
-	do local UIS=game:GetService('UserInputService');local box=gui:FindFirstChild('Box',true)
-		if box and UIS.PreferredInput==Enum.PreferredInput.Touch then box.Size=UDim2.new(0.56,0,box.Size.Y.Scale,box.Size.Y.Offset) end end
+	local Panel = require(script.Parent.TalkPanel) -- (Dec 23) sharp portraits, box fade, phone layout
 	gui.Enabled = false
 	local box = gui:WaitForChild('Root'):WaitForChild('Box')       -- CanvasGroup: fades as one piece
 	local text = box:WaitForChild('Text')
@@ -151,10 +149,9 @@ function M.Start()
 		end
 	end
 	-- your portrait: your own Roblox headshot
-	task.spawn(function()
-		local ok, img = pcall(function() return Players:GetUserThumbnailAsync(player.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150) end)
-		if ok then face.Image = img end
-	end)
+	Panel.Headshot(player.UserId, face)
+	local npcFace = portrait:FindFirstChild('NpcFace') -- (Dec 23) his drawn portrait; the viewport is the fallback
+	local pictureReady = Panel.NpcPicture(npcFace)
 	-- Hale's portrait: a still copy of him in the viewport, framed on his face
 	local haleReady = false
 	local function buildHale()
@@ -252,10 +249,13 @@ function M.Start()
 			line.RichText = l.kind == 'typing'
 			if l.kind ~= 'typing' then line.Text = (string.gsub(l.text, '{name}', player.Name)) end
 			-- (Nov 13) sized exactly before it types (DialogueFit): never cut off on any screen
+			Panel.Place(box, boxPos)
 			task.spawn(require(script.Parent.DialogueFit).Fit, box, line, line.Text, baseH, baseTS, 54) -- (54 = 22 px inset + 32 px speaker row)
 			speaker.Text = (string.gsub(M.Speakers[l.who] or '', '{name}', player.Name))
-			if l.who == 'him' then buildHale() end
-			face.Visible = l.who == 'you'; haleView.Visible = l.who == 'him'
+			local him, drawn = l.who == 'him', pictureReady()
+			if him and not drawn then buildHale() end
+			face.Visible = l.who == 'you'; haleView.Visible = him and not drawn
+			if npcFace then npcFace.Visible = him and drawn end
 		end
 		local n = utf8.len(line.ContentText) or #line.Text
 		fitStep()
@@ -263,10 +263,9 @@ function M.Start()
 		if l.kind ~= 'typing' then Tick.Step(tostring(at) .. ':' .. i, (k >= 1) and n or math.floor(n * k + .5), line.ContentText) end -- (Nov 13) soft tick as it types
 		-- the box: in with the first line (rising a few pixels), out after the last
 		local b = smooth((t - first.shown) / .3) * smooth((last.finish - t) / .8) -- (R36) a slower, clearly visible fade out once the talk is done
-		box.GroupTransparency = 1 - b
-		box.Position = boxPos -- (Nov 8) fades in place
+		b = Panel.Fade(box, b)
 		-- the words (and who is speaking) fade in and out line by line inside it
-		local a = smooth((t - tl.shown) / M.FadeIn) * smooth((tl.finish - t) / M.FadeOut)
+		local a = smooth((t - tl.shown) / M.FadeIn) * smooth((tl.finish - t) / M.FadeOut) * b
 		line.TextTransparency = 1 - (1 - baseT) * a
 		line.TextStrokeTransparency = 1 - (1 - baseS) * a
 		-- (Nov 21, Ryan) the name stays up with the portrait (set below with it)
@@ -280,7 +279,8 @@ function M.Start()
 		local nextSame = list[i + 1] and list[i + 1].who == l.who
 		local pIn = prevSame and 1 or smooth((t - tl.shown) / M.FadeIn)
 		local pOut = nextSame and 1 or smooth((tl.finish - t) / M.FadeOut)
-		local pa = pIn * pOut
+		local pa = pIn * pOut * b
+		if npcFace then npcFace.ImageTransparency = 1 - pa end
 		face.ImageTransparency = 1 - pa; haleView.ImageTransparency = 1 - pa
 		speaker.TextTransparency = 1 - (1 - baseSp) * pa
 
