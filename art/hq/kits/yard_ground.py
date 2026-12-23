@@ -83,8 +83,8 @@ def valve_post():
 # ------------------------------------------------------------------ surfaces
 def asphalt(nb, tone=1.0, patch=False):
     """Worn tarmac: stones showing through dark binder, a few hairline cracks, old oil and tyre polish."""
-    n, k, f = nb.noise(1.1, 7, .68, seed=121), nb.noise(9, 7, .7, seed=122), nb.noise(90, 4, .6, seed=123); st = nb.vor(78, 'F1', 'Distance'); sc = nb.n('ShaderNodeHueSaturation', 'Color', Saturation=.25, Value=1.0, Color=nb.vor(78, 'F1', 'Color'))
-    stone = nb.smooth(nb.add(st, nb.mul(nb.sub(k, .5), .25)), .42, .22); col = nb.mixc(k, [c*tone for c in (.022, .022, .021)], [c*tone for c in (.045, .044, .041)]); col = nb.mixc(nb.mul(stone, .55), col, nb.mixc(.45, (.085, .082, .074), sc))
+    n, k, f = nb.noise(1.1, 7, .68, seed=121), nb.noise(9, 7, .7, seed=122), nb.noise(90, 4, .6, seed=123); st = nb.vor(78, 'F1', 'Distance'); sc = nb.n('ShaderNodeHueSaturation', 'Color', Saturation=.12, Value=.16, Color=nb.vor(78, 'F1', 'Color'))
+    stone = nb.smooth(nb.add(st, nb.mul(nb.sub(k, .5), .25)), .42, .22); col = nb.mixc(k, [c*tone for c in (.022, .022, .021)], [c*tone for c in (.045, .044, .041)]); col = nb.mixc(nb.mul(stone, .5), col, nb.mixc(.5, (.062, .060, .055), sc))
     col = nb.mixc(nb.smooth(n, .48, .74, 0, .45), col, (.075, .070, .060)); oil = nb.smooth(nb.noise(1.9, 6, .62, seed=126), .64, .74, 0, .75); col = nb.mixc(oil, col, (.012, .012, .012)); h = nb.add(nb.mul(stone, .35), nb.add(nb.mul(f, .12), nb.mul(n, .1)))
     if not patch:
         ck = nb.mul(nb.smooth(nb.vor(.75, 'DISTANCE_TO_EDGE', 'Distance'), .008, .0025), nb.smooth(nb.noise(1.3, 4, .6, seed=127), .52, .60)); col = nb.mixc(nb.mul(ck, .85), col, (.009, .009, .008)); h = nb.add(h, nb.mul(ck, -.9))
@@ -103,10 +103,15 @@ def slabs(nb):
 
 def gravel(nb):
     """Trodden hardcore: crushed stone pressed into mud, bare muddy lanes, scraps of moss."""
-    n, k, f = nb.noise(1.2, 7, .68, seed=141), nb.noise(8, 7, .7, seed=142), nb.noise(100, 5, .62, seed=143); a, b = nb.vor(17, 'F1', 'Distance'), nb.vor(41, 'F1', 'Distance'); ca = nb.n('ShaderNodeHueSaturation', 'Color', Saturation=.18, Value=.9, Color=nb.vor(17, 'F1', 'Color')); cb = nb.n('ShaderNodeHueSaturation', 'Color', Saturation=.18, Value=.8, Color=nb.vor(41, 'F1', 'Color'))
-    mud = nb.mixc(k, (.026, .021, .015), (.066, .054, .039)); lane = nb.smooth(nb.add(n, nb.mul(nb.sub(k, .5), .3)), .46, .60); s1 = nb.mul(nb.smooth(a, .46, .30), nb.sub(1.0, lane)); s2 = nb.mul(nb.smooth(b, .44, .28), nb.sub(1.0, nb.mul(lane, .75)))
-    col = nb.mixc(nb.mul(s2, .75), mud, nb.mixc(.5, (.085, .080, .069), cb)); col = nb.mixc(nb.mul(s1, .85), col, nb.mixc(.42, (.115, .110, .098), ca)); col = nb.mixc(nb.smooth(nb.noise(2.4, 7, .72, seed=147), .62, .74, 0, .6), col, (.034, .042, .018))
-    return nb.mixc(nb.mul(f, .18), col, (.02, .017, .013)), nb.mixf(nb.mul(lane, nb.smooth(k, .5, .35)), .93, .55), 0.0, nb.add(nb.add(nb.mul(s1, .8), nb.mul(s2, .4)), nb.mul(f, .12))
+    n, k, f = nb.noise(3.1, 7, .7, seed=141), nb.noise(9, 7, .7, seed=142), nb.noise(100, 5, .62, seed=143)
+    def stones(d, sat, val, base, lo, hi):                                                     # angular chips: cells with dark gaps, each its own grey and height
+        e = nb.add(nb.vor(d, 'DISTANCE_TO_EDGE', 'Distance'), nb.mul(nb.sub(nb.noise(d*3.1, 4, .6, seed=int(d)), .5), .10)); c = nb.vor(d, 'F1', 'Color'); up = nb.n('ShaderNodeRGBToBW', 'Val', Color=c)
+        return nb.smooth(e, lo, hi), nb.mixc(.5, base, nb.n('ShaderNodeHueSaturation', 'Color', Saturation=sat, Value=val, Color=c)), up
+    A, ca, ua = stones(21, .10, .26, (.120, .112, .098), .03, .13); B, cb, ub = stones(47, .10, .20, (.090, .083, .071), .04, .16)
+    big = nb.smooth(ua, .44, .52); lane = nb.smooth(nb.add(n, nb.mul(nb.sub(k, .5), .5)), .54, .68, 0, .8)          # only some of the large cells are stones, chippings fill between
+    s1 = nb.mul(nb.mul(A, big), nb.sub(1.0, lane)); s2 = nb.mul(B, nb.sub(1.0, lane)); mud = nb.mixc(k, (.028, .024, .018), (.058, .049, .037))
+    col = nb.mixc(nb.mul(s2, .85), mud, cb); col = nb.mixc(s1, col, ca); col = nb.mixc(nb.smooth(nb.noise(5.5, 7, .72, seed=147), .64, .76, 0, .45), col, (.036, .042, .021))
+    return nb.mixc(nb.mul(f, .22), col, (.03, .026, .02)), nb.mixf(nb.mul(lane, nb.smooth(k, .5, .35)), .93, .6), 0.0, nb.add(nb.add(nb.mul(s1, nb.add(.5, nb.mul(ua, .6))), nb.mul(s2, nb.add(.2, nb.mul(ub, .3)))), nb.mul(f, .12))
 
 
 def roadline(nb):
