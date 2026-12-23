@@ -222,12 +222,12 @@ def dig_roof():
     ring_part(p, s, [(r0-.05, -.5), (r0+.03, -.5), (r0+.08, .03), (r0-.3, .12)], h, 4); p.views = [(-30, 25)]; p.detail = (V(0, 1, -14), 3, -30, 25); return p
 
 
-def quadgrid(self, s, rows, thick=.05):
+def quadgrid(self, s, rows, down=False):
     bm = bmesh.new(); v = [[bm.verts.new(V(*q)) for q in r] for r in rows]
     for A, B in zip(v, v[1:]):
         for i in range(len(A)-1): bm.faces.new((A[i], A[i+1], B[i+1], B[i]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    if sum(f.normal.z for f in bm.faces) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    if (sum(f.normal.z for f in bm.faces) < 0) != down: bmesh.ops.reverse_faces(bm, faces=bm.faces)
     me = bpy.data.meshes.new('qg'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('qg', me); bpy.context.scene.collection.objects.link(o); self.take(o, s)
 
 

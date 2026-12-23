@@ -249,6 +249,9 @@ end
 for _, d in yard["01_Ground"]:GetDescendants() do
 	if d:IsA("BasePart") then if d.Name:match("Line$") and d.Material == Enum.Material.SmoothPlastic or d.Name == "CentreDash" then painted(d) elseif d.Name ~= "ShaftPitCap" and d.Name ~= "Fields" then surface(d, 225) end end
 end
+for _, n in { "16_Approach", "18_Outskirts" } do for _, d in yard[n]:GetDescendants() do -- car park and the roads outside
+	if d:IsA("BasePart") and d.Material == Enum.Material.Asphalt and d.Transparency < 1 then surface(d, 225) end
+end end
 for _, c in clones do local v = c[1].Material == Enum.Material.Concrete and TILE.Concrete if v then c[4] = { MaterialVariant = v, Color = Color3.fromRGB(215, 212, 204) } end end
 for _, n in { "Pod1", "Pod2", "Pod3", "Pod4" } do surface(P[n].Plinth, 215) end
 surface(P.Bund, 190)
