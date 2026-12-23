@@ -9,5 +9,5 @@ for a in sys.argv[1:]:
         if m.get('role')=='assistant' and isinstance(m.get('content'),list):
             t=''.join(c.get('text','') for c in m['content'] if c.get('type')=='text').strip()
             if t: n.append(len(t.split()))
-            if len(t.split())>400: best=t  # the last full answer
+            if len(t.split())>(80 if k.startswith("Review") else 400): best=t  # the last full answer
     open(f'council_{k}.md','w',encoding='utf-8').write(best+'\n'); print(k,n[-4:],len(best.split()))
