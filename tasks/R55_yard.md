@@ -171,3 +171,23 @@ Not to touch: `Hale` and his desk art, Marty and his markers, `BW28_*`, triggers
 - Still blank, not mine: pump skid pipe, steel and plinth, `F4GaugeBoard`, `F4OfficeDesk`, gatehouse `Stall_*` and `Kiosk_*`. No source pictures found yet for the pump skid.
 - Restore point before the install: v1821.
 - Next: tanks (treatment pods, silos, digesters), perimeter wall, ground; then booth walls, workshop, dosing building, sheds, substation, generator, storage.
+
+## Status 22 Dec, 11:05 PM: three kits written, none in Studio yet
+Studio still holds v1826 of my work (others have saved since). Nothing below is installed or published.
+
+| Kit | Blender file | Bake folder (Downloads/BlackWaterModels/YARD) | Install script | State |
+|---|---|---|---|---|
+| Tanks, basins, perimeter wall | `art/hq/kits/yard_tanks.py` | `tanks` | `tools/studio/r55/tanks_swap.luau` | clay checked, full bake running |
+| Ground, kerbs, drains, stairs | `art/hq/kits/yard_ground.py` | `ground` | same script | clay checked, bake queued behind tanks |
+| Containers, totes, transformers, crates, booth panel | `art/hq/kits/yard_props.py` | `props` | `tools/studio/r55/props_swap.luau` | clay checked (skip wall fix and cable drum not yet rendered), bake not started |
+
+Both scripts have only run with `DRY = true` (counts match the yard: 2,428 and 1,002 pieces).
+
+Steps for each kit:
+1. Check the pictures, `verify.py`, `uv_overlap.py`. Large pod plates bake at about 38 px/stud (target 64): look at them up close in Play, give them their own sheet if soft.
+2. `rgb_maps.py <folder>`, then `kit_upload.py "<folder>" <prefix>`, then `gen_kit.py <Tanks|Ground|Props> <out> --insert` and run the `_build.luau` it writes.
+3. Ground only: `ground_tiles.py` makes `BW_YardAsphalt`, `BW_YardSlab`, `BW_YardGravel`; upload them and make three MaterialVariants (16 studs per tile, base Asphalt, Concrete, Ground). The install script stops if they are missing.
+4. On my Studio turn: dry run, `DRY = false`, `texpack_yard.luau` until "missing 0", WarmHolders, Play with captures and frame rate, save.
+Order: Tanks and Ground first (one script needs both), then Props. Backups go to `BackupR55.YardTanks` and `BackupR55.YardProps`.
+
+Trap: `BackupR46.YardBake2` stores containers, totes, transformers, pipe stacks and the filter bed stair twice, alone and inside their group. Read the groups only.
