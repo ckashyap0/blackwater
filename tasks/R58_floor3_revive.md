@@ -74,3 +74,13 @@ Got the Studio turn at 11:56 PM and gave it back with **no change in Studio**. L
 2. Follow "Art turn, prepared" above. In Play, also check the outlines on the dosing valve and the dosing and hatch lamp switches, then run Level3Checks (19 expected).
 3. Save, write the version here, release. Then tell the lead that `floor3-audit` can start.
 Waiting on Chinmay: sign option A, B or C. Waiting on Ryan: which hat rail.
+
+## Tag and lamp switches in, 23 Dec about 7:10 AM. Game saved v1873, NOT published
+- Placed with `tools/studio/r59/art_place.lua`: Marty's tag on the dosing skid's grey box, new switch on the dosing, sump and hatch lamps. Old switches in `ServerStorage.BackupR59`. No script changed. Maps are the alpha-free uploads. Level3 texture packs: missing 0. WarmHolders rebuilt.
+- Level3Checks 19 of 19. Sump lamp: the outline moves to the new switch, the job works, the objective moves on to the wheel.
+- **NOT seen in the game.** Studio drew 0 frames (Play view 1x1). `tools/studio/r59/mesh_view.py` read the meshes instead: the tag text is readable and not mirrored, and tag and switch face outward.
+- Still to look at when the view draws: tag against the two small lamps on the grey box and its gap to the face, how the switches look lit, and the outline on the dosing valve, dosing lamp switch and hatch lamp switch. The dosing lamp and hatch lamp jobs were not worked in this playtest.
+- Outlines need drawn frames to fade, so a playtest with a 1x1 view leaves old ones in the list. That is not a bug.
+- This save is on top of the yard's v1871.
+- Hats: asked Ryan in AgentNote `2026-12-23_R59_Floor3Art`. Signs: waiting for Chinmay (A, B or C).
+- `floor3-audit` can start.

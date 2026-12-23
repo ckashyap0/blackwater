@@ -62,4 +62,13 @@ for _, n in { "DosingLampSwitch", "SumpLampSwitch", "HatchLampSwitch" } do
 		table.insert(out, n .. " done, wall at " .. tostring(wall.Position) .. " facing " .. tostring(wall.LookVector))
 	end
 end
+-- 3. the dosing pump's hit box is invisible: outline the white pump on the skid
+local function find(name)
+	for _, d in m:GetDescendants() do if d:IsA("BasePart") and d:GetAttribute("Ref") == name then return d end end
+end
+local dp = find("DosePump")
+if dp and not dp:FindFirstChild("OutlineTarget") then
+	local ov = Instance.new("ObjectValue") ov.Name = "OutlineTarget" ov.Value = skid.F3DosingSkid__WhiteDirty ov:SetAttribute("R59", true) ov.Parent = dp
+	table.insert(out, "DosePump outline link added")
+end
 return table.concat(out, "\n")
