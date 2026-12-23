@@ -3,7 +3,7 @@
 -- (Floors.BlackWaterReach) and nothing here changes the rule, the reach or its timing.
 -- The authored Seg boxes stay (invisible): they give the path. Over them this draws, from ReplicatedStorage.Game.Assets.BlackWaterFilm:
 --   FilmA/B/C  one body piece per Seg, shown once the head has gone over it, scaled in from the middle
---   FilmHead   three fingers at the front. It slides along the path and never fades in
+--   FilmHead   the front: bulges, threads and a tail that sinks into the body. It slides along the path and never fades in
 --   FilmPool   the wet patch over the drain, while the reach is out at all
 --   StainLook  a SurfaceAppearance: the dull look a piece takes while it dries (gone in STAIN seconds)
 -- Every piece stays parented to the reach and hides with Transparency, because F3Beats.TimeSlip hides the film by
@@ -14,10 +14,10 @@ Film.__index = Film
 
 local BODY = { 'FilmA', 'FilmB', 'FilmC' }
 local OVERLAP = 0.9 -- a Seg is this much longer than its stretch of path
-local PIECE_OVERLAP = 0.8 -- a body piece is this much longer than its stretch: less, and the fading rims of two pieces show a seam
+local PIECE_OVERLAP = 0.6 -- a body piece is this much longer than its stretch. FilmA, B, C are cut from one running line with exactly this overlap
 local TIP = 0.5 -- the fingers reach this far past Head
-local COVER = 3.4 -- a body piece ends in a straight cut. It shows once the head is this far past it, so the cut lies under the sheet
-local AIM = 5.3 -- the straight head points at the path this far back. 5 to 5.5 covers every bend there is; 4.5 and 7 leave a bare strip
+local COVER = 5.6 -- a body piece ends in a straight cut. It shows once the head is this far past it, so the cut lies under the wide part of the head
+local AIM = 7.75 -- the straight head points at the path this far back. 7 to 8.5 covers every bend there is; 5.3 and 10 leave a bare strip
 local FOLLOW = 6 -- how fast the drawn head follows the server's number (as before)
 local GROW, SHRINK, STAIN = 0.6, 0.9, 20
 local STAIN_ALPHA = 0.55 -- transparency of a fresh stain
@@ -113,13 +113,12 @@ function Film.new(folder: Instance, segs: { BasePart }, cum: { number }, kit: In
 		part.Name = 'Film' .. i
 		local length = seg.Size.Z - OVERLAP + PIECE_OVERLAP
 		local size = Vector3.new(part.Size.X, part.Size.Y, length)
-		local turned = if math.floor((i - 1) / #BODY) % 2 == 1 then math.pi else 0
 		-- every second piece lies .01 higher, so two pieces never fight for the same spot
 		local lift = -seg.Size.Y / 2 + size.Y / 2 + (if i % 2 == 0 then 0.01 else 0)
 		table.insert(pieces, {
 			part = part,
 			size = size,
-			at = seg.CFrame * CFrame.new(0, lift, 0) * CFrame.Angles(0, turned, 0),
+			at = seg.CFrame * CFrame.new(0, lift, 0),
 			look = part:FindFirstChildOfClass('SurfaceAppearance'),
 			stain = if stainLook and stainLook:IsA('SurfaceAppearance') then stainLook:Clone() else nil,
 			wet = false,
@@ -176,6 +175,7 @@ local function stepPiece(p: Piece, wet: boolean, dt: number, calm: boolean)
 		p.alpha = if calm then 1 else 0
 	elseif not wet and p.wet then
 		p.wet, p.dry, p.grow = false, 0, 1
+		setDull(p, true) -- the head still lies on it, so nobody sees the shine go
 	end
 	if p.wet then
 		p.grow = math.min(1, p.grow + dt / GROW)
@@ -185,7 +185,6 @@ local function stepPiece(p: Piece, wet: boolean, dt: number, calm: boolean)
 		if p.dry < SHRINK then
 			p.alpha = math.max(p.alpha, STAIN_ALPHA * smooth(p.dry / SHRINK))
 		else
-			setDull(p, true)
 			p.alpha = math.min(1, STAIN_ALPHA + (1 - STAIN_ALPHA) * (p.dry - SHRINK) / (STAIN - SHRINK))
 		end
 	end

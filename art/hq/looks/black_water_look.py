@@ -65,14 +65,14 @@ def render(delivery, out, quick):
 
     def film(stain, group=''):
         def build(nt, b):
-            c = link_map(nt, '_Overlay', True, group)
+            c = link_map(nt, '_StainOverlay' if stain else '_Overlay', True, group)
             nt.links.new(c.outputs['Color'], b.inputs['Base Color'])
             n, nm = link_map(nt, '_Normal', group=group), nt.nodes.new('ShaderNodeNormalMap')
             nt.links.new(n.outputs['Color'], nm.inputs['Color'])
             nt.links.new(nm.outputs['Normal'], b.inputs['Normal'])
             a = nt.nodes.new('ShaderNodeMath')
             a.operation = 'MULTIPLY'
-            a.inputs[1].default_value = .4 if stain else 1
+            a.inputs[1].default_value = .45 if stain else 1
             nt.links.new(c.outputs['Alpha'], a.inputs[0])
             nt.links.new(a.outputs[0], b.inputs['Alpha'])
             if stain:
@@ -159,17 +159,17 @@ def render(delivery, out, quick):
         """head: studs from the drain. dried: this many pieces behind... the front has drawn back from."""
         made = []
         for i, (x, y, dx, dy) in enumerate(path):
-            wet_here = head >= (i + 1) * 4 + 3.4
+            wet_here = head >= (i + 1) * 4 + 5.6
             if wet_here or i < dried:
                 made.append(lay('Film' + 'ABC'[i % 3], (x, y), (dx, dy), .01 if i % 2 else .0, wet if wet_here else dry,
-                                (1, (SEGS[i][4] - .1) / 4.6, 1), turned=(i // 3) % 2 == 1))
+                                (1, (SEGS[i][4] - .3) / 4.6, 1)))
         i = min(int(head // 4), len(path) - 1)
         x, y, dx, dy = path[i]
         s = head - i * 4 - 2
         tip = (x + dx * s, y + dy * s)
-        size = 8.4
-        length = min(max(head + 2.4, 2.4), size)
-        back = length / 2 - .4
+        size = 12.8
+        length = min(max(head + 2.5, 2.4), size)
+        back = length / 2 - .5
         made.append(lay('FilmHead', (tip[0] - dx * back, tip[1] - dy * back), (dx, dy), .02, wet, (1, length / size, 1)))
         made.append(lay('FilmPool', (0, 0), path[0][2:], .005, wet))
         return made, Vector((*tip, 0)), Vector((dx, dy, 0))
