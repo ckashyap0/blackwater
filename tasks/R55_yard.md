@@ -204,7 +204,7 @@ Trap: `BackupR46.YardBake2` stores containers, totes, transformers, pipe stacks 
 
 **Next, in order:** 1. Wake Studio (click into its window). 2. Play, run `tools/studio/r55/play_cam.luau` on the client, then `python tools/studio/r55/play_shots.py tools/studio/r55/shots_tanks_ground.json <out>`. Look for blank white paint, soft pod plates, seams, z-fighting on the ground. 3. Frame rate at four spots. 4. `props_swap.luau` with DRY = false, `texpack_yard.luau` until missing 0, WarmHolders, Play, save.
 
-## Status 23 Dec, 2:55 PM: props placed, whole yard SEEN in Play. Game saved v1897. NOT published
+## Status 23 Dec, 2:30 PM: props placed, whole yard SEEN in Play. Game saved v1897. NOT published
 - **White yard, cause:** the Studio program itself. After 23 hours open it drew every PBR surface blank, also a brand new one with only a colour map, while the same picture as a plain texture drew fine. Reopening the place did not help. Closing and restarting Studio did. Restart Studio before judging or rebuilding "blank" art.
 - `open_place` needs `universe_id` 10767297004, without it the call is refused.
 - Props and small buildings placed: 1,135 pieces, none solid, 126 old items in `BackupR55.YardProps`. Undo: delete the folders named `R55_Props`, put the backup back by `BackupOf`.
