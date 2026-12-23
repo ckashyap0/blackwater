@@ -131,3 +131,13 @@ Part 2 (hall light) is not started. Its scripts are in git (f85a43c), not in Stu
 - One lift door (`DoorL_Leaf`) gave no clear answer.
 - [UNCLEAR] what a player sees for either group. Studio draws both from the source pictures.
 - A plain copy of the Game does not start outside Studio: `PlaceConfig.Resolve` accepts only our two place ids, and `SessionService` wants a teleport from the Lobby. The cheap test is a small private place with one of each of these props and materials and no game scripts, opened on a PC and a phone. A full private copy (Lobby and Game with their own ids) can come later, for the phone and two players. Both need Chinmay's yes, because they publish something.
+
+## Repeat of the Floor 3 baseline: NOT DONE (motion, 23 December, 5:46 PM)
+- Studio was restarted at 1:54 PM. No Blender was running and nobody was in a playtest. Floor 3 loaded, but the view does not draw: 0 frames in 3 s, `ViewportSize` 1 x 1 in Play, and the picture failed. Nothing was measured, so there are no new numbers beside the old ones. Playtest stopped, turn released, nothing changed.
+- **The 1:06 to 1:38 PM numbers are in doubt until this is repeated.** Studio had been open about 23 hours and drew textured surfaces blank by 1:40 PM (found by the lead). That hits milliseconds and texture memory. Triangles and draw calls are probably less affected, but were not checked again.
+- To repeat once the view draws: `transfer3.luau` (Client), `arrived3.luau` (Server), a picture to check the colours, then `go.sh f3_read.luau`.
+
+## Part 2: stopped at the script comparison (same time)
+- **Ryan's agent is changing `LightingTiersController`.** The live file has 22,219 characters, git 18,762. Its new lines are dated "Dec 23 e5, Ryan": on Floor 4 each lamp's shadow is decided once, not by distance. The lead's order was to stop if Ryan changes one of these files.
+- The hall look does not edit that file. It needs only the new `F3HallLook` and hooks in `FiltrationController`. It does change bloom, which the tiers script switches on and off.
+- `AtmosphereController`, `RuntimeLighting` and `MobilePerf` are the same in Studio and git. `FiltrationController` in git is the live text (with floor3's longer toast line) plus the hall hooks. Nothing of the hall look is in Studio.
