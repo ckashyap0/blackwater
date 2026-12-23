@@ -50,7 +50,7 @@ Done: Floor 4 teammate revive (v1809), Floor 3 revive, objectives and outlines (
 5. **yard**: when nobody above is waiting. No Blender bakes while motion measures the frame rate.
 6. **codex**: from 27 December, only what `floor3` didn't capture.
 
-**Ryan's agent changed Floor 4 again tonight** (`Ryan_Dec22_floor4_night.md`): nearly every prop is new, including the five machines the lead had asked to leave for last, and Marty has a new catch. Its last confirmed save is v1853; later texture and Marty badge work may not be saved. Never roll back past it. It asks for small changes in `ReviveService` and `MartyFloor4`: don't make them until Chinmay says yes.
+**Ryan's agent changed Floor 4 again tonight** (`Ryan_Dec22_floor4_night.md`): nearly every prop is new, including the five machines the lead had asked to leave for last, and Marty has a new catch. Its last confirmed save is v1853; later texture and Marty badge work may not be saved. Never roll back past it. It asks for small changes in `ReviveService` and `MartyFloor4`. Chinmay said "Make the fixes" at 10:25 PM: motion does them in its next turn (`R62_floor4_catch_fixes.md`). Nobody else edits those files until then.
 
 If the session ahead of you is not ready, ask the lead or let it `leave` the line. Never take the turn out of order.
 
@@ -65,6 +65,7 @@ On 22 December Chinmay read the status of each session and wrote: "Yes get every
 | Floor 3: the same teammate revive. The lead asked Chinmay "Should I bring the revive back on Floor 3 too?" and the answer was "Yes" (22 December) | floor3, because its branch already edits `MartyF3` |
 | Floor 3 objectives in sentence case, like the other floors. One research agent on real water works signs. The signs themselves wait for Chinmay to see a proposal (`R59_floor3_signs.md`) | floor3 |
 | Missing white outlines on Floor 3 (filter wheels, climbing out) | floor3 |
+| The six small Floor 4 fixes Ryan's agent asked for (`R62_floor4_catch_fixes.md`). Chinmay, 22 December, 10:25 PM: "Make the fixes" | motion |
 | Measure the frame rate on every floor, then relight one Floor 3 room as a sample behind a switch that is off by default. Chinmay, 22 December, 10:10 PM: "Yes" | motion |
 | Floor 3 audit like Floor 4's: read-only, council, plan, Jetpost for Ryan | floor3-audit |
 | Build and install the service truck, then carry on down the R55 list | yard |
@@ -80,6 +81,6 @@ On 22 December Chinmay read the status of each session and wrote: "Yes get every
 - The 4 Floor 1 scripts and 12 art tools held in `R53_source_sync.md`.
 - Moving the Dosing film's path. Bring evidence first.
 - Placing the new gauges. Show the sample first.
-- Any Floor 4 change except the teammate revive above. The audit only reads.
+- Any Floor 4 change except the teammate revive and the six R62 fixes above. The audit only reads.
 
 The usage rules in `CLAUDE.md` still apply to everyone. An approval here is not a usage override.
