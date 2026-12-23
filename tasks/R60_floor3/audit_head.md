@@ -32,7 +32,7 @@ Round R60, 23 December 2026, Game v1873. Read-only: nothing on the floor, in the
 | 4 | The bypass chamber gets a main, a valve and moving water, and the wheel takes real effort | D1 |
 | 5 | The black water looks like water | D4 |
 | 6 | The header needs two people for as long as two are standing | A2 |
-| 7 | The objective bar never lies, and the last tape obeys the light rule | A3, A5 |
+| 7 | The objective bar never lies, and the last water comes close enough to be seen | A3, D3 |
 | 8 | Filter wheels face the player, on real operating stands | B4 |
 | 9 | Needles and lamps on the machines replace the black boards on sticks | B5, C2 |
 | 10 | Wear where hands and water have been, not one stain in a grid | E1 |
@@ -88,7 +88,7 @@ Solo, following the bar. Clock worked out from measured walks at walking speed.
 | ID | Sev | Finding | Evidence | What the player meets | |
 |---|---|---|---|---|---|
 | F3-13 | S1 | The two-player job rewards walking away | `_HeaderAlone` latches for good when one player at most is within 40 studs of pump or wheel, 132 studs apart | A pair pumps once, one walks, done | V in code, not seen with two players |
-| F3-14 | S2 | Three of four players watch | One worker at the fan, analyser, filters and breakers | Joking, talking over the tape | V |
+| F3-14 | S2 | Three of four players watch | One worker at the fan, analyser, filters and breakers | Joking around while one works | V |
 | F3-15 | S3 | The best scene misses good crews | `TimeSlip.canRun` needs a player on the mezzanine in the bypass stage | Whoever goes straight to the wheel never sees 1974 | V |
 | F3-16 | S2 | The lift can leave before the payoff | The floor completes 10.7 s after the wheel, before the cut | The ending is lost | V in code |
 | F3-17 | S2 | The key can drop out of reach in the hatch | Multiplayer audit, still open | The floor stops for a crew | V in code |
@@ -97,11 +97,11 @@ Solo, following the bar. Clock worked out from measured walks at walking speed.
 | ID | Sev | Finding | Evidence | |
 |---|---|---|---|---|
 | F3-18 | S1 | The objective bar lies | Beat `lie`: "Go back to the lift" for 6 s. The true last order is almost the same sentence. About half of players get it | V |
-| F3-19 | S2 | The finale contradicts the light rule | Marty: "it goes for light". Last tape: "Keep to the lamps" | V |
+| F3-19 | S2 | The last scare plays behind the crew | The hatch is 22 studs from the stair, about 2 s of walking. The black water starts 150 studs behind them and needs 20 s | V |
 | F3-20 | S3 | "Fill both sample taps" | Bottles are filled, at taps | V |
 | F3-21 | S3 | "Get back up to the lift and go down" | Two directions in one line | V |
 | F3-22 | S3 | "Your arms were black" | Nothing on Floor 4 shows it any more | V |
-| F3-23 | S3 | Unused lines | KeyIn, TapDone, UnderFilm, tapes T2 to T7 | V |
+| F3-23 | S3 | Written lines that never play | KeyIn, TapDone, UnderFilm, the analyser result, tapes T2 to T7, both Shift Change lines (`_ShiftTape` returns at once since 13 December, Ryan: one radio line only) | V |
 
 ### Scares
 | ID | Sev | Finding | Evidence | |
@@ -111,7 +111,7 @@ Solo, following the bar. Clock worked out from measured walks at walking speed.
 | F3-26 | S3 | One of six personal beats can never play | `bed` is capped at 0, so half of the players lose a slot | V |
 | F3-27 | S3 | HIDE is offered when nobody can hunt | Closets open from Filter 4 to the end; hunts only in Filter 4 and Power | V |
 | F3-28 | S3 | After a solo catch the threat may be over | 60 to 90 s without him, and hunts live in two short stages | V numbers, I effect |
-| F3-29 | S3 | He can stay on the roof ladder for good | A catch still running when the floor completes is never cleaned up | V in code, unlikely |
+| F3-29 | S3 | He can stay on the roof ladder for good | `OnStage` skips a catch already running, and nothing steps him once the floor is complete | V in code, unlikely |
 
 ### Rooms and models
 | ID | Sev | Finding | Evidence | Bar | |

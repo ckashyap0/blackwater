@@ -171,7 +171,7 @@ All five independently say: (1) replace the filter order (and mostly the breaker
 Claims to check, with my result so far:
 - C1 filters answer themselves, breakers punish the same habit (outline): ACCEPTED (L3F Publish: Beds outlines next, Power outlines all four; order only on small boards, big sign label hidden).
 - C2 header latch rewards walking away: ACCEPTED from code (`_HeaderAlone`, near<=1). Not seen with two players.
-- C3 "Keep to the lamps" against "it goes for light": ACCEPTED (Config ShiftChange line 2 vs L3A1 line 8).
+- C3 "Keep to the lamps" against "it goes for light": **REJECTED (7:32 AM): `MartyF3:_ShiftTape` returns at once since 13 Dec (Ryan, one radio line only). The tape never plays. My pack was wrong. Audit, plan (A5, D3) and pack corrected.**
 - C4 the "lie" beat breaks trust in the bar (3 of 5 said it): ACCEPTED (X.lie; one of six beats, 3 drawn, so about half of players get it).
 - C5 one solo catch can end the threat: PARTLY. 60 to 90 s without him, hunts only in Filter4 and Power, two at most: true by numbers, not timed.
 - C6 the 1974 slip is missed by whoever goes to the wheel: check TimeSlip.canRun (below).
@@ -194,4 +194,5 @@ Batches: A scripts, B stations at hand, C filter hall job, D bypass and ending, 
 - Placement checked against parts (authored coords): RAW WATER tap at (-66.5,-292.5,-81.5) (free wall x -77..-56), FILTERED WATER at (38,-292.5,-81.5) (free wall x 32..44), both on the hall north wall facing +z -> into the hall is -z. Stair foot (0,-292.5,-104). Sample trip about 618 studs instead of 1,024 (arithmetic from the measured legs, not pathfound). Operating tables at the stands: x -66 / +66, z = stand z + 6 (-104,-154,-204), clear on all beds except bed 4 (work lamp at 61,-104). Basin wall top -287.3 is above a standing player's eyes (about -288), so players cannot see INTO a bed from the stand: the sight glass on the table must tell the story, plus spray above the coping.
 - Writing `R60_floor3_audit.md` = `audit_head.md` + object table + tail (`build_audit.py`). Score draft 58/100.
 - 7:27 AM: audit drafted (`R60_floor3_audit.md`, built by build_audit.py; 58/100). NEXT: reviewers + chairman after 8:00, council file, then the PLAN (IDs: A1-A12, B1, B3-B5, C1-C3, D1-D4 (D4 = film look, D3 = walk out), E1-E5, F1).
-- 7:40 AM: `plan_1.md` + `plan_2.md` -> `R60_floor3_action_plan.md` complete draft. NEXT: reviewers + chairman after 8:00 (usage below 65%), adjust plan to what they show, builder check of five items (fresh agent), vault note, Jetpost (tasks/R56_floor4_jetpost.md), wrap up.
+- 7:30 AM: `plan_1.md` + `plan_2.md` -> `R60_floor3_action_plan.md` complete draft. NEXT: reviewers + chairman after 8:00 (usage below 65%), adjust plan to what they show, builder check of five items (fresh agent), vault note, Jetpost (tasks/R56_floor4_jetpost.md), wrap up.
+- 7:32 AM: plan checked against code by me. Fixed: A5 (no tape line), A6/A8 (state stays Active, catch may finish), D3 (sheet is client-only today, hatch is 22 studs from the stair, so it starts at z -190 and the server owns it), moving parts need `spin=true` and move per landed step.

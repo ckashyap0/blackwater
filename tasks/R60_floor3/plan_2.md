@@ -19,7 +19,7 @@ Backup `BackupR60.B2_Film` (`L3.07_BlackWater`, `BlackWaterController`).
 Backup `BackupR60.B3_Stations` (`L3.04_Interactables`, `L3.07_StepGauges`, the props named below).
 
 ### B1. Sample taps at the foot of the stair
-- **Solves** F3-05, part of F3-01 (G1, G2). **Priority** 1. **Size** small. **Place and script** `Level3Floor`, `Config.Level3`.
+- **Solves** F3-05, F3-43, part of F3-01 (G1, G2). **Priority** 1. **Size** small. **Place and script** `Level3Floor`, `Config.Level3`.
 - **New places (free wall, checked against every part):** tap 1 RAW WATER at (-66.5,-292.5,-81.5), tap 2 FILTERED WATER at (38,-292.5,-81.5), on the hall's north wall, facing the hall (-z). Move the parts with Refs `SampleTap1` and `SampleTap2` there, 3.8 studs above the floor. The trip falls from 1,024 to about 620 studs (worked out from measured legs).
 - The old sinks in the chemical store and pump room stay as scenery without prompts. Their boards SAMPLE TAP 1 and 2 move with the taps. Delete `SampleTap3`, `TankValve1` to `3` and `PitPump1` to `3` from `04_Interactables` (F3-43) after a search shows no reader.
 - **Text:** `Samples='The water has gone bad. Take a sample at the raw water and filtered water taps (%d/2)'`, `SamplesLab='Take the samples up to the lab'`.
@@ -30,7 +30,7 @@ Backup `BackupR60.B3_Stations` (`L3.04_Interactables`, `L3.07_StepGauges`, the p
 ### B3. A real sample point
 - **Solves** F3-06 in part, `SampleSink` in the object table (L1, L3, M4). **Priority** 2. **Size** medium.
 - **Model `F3SamplePoint`,** two copies: a wall board 3.6 wide, 3 high, works green. Three small brass taps in a row over a cream enamel trough at 3.2 studs above the floor. A feed pipe, .35 thick, from the ceiling side into the board, a drain pipe down to the floor. One plate over the middle tap: `RAW WATER` or `FILTERED WATER`, black on cream, letters .22 high. A wire crate for six bottles below. At most 4,000 triangles.
-- The middle tap has a lever, Ref `TapLever1` and `TapLever2`, which turns 90 degrees while the hold runs (`LeverRef` on the target). A thin stream shows for the hold: clear, or brown at RAW.
+- The middle tap has a lever, Ref `TapLever1` and `TapLever2`, which turns 90 degrees when the sample is taken (`LeverRef` on the target). A thin stream shows for the hold: clear, or brown at RAW.
 - **Hold** stays 1.7 s.
 - **Accept:** pipes meet wall and floor (R2). Reads as a tap in a picture without its sign (R5).
 
@@ -119,19 +119,20 @@ Backup `BackupR60.B5_Bypass`.
 
 ### D2. The header console and the key
 - **Solves** F3-40 (L1, G2). **Priority** 2. **Size** medium. **Place** `L3.06_Props.Mezzanine.HeaderConsole` (20,-279), `KeyHook` (-20,-280), Refs `HeaderPump`, `GaugeHeader`, `KeyHook`, `BypassKey`.
-- **Model `F3HeaderConsole`:** a green works desk 4.5 wide with a sloping top, one large pressure dial (`GaugeHeader`), a long pump handle at the right (Ref `HeaderLever`, driven by the hold), two pipes into the wall. The dead screen goes. No screen replaces it.
+- **Model `F3HeaderConsole`:** a green works desk 4.5 wide with a sloping top, one large pressure dial (`GaugeHeader`), a long pump handle at the right (Ref `HeaderLever`, one swing for each stroke), two pipes into the wall. The dead screen goes. No screen replaces it.
 - **Model `F3KeyCabinet`:** a red steel cabinet 2 x 2.4 with an open door, five hooks, four empty with paper tags, the T key on the fifth, plate `BYPASS KEY`. A caged lamp above it, warm, range 12, no shadow.
 - **Free the space:** move the machines within 6 studs of the desk so that it stands alone against the wall.
 - **Accept:** from the top of the stair a player finds both without the outline. (R1, R5)
 
-### D3. The walk out uses the light rule
-- **Solves** F3-19, part of F3-28 (G1). **Priority** 2. **Size** medium. **Script** `F3ShiftChange`, `Config.Level3.ShiftChange`.
-- **Now:** black water runs behind the crew by itself. The player only walks.
-- **New:** the sheet follows at 9 studs a second. While the nearest player's torch is lit it runs at 13, so a walker (12) is reached and a runner is not. Reaching a player does what every film does: torch out, slow, haze. Nobody is hurt. It stops at the stair foot.
-- **Two warnings:** Marty's line on the landing and the new tape line (A5).
-- **Material:** the sheet is `Glass` now, which shines like the sky. Use the D4 surface.
-- **Edge cases:** nobody left in the hall: it stops. Reduce Motion: no change, it is slow. A player far ahead does not speed it up: only torches within 45 studs count.
-- **Accept:** torch on and walking: caught before the stair. Torch off and walking: never. Torch on and running: never. (R4)
+### D3. The last water comes close enough to be seen
+- **Solves** F3-19, part of F3-28 (G1). **Priority** 2. **Size** medium. **Scripts** `Level3Floor`, `F3ShiftChange` (client), `Config.Level3.ShiftChange`. Needs A6, D4.
+- **Now:** after the cut the hall lamps die from the back, and each client draws a black sheet from the back wall (z -276) to z -124 in 18 s. The crew climbs out at z -126.5, two seconds from the stair, so nobody meets it. It hurts nothing and touches no torch.
+- **New, server:** when `Beat_LightsDie` is stamped, `_ShiftStep` runs from `_Step` in both branches (Active and Completed). It keeps one number, the authored z of the front, and publishes it as `ShiftFront` 5 times a second. It starts at z -190, two seconds after the lamps begin to die, and stops at z -112, short of the stair foot. Speed 8 studs a second. While a standing player in the hall within 45 studs of the front has a lit torch it is 12. A torch behind the front, or within 3 studs of it, goes out through `self._water:Snuff(player)`. Stop `_water` when the front has stopped, not before.
+- **New, client:** draw the sheet from `ShiftFront`, eased, and no longer from its own clock. Use the D4 surface: today it is `Glass`, which shines like the sky. Fingers run ahead of it towards a lit torch. The low glow path stays.
+- **What it asks of the player:** linger with the torch on and it is there in about 5 s, with it off in about 8. Walk and it never arrives. Nobody is hurt or slowed.
+- **Words:** none. Marty's line on the landing is the warning. No radio line.
+- **Edge cases:** nobody in the hall: it runs at 8 and stops. A late joiner reads `ShiftFront`. Reduce Motion: no change, it is slow.
+- **Accept:** from the hatch, looking back, the water is in view within 2 s of the end of the cut. A stand-in who waits there with a lit torch loses it in 4 to 7 s. One who walks at once never does. The torch works again in the next floor. (R1, R4)
 
 # Batch 6: surfaces and rooms
 Backup `BackupR60.B6_Art`. Each item can be its own turn.
@@ -184,6 +185,7 @@ Backup `BackupR60.B6_Art`. Each item can be its own turn.
 - **Accept:** a first-time player finds each place with signs and outlines. No sign says what to do. (R1, R5)
 
 # Not planned, on purpose
+- **The wait before the first outline in dosing (F3-11).** It is the lesson. A5 gives the bar a line for it. Watch it in the first playtest.
 - **No new room and no new monster.** The floor has enough space.
 - **The dosing lesson, the landing talk and the booth stay as they are.** The council named each of them as the thing not to touch.
 - **A job for a fourth player at Filter 4 and the breakers.** Two sides at the breakers and up to four filters in the wash already share most of the work.

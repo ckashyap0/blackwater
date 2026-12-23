@@ -22,6 +22,7 @@ Settled, not questions: Marty may be seen and heard here outside a chase as the 
 - **Scripts** (git mirror `places/game/src`). Server, in `ServerScriptService/GameServer/Floors`: `Level3Floor` (all jobs), `StepHold` (stepped holds with a gauge), `Level3Windows` (dose and scope), `BlackWaterReach` (film), `MartyF3`, `HideSpots`. Shared: `Config/Level3`, `Utilities/MartyF3Client`, `Utilities/MartyTalk`, `Utilities/F3Beats/*`, `Utilities/F3ShiftChange`. Client: `FiltrationController`, `BlackWaterController`, `F3WindowController`, `ObjectiveController`.
 - **Holds.** `Config.Level3.Holds.Step` is .3 and `InteractionService` adds .5, so a step is .8 s. A new step length is written below as the total the player feels: set `holdDuration` to that minus .5.
 - **StepHold.** A job is `stepJob(id,refName,stage,def,can)`. `def.read` drives the gauge, `def.check` may refuse a step at `begin` or `land`, `def.kick` returns how many steps are lost, `def.done` ends the job.
+- **Moving parts.** `SetPieceController` turns a part when its target has `LeverRef` (with `LeverDeg`, `LeverAxis`) or `SpinRef`, and `EHWorkProgress` changes. A `stepJob` publishes that number only with `spin=true` in its `def`, and only when a step lands, so the part moves after each step, not during the hold. A plain `job` sets `EHWorkProgress` to 1 on its target in `complete`. An endless job (the header pump) sets 1, then 0 after .4 s. Put each moving part in a Model of its own with the pivot at its hinge: the controller turns the whole parent Model.
 - **Refs.** Scripts find parts by the attribute `Ref`. Keep every `Ref`, tag and attribute named under an item.
 - **Security.** The server decides everything. A client sends nothing except through `InteractionService` and the existing `Level3Task` remote. Every `complete` checks stage, distance and `EHLifeState` Alive. After a change to a server file run the server review from `CLAUDE.md`.
 - **Checks.** `Development.Level3Checks` has 14 checks. An item that changes a rule changes its check in the same commit.
@@ -73,7 +74,7 @@ Backup `BackupR60.B1_Scripts` (every script named here). No models change except
 - **Accept:** search finds no caller except the debug line. The floor plays from lift to lift. (R6)
 
 ### A5. Words
-- **Solves** F3-12, F3-19 to F3-23. **Priority** 2. **Size** small. **Scripts** `Config.Level3`, `MartyTalk`.
+- **Solves** F3-12, F3-20 to F3-23. **Priority** 2. **Size** small. **Scripts** `Config.Level3`, `MartyTalk`.
 
 | Key | Now | New |
 |---|---|---|
@@ -84,17 +85,16 @@ Backup `BackupR60.B1_Scripts` (every script named here). No models change except
 | `Text.KeyOnHookSolo` | Pump the header on the mezzanine, then take the key | The filters are lost. Pump the header on the mezzanine, then take the key |
 | `Text.BypassOpen` | Bypass is open. Climb out | same |
 | `Text.Lift` | Get back up to the lift and go down | Take the lift down |
-| `ShiftChange.Lines[2]` | The water's coming in behind the dark. Keep to the lamps. Walk to the lift. Don't stop. | The water's coming in behind the dark. It wants your light. Walk to the lift. Don't stop. |
 | `L3A1` line 4 | Your arms were black. Are you even human? | You ran at us! Are you even human? |
 
-- Delete `KeyIn`, `TapDone`, `UnderFilm`, `WrongBed` (with C3), `AnalyserResult` (with C1) and tapes `T2` to `T7`, `TP`, after a search shows no reader.
+- Delete `KeyIn`, `TapDone`, `UnderFilm`, `WrongBed` (with C3), `AnalyserResult` (with C1) tapes `T2` to `T7` and `TP`, and `ShiftChange.Lines` with `MartyF3:_ShiftTape`, after a search shows no reader. Ryan asked for one radio line only, at the start of the floor (13 December). Keep it so.
 - **Accept:** `OpenAtLine` is still 8 and the barrier opens on the light warning. Each line fits the bar at 375 px wide in two lines. (R6)
 
 ### A6. The lift waits for the ending
-- **Solves** F3-16 (H5). **Priority** 2. **Size** small. **Script** `Level3Floor` (`_SetStage`, `_Payoff`).
-- **Now:** `CompleteObjective` runs the moment the stage becomes Lift. The cut may come up to 8 s later.
-- **New:** in `_SetStage('Lift')` only set the stage. Call `CompleteObjective` from one function `_Finish`, run once: `Cinematic.LEAD+CUT.Payoff+.5` seconds after `_Payoff` starts, or 16 s after the stage began, whichever is first.
-- **Edge cases:** `_state` stays Active for these seconds, so `_Step` must not start a hunt: `MartyF3` already allows hunts only in Filter4 and Power. If the run is suspended when the timer ends, try again every second. Everyone left: the run ends as now.
+- **Solves** F3-16 (H5). **Priority** 2. **Size** small. **Script** `Level3Floor` (`_SetStage`, `_Payoff`, `_Step`).
+- **Now:** `CompleteObjective` runs the moment the stage becomes Lift. The payoff cut comes when the chamber is empty, or 8 s later (`Payoff.After`).
+- **New:** in `_SetStage('Lift')` only set the stage. A new function `_Finish`, run once, calls `CompleteObjective` and sets `_state='Completed'`. It runs `Cinematic.LEAD+CUT.Payoff+.5` seconds after `_Payoff` starts, or 18 s after the stage began, whichever is first.
+- **Edge cases:** `_state` stays Active for these seconds, so `_Step` keeps running its normal branch. That is wanted: the payoff check runs there too, and a catch already in progress can end (A8). Film: let `_water:Stop()` run in `_Finish`, or when the D3 sheet has stopped, not before. If the run is suspended when the timer ends, try again every second. Everyone left: the run ends as now. `Level3Checks` reads `Completed` at once after the wheel: move that check behind the timer.
 - **Accept:** a stand-in waiting in the lift cannot leave before the cut ends. `CompleteObjective` is called once. (R4, R6)
 
 ### A7. The key can always be reached
@@ -103,9 +103,10 @@ Backup `BackupR60.B1_Scripts` (every script named here). No models change except
 - **Accept:** carrier leaves the game, dies and drops at the top, middle and foot of the ladder: the key ends in reach each time and stays outlined. (R4)
 
 ### A8. Marty leaves when the floor is done
-- **Solves** F3-29. **Priority** 3. **Size** small. **Scripts** `Level3Floor:_Step`, `MartyF3`.
-- **New:** when `_Finish` runs, call `MartyF3:Retire()`: end any hunt, finish a catch already running, then state `Hidden`, no new state after it.
-- **Accept:** force a catch, complete the floor in the middle of it: the caught player still goes down or returns, and `MF3State` is Hidden within 5 s. (R4)
+- **Solves** F3-29. **Priority** 3. **Size** small. **Scripts** `MartyF3`, `Level3Floor`. Needs A6.
+- **Now:** `OnStage('Lift')` hides him, unless he is in the middle of a catch (`Kill`). Then nothing hides him, because `MartyF3:Step` no longer runs once the floor is complete.
+- **New:** add `MartyF3:Retire()`: sets `self.retired=true`. When a `Kill` ends and `retired` is set, enter `Hidden` with `until_=math.huge`. `_SetStage('Lift')` calls it. If a catch still runs when `_Finish` is due, `_Finish` waits for it, 6 s at most. Do not use `Stop()`: it ends him in the middle.
+- **Accept:** force a catch, complete the floor in the middle of it: the caught player still goes down or returns, and `MF3State` is Hidden before the lift can leave. (R4)
 
 ### A9. The PRESSURE board stops hiding the valve
 - **Solves** part of F3-34 (G3). **Priority** 2. **Size** small. **Place:** `L3.07_StepGauges.GaugeDosing`, `GaugeDosingBracket`, `GaugeDosingPost`.
