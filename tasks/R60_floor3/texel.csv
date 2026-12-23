@@ -1,0 +1,691 @@
+mesh|copies|tris|surface|px_per_stud|finish|size|example
+84887090933697|6|452|0.6|0|V:BW5_P_Galv|0.7x0.4x0.7|15_R45.SumpLamp.BW3_BulbCage.Galv
+97052393431354|6|44|0.6|0|V:BW5_P_DarkSteel|0.4x0.2x0.4|15_R45.SumpLamp.BW3_BulbCage.Steel
+75081905117949|1|560|0.0|0|V:Plastic|0.5x0.1x0.1|MartyMarkers.Marty.FaceCards
+120249937225789|90|60|78.3|0|V:BW5_P_DarkSteel|0.3x0.7x24.2|01_Shell.Trusses.Purlin
+70907965483580|35|24|64.0|0|V:BW5_P_DarkSteel|0.5x0.7x24.2|01_Shell.Trusses.Stringer
+79870164401037|8|8384|3114.9|0|V:BW5_P_DarkSteel|300.8x9.2x1.4|01_Shell.Trusses.Truss7.Truss
+136788258404183|43|1536|39.1|0|V:BW5_P_PaintGrey|4.6x4.6x2.3|06_Props.HallFill.ValveTreeRiser.Elbow.RailElbow90__Galv
+116884458537148|1|120|24.7|0|V:BW5_P_DarkSteel|4.9x4.8x1.0|00_Kept.Fan.FanRotor.Steel
+74024249292279|1|280|6.8|0|V:BW5_P_DarkSteel|5.6x5.6x0.1|00_Kept.Fan.FanHousing.Steel
+84484346512533|45|92|11.0|0|V:Neon|2.6x0.1x2.6|06_Props.StoreLamps.F3HighBay.F3HighBay__Lamp
+97931447844743|4|24|46.7|0|V:Glass|3.8x6.3x0.0|06_Props.Entry.F3GlassCabinet.ENT_GlassCabinet_Glass
+136125350355147|3|60|0.4|0|V:Glass|0.5x0.5x0.0|06_Props.Entry.F3Compressor.F3Compressor__Glass
+124678567477598|4|36|0.1|0|V:Neon|0.2x0.2x0.1|06_Props.Entry.F3PolymerUnit.F3PolymerUnit__GreenLamp
+128031564415536|4|12|2.6|0|V:Glass|1.4x0.9x0.0|06_Props.Entry.F3PolymerUnit.F3PolymerUnit__Glass
+109289620060850|4|36|0.1|0|V:Neon|0.2x0.2x0.1|06_Props.Entry.F3PolymerUnit.F3PolymerUnit__Amber
+96354780299748|2|12|9.4|0|V:Glass|1.4x3.2x0.1|06_Props.Entry.F3Chlorinator.ENT_Chlorinator_Glass
+98361547635913|3|12|1.2|0|V:Glass|0.1x2.3x0.1|06_Props.BigPlant.Dressing.F3DosingSkid.F3DosingSkid__Glass
+102637209035944|3|36|0.0|0|V:Neon|0.1x0.1x0.0|06_Props.Entry.F3DosingSkid.F3DosingSkid__GreenLamp
+93968816719917|3|36|0.0|0|V:Neon|0.1x0.1x0.0|06_Props.Entry.F3DosingSkid.F3DosingSkid__Amber
+136505745417058|1|12|0.9|0|V:Glass|0.9x0.5x0.0|06_Props.Entry.F3FloorScale.F3FloorScale__Screen
+138668649840796|38|324|2.0|0|V:Glass|2.6x0.6x0.0|06_Props.Entry.F3GaugeBoard.F3GaugeBoard__Glass
+137803812018342|1|36|0.1|0|V:Neon|0.1x0.2x0.2|06_Props.PumpRoomFill.F3BeltPress.F3BeltPress__Amber
+103601833448293|1|36|0.1|0|V:Neon|0.1x0.2x0.2|06_Props.PumpRoomFill.F3BeltPress.F3BeltPress__GreenLamp
+132373089077628|1|12|4.0|0|V:Glass|0.0x1.2x1.6|06_Props.PumpRoomFill.F3BeltPress.F3BeltPress__Glass
+128480257693273|1|36|0.1|0|V:Neon|0.1x0.2x0.2|06_Props.PumpRoomFill.F3BeltPress.F3BeltPress__RedLamp
+130456949748425|15|52|0.8|0|V:Neon|0.4x0.4x0.4|06_Props.PumpRoomFill.F3WallPhone.F3WallPhone__Amber
+119899854572515|10|120|2.1|0|V:Neon|2.8x0.7x0.4|06_Props.PumpRoomFill.F3WorkLamp.F3WorkLamp__Lamp
+129181255656733|1|36|0.1|0|V:Neon|0.2x0.2x0.1|06_Props.FanRoomFill.F3AirHandler.F3AirHandler__GreenLamp
+140648598535589|2|172|97.7|0|V:Glass|7.8x0.1x7.8|06_Props.HallFill.F3MixTank.F3MixTank__Water
+136788258404183|16|1536|23.9|0|V:BW3_PipeBlue|3.6x3.6x1.8|06_Props.BigPlant.PlantPipes.TankVent.Elbow.RailElbow90__Galv
+136788258404183|2|1536|4.7|0|V:BW5_P_PaintRed|1.6x1.6x0.8|06_Props.HallRack.RackRun.Elbow.RailElbow90__Galv
+82132064252411|14|92|0.5|0|V:Glass|0.6x0.6x0.0|06_Props.MezzFill.F3PressureVessel.F3PressureVessel__Glass
+92082711710198|7|76|0.6|0|V:Glass|0.6x0.6x0.0|06_Props.MezzFill.F3Transformer.F3Transformer__Glass
+100581129861240|15|216|0.5|0|V:Neon|11.8x0.2x0.1|06_Props.MezzFill.F3MCC.F3MCC__Amber
+76144526030392|15|216|0.5|0|V:Neon|11.8x0.2x0.1|06_Props.MezzFill.F3MCC.F3MCC__GreenLamp
+136864495273491|15|72|6.0|0|V:Glass|12.4x0.7x0.0|06_Props.MezzFill.F3MCC.F3MCC__Glass
+114025124246679|15|216|0.5|0|V:Neon|11.8x0.2x0.1|06_Props.MezzFill.F3MCC.F3MCC__RedLamp
+128768877985371|6|52|0.1|0|V:Neon|0.2x0.2x0.1|06_Props.MezzFill.F3ControlCab.F3ControlCab__RedLamp
+86263200756027|6|92|0.5|0|V:Glass|0.6x0.6x0.0|06_Props.MezzFill.F3ControlCab.F3ControlCab__Glass
+72576156601450|6|52|0.1|0|V:Neon|0.2x0.2x0.1|06_Props.MezzFill.F3ControlCab.F3ControlCab__GreenLamp
+130802896645421|6|52|0.1|0|V:Neon|0.2x0.2x0.1|06_Props.MezzFill.F3ControlCab.F3ControlCab__Amber
+89558774353913|2|144|0.3|0|V:Neon|6.1x0.1x0.2|06_Props.MezzFill.F3OpConsole.F3OpConsole__Amber
+104893934031837|2|216|19.1|0|V:Fabric|1.8x2.6x2.0|06_Props.MezzFill.F3OpConsole.F3OpConsole__Fabric
+71883674886800|2|180|0.5|0|V:Neon|8.1x0.1x0.2|06_Props.MezzFill.F3OpConsole.F3OpConsole__GreenLamp
+116573922031826|2|180|0.5|0|V:Neon|8.1x0.1x0.2|06_Props.MezzFill.F3OpConsole.F3OpConsole__RedLamp
+102347524480722|2|216|13.1|0|V:Glass|7.0x1.6x0.0|06_Props.MezzFill.F3OpConsole.F3OpConsole__Screen
+100344196340040|3|24|35.4|0|V:Glass|3.4x5.7x0.0|06_Props.MezzFill.F3GlassCabinet.F3GlassCabinet__Glass
+117298768345645|1|80|0.9|0|V:Glass|0.2x3.2x0.2|06_Props.LabFill.R45_BuretteStand.LAB_BuretteStand_Glass
+89265894191694|2|12|0.1|0|V:Neon|0.3x0.1x0.0|06_Props.LabFill.F3FumeHood.F3FumeHood__GreenLamp
+83038750634138|2|12|32.0|0|V:Glass|5.4x2.9x0.0|06_Props.LabFill.F3FumeHood.F3FumeHood__Glass
+121755216182113|1|34|0.9|0|V:Glass|0.1x2.8x0.1|06_Props.LabFill.R45_CandleTurbidimeter.LAB_CandleTurbidimeter_Glass
+107792100344848|1|108|0.3|0|V:Glass|0.4x0.0x0.4|06_Props.LabFill.R45_ColonyCounter.LAB_ColonyCounter_Glass
+129931474404879|1|272|2.1|0|V:Glass|1.5x1.1x0.1|06_Props.LabFill.R45_NesslerRack.LAB_NesslerRack_Glass
+128401029352735|1|48|5.1|0|V:Glass|0.7x0.9x0.8|06_Props.LabFill.R45_Balance.LAB_Balance_Glass
+98847609266112|1|124|2.4|0|V:Glass|1.2x1.2x0.1|06_Props.LabFill.R45_ChartRecorder.LAB_ChartRecorder_Glass
+81108959752095|1|440|5.4|0|V:Glass|3.3x1.8x0.3|06_Props.LabFill.R45_ReagentShelf.LAB_ReagentShelf_Glass
+131964019604919|4|312|4.2|0|V:Glass|3.1x0.5x0.4|06_Props.LabFill.F3JarTester.LAB_JarTester_Glass
+115362039248009|2|46|0.2|0|V:Glass|0.2x0.2x0.2|06_Props.LabFill.F3Turbidimeter.LAB_PHMeter_Glass
+94413784189830|8|76|0.6|0|V:Glass|0.6x0.6x0.0|06_Props.HallFill2.F3TreatVessel.F3TreatVessel__Glass
+93478330915020|5|12|4.0|0|V:Glass|1.6x1.2x0.0|06_Props.HallFill2.F3UVSkid.F3UVSkid__Glass
+107493226438825|5|36|0.1|0|V:Neon|0.2x0.2x0.1|06_Props.HallFill2.F3UVSkid.F3UVSkid__Amber
+87823410319628|5|36|0.1|0|V:Neon|0.2x0.2x0.1|06_Props.HallFill2.F3UVSkid.F3UVSkid__RedLamp
+77081907114872|5|36|0.1|0|V:Neon|0.2x0.2x0.1|06_Props.HallFill2.F3UVSkid.F3UVSkid__GreenLamp
+103936626752941|4|52|0.1|0|V:Neon|0.2x0.2x0.1|06_Props.SideFill.F3RORack.F3RORack__RedLamp
+107729643066537|4|52|0.1|0|V:Neon|0.2x0.2x0.1|06_Props.SideFill.F3RORack.F3RORack__GreenLamp
+136806222920031|4|52|0.1|0|V:Neon|0.2x0.2x0.1|06_Props.SideFill.F3RORack.F3RORack__Amber
+116018145861212|2|240|41.4|0|V:Glass|3.8x5.3x0.7|06_Props.CentreFill.F3Chlorinator.F3Chlorinator__Glass
+136788258404183|10|1536|1.2|0|V:BW5_P_Galv|0.8x0.8x0.4|06_Props.DayTankOutlets.Outlet.Elbow.RailElbow90__Galv
+104995439310947|1|12|1.8|0|V:Glass|1.1x0.8x0.0|06_Props.MezzPlant.F3UPSCabinet.F3UPSCabinet__Screen
+95534454986479|1|36|0.1|0|V:Neon|0.1x0.1x0.1|06_Props.MezzPlant.F3UPSCabinet.F3UPSCabinet__RedLamp
+116312810878998|1|36|0.1|0|V:Neon|0.1x0.1x0.1|06_Props.MezzPlant.F3UPSCabinet.F3UPSCabinet__GreenLamp
+116597592743315|1|36|0.1|0|V:Neon|0.1x0.1x0.1|06_Props.MezzPlant.F3UPSCabinet.F3UPSCabinet__Amber
+110564068878975|1|36|2.1|0|V:Glass|3.3x0.5x0.0|06_Props.MezzPlant.F3AnalyserRack.F3AnalyserRack__Screen
+107897880636574|1|84|0.1|0|V:Neon|2.7x0.1x0.1|06_Props.MezzPlant.F3AnalyserRack.F3AnalyserRack__GreenLamp
+111363425422687|1|180|3.0|0|V:Glass|2.9x1.0x0.3|06_Props.MezzPlant.F3AnalyserRack.F3AnalyserRack__Glass
+81271932699475|1|36|0.0|0|V:Neon|0.1x0.1x0.1|06_Props.MezzPlant.F3DosingPumpSkid.F3DosingPumpSkid__RedLamp
+89738657447924|1|60|1.8|0|V:Glass|0.3x2.1x0.3|06_Props.MezzPlant.F3DosingPumpSkid.F3DosingPumpSkid__Glass
+131076052855878|1|36|0.0|0|V:Neon|0.1x0.1x0.1|06_Props.MezzPlant.F3DosingPumpSkid.F3DosingPumpSkid__GreenLamp
+109420304997415|1|104|2.3|0|V:Glass|2.8x1.0x1.9|06_Props.FanRoomPlant.F3FilterBank.F3FilterBank__Glass
+79251091231199|1|12|0.5|0|V:Glass|0.8x0.3x0.1|06_Props.FanRoomPlant.F3VFDPanel.F3VFDPanel__Screen
+88725365265397|1|36|0.1|0|V:Neon|0.1x0.1x0.1|06_Props.FanRoomPlant.F3VFDPanel.F3VFDPanel__GreenLamp
+135010352841967|1|36|0.1|0|V:Neon|0.1x0.1x0.1|06_Props.FanRoomPlant.F3VFDPanel.F3VFDPanel__Amber
+78556832725407|1|248|39.2|0|V:Fabric|3.3x6.2x4.4|06_Props.FanRoomPlant.F3CentrifugalFan.F3CentrifugalFan__Fabric
+96080598947952|8|36|0.0|0|V:Neon|0.1x0.1x0.0|06_Props.WallLightsF5.EmergencyLight_ConcN.F4EmergencyLight__GreenLamp
+71534833600263|8|152|0.7|0|V:Neon|1.5x0.4x0.3|06_Props.WallLightsF5.EmergencyLight_ConcN.F4EmergencyLight__Lamp
+75547809008220|1|44|0.1|0|V:Neon|0.2x0.1x0.2|06_Props.Mezzanine.HeaderConsole.F3HeaderConsole__Amber
+82651582189430|1|44|0.1|0|V:Neon|0.2x0.1x0.2|06_Props.Mezzanine.HeaderConsole.F3HeaderConsole__GreenLamp
+73680482819565|1|124|1.6|0|V:Glass|1.0x1.0x0.0|06_Props.Mezzanine.HeaderConsole.F3HeaderConsole__Glass
+133767543998058|1|44|0.1|0|V:Neon|0.2x0.1x0.2|06_Props.Mezzanine.HeaderConsole.F3HeaderConsole__RedLamp
+111596282827896|11|92|0.5|0|V:Neon|0.5x0.5x0.1|06_Props.HallLamps.EmergencyLamp.F3EmergencyLamp__RedLamp
+115899548844975|1|128|3.8|0|V:BW3_PipeBlue|1.1x1.1x1.0|06_Props.BigPlant.PlantPipes.TankFill.Elbow.RailMitre90__Galv
+106401291367695|23|92|0.9|0|V:Neon|0.6x0.6x0.2|06_Props.BigPlant.Dressing.F3WallLamp.F3WallLamp__Lamp
+124019726495572|3|92|0.5|0|V:Glass|0.5x0.5x0.0|06_Props.BigPlant.Dressing.F3ChemTank.F3ChemTank__Glass
+132150272054660|1|28|7.7|0|V:Glass|0.2x12.5x0.2|06_Props.BigPlant.SouthStrip.F3Scrubber.F3Scrubber__Glass
+124168690734460|3|36|19.4|0|V:Glass|0.3x22.3x0.3|06_Props.BigPlant.TankFarm.F3BulkTank.F3BulkTank__Glass
+74166641379316|1|36|0.1|0|V:Neon|0.1x0.1x0.1|06_Props.Lab.F3Analyser.F3Analyser__GreenLamp
+79706171910702|1|12|4.9|0|V:Glass|2.0x1.2x0.0|06_Props.Lab.F3Analyser.F3Analyser__Screen
+136550579017892|1|760|135.6|81|SA 512|6.6x6.6x1.0|00_Kept.Fan.FanHousing.ConsoleGrey
+136884901151514|2|10292|18.7|98|SA 1024|1.8x8.9x1.1|06_Props.Eyewash.EyewashStation_Lab.R53_F3Drench
+108024595673024|1|8330|46.7|102|SA 1024|2.5x6.6x1.6|MartyMarkers.Marty.Outfit
+121842329423331|253|1008|22.7|118|SA 1024|0.2x3.5x3.5|06_Props.BigPlant.PlantPipes.ScrubberDuct.Flange
+95389516438448|1|576|242.6|127|SA 1024|8.0x8.0x3.4|06_Props.Entry.F3Workbench.ENT_Workbench
+87297186364361|12|2324|48.8|128|SA 1024|3.8x3.6x0.2|Ventilation.VentRoute35_LabToOffice.EndA.VentCover.R53_F3VentCover
+122385516900520|2|888|320.1|139|SA 1024|6.0x7.2x2.2|06_Props.Entry.F3Lockers.ENT_Lockers
+96748258993255|1|612|148.3|154|SA 1024|3.3x8.0x1.9|06_Props.Entry.F3ControlCab.ENT_ControlCab
+133225864064593|4|216|0.3|165|SA 1024|0.2x0.7x0.0|17_Anomalies.B.Clocks.Clock_Lab.HandHour.Blade
+101184218095968|2|444|91.2|165|SA 1024|4.6x8.7x1.0|06_Props.Entry.F3Chlorinator.ENT_Chlorinator
+105831017834970|4|216|0.3|167|SA 1024|0.1x1.0x0.0|17_Anomalies.B.Clocks.Clock_Lab.HandMinute.Blade
+112181107773577|1|132|30.3|167|SA 1024|2.0x6.8x3.2|06_Props.Entry.F3StepLadder.ENT_StepLadder
+93501223276501|1|1500|287.2|168|SA 1024|10.1x6.3x5.3|06_Props.Entry.F3OpConsole.ENT_OpConsole
+102547421651361|1|7122|11.9|176|SA 1024|2.5x4.2x1.2|MartyMarkers.Marty.Skin
+117354668589849|1|9696|18.6|183|SA 1024|1.8x1.2x0.9|06_Props.MartysThings.MartysRadio.R53_MartysRadio
+114819742767023|3|1108|24.2|183|SA 1024|3.0x2.0x0.2|06_Props.Entry.Services.DuctGrille_R53
+113126665412924|166|692|5.2|186|SA 1024|0.2x2.1x2.5|06_Props.BigPlant.PlantPipes.TankVent.HangerClamp
+134906369223077|2|432|82.0|192|SA 1024|5.0x2.9x2.5|06_Props.Entry.F3OfficeDesk.ENT_OfficeDesk
+135242518768194|4|240|0.1|194|SA 1024|0.1x0.1x0.2|17_Anomalies.B.Clocks.Clock_Lab.Body.HubCap
+126629049176707|4|1456|206.0|199|SA 1024|4.0x7.0x1.8|06_Props.LabFill.F3GlassCabinet.ENT_GlassCabinet
+96441536473972|1|732|123.4|200|SA 1024|4.0x3.8x3.6|06_Props.Entry.F3IBC.ENT_IBC
+108683388033735|3|1204|4.1|207|SA 1024|0.7x1.4x0.5|15_R45.HatchLampSwitch.F3LureSwitchModel.F3LureSwitch
+93764471191764|1|576|80.4|208|SA 1024|3.5x4.3x2.3|06_Props.Entry.F3ToolChest.ENT_ToolChest
+94790812131090|4|3134|10.9|220|SA 1024|2.2x2.4x0.4|17_Anomalies.B.Clocks.Clock_Lab.Body.Case
+111396929658763|1|428|49.9|222|SA 1024|2.7x6.4x2.7|06_Props.Entry.F3DrumDolly.ENT_DrumDolly
+105590772241448|1|840|0.2|226|SA 1024|0.1x1.6x0.1|06_Props.MartysThings.MartysRadio.R53_MartysRadio_Aerial
+83098498136369|4|256|2.2|229|SA 512|1.1x1.6x3.7|06_Props.DosingFill.F3TonCylinders.F3TonCylinders__CableGrey
+113208018627365|10|236|1.5|230|SA 512|1.7x2.2x2.6|06_Props.PumpRoomFill.F3WorkLamp.F3WorkLamp__CableYellow
+138713074999234|3|64|0.9|235|SA 512|0.2x1.0x0.3|06_Props.Entry.F3Blower.F3Blower__Brass
+90208574154269|1|316|1.8|235|SA 512|0.8x1.2x3.0|06_Props.PumpRoomFill.F3BeltPress.F3BeltPress__CableGrey
+103750385300053|4|316|1.8|237|SA 512|0.1x3.4x1.9|06_Props.SideFill.F3RORack.F3RORack__CableGrey
+109445761333962|1|1152|3.4|237|SA 512|0.1x4.6x1.6|06_Props.FanRoomPlant.F3SparesRack.F3SparesRack__Rubber
+134970150260313|1|624|126.3|238|SA 512|15.7x8.7x3.2|06_Props.PumpRoomFill.F3SludgeScrew.F3SludgeScrew__Galv
+83802431653268|116|28|5.2|239|SA 512|10.6x0.2x0.2|06_Props.BigPlant.Dressing.CableTrays.F3CableTray.F3CableTray__CableBlue
+110174113548985|116|84|19.6|239|SA 512|10.6x0.2x0.8|06_Props.BigPlant.Dressing.CableTrays.F3CableTray.F3CableTray__CableGrey
+94405355909697|1|44|10.3|240|SA 512|1.7x1.7x1.4|06_Props.PumpRoomFill.F3SludgeScrew.F3SludgeScrew__Blue
+71793716057770|4|576|0.9|240|SA 512|0.1x1.2x0.9|06_Props.Pumps.SampleSink3.F3SampleSink__Galv
+100313702300085|2|220|18.8|241|SA 1024|1.2x3.9x1.2|06_Props.Entry.F3Bollard.ENT_Bollard
+120127171901151|4|44|0.1|241|SA 512|0.1x0.4x0.2|06_Props.Pumps.SampleSink3.F3SampleSink__Red
+92291535882422|3|580|8.8|241|SA 512|7.9x29.2x1.8|06_Props.BigPlant.TankFarm.F3BulkTank.F3BulkTank__Galv
+93134611316196|1|636|1.9|242|SA 512|1.3x1.3x0.1|06_Props.Entry.F3ActValve.F3ActValve__Red
+122834080563895|5|5832|166.1|242|SA 512|3.1x5.6x7.9|06_Props.PumpRoomFill.F3CableDrum.F3CableDrum__CableGrey
+106122787612155|2|1272|6.8|242|SA 512|0.1x7.5x1.7|06_Props.HallFill.F3ValveTree.F3ValveTree__Red
+91992355097625|8|1272|3.3|242|SA 512|0.1x12.7x1.2|06_Props.HallFill2.F3TreatVessel.F3TreatVessel__Red
+92970093644336|4|636|1.4|242|SA 512|1.1x0.1x1.1|06_Props.CentreFill.F3HorizTank.F3HorizTank__Red
+77983496514328|3|284|0.4|243|SA 1024|0.4x0.2x0.4|15_R45.HatchLampSwitch.F3LureSwitchModel.F3LureSwitch_Lever
+79584984074156|4|1360|2.3|243|SA 512|27.2x3.0x0.5|06_Props.SideFill.F3RORack.F3RORack__Red
+78699773459456|3|680|2.9|243|SA 512|3.8x10.1x9.0|06_Props.BigPlant.TankFarm.F3BulkTank.F3BulkTank__Red
+75134859470809|1|236|2.3|244|SA 512|0.8x4.9x1.3|06_Props.Entry.F3ActValve.F3ActValve__CableGrey
+94780894213912|1|128|0.8|244|SA 512|0.1x1.5x0.7|06_Props.Entry.F3Evaporator.F3Evaporator__CableGrey
+70925685748056|1|20|3.1|244|SA 512|0.1x10.2x0.1|06_Props.PumpRoomFill.F3Gantry.F3Gantry__CableGrey
+72208653409265|4|1484|34.9|244|SA 512|2.1x3.9x2.1|06_Props.PumpRoomFill.F3DrumDolly.F3DrumDolly__Blue
+91806286184344|3|1340|100.9|244|SA 512|6.3x11.6x6.2|06_Props.StoreFill.F3Scaffold.F3Scaffold__Galv
+127774772220654|1|7136|234.8|244|SA 512|37.2x3.6x37.2|06_Props.Railings.F3RailPit.F3RailPit__Galv
+103914110723649|1|5320|233.4|244|SA 512|146.6x3.7x0.4|06_Props.Railings.F3RailMezzE.F3RailMezzE__Galv
+139368484168715|1|5320|233.4|244|SA 512|146.6x3.7x0.4|06_Props.Railings.F3RailMezzW.F3RailMezzW__Galv
+115385618325115|1|1532|30.5|244|SA 512|2.1x3.0x2.1|06_Props.MezzPlant.F3PartsWasher.F3PartsWasher__Blue
+85710382867340|1|1580|1.2|244|SA 512|0.3x3.5x0.1|06_Props.FanRoomPlant.F3CoolingCoil.F3CoolingCoil__Brass
+136734056772511|11|36|1.1|245|SA 512|0.3x1.1x0.3|06_Props.Entry.F3DayTank.F3DayTank__Galv
+91540857160934|1|20|0.3|245|SA 512|0.9x0.1x0.1|06_Props.Entry.F3FloorScale.F3FloorScale__CableGrey
+70725756154018|5|1228|68.9|245|SA 512|3.9x6.2x5.9|06_Props.PumpRoomFill.F3CableDrum.F3CableDrum__WoodWorn
+91074055561364|15|20|1.5|245|SA 512|0.1x3.6x0.1|06_Props.PumpRoomFill.F3WallPhone.F3WallPhone__Galv
+127271568572463|2|220|9.9|245|SA 512|1.1x8.4x0.1|06_Props.HallFill.F3MixTank.F3MixTank__Galv
+83438623143734|5|376|2.5|245|SA 512|7.6x2.2x0.2|06_Props.HallFill2.F3UVSkid.F3UVSkid__CableGrey
+135469580957443|3|48|0.6|246|SA 512|1.1x4.6x0.7|06_Props.Entry.F3Compressor.F3Compressor__Brass
+88654132508533|1|2080|94.4|246|SA 512|9.7x21.5x8.3|06_Props.StoreFill.F3Silo.F3Silo__Galv
+117292592095428|3|216|4.3|246|SA 512|2.0x4.8x0.3|06_Props.MezzFill.F3GlassCabinet.F3GlassCabinet__Blue
+107143433972400|1|152|2.4|246|SA 512|2.5x0.7x0.7|06_Props.MezzPlant.F3SpillKit.F3SpillKit__Rubber
+118164452508685|3|976|18.3|246|SA 512|1.7x7.8x2.8|06_Props.Hall.F3SafetyShower.F3SafetyShower__Green
+83211603534455|3|152|5.5|247|SA 512|2.1x4.3x6.0|06_Props.Entry.F3PalletJack.F3PalletJack__Rubber
+131526369269262|11|88|1.4|247|SA 512|2.7x0.3x0.4|06_Props.Entry.F3DayTank.F3DayTank__Blue
+80869143383428|1|28|1.0|247|SA 512|0.2x1.2x0.2|06_Props.Entry.F3Evaporator.F3Evaporator__Brass
+87355134385539|1|280|0.9|247|SA 512|8.5x0.2x5.5|06_Props.PumpRoomFill.F3BeltPress.F3BeltPress__Brass
+93994004963161|2|108|1.0|247|SA 512|2.2x1.5x0.3|06_Props.CentreFill.F3Chlorinator.F3Chlorinator__Red
+124263651851559|1|72|0.3|247|SA 512|2.2x0.2x0.2|06_Props.MezzPlant.F3DosingPumpSkid.F3DosingPumpSkid__Red
+119372584172667|1|36|0.6|248|SA 512|0.4x0.3x0.4|06_Props.Entry.F3Evaporator.F3Evaporator__Red
+86485283724125|2|728|24.2|248|SA 512|2.0x6.4x3.0|06_Props.PumpRoomFill.F3StepLadder.F3StepLadder__Galv
+103363033646548|5|988|12.1|248|SA 512|10.7x3.1x2.4|06_Props.HallFill2.F3UVSkid.F3UVSkid__Red
+77965067854041|1|576|1.3|248|SA 512|5.6x1.7x0.1|06_Props.MezzPlant.F3BatteryRack.F3BatteryRack__Red
+121485674913143|4|648|31.5|249|SA 512|8.7x7.7x3.6|06_Props.Entry.F3PolymerUnit.F3PolymerUnit__Blue
+120731166007232|116|144|27.4|249|SA 512|10.6x0.5x1.5|06_Props.BigPlant.Dressing.CableTrays.F3CableTray.F3CableTray__Galv
+124319355305755|4|1240|18.5|249|SA 512|2.1x6.5x2.4|06_Props.PumpRoomFill.F3DrumDolly.F3DrumDolly__Red
+82241561032862|4|112|0.4|249|SA 512|0.1x1.0x3.8|06_Props.DosingFill.F3TonCylinders.F3TonCylinders__Brass
+72805229720904|2|216|2.5|249|SA 512|2.3x3.2x0.4|06_Props.CentreFill.F3Chlorinator.F3Chlorinator__Brass
+101276282804197|8|152|0.9|249|SA 512|0.2x2.3x0.2|06_Props.WallLightsF5.EmergencyLight_ConcN.F4EmergencyLight__Galv
+135756384478350|1|216|0.6|250|SA 512|2.8x0.2x0.2|06_Props.MezzPlant.F3AnalyserRack.F3AnalyserRack__Red
+94874551699542|1|104|0.5|250|SA 512|0.4x0.4x0.2|06_Props.FanRoomPlant.F3VFDPanel.F3VFDPanel__Red
+75507914349718|4|144|0.2|250|SA 512|2.2x0.1x1.4|06_Props.Pumps.SampleSink3.F3SampleSink__Rubber
+71841428151142|3|260|115.8|251|SA 512|4.2x4.1x3.2|06_Props.Entry.F3Blower.F3Blower__Blue
+93835369045360|2|112|0.7|251|SA 512|2.0x0.1x3.0|06_Props.PumpRoomFill.F3StepLadder.F3StepLadder__Rubber
+128505428201740|3|240|3.2|251|SA 512|3.0x0.6x1.8|06_Props.PumpRoomFill.F3ToolChest.F3ToolChest__Rubber
+97829036373731|3|240|3.6|251|SA 512|6.2x0.6x6.6|06_Props.StoreFill.F3Scaffold.F3Scaffold__Rubber
+92453082361772|2|760|42.2|251|SA 512|3.0x6.6x3.0|06_Props.HallFill.F3ValveTree.F3ValveTree__Blue
+115629089970634|1|1160|13.5|251|SA 512|2.9x0.8x1.6|06_Props.MezzPlant.F3DosingPumpSkid.F3DosingPumpSkid__Blue
+84720591446308|1|1656|44.6|251|SA 512|2.8x1.9x1.6|06_Props.FanRoomPlant.F3CentrifugalFan.F3CentrifugalFan__Blue
+121350270637714|5|1744|121.8|251|SA 512|4.8x4.9x2.5|06_Props.BigPlant.PumpsBig.F3BigPump.F3BigPump__Blue
+117820418877490|3|288|10.0|251|SA 512|14.2x0.2x14.2|06_Props.BigPlant.TankFarm.F3BulkTank.F3BulkTank__HeavyRust
+130160582038411|1|552|39.9|252|SA 512|2.5x5.0x2.7|06_Props.Entry.F3ActValve.F3ActValve__Blue
+135954492311005|1|240|5.7|252|SA 512|20.2x0.8x6.8|06_Props.PumpRoomFill.F3Gantry.F3Gantry__Rubber
+76571228154390|4|120|4.8|252|SA 512|2.6x1.0x1.0|06_Props.PumpRoomFill.F3DrumDolly.F3DrumDolly__Rubber
+113185452738959|3|76|5.0|253|SA 512|1.6x0.2x1.6|06_Props.Entry.F3Blower.F3Blower__Galv
+106298259112537|1|132|353.9|253|SA 512|16.2x6.6x5.3|06_Props.PumpRoomFill.F3BeltPress.F3BeltPress__Rubber
+78305270884981|2|1032|22.3|253|SA 512|2.6x8.1x4.9|06_Props.HallFill.F3ValveTree.F3ValveTree__Galv
+94923716569316|9|8592|297.5|253|SA 512|12.4x9.4x3.3|06_Props.MezzFill.F3CarboyRack.F3CarboyRack__Blue
+111036150882340|1|2916|28.7|254|SA 512|16.6x5.8x7.5|06_Props.PumpRoomFill.F3BeltPress.F3BeltPress__Blue
+94878493736333|5|324|6.1|254|SA 512|1.0x1.0x0.8|06_Props.PumpRoomFill.F3Workbench.F3Workbench__Blue
+72303469592870|5|324|9.0|254|SA 512|4.2x3.7x2.3|06_Props.PumpRoomFill.F3Workbench.F3Workbench__Red
+86186606426033|1|108|15.5|254|SA 512|1.6x2.0x1.4|06_Props.PumpRoomFill.F3Gantry.F3Gantry__Red
+123769724549534|1|432|4.9|254|SA 512|10.2x0.2x3.8|06_Props.FanRoomPlant.F3CentrifugalFan.F3CentrifugalFan__Rubber
+123730774271227|4|12|120.4|255|SA 512|11.2x0.1x5.2|06_Props.CentreFill.F3PolymerUnit.F3PolymerUnit__HeavyRust
+79789456245488|1|312|152.3|255|SA 512|20.0x7.2x6.2|06_Props.PumpRoomFill.F3BeltPress.F3BeltPress__Galv
+108184780919668|3|864|66.6|255|SA 512|3.4x3.4x1.9|06_Props.PumpRoomFill.F3ToolChest.F3ToolChest__Red
+134082808281535|1|108|35.8|255|SA 512|2.4x2.4x2.6|06_Props.PumpRoomFill.F3PlatePress.F3PlatePress__Blue
+125808439153145|10|324|0.8|255|SA 512|3.1x0.1x2.7|06_Props.PumpRoomFill.F3WorkLamp.F3WorkLamp__Rubber
+137087734670241|1|108|12.7|255|SA 512|1.6x1.2x1.6|06_Props.StoreFill.F3Silo.F3Silo__Blue
+123223657918915|3|1080|158.7|255|SA 512|5.6x4.0x6.1|06_Props.StoreFill.F3Scaffold.F3Scaffold__WoodWorn
+104345930860231|2|108|13.2|255|SA 512|1.8x1.4x1.4|06_Props.HallFill.F3MixTank.F3MixTank__Blue
+79324151053503|7|108|45.4|255|SA 512|5.3x0.2x3.9|06_Props.MezzFill.F3Transformer.F3Transformer__HeavyRust
+139809510835721|4|108|5.8|255|SA 512|0.3x4.8x0.3|06_Props.DosingFill.F3TonCylinders.F3TonCylinders__Galv
+95197855646871|8|216|3.5|255|SA 512|8.6x0.3x0.7|06_Props.HallFill2.F3TreatVessel.F3TreatVessel__HeavyRust
+79468275763253|5|2268|225.8|255|SA 512|12.2x6.6x3.5|06_Props.HallFill2.F3UVSkid.F3UVSkid__Blue
+83859602301545|4|3456|318.9|255|SA 512|24.5x9.5x4.7|06_Props.SideFill.F3RORack.F3RORack__Blue
+83251870180109|4|776|482.8|255|SA 512|20.2x10.1x8.1|06_Props.CentreFill.F3HorizTank.F3HorizTank__HeavyRust
+133411704508847|1|328|12.5|255|SA 512|3.1x1.4x2.0|06_Props.MezzPlant.F3PartsWasher.F3PartsWasher__Galv
+119970455582351|1|3240|92.4|255|SA 512|4.5x5.6x1.2|06_Props.MezzPlant.F3BinShelf.F3BinShelf__Blue
+75121706816114|1|432|24.8|255|SA 512|4.8x0.9x1.3|06_Props.FanRoomPlant.F3SparesRack.F3SparesRack__Cardboard
+125755253060729|1|108|4.0|255|SA 512|1.2x0.4x1.0|06_Props.FanRoomPlant.F3SparesRack.F3SparesRack__Red
+136939235398029|6|108|2.3|255|SA 512|0.8x0.5x0.6|06_Props.HideTables.F3HideTable.F3HideTable__Blue
+128436288605000|6|108|6.6|255|SA 512|1.6x0.7x1.0|06_Props.HideTables.F3HideTable.F3HideTable__Red
+116740017704665|1|108|8.2|255|SA 512|1.4x1.2x1.0|06_Props.BigPlant.SouthStrip.F3Scrubber.F3Scrubber__Blue
+80892490215193|3|12|114.6|256|SA 512|11.2x0.1x5.0|06_Props.Entry.F3Blower.F3Blower__HeavyRust
+140155715479187|1|12|30.4|256|SA 512|3.8x0.1x3.8|06_Props.Entry.F3Evaporator.F3Evaporator__HeavyRust
+73787814873472|6|336|25.1|256|SA 512|8.0x0.1x2.4|06_Props.Entry.Services.F3TrenchGrate.F3TrenchGrate__Galv
+137092609364803|1|12|9.4|256|SA 512|1.5x0.1x2.9|06_Props.PumpRoomFill.F3BeltPress.F3BeltPress__HeavyRust
+116048627398813|1|36|11.0|256|SA 512|11.7x0.1x2.4|06_Props.PumpRoomFill.F3SludgeScrew.F3SludgeScrew__HeavyRust
+80657039060672|5|108|74.9|256|SA 512|8.0x4.4x0.2|06_Props.PumpRoomFill.F3Workbench.F3Workbench__Cork
+87001198565842|5|108|42.9|256|SA 512|7.8x0.1x2.6|06_Props.PumpRoomFill.F3Workbench.F3Workbench__WoodWorn
+71259440750262|1|24|47.6|256|SA 512|23.0x0.1x5.4|06_Props.PumpRoomFill.F3PlatePress.F3PlatePress__HeavyRust
+99398386281679|1|132|252.2|256|SA 512|18.5x0.6x5.7|06_Props.PumpRoomFill.F3PlatePress.F3PlatePress__Galv
+93903640641511|1|120|12.0|256|SA 512|1.8x5.2x0.1|06_Props.FanRoomFill.F3AirHandler.F3AirHandler__Galv
+113404193684302|1|12|276.4|256|SA 512|18.4x0.1x7.4|06_Props.FanRoomFill.F3AirHandler.F3AirHandler__HeavyRust
+88930245910465|1|344|265.0|256|SA 512|9.1x4.1x9.1|06_Props.StoreFill.F3Silo.F3Silo__HeavyRust
+113393501748907|2|344|208.5|256|SA 512|8.1x2.7x8.1|06_Props.HallFill.F3MixTank.F3MixTank__HeavyRust
+79751981686805|5|24|10.0|256|SA 512|15.5x0.1x1.5|06_Props.HallRack.F3PipeRack.F3PipeRack__HeavyRust
+71486971236897|9|1728|324.7|256|SA 512|11.7x8.0x3.1|06_Props.MezzFill.F3CarboyRack.F3CarboyRack__Galv
+138740143309647|15|108|74.4|256|SA 512|14.1x0.3x2.3|06_Props.MezzFill.F3MCC.F3MCC__HeavyRust
+125494186793593|2|12|60.7|256|SA 512|10.1x0.1x2.9|06_Props.MezzFill.F3OpConsole.F3OpConsole__HeavyRust
+122078360363530|3|24|22.8|256|SA 512|3.7x2.1x1.4|06_Props.MezzFill.F3GlassCabinet.F3GlassCabinet__Galv
+102178308471444|12|576|23.5|256|SA 512|2.0x0.9x1.4|06_Props.LabFill.F3BottleCrate.F3BottleCrate__Blue
+123718402763428|5|12|76.7|256|SA 512|9.8x0.1x3.8|06_Props.HallFill2.F3UVSkid.F3UVSkid__HeavyRust
+132342207995607|1|108|4.4|256|SA 512|1.8x0.1x1.0|06_Props.MezzPlant.F3UPSCabinet.F3UPSCabinet__Galv
+124064531282990|1|636|24.0|256|SA 512|4.4x6.7x0.8|06_Props.MezzPlant.F3AnalyserRack.F3AnalyserRack__Galv
+95961217194944|1|420|13.1|256|SA 512|4.2x6.5x0.5|06_Props.MezzPlant.F3DosingPumpSkid.F3DosingPumpSkid__Galv
+96859469280139|1|12|0.7|256|SA 512|1.4x0.2x0.0|06_Props.MezzPlant.F3SpillKit.F3SpillKit__Red
+91087989200684|1|1404|132.6|256|SA 512|5.3x6.6x1.7|06_Props.MezzPlant.F3BinShelf.F3BinShelf__Galv
+98481040971364|1|108|3.0|256|SA 512|0.1x1.5x0.8|06_Props.MezzPlant.F3JibCrane.F3JibCrane__Red
+140228867026781|1|108|23.4|256|SA 512|0.1x5.8x1.9|06_Props.FanRoomPlant.F3SparesRack.F3SparesRack__WoodWorn
+76192953956720|5|108|99.2|256|SA 512|11.4x0.1x4.2|06_Props.BigPlant.PumpsBig.F3BigPump.F3BigPump__HeavyRust
+100917056307000|166|448|0.6|281|SA 1024|0.2x0.5x0.5|06_Props.HallFill2.LanePipes.HangerPlate
+116576782162980|2|5588|7.2|283|SA 1024|1.6x1.2x1.6|06_Props.Eyewash.EyewashStation_Lab.R53_F3EyeWash
+78717668986763|3|1800|138.6|291|SA 1024|4.9x6.6x1.6|06_Props.Entry.F3ChemShelf.ENT_ChemShelf
+131655803805694|1|504|27.0|337|SA 1024|1.7x2.9x1.8|06_Props.LabFill.R45_Incubator.LAB_Incubator
+125137875345702|1|172|9.5|342|SA 1024|1.9x0.1x1.2|06_Props.LabFill.R45_Ledger.LAB_Ledger
+87681728034983|2|636|25.9|389|SA 1024|1.8x6.9x1.2|06_Props.Entry.F3WallPhone.ENT_WallPhone
+134758893455282|1|4644|2.6|409|SA 1024|0.6x0.6x1.2|06_Props.MartysThings.MartysTorch.R53_MartysTorch
+120168277258147|1|648|0.5|419|SA 1024|0.7x0.3x0.1|06_Props.FanRoomPlant.F3VFDPanel.F3VFDPanel__DarkPlastic
+105043482545141|2|1824|1.2|427|SA 1024|8.8x0.0x1.1|06_Props.MezzFill.F3OpConsole.F3OpConsole__Chrome
+123987471615981|1|288|0.2|427|SA 1024|0.8x0.0x0.2|06_Props.Mezzanine.HeaderConsole.F3HeaderConsole__Chrome
+110816588634565|5|336|0.3|428|SA 1024|1.3x0.3x0.1|06_Props.HallFill2.F3UVSkid.F3UVSkid__Chrome
+71289062619247|4|396|0.5|437|SA 1024|1.6x1.2x0.2|06_Props.SideFill.F3RORack.F3RORack__Chrome
+93029042348736|1|528|3.1|439|SA 1024|5.5x1.7x0.8|06_Props.MezzPlant.F3BatteryRack.F3BatteryRack__Steel
+78811223472713|1|256|0.3|440|SA 1024|0.3x0.4x0.6|06_Props.FanRoomPlant.F3FilterBank.F3FilterBank__DarkPlastic
+91574859268539|4|44|0.2|453|SA 1024|0.3x0.3x0.1|06_Props.Pumps.SampleSink3.F3SampleSink__DarkSteel
+81894569216351|1|320|8.7|464|SA 1024|1.4x1.4x0.6|06_Props.LabFill.R45_ChartRecorder.LAB_ChartRecorder
+101536999533213|4|172|0.2|467|SA 1024|0.2x0.1x0.2|06_Props.Pumps.SampleSink3.F3SampleSink__Charcoal
+71099434364913|1|2660|63.1|468|SA 1024|4.3x2.4x0.8|06_Props.LabFill.R45_ReagentShelf.LAB_ReagentShelf
+134533995381884|2|180|0.5|472|SA 1024|8.1x0.1x0.2|06_Props.MezzFill.F3OpConsole.F3OpConsole__Charcoal
+123690044092879|1|3735|2.2|475|SA 1024|0.7x0.9x0.9|MartyMarkers.Marty.Hair
+101806760067426|10|920|8.4|477|SA 1024|3.0x1.1x1.2|06_Props.PumpRoomFill.F3WorkLamp.F3WorkLamp__DarkSteel
+120417782234396|11|160|0.1|478|SA 1024|0.4x0.4x0.2|06_Props.Entry.F3DayTank.F3DayTank__DarkSteel
+93422490944600|1|92|0.6|478|SA 1024|0.0x0.6x0.6|06_Props.FanRoomPlant.F3FilterBank.F3FilterBank__PaintCream
+127972377756801|10|196|8.5|479|SA 1024|2.9x7.1x2.5|06_Props.PumpRoomFill.F3WorkLamp.F3WorkLamp__Yellow
+133459600868706|9|144|0.6|479|SA 512|0.2x2.8x0.2|06_Props.TankFarmFill.F3DrumRack.F3DrumRack__Brass
+90146643785392|1|4680|4.0|479|SA 1024|0.8x6.9x0.7|06_Props.MezzPlant.F3JibCrane.F3JibCrane__Steel
+79720830826347|10|656|3.2|481|SA 512|1.6x1.6x0.1|06_Props.Hall.BedWheel3.F3BedWheel__Red
+110016924400622|1|108|0.8|481|SA 1024|0.8x0.4x0.1|06_Props.FanRoomPlant.F3VFDPanel.F3VFDPanel__Label
+82870524663262|1|676|7.3|481|SA 512|2.4x2.4x0.2|06_Props.Chamber.BypassWheelModel.F3BypassWheel__Red
+123278934543792|1|928|28.5|482|SA 1024|2.1x1.8x1.3|06_Props.PumpRoomFill.F3SludgeScrew.F3SludgeScrew__VGreen
+136182594130752|32|440|0.3|482|SA 512|0.3x1.2x0.1|06_Props.Extinguishers.FireExtinguisher.Extinguisher.Ext2_Hose
+132087522766425|16|452|2.9|483|SA 1024|1.2x0.5x1.2|06_Props.PumpRoomFill.F3EyewashWall.F3EyewashWall__Steel
+88586924289271|4|88|1.3|483|SA 1024|2.8x0.4x0.4|06_Props.MezzFill.F3DrumDolly.F3DrumDolly__Grey
+110202494471172|32|1108|3.3|483|SA 512|0.5x1.5x0.5|06_Props.Extinguishers.FireExtinguisher.Extinguisher.Ext2_Red
+86500794288280|3|1476|7.1|484|SA 512|3.9x1.7x1.7|06_Props.Entry.F3DosingSkid.F3DosingSkid__Galv
+133694304158949|3|636|1.9|484|SA 512|1.3x0.1x1.3|06_Props.BigPlant.Dressing.F3ChemTank.F3ChemTank__Galv
+71227183646908|16|336|1.1|485|SA 1024|0.4x2.4x0.6|06_Props.Entry.F3EyewashWall.F3EyewashWall__DarkSteel
+92132079047088|1|604|0.8|485|SA 1024|1.0x1.3x0.1|06_Props.FanRoomPlant.F3CoolingCoil.F3CoolingCoil__DarkPlastic
+100986952041647|1|44|0.4|485|SA 512|0.2x0.6x0.2|06_Props.Mezzanine.PumpLever.F3PumpLever__Red
+126725493101389|1|2468|49.5|486|SA 1024|16.0x9.1x3.3|06_Props.PumpRoomFill.F3SludgeScrew.F3SludgeScrew__Grey
+128687035079915|4|1992|708.4|486|SA 1024|24.4x6.7x3.2|06_Props.SideFill.F3RORack.F3RORack__PlasticAged
+120973885373637|4|556|16.5|486|SA 1024|0.8x1.9x5.4|06_Props.CentreFill.F3HorizTank.F3HorizTank__PaintGrey
+132909882057014|1|396|20.5|486|SA 1024|1.5x12.4x2.1|06_Props.BigPlant.SouthStrip.F3Scrubber.F3Scrubber__PaintGrey
+94585728820432|3|6312|240.1|487|SA 1024|58.9x3.6x34.9|06_Props.Railings.F3RailBed6.F3RailBed6__Yellow
+77549636106605|3|6312|240.1|487|SA 1024|58.9x3.6x34.9|06_Props.Railings.F3RailBed3.F3RailBed3__Yellow
+129885832092818|1|100|0.2|487|SA 1024|3.7x2.5x1.7|06_Props.FanRoomPlant.F3FilterBank.F3FilterBank__Charcoal
+113820236193152|1|236|0.4|487|SA 1024|0.3x1.1x0.3|06_Props.FanRoomPlant.F3DamperSection.F3DamperSection__DarkPlastic
+101586646571368|1|696|34.9|487|SA 1024|0.8x13.9x1.4|06_Props.FanRoomPlant.F3CoolingCoil.F3CoolingCoil__Charcoal
+90916155290090|3|392|1.1|487|SA 1024|0.5x4.3x1.5|06_Props.Hall.F3SafetyShower.F3SafetyShower__Steel
+90865504304368|1|216|0.7|487|SA 512|0.2x0.7x1.0|06_Props.Lab.F3Analyser.F3Analyser__Galv
+106870759928339|1|108|56.4|488|SA 1024|8.0x2.0x2.0|06_Props.Entry.F3ActValve.F3ActValve__PaintGrey
+139150033015828|3|724|82.4|488|SA 1024|6.1x10.5x2.4|06_Props.Entry.F3Blower.F3Blower__PaintGrey
+106619919435595|1|884|250.3|488|SA 1024|17.4x6.5x5.5|06_Props.PumpRoomFill.F3BeltPress.F3BeltPress__Steel
+92562950259302|2|40|0.6|488|SA 1024|1.7x0.1x1.8|06_Props.PumpRoomFill.F3StepLadder.F3StepLadder__DarkSteel
+135037325129620|1|348|16.9|488|SA 1024|3.0x3.6x0.9|06_Props.PumpRoomFill.F3PlatePress.F3PlatePress__PaintGrey
+136426564302101|2|824|141.2|488|SA 1024|2.3x16.1x3.4|06_Props.HallFill.F3ValveTree.F3ValveTree__PaintGrey
+132569679621647|34|2988|38.5|488|SA 512|2.4x2.9x2.4|06_Props.MezzFill.F3Drum.F3Drum__Blue
+75484920347992|4|1256|165.8|488|SA 1024|8.0x2.4x6.0|06_Props.DosingFill.F3TonCylinders.F3TonCylinders__PaintGrey
+130043787380546|4|352|7.9|488|SA 1024|5.8x0.4x5.4|06_Props.DosingFill.F3TonCylinders.F3TonCylinders__Steel
+83457849745351|8|736|128.9|488|SA 1024|1.5x19.1x3.5|06_Props.HallFill2.F3TreatVessel.F3TreatVessel__PaintGrey
+129333581724874|4|584|12.1|488|SA 1024|26.6x5.6x2.7|06_Props.SideFill.F3RORack.F3RORack__Steel
+73590236039421|1|144|2.3|488|SA 1024|4.0x1.9x0.2|06_Props.MezzPlant.F3AnalyserRack.F3AnalyserRack__Steel
+127482008756345|1|108|1.1|488|SA 1024|0.7x0.7x0.1|06_Props.FanRoomPlant.F3VFDPanel.F3VFDPanel__Yellow
+134073141727707|1|104|4.2|488|SA 1024|3.9x2.5x0.3|06_Props.FanRoomPlant.F3CentrifugalFan.F3CentrifugalFan__Steel
+88336222415629|2|200|19.2|489|SA 1024|8.1x3.0x1.9|06_Props.HallFill.F3MixTank.F3MixTank__Yellow
+78710023680116|5|880|91.7|489|SA 1024|7.2x3.8x2.3|06_Props.HallFill2.F3UVSkid.F3UVSkid__Steel
+121751891105641|3|348|9.2|489|SA 1024|0.9x2.6x1.1|06_Props.BigPlant.TankFarm.F3BulkTank.F3BulkTank__PaintGrey
+126437814861506|3|52|2.4|490|SA 1024|0.5x1.3x0.6|06_Props.Entry.F3PalletJack.F3PalletJack__DarkSteel
+96842574084653|11|252|3.1|490|SA 1024|2.1x8.8x3.7|06_Props.Entry.F3DayTank.F3DayTank__Charcoal
+73035135653854|1|868|708.2|490|SA 1024|9.0x15.6x9.0|06_Props.StoreFill.F3Silo.F3Silo__PaintCream
+86439453178117|25|1884|27.5|490|SA 512|3.9x3.3x3.1|06_Props.MezzFill.F3IBC.F3IBC__Galv
+102577912627688|5|108|4.0|490|SA 512|1.4x1.2x0.1|06_Props.OfficeFill.F3KeyHook.F3KeyHook__WoodWorn
+81113923556298|1|156|0.5|490|SA 1024|0.5x2.3x0.2|06_Props.FanRoomPlant.F3DamperSection.F3DamperSection__Steel
+96682124811492|8|908|4.6|490|SA 1024|1.5x1.2x0.5|06_Props.WallLightsF5.EmergencyLight_ConcN.F4EmergencyLight__WhiteDirty
+116597044199983|1|924|429.6|490|SA 1024|6.0x17.4x6.5|06_Props.BigPlant.SouthStrip.F3Scrubber.F3Scrubber__FRP
+128764616743490|1|612|97.1|491|SA 1024|2.8x7.3x3.6|06_Props.Entry.F3Evaporator.F3Evaporator__PaintGrey
+137537107053919|1|636|2.7|491|SA 1024|1.8x14.7x1.7|06_Props.PumpRoomFill.F3Gantry.F3Gantry__Steel
+119288083265721|2|76|9.0|491|SA 1024|1.2x1.8x1.2|06_Props.HallFill.F3MixTank.F3MixTank__VGreen
+125055458025250|9|3416|66.9|491|SA 512|2.8x4.9x2.4|06_Props.MezzFill.F3DrumRack.F3DrumRack__Blue
+107799016317323|12|360|7.0|491|SA 1024|1.5x0.9x1.0|06_Props.LabFill.F3BottleCrate.F3BottleCrate__WhiteDirty
+128597917165484|2|488|4.7|491|SA 1024|3.3x2.8x1.7|06_Props.CentreFill.F3Chlorinator.F3Chlorinator__PlasticAged
+88575168696779|3|708|202.4|492|SA 1024|11.2x4.0x4.0|06_Props.Entry.F3Compressor.F3Compressor__PaintGrey
+125508003192754|4|172|6.4|492|SA 1024|7.9x0.2x1.0|06_Props.Entry.F3PolymerUnit.F3PolymerUnit__PlasticAged
+78226930744594|1|488|11.2|492|SA 1024|5.1x8.3x0.3|06_Props.Entry.F3Evaporator.F3Evaporator__Steel
+103661326850412|5|252|5.3|492|SA 1024|3.8x3.6x5.9|06_Props.PumpRoomFill.F3CableDrum.F3CableDrum__Charcoal
+102957851860539|1|68|6.5|492|SA 1024|1.0x1.6x1.0|06_Props.PumpRoomFill.F3PlatePress.F3PlatePress__VGreen
+117466427170827|1|5784|29.2|492|SA 1024|20.4x17.1x6.4|06_Props.PumpRoomFill.F3Gantry.F3Gantry__DarkSteel
+101070971047227|14|36|0.5|492|SA 512|0.2x0.5x0.2|06_Props.MezzFill.F3PressureVessel.F3PressureVessel__Red
+124768530522455|3|216|4.3|492|SA 1024|2.0x4.8x0.3|06_Props.MezzFill.F3GlassCabinet.F3GlassCabinet__PlasticAged
+88540190153652|3|216|4.3|492|SA 1024|2.0x4.8x0.3|06_Props.MezzFill.F3GlassCabinet.F3GlassCabinet__WhiteDirty
+77919152847544|2|76|5.3|492|SA 512|1.0x1.2x1.0|06_Props.LabFill.F3FumeHood.F3FumeHood__Galv
+95422615511615|4|1420|922.5|492|SA 1024|23.6x8.8x8.0|06_Props.CentreFill.F3HorizTank.F3HorizTank__PaintCream
+101712601891316|1|28|0.8|492|SA 1024|2.5x0.1x0.1|06_Props.MezzPlant.F3SpillKit.F3SpillKit__Steel
+116788110240171|9|144|0.4|492|SA 1024|0.6x0.6x0.1|06_Props.HideSpots.Closet_Concourse.F3HideCloset__Chrome
+89125375826072|1|108|1.8|492|SA 1024|1.0x0.8x0.1|06_Props.FanRoomPlant.F3VFDPanel.F3VFDPanel__Charcoal
+87737338079772|4|568|0.8|492|SA 1024|0.5x0.7x0.9|06_Props.Pumps.SampleSink3.F3SampleSink__Chrome
+71720048042073|4|72|0.9|493|SA 1024|4.5x0.3x0.4|06_Props.Entry.F3PolymerUnit.F3PolymerUnit__Steel
+117833437789771|1|24|8.0|493|SA 1024|7.1x0.1x7.1|06_Props.Entry.F3FloorScale.F3FloorScale__Yellow
+102111973677842|38|600|1.0|493|SA 512|2.1x0.9x0.2|06_Props.Entry.F3GaugeBoard.F3GaugeBoard__Galv
+102843285992267|2|28|1.0|493|SA 1024|0.2x1.6x0.2|06_Props.MezzFill.F3OpConsole.F3OpConsole__Steel
+112979841505486|12|264|0.9|493|SA 1024|1.4x0.1x0.8|06_Props.LabFill.F3BottleCrate.F3BottleCrate__Charcoal
+83596469443903|1|1248|7.1|493|SA 1024|2.2x6.2x2.1|06_Props.MezzPlant.F3DosingPumpSkid.F3DosingPumpSkid__DarkPlastic
+130535385240753|4|1008|189.8|494|SA 1024|7.6x5.8x3.4|06_Props.Entry.F3PolymerUnit.F3PolymerUnit__WhiteDirty
+140338097539783|4|120|9.2|494|SA 1024|5.1x1.2x0.9|06_Props.Entry.F3PolymerUnit.F3PolymerUnit__VGreen
+127037969586027|1|28|0.1|494|SA 1024|0.1x0.1x0.5|06_Props.Entry.F3ActValve.F3ActValve__Steel
+139288392580009|5|500|4.8|494|SA 1024|6.9x3.0x3.8|06_Props.PumpRoomFill.F3Workbench.F3Workbench__Steel
+104582776894594|1|112|0.4|494|SA 1024|20.4x0.1x6.1|06_Props.PumpRoomFill.F3Gantry.F3Gantry__Chrome
+102073549221492|4|56|1.2|494|SA 1024|2.7x3.6x1.5|06_Props.PumpRoomFill.F3DrumDolly.F3DrumDolly__DarkSteel
+82818479316187|3|112|0.4|494|SA 1024|6.4x0.1x6.1|06_Props.StoreFill.F3Scaffold.F3Scaffold__Chrome
+84652088505504|2|524|299.7|494|SA 1024|8.0x8.0x8.0|06_Props.HallFill.F3MixTank.F3MixTank__PaintGrey
+100272873434330|2|56|0.4|494|SA 1024|0.5x5.9x0.1|06_Props.HallFill.F3ValveTree.F3ValveTree__Steel
+87543921354286|8|1912|1040.6|494|SA 1024|9.6x23.8x9.0|06_Props.HallFill2.F3TreatVessel.F3TreatVessel__VGreen
+97639305850446|8|56|0.3|494|SA 1024|0.5x11.6x0.1|06_Props.HallFill2.F3TreatVessel.F3TreatVessel__Steel
+121707217960697|4|28|0.1|494|SA 1024|0.1x0.5x0.1|06_Props.CentreFill.F3HorizTank.F3HorizTank__Steel
+133224594241080|1|576|4.2|494|SA 1024|3.3x4.6x0.9|06_Props.MezzPlant.F3AnalyserRack.F3AnalyserRack__DarkPlastic
+90262713218960|1|472|3.5|494|SA 1024|1.9x0.7x0.7|06_Props.FanRoomPlant.F3CentrifugalFan.F3CentrifugalFan__PaintGrey
+112640036281581|3|56|0.3|494|SA 1024|0.1x0.5x0.1|06_Props.BigPlant.TankFarm.F3BulkTank.F3BulkTank__Steel
+124051476061441|11|880|244.8|495|SA 1024|5.2x8.8x5.2|06_Props.Entry.F3DayTank.F3DayTank__WhiteDirty
+107631786949282|20|124|6.5|495|SA 512|1.2x1.2x1.2|06_Props.Entry.F3HoseReel.F3HoseReel__CableGrey
+85536215141304|3|888|6.1|495|SA 1024|3.2x4.8x0.5|06_Props.MezzFill.F3GlassCabinet.F3GlassCabinet__Charcoal
+127013319215150|59|148|0.3|495|SA 512|1.0x1.2x0.3|06_Props.WallDress.F3JunctionBox.F3JunctionBox__Galv
+139822508396041|8|76|2.0|495|SA 1024|0.7x0.7x0.6|06_Props.HallFill2.F3TreatVessel.F3TreatVessel__Charcoal
+124938303032527|4|2048|110.5|495|SA 1024|27.1x8.3x4.2|06_Props.SideFill.F3RORack.F3RORack__PaintGrey
+103427527902968|1|36|0.1|495|SA 1024|0.1x0.1x0.1|06_Props.MezzPlant.F3PartsWasher.F3PartsWasher__Chrome
+101829338209093|4|532|20.2|495|SA 512|1.9x3.0x2.0|06_Props.Pumps.BackwashPump3.F3BackwashPump__Blue
+86936425203324|3|308|21.4|496|SA 1024|2.4x1.8x1.8|06_Props.Entry.F3Compressor.F3Compressor__VGreen
+126507811300703|4|104|3.0|496|SA 1024|1.6x0.5x0.6|06_Props.Entry.F3PolymerUnit.F3PolymerUnit__Grey
+125925712629495|16|192|2.9|496|SA 1024|1.3x3.7x0.7|06_Props.Entry.F3EyewashWall.F3EyewashWall__Yellow
+136952219766222|1|44|0.5|496|SA 1024|0.4x0.2x0.4|06_Props.Entry.F3ActValve.F3ActValve__Charcoal
+102688416598312|5|640|0.7|496|SA 1024|1.0x3.1x0.2|06_Props.HallFill2.F3UVSkid.F3UVSkid__DarkSteel
+100155274563116|1|568|2.6|496|SA 1024|2.6x0.6x0.3|06_Props.MezzPlant.F3DosingPumpSkid.F3DosingPumpSkid__Charcoal
+112466778808171|3|2002|2284.3|496|SA 1024|14.0x29.6x14.8|06_Props.BigPlant.TankFarm.F3BulkTank.F3BulkTank__FRP
+81130513249924|1|248|4.4|497|SA 1024|3.1x1.6x1.2|06_Props.PumpRoomFill.F3PlatePress.F3PlatePress__Steel
+130557986883716|9|1872|9.4|497|SA 1024|10.2x5.3x1.5|06_Props.MezzFill.F3CarboyRack.F3CarboyRack__Charcoal
+98715576511972|4|6144|40.9|497|SA 1024|26.6x9.3x5.4|06_Props.SideFill.F3RORack.F3RORack__DarkSteel
+114447426419865|3|52|0.8|498|SA 1024|0.5x0.5x0.3|06_Props.Entry.F3Blower.F3Blower__Charcoal
+89639651026641|9|320|0.3|498|SA 1024|12.3x0.1x3.0|06_Props.MezzFill.F3CarboyRack.F3CarboyRack__DarkSteel
+123626049196731|15|504|1.7|498|SA 1024|11.8x5.1x0.1|06_Props.MezzFill.F3MCC.F3MCC__Chrome
+106417436719948|1|2560|2.2|498|SA 1024|37.1x0.1x37.1|06_Props.Railings.F3RailPit.F3RailPit__DarkSteel
+100482345525931|1|2440|2.0|498|SA 1024|146.5x3.6x0.3|06_Props.Railings.F3RailMezzE.F3RailMezzE__DarkSteel
+114729893741716|1|2440|2.0|498|SA 1024|146.5x3.6x0.3|06_Props.Railings.F3RailMezzW.F3RailMezzW__DarkSteel
+82976210811728|3|2400|2.0|498|SA 1024|58.8x0.1x34.8|06_Props.Railings.F3RailBed6.F3RailBed6__DarkSteel
+88619212773863|3|2400|2.0|498|SA 1024|58.8x0.1x34.8|06_Props.Railings.F3RailBed3.F3RailBed3__DarkSteel
+81254135042909|32|612|0.9|498|SA 512|0.5x1.8x0.5|06_Props.Extinguishers.FireExtinguisher.Extinguisher.Ext2_Black
+80540294965928|3|60|1.2|499|SA 1024|0.6x0.6x0.3|06_Props.Entry.F3Compressor.F3Compressor__Charcoal
+126303196496834|1|120|2.3|499|SA 1024|0.6x1.8x0.3|06_Props.Entry.F3Evaporator.F3Evaporator__Charcoal
+132386648541110|2|608|199.8|499|SA 1024|9.8x2.9x5.2|06_Props.PumpRoomFill.F3Skip.F3Skip__Charcoal
+116480421399659|2|228|4.3|499|SA 1024|3.4x1.2x0.5|06_Props.CentreFill.F3Chlorinator.F3Chlorinator__Charcoal
+107034551233131|1|60|0.5|499|SA 1024|0.4x0.2x0.4|06_Props.Mezzanine.HeaderConsole.F3HeaderConsole__DarkSteel
+91592466243037|1|144|9.0|500|SA 1024|1.2x5.2x0.7|06_Props.Entry.F3FloorScale.F3FloorScale__PaintGrey
+124637502208391|2|468|13.8|500|SA 1024|2.6x7.2x2.6|06_Props.HallFill.F3MixTank.F3MixTank__Steel
+126190017582857|7|720|13.3|500|SA 1024|3.0x1.3x0.6|06_Props.MezzFill.F3Transformer.F3Transformer__Ceramic
+107079802329066|32|60|0.1|500|SA 512|0.2x0.1x0.2|06_Props.Extinguishers.FireExtinguisher.Extinguisher.Ext2_Brass
+85871302175317|6|12|1.7|501|SA 1024|1.0x0.8x0.0|06_Props.MezzFill.F3LabFridge.F3LabFridge__Paper
+140246913298228|1|784|3.9|501|SA 1024|2.2x3.4x2.3|06_Props.MezzPlant.F3SpillKit.F3SpillKit__DarkPlastic
+110444401905380|1|1488|85.5|501|SA 1024|8.4x11.6x1.9|06_Props.MezzPlant.F3JibCrane.F3JibCrane__Yellow
+95604882133922|1|60|0.9|502|SA 1024|0.2x0.6x0.6|06_Props.PumpRoomFill.F3PlatePress.F3PlatePress__Charcoal
+86570379966746|1|1096|440.3|502|SA 1024|21.2x17.8x6.6|06_Props.PumpRoomFill.F3Gantry.F3Gantry__Yellow
+112194923490063|15|336|0.4|502|SA 1024|0.5x0.8x0.1|06_Props.PumpRoomFill.F3WallPhone.F3WallPhone__Charcoal
+89180776008418|15|4968|6.9|502|SA 1024|1.1x1.7x0.7|06_Props.PumpRoomFill.F3WallPhone.F3WallPhone__DarkPlastic
+107934803691372|7|76|1.2|502|SA 1024|0.7x0.7x0.2|06_Props.MezzFill.F3Transformer.F3Transformer__Charcoal
+89036069078473|1|2080|181.5|502|SA 1024|3.0x7.2x5.5|06_Props.FanRoomPlant.F3CentrifugalFan.F3CentrifugalFan__VGreen
+77217180285205|4|864|55.5|502|SA 512|3.1x2.4x2.4|06_Props.Pumps.BackwashPump3.F3BackwashPump__Green
+121457404747825|1|800|2.9|502|SA 1024|3.0x13.4x5.2|06_Props.BigPlant.SouthStrip.F3Scrubber.F3Scrubber__DarkSteel
+92403751051665|1|836|39.1|503|SA 1024|1.6x1.6x2.4|06_Props.PumpRoomFill.F3BeltPress.F3BeltPress__VGreen
+93864530422682|3|2912|11.5|503|SA 1024|6.4x12.1x6.4|06_Props.StoreFill.F3Scaffold.F3Scaffold__DarkSteel
+137228989767007|4|4260|69.4|503|SA 1024|25.1x6.8x4.9|06_Props.SideFill.F3RORack.F3RORack__Charcoal
+117650903290749|3|576|13.7|503|SA 1024|9.5x28.0x10.7|06_Props.BigPlant.TankFarm.F3BulkTank.F3BulkTank__Grey
+78271418640929|11|380|0.6|504|SA 1024|0.6x0.6x0.1|06_Props.Entry.F3DayTank.F3DayTank__DarkPlastic
+99282548101215|1|2284|20.8|504|SA 1024|8.3x5.2x2.5|06_Props.Entry.F3ActValve.F3ActValve__DarkSteel
+89730439274640|5|1800|16.8|504|SA 1024|3.9x2.0x2.0|06_Props.PumpRoomFill.F3CableDrum.F3CableDrum__DarkSteel
+92704154617844|15|52|0.5|504|SA 1024|0.5x0.1x0.5|06_Props.PumpRoomFill.F3WallPhone.F3WallPhone__DarkSteel
+133149905010500|4|248|28.1|504|SA 1024|0.6x2.5x6.1|06_Props.DosingFill.F3TonCylinders.F3TonCylinders__Yellow
+101895406956970|1|972|15.4|504|SA 1024|3.2x6.9x0.9|06_Props.FanRoomPlant.F3VFDPanel.F3VFDPanel__Galv
+77320924044745|11|12|3.3|505|SA 1024|1.4x0.8x0.2|06_Props.MezzFill.F3DayTank.F3DayTank__Plate
+127635034258300|1|1620|706.5|505|SA 1024|16.1x4.5x4.4|06_Props.PumpRoomFill.F3PlatePress.F3PlatePress__PlasticAged
+109898720535134|1|124|2.6|505|SA 1024|1.1x1.1x0.2|06_Props.Mezzanine.HeaderConsole.F3HeaderConsole__Charcoal
+72781551184482|3|1252|9.3|505|SA 1024|13.7x29.7x16.8|06_Props.BigPlant.TankFarm.F3BulkTank.F3BulkTank__DarkSteel
+106637678806309|6|264|1.1|506|SA 1024|0.1x3.6x0.2|06_Props.Entry.F3LabFridge.F3LabFridge__Chrome
+75944767403022|20|696|29.6|506|SA 512|1.6x2.6x1.4|06_Props.Entry.F3HoseReel.F3HoseReel__Red
+87214789440276|9|6160|200.1|506|SA 1024|6.8x6.8x2.2|06_Props.MezzFill.F3CarboyRack.F3CarboyRack__WhiteDirty
+80176098150803|1|216|52.6|506|SA 1024|2.6x3.8x1.2|06_Props.FanRoomPlant.F3VFDPanel.F3VFDPanel__PaintGrey
+74771844817558|5|2644|301.3|506|SA 1024|4.6x3.9x3.4|06_Props.BigPlant.PumpsBig.F3BigPump.F3BigPump__VGreen
+112588434633698|3|12|6.0|507|SA 1024|2.4x0.8x0.3|06_Props.PumpRoomFill.F3Compressor.F3Compressor__Plate
+96389877272059|3|1944|199.7|507|SA 1024|3.8x3.7x2.9|06_Props.Entry.F3Blower.F3Blower__VGreen
+93127277803186|20|108|0.3|507|SA 512|0.2x0.5x0.1|06_Props.Entry.F3HoseReel.F3HoseReel__Brass
+121653834516124|1|4120|48.0|507|SA 1024|16.0x9.9x2.3|06_Props.PumpRoomFill.F3SludgeScrew.F3SludgeScrew__DarkSteel
+136290960753083|1|648|2.4|507|SA 1024|12.3x4.0x0.1|06_Props.FanRoomFill.F3AirHandler.F3AirHandler__Chrome
+84912976836291|1|1480|129.9|507|SA 1024|7.1x9.5x7.1|06_Props.StoreFill.F3Silo.F3Silo__DarkSteel
+121848132871655|16|540|31.2|507|SA 512|3.9x5.3x1.0|06_Props.MezzFill.F3ChemShelf.F3ChemShelf__Blue
+100897310615126|5|496|26.9|507|SA 1024|7.7x3.9x1.8|06_Props.HallFill2.F3UVSkid.F3UVSkid__Charcoal
+113846877754166|5|760|4.8|507|SA 1024|1.2x3.3x0.1|06_Props.HallFill2.F3UVSkid.F3UVSkid__Grey
+116828155438690|1|744|2.5|507|SA 1024|4.8x0.2x1.3|06_Props.MezzPlant.F3AnalyserRack.F3AnalyserRack__DarkSteel
+95707319704565|1|736|9.2|507|SA 1024|3.1x3.3x1.9|06_Props.MezzPlant.F3DosingPumpSkid.F3DosingPumpSkid__DarkSteel
+78963530229331|8|108|0.3|507|SA 1024|1.2x0.1x0.0|06_Props.WallLightsF5.EmergencyLight_ConcN.F4EmergencyLight__Charcoal
+87812481474294|3|380|29.7|508|SA 1024|2.5x4.0x6.1|06_Props.Entry.F3PalletJack.F3PalletJack__Yellow
+83968647782489|1|380|3.7|508|SA 1024|1.4x0.1x1.4|06_Props.PumpRoomFill.F3BeltPress.F3BeltPress__Grey
+89678132720927|2|108|4.7|508|SA 1024|1.8x0.4x0.8|06_Props.PumpRoomFill.F3StepLadder.F3StepLadder__Yellow
+73733344345885|3|216|3.5|508|SA 1024|3.4x3.7x1.6|06_Props.PumpRoomFill.F3ToolChest.F3ToolChest__Chrome
+110903106965890|2|3664|55.5|508|SA 1024|5.0x16.7x4.8|06_Props.HallFill.F3ValveTree.F3ValveTree__DarkSteel
+71561267624932|9|432|0.9|508|SA 1024|4.6x0.6x0.1|06_Props.HallFill.F3Lockers.F3Lockers__Chrome
+71857693060780|8|2876|46.6|508|SA 1024|3.8x20.7x8.7|06_Props.HallFill2.F3TreatVessel.F3TreatVessel__Grey
+124668511633900|2|372|6.9|508|SA 1024|3.6x5.2x0.4|06_Props.CentreFill.F3Chlorinator.F3Chlorinator__Grey
+85688429051838|1|260|8.2|508|SA 1024|3.0x0.9x2.2|06_Props.MezzPlant.F3PartsWasher.F3PartsWasher__DarkSteel
+82206852798366|1|1060|51.9|508|SA 1024|3.2x6.0x2.2|06_Props.MezzPlant.F3PartsWasher.F3PartsWasher__Steel
+71204545516090|1|52|0.1|508|SA 1024|0.2x0.2x0.0|06_Props.FanRoomPlant.F3DamperSection.F3DamperSection__PaintCream
+133411080519527|1|2604|19.7|508|SA 1024|3.6x9.8x4.3|06_Props.FanRoomPlant.F3DamperSection.F3DamperSection__DarkSteel
+98308431604741|1|108|2.6|508|SA 1024|0.6x1.0x0.5|06_Props.FanRoomPlant.F3DamperSection.F3DamperSection__Charcoal
+107453344671023|1|108|14.1|508|SA 1024|0.6x3.8x1.2|06_Props.FanRoomPlant.F3CentrifugalFan.F3CentrifugalFan__Yellow
+123310957664604|4|1064|41.2|508|SA 1024|2.5x4.5x1.6|06_Props.Lab.F3SampleSink.F3SampleSink__Steel
+123203941058144|3|108|6.7|509|SA 1024|1.0x2.5x0.3|06_Props.Entry.F3Compressor.F3Compressor__Yellow
+77007831721388|1|1520|56.9|509|SA 1024|8.1x2.9x2.9|06_Props.Entry.F3ActValve.F3ActValve__Grey
+81565119220893|3|380|11.5|509|SA 1024|0.1x2.6x2.6|06_Props.Entry.F3Blower.F3Blower__Grey
+134942150739899|2|360|26.5|509|SA 1024|9.3x3.9x6.2|06_Props.PumpRoomFill.F3Skip.F3Skip__DarkSteel
+109400172233484|5|584|23.0|509|SA 1024|8.0x3.9x2.9|06_Props.PumpRoomFill.F3Workbench.F3Workbench__DarkSteel
+75469470816827|1|108|7.8|509|SA 1024|1.1x1.2x1.2|06_Props.StoreFill.F3Silo.F3Silo__VGreen
+82383663583110|2|2996|151.2|509|SA 1024|4.5x14.1x3.9|06_Props.HallFill.F3ValveTree.F3ValveTree__Grey
+99861498946317|5|912|274.3|509|SA 1024|15.4x19.0x1.4|06_Props.HallRack.F3PipeRack.F3PipeRack__DarkSteel
+107911259684934|2|648|72.4|509|SA 1024|7.6x2.7x1.3|06_Props.MezzFill.F3OpConsole.F3OpConsole__Beige
+95373327561913|2|168|12.2|509|SA 1024|2.4x3.3x3.5|06_Props.MezzFill.F3OpConsole.F3OpConsole__DarkPlastic
+128083114669352|4|760|16.6|509|SA 1024|7.0x0.4x2.9|06_Props.CentreFill.F3HorizTank.F3HorizTank__Grey
+75094559300411|1|196|2.9|509|SA 1024|4.1x2.3x0.1|06_Props.MezzPlant.F3UPSCabinet.F3UPSCabinet__Charcoal
+72922212447700|1|324|14.1|509|SA 1024|3.6x1.3x0.5|06_Props.MezzPlant.F3AnalyserRack.F3AnalyserRack__PaintCream
+129632498352127|1|108|2.6|509|SA 1024|0.7x1.0x0.4|06_Props.MezzPlant.F3DosingPumpSkid.F3DosingPumpSkid__PaintGrey
+135255098181953|1|880|18.8|509|SA 1024|6.0x11.2x2.0|06_Props.MezzPlant.F3JibCrane.F3JibCrane__DarkSteel
+121282609539209|1|1364|11.4|509|SA 1024|2.4x7.5x1.0|06_Props.FanRoomPlant.F3VFDPanel.F3VFDPanel__DarkSteel
+115664933679111|5|108|19.8|509|SA 1024|1.8x2.0x1.8|06_Props.BigPlant.PumpsBig.F3BigPump.F3BigPump__Yellow
+126844943585412|3|540|51.2|510|SA 1024|3.2x3.1x2.4|06_Props.Entry.F3Compressor.F3Compressor__PaintGreen
+132668236715706|3|108|19.5|510|SA 1024|1.8x3.8x0.6|06_Props.Entry.F3Blower.F3Blower__Yellow
+107263932915165|15|460|69.7|510|SA 1024|10.2x8.1x0.3|06_Props.Entry.Services.F3ZoneSign.F3ZoneSign__DarkSteel
+97566041895287|1|3936|274.3|510|SA 1024|20.5x11.9x7.3|06_Props.PumpRoomFill.F3BeltPress.F3BeltPress__DarkSteel
+105328234254966|5|952|134.6|510|SA 1024|3.5x6.4x6.4|06_Props.PumpRoomFill.F3CableDrum.F3CableDrum__Wood
+101430118307655|15|432|23.7|510|SA 1024|1.8x2.5x1.2|06_Props.PumpRoomFill.F3WallPhone.F3WallPhone__PaintGrey
+139857931181548|1|108|2.5|510|SA 1024|0.8x1.4x0.1|06_Props.FanRoomFill.F3AirHandler.F3AirHandler__Charcoal
+119741913922856|2|172|116.6|510|SA 1024|8.2x0.4x8.2|06_Props.HallFill.F3MixTank.F3MixTank__DarkSteel
+90052900528253|4|304|44.5|510|SA 1024|7.2x2.6x6.8|06_Props.DosingFill.F3TonCylinders.F3TonCylinders__DarkSteel
+71084107058052|8|3744|449.4|510|SA 1024|10.6x23.9x12.5|06_Props.HallFill2.F3TreatVessel.F3TreatVessel__DarkSteel
+137364445255631|1|2304|104.3|510|SA 1024|6.2x3.0x1.3|06_Props.MezzPlant.F3BatteryRack.F3BatteryRack__Charcoal
+84639704272107|1|108|0.5|510|SA 1024|1.2x0.2x0.0|06_Props.MezzPlant.F3AnalyserRack.F3AnalyserRack__Label
+96277967913134|1|216|42.8|510|SA 1024|2.4x3.0x2.2|06_Props.MezzPlant.F3SpillKit.F3SpillKit__Yellow
+106413574628879|1|1512|42.9|510|SA 1024|3.8x5.6x1.2|06_Props.MezzPlant.F3BinShelf.F3BinShelf__Grey
+106078724655157|1|1756|116.8|510|SA 1024|6.5x7.0x2.1|06_Props.FanRoomPlant.F3SparesRack.F3SparesRack__Galv
+100898155035746|1|2576|20.5|510|SA 1024|7.0x9.7x4.0|06_Props.FanRoomPlant.F3DuctSilencer.F3DuctSilencer__DarkSteel
+126939432389832|1|108|0.4|510|SA 1024|1.2x0.1x0.0|06_Props.FanRoomPlant.F3CoolingCoil.F3CoolingCoil__Label
+125861113381647|32|60|0.0|510|SA 512|0.1x0.1x0.0|06_Props.Extinguishers.FireExtinguisher.Extinguisher.Ext2_Dial
+77317225804072|1|760|416.6|510|SA 1024|7.6x15.3x7.6|06_Props.BigPlant.SouthStrip.F3Scrubber.F3Scrubber__FRPDark
+91092544236339|1|380|20.2|510|SA 1024|3.5x0.1x3.5|06_Props.BigPlant.SouthStrip.F3Scrubber.F3Scrubber__Grey
+114322665944819|15|648|34.8|511|SA 512|4.2x0.4x3.6|06_Props.Entry.F3PalletSacks.F3PalletSacks__WoodWorn
+126892219195222|6|324|116.5|511|SA 1024|3.0x6.1x2.7|06_Props.Entry.F3LabFridge.F3LabFridge__WhiteDirty
+77032903955700|6|108|16.4|511|SA 1024|2.8x0.3x2.4|06_Props.Entry.F3LabFridge.F3LabFridge__DarkSteel
+96110170780689|3|1076|70.8|511|SA 1024|7.6x4.7x3.4|06_Props.Entry.F3Compressor.F3Compressor__DarkSteel
+78086168721726|4|108|40.5|511|SA 1024|2.2x4.5x1.6|06_Props.Entry.F3PolymerUnit.F3PolymerUnit__PaintGrey
+80775599671777|4|324|136.0|511|SA 1024|11.0x6.6x5.0|06_Props.Entry.F3PolymerUnit.F3PolymerUnit__DarkSteel
+90221962179020|16|108|3.6|511|SA 1024|1.4x1.2x0.1|06_Props.Entry.F3EyewashWall.F3EyewashWall__PaintGreen
+100562901021421|1|108|1.2|511|SA 1024|0.8x0.1x0.6|06_Props.Entry.F3FloorScale.F3FloorScale__DarkSteel
+72996697355060|3|768|154.7|511|SA 1024|13.2x3.2x4.8|06_Props.Entry.F3Blower.F3Blower__DarkSteel
+83772585128462|1|476|34.3|511|SA 1024|5.3x0.5x3.6|06_Props.Entry.F3Evaporator.F3Evaporator__DarkSteel
+139820035519786|7|164|19.0|511|SA 1024|5.2x1.6x0.5|06_Props.Entry.Services.F3WallSign.F3WallSign__DarkSteel
+126848239489793|1|492|620.0|511|SA 1024|19.9x11.8x5.8|06_Props.PumpRoomFill.F3BeltPress.F3BeltPress__PaintGrey
+102489604262808|2|1404|423.0|511|SA 1024|10.2x4.2x5.8|06_Props.PumpRoomFill.F3Skip.F3Skip__PaintGreen
+105382295568113|5|108|54.0|511|SA 1024|8.0x0.3x3.0|06_Props.PumpRoomFill.F3Workbench.F3Workbench__Wood
+115830525871512|3|1980|17.6|511|SA 1024|3.4x4.0x1.8|06_Props.PumpRoomFill.F3ToolChest.F3ToolChest__DarkSteel
+128593442256174|1|2000|692.1|511|SA 1024|18.3x4.4x4.4|06_Props.PumpRoomFill.F3PlatePress.F3PlatePress__Grey
+139525591838012|1|1836|438.2|511|SA 1024|26.2x6.4x5.4|06_Props.PumpRoomFill.F3PlatePress.F3PlatePress__DarkSteel
+127010083997098|3|432|25.8|511|SA 1024|5.6x4.3x5.9|06_Props.StoreFill.F3Scaffold.F3Scaffold__Yellow
+129719587006309|9|588|35.3|511|SA 1024|6.0x6.1x2.1|06_Props.HallFill.F3Lockers.F3Lockers__DarkSteel
+88673184380211|9|972|300.6|511|SA 1024|6.0x6.8x2.0|06_Props.HallFill.F3Lockers.F3Lockers__PaintGreen
+139167550827973|9|7776|129.2|511|SA 1024|11.7x8.3x3.2|06_Props.MezzFill.F3CarboyRack.F3CarboyRack__Yellow
+86331416807736|7|940|403.9|511|SA 1024|6.9x7.4x3.8|06_Props.MezzFill.F3Transformer.F3Transformer__PaintGreen
+98318278754734|15|2052|507.0|511|SA 1024|14.0x8.0x2.2|06_Props.MezzFill.F3MCC.F3MCC__PaintGrey
+123963517447324|2|324|208.0|511|SA 1024|10.0x3.6x3.0|06_Props.MezzFill.F3OpConsole.F3OpConsole__Console
+107391914848738|3|1404|148.1|511|SA 1024|4.0x7.0x1.7|06_Props.MezzFill.F3GlassCabinet.F3GlassCabinet__PaintGrey
+137444129355163|9|540|71.3|511|SA 1024|6.0x0.6x4.0|06_Props.DosingFill.F3BundTray.F3BundTray__Yellow
+108702787368670|4|108|71.5|511|SA 1024|11.7x0.4x2.6|06_Props.SideFill.F3RORack.F3RORack__Grey
+108518317379831|4|1708|204.1|511|SA 1024|15.9x10.9x8.9|06_Props.CentreFill.F3HorizTank.F3HorizTank__DarkSteel
+139086941054009|2|756|82.5|511|SA 1024|4.0x5.0x1.1|06_Props.CentreFill.F3Chlorinator.F3Chlorinator__PaintCream
+137018736441738|1|108|131.9|511|SA 1024|146.2x0.4x0.1|06_Props.Railings.F3RailMezzE.F3RailMezzE__Yellow
+83513894624157|1|108|131.9|511|SA 1024|146.2x0.4x0.1|06_Props.Railings.F3RailMezzW.F3RailMezzW__Yellow
+111634187391064|1|756|41.0|511|SA 1024|6.6x4.0x1.9|06_Props.MezzPlant.F3BatteryRack.F3BatteryRack__DarkSteel
+131197946730270|1|1728|29.7|511|SA 1024|6.1x1.7x1.3|06_Props.MezzPlant.F3BatteryRack.F3BatteryRack__Grey
+126235240910651|1|324|184.4|511|SA 1024|4.9x6.8x2.4|06_Props.MezzPlant.F3UPSCabinet.F3UPSCabinet__PaintCream
+138264353727154|1|108|0.9|511|SA 1024|1.4x0.3x0.0|06_Props.MezzPlant.F3UPSCabinet.F3UPSCabinet__Label
+105671957658364|1|924|37.8|511|SA 1024|5.0x7.7x2.5|06_Props.MezzPlant.F3UPSCabinet.F3UPSCabinet__DarkSteel
+86346471251647|1|540|39.9|511|SA 1024|4.4x0.6x2.6|06_Props.MezzPlant.F3DosingPumpSkid.F3DosingPumpSkid__Yellow
+105196051305020|1|108|0.7|511|SA 1024|0.8x0.4x0.0|06_Props.MezzPlant.F3DosingPumpSkid.F3DosingPumpSkid__Label
+99943579723092|1|108|2.1|511|SA 1024|1.4x0.7x0.0|06_Props.MezzPlant.F3SpillKit.F3SpillKit__Label
+70826172033091|1|108|0.9|511|SA 1024|1.0x0.4x0.0|06_Props.MezzPlant.F3JibCrane.F3JibCrane__Label
+117399619215796|9|600|36.8|511|SA 1024|4.4x7.0x3.3|06_Props.HideSpots.Closet_Concourse.F3HideCloset__DarkSteel
+135405965994701|9|216|1.6|511|SA 1024|2.9x0.4x0.0|06_Props.HideSpots.Closet_Concourse.F3HideCloset__Label
+133520767861583|1|2668|53.3|511|SA 1024|5.0x5.1x3.1|06_Props.FanRoomPlant.F3FilterBank.F3FilterBank__DarkSteel
+123211446317065|1|608|123.4|511|SA 1024|4.8x4.5x3.0|06_Props.FanRoomPlant.F3FilterBank.F3FilterBank__PaintGrey
+86623830774374|1|108|1.0|511|SA 1024|1.2x0.4x0.0|06_Props.FanRoomPlant.F3FilterBank.F3FilterBank__Label
+91885683227056|1|648|46.2|511|SA 1024|2.9x1.6x1.6|06_Props.FanRoomPlant.F3SparesRack.F3SparesRack__Charcoal
+117209116914229|1|108|1.3|511|SA 1024|1.2x0.5x0.0|06_Props.FanRoomPlant.F3DuctSilencer.F3DuctSilencer__Label
+120061418025078|1|940|142.9|511|SA 1024|6.6x9.6x3.7|06_Props.FanRoomPlant.F3DuctSilencer.F3DuctSilencer__Galv
+80387256221058|1|108|0.5|511|SA 1024|0.7x0.3x0.0|06_Props.FanRoomPlant.F3DamperSection.F3DamperSection__Label
+97016418865057|1|584|78.8|511|SA 1024|3.2x9.5x3.7|06_Props.FanRoomPlant.F3DamperSection.F3DamperSection__Galv
+137471633764679|1|108|0.9|511|SA 1024|1.0x0.4x0.0|06_Props.FanRoomPlant.F3CentrifugalFan.F3CentrifugalFan__Label
+80915653538134|1|3332|152.9|511|SA 1024|10.5x8.7x5.3|06_Props.FanRoomPlant.F3CentrifugalFan.F3CentrifugalFan__DarkSteel
+78938305006837|1|1092|43.7|511|SA 1024|6.4x16.0x2.4|06_Props.FanRoomPlant.F3CoolingCoil.F3CoolingCoil__DarkSteel
+112583337021978|6|1916|44.9|511|SA 1024|7.8x5.6x3.8|06_Props.HideTables.F3HideTable.F3HideTable__DarkSteel
+82770577586700|6|180|69.8|511|SA 1024|8.0x0.6x4.1|06_Props.HideTables.F3HideTable.F3HideTable__Steel
+70562436749285|1|108|11.9|511|SA 1024|3.2x0.2x1.6|06_Props.Mezzanine.HeaderConsole.F3HeaderConsole__Console
+90930766179870|1|216|63.5|511|SA 1024|3.2x5.4x2.0|06_Props.Mezzanine.HeaderConsole.F3HeaderConsole__PaintGrey
+127244604711856|3|108|6.1|511|SA 1024|1.8x0.1x1.6|06_Props.Hall.F3SafetyShower.F3SafetyShower__Plate
+96517110976773|5|996|136.6|511|SA 1024|11.3x5.5x4.0|06_Props.BigPlant.PumpsBig.F3BigPump.F3BigPump__DarkSteel
+86576082040203|3|2392|1697.8|511|SA 1024|14.1x25.9x15.1|06_Props.BigPlant.TankFarm.F3BulkTank.F3BulkTank__FRPDark
+89709993331768|6|72|0.4|512|SA 1024|2.5x0.1x0.0|06_Props.Entry.F3LabFridge.F3LabFridge__Charcoal
+76162970378225|1|108|107.0|512|SA 1024|7.0x0.3x7.0|06_Props.Entry.F3FloorScale.F3FloorScale__Plate
+85225258365601|6|12|34.7|512|SA 1024|7.8x0.0x2.2|06_Props.Entry.Services.F3TrenchGrate.F3TrenchGrate__Charcoal
+75388114096432|7|12|13.0|512|SA 1024|4.9x1.3x0.0|06_Props.Entry.Services.F3WallSign.F3WallSign__PaintCream
+91515563276616|15|108|54.6|512|SA 1024|9.8x2.4x0.3|06_Props.Entry.Services.F3ZoneSign.F3ZoneSign__PaintCream
+84969365811376|5|12|1.4|512|SA 1024|1.0x0.0x0.7|06_Props.PumpRoomFill.F3Workbench.F3Workbench__Paper
+122597848234735|1|372|386.6|512|SA 1024|18.2x12.9x7.2|06_Props.FanRoomFill.F3AirHandler.F3AirHandler__DarkSteel
+132793999384882|1|540|819.2|512|SA 1024|18.0x12.5x7.1|06_Props.FanRoomFill.F3AirHandler.F3AirHandler__PaintGrey
+82806369158522|1|12|4.6|512|SA 1024|1.4x1.2x0.2|06_Props.StoreFill.F3Silo.F3Silo__Plate
+92562023638226|2|108|35.1|512|SA 1024|8.4x0.2x1.8|06_Props.HallFill.F3MixTank.F3MixTank__Plate
+71728497330580|9|48|1.6|512|SA 1024|5.1x0.3x0.0|06_Props.HallFill.F3Lockers.F3Lockers__Plate
+89212803546032|16|96|81.8|512|SA 512|4.9x6.6x1.6|06_Props.MezzFill.F3ChemShelf.F3ChemShelf__Galv
+118647547982592|7|12|3.3|512|SA 1024|1.6x1.0x0.0|06_Props.MezzFill.F3Transformer.F3Transformer__Plate
+117345769000367|7|12|1.7|512|SA 1024|1.0x0.8x0.0|06_Props.MezzFill.F3Transformer.F3Transformer__Yellow
+82512056497987|15|324|84.8|512|SA 1024|14.1x7.4x2.3|06_Props.MezzFill.F3MCC.F3MCC__DarkSteel
+70561259748085|15|72|4.5|512|SA 1024|13.3x0.2x0.0|06_Props.MezzFill.F3MCC.F3MCC__Plate
+78603609684900|2|12|1.5|512|SA 1024|1.2x0.0x0.6|06_Props.MezzFill.F3OpConsole.F3OpConsole__Paper
+86927004985539|3|24|0.5|512|SA 1024|0.3x0.8x0.1|06_Props.MezzFill.F3GlassCabinet.F3GlassCabinet__Chrome
+120873805030700|13|192|28.2|512|SA 512|3.2x2.2x0.3|06_Props.WallDress.F3LouvreVent.F3LouvreVent__Galv
+110969165516245|9|12|44.3|512|SA 1024|5.8x0.1x3.8|06_Props.DosingFill.F3BundTray.F3BundTray__Plate
+113547459780104|9|36|9.7|512|SA 1024|4.5x0.3x3.8|06_Props.DosingFill.F3BundTray.F3BundTray__DarkSteel
+97782853412192|8|12|3.9|512|SA 1024|1.4x1.0x0.2|06_Props.HallFill2.F3TreatVessel.F3TreatVessel__Plate
+105066814078146|4|12|2.3|512|SA 1024|1.8x0.6x0.0|06_Props.SideFill.F3RORack.F3RORack__Plate
+71154992345104|2|12|2.9|512|SA 1024|2.0x0.6x0.1|06_Props.CentreFill.F3Chlorinator.F3Chlorinator__Plate
+116126162932025|1|432|48.6|512|SA 1024|6.2x1.7x1.8|06_Props.MezzPlant.F3BatteryRack.F3BatteryRack__Yellow
+108144539192187|1|12|0.2|512|SA 1024|1.0x0.1x0.0|06_Props.MezzPlant.F3BatteryRack.F3BatteryRack__Label
+83889050096354|1|108|44.2|512|SA 1024|4.0x5.4x0.1|06_Props.MezzPlant.F3AnalyserRack.F3AnalyserRack__WhiteDirty
+96097234512592|1|108|43.3|512|SA 1024|4.2x5.0x0.1|06_Props.MezzPlant.F3DosingPumpSkid.F3DosingPumpSkid__WhiteDirty
+86825794384446|1|12|0.8|512|SA 1024|1.2x0.3x0.0|06_Props.MezzPlant.F3PartsWasher.F3PartsWasher__Label
+123539214666091|1|264|5.4|512|SA 1024|4.3x5.0x0.0|06_Props.MezzPlant.F3BinShelf.F3BinShelf__Label
+85823056076456|1|168|15.2|512|SA 1024|4.5x5.5x0.0|06_Props.MezzPlant.F3BinShelf.F3BinShelf__DarkSteel
+75745054480911|9|2592|321.3|512|SA 1024|4.5x8.0x3.2|06_Props.HideSpots.Closet_Concourse.F3HideCloset__PaintGreen
+128110515577244|1|48|1.5|512|SA 1024|4.5x0.2x0.0|06_Props.FanRoomPlant.F3SparesRack.F3SparesRack__Label
+96448109492725|1|72|39.2|512|SA 1024|2.8x1.5x1.6|06_Props.FanRoomPlant.F3SparesRack.F3SparesRack__WhiteDirty
+83321050546951|1|48|17.2|512|SA 1024|6.6x3.1x2.2|06_Props.FanRoomPlant.F3DuctSilencer.F3DuctSilencer__Charcoal
+85977451795804|1|108|83.0|512|SA 1024|4.4x4.6x2.4|06_Props.FanRoomPlant.F3CoolingCoil.F3CoolingCoil__PaintGrey
+79856271804356|1|516|57.1|512|SA 1024|4.6x4.6x2.8|06_Props.FanRoomPlant.F3CoolingCoil.F3CoolingCoil__Galv
+92665347628486|6|108|47.9|512|SA 1024|7.0x3.4x0.1|06_Props.HideTables.F3HideTable.F3HideTable__PaintGrey
+120877038811004|5|12|0.6|512|SA 1024|0.6x0.3x0.1|06_Props.BigPlant.PumpsBig.F3BigPump.F3BigPump__Plate
+83375274247634|1|12|4.1|512|SA 1024|2.0x1.0x0.0|06_Props.BigPlant.SouthStrip.F3Scrubber.F3Scrubber__Plate
+89192577413345|3|12|10.5|512|SA 1024|2.8x1.4x0.3|06_Props.BigPlant.TankFarm.F3BulkTank.F3BulkTank__Plate
+112016357756101|32|196|1.0|515|SA 512|0.5x0.7x0.2|06_Props.Extinguishers.FireExtinguisher.Extinguisher.Ext2_Label
+120133835274437|32|2442|2.4|538|SA 1024|0.6x0.8x0.7|06_Props.Extinguishers.FireExtinguisher.R53_F3ExtCradle
+115558106032819|1|1248|3.2|555|SA 1024|1.3x1.2x0.0|06_Props.Dosing.F3DosingSkid.F3PumpTag
+70517338465276|1|912|14.1|561|SA 1024|1.8x1.6x1.5|06_Props.LabFill.R45_Sterilizer.LAB_Sterilizer
+74070918502780|4|1692|27.0|571|SA 1024|3.8x1.8x0.8|06_Props.LabFill.F3JarTester.LAB_JarTester
+83429576019861|1|528|8.6|606|SA 1024|0.8x1.4x1.4|06_Props.LabFill.R45_Balance.LAB_Balance
+97240197658282|1|412|3.2|661|SA 1024|0.6x4.1x0.7|06_Props.LabFill.R45_CandleTurbidimeter.LAB_CandleTurbidimeter
+101235476886323|2|732|7.3|765|SA 1024|1.6x1.2x1.1|06_Props.LabFill.F3Turbidimeter.LAB_PHMeter
+131083129705927|1|604|5.5|780|SA 1024|1.8x0.9x0.3|06_Props.LabFill.R45_NesslerRack.LAB_NesslerRack
+123643145149105|1|512|4.1|844|SA 1024|1.2x1.1x0.9|06_Props.LabFill.R45_ColonyCounter.LAB_ColonyCounter
+102479984015341|6|216|0.7|894|SA 1024|0.6x0.9x0.1|06_Props.MezzFill.F3ControlCab.F3ControlCab__Chrome
+103534093550576|38|12|1.6|915|SA 1024|2.4x0.2x0.1|06_Props.WallDress.F3GaugeBoard.F3GaugeBoard__Plate
+126581671345216|45|92|14.0|955|SA 1024|2.8x0.9x2.8|06_Props.StoreLamps.F3HighBay.F3HighBay__Grey
+127927675153855|14|676|88.4|970|SA 1024|2.8x7.0x2.8|06_Props.MezzFill.F3PressureVessel.F3PressureVessel__PaintGrey
+116986093169902|2|108|2.3|970|SA 1024|5.4x0.1x0.1|06_Props.LabFill.F3FumeHood.F3FumeHood__Chrome
+106468771720074|8|248|1.3|977|SA 1024|0.3x1.0x0.3|06_Props.LabFill.F3SampleBottle.F3SampleBottle__WhiteDirty
+107650136561934|6|68|5.9|977|SA 1024|0.6x3.1x0.6|06_Props.Hall.BedStand4.F3BedStand__PaintGrey
+110400228145333|32|752|0.8|978|SA 1024|0.6x1.2x0.6|06_Props.Extinguishers.FireExtinguisher.Extinguisher.Ext2_Steel
+118867635282586|1|92|12.9|981|SA 1024|1.1x3.2x1.1|06_Props.Chamber.BypassStandModel.F3BypassStand__PaintGrey
+88868681030573|6|36|0.2|982|SA 1024|0.2x0.2x0.4|06_Props.Hall.BedStand4.F3BedStand__Steel
+94351166418262|25|160|1.0|983|SA 1024|0.5x0.3x0.5|06_Props.MezzFill.F3IBC.F3IBC__Grey
+117404669744610|1|180|2.0|983|SA 1024|1.0x0.2x2.9|04_Interactables.BypassKey
+103453088458383|8|44|0.2|986|SA 1024|0.2x0.1x0.2|06_Props.LabFill.F3SampleBottle.F3SampleBottle__Charcoal
+104364541248517|3|824|408.4|986|SA 1024|15.6x5.8x5.2|06_Props.BigPlant.Dressing.F3ChemTank.F3ChemTank__PaintGrey
+98512548343939|45|88|2.1|987|SA 1024|0.6x2.9x0.6|06_Props.StoreLamps.F3HighBay.F3HighBay__DarkSteel
+130036864140805|3|472|27.6|987|SA 1024|2.0x3.1x2.0|06_Props.Entry.F3DosingSkid.F3DosingSkid__WhiteDirty
+114953915808988|14|52|1.3|988|SA 1024|0.5x0.6x0.5|06_Props.MezzFill.F3PressureVessel.F3PressureVessel__Grey
+96152491004069|3|56|0.4|988|SA 1024|0.1x0.7x0.1|06_Props.BigPlant.Dressing.F3ChemTank.F3ChemTank__Steel
+137876173634931|16|352|1.4|992|SA 1024|3.2x4.1x0.2|06_Props.MezzFill.F3ChemShelf.F3ChemShelf__Charcoal
+138239309119841|6|12|0.8|992|SA 1024|0.7x0.5x0.0|06_Props.MezzFill.F3ControlCab.F3ControlCab__Plate
+129952937597018|5|56|0.1|992|SA 1024|0.1x0.1x0.3|06_Props.OfficeFill.F3KeyHook.F3KeyHook__Chrome
+113854070899002|14|764|7.7|993|SA 1024|2.0x9.3x2.2|06_Props.MezzFill.F3PressureVessel.F3PressureVessel__DarkSteel
+77698914592800|38|108|15.8|994|SA 1024|3.2x2.2x0.2|06_Props.WallDress.F3GaugeBoard.F3GaugeBoard__PaintGrey
+71048118992537|3|332|8.1|996|SA 1024|3.3x7.5x0.8|06_Props.BigPlant.Dressing.F3ChemTank.F3ChemTank__Grey
+108892395834117|6|76|2.1|997|SA 1024|0.8x0.4x0.8|06_Props.Hall.BedStand4.F3BedStand__Grey
+117579320235160|3|128|1.4|997|SA 1024|0.6x1.2x0.2|06_Props.BigPlant.Dressing.F3ChemTank.F3ChemTank__Charcoal
+70873795610777|15|1296|60.9|998|SA 1024|3.8x1.2x2.9|06_Props.Entry.F3PalletSacks.F3PalletSacks__Cream
+104145622067395|3|520|5.2|1000|SA 1024|2.3x2.6x2.2|06_Props.Entry.F3DosingSkid.F3DosingSkid__Grey
+97577538279377|14|12|1.7|1001|SA 1024|1.2x0.6x0.1|06_Props.MezzFill.F3PressureVessel.F3PressureVessel__Plate
+106863389226012|1|168|7.5|1002|SA 1024|1.6x1.8x1.7|06_Props.Chamber.BypassStandModel.F3BypassStand__Grey
+110261859202686|3|6700|69.7|1002|SA 1024|14.0x8.4x5.4|06_Props.BigPlant.Dressing.F3ChemTank.F3ChemTank__DarkSteel
+140678378500228|3|1052|21.4|1004|SA 1024|3.4x1.5x2.6|06_Props.Entry.F3DosingSkid.F3DosingSkid__PaintGrey
+86307180121030|38|324|3.9|1004|SA 1024|2.7x0.7x0.2|06_Props.Entry.F3GaugeBoard.F3GaugeBoard__Charcoal
+102337590781123|14|92|1.0|1005|SA 1024|0.6x0.6x0.2|06_Props.MezzFill.F3PressureVessel.F3PressureVessel__Charcoal
+101036117548976|34|96|0.3|1005|SA 1024|1.4x0.1x0.4|06_Props.MezzFill.F3Drum.F3Drum__Grey
+137497570202849|23|608|3.6|1005|SA 1024|0.9x0.9x0.5|06_Props.BigPlant.Dressing.F3WallLamp.F3WallLamp__DarkSteel
+82108026628016|25|108|32.7|1006|SA 1024|4.0x0.5x3.2|06_Props.BigPlant.Dressing.F3IBC.F3IBC__DarkSteel
+79629133222468|1|152|1.0|1009|SA 1024|0.2x2.1x0.2|06_Props.Mezzanine.PumpLever.F3PumpLever__DarkSteel
+124742867350815|11|248|2.7|1011|SA 1024|1.0x0.7x0.4|06_Props.HallLamps.EmergencyLamp.F3EmergencyLamp__Charcoal
+134481928209227|3|76|1.0|1012|SA 1024|0.7x0.1x0.7|06_Props.Entry.F3DosingSkid.F3DosingSkid__Charcoal
+97879740196060|1|972|0.5|1012|SA 1024|0.5x0.5x0.1|06_Props.Lab.F3Analyser.F3Analyser__Beige
+78852277322655|25|108|57.1|1014|SA 1024|3.6x3.1x2.8|06_Props.MezzFill.F3IBC.F3IBC__WhiteDirty
+91664738845361|10|648|1.0|1014|SA 1024|6.2x1.7x0.1|06_Props.LabFill.F3LabBench.F3LabBench__Chrome
+110718104802978|16|324|18.7|1015|SA 1024|2.4x5.3x1.0|06_Props.MezzFill.F3ChemShelf.F3ChemShelf__WhiteDirty
+136218983532159|2|108|36.4|1016|SA 1024|6.0x0.1x2.8|06_Props.Lab.F3FumeHood.F3FumeHood__Charcoal
+135690471984404|9|216|35.3|1019|SA 1024|2.5x2.5x1.7|06_Props.Entry.F3SpillBin.F3SpillBin__Yellow
+92769552087305|9|324|1.3|1019|SA 1024|1.9x1.1x1.6|06_Props.Entry.F3SpillBin.F3SpillBin__Charcoal
+85696573665119|59|108|3.8|1019|SA 1024|1.2x1.0x0.3|06_Props.WallDress.F3JunctionBox.F3JunctionBox__PaintGrey
+89694433598542|4|1688|44.2|1019|SA 1024|6.0x3.5x2.2|06_Props.Pumps.BackwashPump3.F3BackwashPump__DarkSteel
+95136930173275|25|524|21.2|1020|SA 1024|3.7x3.7x3.5|06_Props.MezzFill.F3IBC.F3IBC__Charcoal
+83632783875555|4|108|5.0|1020|SA 1024|0.7x1.0x1.1|06_Props.Pumps.BackwashPump3.F3BackwashPump__Yellow
+87585076988168|1|108|2.9|1020|SA 1024|1.4x1.0x0.1|06_Props.Lab.F3Analyser.F3Analyser__DarkSteel
+140460203108038|9|432|10.3|1021|SA 1024|3.2x2.7x1.7|06_Props.MezzFill.F3DrumRack.F3DrumRack__DarkSteel
+76196664106330|9|1296|34.5|1021|SA 1024|3.4x5.4x2.7|06_Props.MezzFill.F3DrumRack.F3DrumRack__Yellow
+124922318172610|1|120|13.5|1021|SA 1024|2.4x4.0x2.4|06_Props.Chamber.BypassStandModel.F3BypassStand__DarkSteel
+101467932094253|6|108|3.4|1021|SA 1024|1.2x0.1x1.2|06_Props.Hall.BedStand4.F3BedStand__DarkSteel
+130583589435568|3|376|48.4|1022|SA 1024|6.1x1.2x3.0|06_Props.Entry.F3DosingSkid.F3DosingSkid__DarkSteel
+113008830092812|6|356|15.8|1022|SA 1024|3.3x6.5x1.7|06_Props.MezzFill.F3ControlCab.F3ControlCab__Charcoal
+91046035861133|4|108|46.1|1022|SA 1024|6.4x0.6x2.8|06_Props.Pumps.BackwashPump3.F3BackwashPump__Grey
+121825567365912|1|108|36.9|1022|SA 1024|5.2x3.4x0.1|06_Props.Hall.BedBoard.F3OrderBoard__DarkSteel
+106157956826254|1|108|60.6|1022|SA 1024|2.8x5.6x1.8|06_Props.Lab.F3Analyser.F3Analyser__Grey
+74447417588713|3|108|34.9|1023|SA 1024|5.9x0.1x2.9|06_Props.Entry.F3DosingSkid.F3DosingSkid__Plate
+117426098716520|6|108|74.6|1023|SA 1024|3.2x6.8x1.6|06_Props.MezzFill.F3ControlCab.F3ControlCab__PaintGrey
+107350024223195|2|540|235.8|1023|SA 1024|6.0x7.2x2.8|06_Props.LabFill.F3FumeHood.F3FumeHood__Cream
+97666265133802|10|324|74.8|1023|SA 1024|8.0x3.2x2.8|06_Props.LabFill.F3LabBench.F3LabBench__Charcoal
+89668892019345|10|1296|144.6|1023|SA 1024|7.9x4.7x2.7|06_Props.LabFill.F3LabBench.F3LabBench__Cream
+92200369962628|1|120|9.6|1023|SA 1024|2.4x3.1x0.1|06_Props.Lab.F3Analyser.F3Analyser__Charcoal
+107625006894092|6|84|2.1|1024|SA 1024|2.4x6.5x0.0|06_Props.MezzFill.F3ControlCab.F3ControlCab__DarkSteel
+108026151123491|59|12|2.1|1024|SA 1024|1.1x0.9x0.0|06_Props.WallDress.F3JunctionBox.F3JunctionBox__DarkSteel
+136535317573868|13|84|10.3|1024|SA 1024|2.9x1.9x0.2|06_Props.WallDress.F3LouvreVent.F3LouvreVent__DarkSteel
+82866723247254|1|12|1.0|1024|SA 1024|0.8x0.5x0.1|06_Props.Chamber.BypassStandModel.F3BypassStand__Plate
+72102811803791|6|12|0.7|1024|SA 1024|0.4x0.5x0.1|06_Props.Hall.BedStand4.F3BedStand__Plate
+125198605413275|1|12|29.1|1024|SA 1024|4.8x3.0x0.0|06_Props.Hall.BedBoard.F3OrderBoard__Cream
+116142655701944|1|416|1.7|1102|SA 1024|0.7x2.7x0.5|06_Props.LabFill.R45_BuretteStand.LAB_BuretteStand
+72836439450891|1|888|2.3|1384|SA 1024|0.5x1.3x0.7|06_Props.LabFill.R45_Microscope.LAB_Microscope
+137305619071038|2|780|1.5|1642|SA 1024|0.6x0.4x0.4|06_Props.LabFill.R45_Comparator.LAB_Comparator
+137880367262761|1|1060|0.1|2594|SA 1024|0.4x0.1x0.1|MartyMarkers.Marty.Eyes

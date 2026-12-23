@@ -115,3 +115,45 @@ About 34 holds of E on a clean solo run. Every stepped job uses the same hold: .
 Not started. `R56_floor4_action_plan.md` is not on main (floor4-audit is writing it), and `floor3` has one save left (pump tag, lamp switches, then it tells the lead). The document and code phase is done, so the next wake-up should go straight to the real audit.
 
 Still unread, low value before Play: `F3Anomalies` body, `MartyF3Client` drawing code, the 8 log page texts, `SurvivalService`.
+
+# REAL AUDIT, started 23 December 6:55 AM
+Conditions met: Floor 4 plan on main, floor3 saved v1873. Usage 47% at start. **Studio draws 0 frames**, so no captures and no feel test; the floor was measured in Edit (no turn needed) and rebuilt in Blender for pictures.
+
+## Tools (all read-only)
+`dump_parts.py` (parts, lights, texts), `dump_mesh.py` (meshes, maps), `make_views.py`, `rebuild.py` + `shoot.py` (Blender pictures; NOT game light). Data folder: scratchpad `f3/` (not in git).
+
+## Measured, 23 Dec (Game v1873, Edit)
+- Live scripts = git for every Floor 3 script. Different: `Cinematics`, `Cinematic` (other rounds), `FiltrationController` (R61 hall look, git only).
+- `FumeZone` and `ChamberMonitor` Refs missing live: J9 and T2 confirmed. `Filter4Zone` missing too (check who reads it).
+- 7,709 parts, 6,675 visible, 4,612 mesh parts from 689 meshes, only 42 colour maps, none missing. 112 lights, 26 with shadows on and enabled.
+- F3Tasks close button 22x22, labels 10 to 14 px: same phone fault as Floor 4's F4-25.
+- Walking (pathfinding, studs, walk 12/s, sprint 18/s): dosing valve > fan 103, **fan > tap 1 391 (straight 101)**, tap 1 > tap 2 321, tap 2 > analyser 312, analyser > order board 159, board to beds, bed 1 > 5 142, bed 1 > 6 202, F4 > breaker 1 195, breaker 1 > 2 26, **2 > 3 188**, 3 > 4 26, breaker 4 > header pump 282, pump > key 39, key > hatch 164.
+- Solo walking budget: about 3,320 studs (277 s at walk, 184 s sprinting). Hand work: 34 presses x .8 s = 27 s. Beds order: legs 279 to 664 studs (mean 474), so the shuffle alone swings the job by 385 studs / 32 s of walking.
+- `geom.py`, `geom.txt`: 977 props. No invisible blockers (only `L3TalkBarrier`, wanted), nothing floats, no harmful overlaps (values of -.38/-.40 are skirting and kerbs, not faults). The floor passes M7 by measurement.
+- Blender rebuild works (6,675 objects). Views in `make_views.py`.
+
+## Models: measured and seen in the Blender rebuild (23 Dec). NOT game light; compare with R59_shots for mood
+- Texture sharpness passes: 588 of 593 textured meshes are 128 px/stud or more (Floor 4: 47 of 217). `texel.csv`. Under 128: FanHousing 81, eyewash 98, Marty radio/marker 102, ScrubberDuct 118.
+- **2,786,503 triangles** in the room (Floor 4: 1.64 M). Worst: `ScrubberDuct.Flange` 253 x 1,008 = 255k, HangerClamp 166 x 692, HangerPlate 166 x 448, carboy racks (3 colours x 9 x 6-8k), wall phones 15 x 4,968, extinguisher cradles 32 x 2,442.
+- **A-REPEAT (biggest art fault): 42 shared colour maps for the whole floor.** One brown-blot paint map repeats as a visible grid on every tank, vessel, cabinet, cable drum and silo (views hall_W, hall_E, hall_lane_W, tanks, stair_top, dos_in, store_N; real capture R59_shots/06 shows the same dots). Wear is never where wear would be: no drips under flanges, no worn edges at hand height. Models' shapes are good. Fix = own baked wear for hero props, or a second large-scale stain layer, not new models.
+- **A-EMPTY: side rooms are huge and empty in the middle.** Lab 81x50x18 with one bench island; site office 71x51 with one table; fan room 71x51; dosing 81x50 with the skid alone in the middle; store and pump room 50x202. Props stand in a row along the walls, one of each, like a showroom. This is also why walks are long (views lab_in, off_in, off_back, fan_in, fan_back, dos_back, store_S).
+- **A-WHEEL [V, measured]: all six filter hand wheels face the basin wall.** Post centre |x| 67.6, wheel 68.4, wall face 70.05: 1.65 studs between wheel and wall, so nobody can stand on the wheel side. The player works a wheel seen through its own post (views bed1, bed4, bed2_over). Turn each stand 180 degrees.
+- A-TILE: basin wall tiles are about 1.5 studs (42 cm) and one 8-stud smear pattern repeats along all six basins; dark single tiles read as missing-texture squares.
+- A-WALL: hall walls are one dark streak pattern, 50 studs high, no windows, bands or downpipes; reads as static.
+- A-BOARDS: job gauges (PRESSURE, PRIME, OVERFLOW, BREAKER n, HEADER) are flat black boxes, 2.6x1.6, on a stick or bracket; BREAKER boards cover the cabinet's own windows. Nothing else in the plant looks like them. 16 plain parts.
+- A-FANSTART: the fan starter is a small plain grey box with a pink square, in a 71-stud room with much more impressive machines near the door that do nothing.
+- A-TAP: sample taps are laboratory sinks on legs against a dark wall; the tap itself is a tiny red lever. No pipe in, no drain out.
+- A-ERA: UV skid, reverse osmosis racks, VFD panel with touch screen, turbidimeter, UPS: 1990s and later, on a floor whose story day is 4 March 1974 and whose works opened 1962. Owner choice; swap out or accept as "later refit".
+- Ceiling of lab and office: BW4_AcousticTileClean map could not be read by me (permission), so it draws white in the rebuild. NOT a finding.
+- A-CHAMBER (see the part list check below): the climax room is a bare box, one stand, a black HEADER board on a stick, a booth and a ladder. Its board-marked concrete reads as wooden planks. From the ladder the bypass wheel is behind its post, facing the far wall.
+- A-HATCH: the bypass hatch is a small dark hole with two ladder rails in the middle of the hall floor: no kerb, cover, rail or lamp of its own. The 8.6-stud hanging board carries it. When signs shrink this is the first thing players will lose.
+- Mezzanine 300 studs long, 32 kinds of machine in a row on one side; the header console is one grey cabinet among them. The key hook is a small board on a bare dark wall.
+- What is good: pump pit (best room), pipe rack down the centre, stairs view (stair_top), landing walls and lamps, basins as objects, dosing skid with its pump tag, prop silhouettes in general.
+
+## STATE AND NEXT STEPS (written 7:20 AM, 23 Dec)
+Pictures: `rooms/` (50), `sheets/rooms_01..08.jpg`. Data and .blend: `C:/Users/chinm/AppData/Local/Temp/claude/s/403437639925/scratchpad/f3` (rebuild from Studio in about 20 min if lost: dump_parts, dump_mesh mesh, dump_mesh maps, make_views, rebuild, shoot).
+1. Props: 263 kinds rendering to scratch `f3/props` (`shoot.py props`, ids in `kinds.json`). Make sheets with `sheet.py` (6 columns, 250 px, 36 per sheet), give each kind keep / fix / replace / remove, write `objects.md`.
+2. Consistency table: reuse R56's X-table, Floor 3 column.
+3. `R60_floor3_evidence.md`: neutral fact pack (no findings!), then the council (skill llm-council, only below 65% of the 5-hour limit; copy `R56_floor4/council_question.md` and `council_review.md`).
+4. Audit, plan, builder check of five items, vault note, Jetpost, final report. Say plainly: no game captures, no walk at real speed, no sound, no phone, no two players.
+5. If Studio draws again (count RenderStepped for 3 s): join the line for a solo walk and captures.
