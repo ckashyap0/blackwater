@@ -23,3 +23,11 @@ Owner's order (22 December, 10:25 PM): Chinmay answered "Make the fixes" to "Sho
 - The camera scare shows Hall B on the Monitoring Room screen, then the second picture. Send a capture of each.
 - Lean and steps checked in a real chase.
 - Saved, committed and pushed, with the version number here. Not published.
+
+## Progress (motion, 22 December, 11:55 PM)
+- Written and reviewed: 9abe70e, 6edad18, 830582b. All three scripts are **in Studio, NOT saved yet**. Old text: `ServerStorage.BackupR62`.
+- Stand-in checks (`tools/studio/r61/catch_checks.luau`, run in the Server of a playtest with `studio_bridge.py`; the text is the SECOND returned value): 14 pass: revive, second catch, timer, leaving, blocked drop spot, landing above him, four token cases. A 15th expected the body to move on open floor; that expectation was wrong (his hand comes to where you stand) and is corrected, not re-run.
+- Camera scare seen in Play: CAM 07 HALL B on (100 parts), then CAM 02 MONITORING with the player in it (picture taken). Hall B picture still to take.
+- Floor 4 reached with SkipIntro/SkipFloor (about 4 minutes on this PC). For the feed: `Stage` = Jobs on the floor model, player at (96.4, 23.2, -71.2).
+- **Still to do:** live catch with and without Extra Life (right screen, no flash), lean and steps in a real chase, teammate view of the grab, AgentNote, save. Then R61 Part 1 and Part 2 (`F3HallLook` draft is untracked in the working tree; hooks into `FiltrationController` not written).
+- Owed to Codex after 27 December: add 9abe70e, 6edad18, 830582b.
