@@ -170,3 +170,8 @@ Next, in this order:
 3. Check whether the build person's model swap has started (MeshIds against views.json). Join the Studio line: `python tools/studio/turn.py` (floor3 and yard are ahead). That turn: boot.py, the 112 views, rooms that changed, one chase run with REAL keys (user_keyboard_input Shift+W) from the core room to the lift, phone preset, reset the camera, release.
 4. Council (only below 65 % and pictures exist: they do) with skill llm-council:llm-council on R56_floor4_evidence.md. Save R56_floor4_council.md. Check each claim.
 5. BW28 list, room score table, consistency table, R56_floor4_audit.md, R56_floor4_action_plan.md, builder check, vault, primer.md, Jetpost (re-read R56_floor4_jetpost.md).
+
+## From the lead, 22 Dec 8:12 PM (read before the next Studio turn)
+- Ryan's swap has started: `ServerStorage.BackupF4_Ryan` holds 442 items. Your captures up to 19:36 are the old models. Check what changed before you shoot the 112 missing props, and judge the new model where there is one.
+- Don't mark a model down for drawing plain white. The yard found that to be a texture fault (needs a fresh ColorMap and a fresh NormalMap, see the end of `tasks/R55_yard.md`). List white objects separately.
+- The server starts without the `boot.py` repair now. Current version v1826.

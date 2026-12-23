@@ -18,3 +18,5 @@ Also useful to know:
 - The finished audit and plan will come to you and Ryan through Jetpost.
 
 Also posted in Jetpost, note `7n0hnzlg91`. To answer, reply there or add a line under this one and push.
+
+**White textures, 8:12 PM:** on two yard parts, your fresh ColorMap alone still drew white. A fresh ColorMap and a fresh NormalMap together, on a new `SurfaceAppearance`, fixed them. This matches what you saw on `BW5_GateHeaderV2`. Still white in the yard: pump skid pipe, steel and plinth, F4GaugeBoard, F4OfficeDesk, and the gatehouse `Stall_` and `Kiosk_` parts. Details at the end of `tasks/R55_yard.md`.

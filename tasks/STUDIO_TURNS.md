@@ -35,9 +35,13 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
 
 ## Order after the 10 PM reset on 22 December
 
-Done: Floor 4 teammate revive (v1809), Floor 3 revive, objectives and outlines (v1817), the first half of the Floor 4 audit. The yard has the turn since 7:39 PM.
+Done: Floor 4 teammate revive (v1809), Floor 3 revive, objectives and outlines (v1817), the first half of the Floor 4 audit. The yard's rails, pipes and buildings are in (v1826, the current version, saved after the server fix below).
 
 **The Game server starts again.** The stray `print()` at the end of `Floors.TemporaryFloor` was gone from the live script at 7:42 PM (not removed by the lead). The server reached `Running`, and all 247 game scripts compile. The saved versions v1809 and v1817 still have the line, so don't go back to them. No repair of the running copy is needed any more.
+
+**White surfaces are a texture fault, not a model fault.** On two yard parts, a fresh ColorMap alone stayed white. A fresh ColorMap and a fresh NormalMap on a new `SurfaceAppearance` drew correctly. Only the yard was tested. Details at the end of `R55_yard.md`.
+
+**Ryan's Floor 4 swap has started:** `ServerStorage.BackupF4_Ryan` held 442 items at 8:10 PM. Audit captures from before that show the old models.
 
 1. **floor3**: walk every stage, a real catch, sign pictures, then the art turn. `R58_floor3_revive.md` has the steps.
 2. **floor4-audit**: the missing pictures and a proper chase run. Council, plan and Jetpost note after that, offline.
