@@ -100,7 +100,7 @@ def check(folder, rows, only=None):
         same = True
         if other:
             a, b = (maps(folder, man['texture_sets'][x])['Color'] for x in (sorted(sets[prop])[0], other[0]))
-            same = a is None or b is None or a.shape != b.shape or np.abs(a - b).mean() < 3
+            same = a is None or b is None or a.shape != b.shape or np.abs(a - b).mean() < min(3, .1 * a.mean())  # a near-black paint differs by little
         add(not same, prop, 'second look %sB %s' % (prop, 'missing' if not other else 'is the same paint' if same else 'differs'))
     for prop in sorted(set(tris) & moving):
         add(any(m.get('moves') for m in man['meshes'] if m['prop'] == prop), prop, 'says how it moves ("moves" in the manifest)')
