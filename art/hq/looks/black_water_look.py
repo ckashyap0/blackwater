@@ -13,7 +13,7 @@ import sys
 
 SHOTS = [('lamp', 'After: under one warm lamp'), ('torch', 'After: by torch light, about the same spot as "before"'),
          ('front', 'The front, close, with the torch'), ('dry', 'A stretch it has left: a dull stain (gone after 20 s)'),
-         ('six', 'The six pieces from above, on wet concrete')]
+         ('six', 'All pieces from above. Bottom row: the two edge pieces side by side')]
 
 
 def sheet(folder, before, out):
@@ -55,18 +55,18 @@ def render(delivery, out, quick):
         build(nt, nt.nodes['Principled BSDF'])
         return mat
 
-    def link_map(nt, suffix, color=False):
+    def link_map(nt, suffix, color=False, group=''):
         t = nt.nodes.new('ShaderNodeTexImage')
-        t.image = bpy.data.images.load(os.path.join(delivery, kit + suffix + '.png'))
+        t.image = bpy.data.images.load(os.path.join(delivery, kit + group + suffix + '.png'))
         if not color:
             t.image.colorspace_settings.name = 'Non-Color'
         return t
 
-    def film(stain):
+    def film(stain, group=''):
         def build(nt, b):
-            c = link_map(nt, '_Overlay', True)
+            c = link_map(nt, '_Overlay', True, group)
             nt.links.new(c.outputs['Color'], b.inputs['Base Color'])
-            n, nm = link_map(nt, '_Normal'), nt.nodes.new('ShaderNodeNormalMap')
+            n, nm = link_map(nt, '_Normal', group=group), nt.nodes.new('ShaderNodeNormalMap')
             nt.links.new(n.outputs['Color'], nm.inputs['Color'])
             nt.links.new(nm.outputs['Normal'], b.inputs['Normal'])
             a = nt.nodes.new('ShaderNodeMath')
@@ -77,9 +77,10 @@ def render(delivery, out, quick):
             if stain:
                 b.inputs['Roughness'].default_value = .86
             else:
-                nt.links.new(link_map(nt, '_Roughness').outputs['Color'], b.inputs['Roughness'])
-        return material('Stain' if stain else 'Film', build)
+                nt.links.new(link_map(nt, '_Rough', group=group).outputs['Color'], b.inputs['Roughness'])
+        return material(('Stain' if stain else 'Film') + group, build)
     wet, dry = film(False), film(True)
+    edge = {'FilmEdge': film(False, 'Edge'), 'FilmEdgeB': film(False, 'EdgeB')}
 
     def concrete(nt, b):
         def noise(scale, detail, seed):
@@ -232,11 +233,11 @@ def render(delivery, out, quick):
     shoot('dry', eye, mid + ahead * 1.0, 55, [lamp(tuple(mid + ahead * 2 - side * 3 + Vector((0, 0, 8))))])
     clear(made)
     far = 300
-    spots = [('FilmA', -7, 4.2), ('FilmB', -1.5, 4.2), ('FilmC', 4, 4.2), ('FilmHead', -6, -1.8), ('FilmPool', .6, -1.8), ('FilmEdge', 0, -7.2)]
+    spots = [('FilmA', -7, 4.2), ('FilmB', -1.5, 4.2), ('FilmC', 4, 4.2), ('FilmHead', -6, -1.8), ('FilmPool', .6, -1.8), ('FilmEdge', -6.25, -7.2), ('FilmEdgeB', 6.25, -7.2)]
     box('Floor2', (60, 60, 1), (far, 0, -.5), conc)
-    made = [lay(n, (far + x, y), (0, -1), .003, wet) for n, x, y in spots]
+    made = [lay(n, (far + x, y), (0, -1), .003, edge.get(n, wet)) for n, x, y in spots]
     key = light('AREA', (far - 9, 9, 11), (far, -1, 0), warm, 2600, size=3)
-    shoot('six', (far + .5, -7, 26), (far - .2, -.9, 0), 36, [key])
+    shoot('six', (far, -9, 31), (far, -1.4, 0), 36, [key])
 
 
 if __name__ == '__main__':

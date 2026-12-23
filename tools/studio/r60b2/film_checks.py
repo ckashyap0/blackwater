@@ -1,4 +1,4 @@
-"""Run the four black water look checks in Studio's Edit view without touching the place.
+"""Run the black water look checks in Studio's Edit view without touching the place.
 
   python tools/studio/r60b2/film_checks.py
 
@@ -18,6 +18,7 @@ part = checks[checks.index('-- (R60 D4) the look of the black water'):checks.ind
 part = re.sub(r'require\(game\.ReplicatedStorage[^)]*BlackWaterFilm\)', 'FILM', part)
 code = '''local m=Instance.new('ModuleScript');m.Source=[==[%s]==]
 local FILM=require(m);local out={}
+local function template()return workspace.BlackwaterAuthoring.Level3 end
 local function test(name,fn)local ok,err=xpcall(fn,debug.traceback);out[#out+1]=(ok and 'PASS ' or 'FAIL ')..name..(ok and '' or '\\n   '..tostring(err)) end
 %s
 m:Destroy();return table.concat(out,'\\n')''' % (film, part)

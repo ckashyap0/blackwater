@@ -14,8 +14,8 @@ Film.__index = Film
 
 local BODY = { 'FilmA', 'FilmB', 'FilmC' }
 local OVERLAP = 0.9 -- a Seg is this much longer than its stretch of path
-local PIECE_OVERLAP = 0.6 -- a body piece is this much longer than its stretch
-local TIP = 0.4 -- the fingers reach this far past Head
+local PIECE_OVERLAP = 0.8 -- a body piece is this much longer than its stretch: less, and the fading rims of two pieces show a seam
+local TIP = 0.5 -- the fingers reach this far past Head
 local FOLLOW = 6 -- how fast the drawn head follows the server's number (as before)
 local GROW, SHRINK, STAIN = 0.6, 0.9, 20
 local STAIN_ALPHA = 0.55 -- transparency of a fresh stain

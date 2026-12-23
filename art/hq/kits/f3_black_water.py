@@ -1,12 +1,12 @@
-"""Floor 3, D4: the black water film. Six thin sheets, near black, rim fading out over the last .4 stud.
+"""Floor 3, D4: the black water film. Seven thin sheets, near black, rim fading out over the last .4 stud.
 
 Photos: tasks/R63_bar/refs.md (tar seep, molasses on a road, oil stain on concrete).
 Studs here: x across the flow, y along it, the front is -y (Roblox -Z). Flat side on z 0, .12 high at most.
 FilmA/B/C  4.6 long body pieces that meet every 4 studs, all the same width at both ends
 FilmHead   three fingers of different length, thicker at the tip
 FilmPool   over the drain. It dips in the middle so the bars of a grating stand just out of it
-FilmEdge   for D3: 12.5 wide, ragged front, repeats side by side without a seam (24 copies for the hall).
-           The plan says 25 wide: that does not fit a 2048 map at the bar's 128 px per stud
+FilmEdge, FilmEdgeB   for D3: 12.5 wide, two ragged fronts. The last .8 stud at both ends is the same on both, in
+           outline and in paint, so they fit each other in any order. Each has its own maps (M10)
 
   python art/hq/kits/f3_black_water.py outlines.png     the outlines alone, no Blender
 """
@@ -138,12 +138,25 @@ def pool_shape():
 WIDE, DEEP = 12.5, 5.0
 
 
-def edge_front(x):
+SAME, BLEND = .8, 1.6                # studs at each end that both outlines share, and the way from there to their own
+
+
+def edge_front(x, second=False):
     """y of the front. Repeats every WIDE studs: slow lobes, a few tongues, small breaks."""
-    y = -1.0 + .42 * waves(41, WIDE, 1, 4)(x) + .10 * waves(42, WIDE, 9, 24)(x)
-    for at, out, w in ((-4.6, .75, .5), (-1.1, .45, .34), (1.9, .95, .55), (4.9, .5, .36)):
-        d = (np.asarray(x) - at + WIDE / 2) % WIDE - WIDE / 2
-        y = y - out * np.exp(-(d / w) ** 2)
+    x = np.asarray(x, float)
+
+    def front(seed, tongues):
+        y = -1.0 + .42 * waves(seed, WIDE, 1, 4)(x) + .10 * waves(seed + 1, WIDE, 9, 20)(x)
+        for at, out, w in tongues:
+            d = (x - at + WIDE / 2) % WIDE - WIDE / 2
+            y = y - out * np.exp(-(d / w) ** 2)
+        return y
+    y = front(41, ((-4.6, .75, .5), (-1.1, .45, .34), (1.9, .95, .55), (4.9, .5, .36)))
+    if second:
+        inward = WIDE / 2 - np.abs((x + WIDE / 2) % WIDE - WIDE / 2)
+        t = np.clip((inward - SAME) / BLEND, 0, 1)
+        t = t * t * (3 - 2 * t)
+        y = y + t * (front(57, ((-2.9, .9, .6), (.3, .5, .33), (3.3, .7, .42))) - y)
     return np.maximum(y, -DEEP / 2)
 
 
@@ -153,8 +166,9 @@ def outlines():
                        ('FilmC', lambda: body(24, 2.16, .05)), ('FilmHead', head_shape), ('FilmPool', pool_shape)):
         out[name] = contour(*make())
     x = np.linspace(-WIDE / 2, WIDE / 2, 900)
-    front = np.stack([x, edge_front(x)], 1)
-    out['FilmEdge'] = np.vstack([front, [[WIDE / 2, DEEP / 2], [-WIDE / 2, DEEP / 2]]])
+    for name in ('FilmEdge', 'FilmEdgeB'):
+        front = np.stack([x, edge_front(x, name == 'FilmEdgeB')], 1)
+        out[name] = np.vstack([front, [[WIDE / 2, DEEP / 2], [-WIDE / 2, DEEP / 2]]])
     return out
 
 
@@ -183,7 +197,7 @@ def inside(points, line):
 
 def plan(name, line, rim_step, ring_step, core_step):
     """Corner points of one sheet: rim, a ring .4 inside it, a loose grid in the middle. Returns points, rim edges, distance, height."""
-    edge = name == 'FilmEdge'
+    edge = name.startswith('FilmEdge')
     if edge:
         front = resample(line[:-2], rim_step, False)
         front[0, 1] = front[-1, 1] = edge_front(-WIDE / 2)       # both ends exactly alike
@@ -225,6 +239,9 @@ def plan(name, line, rim_step, ring_step, core_step):
     P = np.vstack(pts)
     dist = to_line(P, fine, not edge)
     dist[:len(front) if edge else len(rim)] = 0
+    if edge:                                                     # the two ends must agree to the last digit, on both outlines
+        ends = np.abs(P[:, 0]) > WIDE / 2 - 1e-6
+        dist[ends] = P[ends, 1] - front[0, 1]
     lift = dist.copy()
     if name in ('FilmA', 'FilmB', 'FilmC'):                      # the ends lie under the next piece: rise fast, so the seam has no trough
         across = np.min(
@@ -251,7 +268,7 @@ def side(line, s):
 
 
 STEPS = {'FilmA': (.30, .42, .66), 'FilmB': (.30, .42, .66), 'FilmC': (.30, .42, .66),
-         'FilmHead': (.28, .40, .60), 'FilmPool': (.32, .48, .74), 'FilmEdge': (.30, .48, 1.0)}
+         'FilmHead': (.28, .40, .60), 'FilmPool': (.32, .48, .74), 'FilmEdge': (.30, .48, 1.0), 'FilmEdgeB': (.30, .48, 1.0)}
 
 
 def picture(path):
@@ -259,17 +276,17 @@ def picture(path):
     k = 90
     im = Image.new('RGB', (1500, 1280), (92, 94, 90))
     d = ImageDraw.Draw(im)
-    for (name, line), at in zip(outlines().items(), ((250, 260), (740, 260), (1230, 260), (270, 780), (850, 780), (700, 1180))):
-        s = k if name != 'FilmEdge' else 90
+    for (name, line), at in zip(outlines().items(), ((250, 260), (740, 260), (1230, 260), (270, 780), (850, 780), (700, 1180), (700, 1240))):
+        s = k if not name.startswith('FilmEdge') else 90
         P, n, _, H = plan(name, line, *STEPS[name])
         rim = P[:n]
-        d.polygon([(at[0] + x * s, at[1] + y * s * (1 if name != 'FilmEdge' else .3)) for x, y in line], fill=(14, 13, 12))
+        d.polygon([(at[0] + x * s, at[1] + y * s * (1 if not name.startswith('FilmEdge') else .3)) for x, y in line], fill=(14, 13, 12))
         for q, h in zip(P, H):
             c = int(80 + 175 * h / HIGH)
-            x, y = at[0] + q[0] * s, at[1] + q[1] * s * (1 if name != 'FilmEdge' else .3)
+            x, y = at[0] + q[0] * s, at[1] + q[1] * s * (1 if not name.startswith('FilmEdge') else .3)
             d.ellipse((x - 2, y - 2, x + 2, y + 2), fill=(c, c // 2, 40))
         lo, hi = line.min(0), line.max(0)
-        d.text((at[0] - 60, at[1] + 235 if name != 'FilmEdge' else 1258), '%s %.2f x %.2f, about %d triangles' % (name, *(hi - lo), 2 * len(P) - 2 - n), fill=(255, 255, 255))
+        d.text((at[0] - 60, at[1] + 235 if not name.startswith('FilmEdge') else 1258), '%s %.2f x %.2f, about %d triangles' % (name, *(hi - lo), 2 * len(P) - 2 - n), fill=(255, 255, 255))
         long = np.linalg.norm(rim - np.roll(rim, -1, 0), axis=1).max()
         print('%-9s %.2f x %.2f  rim %d points, longest side %.2f, %d triangles, high %.3f' % (name, *(hi - lo), n, long, 2 * len(P) - 2 - n, H.max()))
     im.save(path)
@@ -278,13 +295,13 @@ def picture(path):
 # ---------------------------------------------------------------- Blender from here on
 def sheet_prop(name, line):
     from mathutils.geometry import delaunay_2d_cdt
-    p = Prop(name, 'floor', texture_set=KIT, density_class='machine')
+    p = Prop(name, 'floor', texture_set=KIT + name[4:] if name.startswith('FilmEdge') else KIT, density_class='machine')
     P, n, dist, H = plan(name, line, *STEPS[name])
     edges = [(i, (i + 1) % n) for i in range(n)]
     co, _, faces, origin, _, _ = delaunay_2d_cdt([Vector(q) for q in P], edges, [], 1, 1e-6)
     if len(co) != len(P):
         raise RuntimeError(name + ': the outline crosses itself')
-    b, mi, uv = p.bm(), p._mat('Tide' if name == 'FilmEdge' else 'Film'), p.bm().loops.layers.uv['Design']
+    b, mi, uv = p.bm(), p._mat({'FilmEdge': 'Tide', 'FilmEdgeB': 'TideB'}.get(name, 'Film')), p.bm().loops.layers.uv['Design']
     verts = [b.verts.new((P[i][0] * STUD, P[i][1] * STUD, H[i] * STUD)) for i in range(len(P))]
     at = {v: i for i, v in enumerate(verts)}
     for f in faces:
@@ -300,12 +317,18 @@ def sheet_prop(name, line):
     return p
 
 
-def black_water(nb, repeat=0):
+def black_water(nb, repeat=0, second=False):
     """Tar, not paint: a dark mirror with slow swells, red-brown and duller where the layer runs out."""
     d = nb.duv()[0]
     studs = nb.vmul(nb.co(), (S, S, S))
 
     def noise(size, detail, seed):
+        if not second:
+            return paint(size, detail, seed)
+        inward = nb.sub(repeat / 2, nb.math('ABSOLUTE', nb.xyz(studs)[0]))
+        return nb.mixf(nb.smooth(inward, SAME, SAME + BLEND), paint(size, detail, seed), paint(size, detail, seed + 21))
+
+    def paint(size, detail, seed):
         a = nb.noise(1 / size, detail, .55, vec=studs, seed=seed)
         if not repeat:
             return a
@@ -338,8 +361,8 @@ def main():
     if '--only' in ARGS:
         want = ARGS[ARGS.index('--only') + 1].split(',')
         props = [p for p in props if p.name in want]
-    specs = {'Film': (black_water, {}), 'Tide': (black_water, dict(repeat=WIDE))}
-    run_kit(KIT, props, specs, resolutions={KIT: (2048 if QUICK else 4096, 2048)})
+    specs = {'Film': (black_water, {}), 'Tide': (black_water, dict(repeat=WIDE)), 'TideB': (black_water, dict(repeat=WIDE, second=True))}
+    run_kit(KIT, props, specs, resolutions={KIT + k: (2048 if QUICK else 4096, 2048) for k in ('', 'Edge', 'EdgeB')})
     # the dried look shares the colour and rim, and has no shine at all
     to_bpy(KIT + '_StainRough', np.full((64, 64), .86, np.float32), 'Non-Color', save=os.path.join(OUT, KIT + '_StainRough.png'))
 

@@ -468,7 +468,7 @@ function Checks.Run()
   for step=1,24*4 do
    run(.1,math.min(24,1+step*.3))
    local h=folder.FilmHead;assert(h.Transparency==0,'the head is gone')
-   assert(math.abs(front(h)-(v.Head+.4))<.05,'the head is not at the front')
+   assert(math.abs(front(h)-(v.Head+.5))<.05,'the head is not at the front')
    local back=-h.Position.Z-h.Size.Z/2;local reach=3 -- the pool
    for i=1,6 do local p=folder['Film'..i];if p.Transparency<1 then assert(front(p)<=front(h)+.05,'piece '..i..' is in front of the head');reach=math.max(reach,front(p)) end end
    assert(back<reach-.3,string.format('a gap of %.2f behind the head at %.1f',back-reach,v.Head))
@@ -502,6 +502,36 @@ function Checks.Run()
   run(24,0);for i=1,6 do assert(folder['Film'..i].Transparency==1,'stain '..i..' is still there') end
   assert(p.Parent==folder and v.Head<.05,'TimeSlip needs every piece in the folder')
  end)end)
+ test('No bare strip shows behind the head on any real path, bends included',function()
+  local Film=require(game.ReplicatedStorage.Game.Shared.Utilities.BlackWaterFilm)
+  local kit=Instance.new('Folder')
+  for n,s in {FilmA=Vector3.new(4.3,.12,4.7),FilmB=Vector3.new(4.3,.12,4.7),FilmC=Vector3.new(4.3,.12,4.7),FilmHead=Vector3.new(3.8,.12,5.48),FilmPool=Vector3.new(5.8,.12,5.5)} do
+   local p=Instance.new('Part');p.Name=n;p.Size=s;p.Parent=kit end
+  local ok,err=xpcall(function()
+   local seen=0
+   for _,authored in template():FindFirstChild('07_BlackWater'):GetChildren()do if authored:FindFirstChild('Seg1') then
+    local folder=authored:Clone();local segs,cum,total={},{},0
+    while folder:FindFirstChild('Seg'..(#segs+1)) do local g=folder['Seg'..(#segs+1)];total+=g.Size.Z-.9;table.insert(segs,g);table.insert(cum,total) end
+    local v=Film.new(folder,segs,cum,kit,0);seen+=1
+    -- solid = where a piece hides the floor for certain: inside its fading rim, and for the head only the sheet behind the threads
+    local function solid(p,at,wide,front,back)
+     local l=p.CFrame:PointToObjectSpace(at);return p.Transparency==0 and math.abs(l.X)<=wide and l.Z>=-p.Size.Z/2+front and l.Z<=p.Size.Z/2-back end
+    local s=0
+    while s<total do
+     s=math.min(total,s+.1);v.Head=s;v:Step(1/60,s,true);for _=1,45 do v:Step(1/60,s,true) end
+     for d=0,s-2.6,.2 do for _,x in {-1.1,0,1.1} do
+      local at=(v:_At(d)*CFrame.new(x,0,0)).Position
+      local hid=solid(folder.FilmPool,at,2.2,.5,.5) or solid(folder.FilmHead,at,1.2,3*folder.FilmHead.Size.Z/5.48,.25)
+      for i=1,#segs do hid=hid or solid(folder['Film'..i],at,1.3,.3,.3) end
+      assert(hid,string.format('%s: bare floor %.1f from the drain, %.1f to the side, head at %.1f',authored.Name,d,x,s))
+     end end
+    end
+    folder:Destroy()
+   end end
+   assert(seen==5,'paths tested: '..seen)
+  end,debug.traceback)
+  kit:Destroy();assert(ok,err)
+ end)
  return {results=results}
 end
 return Checks
