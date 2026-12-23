@@ -47,6 +47,7 @@ Done: Floor 4 teammate revive (v1809), Floor 3 revive, objectives and outlines (
 2. **floor4-audit**: the missing pictures and a proper chase run. Council, plan and Jetpost note after that, offline.
 3. **motion**: frame rate on every floor, then new light in one Floor 3 room, switched off by default (`R61_frame_rate_and_room_light.md`). Chinmay said yes at 10:10 PM.
 4. **floor3-audit**: when 1 is done and the Floor 4 plan is on main (`R60_floor3_audit_brief.md`).
+   **11:50 PM, usage 75%:** motion finishes R62, saves and stops; its frame rate work waits for the 3 AM reset. Then floor3 (20 minutes). floor4-audit and floor3-audit wake after the reset. The lead moved yard behind floor3, because its textures are still baking.
 5. **yard**: when nobody above is waiting. No Blender bakes while motion measures the frame rate.
 6. **codex**: from 27 December, only what `floor3` didn't capture.
 
