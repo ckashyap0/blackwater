@@ -22,6 +22,7 @@ local MobilePerf=require(Shared.Utilities.MobilePerf) -- (R51) fume rates go thr
 local AuthoredGui=require(Shared.Utilities.AuthoredGui)
 local Refs=require(Shared.Utilities.FloorRefs)
 local Config=require(Shared.Config.Level3)
+local HallLook=require(Shared.Utilities.F3HallLook) -- (R61) sample light for the filter bed hall, off unless BWHallLook is set in Studio
 local okRL,RadioLine=pcall(require,Shared.Utilities.RadioLine)
 local Controller={};Controller.__index=Controller
 function Controller.new(player,gui)return setmetatable({Name='FiltrationController',Dependencies={},_player=player,_gui=gui},Controller)end
@@ -97,6 +98,8 @@ function Controller:_Bind(m)
  b.powered={}
  for _,entry in b.hall do b.powered[entry.l]=entry end
  for _,entry in b.flicker do b.powered[entry.l]=entry end
+ if self._hallLook then HallLook.Restore(self._hallLook) end
+ self._hallLook=HallLook.new(m,self:_Offset(m),b.powered,b.beams,b.emitters)
  self._bound=b
 end
 function Controller:_Toast(text)
@@ -215,7 +218,7 @@ function Controller:_Beds(floor,b)
  end
  b.powerWant=want
  b.power=(b.power or 1)+(want-(b.power or 1))*math.min(1,(want<1 and 6 or 1.2)*(1/60))
- for _,h in b.hall do h.l.Brightness=h.base*b.power*(h.dip or 1) end
+ for _,h in b.hall do h.l.Brightness=h.base*b.power*(h.dip or 1)*(h.look or 1) end
  for _,e in b.beams do
   -- (Dec 20 f3list) fades with its own lamp (about half a second), off entirely once the lamp is dark
   local on=1;if e.lamp then on=0;for _,l in e.lamp do if l.Enabled and l.Brightness>.05 then
@@ -223,7 +226,7 @@ function Controller:_Beds(floor,b)
    on=math.max(on,(record and record.dip) or 1)
   end end end
   e.k=(e.k or on)+(on-(e.k or on))*math.min(1,4*(1/60));e.b.Enabled=e.k>.02
-  e.b.Brightness=e.base*b.power*e.k
+  e.b.Brightness=e.base*b.power*e.k*(e.look or 1)
  end
  if b.bulbPower~=math.floor(b.power*50) then b.bulbPower=math.floor(b.power*50)
   for _,u in b.bulbs do u.p.Color=Color3.new(.04,.035,.03):Lerp(u.base,b.power) end
@@ -239,9 +242,9 @@ function Controller:_Beds(floor,b)
    if not f.start and t>=f.next then f.start=t end
    if f.start then local hz=math.min(FL.Hz,8);k=(math.floor((t-f.start)*hz*2)%2==0) and (FL.Low or .35) or 1 end
   end
-  f.l.Brightness=f.base*(f.dip or k)*b.power
+  f.l.Brightness=f.base*(f.dip or k)*b.power*(f.look or 1)
   -- (Dec 20 lightshaft) a flickering lamp's dust shaft (BWShaft attribute) dims once per burst with it, gently, never strobing
-  local sh=f.l:GetAttribute('BWShaft');if sh then for _,e in b.beams do if e.b:GetAttribute('BWShaft')==sh then e.b.Brightness=e.base*b.power*(e.k or 1)*(f.start and .8 or 1) end end end
+  local sh=f.l:GetAttribute('BWShaft');if sh then for _,e in b.beams do if e.b:GetAttribute('BWShaft')==sh then e.b.Brightness=e.base*b.power*(e.k or 1)*(f.start and .8 or 1)*(e.look or 1) end end end
  end
 end
 -- (Dec 11 vfx) sparks when the hall power goes: a few live high bays spit sparks and flash once (at most every 4 s)
@@ -280,7 +283,7 @@ function Controller:Start()
   local floor=self:_Floor();local b=self._bound
   local cam=workspace.CurrentCamera;local eye=cam and cam.CFrame.Position or Vector3.zero
   if floor and b then
-   local ok,err=pcall(function()self:_Fog(floor,b,dt,eye);self:_Fan(floor,b,dt);self:_Board(floor,b);self:_Beds(floor,b)end)
+   local ok,err=pcall(function()self:_Fog(floor,b,dt,eye);self:_Fan(floor,b,dt);self:_Board(floor,b);self:_Beds(floor,b);HallLook.Step(self._hallLook,self._player,eye,dt,b.power,self._fog,b.thin,Config.Fumes.HallThin)end)
    if not ok and not self._warned then self._warned=true;warn('[ElevatorHorror] Level 3 client: '..tostring(err)) end
   elseif self._fogBase then
    self:_RestoreLighting()
@@ -288,6 +291,7 @@ function Controller:Start()
  end))
 end
 function Controller:_RestoreLighting()
+ if self._hallLook then HallLook.Restore(self._hallLook);self._hallLook=nil end
  local base=self._fogBase;self._fogBase=nil;self._fog=0
  if base then Lighting.FogEnd,Lighting.FogColor,Lighting.FogStart,Lighting.EnvironmentSpecularScale=base[1],base[2],base[3],base[4] end
  local g=self._gradeBase;self._gradeBase=nil

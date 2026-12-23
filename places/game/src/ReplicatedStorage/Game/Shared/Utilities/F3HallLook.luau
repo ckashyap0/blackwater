@@ -68,14 +68,10 @@ end
 function M.new(
 	floor: Instance,
 	offset: Vector3,
-	hall: { LampEntry },
+	entries: { [Light]: LampEntry }, -- the lamps the controller drives, flickering ones too
 	beams: { BeamEntry },
 	emitters: { EmitterEntry }
 ): State
-	local entries: { [Light]: LampEntry } = {}
-	for _, entry in hall do
-		entries[entry.l] = entry
-	end
 	local lamps: { Lamp } = {}
 	for _, light in floor:GetDescendants() do
 		local parent = light.Parent
