@@ -1,6 +1,6 @@
 # R59 | Floor 3 signs: proposal for Chinmay
 
-Status: **ready for Chinmay, 22 Dec 11 PM. No sign has been changed.** Owner's rule, 22 Dec: as easy to follow as now, a bit truer to a real water works, a white outline on every step.
+Status: **Chinmay picked option A on 23 December. No sign has been changed.** It is item F1 of `R60_floor3_action_plan.md`: it comes last, waits for Ryan, and has to pass `R63_quality_bar.md`. Owner's rule, 22 Dec: as easy to follow as now, a bit truer to a real water works, a white outline on every step.
 
 **Who made them:** the big boards and small wall signs were already on the floor on 9 Dec (`ServerStorage.BackupR45`), before our first round. They came with Ryan's 5 Dec Chemical Plant, so tell Ryan before changing them. We added the safety signs and lamp plates (R45, R46).
 

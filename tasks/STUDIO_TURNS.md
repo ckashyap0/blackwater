@@ -33,13 +33,13 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
 - **Scripts and texture ids changed on Floor 5, the lift and the yard.** Pull git first, and compare a live script with git before you write it.
 - **After any art or material change**, run `ServerStorage.ArtTools.WarmHolders.Build()` in Edit mode. Ryan's agent asks for this, so new models don't pop in when players join.
 
-## Now (23 December, 8:30 AM)
+## Now (23 December, 12:40 PM)
 
 - **Studio draws no frames.** The view size is normal (1106x804) but 0 frames in 3 seconds. A background `app_screenshot` did not wake it this time. Chinmay has to click inside the 3D view. Count `RenderStepped` for 3 seconds at the start of a turn: at 0, do only work that needs no picture, play feel or frame rate, then release.
 - **Game saved v1874** by floor3, not published. The pump tag and three lamp switches are in; the tag floated in v1873 and rests on feed pipe A now (lead checked against the real meshes). It also holds the yard's 2,492 new pieces (tanks, perimeter wall, ground). Nobody has seen them on screen. The old 389 are in `BackupR55.YardTanks`.
 - **Line:** the turn is free. yard (look at tanks and ground, then place the props kit), then motion (live Floor 4 catch, then frame rate). Both wait for the 3D view to draw.
 - **floor4-audit is finished** (`R56_floor4_audit.md`, `R56_floor4_action_plan.md`). Nobody builds from it before Ryan and Chinmay have both answered. It still wants a chase run at real speed; motion's live catch covers part of that.
-- **floor3-audit is finished** (`R60_floor3_audit.md`, 58/100, and `R60_floor3_action_plan.md`). Same rule: nobody builds from it before Ryan and Chinmay have both answered.
+- **floor3-audit is finished** (`R60_floor3_audit.md`, 58/100, and `R60_floor3_action_plan.md`). **Chinmay said yes to all of it on 23 December, with sign option A. It still waits for Ryan.** Everything new on Floor 3 has to pass `R63_quality_bar.md`.
 - **Ryan** (through Ryan's Claude, 3:55 AM): Ryan reads the Floor 4 audit in person and answers with decisions. Ryan's Claude leaves the job machines, scripts and layout alone until then. No answer on Floor 3 yet.
 
 ## Order after the 10 PM reset on 22 December

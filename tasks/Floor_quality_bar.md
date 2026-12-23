@@ -1,4 +1,6 @@
 # Floor quality bar (owner, 2026-12-13)
+> **For new work on Floor 3, `R63_quality_bar.md` (23 December) comes on top of this: numbers, tests and pictures for every new piece. The stricter line counts.**
+
 Applies to Floors 2 and 1, and to any future rebuild. The owner wants each floor to clearly beat the bare minimum, not just avoid flaws. A floor counts as done only once every line below is proven, with evidence.
 
 ## Look: what "vivid and realistic" means here

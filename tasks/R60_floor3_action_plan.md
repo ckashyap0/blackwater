@@ -1,7 +1,9 @@
 # Floor 3 (Chemical Plant): action plan
 
 Round R60, 23 December 2026. Answers `R60_floor3_audit.md` (finding IDs F3-01 to F3-44). Written for a builder who has read nothing else.
-**Do not start before Chinmay and Ryan have both agreed.** Nothing in this plan has been built.
+**Do not start before Chinmay and Ryan have both agreed.** Chinmay said yes to Q1 to Q5 and picked sign option A on 23 December. Ryan has not answered. Nothing in this plan has been built.
+
+> **The bar: `R63_quality_bar.md`. Read it before you touch anything.** Chinmay, 23 December: "make sure the additions are true to the game and every single new model or aspect is set to a very high bar of quality". It gives a number or a test for every model, job, sound, light and word here. A piece that fails one line does not go into the game. An item is accepted when its own **Accept** line and every line of the bar that applies have passed.
 
 ## Decisions for the owners
 The plan is written around the defaults. Changing an answer changes only the items named.
@@ -13,7 +15,9 @@ The plan is written around the defaults. Changing an answer changes only the ite
 | Q3 | May the sample taps move from the chemical store and pump room to the foot of the stair? | Yes | B1, B3 |
 | Q4 | May the "Go back to the lift" lie leave the objective bar? | Yes, dropped | A3 |
 | Q5 | Do the later machines (reverse osmosis, UV, speed drive, UPS, digital analyser rack) leave this 1974 floor? | Yes | E2 |
-| Q6 | Which sign option, A, B or C? Asked in `R59_floor3_signs.md` | Not answered. F1 waits for it | F1 |
+| Q6 | Which sign option, A, B or C? Asked in `R59_floor3_signs.md` | **A** (Chinmay, 23 December) | F1 |
+
+Chinmay: yes to all five defaults, 23 December. Ryan: open.
 
 Settled, not questions: Marty may be seen and heard here outside a chase as the supervisor (Chinmay, 21 December, replaces Ryan's 14 December rule). A teammate can revive someone he catches (Chinmay, 22 December, replaces the instant death). The booth shows ordinary Marty. Every step keeps its white outline, never on a person. Objectives are in sentence case. Do not say on this floor that the bad water reaches a town: that belongs to Floor 1.
 
@@ -27,9 +31,9 @@ Settled, not questions: Marty may be seen and heard here outside a chase as the 
 - **Security.** The server decides everything. A client sends nothing except through `InteractionService` and the existing `Level3Task` remote. Every `complete` checks stage, distance and `EHLifeState` Alive. After a change to a server file run the server review from `CLAUDE.md`.
 - **Checks.** `Development.Level3Checks` has 19 checks. An item that changes a rule changes its check in the same commit.
 - **Backup.** Before a batch copy its scripts and models to `ServerStorage.BackupR60.<Batch>`, each with `BackupOf` = its full name. Never edit `BW28_*`.
-- **Models.** Blender only, one FBX per batch, 1 stud = 0.28 m. Imports arrive at 100 times scale. Local Y up, local -Z front, pivot at the base centre. Box collision. Own colour, normal and roughness maps. 256 px per stud on what a player holds or reads, 128 elsewhere. Wear: chips at edges and hand height, rust under bolts, runs below flanges, dust on top. Colours: cream enamel (196,186,160), works green (86,104,92), dark steel (56,57,56), oxide red (118,38,30). Print is Arimo.
+- **Models.** Blender only, one FBX per batch, 1 stud = 0.28 m. Imports arrive at 100 times scale. Local Y up, local -Z front, pivot at the base centre. Box collision. Own colour, normal and roughness maps. 256 px per stud on what a player uses, holds or reads, 128 elsewhere, with **no repeated picture** (bar line M6). Class and triangle limit of each model: the table in `R63_quality_bar.md`. Run `python art/hq/bar.py <delivery>` before any upload. Wear: chips at edges and hand height, rust under bolts, runs below flanges, dust on top. Colours: cream enamel (196,186,160), works green (86,104,92), dark steel (56,57,56), oxide red (118,38,30). Print is Arimo.
 - **White after import:** a blank surface needs its colour map and its normal map uploaded fresh, on a new SurfaceAppearance (end of `tasks/R55_yard.md`).
-- **Proof codes:** R1 fixed Play captures beside the reference shots. R2 gap and overlap script (`R60_floor3/geom.py`). R3 triangle and mesh count. R4 walks and runs. R5 blind critic. R6 clean console, checks pass, Floor 2 loads.
+- **Proof codes:** R1 fixed Play captures beside the reference shots. R2 gap and overlap script (`R60_floor3/geom.py`). R3 triangle and mesh count. R4 walks and runs. R5 blind critic, graded as in `R63_quality_bar.md`. R6 clean console, checks pass, Floor 2 loads.
 
 ## Build order
 Each batch is one Studio turn of 45 minutes at most, leaves the floor playable, and ends with a save. Offline work comes first.
@@ -41,7 +45,7 @@ Each batch is one Studio turn of 45 minutes at most, leaves the floor playable, 
 | 3 | Work at hand | B1, B3, B4, B5, C1 | Models, scripts | 1 | 71 |
 | 4 | The filter hall's job | C2, C3 | Panel, tables, script | 3 | 77 |
 | 5 | The bypass and the way out | D1, D2, D3 | Main, console, script | 1, 2 | 80 |
-| 6 | Surfaces and rooms | E1 to E5, F1 | Texture bake, kits | 3 to 5, Q6 | 83 |
+| 6 | Surfaces and rooms | E1 to E5, F1 | Texture bake, kits | 3 to 5 | 83 |
 
 After batch 1, before anything big: measure the frame rate (`R61_frame_rate_and_room_light.md`), play once with two real people and once on a phone. Write the numbers down. They are the baseline for every later batch. The last points to 85 come from a real crew, a phone and a listening pass, not from building.
 
@@ -281,13 +285,14 @@ Backup `BackupR60.B6_Art`. Each item can be its own turn.
 
 ### E1. Wear where it belongs
 - **Solves** F3-32, F3-39 (M3, M4). **Priority** 2. **Size** large, offline. The 34 kinds marked `fix`, `E1` in the audit's table.
-- **How:** in Blender bake one colour, normal and roughness set per kind from its own shape: rain and rust runs below flanges and bands, chips on edges, a clean ring at hand height, dust on top, one or two stains that occur once. Base paint keeps today's colours. 1024 px, 2048 px for `F3BulkTank`, `F3Silo` and `F3TreatVessel`. Kinds with four copies or more get a second set.
+- **How:** in Blender bake one colour, normal and roughness set per kind from its own shape: rain and rust runs below flanges and bands, chips on edges, a clean ring at hand height, dust on top, one or two stains that occur once. Base paint keeps today's colours. Kinds with four copies or more get a second set.
+- **Map size (lead, 23 December, replaces "2048 px for the big tanks"):** one 2048 map over a whole tank comes out at 24 to 43 px per stud, blurrier than today. One 2048 set carries 141 square studs at 128 px. For anything larger (`F3BulkTank`, `F3Silo`, `F3TreatVessel`, `F3HorizTank`, `F3ChemTank`): the paint is a tiling MaterialVariant, 2048 px over 16 studs (128 px per stud), with no mark in it that an eye can find twice. All stains, runs and chips sit on a thin second mesh, .02 stud outside the first, with its own see-through map. Make one bulk tank this way first and look at it in Play. If the two layers flicker or shine wrong, cut the tank in bands with a set each instead.
 - **Hall walls:** three bands: green gloss to 6 studs, a dark line, dirty cream above, then bare concrete from 24 studs. Downpipes every 50 studs. Texture tile of at least 16 studs.
 - **Order:** first what stands within 15 studs of a job: bulk tanks, treatment vessels, day tanks, pressure vessels.
 - **Accept:** in `hall_W`, `tanks` and `R59_shots/06` no mark appears twice on one object. (R1, R5)
 
 ### E2. Machines from the right decade
-- **Solves** F3-38 (L1). **Priority** 3. **Size** small. Waits for Q5.
+- **Solves** F3-38 (L1). **Priority** 3. **Size** small. Chinmay said yes to Q5.
 - **Remove** `F3RORack`, `F3UVSkid`, `F3VFDPanel`, `F3UPSCabinet`, `F3AnalyserRack`, `F3Turbidimeter`.
 - **Fill the gaps** with models that stand on the floor already: `F3Chlorinator`, `BackwashPump`, `F3ControlCab`, `R45_CandleTurbidimeter`. Leave a gap where nothing is needed.
 - **Accept:** no flat screen on the floor. No loose pipe end. (R2)
@@ -304,7 +309,7 @@ Backup `BackupR60.B6_Art`. Each item can be its own turn.
 | Object | Change |
 |---|---|
 | Hiding closets (8) | One look of their own: a tall green locker, louvred door ajar, a coat hook inside. No other cabinet on the floor looks like it |
-| `F3WallPhone` | A black wall telephone with a handset on a hook and a cord |
+| `F3WallPhone` | The Room 1 wall phone (`ServerStorage.R51_Kits`, 3,388 triangles) with a black paint map. Do not model a new one |
 | `F3GaugeBoard` | Three faces with scale and needle, needles tremble by 1 degree |
 | `F3EyewashWall` | A bowl with two nozzles, a green plate |
 | `F3HoseReel` | A hose on the drum with a brass nozzle |
@@ -317,11 +322,11 @@ Backup `BackupR60.B6_Art`. Each item can be its own turn.
 - **Accept:** gap script clean, no walk path narrower than 5 studs. (R2, R4)
 
 ### E5. Fewer triangles
-- **Solves** F3-42. **Priority** 2. **Size** small. `ScrubberDuct.Flange` (253 copies, 1,008 triangles): 160. `HangerClamp` 692: 120. `HangerPlate` 448: 80. Carboys 6,000 to 8,000 a rack: 1,800. `F3WallPhone` 4,968: 900. Extinguisher cradle 2,442: 400.
+- **Solves** F3-42. **Priority** 2. **Size** small. `ScrubberDuct.Flange` (253 copies, 1,008 triangles): 160. `HangerClamp` 692: 120. `HangerPlate` 448: 80. Carboys 6,000 to 8,000 a rack: 1,800. `F3WallPhone`: replaced in E4, so no cut here. Extinguisher cradle 2,442: 400.
 - **Accept:** below 2.1 million drawn. No visible change at 6 studs. Frame rate before and after from the standing test of `R61_frame_rate_and_room_light.md`. (R1, R3)
 
 ### F1. Signs
-- **Solves** F3-37 in part (G2). **Priority** 2. Waits for Q6. Follow `R59_floor3_signs.md` for the option Chinmay picks.
+- **Solves** F3-37 in part (G2). **Priority** 2. Option A (Chinmay, 23 December): build the table in `R59_floor3_signs.md`.
 - **Do it after B4, C2 and E4.** Those give each place its own plate and light, so the big boards can go without losing anyone.
 - `F3Beats/Numbers` finds its boards by their exact words. Keep `FILTER 4` and `FILTER 6` word for word, or change its lookup to Refs in the same commit.
 - **Accept:** a first-time player finds each place with signs and outlines. No sign says what to do. (R1, R5)
@@ -338,6 +343,7 @@ Backup `BackupR60.B6_Art`. Each item can be its own turn.
 - A builder who had read nothing else checked eight items against the scripts: A2, A6, B4, C1, C3, D1, D3, D4. A2 passed at once, A6 and B4 passed after a fix. For C1, C3, D1, D3 and D4 every fault found was fixed, but nobody checked them a third time. The other items had only the author's own check. Read each item's scripts before you build it.
 - Every new position for B1, B4, B5, C2, C3, D1, D2 and E3 was tested against all parts of the floor on 23 December, in Studio and in the exported part list. All are clear once the old object they replace is gone. Test again before placing: the floor may have changed.
 - The lead checked the plan against the scripts on 23 December: the names and current values in A1 to A8, A10 to A12, C2, D1 and D3, and the places of B1, C3 and D1. Three lines were corrected (number of checks, the tape table in A5, the dosing gauge in B5). This was reading and measuring, not building.
+- The lead checked the map sizes against the measured surfaces on 23 December and changed E1, E4 and E5 where they missed the bar. The triangle limits in the bar for C2, E3 and E4 are the lead's estimates.
 - Nobody has watched the floor in Play since v1861. Before batch 1, walk it once and time it.
 - The numbers in C3, D1 and D3 are worked out, not played. Each has a test that decides.
 - The bottle in the hand (B1) is the first held object of its kind on this floor. If it fights with the torch, show it only while the torch is off.
