@@ -110,6 +110,14 @@ This covers every model, script, sound, light, word and movement added by `R60_f
 | OfficeShiftBoard | hand | 600 | yes | E4 | Handwritten names and times from 4 March, pins, an old corner torn off |
 | SignPlate | hand | 120 | no | F1 | Bevelled edge, two screws, cream with black letters pressed or painted in |
 
+## Yard (R55), three copies each
+| Prop | Class | Most triangles | Colour test | Plan | Fails without |
+|---|---|---|---|---|---|
+| LightTowerBody | machine | 9,000 | yes | R55 | Pressed canopy doors with louvres, slatted radiator, a switch panel with two dials |
+| LightTowerFrame | machine | 11,000 | no | R55 | Tyres with tread, ring hitch, four screw jacks, leaf springs |
+| LightTowerMast | machine | 5,000 | yes | R55 | Lattice, a hand winch with its cable |
+| LightTowerHead | large | 5,500 | yes | R55 | Two more lattice sections, four tipped lamp cases on a crosshead |
+
 ## Repainted, not rebuilt (E1)
 These keep their shape and get new surfaces. **The class, triangle limit and gate 3 apply to them like to any new model.**
 

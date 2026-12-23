@@ -223,3 +223,11 @@ Trap: `BackupR46.YardBake2` stores containers, totes, transformers, pipe stacks 
 - Run `python tools/studio/r55/pack_built.py` (12 s, no turn needed). 23 Dec 2:42 PM: 102 of 127 built, 20 not yet (asphalt, slab, gravel among them), 5 with no saved pack or an unreadable id.
 - [UNCLEAR] what a player sees for a pack that is not built. Studio draws it from the source pictures. Only a published or private test copy can tell.
 - **Next:** 1. Run `pack_built.py` again later. 2. If still stuck, ask Chinmay for one look in a private test copy before publishing. 3. Frame rate when no Blender render runs. 4. After 28 Dec: three light tower trailers (`Trailer` in Laydown and YardProps), four small materials without a pack.
+
+## Status 23 Dec, 6:10 PM: light tower trailer built offline, NOT in Studio
+- **Stuck packs do clear by waiting, slowly.** Yard: 102 of 127 built at 2:42 PM, 108 at 5:45 PM (Pipe_Blue, one Car_Plate and the four BW5_P small materials). 18 still not built, Basin_Wall unreadable. Level3, Level4, Level5, Elevator at 5:46 PM: 389 of 425 built. Same command, run it again before publishing.
+- Kit `art/hq/kits/yard_tower.py`, delivery `art/hq/out/yard/tower`, photos `tasks/R63_bar/refs.md`. Four meshes per tower in one frame: origin on the ground under the old Trailer box (its centre is 1.9 up), front is -Z. They replace Trailer, both Wheels, Mast, Bar and the four Heads. **Keep the Neon Lens parts and any light in them:** the new cases are open at the front.
+- The bar rows and triangle limits for them (`tasks/R63_quality_bar.md`, "Yard (R55)") are my proposal, the lead has to agree.
+- The new trailer is larger than the old box (tow ring at z -5.6, wheels at x 2.1). Check the ground around all three towers before placing, and add one invisible box over the tow bar.
+- One full bake at a time: check for `blender.exe` first. At 5:52 PM my bake overlapped floor3's by mistake.
+- **Next:** the lead looks at the picture, then upload with `kit_upload.py`, swap in one Studio turn, check in Play.
