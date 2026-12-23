@@ -30,7 +30,7 @@ Backup: `ServerStorage.BackupR60` (`B1_Scripts`, `B1_Screens`). Tools: `tools/st
 | J1 answer within .15 s | Not tested | Needs a hand on the key and a drawn screen |
 | J2 three signs per step | Not tested | Breakers keep their light, sound and gauge text; nobody has watched them |
 | J3 every hold moves a part | Not tested | This batch changed no moving part |
-| J4 holds .8 to 3 s, no empty wait over 6 s | Not met for the floor | Breaker hold is .8 s: PASS. Other step holds are still .3 s, not in this batch. With no payoff cut the lift takes up to 18 s |
+| J4 holds .8 to 3 s, no empty wait over 6 s | Holds: PASS by numbers. Wait: open | Lead check: `InteractionService` adds .5 s (`HoldBonus`) to every hold, so a player feels .8 s on a step and 1.3 s on a breaker. With no payoff cut the lift takes up to 18 s |
 | J9 one, two, four players | Not tested with real players | Stand-ins cover one and two workers, a partner down, a pause, two on one breaker. Four players and joining late: no |
 | W1 objectives | PASS | All lines measured with the bar's real width at 375 px: two lines at most, one on desktop |
 | W2 sounds like people | Not tested | `humanizer` found nothing to change, no long dash. Chinmay still has to read the lines aloud |
