@@ -191,3 +191,6 @@ Steps for each kit:
 Order: Tanks and Ground first (one script needs both), then Props. Backups go to `BackupR55.YardTanks` and `BackupR55.YardProps`.
 
 Trap: `BackupR46.YardBake2` stores containers, totes, transformers, pipe stacks and the filter bed stair twice, alone and inside their group. Read the groups only.
+
+**12:40 AM, 23 Dec:** tank bake finished and checked (0 overlap), uploaded, kit `Tanks` (23 meshes) is in `ServerStorage.R55_Kits`. NOT saved yet, nothing placed. Ground bake running, props bake queued behind it (`art/hq/out/yard/propsfull.sh`). yard holds the Studio turn since 12:35.
+`tools/studio/r55/inside_out.py` checks closed pieces for faces pointing inward (Roblox hides those). All yard kits pass; open sheets cannot be tested that way.
