@@ -1,0 +1,25 @@
+[   1.5] act UploadTerminal at -146.35000610351562, 20, -64 los=true blocked=0 label=UPLOAD LOGS sent BW4JobUpload
+[   7.0] fired Upload
+[   7.6] stage=Jobs | text=Do the jobs on your list (1/5) | done=Upload | reboot=nil | life=Alive | pos=-146.349609375, 23.625, -64
+[   7.7] order [2, 3, 1, 4, 5]
+[   9.5] act BreakerHit2 at 19.700000762939453, 20, -85.2019271850586 los=true blocked=0 label=PULL sent BW4Breaker2
+[  11.7] act BreakerHit1 at 21.976457595825195, 20, -82.70222473144531 los=true blocked=0 label=PULL sent BW4Breaker1
+[  12.1] wrong lever: Wrong order! The breakers tripped. Check the screen and start again.
+[  13.6] act WirePanel at -115.99517059326172, 20, -116.13018035888672 los=true blocked=0 label=FIX WIRES sent BW4JobWires
+[  13.9] fired Wires
+[  14.5] stage=Jobs | text=Do the jobs on your list (2/5) | done=Upload,Wires | reboot=nil | life=Alive | pos=-115.99853515625, 23.624755859375, -115.935546875
+[  16.0] act RadioSet at 116.61000061035156, 23.14999771118164, -75.45702362060547 los=true blocked=1 label=TUNE RADIO sent BW4JobRadio
+[  19.4] cctv beside the desk gui=MartyF4CCTV enabled=false adornee=nil feedParts=0 nearest=F4CRT3__Screen dist=0.5 at=99.19805908203125, 23.832000732421875, -66.37592315673828 cam=86, 34.399993896484375, -134.5 viewport=1106, 804
+[  19.4] fired Radio
+[  21.5] stage=Jobs | text=Do the jobs on your list (3/5) | done=Upload,Wires,Radio | reboot=nil | life=Alive | pos=115.937744140625, 23.624755859375, -74.303466796875
+[  21.6] cctv gui=MartyF4CCTV enabled=false adornee=nil feedParts=0 nearest=F4CRT3__Screen dist=0.5 at=99.19805908203125, 23.832000732421875, -66.37592315673828 cam=86, 34.399993896484375, -134.5 viewport=1106, 804
+[  23.1] act DialDesk at 2.897777557373047, 23.024993896484375, -99.82353973388672 los=true blocked=1 label=SET DIALS sent BW4JobDials
+[  23.5] fired Dials
+[  24.1] stage=Jobs | text=Do the jobs on your list (4/5) | done=Upload,Wires,Dials,Radio | reboot=nil | life=Alive | pos=2.89794921875, 23.624755859375, -97.809814453125
+[  25.9] act BreakerHit2 at 19.700000762939453, 20, -85.2019271850586 los=true blocked=0 label=PULL sent BW4Breaker2
+[  28.1] act BreakerHit3 at 19.700000762939453, 20, -87.40192413330078 los=true blocked=0 label=PULL sent BW4Breaker3
+[  30.3] act BreakerHit1 at 21.976457595825195, 20, -82.70222473144531 los=true blocked=0 label=PULL sent BW4Breaker1
+[  32.4] act BreakerHit4 at 19.700000762939453, 20, -89.60192108154297 los=true blocked=0 label=PULL sent BW4Breaker4
+[  34.6] act BreakerHit5 at 19.700000762939453, 20, -91.80192565917969 los=true blocked=0 label=PULL sent BW4Breaker5
+[  35.0] stage=Reboot | text=Restart the system: press the red button in the Core Room | done=Upload,Wires,Breakers,Dials,Radio | reboot=nil | life=Alive | pos=18.73828125, 23.624755859375, -91.1650390625
+[  35.1] dark MartyState=Hidden me=18.73828125, 23.624755859375, -91.1650390625 life=Alive
