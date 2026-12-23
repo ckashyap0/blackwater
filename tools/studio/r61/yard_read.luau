@@ -1,0 +1,1 @@
+workspace:SetAttribute('BWMeasureJob',[==[{"mode": "read", "seconds": 12, "spots": [{"name": "Lift landing", "p": [-8, 26, -18], "l": [0, 0, -1]}, {"name": "Shaft hall", "p": [-15, 26, -60], "l": [0.707, 0, -0.707]}, {"name": "Gate plaza", "p": [-13, 26, -235], "l": [0, 0, 1]}, {"name": "Middle of the yard", "p": [-13, 26, -150], "l": [0, 0, 1]}]}]==]) return 'ok'

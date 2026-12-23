@@ -77,6 +77,7 @@ local function finish()
 		shadowLights = sh,
 		pointShadows = pt,
 		mem = Stats:GetTotalMemoryUsageMb(),
+		tex = Stats:GetMemoryUsageMbForTag(Enum.DeveloperMemoryTag.GraphicsTexture),
 		pos = { cur.cf.X, cur.cf.Y, cur.cf.Z },
 		look = { cur.cf.LookVector.X, cur.cf.LookVector.Y, cur.cf.LookVector.Z },
 	}
