@@ -1,0 +1,421 @@
+--!nonstrict
+-- MARTY'S CATCH, Floor 4 (Dec 22 m, Ryan: 'when he catches you it doesn't look scary at all. I need him to ROAR and do
+-- something people would actually scream at'). Client only, the caught player's own screen. Utilities.MartyDeathCut plays
+-- it on Floor 4; every other floor keeps the older cut. The total length and the moment control returns are the older
+-- cut's (LEN 4.5 = the server's KILL_SECONDS). NO GORE: nothing touches you, he just takes you into the dark.
+--   0.00  he has you: one dull hit, then every sound in the game stops dead; your view is wrenched round to him
+--   0.22  the room has gone out. Nothing left but black
+--   0.24  his face, far too close, lit from under, smiling. He doesn't move. His eyes are on you
+--   0.35  his head begins to lean over, the smile widens
+--   roar-0.46  CRACK: the head drops the rest of the way over, past where a neck stops. Then dead still
+--   roar-0.14  a sip of breath
+--   roar  (1.30 / 1.48 / 1.66; a later catch can also be .98) the jaw drops, the head whips up and forward on a stretched neck and he ROARS into the lens
+--   roar+0.35  the light dies on him, shadow pours up over his face, the shake builds again
+--   roar+1.12  his open mouth comes over you
+--   roar+1.32  hard cut: black, silence
+--   +0.60  one breath, at one ear          4.50  you hit the floor (the server's drop)
+-- The room is left behind on the first black (nobody can see it change): he and the camera stand in a small black box
+-- far above the floor, so no wall, locker or crewmate behind you can ever be in the shot or cut through it.
+-- Every value is a function of the scene time alone (no springs, no per-frame randomness), so it plays the same at any
+-- frame rate. Three things change from catch to catch: the side he leans, how long he is still, which voice leads.
+local RS=game:GetService('ReplicatedStorage')
+local RunService=game:GetService('RunService')
+local Players=game:GetService('Players')
+local Lighting=game:GetService('Lighting')
+local SoundService=game:GetService('SoundService')
+local Rig=require(RS.Game.Shared.Utilities.MartyRig)
+local Anim=require(RS.Game.Shared.Utilities.MartyAnim)
+local Fear=require(RS.Game.Shared.Utilities.MartyFear)
+local Poses=require(RS.Game.Shared.Config.MartyF4Poses)
+
+local LEN=4.5            -- = GameServer.Floors.MartyFloor4 KILL_SECONDS
+local T_DARK=.22         -- the room is gone, the scene moves to the box
+local ROAR_AT={.98,1.30,1.48,1.66} -- (the first is only used when he has already caught you once)
+local ROAR_LEN=1.32
+local CRACK=.46          -- seconds before the roar
+local STAGE_UP=700       -- studs above the catch
+local LOUD=1             -- master level of the whole cut
+
+local Catch={}
+local d=math.rad
+local V=Vector3.new
+local function sat(u) return math.clamp(u,0,1) end
+local function smooth(u) u=sat(u);return u*u*(3-2*u) end
+local function smoother(u) u=sat(u);return u*u*u*(u*(u*6-15)+10) end
+local function mix(a,b,u) return a+(b-a)*u end
+local function n2(t,s) return math.clamp(math.noise(t*8,s)*1.5+math.noise(t*17,s+30)*.7,-1,1) end
+
+------------------------------------------------------------------ him, in the box
+local FACE={Jaw='jaw',LowerTeeth='jaw',LowerLipL='lowlip',LowerLipR='lowlip',UpperLipL='lip',UpperLipR='lip',
+	LipCornerL='lip',LipCornerR='lip',UpperTeeth='lip',CheekL='cheek',CheekR='cheek',NoseL='cheek',NoseR='cheek',
+	BrowInnerL='brow',BrowInnerR='brow',BrowOuterL='brow',BrowOuterR='brow',LidUpperL='lid',LidUpperR='lid',LidLowerL='lid',LidLowerR='lid'}
+local ID=CFrame.identity
+
+-- Catch.Scene(feet, var): builds him standing at feet. var = {side=1 or -1, roar=seconds, lead=1..3}
+function Catch.Scene(feet,var)
+	local rig=Rig.Build(feet,Poses.Poses);if not rig then return nil end
+	if not (rig.fp and rig.fp.poses.roar and rig.fp.poses.grin and rig.tf.Stand) then rig.model:Destroy();return nil end
+	local S={rig=rig,feet=feet,var=var,T_ROAR=var.roar,T_BLACK=var.roar+ROAR_LEN}
+	rig.model.Name='MartyDeathCut_' -- (the floor's own code leaves this name alone)
+	-- (his lash cards tear into loose black flecks this close, once his brows and lids move)
+	local cards=rig.model:FindFirstChild('FaceCards');if cards then cards.Transparency=1 end
+	S.body={};for _,n in {'Skin','Outfit'} do local p=rig.model:FindFirstChild(n);local s=p and p:FindFirstChildOfClass('SurfaceAppearance');if s then S.body[s]=s.Color end end
+	-- where his eyes and mouth are on his head at rest
+	local hr=rig.bones.Head.WorldCFrame
+	local function onHead(a,b) return hr:PointToObjectSpace((rig.bones[a].WorldPosition+rig.bones[b].WorldPosition)/2) end
+	S.eyeL=onHead('EyeL','EyeR')
+	S.mouthL=onHead('LipCornerL','LipCornerR')
+	S.eyeFwd={};for _,n in {'EyeL','EyeR'} do S.eyeFwd[n]=rig.bones[n].WorldCFrame:VectorToObjectSpace(feet.LookVector) end
+	local box=Instance.new('Model');box.Name='MartyDeathCut_Box';S.box=box
+	local function part(size,cf,tr)
+		local p=Instance.new('Part');p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.CastShadow=tr==0
+		p.Material=Enum.Material.SmoothPlastic;p.Color=Color3.new(0,0,0);p.Transparency=tr;p.Size=size;p.CFrame=cf;p.Parent=box
+		return p
+	end
+	local anchor=part(V(.2,.2,.2),feet*CFrame.new(0,6,0),1)
+	local function light(name,color,range)
+		local at=Instance.new('Attachment');at.Name=name;at.Parent=anchor
+		local l=Instance.new('PointLight');l.Color=color;l.Range=range;l.Brightness=0;l.Shadows=false;l.Parent=at
+		return at,l
+	end
+	S.keyAt,S.key=light('Key',Color3.fromRGB(226,224,212),5)
+	S.key.Shadows=true
+	S.rimAt,S.rim=light('Rim',Color3.fromRGB(150,166,176),5)
+	-- the dark at the back of his mouth, riding the jaw, so nothing behind it shows between the teeth
+	S.floor=part(V(.25,.32,.06),feet,0);S.floor.Name='MouthFloor';S.floor.CastShadow=false
+	S.floorL=rig.bones.Jaw.WorldCFrame:ToObjectSpace(feet*CFrame.new(0,6.64,-.45))
+	-- the shadow that pours up off him
+	local src=part(V(1.5,.3,.3),feet*CFrame.new(0,5.6,-.6),1);S.src=src
+	local e=Instance.new('ParticleEmitter');e.Name='Bleed';e.Texture='rbxasset://textures/particles/smoke_main.dds'
+	e.Color=ColorSequence.new(Color3.new(0,0,0));e.LightEmission=0;e.LightInfluence=0;e.Enabled=false;e.Rate=24
+	e.Shape=Enum.ParticleEmitterShape.Box;e.ShapeStyle=Enum.ParticleEmitterShapeStyle.Volume;e.EmissionDirection=Enum.NormalId.Top
+	e.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.35),NumberSequenceKeypoint.new(1,1.1)})
+	e.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.25,.35),NumberSequenceKeypoint.new(1,1)})
+	e.Lifetime=NumberRange.new(.35,.6);e.Speed=NumberRange.new(1.6,2.8);e.SpreadAngle=Vector2.new(24,24)
+	e.Rotation=NumberRange.new(0,360);e.RotSpeed=NumberRange.new(-70,70);e.Drag=1;e.Parent=src
+	S.bleed=e
+	-- up into the box: he, the lights and six black walls, at f
+	function S.Enter(f)
+		rig.model:PivotTo(f*feet:Inverse()*rig.model:GetPivot())
+		S.feet=f;anchor.CFrame=f*CFrame.new(0,6,0)
+		local c=f*CFrame.new(0,5,-1)
+		for _,a in {V(1,0,0),V(0,1,0),V(0,0,1)} do for _,s in {-1,1} do part(V(14,14,14)-a*13,c*CFrame.new(a*s*7),0) end end
+	end
+	return setmetatable(S,{__index=Catch})
+end
+
+-- his face at scene time: the smile (grin), then the roar, each face group on its own Blender curve (the jaw first)
+function Catch:_face(grin,st,strain)
+	local rig=self.rig;local fp=rig.fp;local w=Anim.ScreamWeights(math.min(st,.9))
+	local head=rig.bones.Head.TransformedWorldCFrame
+	local world={};local F=fp.poses
+	for _,n in fp.order do
+		local c=fp.rest[n];local g=FACE[n]
+		local k=g and sat((w[g] or 0)/1.07) or 0
+		if g=='jaw' or g=='lowlip' then k=math.min(k*(1+strain),1.06) end
+		if F.stare[n] then c=c*ID:Lerp(F.stare[n],sat(1-k)) end
+		if F.grin[n] and grin>0 then c=c*ID:Lerp(F.grin[n],sat(grin)*sat(1-k)) end
+		if F.roar[n] and k>0 then c=c*ID:Lerp(F.roar[n],k) end
+		local want=head*c;local b=rig.bones[n];local par=b.Parent
+		local pw=(par and par:IsA('Bone')) and (world[par.Name] or par.TransformedWorldCFrame) or par.CFrame
+		if n=='LowerTeeth' and k>0 then want=want+(head.LookVector*.01-head.UpVector*.03)*k end -- (down onto the lip: no gap in front of them)
+		b.Transform=(pw*b.CFrame):Inverse()*want;world[n]=want
+	end
+	self.floor.CFrame=world.Jaw*self.floorL;self.floor.Transparency=st>0 and 0 or 1
+	-- the dark takes his body as he roars, only the face is left (it also hides the top edge of his neck skin, which would
+	-- show inside a mouth this wide, and the name patch on his shirt)
+	local dk=smooth((st-.01)/.14);for s,c in self.body do s.Color=c:Lerp(Color3.new(0,0,0),dk) end
+end
+-- both eyes on the lens, whatever his head does (never more than the lids allow)
+function Catch:_eyes(eye)
+	for n,fwd in self.eyeFwd do
+		local b=self.rig.bones[n];b.Transform=ID
+		local cf=b.TransformedWorldCFrame
+		local to=cf:VectorToObjectSpace((eye-cf.Position).Unit)
+		local ax=fwd:Cross(to);local ang=math.asin(math.clamp(ax.Magnitude,0,1))
+		if ang>.001 then b.Transform=CFrame.fromAxisAngle(ax.Unit,math.min(ang,d(13))) end
+	end
+end
+
+-- pose him and return the shot at t: camera CFrame, FOV, state. aspect = viewport width / height; calm = shake scale
+function Catch:At(t,aspect,calm)
+	local rig,feet,side=self.rig,self.feet,self.var.side
+	local st=t-self.T_ROAR
+	local tc=self.T_ROAR-CRACK
+	calm=calm or 1
+	-- how far into it he is, and the surge over the lens at the very end
+	local go1=smoother(st/.15);local go=go1+.08*math.sin(math.pi*sat((st-.1)/.24)) -- (go: with one small overshoot)
+	local surge=smoother((st-(ROAR_LEN-.2))/.2)
+	-- the shake: a full hit, down to a rumble, up again to the end
+	local tr=st<=0 and 0 or go1*(.34+.66*math.exp(-st*3.2)+.42*smooth((st-.7)/.55))
+	-- body: bent down to you; the chest drives in on the roar
+	for n,cf in rig.tf.Stand do rig.bones[n].Transform=cf end
+	local breath=smooth((st+.14)/.12)*(1-go1)
+	Rig.Nudge(rig,'UpperTorso',Rig.Rot(rig,'UpperTorso','X',d(-14+4*breath-7*go+n2(t,3)*1.2*tr)))
+	-- head: a slow lean, then the crack takes it to 50 degrees in a tenth of a second; the roar whips it up straight
+	local lean=9*smooth((t-.35)/math.max(.3,tc-.35))
+	local crack=smoother((t-tc)/.13)
+	local settle=3*smooth((t-tc-.1)/.25)
+	local roll=(lean+38*crack+settle)*(1-go1)-7*go
+	local pitch=mix(17,29,go)-2.5*breath+n2(t,7)*2.2*tr
+	local yaw=n2(t,11)*2.6*tr-3*side*crack*(1-go1)
+	local neck=.36*go+.05*crack*(1-go1)+.12*surge
+	local hb=rig.bones.Head;local ax=rig.axes.Head
+	hb.Transform=hb.Transform*CFrame.new(-ax.Z*neck+ax.Y*(.1*go+.06*crack*(1-go1)))
+		*Rig.Rot(rig,'Head','Z',d(side*roll+n2(t,15)*3*tr))*Rig.Rot(rig,'Head','Y',d(yaw))*Rig.Rot(rig,'Head','X',d(pitch))
+	self:_face(.55+.45*smooth((t-.4)/math.max(.3,tc-.4)),st,.06*n2(t,19)*tr+.06*surge)
+	-- the lens
+	local H=hb.TransformedWorldCFrame
+	local eyes,mouth=H*self.eyeL,H*self.mouthL
+	local out,up,right=feet.LookVector,feet.UpVector,feet.RightVector
+	local mid=eyes:Lerp(mouth,mix(.42,.5,go1)+.28*surge)-up*(.1*go1)
+	local fov=mix(mix(58,54,smooth(t/self.T_ROAR)),77,go1)-9*smooth((st-.15)/.9)*go1
+	local tan=math.tan(d(fov)/2)
+	-- fill: how much of the picture his face takes (its height on a wide screen, its width on an upright one)
+	local fill=mix(mix(.86,1.06,smooth((t-T_DARK)/(self.T_ROAR-T_DARK))),1.36,go1)+.12*smooth(st/ROAR_LEN)
+	local faceH,faceW=mix(1.1,1.42,go1),.92
+	local dist=math.max(faceH/(2*tan*fill),faceW/(2*tan*aspect*fill*1.08))
+	dist=math.max(mix(dist,.56,surge),.56)
+	local eye=mid+out*dist-up*((.2+.1*go1)*dist)+right*(side*.1*dist)
+	local a=tr*tr*calm
+	local cf=CFrame.lookAt(eye,mid,up)*CFrame.Angles(d(3.2)*n2(t*.8,21)*a,d(3.2)*n2(t*.8,22)*a,d(5)*n2(t*.6,23)*a-d(side*5*crack*(1-go1)))
+	self:_eyes(eye)
+	-- light: from under his chin; it flares as he opens up, then dies on him
+	local come=smooth((t-T_DARK-.02)/.12)
+	local die=1-.5*smooth((st-.3)/.8)
+	self.keyAt.WorldPosition=mid+out*mix(.62,.6,go1)-up*mix(.8,.85,go1)+right*(side*mix(.95,.3,go1))
+	self.key.Brightness=come*mix(1.2,2.8,go1)*die -- (judged in Play: the floor's own grade darkens it)
+	self.rimAt.WorldPosition=mid-out*.9+up*.75-right*(side*1.05)
+	self.rim.Brightness=come*mix(.6,1,go1)*(1-.5*smooth((st-.3)/.8))
+	self.src.CFrame=CFrame.new(mouth-up*.55+out*.1)*feet.Rotation
+	self.bleed.Enabled=st>.12 and t<self.T_BLACK
+	Rig.Eyes(rig,0)
+	return cf,fov,{st=st,tr=tr,go=go1,surge=surge,die=die,dist=dist}
+end
+function Catch:Destroy() if self.rig then self.rig.model:Destroy();self.rig=nil end;self.box:Destroy() end
+
+------------------------------------------------------------------ sound
+-- everything of ours goes through one bus with a limiter, so the layers can stack without clipping
+local P=Fear.POOLS
+local function newBus()
+	local g=Instance.new('SoundGroup');g.Name='MartyCatchBus';g.Volume=LOUD
+	local c=Instance.new('CompressorSoundEffect');c.Threshold=-9;c.Ratio=20;c.Attack=.002;c.Release=.12;c.GainMakeup=0;c.Parent=g
+	g.Parent=SoundService
+	return g
+end
+local function play(bus,list,id,vol,speed,o)
+	o=o or {}
+	local s=Instance.new('Sound');s.Name='MartyCatch';s:SetAttribute('Fear',true);s.SoundId=id;s.Volume=vol;s.PlaybackSpeed=speed;s.SoundGroup=bus
+	if o.dist then local q=Instance.new('DistortionSoundEffect');q.Level=o.dist;q.Priority=1;q.Parent=s end
+	if o.low or o.mid or o.high then local q=Instance.new('EqualizerSoundEffect');q.LowGain=o.low or 0;q.MidGain=o.mid or 0;q.HighGain=o.high or 0;q.Parent=s end
+	if o.pan then -- at one ear: it rides on the camera
+		local off=V(o.pan*.8,-.05,.1);local a=Instance.new('Attachment');a.Name='MartyCatchEar';a.Parent=workspace.Terrain
+		a.WorldPosition=workspace.CurrentCamera.CFrame*off;s.RollOffMode=Enum.RollOffMode.InverseTapered;s.RollOffMinDistance=2;s.RollOffMaxDistance=30;s.Parent=a
+		table.insert(list,{s=s,a=a,off=off})
+	else s.Parent=SoundService;table.insert(list,{s=s}) end
+	if o.from then s.TimePosition=o.from end
+	s:Play()
+	if o.from then s.TimePosition=o.from end -- (most library takes open with silence: start on the sound itself)
+	if o.len then task.delay(o.len,function() if s.Parent then s:Stop() end end) end
+	return s
+end
+local function stopAll(list) for _,e in list do if e.s.Parent then e.s:Stop();e.s:Destroy() end;if e.a then e.a:Destroy() end end;table.clear(list) end
+-- the roar: a throat (two takes a hair apart, one in each ear, so they beat against each other), a man's voice, a low
+-- body and a sub hit. lead = the one that is out in front this time
+local function roarSound(bus,list,lead)
+	local function lv(i) return lead==i and 1.35 or .8 end
+	local p=.97+math.random()*.06
+	play(bus,list,P.kill[1],1.9*lv(1),.68*p,{dist=.25,low=3,from=.44})
+	play(bus,list,P.kill[2],1.3*lv(1),.63*p,{pan=-1,dist=.2,from=.44})
+	play(bus,list,P.kill[1],1.3*lv(1),.655*p,{pan=1,dist=.2,from=.46})
+	play(bus,list,P.yell[1],2*lv(2),.70*p,{dist=.35,low=4,high=-3})
+	play(bus,list,P.yell[3],1.5*lv(2),.60*p,{dist=.3,low=5,high=-4})
+	play(bus,list,P.roar[1],1.7*lv(3),.55*p,{low=4})
+	play(bus,list,P.growl[2],1.6*lv(3),.62*p,{dist=.45,low=5})
+	play(bus,list,P.whomp[1],2.4,.34,{low=10,mid=-6,high=-30})
+	play(bus,list,P.metal[2],.7,.6,{high=-4})
+end
+-- he empties his lungs at you as his mouth comes over the lens
+local function roarSwell(bus,list)
+	play(bus,list,P.kill[2],2.2,.74,{dist=.35,low=3,from=.46})
+	play(bus,list,P.yell[2],2.2,.66,{dist=.35,low=4,high=-3})
+	play(bus,list,P.whomp[2],1.6,.4,{low=10,mid=-6,high=-30})
+end
+-- ready before he ever catches you
+if RunService:IsClient() then task.spawn(function()
+	local t={}
+	for _,id in {P.kill[1],P.kill[2],P.yell[1],P.yell[2],P.yell[3],P.roar[1],P.growl[2],P.whomp[1],P.whomp[2],P.metal[2],P.thump[1],P.thump[2],P.crunch[2],P.crunch[4],P.crunch[6],P.suck[1],P.exhale[3]} do
+		local s=Instance.new('Sound');s.SoundId=id;table.insert(t,s)
+	end
+	pcall(function() game:GetService('ContentProvider'):PreloadAsync(t) end)
+	for _,s in t do s:Destroy() end
+end) end
+
+------------------------------------------------------------------ the scene, on your screen
+local lastSide,lastRoar,lastLead=nil,nil,math.random(0,2)
+local function vary()
+	lastSide=lastSide and -lastSide or (math.random()<.5 and -1 or 1)
+	local i;repeat i=math.random(lastRoar and 1 or 2,#ROAR_AT) until i~=lastRoar;lastRoar=i
+	lastLead=lastLead%3+1
+	return {side=lastSide,roar=ROAR_AT[i],lead=lastLead}
+end
+local playing=false
+function Catch.Busy() return playing end
+
+-- feet = where he stands. true = the scene has started; false = it can't be built (the caller plays the older cut)
+function Catch.Play(killAt,feet)
+	if playing then return true end
+	local player=Players.LocalPlayer;local cam=workspace.CurrentCamera
+	local char=player and player.Character
+	if not (cam and char) then return false end
+	local var=vary()
+	local ok,S=pcall(Catch.Scene,feet,var)
+	if not ok or not S then warn('[MartyCatch] not built: '..tostring(S));return false end
+	playing=true
+	player:SetAttribute('EHCinematic',true) -- controls locked, HUD away
+	player:SetAttribute('EHTorchDipAt',os.clock())
+	local pg=player:FindFirstChild('PlayerGui');local g=pg and pg:FindFirstChild('MartyJumpscare')
+	if g then
+		g.Enabled=true;g.Black.Visible=true;g.Black.BackgroundTransparency=1;g.Flash.BackgroundTransparency=1;g.Vignette.Visible=true
+		for _,e in g.Vignette:GetChildren() do if e:IsA('Frame') then e.BackgroundTransparency=1 end end
+	end
+	local calm=1
+	do local o,p=pcall(function() return game:GetService('GuiService').ReducedMotionEnabled end);if player:GetAttribute('EHReduceMotion')==true or (o and p==true) then calm=.35 end end
+	local fov0,eye0=cam.FieldOfView,cam.CFrame
+	cam.CameraType=Enum.CameraType.Scriptable
+	S.rig.model.Parent=workspace;S.box.Parent=workspace
+	-- off your screen: you, what you hold, his other copies, every other GUI
+	local hid,guisOff,own={},{},{}
+	for _,p in char:GetDescendants() do if p:IsA('BasePart') or p:IsA('Decal') then own[p]=true end end
+	local function hide(x)
+		local function one(p) if (p:IsA('BasePart') or p:IsA('Decal')) and p.LocalTransparencyModifier~=1 then if hid[p]==nil then hid[p]=p.LocalTransparencyModifier end;p.LocalTransparencyModifier=1 end end
+		one(x);for _,p in x:GetDescendants() do one(p) end
+	end
+	local function clearView(room)
+		if room then
+			hide(char)
+			for _,x in workspace:GetChildren() do if x:IsA('Model') and x.Name:sub(1,5)=='Marty' and x.Name:sub(1,14)~='MartyDeathCut_' then hide(x) end end
+		end
+		for _,x in cam:GetChildren() do if x:IsA('Model') or x:IsA('BasePart') or x:IsA('Folder') then hide(x) end end
+		if pg then for _,x in pg:GetChildren() do if x:IsA('ScreenGui') and x~=g and x.Enabled then x.Enabled=false;guisOff[x]=true end end end
+	end
+	-- the picture
+	local grade=Instance.new('ColorCorrectionEffect');grade.Name='MartyDeathGrade';grade.Parent=Lighting
+	local fx={};for _,x in cam:GetChildren() do if x:IsA('PostEffect') and x.Enabled then x.Enabled=false;table.insert(fx,x) end end
+	local atmos,fogSave,litSave={},nil,{}
+	local lit={Ambient=Color3.fromRGB(10,10,11),OutdoorAmbient=Color3.fromRGB(10,10,11),Brightness=0}
+	local function boxLight()
+		if not fogSave then
+			fogSave={FogStart=Lighting.FogStart,FogEnd=Lighting.FogEnd,FogColor=Lighting.FogColor}
+			for _,x in Lighting:GetChildren() do if x:IsA('Atmosphere') then table.insert(atmos,x);x.Parent=nil end end
+		end
+		Lighting.FogColor=Color3.new(0,0,0);Lighting.FogStart=1.2;Lighting.FogEnd=5
+		-- (if the floor changes its own light while we are away, that newer value is what comes back)
+		for k,v in lit do if litSave[k]==nil or Lighting[k]~=v then litSave[k]=Lighting[k];Lighting[k]=v;lit[k]=Lighting[k] end end
+	end
+	local function roomLight()
+		if fogSave then for k,v in fogSave do Lighting[k]=v end;fogSave=nil end
+		for k,v in litSave do if Lighting[k]==lit[k] then Lighting[k]=v end end;table.clear(litSave)
+		for _,x in atmos do x.Parent=Lighting end;table.clear(atmos)
+	end
+	-- the silence: every sound in the game is shut (an equalizer on each, so nobody's volume is touched), and any that
+	-- starts while he has you is born shut
+	local bus,list,after,mutes,conns=newBus(),{},{},{},{}
+	local function mute(s)
+		if s:IsA('Sound') and s.Name~='MartyCatch' then
+			local q=Instance.new('EqualizerSoundEffect');q.Name='MartyCatchMute';q.LowGain=-80;q.MidGain=-80;q.HighGain=-80;q.Priority=100;q.Parent=s;table.insert(mutes,q)
+		end
+	end
+	Fear.Clear()
+	local okQ,all=pcall(function() return workspace:QueryDescendants('Sound') end)
+	if okQ then for _,s in all do if s.IsPlaying then mute(s) end end end
+	for _,s in SoundService:GetDescendants() do mute(s) end
+	table.insert(conns,SoundService.DescendantAdded:Connect(mute))
+	table.insert(conns,workspace.Terrain.DescendantAdded:Connect(mute))
+	play(bus,list,P.whomp[2],2,.5,{low=8,high=-20})
+	play(bus,list,P.thump[1],1.1,.8,{high=-8})
+
+	local name='BlackwaterMartyCatch'
+	local done,inBox=false,false
+	local function finish()
+		if done then return end;done=true
+		RunService:UnbindFromRenderStep(name)
+		for _,c in conns do c:Disconnect() end
+		pcall(roomLight);pcall(function() S:Destroy() end)
+		grade:Destroy()
+		for _,x in fx do if x.Parent then x.Enabled=true end end
+		for p,v in hid do if p.Parent then p.LocalTransparencyModifier=own[p] and 0 or v end end
+		for x in guisOff do if x.Parent then x.Enabled=true end end
+		for _,q in mutes do q:Destroy() end
+		stopAll(list)
+		task.delay(2,function() stopAll(after);bus:Destroy() end) -- (the floor hit rings out)
+		local okI,IC=pcall(require,RS.Game.Shared.Config.ImmersionConfig)
+		cam.FieldOfView=okI and IC.IdleFOV or fov0;cam.CameraType=Enum.CameraType.Custom
+		player:SetAttribute('EHCinematic',nil)
+		playing=false
+		if g then
+			g.Vignette.Visible=false
+			local t1=os.clock();local c;c=RunService.RenderStepped:Connect(function()
+				local u=sat((os.clock()-t1)/1.6);g.Black.BackgroundTransparency=u
+				if u>=1 then c:Disconnect();g.Enabled=false end
+			end)
+		end
+	end
+	local fired={}
+	local function once(k,fn) if not fired[k] then fired[k]=true;fn() end end
+	local function vig(k) if g then for _,e in g.Vignette:GetChildren() do if e:IsA('Frame') then e.BackgroundTransparency=1-sat(k) end end end end
+	local tc=S.T_ROAR-CRACK
+	local function step()
+		local t=workspace:GetServerTimeNow()-killAt
+		local held=RunService:IsStudio() and workspace:GetAttribute('BWDebugCutT') -- (Studio only: hold one moment for a picture)
+		if type(held)=='number' then t=held end
+		t=math.max(t,0)
+		if t>=S.T_BLACK then
+			once('black',function()
+				if g then g.Black.BackgroundTransparency=0;vig(0) end
+				grade.Brightness=-1
+				stopAll(list);S:Destroy()
+			end)
+			clearView(true)
+			if t>=S.T_BLACK+.6 then once('breath',function() play(bus,after,P.exhale[3],9,.92,{pan=math.random()<.5 and -1 or 1,high=3,from=2.1,len=2.8}) end) end
+			if t>=LEN then once('floor',function() play(bus,after,P.whomp[1],1.6,.55,{low=6,high=-24});play(bus,after,P.thump[2],.5,.6,{high=-14}) end) end
+			if t>LEN+.4 then finish() end
+			return
+		end
+		local vp=cam.ViewportSize;local aspect=math.clamp(vp.X/math.max(1,vp.Y),.4,2.4)
+		clearView(not inBox)
+		if t<T_DARK then
+			-- still in the room: your head is wrenched round to him as the light goes
+			S:At(t,aspect,calm)
+			local face=S.rig.bones.Head.TransformedWorldCFrame*S.eyeL
+			local u=smooth(t/.17)
+			cam.CFrame=CFrame.new(eye0.Position)*eye0.Rotation:Lerp(CFrame.lookAt(eye0.Position,face).Rotation,u)*CFrame.Angles(0,0,d(var.side*13)*math.sin(u*math.pi))
+			cam.FieldOfView=fov0-8*u
+			local k=smooth((t-.05)/.14)
+			grade.Saturation=-.8*k;grade.Brightness=-k;vig(k)
+			return
+		end
+		if not inBox then inBox=true;S.Enter(feet+V(0,STAGE_UP,0)) end -- (on the first black)
+		boxLight()
+		local cf,fov,x=S:At(t,aspect,calm)
+		cam.CFrame=cf;cam.FieldOfView=fov
+		grade.Saturation=-.72-.13*x.go;grade.Contrast=.16+.1*x.go;grade.Brightness=-.02-.05*(1-x.die)
+		vig(.55*(1-x.go)+x.go*(.35+.5*(1-x.die)))
+		for _,e in list do if e.a then e.a.WorldPosition=cf*e.off end end
+		-- sound
+		once('hush',function() stopAll(list) end)
+		if t>=tc-.34 then once('tick',function() play(bus,list,P.crunch[4],.5,1.15,{pan=-var.side,low=-6}) end) end
+		if t>=tc then once('crack',function() play(bus,list,P.crunch[6],2,.8,{pan=var.side,low=4});play(bus,list,P.crunch[2],1.6,.72,{low=5}) end) end
+		if t>=S.T_ROAR-.16 then once('breathIn',function() play(bus,list,P.suck[1],.55,1.3,{high=3,from=1.95,len=.16}) end) end
+		if t>=S.T_ROAR then once('roar',function() roarSound(bus,list,var.lead) end) end
+		if t>=S.T_ROAR+.74 then once('swell',function() roarSwell(bus,list) end) end
+	end
+	-- (one error must never leave you locked in a Scriptable camera)
+	RunService:BindToRenderStep(name,Enum.RenderPriority.Camera.Value+40,function()
+		local o,err=pcall(step)
+		if not o and not done then warn('[MartyCatch] scene error, restoring: '..tostring(err));pcall(finish) end
+	end)
+	return true
+end
+
+return Catch

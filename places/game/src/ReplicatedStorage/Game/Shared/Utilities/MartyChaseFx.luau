@@ -12,6 +12,13 @@
 --   * the near miss narrows your hearing for a moment (the plant beds dip, nothing new gets louder)
 --   * render clock capped at 1/30 s like every other custom clock
 local REALISM=true
+-- (Dec 22, Ryan: 'marty's run is kinda off, I need it as realistic as possible') RUN_BODY: on Floor 4 the chase also runs
+-- Utilities.MartyAnim's run layer on his model (head locked on you, corner and acceleration lean, planted feet), and each
+-- foot has its own sound at the spot it lands: the right one heavier and lower than the left. The first steps have almost
+-- none of it, then the weight comes in. Other floors never have a MartyF4Local, so nothing changes there.
+local RUN_BODY=true
+local HEEL={Left={speed=.86,vol=.8},Right={speed=.74,vol=1.1}}
+local HEEL_FROM,HEEL_FULL=2,6 -- (steps: silent up to the first, full weight by the second)
 local RunService=game:GetService('RunService')
 local Lighting=game:GetService('Lighting')
 local M={}
@@ -27,6 +34,57 @@ local function fear()
 	end
 	return Fear or nil
 end
+------------------------------------------------------------------ his body in the run (Floor 4)
+local run,runOn,steps,side=nil,false,0,0
+local heels={}
+local Anim,Pitch,HeelId=nil,nil,nil
+local function dropRun()
+	run=nil;steps=0;side=0
+	for _,h in heels do h.att:Destroy() end
+	table.clear(heels)
+	if runOn then runOn=false;RunService:UnbindFromRenderStep('BlackwaterMartyRunBody') end
+end
+local function startRun()
+	if not RUN_BODY or runOn then return end
+	local model=workspace:FindFirstChild('MartyF4Local');if not model then return end
+	if Anim==nil then
+		local ok=pcall(function()
+			local Shared=game:GetService('ReplicatedStorage').Game.Shared
+			Pitch=require(Shared.Utilities.SoundPitch);HeelId=require(Shared.Config.ImmersionConfig).ConcreteSound
+			Anim=require(Shared.Utilities.MartyAnim)
+		end)
+		if not ok then Anim=false end
+	end
+	if not Anim then return end
+	run=Anim.NewRun(model);if not run then return end
+	runOn=true
+	-- (after BlackwaterMartyF4, Camera+8, has placed and posed him for this frame)
+	RunService:BindToRenderStep('BlackwaterMartyRunBody',Enum.RenderPriority.Camera.Value+9,function(dt)
+		local cam=workspace.CurrentCamera
+		local ok,alive=pcall(run.Step,run,dt,cam and cam.CFrame.Position)
+		if not ok or not alive then dropRun() end
+	end)
+end
+-- the shoe itself, where it lands
+local function heel(dist)
+	if not run then return end
+	steps+=1
+	local foot,at=run:Ground();side=foot=='Left' and -1 or 1
+	local k=math.clamp((steps-HEEL_FROM)/(HEEL_FULL-HEEL_FROM),0,1)
+	if k<=0 or dist>90 or not HeelId then return end
+	local h=heels[foot]
+	if not h then
+		local att=Instance.new('Attachment');att.Name='MartyHeel'..foot;att.Parent=workspace.Terrain
+		local s=Instance.new('Sound');s.SoundId=HeelId;s:SetAttribute('Fear',true);s.RollOffMode=Enum.RollOffMode.InverseTapered
+		s.RollOffMinDistance=7;s.RollOffMaxDistance=90;s.Parent=att
+		h={att=att,sound=s};heels[foot]=h
+	end
+	local H=HEEL[foot];local near=math.clamp(1-dist/60,0,1)
+	h.att.WorldPosition=at
+	h.sound.Volume=k*H.vol*(.25+.9*near)
+	h.sound.PlaybackSpeed=Pitch.Get(H.speed)
+	h.sound.TimePosition=0;h.sound:Play()
+end
 local function ensure()
 	if not grade or not grade.Parent then grade=Instance.new('ColorCorrectionEffect');grade.Name='MartyChaseGrade';grade.Parent=Lighting end
 	if bound then return end
@@ -40,17 +98,18 @@ local function ensure()
 		local t=os.clock()
 		local a=kick*math.rad(.9)+jolt*math.rad(2.4)
 		if a>1e-4 then
-			cam.CFrame=cam.CFrame*CFrame.Angles(math.sin(t*41)*a*.6-a*.4,math.sin(t*37)*a*.5,math.sin(t*29)*a*.35)
+			cam.CFrame=cam.CFrame*CFrame.Angles(math.sin(t*41)*a*.6-a*.4,math.sin(t*37)*a*.5,math.sin(t*29)*a*.35+side*kick*.004)
 		end
 	end)
 end
 -- dist: how far he is from you (studs), every frame he is chasing
 function M.Step(dist,dt)
-	ensure()
+	ensure();startRun()
 	local want=math.clamp(1-(dist-5)/30,0,1)
 	close+=(want-close)*(1-math.exp(-(dt or 1/60)*3))
 end
 function M.Footfall(dist)
+	pcall(heel,dist)
 	if dist<18 then kick=math.max(kick,math.clamp(1-(dist-3)/15,0,1)) end
 	if REALISM and dist<8 and os.clock()-lastStep>.22 then
 		lastStep=os.clock()
@@ -73,6 +132,7 @@ function M.Jolt()
 	end
 end
 function M.Clear()
+	if runOn then dropRun() end
 	close=0;kick=0;jolt=0;lastStep=-999
 	if grade then grade.Saturation=0;grade.Contrast=0;grade.Brightness=0 end
 end

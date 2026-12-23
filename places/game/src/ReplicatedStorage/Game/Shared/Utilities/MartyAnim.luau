@@ -329,4 +329,160 @@ function Anim.ScreamFace(rig,st,k)
 	return true
 end
 
+------------------------------------------------------------------ THE RUN LAYER (Dec 22, Ryan: 'marty's run is kinda off')
+-- What a baked cycle can't know, laid over the Floor 4 chase sprint (Config.MartyF4Poses R1..R24) after the floor script
+-- has posed him for the frame. Utilities.MartyChaseFx drives it; it only ever touches the model it is given.
+--   * HEAD: locked dead still on YOU (each player sees him staring at them) while the body works under it
+--   * LEAN: into the run as he picks up speed, back as he brakes; INTO corners, by speed x turn rate
+--   * FEET: two-bone legs put both feet back where the run had them, and a planted foot stays on its spot in the world
+--   * HITCH: every few seconds chest and arms stick for a few hundredths and flow on; the legs never miss a step
+-- Fades out by itself whenever he isn't covering ground (standing, the roar). false = the plain cycle.
+local RUN_LAYER=true
+local RUN={
+	HEAD_YAW=d(65),HEAD_PITCH=d(28),HEAD_COCK=d(5),HEAD_HALF=.07, -- how far / how fast the head follows you
+	LEAN=d(3),LEAN_ACC=d(7),LEAN_FULL=10, -- the cycle's own lean; the most added, at LEAN_FULL studs/s2
+	BANK=.55,BANK_MAX=d(12),G=35, -- share of a true corner lean, its cap, gravity at his size
+	PLANT=.45, -- a planted foot is held at most this far from where the cycle has it (studs)
+	HITCH={2.8,5.5},HITCH_HOLD=.06,HITCH_OUT=.16,
+}
+Anim.RUN=RUN
+local UPPER={'UpperTorso','LeftUpperArm','LeftLowerArm','LeftHand','RightUpperArm','RightLowerArm','RightHand'}
+local function ease(half,dt) return 1-2^(-dt/half) end
+local function wrap(a) return (a+math.pi)%(2*math.pi)-math.pi end
+-- the smallest turn that takes direction a onto direction b
+local function swing(a,b)
+	local ax=a:Cross(b);local s=ax.Magnitude
+	if s<1e-6 then return CFrame.identity end
+	return CFrame.fromAxisAngle(ax/s,math.atan2(s,a:Dot(b)))
+end
+local Run={};Run.__index=Run
+function Anim.NewRun(model)
+	if not RUN_LAYER or not model or not model.PrimaryPart then return nil end
+	local L=setmetatable({model=model,root=model.PrimaryPart,bones={},w=0,v=0,acc=0,yr=0,lean=RUN.LEAN,bank=0,feet={},hitchAt=os.clock()+RUN.HITCH[1]},Run)
+	for _,b in model:GetDescendants() do if b:IsA('Bone') then L.bones[b.Name]=b end end
+	for _,n in Order do if not L.bones[n] then return nil end end
+	-- rest frames in the root's space, from the bones' own rest CFrames
+	local rest={}
+	local parents=require(RS.Game.Shared.Config.MartyPeekPoses).Parents
+	for _,n in Order do local p=parents[n];rest[n]=(p and rest[p] or CFrame.identity)*L.bones[n].CFrame end
+	L.headRest=rest.Head.Rotation
+	for _,s in {'Left','Right'} do
+		local f=rest[s..'Foot'];local p=f.Position
+		L.feet[s]={off=Vector3.zero,toe=f:PointToObjectSpace(Vector3.new(p.X,0,p.Z-.8)),heel=f:PointToObjectSpace(Vector3.new(p.X,0,p.Z+.2)),
+			a=(rest[s..'LowerLeg'].Position-rest[s..'UpperLeg'].Position).Magnitude,b=(p-rest[s..'LowerLeg'].Position).Magnitude}
+	end
+	return L
+end
+-- which foot is on the floor (or nearer to it), and where it is
+function Run:Ground()
+	local l,r=self.bones.LeftFoot.TransformedWorldCFrame,self.bones.RightFoot.TransformedWorldCFrame
+	if l.Position.Y<=r.Position.Y then return 'Left',l*self.feet.Left.toe end
+	return 'Right',r*self.feet.Right.toe
+end
+-- every frame, after he has been placed and posed. eye = what he stares at. false = the model is gone
+function Run:Step(dt,eye)
+	local root=self.root
+	if not self.model.Parent or not root.Parent then return false end
+	dt=math.clamp(dt,1/240,1/20)
+	local cf=root.CFrame;local look=cf.LookVector
+	local yaw=math.atan2(-look.X,-look.Z)
+	local at=cf.Position
+	-- how he is really moving
+	local raw=self.at and Vector3.new(at.X-self.at.X,0,at.Z-self.at.Z).Magnitude/dt or 0
+	if raw>60 then -- (moved, not run)
+		raw=self.v
+		for _,f in self.feet do f.lock=nil;f.off=Vector3.zero;f.last=nil end
+	end
+	local v0=self.v
+	self.v+=(raw-self.v)*ease(.05,dt)
+	self.acc+=((self.v-v0)/dt-self.acc)*ease(.14,dt)
+	self.yr+=((self.yaw and wrap(yaw-self.yaw)/dt or 0)-self.yr)*ease(.08,dt)
+	self.at,self.yaw=at,yaw
+	self.w+=(smooth((self.v-2.5)/4)-self.w)*ease(.05,dt)
+	local w=self.w
+	if w<.004 then
+		self.hitch=nil;self.hy=nil
+		for _,f in self.feet do f.lock=nil;f.off=Vector3.zero;f.last=nil end
+		return true
+	end
+	local B=self.bones
+	-- where the cycle has the feet, under its own plain lean
+	local base=CFrame.new(at)*CFrame.Angles(0,yaw,0)
+	local plain=base*CFrame.Angles(-RUN.LEAN,0,0)
+	local want={}
+	for s in self.feet do
+		local now=B[s..'Foot'].TransformedWorldCFrame
+		want[s]=now:Lerp(plain*cf:ToObjectSpace(now),w)
+	end
+	-- the hitch: chest and arms stick, then flow on
+	local t=os.clock()
+	if not self.hitch and t>=self.hitchAt and w>.95 then
+		self.hitch={t=0,snap={}}
+		for _,n in UPPER do self.hitch.snap[n]=B[n].Transform end
+		self.hitchAt=t+RUN.HITCH[1]+math.random()*(RUN.HITCH[2]-RUN.HITCH[1])
+	end
+	local h=self.hitch
+	if h then
+		h.t+=dt
+		local k=h.t<RUN.HITCH_HOLD and 1 or 1-smoother((h.t-RUN.HITCH_HOLD)/RUN.HITCH_OUT)
+		if k<=0 then self.hitch=nil else for n,snap in h.snap do B[n].Transform=B[n].Transform:Lerp(snap,k) end end
+	end
+	-- the body's lean: speed picking up, and into the corner
+	local lean=RUN.LEAN+RUN.LEAN_ACC*math.clamp(self.acc/RUN.LEAN_FULL,-.6,1)
+	local bank=math.clamp(math.atan(self.v*self.yr/RUN.G)*RUN.BANK,-RUN.BANK_MAX,RUN.BANK_MAX)
+	self.lean+=(lean-self.lean)*ease(.09,dt);self.bank+=(bank-self.bank)*ease(.09,dt)
+	local newRoot=cf:Lerp(base*CFrame.Angles(-self.lean,0,self.bank),w)
+	self.model:PivotTo(newRoot*cf:ToObjectSpace(self.model:GetPivot()))
+	-- the legs reach back to where the feet belong
+	local hipW=B.LowerTorso.TransformedWorldCFrame
+	for s,f in self.feet do
+		local T=want[s]
+		-- a sole point that has stopped moving over the ground is planted: hold it there
+		local toe,heel=T*f.toe,T*f.heel
+		local low=toe.Y<heel.Y and 'toe' or 'heel'
+		local p=low=='toe' and toe or heel
+		local flat=Vector3.new(p.X,0,p.Z)
+		local planted=f.last and f.low==low and (flat-f.last).Magnitude/dt<.3*self.v and w>.8
+		f.last=flat;f.low=low
+		if planted then
+			if not f.lock or f.lockOn~=low then f.lock=flat+f.off;f.lockOn=low end
+			local off=f.lock-flat
+			if off.Magnitude>RUN.PLANT then off=off.Unit*RUN.PLANT end
+			f.off=off
+		else f.lock=nil;f.off*=1-ease(.045,dt) end
+		T=T+f.off*w
+		local bu,bl,bf=B[s..'UpperLeg'],B[s..'LowerLeg'],B[s..'Foot']
+		local U0=hipW*bu.CFrame*bu.Transform;local L0=U0*bl.CFrame*bl.Transform
+		local H=U0.Position
+		local to=T.Position-H;local dist=math.min(to.Magnitude,f.a+f.b-.004)
+		local dir=to.Unit
+		local pole=L0.Position-H;pole-=dir*pole:Dot(dir)
+		if pole.Magnitude<.02 then pole=base.LookVector-dir*base.LookVector:Dot(dir) end
+		pole=pole.Unit
+		local ca=math.clamp((f.a*f.a+dist*dist-f.b*f.b)/(2*f.a*dist),-1,1)
+		local K=H+dir*(f.a*ca)+pole*(f.a*math.sqrt(1-ca*ca))
+		local U1=CFrame.new(H)*swing((L0.Position-H).Unit,(K-H).Unit)*U0.Rotation
+		bu.Transform=(hipW*bu.CFrame):ToObjectSpace(U1)
+		local L1=U1*bl.CFrame*bl.Transform
+		local F1=(L1*bf.CFrame).Position
+		local A=H+dir*dist
+		local L2=CFrame.new(L1.Position)*swing((F1-L1.Position).Unit,(A-L1.Position).Unit)*L1.Rotation
+		bl.Transform=(U1*bl.CFrame):ToObjectSpace(L2)
+		bf.Transform=CFrame.new(bf.Transform.Position)*(L2*bf.CFrame).Rotation:ToObjectSpace(T.Rotation)
+	end
+	-- the head: a level stare that ignores everything the body does
+	if eye then
+		local hb=B.Head;local neck=B.UpperTorso.TransformedWorldCFrame*hb.CFrame
+		local rel=base:VectorToObjectSpace(eye-(neck.Position+Vector3.new(0,.6,0)))
+		local y=math.clamp(math.atan2(-rel.X,-rel.Z),-RUN.HEAD_YAW,RUN.HEAD_YAW)+yaw
+		local p=math.clamp(math.atan2(rel.Y,math.sqrt(rel.X*rel.X+rel.Z*rel.Z)),-RUN.HEAD_PITCH,RUN.HEAD_PITCH)
+		if not self.hy then self.hy,self.hp=yaw,0 end
+		local e=ease(RUN.HEAD_HALF,dt)
+		self.hy+=wrap(y-self.hy)*e;self.hp+=(p-self.hp)*e
+		local stare=CFrame.Angles(0,self.hy,0)*CFrame.Angles(self.hp,0,0)*CFrame.Angles(0,0,-RUN.HEAD_COCK)*self.headRest
+		hb.Transform=hb.Transform:Lerp(CFrame.new(hb.Transform.Position)*neck.Rotation:ToObjectSpace(stare),w)
+	end
+	return true
+end
+
 return Anim

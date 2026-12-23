@@ -154,7 +154,8 @@ local function waitStep()
 	if d<NEAR_DOOR then if d<0 then P=nil end;return end -- (already through / right at it: no scare - he is never there)
 	if (r.Position-info.pos).Magnitude>REACH then return end
 	if not inView(info.pos+Vector3.new(0,info.size.Y*.25,0),.38) then return end -- (Dec 1: from the reader the doorway sits off to one side)
-	spawnRig()
+	local v=Scares.Variant and Scares.Variant('door')
+	if v and v~='drop' then Scares._door(v) else spawnRig() end -- (Dec 22) VARIETY below
 end
 local function crack(at,long)
 	-- (Nov 23 b, Ryan: 'the door creak was not what I wanted') no creaks here at all: dry neck cracks only
@@ -339,7 +340,7 @@ local function stepReal(dt,kit)
 		end
 		-- the eyes find you a beat after the head has landed
 		local land=TURN[#TURN][1]+TURN_TIME+EYES_LAG
-		Rig.Eyes(rig,EYE+(.95-EYE)*smooth((e.t-land)/EYES_RAMP))
+		Rig.Eyes(rig,(EYE+(.95-EYE)*smooth((e.t-land)/EYES_RAMP))*(rig.alpha or 1)) -- (gone with him, frame for frame)
 	end
 	-- (Dec 22) his eyes light up as they find you
 	do local land=TURN[#TURN][1]+TURN_TIME+EYES_LAG;pcall(Rig.Halo,rig,(rig.alpha or 0)*1.15*smooth((e.t-land)/EYES_RAMP)) end
@@ -357,13 +358,478 @@ local function stepReal(dt,kit)
 	end
 end
 
+------------------------------------------------------------------ VARIETY (Dec 22, Ryan: 'do not add any more Marty
+-- jumpscares on Floor 4 but it's too repetitive... be abstract with the jumpscares')
+-- Nothing here is an extra scare. Each run draws a small deck and gives every card in it a version this player has not
+-- had this session (remembered through teleports with TeleportService's own per-game setting):
+--   door    drop = head down from the top (always the first run) | tall = a black shape too tall for the doorway, no head;
+--           it bends down to find you | back = far in, facing away; it never turns | empty = the hush, a knock over the
+--           frame, one crack - and nobody comes
+--   behind  turn = breath in one ear, turn round (MartyFloor4) | shadow = a man's shadow climbs the wall in front of you |
+--           breath = only the breath; it stops when you turn and goes on once, further off
+--   cross   walk = he crosses the hall (MartyFloor4) | stand = tall, black, back to you in the crossing; gone as his head
+--           starts to turn | shadow = a shadow walks along
+--           the hall wall ahead of you, footsteps and nobody | steps = footsteps cross and stop half way
+--   knock   three = three knocks and the badge swings (MartyFloor4) | inside = somebody breathing in the locker until you
+--           come close | swing = the badge is already swinging, no sound
+--   chair   face = turned to the door (MartyFloor4) | wall = the chairs have turned their backs | scrape = you hear it move,
+--           nothing has
+--   peek_*  lean = as before | shape = the same lean, only a black shape with two points for eyes | low = his
+--           face at knee height | none = the frame creaks, a breath (Utilities.MartyPeek reads these with Scares.Variant)
+-- MartyFloor4's own versions are rested from here without touching it: 'behind' through ScareLedger, the others by
+-- hiding what they look for on THIS screen (an attribute or a name on this client's copy).
+local VARIETY=true
+local DECK={'behind','cross','peek_SupervisorDoor','peek_LockerDoor'} -- DECK_DRAW of these a run, the others rest
+local DECK_DRAW=2
+local CORE_PEEK=.5       -- chance of the restart peek (peek_HallBDoor)
+local DETAILS={'knock','chair'} -- one of these a run
+local MAX_FAKES=1        -- 'nothing comes' versions a run
+local VARS={door={'drop','tall','back','empty'},behind={'turn','shadow','breath'},cross={'walk','stand','shadow','steps'},
+	knock={'three','inside','swing'},chair={'face','wall','scrape'},peek={'lean','shape','low','none'}}
+local FAKE={empty=true,breath=true,steps=true,scrape=true,none=true}
+local FIRST={door='drop'}
+local BEND=.8            -- how far the too-tall one bends (his face comes in under the frame)
+local TALL=1.42          -- how much bigger than himself the too-tall one is (the doorway is 9 studs, he is then ~10.5)
+local SEEN_KEY='BWF4SeenVariants'
+local TeleportService=game:GetService('TeleportService')
+local CS=game:GetService('CollectionService')
+local GlitchFx=require(RS.Game.Shared.Utilities.MartyGlitchFx)
+local Pitch=require(RS.Game.Shared.Utilities.SoundPitch)
+local STEP='rbxassetid://9120880314' -- the floor's own concrete step (ImmersionConfig)
+local EV=nil     -- the one event of ours on screen
+local plan=nil   -- [id]=version this run ('off' = resting)
+local rest={}    -- what was hidden on this screen, to put back
+local forced=nil -- tests: Scares.Force{door='tall'}
+
+local seen=nil
+local function memory()
+	if seen then return seen end
+	local ok,t=pcall(function() return TeleportService:GetTeleportSetting(SEEN_KEY) end)
+	seen=(ok and type(t)=='table') and t or {}
+	return seen
+end
+local function draw(id,list,noFake)
+	local m=memory();local had=type(m[id])=='table' and m[id] or {}
+	if #had==0 and FIRST[id] then m[id]={FIRST[id]};return FIRST[id] end
+	local function options(skip) local o={};for _,v in list do if not (noFake and FAKE[v]) and not table.find(skip,v) then table.insert(o,v) end end;return o end
+	local o=options(had)
+	if #o==0 then had={had[#had]};o=options(had) end -- (every version seen: start again, never the last one twice)
+	if #o==0 then o=options({}) end
+	local v=#o>0 and o[math.random(1,#o)] or list[1]
+	table.insert(had,v);m[id]=had
+	return v
+end
+local STUDIO=game:GetService('RunService'):IsStudio()
+local lastForce=nil
+local function forceStudio()
+	local f=STUDIO and workspace:GetAttribute('BWF4Force') or nil
+	if type(f)=='string' and f~=lastForce then for k,v in f:gmatch('([%w_]+)=(%w+)') do plan[k]=v end;rest.done={} end
+	lastForce=f
+end
+local function makePlan()
+	lastForce=nil
+	plan={}
+	local fakes=0
+	local function give(id,key)
+		local list=VARS[key or id];local taken={}
+		if key=='peek' then for k,v in plan do if k:sub(1,5)=='peek_' then taken[v]=true end end;list=table.clone(list);for i=#list,1,-1 do if taken[list[i]] then table.remove(list,i) end end end
+		local v=draw(id,list,fakes>=MAX_FAKES or (id=='door' and #(memory().door or {})<2))
+		if FAKE[v] then fakes+=1 end
+		plan[id]=v
+	end
+	for _,id in DECK do plan[id]='off' end;for _,id in DETAILS do plan[id]='off' end;plan.peek_HallBDoor='off'
+	give('door')
+	local d=table.clone(DECK);for i=#d,2,-1 do local j=math.random(1,i);d[i],d[j]=d[j],d[i] end
+	for i=1,DECK_DRAW do give(d[i],d[i]:sub(1,5)=='peek_' and 'peek' or nil) end
+	if math.random()<CORE_PEEK then give('peek_HallBDoor','peek') end
+	give(DETAILS[math.random(1,#DETAILS)])
+	-- (Studio only) workspace attribute BWF4Force='door=tall,cross=shadow' picks versions by hand
+	forceStudio()
+	if forced then for k,v in forced do plan[k]=v end end
+	pcall(function() TeleportService:SetTeleportSetting(SEEN_KEY,memory()) end)
+end
+function Scares.Variant(id) if not VARIETY then return nil end;return plan and plan[id] end
+function Scares.Plan() return plan end
+function Scares.Force(t) forced=t;if plan then for k,v in t or {} do plan[k]=v end end end
+
+local function mfOf(floor) return floor:FindFirstChild('MartyF4') end
+-- rest MartyFloor4's own version of a card on this screen (looked at once a second: the floor streams in)
+local function hush(floor)
+	if plan.behind~='turn' and not Ledger.Used('behind') and not rest.behind then rest.behind=true;Ledger.Take('behind') end
+	local mf=mfOf(floor)
+	local list=mf and mf:FindFirstChild('Crossings')
+	if list then
+		rest.cross=rest.cross or {}
+		for _,c in list:GetChildren() do
+			local to=c:GetAttribute('To')
+			if typeof(to)=='Vector3' then
+				-- (the floor plays 150 studs above where To was written: without this he never crossed at all)
+				if math.abs(to.Y-c.Position.Y)>1 then to=Vector3.new(to.X,c.Position.Y,to.Z);c:SetAttribute('To',to) end
+				rest.cross[c.Name]={from=c.Position,to=to}
+				if plan.cross~='walk' then c:SetAttribute('To',nil) end
+			end
+		end
+	end
+	if plan.knock~='three' then
+		local cl=mf and mf:FindFirstChild('Clues');local b=cl and cl:FindFirstChild('MartyBadge')
+		if b then b.Name='MartyBadgeRest';rest.badge=b end
+	end
+	if plan.chair~='face' then
+		local dr=floor:FindFirstChild('Dressing');local br=dr and dr:FindFirstChild('BreakRoom')
+		if br then for _,x in br:GetChildren() do if x:GetAttribute('MartyMoved') then x:SetAttribute('MartyMoved',nil);rest.chair=x end end end
+	end
+end
+
+------------------------------------------------------------------ shared pieces
+local function ground(floor,p)
+	local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Include;rp.FilterDescendantsInstances={floor:FindFirstChild('Architecture') or floor}
+	local h=workspace:Raycast(p+Vector3.new(0,3,0),Vector3.new(0,-8,0),rp);return h and h.Position or p
+end
+local function clearTo(p,ignore)
+	local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.FilterDescendantsInstances={player.Character,workspace.CurrentCamera,ignore};rp.RespectCanCollide=true
+	local o=workspace.CurrentCamera.CFrame.Position;local h=workspace:Raycast(o,p-o,rp);return not h or (h.Position-p).Magnitude<1
+end
+local function footstep(at,vol,speed)
+	local a=Instance.new('Attachment');a.WorldPosition=at;a.Parent=workspace.Terrain
+	local f=Instance.new('Sound');f.SoundId=STEP;f.Volume=vol;f.PlaybackSpeed=Pitch.Get(speed);f.RollOffMode=Enum.RollOffMode.InverseTapered;f.RollOffMinDistance=6;f.RollOffMaxDistance=90;f.Parent=a;f:Play()
+	task.delay(1.6,function() a:Destroy() end)
+end
+-- a bigger him: the model and every baked pose, about his feet
+local function grow(rig,k)
+	local base=rig.feet:Inverse()*rig.base
+	rig.model:ScaleTo(rig.model:GetScale()*k)
+	for _,t in rig.tf do for n,c in t do t[n]=CFrame.new(c.Position*k)*c.Rotation end end
+	rig.base=rig.feet*(CFrame.new(base.Position*k)*base.Rotation)
+	rig.k=(rig.k or 1)*k
+	place(rig,rig.cf)
+end
+-- only a shape: flat black, whatever light falls on him
+local function shape(rig)
+	local h=Instance.new('Highlight');h.Name='MartyShape';h.FillColor=Color3.fromRGB(4,4,5);h.OutlineColor=h.FillColor;h.FillTransparency=0;h.OutlineTransparency=0
+	h.DepthMode=Enum.HighlightDepthMode.Occluded;h.Adornee=rig.model;h.Parent=rig.model;return h
+end
+local function lerpPose(rig,a,b,u) local A,B=rig.tf[a],rig.tf[b];for _,n in Order do rig.bones[n].Transform=A[n]:Lerp(B[n],u) end end
+local function vanish(rig,quiet) return GlitchFx.Vanish(rig,{quiet=quiet,setAlpha=function(k) rig.alpha=nil;alpha(rig,k) end}) end
+-- a man's shadow on one flat surface (cf looks out of the surface, its up is where his head points): his own outline, all
+-- black, drawn by a viewport picture of him. set(k,size,shift): how dark 0..1, how big, how far sideways
+local SHADOW_DARK=.72
+local function shadowOn(cf,w,h,pose)
+	local rig=Rig.Build(CFrame.new(),Poses.Poses);if not rig then return nil end
+	local p=Instance.new('Part');p.Name='MartyShadowOnly';p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.CastShadow=false;p.Transparency=1
+	p.Size=Vector3.new(w,h,.05);p.CFrame=cf;p.Parent=workspace
+	local g=Instance.new('SurfaceGui');g.Name='MartyShadowPicture';g.Adornee=p;g.Face=Enum.NormalId.Front;g.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud;g.PixelsPerStud=30;g.LightInfluence=0;g.ResetOnSpawn=false
+	local v=Instance.new('ViewportFrame');v.BackgroundTransparency=1;v.AnchorPoint=Vector2.new(.5,1);v.Position=UDim2.fromScale(.5,1);v.Size=UDim2.fromScale(1,1)
+	v.ImageColor3=Color3.new(0,0,0);v.Ambient=Color3.new(0,0,0);v.LightColor=Color3.new(0,0,0);v.ImageTransparency=1;v.Parent=g
+	local wm=Instance.new('WorldModel');wm.Parent=v
+	for _,x in rig.model:GetDescendants() do if x:IsA('SurfaceAppearance') or x:IsA('Light') or x.Name=='EyeGlow' or x.Name=='FaceCards' then x:Destroy() end end
+	rig.model.Parent=wm;setPose(rig,pose or 'Stand')
+	local c=Instance.new('Camera');c.FieldOfView=6;local tall=7.9;local dist=tall/2/math.tan(math.rad(3))
+	c.CFrame=CFrame.lookAt(Vector3.new(0,tall/2-.15,-dist),Vector3.new(0,tall/2-.15,0));c.Parent=v;v.CurrentCamera=c
+	g.Parent=(player and player:FindFirstChild('PlayerGui')) or game:GetService('StarterGui')
+	p.Destroying:Connect(function() g:Destroy() end)
+	return {part=p,rig=rig,set=function(k,size,shift)
+		v.ImageTransparency=1-SHADOW_DARK*math.clamp(k,0,1)
+		if size then v.Size=UDim2.fromScale(size,size) end;if shift then v.Position=UDim2.fromScale(.5+shift,1) end
+	end}
+end
+Scares._shadowOn,Scares._grow,Scares._shape,Scares._newRig,Scares._place,Scares._lerp=shadowOn,grow,shape,newRig,place,lerpPose -- (Edit mode checks)
+local function start(e) e.t=0;EV=e;return e end
+local function finish() local e=EV;EV=nil;if e then if e.glitch then e.glitch:Finish() end;if e.fx and not e.fx.done then e.fx:Finish() end;if e.rig and e.rig.model.Parent then e.rig.model:Destroy() end;if e.sh and e.sh.part.Parent then e.sh.part:Destroy() end end end
+
+------------------------------------------------------------------ door: tall / back / empty
+local function doorVariant(kind)
+	local info,side=P.info,P.side;P=nil
+	if not Ledger.Take('door') then return end
+	Fear.Duck(5,.1);Fear.Threat('door',.6,5)
+	local floorY=info.top-info.size.Y
+	local toYou=info.n*side
+	if kind=='empty' then
+		local top=Vector3.new(info.pos.X,info.top+.6,info.pos.Z)-toYou*1.5
+		start({step=function(e)
+			if e.t>.9 and not e.a then e.a=true;Fear.Cue('thump',{at=top,vol=.8,speed=.7,near=6,far=70,life=2}) end
+			if e.t>2.3 and not e.b then e.b=true;Fear.Cue('crunch',{at=top,vol=.9,speed=.7,near=5,far=70,life=2}) end
+			return e.t>4.5
+		end})
+		return
+	end
+	local deep=kind=='tall' and 3.4 or 8
+	local spot=Vector3.new(info.pos.X,floorY,info.pos.Z)-toYou*deep
+	local rig=newRig(CFrame.lookAt(spot,spot+(kind=='tall' and toYou or -toYou)));if not rig then return end
+	shape(rig)
+	if kind=='tall' then grow(rig,TALL) end
+	setPose(rig,'Stand')
+	local e=start({rig=rig,info=info,side=side,fx=GlitchFx.Appear(rig,{stay=true,setAlpha=function(k) alpha(rig,k) end})})
+	local function near() local r=root();return r and (r.Position-info.pos):Dot(toYou)<(kind=='tall' and 2.2 or 1) end
+	local function leave(loud) if not e.going then e.going=true;if e.glitch then e.glitch:Finish();e.glitch=nil end
+		if loud then Fear.Scare(head(rig),.9,'door') end;e.fx=vanish(rig,loud) end end
+	if kind=='tall' then
+		-- a chest and two arms in the doorway. A crack. Then it bends, and the face comes down under the frame
+		e.step=function(e,dt)
+			if e.going then return e.fx:Step(dt) end
+			if not e.fx.done then e.fx:Step(dt) end
+			if e.t<1.2 then if near() then leave(false) end;return false end
+			local u=math.clamp((e.t-1.5)/1.1,0,1);u=u*u*(3-2*u)
+			if e.t>1.4 and not e.c1 then e.c1=true;crack(head(rig),true) end
+			lerpPose(rig,'Stand','Loom1',u*BEND)
+			if u>.75 then lookUp(rig,(u-.75)/.25*.8);pcall(Rig.Halo,rig,smooth((u-.75)/.25)) end
+			if e.t>3.5 or near() then leave(e.t>2.2) end
+			return false
+		end
+	else
+		-- far in, his back to you, a black shape. Look long enough and the picture of him starts to slip. He never turns
+		e.step=function(e,dt)
+			if e.going then return e.fx:Step(dt) end
+			if not e.fx.done then e.fx:Step(dt);return false end
+			setPose(rig,'Stand')
+			if inView(spot+Vector3.new(0,5,0),.9) then e.look=(e.look or 0)+dt end
+			if (e.look or 0)>1.3 then
+				if not e.glitch then e.glitch=GlitchFx.Glitch(rig,{});Fear.Cue('static',{at=head(rig),vol=.45,near=5,far=60,life=1.2,fadeAfter=.7,fadeTime=.2}) end
+				lerpPose(rig,'Stand','Tilt',smooth(((e.look or 0)-1.3)/.6))
+				e.glitch:Step(dt,rig.cf*rig.feet:Inverse()*rig.base)
+			end
+			if (e.look or 0)>2.1 or e.t>12 or near() then leave(false) end
+			return false
+		end
+	end
+end
+
+Scares._door=doorVariant
+
+------------------------------------------------------------------ behind you: shadow / breath
+local B={still=0}
+local function behindReady(floor,dt)
+	if floor:GetAttribute('Stage')~='Jobs' or floor:GetAttribute('BlackoutAt') then return false end
+	local opened=floor:GetAttribute('ServerDoorOpenAt');local r=root();if type(opened)~='number' or not r then return false end
+	local job=player:GetAttribute('EHL4Task')~=nil
+	if workspace:GetServerTimeNow()-opened<(job and 45 or 120) then return false end -- (never in the first moments)
+	for i=1,5 do local h=floor:FindFirstChild('BreakerHit'..i,true);if h and h:IsA('BasePart') and (h.Position-r.Position).Magnitude<10 then return false end end
+	local pos,st=floor:GetAttribute('MartyPos'),floor:GetAttribute('MartyState')
+	if typeof(pos)=='Vector3' and st~='Hidden' and st~='Gone' and (pos-r.Position).Magnitude<30 then return false end
+	if r.AssemblyLinearVelocity.Magnitude<3 then B.still+=dt else B.still=math.max(0,B.still-dt*3) end
+	return B.still>(job and 1.6 or 4) and Ledger.Ready('f4_behind',player)
+end
+local function facing() local l=flat(workspace.CurrentCamera.CFrame.LookVector);return l.Magnitude>.1 and l.Unit or Vector3.new(0,0,-1) end
+-- a flat, empty stretch of wall in front of you, 5-14 studs off: the shadow lands there
+local function wallAhead(floor)
+	local cam=workspace.CurrentCamera;local o=cam.CFrame.Position
+	local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.FilterDescendantsInstances={player.Character,cam}
+	for _,a in {0,-22,22,-42,42} do
+		local dir=CFrame.Angles(0,math.rad(a),0):VectorToWorldSpace(facing())
+		local h=workspace:Raycast(o,dir*15,rp)
+		if h and h.Distance>4.5 and math.abs(h.Normal.Y)<.1 then
+			local n=h.Normal;local rt=Vector3.yAxis:Cross(n).Unit;local ok=true
+			for _,q in {{-1.6,0},{1.6,0},{0,2.6},{-1.4,2},{1.4,2},{0,-1.8}} do
+				local p=h.Position+n*1.2+rt*q[1]+Vector3.new(0,q[2],0)
+				local h2=workspace:Raycast(p,-n*2.4,rp);if not h2 or math.abs((h2.Position-h.Position):Dot(n))>.35 then ok=false;break end
+			end
+			if ok then return h.Position,n end
+		end
+	end
+	return nil
+end
+local function behindStart(floor,kind)
+	local from=facing();local ear=math.random()<.5 and -1 or 1
+	if kind=='shadow' then
+		local at,n=wallAhead(floor);if not at then return end
+		local fy=ground(floor,root().Position).Y
+		local sh=shadowOn(CFrame.lookAt(Vector3.new(at.X,fy+4.6,at.Z)+n*.07,Vector3.new(at.X,fy+4.6,at.Z)+n),7.4,9.2,'Behind');if not sh then return end
+		Ledger.Note('f4_behind');Fear.Duck(5,.15);Fear.Threat('behind',.7,6)
+		start({sh=sh,step=function(e,dt)
+			-- it comes up the wall as if he were walking up behind you: small and faint, then bigger than you are
+			local u=smooth(e.t/2.6);local s=.62+.46*u
+			if e.t>1.7 and not e.a then e.a=true;Fear.Ear('exhale',ear,{vol=1,life=3}) end
+			if not e.go and (e.t>5 or facing():Dot(from)<.3) then e.go=e.t;Fear.Cue('whoosh',{at=sh.part.Position,vol=.6,speed=1.7,near=5,far=30,life=1.5,fadeAfter=.6,fadeTime=.3}) end
+			local k,shift=u,0
+			if e.go then
+				-- gone sideways off the wall, thinning
+				local g=math.clamp((e.t-e.go)/.24,0,1)
+				shift=ear*.9*g*g;k*=1-g*g
+				if g>=1 then return true end
+			end
+			sh.set(k,s,shift)
+			return false
+		end})
+		return
+	end
+	Ledger.Note('f4_behind');Fear.Duck(6,.15)
+	Fear.Ear('exhale',ear,{vol=1,life=3})
+	start({step=function(e)
+		if e.t>2.4 and not e.a and not e.off then e.a=true;e.s=Fear.Ear('exhale',ear,{vol=.9,life=3,speed=.9}) end
+		if not e.off and facing():Dot(from)<-.2 then
+			-- you turned: it stops dead. Nobody. Three seconds later it goes on, once, further away
+			e.off=e.t;if e.s and e.s.Parent then e.s:Stop() end
+			e.at=root() and root().Position-facing()*14+Vector3.new(0,2,0)
+		end
+		if e.off and e.t-e.off>3 and not e.b then e.b=true;if e.at then Fear.Cue('exhale',{at=e.at,vol=.8,speed=.85,near=5,far=40,life=3}) end end
+		return e.t>9 or (e.off and e.t-e.off>5)
+	end})
+end
+
+------------------------------------------------------------------ the hall: stand / shadow / steps
+-- a bare stretch of the hall's side wall ahead of you: a man's shadow walks along it, away from you. Nobody casts it
+local WALK_FROM,WALK_TO=8,18
+local function wallWalk(floor)
+	local r=root();local o=r.Position+Vector3.new(0,1.5,0);local look=facing()
+	if math.abs(look.X)<.9 then return false end
+	local d=Vector3.new(math.sign(look.X),0,0)
+	local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.FilterDescendantsInstances={player.Character,workspace.CurrentCamera}
+	for _,sz in (math.random()<.5 and {-1,1} or {1,-1}) do
+		local z,ok=nil,true
+		for x=WALK_FROM-2,WALK_TO+2,2 do
+			for _,y in {1,3} do
+				local h=workspace:Raycast(o+d*x+Vector3.new(0,y,0),Vector3.new(0,0,sz*12),rp)
+				if not h or math.abs(h.Normal.Z)<.9 or (z and math.abs(h.Position.Z-z)>.6) then ok=false;break end
+				z=z or h.Position.Z
+			end
+			if not ok then break end
+		end
+		if ok and Ledger.Ready('f4_cross',player) then
+			local fy=ground(floor,r.Position).Y;local n=Vector3.new(0,0,-sz)
+			local function lay(x) local p=Vector3.new(o.X+d.X*x,fy+4.7,z)+n*.12;return CFrame.lookAt(p,p+n) end
+			local sh=shadowOn(lay(WALK_FROM),7.4,9.4,'W1');if not sh then return true end
+			Ledger.Note('f4_cross');Fear.Duck(5,.3);Fear.Threat('cross',.5,5)
+			start({sh=sh,step=function(e)
+				local dist=e.t*3.6;local len=WALK_TO-WALK_FROM
+				if dist<len and math.floor(dist/2.6)~=e.n then e.n=math.floor(dist/2.6);footstep(Vector3.new(o.X+d.X*(WALK_FROM+dist),fy,z-sz*1.5),.62,.68) end
+				sh.part.CFrame=lay(WALK_FROM+math.min(dist,len));sh.set(smooth(dist/3)*smooth((len-dist)/3))
+				local ph=(dist/5.16)%1*8;local i=math.floor(ph);lerpPose(sh.rig,'W'..(i+1),'W'..((i+1)%8+1),ph-i)
+				return dist>=len
+			end})
+			return true
+		end
+	end
+	return false
+end
+local function crossStart(floor,kind)
+	local opened=floor:GetAttribute('ServerDoorOpenAt')
+	if floor:GetAttribute('Stage')~='Jobs' or floor:GetAttribute('BlackoutAt') or type(opened)~='number' or workspace:GetServerTimeNow()-opened<50 then return false end
+	local r=root();local cam=workspace.CurrentCamera;if not r or not rest.cross then return false end
+	if kind=='shadow' then
+		-- (in either long hall, away from its ends)
+		for _,c in rest.cross do local z=(c.from.Z+c.to.Z)/2;if math.abs(r.Position.Z-z)<7 and math.abs(r.Position.X)>16 and math.abs(r.Position.X)<84 then return wallWalk(floor) end end
+		return false
+	end
+	for _,c in rest.cross do
+		local mid=(c.from+c.to)/2;local d=mid+Vector3.new(0,4,0)-cam.CFrame.Position
+		if math.abs(r.Position.Z-mid.Z)<7 and math.abs(r.Position.X)>26 and math.abs(r.Position.X)<84 and cam.CFrame.LookVector:Dot(d.Unit)>.9 and d.Magnitude<70 and clearTo(mid+Vector3.new(0,5,0)) and Ledger.Ready('f4_cross',player) then
+			local from,to=ground(floor,c.from),ground(floor,c.to);local len=(to-from).Magnitude;local dir=(to-from).Unit
+			local away=flat(mid-cam.CFrame.Position).Unit
+			Ledger.Note('f4_cross')
+			if kind=='stand' then
+				local at=ground(floor,mid);local rig=newRig(CFrame.lookAt(at,at+away));if not rig then return true end
+				shape(rig);grow(rig,1.22);setPose(rig,'Stand');Fear.Duck(4,.2);Fear.Threat('cross',.55,6)
+				start({rig=rig,fx=GlitchFx.Appear(rig,{stay=true,setAlpha=function(k) alpha(rig,k) end}),step=function(e,dt)
+					if e.going then return e.fx:Step(dt) end
+					if not e.fx.done then e.fx:Step(dt);return false end
+					setPose(rig,'Stand')
+					local rr=root();local close=rr and flat(rr.Position-at).Magnitude<20
+					if inView(at+Vector3.new(0,6,0),.94) then e.look=(e.look or 0)+dt end
+					-- his head begins to come round. You never see the end of it
+					local u=math.clamp(((e.look or 0)-1.4)/.8,0,1)
+					if u>0 then if not e.c then e.c=true;crack(head(rig),true) end;turnYaw(rig,70*u*u) end
+					if u>=1 or close or e.t>14 then e.going=true;e.fx=vanish(rig,false) end
+					return false
+				end})
+			else
+				Fear.Duck(6,.12)
+				start({step=function(e)
+					local dist=e.t*3.4;local stop=len*.5
+					if dist<stop and math.floor(dist/2.6)~=e.n then e.n=math.floor(dist/2.6);footstep(from+dir*dist,.62,.68) end
+					return dist>stop+9
+				end})
+			end
+			return true
+		end
+	end
+	return false
+end
+
+------------------------------------------------------------------ the locker: breath / swing. The chairs: wall / scrape
+local function knockStart(floor,kind)
+	local b=rest.badge;local r=root()
+	if not b or not b.Parent or not r or floor:GetAttribute('Stage')~='Jobs' or floor:GetAttribute('BlackoutAt') then return false end
+	local rp=r.Position;if not (rp.X>24 and rp.X<56 and rp.Z>-119 and rp.Z<-104 and (rp-b.Position).Magnitude<14) then return false end
+	Ledger.Hook('f4_knock')
+	local at=b.Position+Vector3.new(-.6,.6,.9)
+	if kind=='inside' then
+		start({soft=true,step=function(e)
+			local rr=root();local d=rr and (rr.Position-at).Magnitude or 99
+			if d<6.5 and not e.off then e.off=e.t;if e.s and e.s.Parent then Fear.FadeOut(e.s,.08) end;task.delay(1.1,function() Fear.Cue('knock',{at=at,vol=.7,speed=.8,near=4,far=30,life=2}) end) end
+			if not e.off and e.t>=(e.nx or .4) then e.nx=e.t+3.4;e.s=Fear.Cue('exhale',{at=at,vol=.75,speed=.82,near=3,far=26,life=3}) end
+			return (e.off and e.t-e.off>2) or e.t>14
+		end})
+	else
+		local hook=b.Position+Vector3.new(0,1.1,0);local parts={[b]=b.CFrame};for _,d in b:GetDescendants() do if d:IsA('BasePart') then parts[d]=d.CFrame end end
+		start({soft=true,step=function(e)
+			local a=.34*math.exp(-e.t/3.2)*math.cos(e.t*4.6);local pv=CFrame.new(hook)*CFrame.Angles(0,0,a)*CFrame.new(-hook)
+			local over=e.t>12
+			for p,c in parts do if p.Parent then p.CFrame=over and c or pv*c end end
+			return over
+		end})
+	end
+	return true
+end
+local C={}
+local function chairWatch(floor,kind)
+	local c=rest.chair;local r=root();if not c or not c.Parent or not r then return false end
+	local p=r.Position;local inRoom=p.X>89 and p.X<121 and p.Z>-137 and p.Z<-104
+	if not C.seen then C.seen=inRoom and floor:GetAttribute('Stage')=='Jobs';return false end
+	if inRoom then C.away=nil;return false end
+	C.away=C.away or os.clock()
+	if os.clock()-C.away<8 then return false end
+	local at=c:GetPivot().Position
+	if kind=='scrape' then
+		if flat(p-at).Magnitude>60 then return false end
+		Fear.Cue('scrape',{at=at,vol=.9,speed=.8,near=8,far=80,life=2.4,fadeAfter=1.2,fadeTime=.5});Ledger.Hook('f4_chair');return true
+	end
+	local cam=workspace.CurrentCamera;local d=at-cam.CFrame.Position
+	if d.Magnitude<70 and cam.CFrame.LookVector:Dot(d.Unit)>.3 then return false end
+	-- every chair that has the room for it now has its back to the door
+	local door=Vector3.new(88,0,-128)
+	for _,x in c.Parent:GetChildren() do
+		if x.Name==c.Name and x:IsA('Model') then
+			local old=x:GetPivot();local q=old.Position
+			x:PivotTo(CFrame.lookAt(q,Vector3.new(door.X,q.Y,door.Z)))
+			local cf,size=x:GetBoundingBox()
+			local op=OverlapParams.new();op.FilterType=Enum.RaycastFilterType.Exclude;op.FilterDescendantsInstances={x}
+			for _,o in workspace:GetPartBoundsInBox(cf+Vector3.new(0,.3,0),size-Vector3.new(.3,.6,.3),op) do if o.Transparency<.95 then x:PivotTo(old);break end end
+		end
+	end
+	Ledger.Hook('f4_chair');return true
+end
+
+local function varietyStep(floor,dt,allowed)
+	if EV then
+		EV.t+=dt
+		local ok,over=pcall(EV.step,EV,dt)
+		if not ok then warn('[MartyF4Scares] '..tostring(over)) end
+		if not ok or over then finish() end
+		return
+	end
+	if os.clock()-(rest.at or -9)>1 then rest.at=os.clock();if STUDIO then forceStudio() end;pcall(hush,floor) end
+	if D or P or allowed==false or player:GetAttribute('EHCinematic') then return end
+	local done=rest.done or {};rest.done=done
+	local v=plan.behind
+	if (v=='shadow' or v=='breath') and not done.behind and behindReady(floor,dt) then behindStart(floor,v);if EV then done.behind=true end;return end
+	v=plan.cross
+	if (v=='stand' or v=='shadow' or v=='steps') and not done.cross and crossStart(floor,v) then done.cross=true;return end
+	v=plan.knock
+	if (v=='inside' or v=='swing') and not done.knock and knockStart(floor,v) then done.knock=true;return end
+	v=plan.chair
+	if (v=='wall' or v=='scrape') and not done.chair and chairWatch(floor,v) then done.chair=true end
+end
+
 ------------------------------------------------------------------ every frame (Utilities.MartyFloor4)
 local S={floor=nil,stage=nil}
-function Scares.Busy() return D~=nil end
-function Scares.Clear() if D and D.glitched then pcall(Fear.Static,false) end;if D and D.rig.model.Parent then D.rig.model:Destroy() end;D=nil;P=nil;S={floor=nil,stage=nil} end
+function Scares.Busy() return D~=nil or (EV~=nil and not EV.soft) end
+function Scares.Clear() if D and D.glitched then pcall(Fear.Static,false) end;if D and D.rig.model.Parent then D.rig.model:Destroy() end;D=nil;P=nil;S={floor=nil,stage=nil};if EV then pcall(finish) end end
 function Scares.Step(floor,now,dt,kit,allowed)
 	if REALISM then dt=math.min(dt,1/30) end
-	if S.floor~=floor then Scares.Clear();S.floor=floor;S.stage=floor:GetAttribute('Stage') end
+	if S.floor~=floor then
+		Scares.Clear();S.floor=floor;S.stage=floor:GetAttribute('Stage')
+		-- (Scares.Clear also runs mid-floor: the deck is only drawn again for another floor)
+		if VARIETY and rest.floor~=floor then rest={floor=floor};C={};B={still=0};makePlan() end
+	end
 	local stage=floor:GetAttribute('Stage')
 	if S.stage=='Keycard' and stage~='Keycard' and not D and not P and not Ledger.Used('door') then pcall(arm,floor) end
 	S.stage=stage
@@ -371,6 +837,10 @@ function Scares.Step(floor,now,dt,kit,allowed)
 		-- (R48) another scare, or the real Marty, is on screen: never stack on it. Keep waiting inside the same window.
 		if workspace:GetServerTimeNow()-P.openAt>WAIT_MAX then P=nil end
 	elseif P and not D then local ok,err=pcall(waitStep);if not ok then warn('[MartyF4Scares] door wait: '..tostring(err));P=nil end end
+	if VARIETY and plan then
+		local ok,err=pcall(varietyStep,floor,dt,allowed)
+		if not ok and S.err~=err then S.err=err;warn('[MartyF4Scares] variety: '..tostring(err)) end -- (said once, never silent)
+	end
 	if D then local ok,err=pcall(REALISM and stepReal or step,dt,kit);if not ok then warn('[MartyF4Scares] door: '..tostring(err));if D and D.rig.model.Parent then D.rig.model:Destroy() end;D=nil end end
 end
 return Scares

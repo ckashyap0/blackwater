@@ -24,6 +24,9 @@ local Rig=require(RS.Game.Shared.Utilities.MartyRig)
 local Order=require(RS.Game.Shared.Config.MartyPeekPoses).Order
 local Fear=require(RS.Game.Shared.Utilities.MartyFear)
 local okA,Anim=pcall(require,RS.Game.Shared.Utilities.MartyAnim) -- (Dec 12) the Blender scream curves (MartyAnim.ScreamFace)
+-- (Dec 22 m) Floor 4 loads this module at its start and the catch scene only at the catch: load that one now too, so its
+-- sounds are ready the first time he gets you
+if game:GetService('RunService'):IsClient() then task.spawn(pcall,require,RS.Game.Shared.Utilities:FindFirstChild('MartyCatch')) end
 local Roar={}
 Roar.HIT=.32  -- the moment he throws himself into it (sound starts here)
 Roar.LEN=1.55 -- the whole thing

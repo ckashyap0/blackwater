@@ -175,8 +175,9 @@ function M.Play(cabin)
 	-- (Dec 22, Ryan: 'like poof him in and out... very very very scary') THE LIFT, in four beats, on this screen only:
 	--   hush    the plant and the lift's hum fall away and the lamps sink; two eyes are already open in the dark corner
 	--   there   the light comes back and he is standing under them: the hit, his glitch, his jaw drops, he leans at you
-	--   dark    the light goes with him in it. Only the eyes are left, and they come closer
-	--   gone    the eyes go out, a breath of air, the lamps come back on an empty corner
+	--   dark    the light goes, and he and his eyes go with it on the same frame (Dec 22, Ryan: 'his eyes should go away
+	--           crisp with the rest of him')
+	--   gone    a breath of air, the lamps come back on an empty corner
 	-- The light goes down and up twice in about 2.4 s (under 3 a second); the eyes never blink.
 	local H = M.BEATS
 	Rig.Set(a, 'G' .. order[1])
@@ -232,12 +233,9 @@ function M.Play(cabin)
 				left = true; body(false)
 				Floor5Audio.Play("LiftOut")
 				if crackle and crackle.Parent then crackle:Stop() end
-				Rig.Eyes(a, 0)
+				Rig.Eyes(a, 0); Rig.Halo(a, 0)
 			end
-			local u = t / H.dark
 			cc.Brightness = -.42; cc.Contrast = .12; cc.Saturation = -.6
-			a.model:PivotTo(base + toward * math.min(room, 1.5 + 1.6 * u))
-			Rig.Halo(a, u < .72 and 1.3 or 1.3 * (1 - (u - .72) / .28))
 			return
 		end
 		t -= H.dark

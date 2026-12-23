@@ -21,6 +21,7 @@
 local RS=game:GetService('ReplicatedStorage')
 local Debris=game:GetService('Debris')
 local Fear=require(RS.Game.Shared.Utilities.MartyFear)
+local Rig=require(RS.Game.Shared.Utilities.MartyRig)
 local Order=require(RS.Game.Shared.Config.MartyPeekPoses).Order
 
 -- (R48) REALISM: the tear reads as the picture failing, not a VFX slide. A frozen first frame, one sideways jump of a
@@ -171,8 +172,8 @@ function GFX:Step(dt)
 		end
 	end
 	if REALISM then
-		-- the eyes hit full fast, then are already going as he goes: the last thing you see, and briefly
-		eyesStep(self.eyes,smooth((t-.06)/.05)*(1-.65*smooth((t-(self.pop-.06))/.06)))
+		-- the eyes hit full fast and stay full: they are cut on the frame he goes (Dec 22)
+		eyesStep(self.eyes,smooth((t-.06)/.05))
 	else
 		eyesStep(self.eyes,smooth((t-.06)/.12))
 	end
@@ -196,6 +197,341 @@ function GFX:Finish()
 			local cam=workspace.CurrentCamera;if not cam then return end
 			local cc=Instance.new('ColorCorrectionEffect');cc.Name='MartyPoofExposure';cc.Brightness=-.12;cc.Parent=cam
 			task.delay(.1,function() pcall(function() cc:Destroy() end) end)
+		end)
+	end
+end
+------------------------------------------------------------------ FLOOR 4: THE INK (Dec 22, Ryan: 'a quick, witted black
+-- poof'; 'he should glitch, should be hella scary'). Only on Floor 4; every other floor keeps the poof above.
+--   Vanish(rig,opts)  VANISH_LEN s: he drops to a flat black shape, his body is pulled into ONE point in his chest with
+--                     ink strands trailing in after it, and it shuts. His eyes burn white in the black, go in with his
+--                     head, and end on the SAME frame as the last of him (Ryan: 'crisp with the rest of him'). A short breath drawn in, a dull thump, one lamp dips once.
+--   Appear(rig,opts)  the reverse and quieter: the dark gathers for GATHER s, and he was standing there; the black
+--                     drains off him (opts.stay = he stays a black shape). No thump.
+--   Glitch(rig,opts)  while he is visible: his pose is held 2-4 frames at a time, his head is already where the body
+--                     goes next, and a black after-image trails behind. Call :Step(dt,pivot) AFTER posing him.
+-- opts: att, setAlpha(k 0..1), dip(fn), quiet, len, force (Edit mode tests), auto (runs itself), done(fn, with auto).
+-- No screen effects. Lights: ONE lamp on this screen, one dip a call (Glitch: never more than ~2.8 changes a second).
+local F4_INK=true
+local VANISH_LEN=.32
+local BLACK_BY=.05       -- s to flat black
+local PULL_FROM=.06      -- s the pull starts
+local STRANDS=7
+local EYE_OUT=.13        -- studs the two points sit in front of his eyes
+local LUMP=.97           -- share of the pull where the body shuts (what is left is only the strands)
+local GATHER=.45
+local APPEAR_LEN=1.1
+local UNFOLD=.2            -- s for the black shape to come out of the point
+local DIP_LEVEL,DIP_HOLD,DIP_BACK=.3,.14,.3
+local HOLD_FRAMES={2,4}
+local TEAR={.05,.13}     -- studs sideways
+local GHOST_LAG=6        -- frames the after-image trails by
+local GHOST_ALPHA=.42
+local GLITCH_LIGHT_GAP=.72
+local Parents=require(RS.Game.Shared.Config.MartyPeekPoses).Parents
+local STRAND_BONES={'Head','LeftHand','RightHand','LeftFoot','RightFoot','LeftLowerArm','RightLowerArm','LeftLowerLeg','RightLowerLeg'}
+
+local f4At,f4Is=-1,false
+local function onF4()
+	if os.clock()-f4At<1 then return f4Is end
+	f4At=os.clock();f4Is=false
+	local rt=workspace:FindFirstChild('Runtime');local env=rt and rt:FindFirstChild('DescentEnvironment')
+	if env then for _,x in env:GetChildren() do if x:GetAttribute('EncounterId')=='Level4' then f4Is=true end end end
+	return f4Is
+end
+GFX.OnFloor4=onF4
+
+-- one lamp near him, on this screen only: sags to `level`, holds, eases back. It is only ever put back if nothing else
+-- (the blackout, the chase) has changed it meanwhile.
+local dipping={}
+local function nearLamp(pos)
+	local best,bd=nil,math.huge
+	for _,p in workspace:GetPartBoundsInRadius(pos,24) do
+		for _,l in p:GetChildren() do
+			local x=l:IsA('Attachment') and l:FindFirstChildWhichIsA('Light') or l
+			if x:IsA('Light') and x.Enabled and x.Brightness>.05 and not dipping[x] then
+				local m=x:FindFirstAncestorWhichIsA('Model')
+				local d=(p.Position-pos).Magnitude
+				if d<bd and not (m and (m:FindFirstChildOfClass('AnimationController') or m:FindFirstChildOfClass('Humanoid'))) then best,bd=x,d end
+			end
+		end
+	end
+	return best
+end
+local function lampDip(pos,level,hold,back,into)
+	local ok,l=pcall(nearLamp,pos);if not ok or not l then return nil end
+	dipping[l]=true
+	task.spawn(function()
+		local base=l.Brightness;local last=base
+		local function set(v) if not l.Parent or math.abs(l.Brightness-last)>1e-3 then return false end;l.Brightness=v;last=l.Brightness;return true end
+		local go=true;local t0=os.clock()
+		while go and into and os.clock()-t0<into do go=set(base*(1-(1-level)*smooth((os.clock()-t0)/into)));task.wait() end
+		go=go and set(base*level);task.wait(hold);t0=os.clock()
+		while go and os.clock()-t0<back do go=set(base*(level+(1-level)*smooth((os.clock()-t0)/back)));task.wait() end
+		if go then set(base) end
+		dipping[l]=nil
+	end)
+	return l
+end
+GFX.LampDip=lampDip
+
+local function defaultAlpha(rig)
+	local parts={};for _,x in rig.model:GetDescendants() do if x:IsA('BasePart') then table.insert(parts,x) end end
+	return function(k) for _,p in parts do p.LocalTransparencyModifier=1-k end end
+end
+local function autoRun(self,opts)
+	if not opts.auto then return self end
+	task.spawn(function()
+		while not self.done do local dt=task.wait();if self.rig.model.Parent==nil then self:Finish();break end;self:Step(math.min(dt,1/30)) end
+		if opts.done then pcall(opts.done) end
+	end)
+	return self
+end
+
+-- where his body is on its way into (1) or out of (0) the one point
+local coming=setmetatable({},{__mode='k'}) -- [model]=stop fn: he is still forming (GFX.ShadowIn on Floor 4)
+local function capture(self,rig)
+	self.W0,self.T0,self.late={},{},{}
+	for _,n in Order do local b=rig.bones[n];self.W0[n]=b.TransformedWorldCFrame;self.T0[n]=b.Transform end
+	self.point=self.W0.UpperTorso.Position
+	-- the far ends of him go last (the hands and feet whip in after the body)
+	local far=.1;for _,n in Order do far=math.max(far,(self.W0[n].Position-self.point).Magnitude) end
+	for _,n in Order do self.late[n]=.3*(self.W0[n].Position-self.point).Magnitude/far end
+end
+local function pull(self,u)
+	local world={}
+	for _,n in Order do
+		local late=self.late[n];local v=math.clamp((u-late)/(LUMP-late),0,1);v=v*v*(2-v)
+		local w0=self.W0[n];local b=self.rig.bones[n]
+		local want=CFrame.new(w0.Position:Lerp(self.point,v))*w0.Rotation
+		local par=Parents[n];local pw=par and world[par] or b.Parent:IsA('Bone') and b.Parent.TransformedWorldCFrame or b.Parent.CFrame
+		b.Transform=(pw*b.CFrame):Inverse()*want;world[n]=want
+	end
+end
+
+local Ink={};Ink.__index=Ink
+-- ink strands: thin black beams from his hands, feet and head into the one point
+local function strands(point,W0)
+	local p=holder(CFrame.new(point),Vector3.new(2.4,5.4,1.6));p.Name='MartyInk'
+	local core=Instance.new('Attachment');core.Parent=p
+	local list={}
+	for i=1,STRANDS do
+		local w=W0[STRAND_BONES[i]]
+		if w then
+			local a=Instance.new('Attachment');a.Parent=p;a.WorldPosition=w.Position
+			local b=Instance.new('Beam');b.Attachment0=a;b.Attachment1=core;b.FaceCamera=true;b.Segments=10
+			b.Color=ColorSequence.new(Color3.new(0,0,0));b.LightEmission=0;b.LightInfluence=0;b.Transparency=NumberSequence.new(0,0)
+			b.Width0=0;b.Width1=0;b.Parent=p
+			table.insert(list,{a=a,b=b,from=w.Position,late=math.random()*.22,curl=(math.random()<.5 and -1 or 1)*(.5+math.random()*1.1),w=.1+math.random()*.16})
+		end
+	end
+	local e=smokeEmitter(p,{Shape=Enum.ParticleEmitterShape.Box,ShapeStyle=Enum.ParticleEmitterShapeStyle.Volume,ShapeInOut=Enum.ParticleEmitterShapeInOut.Inward,
+		Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.9),NumberSequenceKeypoint.new(1,.15)}),
+		Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.75),NumberSequenceKeypoint.new(.4,.15),NumberSequenceKeypoint.new(1,.5)}),
+		Lifetime=NumberRange.new(.12,.2),Speed=NumberRange.new(9,15),Rotation=NumberRange.new(0,360)})
+	return {part=p,list=list,smoke=e}
+end
+function GFX.Vanish(rig,opts)
+	opts=opts or {}
+	local self=setmetatable({rig=rig,opts=opts,t=0,done=false,len=math.clamp(opts.len or VANISH_LEN,.25,.35)},Ink)
+	self.setAlpha=opts.setAlpha or defaultAlpha(rig)
+	if coming[rig.model] then coming[rig.model]() end
+	capture(self,rig)
+	local was=rig.model:FindFirstChild('MartyShape') -- (already only a black shape: he stays one)
+	self.black=was~=nil;self.hl=was or shadowHl(rig.model)
+	self.eyes=eyes(rig)
+	pcall(function() Rig.Eyes(rig,0);Rig.Halo(rig,0) end) -- (his own glow hands over to these two points: never four)
+	if self.eyes then for _,x in self.eyes.list do x.p.Size=Vector3.one*(x.halo and .14 or .085)*(rig.k or 1);x.o*=rig.k or 1 end end
+	-- (Dec 22) on his real eyes (the face rig's eye bones), just clear of the lids: the old measured spot sat inside his face
+	if self.eyes and rig.bones.EyeL and rig.bones.EyeR and rig.axes and rig.axes.Head then
+		local h=self.W0.Head;local fwd=-rig.axes.Head.Z;local k=rig.k or 1
+		for i,x in self.eyes.list do x.o=h:PointToObjectSpace(rig.bones[i<=2 and 'EyeL' or 'EyeR'].TransformedWorldCFrame.Position)+fwd*EYE_OUT*k end
+	end -- (two points, not one blur)
+	self.ink=strands(self.point,self.W0)
+	self.conn=rig.model.Destroying:Connect(function() self:Finish() end)
+	return autoRun(self,opts)
+end
+function Ink:Step(dt)
+	if self.done then return true end
+	if self.t==0 then
+		Fear.Cue('suck',{at=self.point,vol=self.opts.quiet and .4 or .9,speed=2.1,exact=true,near=6,far=70,life=.7,fadeAfter=.2,fadeTime=.1})
+	end
+	self.t+=dt
+	local t=self.t
+	if t>=self.len then self:Finish();return true end
+	self.setAlpha(1)
+	local black=self.black and 1 or smooth(t/BLACK_BY)
+	if self.hl then self.hl.FillTransparency=1-black;self.hl.OutlineTransparency=1-black end
+	if t>=BLACK_BY and not self.dipped then
+		self.dipped=true
+		if self.opts.dip then pcall(self.opts.dip) else lampDip(self.point,DIP_LEVEL,DIP_HOLD,DIP_BACK) end
+	end
+	-- the pull
+	local u=math.clamp((t-PULL_FROM)/(self.len-PULL_FROM),0,1)
+	if u>0 then
+		pull(self,u)
+		if not self.smoked then self.smoked=true;self.ink.smoke:Emit(16) end
+		for _,s in self.ink.list do
+			local v=math.clamp((u-.15-s.late)/(1-.15-s.late),0,1);v=v*v
+			s.a.WorldPosition=s.from:Lerp(self.point,v)
+			local k=smooth(u/.25)*(1-.5*v)
+			s.b.Width0=s.w*.25*k;s.b.Width1=s.w*2.4*k
+			s.b.CurveSize0=s.curl*(1-v);s.b.CurveSize1=-s.curl*.6*(1-v)
+		end
+	end
+	-- the eyes: up as he goes black, then steady, and always on his face wherever it is
+	if self.eyes then
+		local k=smooth((t-.03)/.05);local h=self.eyes.head.TransformedWorldCFrame
+		for _,x in self.eyes.list do x.p.CFrame=h*CFrame.new(x.o);x.p.Transparency=x.halo and 1-.35*k or 1-k end
+		self.eyes.light.Brightness=1.4*k
+	end
+	return false
+end
+function Ink:Finish()
+	if self.done then return end
+	self.done=true
+	if self.conn then self.conn:Disconnect();self.conn=nil end
+	pcall(self.setAlpha,0)
+	if self.hl then self.hl:Destroy();self.hl=nil end
+	-- (his bones go back where they were, unseen: some callers use the same copy of him again)
+	for n,t in self.T0 do local b=self.rig.bones[n];if b and b.Parent then b.Transform=t end end
+	self.ink.part:Destroy()
+	if self.eyes then self.eyes.model:Destroy();self.eyes=nil end -- (this very frame)
+	if not self.opts.quiet then
+		pcall(Fear.Duck,.3,.1) -- (the room itself is missing for a moment)
+		Fear.Cue('whomp',{at=self.point,vol=1.1,speed=.62,exact=true,near=6,far=80,life=.9,fadeAfter=.25,fadeTime=.2})
+	end
+end
+
+local Come={};Come.__index=Come
+local function gather(point,len)
+	local p=holder(CFrame.new(point),Vector3.new(4,7,3.4));p.Name='MartyInk'
+	smokeEmitter(p,{Enabled=true,Rate=48,Shape=Enum.ParticleEmitterShape.Box,ShapeStyle=Enum.ParticleEmitterShapeStyle.Volume,ShapeInOut=Enum.ParticleEmitterShapeInOut.Inward,
+		Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.5),NumberSequenceKeypoint.new(1,1.9)}),
+		Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.6,.45),NumberSequenceKeypoint.new(1,1)}),
+		Lifetime=NumberRange.new(.3,.45),Speed=NumberRange.new(1.5,3.5),Rotation=NumberRange.new(0,360),RotSpeed=NumberRange.new(-30,30)})
+	Debris:AddItem(p,len+.6)
+	return p
+end
+function GFX.Appear(rig,opts)
+	opts=opts or {}
+	local self=setmetatable({rig=rig,opts=opts,t=0,done=false,len=math.max(opts.len or APPEAR_LEN,GATHER+.2)},Come)
+	self.setAlpha=opts.setAlpha or defaultAlpha(rig)
+	self.setAlpha(0)
+	capture(self,rig)
+	local was=rig.model:FindFirstChild('MartyShape');if was then was:Destroy() end
+	self.hl=shadowHl(rig.model);self.hl.Enabled=false
+	self.smoke=gather(self.point,GATHER)
+	lampDip(self.point,.5,.25,.5,GATHER)
+	if not opts.quiet then Fear.Cue('suck',{at=self.point,vol=.3,speed=.8,exact=true,near=5,far=40,life=1.2,fadeAfter=.45,fadeTime=.3}) end
+	return autoRun(self,opts)
+end
+function Come:Step(dt)
+	if self.done then return true end
+	self.t+=dt
+	local t=self.t
+	if t<GATHER then self.setAlpha(0);return false end
+	local e=self.smoke:FindFirstChildOfClass('ParticleEmitter');if e then e.Enabled=false end
+	self.hl.Enabled=true
+	self.setAlpha(1) -- (never see-through: a black shape from its first frame)
+	if t<GATHER+UNFOLD then pull(self,LUMP*(1-(t-GATHER)/UNFOLD)*.92) elseif not self.whole then self.whole=true;for n,x in self.T0 do self.rig.bones[n].Transform=x end end
+	local k=self.opts.stay and 0 or smooth((t-GATHER-UNFOLD)/(self.len-GATHER-UNFOLD))
+	self.hl.FillTransparency=k;self.hl.OutlineTransparency=k
+	if t>=self.len then self:Finish();return true end
+	return false
+end
+function Come:Finish()
+	if self.done then return end
+	self.done=true
+	pcall(self.setAlpha,1)
+	if not self.whole then for n,x in self.T0 do local b=self.rig.bones[n];if b and b.Parent then b.Transform=x end end end
+	if self.opts.stay then self.hl.Name='MartyShape';self.hl.Enabled=true;self.hl.FillTransparency=0;self.hl.OutlineTransparency=0 else self.hl:Destroy() end
+end
+
+local Broken={};Broken.__index=Broken
+function GFX.Glitch(rig,opts)
+	opts=opts or {}
+	local self=setmetatable({rig=rig,opts=opts,done=false,left=0,off=0,nextOff=0,ring={},gb={}},Broken)
+	-- the after-image: a flat black copy of him (his meshes only)
+	local was=rig.model.Archivable;rig.model.Archivable=true
+	local g=rig.model:Clone();rig.model.Archivable=was
+	g.Name='MartyAfterImage'
+	local drop={Eyes=true,EyeGlow=true,Teeth=true,Throat=true,FaceCards=true,EyeSpark=true}
+	for _,d in g:GetDescendants() do
+		if d:IsA('Bone') then self.gb[d.Name]=d
+		elseif d:IsA('SurfaceAppearance') or d:IsA('Folder') or d:IsA('Highlight') or drop[d.Name] then d:Destroy()
+		elseif d:IsA('MeshPart') then
+			d.TextureID='';d.Color=Color3.new(0,0,0);d.Material=Enum.Material.SmoothPlastic;d.CastShadow=false;d.Reflectance=0
+			d.Transparency=1-GHOST_ALPHA;d.LocalTransparencyModifier=0
+		end
+	end
+	g.Parent=workspace;self.ghost=g
+	self.conn=rig.model.Destroying:Connect(function() self:Finish() end)
+	return self
+end
+function Broken:Step(dt,pivot)
+	if self.done then return true end
+	local rig=self.rig
+	pivot=pivot or self.pivot0 or rig.model:GetPivot();self.pivot0=pivot
+	local live={};for _,n in Order do live[n]=rig.bones[n].Transform end
+	self.left-=1
+	if self.left<=0 then
+		self.left=math.random(HOLD_FRAMES[1],HOLD_FRAMES[2])
+		self.hold=live;self.off=self.nextOff
+		self.nextOff=math.random()<.45 and 0 or (math.random()<.5 and -1 or 1)*(TEAR[1]+math.random()*(TEAR[2]-TEAR[1]))
+	end
+	-- the body: a clean pose, held. The head: already where the next hold will put him
+	for _,n in Order do if n~='Head' then rig.bones[n].Transform=self.hold[n] end end
+	local right=(rig.cf or rig.feet or pivot).RightVector
+	rig.model:PivotTo(pivot+right*self.off)
+	local hb=rig.bones.Head;hb.Transform=live.Head
+	local W=hb.TransformedWorldCFrame
+	hb.Transform=live.Head*(W:Inverse()*(W+right*((self.nextOff-self.off)*1.3)))
+	-- the after-image is where he was
+	table.insert(self.ring,{piv=pivot+right*(self.off*1.6),tf=self.hold})
+	while #self.ring>GHOST_LAG do table.remove(self.ring,1) end
+	local old=self.ring[1]
+	self.ghost:PivotTo(old.piv-right*(self.nextOff>=0 and .16 or -.16))
+	for n,t in old.tf do local b=self.gb[n];if b then b.Transform=t end end
+	if self.opts.light~=false and os.clock()-(self.litAt or -9)>GLITCH_LIGHT_GAP then
+		self.litAt=os.clock()+math.random()*.5;lampDip(pivot.Position+Vector3.new(0,4,0),.6,.08,.12)
+	end
+	return false
+end
+function Broken:Finish()
+	if self.done then return end
+	self.done=true
+	if self.conn then self.conn:Disconnect();self.conn=nil end
+	self.ghost:Destroy()
+	if self.pivot0 and self.rig.model.Parent then self.rig.model:PivotTo(self.pivot0) end
+end
+
+-- every old caller on Floor 4 (the lift doors, cutscenes, behind you, the hunt) gets the new way to go and to come
+if F4_INK then
+	local oldNew,oldIn=GFX.new,GFX.ShadowIn
+	function GFX.new(rig,opts)
+		opts=opts or {}
+		if opts.keep or not (opts.force or onF4()) then return oldNew(rig,opts) end
+		return GFX.Vanish(rig,{att=opts.att,setAlpha=opts.setAlpha,dip=opts.dip,quiet=opts.quiet})
+	end
+	-- seen arriving (Utilities.MartyFloor4 fades him up see-through at the same time): the dark gathers, he is a solid black
+	-- shape at once, and the black drains. Runs just after the caller's own frame, so its fade never shows.
+	function GFX.ShadowIn(model,len,att)
+		if not onF4() or not RunService:IsClient() then return oldIn(model,len) end
+		len=math.max(len or APPEAR_LEN,GATHER+.4)
+		local at=model:GetPivot().Position+Vector3.new(0,4,0)
+		gather(at,GATHER);lampDip(at,.5,.25,.5,GATHER)
+		Fear.Cue('suck',{at=at,vol=.3,speed=.8,exact=true,near=5,far=40,life=1.2,fadeAfter=.45,fadeTime=.3})
+		local set=defaultAlpha({model=model})
+		local hl=shadowHl(model);hl.FillTransparency=0;hl.OutlineTransparency=0;hl.Enabled=false
+		local id='MartyShadowIn'..tostring(math.random(1,1e6));local t=0
+		local function stop() RunService:UnbindFromRenderStep(id);coming[model]=nil;if hl.Parent then hl:Destroy() end;if model.Parent then set(1) end end
+		coming[model]=stop
+		RunService:BindToRenderStep(id,Enum.RenderPriority.Camera.Value+20,function(dt)
+			t+=math.min(dt,1/30)
+			if not model.Parent or t>=len then stop();return end
+			if t<GATHER then set(0);return end
+			set(1);hl.Enabled=true
+			local k=smooth((t-GATHER-.15)/(len-GATHER-.15));hl.FillTransparency=k;hl.OutlineTransparency=k
 		end)
 	end
 end

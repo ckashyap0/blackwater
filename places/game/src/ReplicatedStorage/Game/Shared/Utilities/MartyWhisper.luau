@@ -25,6 +25,8 @@ local okV,Voice=pcall(require,RS.Game.Shared.Utilities.MartyVoice)
 local okL,Ledger=pcall(require,RS.Game.Shared.Utilities.ScareLedger)
 if okV then pcall(Voice.StartAmbience) end -- (Floor 4's rare quiet laugh)
 local gap=40
+local F4_MAX=2 -- (Dec 22) at most two whispers a run on Floor 4: rare, or nothing
+local f4Count,f4Floor=0,nil
 local M={}
 local done={}
 local last=-999
@@ -49,6 +51,7 @@ function M.Task(key)
 	gap=40+math.random()*50
 	local p=Players.LocalPlayer
 	if p:GetAttribute('EHCinematic') then return end
+	if id=='Level4' then if f4Floor~=floor then f4Floor=floor;f4Count=0 end;if f4Count>=F4_MAX then return end;f4Count+=1 end
 	last=os.clock()
 	if REALISM then task.delay(.7+math.random()*1.6,function() pcall(lean) end);return end
 	-- a beat after you start (you are already concentrating), in one ear, from just behind

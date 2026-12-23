@@ -215,6 +215,9 @@ end
 --    (an unparented copy: nothing replicates, so nobody notices), see _PreloadNext;
 --  * during the ride it is moved into the world a few hundred parts per frame (_StageIn);
 --  * the floor left behind is removed in one go just after the doors shut (see _DisposeFloor).
+-- (Dec 22, Ryan: 'the elevator ride after the jumpscare should be +3.5 seconds longer') Level 5 -> 4 only. Marty's lift
+-- scare starts MartyFlash.AT (3.2 s) into the ride and is over at ~5.6 s; this is added to the ride after it.
+local LIFT_SCARE_AFTER=3.5
 local PROFILE=false -- (dev: prints how long each step of a departure takes)
 local function mark(label,t0)if PROFILE then print(string.format("[Lift] %s %.1fms",label,(os.clock()-t0)*1000)) end;return os.clock() end
 local CHUNK_PARTS=90
@@ -454,7 +457,7 @@ function Service:_Seal()
 	t=mark("CleanupResult",t)
 	-- A fixed five-second descent with the motor running; doors open on arrival with no eye-open fade.
 	-- (Nov 16) the ride down from Level 5 is longer and smooth: Marty's glitch flash plays during it (MartyFlash)
-	local ride=(leaving==5) and 7 or 5
+	local ride=(leaving==5) and 7+LIFT_SCARE_AFTER or 5
 	self._travel=ride;self._attempts=0;self._retry=0
 	self._cabin:SetAttribute("TravelFromFloor",leaving)
 	-- (R41) leaving Level 3: three knocks on the cabin roof, a pause, three more (Utilities.KnockSignal)

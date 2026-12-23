@@ -26,6 +26,10 @@
 -- surging at the lens with every cut sound stopped dead. false = the Dec 4 c cut. The T_ timings never change
 -- (the server's KILL_SECONDS / HOLD_IN match them).
 local REALISM=true
+-- (Dec 22 m, Ryan: 'when he catches you it doesn't look scary at all, I need him to ROAR') on Floor 4 the catch is now
+-- Utilities.MartyCatch (its own timeline is at the top of that file; same total length, same moment control returns).
+-- false = this older cut on Floor 4 too. Other floors always play this one.
+local F4_ROAR=true
 local RunService=game:GetService('RunService')
 local Players=game:GetService('Players')
 local SoundService=game:GetService('SoundService')
@@ -77,11 +81,27 @@ local function traumaShake(t,tr,rotOnly)
 	return CFrame.new(n(6,24)*.06*a,n(5.5,25)*.06*a,0)*rot
 end
 
-function Cut.Busy() return playing~=nil end
+local okCatch,Catch=false,nil
+if F4_ROAR then okCatch,Catch=pcall(require,RS.Game.Shared.Utilities:FindFirstChild('MartyCatch')) end
+-- Floor 4 only: where he stands (the same spot the older cut uses below), handed to the new scene. false = play the older cut
+local function catchF4(killAt)
+	if not (F4_ROAR and okCatch) then return false end
+	local rt=workspace:FindFirstChild('Runtime');local env=rt and rt:FindFirstChild('DescentEnvironment');local floor=nil
+	if env then for _,x in env:GetChildren() do if x:GetAttribute('EncounterId')=='Level4' then floor=x end end end
+	if not floor then return false end
+	local mp,yaw=floor:GetAttribute('MartyPos'),floor:GetAttribute('MartyYaw')
+	if typeof(mp)~='Vector3' or type(yaw)~='number' then return false end
+	local ok,on=pcall(Catch.Play,killAt,CFrame.new(mp)*CFrame.Angles(0,yaw,0))
+	if not ok then warn('[MartyDeathCut] '..tostring(on)) end
+	return ok and on==true
+end
+
+function Cut.Busy() return playing~=nil or (okCatch and Catch.Busy()) end
 
 
 function Cut.Play(killAt)
 	if playing then return end
+	if catchF4(killAt) then return end
 	local cam=workspace.CurrentCamera;if not cam then return end
 	local char=player.Character;local root=char and char:FindFirstChild('HumanoidRootPart');if not root then return end
 	playing=killAt

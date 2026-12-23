@@ -297,6 +297,32 @@ local function f4Busy()
 	return ok and busy == true
 end
 
+-- (Dec 22, Ryan: 'too repetitive... be abstract') FLOOR 4 ONLY: which version of a peek this run gets is drawn in
+-- MartyF4Scares (its deck: some markers rest). lean = as before; shape = a flat black shape, two points for eyes, no
+-- sting; low = the same lean with his face at knee height; none = the frame creaks, a breath, and nobody. nil = other floors.
+local F4_VARIETY = true
+local LOW = 3.2 -- studs down (what is left of him is under the slab, behind the wall)
+local function f4Variant(marker) -- (variant, is Floor 4)
+	local floor = floorOf(marker)
+	if not (F4_VARIETY and floor and floor:GetAttribute('EncounterId') == 'Level4') then return nil, false end
+	f4Busy() -- (loads the module)
+	if not f4 or type(f4.Variant) ~= 'function' then return nil, false end
+	return f4.Variant('peek_' .. marker.Name:gsub('^Peek_', '')), true
+end
+local function f4Ledger() return require(script.Parent.ScareLedger) end
+local function nobody(marker, cam, root, char)
+	-- the build-up with nothing after it
+	local at = marker.Position + marker.CFrame.LookVector * 1.1 + marker.CFrame.RightVector * 1.8 + Vector3.new(0, 5.5, 0)
+	local vis, dot, d = sight(cam, at, {char})
+	if not vis or dot < math.cos(math.rad(TUNE.PERIPH_DEG)) or d > (marker:GetAttribute('ViewMax') or 60) then return end
+	done[marker] = true
+	f4Ledger().Note('f4_peek')
+	local Fear = require(script.Parent.MartyFear)
+	Fear.Duck(5, .15)
+	Fear.Cue('creak', {at = at, vol = .9, speed = .72, near = 6, far = 70, life = 3, fadeAfter = 1.6})
+	task.delay(2.2, function() Fear.Cue('exhale', {at = at, vol = .8, speed = .85, near = 5, far = 50, life = 3}) end)
+end
+
 local function setupReal(a, marker)
 	local p = marker.Position
 	local rng = Random.new(math.floor(os.clock() * 1000) % 1000003 + math.floor(p.X * 7 + p.Y * 3 + p.Z * 13))
@@ -307,6 +333,10 @@ local function setupReal(a, marker)
 	a.v = v; a.rng = rng
 	a.half = {}
 	for _, n in Poses.Order do a.half[n] = a.tf.D[n]:Lerp(a.tf.A[n], v.half) end
+	if a.variant == 'shape' then
+		local h = Instance.new('Highlight'); h.Name = 'MartyShape'; h.FillColor = Color3.fromRGB(4, 4, 5); h.OutlineColor = h.FillColor
+		h.FillTransparency = 0; h.OutlineTransparency = 0; h.DepthMode = Enum.HighlightDepthMode.Occluded; h.Adornee = a.model; h.Parent = a.model
+	end
 	a.cur = copyPose(a.tf.D); a.hide = 1; a.bornAt = os.clock(); a.eyeK = nil
 end
 
@@ -324,11 +354,12 @@ end
 
 local function caught(a, now)
 	a.caught = true; a.phase = 'stare'; a.t0 = now; a.caughtAt = now; a.stareEnd = now + a.v.stare; a.awayFor = 0
-	peekCue(a.marker, TUNE.STING_VOL)
+	-- (Dec 22) a shape gets no sting: only your own heart
+	if a.variant ~= 'shape' then peekCue(a.marker, TUNE.STING_VOL) end
 	heartbeat()
 	a.sTarget = TUNE.STARE_VOL; a.open = true
 	-- his own smirk, eyes a little wider (only if this rig has face controls)
-	if type(Rig.HasFace) == 'function' and type(Rig.Expr) == 'function' and type(Rig.Expressions) == 'table' then
+	if a.variant ~= 'shape' and type(Rig.HasFace) == 'function' and type(Rig.Expr) == 'function' and type(Rig.Expressions) == 'table' then
 		pcall(function()
 			if not Rig.HasFace(a) then return end
 			local want = table.clone(Rig.Expressions.smirk or {})
@@ -370,6 +401,7 @@ local function stepReal(a, cam, root, char, dt, now)
 		-- the corner only has to be somewhere in view (not dead centre): people notice movement at the edge first
 		if d >= minD and d <= maxD and vis and dot > PERIPH_COS and hidden and inZone(marker, root) then a.seenFor += dt else a.seenFor = math.max(0, a.seenFor - dt) end
 		if a.seenFor > .1 then
+			if a.f4 then f4Ledger().Note('f4_peek') end
 			a.phase = 'creep'; a.cu = 0; a.spd = 1; a.startAt = now; a.catchT = 0; a.caught = false
 			-- a low, muffled static bed (almost nothing) while he creeps
 			a.static = newSound(STATIC, 0, .92, true)
@@ -421,6 +453,7 @@ local function stepReal(a, cam, root, char, dt, now)
 		end
 		a.flickOn = on
 		eyes(a, on and 0 or EYE * inOut((now - a.caughtAt) / .35))
+		if a.variant == 'shape' then Rig.Halo(a, on and 0 or .9 * inOut((now - a.caughtAt) / .5)) end
 		-- look away and he leans the rest of the way out (once, and only if his hips and legs would stay hidden)
 		if straight then a.awayFor = 0 else a.awayFor += dt end
 		if a.awayFor > TUNE.AWAY_T and not a.extended and a.v.half < .98 and bodyHiddenFrom(a, cam, char) then
@@ -446,7 +479,9 @@ local function stepReal(a, cam, root, char, dt, now)
 		local u = (now - a.t0) / a.rt
 		local chest = blendReal(a, a.src, a.tf.D, u, TRAIL, quartInOut)
 		a.hide = a.hide0 + (1 - a.hide0) * chest; place(a, a.hide)
-		eyes(a, a.eye0 * (1 - math.clamp(u / .4, 0, 1)))
+		-- (Dec 22, Ryan: 'his eyes should go away crisp with the rest of him') full until the wall takes them with his face
+		eyes(a, a.eye0)
+		if a.variant == 'shape' then Rig.Halo(a, a.caught and .9 or 0) end
 		if u >= 1 then finish(a) end -- back at D behind the wall: removed out of your sight
 	end
 end
@@ -459,8 +494,17 @@ local function tryPlace(marker, cam, root, char)
 	local minD = marker:GetAttribute('ViewMin') or 15
 	local d = (root.Position - marker.Position).Magnitude
 	if d > maxD + 25 or d < minD then return end
+	local variant, on4 = f4Variant(marker)
+	if on4 then
+		if variant == nil then return end -- (the deck is not drawn yet)
+		if variant == 'off' then done[marker] = true return end
+		if not f4Ledger().Ready('f4_peek', Players.LocalPlayer) then return end -- (never on top of another scare)
+		if variant == 'none' then nobody(marker, cam, root, char) return end
+	end
 	local a = build(marker)
 	if not a then return end
+	a.variant = variant; a.f4 = on4
+	if variant == 'low' then local dn = Vector3.new(0, -LOW, 0); a.base += dn; a.feet += dn; a.model:PivotTo(a.base) end
 	a.hideShift = marker:GetAttribute('HideShift') or 1.2
 	pose(a, 'D', 'D', 0); place(a, 1)
 	-- only if his hidden head and chest are behind something solid from this camera
@@ -486,7 +530,9 @@ local function step(a, cam, root, char, dt, now)
 		local want = (a.phase == 'out' and (a.outU or 0)) or (a.phase == 'hold' and 1) or 0
 		a.glowK = (a.glowK or 0) + (want - (a.glowK or 0)) * (1 - math.exp(-dt * (want > 0 and 9 or 16)))
 		if a.phase ~= 'hidden' then
-			Rig.Halo(a, a.isGrey and .25 or a.glowK * HALO_F5)
+			-- (Dec 22, Ryan: eyes go crisp with the rest of him) pulling back they stay lit; the wall takes them with his face
+			if a.phase == 'retract' or a.phase == 'back' then a.haloK = math.max(a.haloK or 0, a.glowK) else a.haloK = a.glowK end
+			Rig.Halo(a, a.isGrey and .25 or a.haloK * HALO_F5)
 			if not a.cc then a.cc = Instance.new('ColorCorrectionEffect'); a.cc.Name = 'MartyPeekShade'; a.cc.Parent = cam end
 			a.cc.Brightness = -.1 * a.glowK; a.cc.Contrast = .14 * a.glowK; a.cc.Saturation = -.4 * a.glowK
 		end
@@ -556,7 +602,7 @@ local function step(a, cam, root, char, dt, now)
 		local e = seg[2] == 'D' and smoother(u) or u * u * (3 - 2 * u)
 		pose(a, seg[1], seg[2], e)
 		if seg[2] == 'D' then place(a, e) end
-		if a.seg == 1 then Rig.Eyes(a, (1 - e) * EYE) elseif a.seg == 2 then Rig.Eyes(a, 0) end
+		Rig.Eyes(a, EYE)
 		if a.static then a.static.Volume = .09 * (1 - (a.seg - 1 + u) / #RETRACT) end
 		if u >= 1 then
 			if a.seg < #RETRACT then a.seg += 1; a.t0 = now

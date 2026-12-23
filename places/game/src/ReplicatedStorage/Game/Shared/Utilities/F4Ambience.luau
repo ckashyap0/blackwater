@@ -13,6 +13,14 @@ local Players=game:GetService('Players')
 local Fear=require(script.Parent.MartyFear)
 local Pitch=require(script.Parent.SoundPitch)
 local MobilePerf=require(script.Parent.MobilePerf) -- (R51) dust thins on phones and the low tier
+-- (Dec 22, Ryan: 'scary and creepy sound effects while doing tasks') every room's own sounds, and the dread while a job
+-- is open, live in F4TaskDread (its ENABLED=false gives the old soundscape back). While it runs: these three beds sit
+-- lower (BED_2D), thin out while you work, go down with Fear.Duck and stop dead with it; the random building noises
+-- wait while a job is open; a bang waits for an event to finish, and an event keeps clear of a bang
+local okD,Dread=pcall(require,script.Parent.F4TaskDread)
+if not okD then warn('[F4Ambience] F4TaskDread: '..tostring(Dread)) end
+local DREAD=okD and Dread.Enabled
+local BED_2D=.7
 
 local M={}
 local BEDS={
@@ -64,13 +72,20 @@ function M.Start()
   local want=here and (chase and .35 or dark and .55 or 1) or 0
   if root then dustBox.CFrame=CFrame.new(root.Position+Vector3.new(0,3,0)) end
   pe.Rate=here and (chase and 0 or 55*MobilePerf.ParticleScale()) or 0
+  local bedK=1
+  if DREAD then
+   local ok,err=pcall(Dread.Step,dt,{floor=floor,root=root,here=here,chase=chase,dark=dark})
+   if not ok then DREAD=false;pcall(Dread.Clear);warn('[F4Ambience] F4TaskDread stopped: '..tostring(err)) end
+   bedK=Dread.Silenced() and 0 or BED_2D*Dread.DuckLevel()*(1-.6*Dread.Build())
+  end
   for _,e in beds do
    e.k+= (want-e.k)*(1-math.exp(-dt*(want>e.k and .6 or 1.5)))
-   local v=e.b.vol*e.k
+   local v=e.b.vol*e.k*bedK
    if v>.002 then if not e.s.IsPlaying then e.s.TimePosition=math.random()*20;e.s:Play() end;e.s.Volume=v
    elseif e.s.IsPlaying then e.s:Stop() end
   end
   -- the building, now and then (not in the blackout, not in the chase)
+  if DREAD and (Dread.Working() or Dread.Silenced()) then nextShot=math.max(nextShot,os.clock()+3) end
   if here and not chase and not dark and os.clock()>=nextShot then
    nextShot=os.clock()+5+math.random()*9
    local r=math.random()*total;local pick=SHOTS[1]
@@ -89,7 +104,8 @@ function M.Start()
   -- close - three bursts of heavy blows with dead silences between, the rest of the building gone quiet under it
   if jobs and not hammer.on and hammer.count<2 then
    hammer.next=hammer.next or os.clock()+70+math.random()*50
-   if os.clock()>=hammer.next then
+   if os.clock()>=hammer.next and not (DREAD and (Dread.Sounding() or Dread.Silenced())) then
+    if DREAD then Dread.Hold(16) end
     hammer.on=true;hammer.count+=1;hammer.next=os.clock()+150+math.random()*90
     local cam=workspace.CurrentCamera;local lv=cam and Vector3.new(cam.CFrame.LookVector.X,0,cam.CFrame.LookVector.Z) or Vector3.zAxis
     if lv.Magnitude<.1 then lv=Vector3.zAxis end;lv=lv.Unit
@@ -115,7 +131,9 @@ function M.Start()
   else
    local busy=plr:GetAttribute('EHL4Task')~=nil
    nextBang=nextBang or os.clock()+(busy and 16 or 28)+math.random()*14 -- (Nov 30 b: less often, more impact)
+   if DREAD and (Dread.Sounding() or Dread.Silenced()) then nextBang=math.max(nextBang,os.clock()+2.5) end
    if os.clock()>=nextBang then
+    if DREAD then Dread.Hold(6) end
     nextBang=os.clock()+(busy and 22 or 36)+math.random()*(busy and 14 or 20)
     local cam=workspace.CurrentCamera;local lv=cam and Vector3.new(cam.CFrame.LookVector.X,0,cam.CFrame.LookVector.Z) or Vector3.zAxis
     if lv.Magnitude<.1 then lv=Vector3.zAxis end;lv=lv.Unit
