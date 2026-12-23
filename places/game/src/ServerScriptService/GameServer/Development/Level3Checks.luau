@@ -311,7 +311,8 @@ function Checks.Run()
   local Model=require(root.Data.SurvivalModel);local mm=f._marty;local people={};local hits={};local states={}
   for i=1,count do
    local c=Instance.new('Model');local r=Instance.new('Part');r.Name='HumanoidRootPart';r.Size=Vector3.new(2,2,1);r.Anchored=true
-   r.Position=mm:_W(Vector3.new(i*6,-289.5,-160));r.Parent=c;c.PrimaryPart=r;c.Parent=m
+   r.Position=mm:_W(Vector3.new(i*6,-289.5,-160));r.Parent=c;c.PrimaryPart=r
+   local h=Instance.new('Part');h.Name='Head';h.Size=Vector3.one;h.Anchored=true;h.Position=r.Position+Vector3.new(0,1.5,0);h.Parent=c;c.Parent=m
    local at={EHLifeState='Alive'};local p={UserId=-900-i,Character=c,Parent=game}
    function p:GetAttribute(k)return at[k] end
    function p:SetAttribute(k,v)at[k]=v end

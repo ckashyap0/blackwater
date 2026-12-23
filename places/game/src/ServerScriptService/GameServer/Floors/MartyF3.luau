@@ -646,6 +646,8 @@ function M:_Kill(p)
    -- is still death (SurvivalService.Damage). He stays hidden at least until the downed time is over (downUntil), so the
    -- 4 s hold has room, and GRACE_RESPAWN keeps him off whoever was just revived for longer than their protection.
    local ok,code=self.context.Damage({targetUserId=p.UserId,sourceId='MartyF3',damageType='Attack',lethal=true,bypassDowned=false})
+   -- his crew scan only sees people standing, so note the fall here or the grace after a revive never starts
+   local e=self._grace and self._grace[p];if ok and e and (code=='Downed' or code=='Dead') then e.life=code end
    if not ok then warn('[ElevatorHorror] Marty F3 catch not applied: '..tostring(code))
    elseif code=='Downed' then self.downUntil=os.clock()+require(game.ReplicatedStorage.Game.Shared.Config.SurvivalConfig).DownedSeconds end
   end
