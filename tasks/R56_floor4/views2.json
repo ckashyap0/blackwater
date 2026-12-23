@@ -1,0 +1,5985 @@
+[
+{
+"paths": [
+"Dressing.Circulation.F4PaperSheets3",
+"Dressing.Circulation.F4PaperSheets3",
+"Dressing.Circulation.F4PaperSheets3",
+"Dressing.BreakRoom.F4PaperSheets3",
+"Dressing.StoreRoom.F4PaperSheets3",
+"Dressing.SupervisorOffice.F4PaperSheets3",
+"Dressing.ControlRoom.F4PaperSheets3",
+"Dressing.ServerRoom.F4PaperSheets3",
+"Dressing.RecordsOffice.F4PaperSheets3"
+],
+"path": "Dressing.Circulation.F4PaperSheets3",
+"cam": [
+25.934364318847656,
+20.854934692382812,
+-63.93785858154297
+],
+"id": "Dres.F4PaperSheets",
+"at": [
+19.684858322143555,
+20.104995727539062,
+-63.93785858154297
+],
+"n": 9,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"79128299290626"
+],
+"size": "4.9x0.2x4.9"
+},
+{
+"paths": [
+"Dressing.Circulation.RV2_ArchiveStack",
+"Dressing.Circulation.RV2_ArchiveStack",
+"Dressing.StoreRoom.RV2_ArchiveStack",
+"Dressing.StoreRoom.RV2_ArchiveStack",
+"Dressing.SupervisorOffice.RV2_ArchiveStack",
+"Dressing.MonitoringRoom.RV2_ArchiveStack",
+"Dressing.ControlRoom.RV2_ArchiveStack"
+],
+"path": "Dressing.Circulation.RV2_ArchiveStack",
+"cam": [
+-81.09542846679688,
+21.542800903320312,
+-62.84476852416992
+],
+"id": "Dres.RV2_ArchiveStack",
+"at": [
+-81.09542846679688,
+20.974502563476562,
+-58.10892105102539
+],
+"n": 7,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"126880123650615"
+],
+"size": "3.5x1.9x2.9"
+},
+{
+"paths": [
+"Dressing.Circulation.F4Backflow"
+],
+"path": "Dressing.Circulation.F4Backflow",
+"cam": [
+-0.41903066635131836,
+22.041664123535156,
+-144
+],
+"id": "Dres.F4Backflow",
+"at": [
+6.823999404907227,
+21.172500610351562,
+-144
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"125270272522201"
+],
+"size": "1.2x2.3x5.9"
+},
+{
+"paths": [
+"Dressing.Circulation.MaintenanceCart"
+],
+"path": "Dressing.Circulation.MaintenanceCart",
+"cam": [
+60.73775100708008,
+22.6314697265625,
+-100.16000366210938
+],
+"id": "Dres.MaintenanceCart",
+"at": [
+66,
+22,
+-100.16000366210938
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"136193029514660"
+],
+"size": "1.9x4.0x3.4"
+},
+{
+"paths": [
+"Dressing.Circulation.Stepladder"
+],
+"path": "Dressing.Circulation.Stepladder",
+"cam": [
+-67.36760711669922,
+23.919151306152344,
+-117.99529266357422
+],
+"id": "Dres.Stepladder",
+"at": [
+-59.998291015625,
+23.034835815429688,
+-117.99529266357422
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"89988385826678"
+],
+"size": "2.4x6.0x3.0"
+},
+{
+"paths": [
+"Dressing.Circulation.CableReel",
+"Dressing.WiringRoom.CableReel"
+],
+"path": "Dressing.Circulation.CableReel",
+"cam": [
+85.39480590820312,
+22.5426025390625,
+-58.60483932495117
+],
+"id": "Dres.CableReel",
+"at": [
+80.02384948730469,
+21.898086547851562,
+-58.60483932495117
+],
+"n": 2,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"85749694685745"
+],
+"size": "2.5x3.8x4.1"
+},
+{
+"paths": [
+"Dressing.Circulation.F4Toolbox",
+"Dressing.CoreRoom.F4Toolbox",
+"Dressing.ControlRoom.F4Toolbox",
+"Dressing.ServerRoom.F4Toolbox",
+"Dressing.WiringRoom.F4Toolbox"
+],
+"path": "Dressing.Circulation.F4Toolbox",
+"cam": [
+-63.21097183227539,
+20.9969482421875,
+-112.006103515625
+],
+"id": "Dres.F4Toolbox",
+"at": [
+-60.069732666015625,
+20.6199951171875,
+-112.006103515625
+],
+"n": 5,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"100043919663820"
+],
+"size": "1.2x1.2x2.0"
+},
+{
+"paths": [
+"Dressing.Circulation.F4CableCoil",
+"Dressing.CoreRoom.F4CableCoil",
+"Dressing.ControlRoom.F4CableCoil",
+"Dressing.ServerRoom.F4CableCoil",
+"Dressing.WiringRoom.F4CableCoil",
+"Dressing.WiringRoom.F4CableCoil"
+],
+"path": "Dressing.Circulation.F4CableCoil",
+"cam": [
+59.47667694091797,
+21.500198364257812,
+-76.27584075927734
+],
+"id": "Dres.F4CableCoil",
+"at": [
+59.47667694091797,
+20.087997436523438,
+-79.80633544921875
+],
+"n": 6,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"131046582573087"
+],
+"size": "2.6x0.2x1.9"
+},
+{
+"paths": [
+"Dressing.Circulation.F4NoticeBoard2",
+"Dressing.BreakRoom.F4NoticeBoard2",
+"Dressing.SupervisorOffice.F4NoticeBoard2",
+"Dressing.MonitoringRoom.F4NoticeBoard2",
+"Dressing.LockerRoom.F4NoticeBoard2",
+"Dressing.RecordsOffice.F4NoticeBoard2"
+],
+"path": "Dressing.Circulation.F4NoticeBoard2",
+"cam": [
+-20,
+26.993942260742188,
+-61.57884979248047
+],
+"id": "Dres.F4NoticeBoard",
+"at": [
+-20,
+26.400001525878906,
+-56.629356384277344
+],
+"n": 6,
+"blk": 0,
+"sa": 3,
+"seen": 5,
+"parts": 3,
+"mesh": [
+"93495010243338",
+"128558668595181",
+"105325602544631"
+],
+"size": "3.7x2.8x0.3"
+},
+{
+"paths": [
+"Dressing.Circulation.F4ArchiveBoxes",
+"Dressing.Circulation.F4ArchiveBoxes",
+"Dressing.StoreRoom.F4ArchiveBoxes",
+"Dressing.StoreRoom.F4ArchiveBoxes",
+"Dressing.SupervisorOffice.F4ArchiveBoxes",
+"Dressing.MonitoringRoom.F4ArchiveBoxes",
+"Dressing.ControlRoom.F4ArchiveBoxes"
+],
+"n": 7,
+"id": "Dres.F4ArchiveBoxes",
+"vis": 0,
+"mesh": [],
+"none": true
+},
+{
+"paths": [
+"Dressing.Circulation.FireExtinguisher",
+"Dressing.Circulation.FireExtinguisher",
+"Dressing.Circulation.FireExtinguisher",
+"Dressing.BreakRoom.FireExtinguisher",
+"Dressing.StoreRoom.FireExtinguisher",
+"Dressing.CorridorServices.FireExtinguisher",
+"Dressing.CorridorServices.FireExtinguisher",
+"Dressing.CorridorServices.FireExtinguisher",
+"Dressing.CorridorServices.FireExtinguisher",
+"Dressing.CorridorServices.FireExtinguisher",
+"Dressing.MonitoringRoom.FireExtinguisher"
+],
+"path": "Dressing.Circulation.FireExtinguisher",
+"cam": [
+71.09049224853516,
+21.330657958984375,
+-121.2114028930664
+],
+"id": "Dres.FireExtinguisher",
+"at": [
+71.09049224853516,
+20.960006713867188,
+-118.12264251708984
+],
+"n": 11,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"73518988389816"
+],
+"size": "0.7x1.9x0.7"
+},
+{
+"paths": [
+"Dressing.Circulation.Workstation",
+"Dressing.SupervisorOffice.Workstation",
+"Dressing.MonitoringRoom.Workstation",
+"Dressing.MonitoringRoom.Workstation",
+"Dressing.ControlRoom.Workstation",
+"Dressing.ControlRoom.Workstation",
+"Dressing.ControlRoom.Workstation",
+"Dressing.ControlRoom.Workstation",
+"Dressing.RecordsOffice.Workstation"
+],
+"path": "Dressing.Circulation.Workstation",
+"cam": [
+-3.258253574371338,
+23.093177795410156,
+-40
+],
+"id": "Dres.Workstation",
+"at": [
+4.130736827850342,
+22.206497192382812,
+-40
+],
+"n": 9,
+"blk": 0,
+"sa": 10,
+"seen": 5,
+"parts": 12,
+"mesh": [
+"103657015103684",
+"88626691186766",
+"96488090403907",
+"94987636243108",
+"91819086945747",
+"74578555956043",
+"115380178617865",
+"127707003485296",
+"86104034448686",
+"79954508346097",
+"137021541075000",
+"111670995308645"
+],
+"size": "5.7x4.4x6.0"
+},
+{
+"paths": [
+"Dressing.Circulation.HazardCone",
+"Dressing.Circulation.HazardCone",
+"Dressing.CorridorServices.HazardCone",
+"Dressing.CorridorServices.HazardCone"
+],
+"path": "Dressing.Circulation.HazardCone",
+"cam": [
+-64.20848846435547,
+21.144973754882812,
+-60
+],
+"id": "Dres.HazardCone",
+"at": [
+-66.99996948242188,
+20.80999755859375,
+-60
+],
+"n": 4,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"79742755126757"
+],
+"size": "1.4x1.6x1.4"
+},
+{
+"paths": [
+"Dressing.Circulation.F4WallClock",
+"Dressing.BreakRoom.F4WallClock",
+"Dressing.SupervisorOffice.F4WallClock",
+"Dressing.MonitoringRoom.F4WallClock",
+"Dressing.ControlRoom.F4WallClock",
+"Dressing.RecordsOffice.F4WallClock"
+],
+"path": "Dressing.Circulation.F4WallClock",
+"cam": [
+-4.728055000305176,
+31.818710327148438,
+-36
+],
+"id": "Dres.F4WallClock",
+"at": [
+-7.384000301361084,
+31.5,
+-36
+],
+"n": 6,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"109381900783943"
+],
+"size": "0.2x1.5x1.5"
+},
+{
+"paths": [
+"Dressing.BreakRoom.WasteBin",
+"Dressing.SupervisorOffice.WasteBin",
+"Dressing.MonitoringRoom.WasteBin",
+"Dressing.LockerRoom.WasteBin",
+"Dressing.ControlRoom.WasteBin"
+],
+"path": "Dressing.BreakRoom.WasteBin",
+"cam": [
+117,
+21.531158447265625,
+-129.57359313964844
+],
+"id": "Dres.WasteBin",
+"at": [
+117,
+21.1199951171875,
+-133
+],
+"n": 5,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"90836299329578"
+],
+"size": "1.4x2.2x1.4"
+},
+{
+"paths": [
+"Dressing.BreakRoom.F4BunkBed"
+],
+"path": "Dressing.BreakRoom.F4BunkBed",
+"cam": [
+110,
+24.096763610839844,
+-125.7350082397461
+],
+"id": "Dres.F4BunkBed",
+"at": [
+110,
+23.110000610351562,
+-133.9580078125
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"82843430396466"
+],
+"size": "6.8x6.2x3.0"
+},
+{
+"paths": [
+"Dressing.BreakRoom.F4PipeRiser"
+],
+"path": "Dressing.BreakRoom.F4PipeRiser",
+"cam": [
+103.11135864257812,
+29.772178649902344,
+-127.88749694824219
+],
+"id": "Dres.F4PipeRiser",
+"at": [
+118.00450897216797,
+27.985000610351562,
+-127.88749694824219
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"89244910364413"
+],
+"size": "2.9x16.0x3.5"
+},
+{
+"paths": [
+"Dressing.BreakRoom.RF_Kitchen"
+],
+"n": 1,
+"id": "Dres.RF_Kitchen",
+"vis": 0,
+"mesh": [],
+"none": true
+},
+{
+"paths": [
+"Dressing.BreakRoom.RF_BlenderKitchen"
+],
+"path": "Dressing.BreakRoom.RF_BlenderKitchen",
+"cam": [
+107.55999755859375,
+24.877288818359375,
+-119.53950500488281
+],
+"id": "Dres.RF_BlenderKitchen",
+"at": [
+107.55999755859375,
+23.2550048828125,
+-106.02049255371094
+],
+"n": 1,
+"blk": 0,
+"sa": 3,
+"seen": 5,
+"parts": 3,
+"mesh": [
+"71392282417280",
+"132722773244835",
+"111749833010113"
+],
+"size": "11.9x6.5x3.0"
+},
+{
+"paths": [
+"Dressing.BreakRoom.F4Kitchenette"
+],
+"n": 1,
+"id": "Dres.F4Kitchenette",
+"vis": 0,
+"mesh": [],
+"none": true
+},
+{
+"paths": [
+"Dressing.BreakRoom.EmergencyLight",
+"Dressing.StoreRoom.EmergencyLight",
+"Dressing.SupervisorOffice.EmergencyLight",
+"Dressing.CorridorServices.EmergencyLight",
+"Dressing.CorridorServices.EmergencyLight",
+"Dressing.CorridorServices.EmergencyLight",
+"Dressing.CorridorServices.EmergencyLight",
+"Dressing.CorridorServices.EmergencyLight",
+"Dressing.CorridorServices.EmergencyLight",
+"Dressing.CorridorServices.EmergencyLight",
+"Dressing.MonitoringRoom.EmergencyLight",
+"Dressing.RecordsOffice.EmergencyLight"
+],
+"path": "Dressing.BreakRoom.EmergencyLight",
+"cam": [
+116,
+32.05635070800781,
+-108.71176147460938
+],
+"id": "Dres.EmergencyLight",
+"at": [
+116,
+31.58000946044922,
+-104.74224853515625
+],
+"n": 12,
+"blk": 3,
+"sa": 1,
+"seen": 5,
+"parts": 4,
+"mesh": [
+"116576986307838"
+],
+"size": "1.6x2.8x0.5"
+},
+{
+"paths": [
+"Dressing.BreakRoom.F4Fridge"
+],
+"n": 1,
+"id": "Dres.F4Fridge",
+"vis": 0,
+"mesh": [],
+"none": true
+},
+{
+"paths": [
+"Dressing.BreakRoom.F4Mug",
+"Dressing.BreakRoom.F4Mug",
+"Dressing.BreakRoom.F4Mug",
+"Dressing.MonitoringRoom.F4Mug",
+"Dressing.ControlRoom.F4Mug"
+],
+"path": "Dressing.BreakRoom.F4Mug",
+"cam": [
+104.5575180053711,
+23.168807983398438,
+-117.34058380126953
+],
+"id": "Dres.F4Mug",
+"at": [
+102.984130859375,
+22.980003356933594,
+-117.34058380126953
+],
+"n": 5,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"91819086945747"
+],
+"size": "0.4x0.4x0.5"
+},
+{
+"paths": [
+"Dressing.BreakRoom.F4StackChair",
+"Dressing.BreakRoom.F4StackChair",
+"Dressing.BreakRoom.F4StackChair",
+"Dressing.BreakRoom.F4StackChair",
+"Dressing.BreakRoom.F4StackChair",
+"Dressing.BreakRoom.F4StackChair",
+"Dressing.SupervisorOffice.F4StackChair",
+"Dressing.LockerRoom.F4StackChair"
+],
+"path": "Dressing.BreakRoom.F4StackChair",
+"cam": [
+115.97203826904297,
+22.172637939453125,
+-126.52642822265625
+],
+"id": "Dres.F4StackChair",
+"at": [
+115.97203826904297,
+21.63299560546875,
+-131.02346801757812
+],
+"n": 8,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"84688860524575"
+],
+"size": "2.5x3.3x2.5"
+},
+{
+"paths": [
+"Dressing.BreakRoom.F4Lunchbox"
+],
+"path": "Dressing.BreakRoom.F4Lunchbox",
+"cam": [
+101.59293365478516,
+23.387374877929688,
+-116.36158752441406
+],
+"id": "Dres.F4Lunchbox",
+"at": [
+101.59293365478516,
+23.12000274658203,
+-118.58968353271484
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"77545598670417"
+],
+"size": "1.1x0.6x1.0"
+},
+{
+"paths": [
+"Dressing.BreakRoom.F4Thermos",
+"Dressing.RecordsOffice.F4Thermos"
+],
+"path": "Dressing.BreakRoom.F4Thermos",
+"cam": [
+104.7308120727539,
+23.743698120117188,
+-116.11918640136719
+],
+"id": "Dres.F4Thermos",
+"at": [
+104.7308120727539,
+23.45000457763672,
+-118.5666275024414
+],
+"n": 2,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"117433176972495"
+],
+"size": "0.6x1.3x0.5"
+},
+{
+"paths": [
+"Dressing.BreakRoom.F4Bottle",
+"Dressing.BreakRoom.F4Bottle"
+],
+"path": "Dressing.BreakRoom.F4Bottle",
+"cam": [
+106.19999694824219,
+23.40613555908203,
+-115.31552124023438
+],
+"id": "Dres.F4Bottle",
+"at": [
+106.19999694824219,
+23.18000030517578,
+-117.19999694824219
+],
+"n": 2,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"122644008510975"
+],
+"size": "0.2x0.8x0.2"
+},
+{
+"paths": [
+"Dressing.BreakRoom.WallTelephone",
+"Dressing.CorridorServices.WallTelephone",
+"Dressing.CorridorServices.WallTelephone",
+"Dressing.CorridorServices.WallTelephone",
+"Dressing.CorridorServices.WallTelephone",
+"Dressing.RecordsOffice.WallTelephone"
+],
+"path": "Dressing.BreakRoom.WallTelephone",
+"cam": [
+92.11408233642578,
+25.775711059570312,
+-109.10002899169922
+],
+"id": "Dres.WallTelephone",
+"at": [
+88.85950469970703,
+25.385162353515625,
+-109.10002899169922
+],
+"n": 6,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"134041468986267"
+],
+"size": "0.7x2.1x1.2"
+},
+{
+"paths": [
+"Dressing.BreakRoom.F4PaperBalls3",
+"Dressing.RecordsOffice.F4PaperBalls3"
+],
+"path": "Dressing.BreakRoom.F4PaperBalls3",
+"cam": [
+114.75662231445312,
+21.263168334960938,
+-125.83360290527344
+],
+"id": "Dres.F4PaperBalls",
+"at": [
+111.98621368408203,
+20.154998779296875,
+-125.83360290527344
+],
+"n": 2,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"84656352744038"
+],
+"size": "1.5x0.3x1.8"
+},
+{
+"paths": [
+"Dressing.BreakRoom.F4BreakTable"
+],
+"path": "Dressing.BreakRoom.F4BreakTable",
+"cam": [
+104,
+22.16156768798828,
+-111.6535415649414
+],
+"id": "Dres.F4BreakTable",
+"at": [
+104,
+21.399993896484375,
+-118
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"84362303838752"
+],
+"size": "5.0x2.8x3.0"
+},
+{
+"paths": [
+"Dressing.BreakRoom.F4WaterCooler",
+"Dressing.ControlRoom.F4WaterCooler"
+],
+"path": "Dressing.BreakRoom.F4WaterCooler",
+"cam": [
+118.52449798583984,
+23.61913299560547,
+-116.90943145751953
+],
+"id": "Dres.F4WaterCooler",
+"at": [
+118.52449798583984,
+22.790000915527344,
+-110
+],
+"n": 2,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"74851465213076"
+],
+"size": "1.9x5.6x1.5"
+},
+{
+"paths": [
+"Dressing.BreakRoom.F4Lockers",
+"Dressing.LockerRoom.F4Lockers",
+"Dressing.LockerRoom.F4Lockers",
+"Dressing.LockerRoom.F4Lockers"
+],
+"path": "Dressing.BreakRoom.F4Lockers",
+"cam": [
+97,
+24.032943725585938,
+-126.77217102050781
+],
+"id": "Dres.F4Lockers",
+"at": [
+97,
+23.1199951171875,
+-134.38009643554688
+],
+"n": 4,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"122211246731625"
+],
+"size": "5.3x6.3x2.0"
+},
+{
+"paths": [
+"Dressing.StoreRoom.Crate_plastic"
+],
+"path": "Dressing.StoreRoom.Crate_plastic",
+"cam": [
+-30.005176544189453,
+21.137435913085938,
+-106.0406723022461
+],
+"id": "Dres.Crate_plastic",
+"at": [
+-30.005176544189453,
+20.660003662109375,
+-110.01931762695312
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"78166824297912"
+],
+"size": "2.8x1.3x2.2"
+},
+{
+"paths": [
+"Dressing.StoreRoom.StoresShelving",
+"Dressing.StoreRoom.StoresShelving",
+"Dressing.CorridorServices.StoresShelving"
+],
+"path": "Dressing.StoreRoom.StoresShelving",
+"cam": [
+-37.89999771118164,
+24.49427032470703,
+-110.04106140136719
+],
+"id": "Dres.StoresShelving",
+"at": [
+-37.89999771118164,
+23.48999786376953,
+-118.41001892089844
+],
+"n": 3,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"71272390534848"
+],
+"size": "5.6x7.0x2.1"
+},
+{
+"paths": [
+"Dressing.StoreRoom.RV2_SackPallet",
+"Dressing.CorridorServices.RV2_SackPallet",
+"Dressing.CorridorServices.RV2_SackPallet"
+],
+"path": "Dressing.StoreRoom.RV2_SackPallet",
+"cam": [
+-44.49735641479492,
+21.760330200195312,
+-112
+],
+"id": "Dres.RV2_SackPallet",
+"at": [
+-50,
+21.100006103515625,
+-112
+],
+"n": 3,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"103790458500361"
+],
+"size": "4.0x2.2x4.2"
+},
+{
+"paths": [
+"Dressing.StoreRoom.F4Eyewash"
+],
+"path": "Dressing.StoreRoom.F4Eyewash",
+"cam": [
+-29.560340881347656,
+25.819198608398438,
+-102.22846984863281
+],
+"id": "Dres.F4Eyewash",
+"at": [
+-25.512840270996094,
+24.550003051757812,
+-112
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"95192720925712"
+],
+"size": "1.9x9.1x1.5"
+},
+{
+"paths": [
+"Dressing.StoreRoom.F4EndSuctionPump"
+],
+"path": "Dressing.StoreRoom.F4EndSuctionPump",
+"cam": [
+-27.148500442504883,
+23.370346069335938,
+-109.55546569824219
+],
+"id": "Dres.F4EndSuctionPump",
+"at": [
+-27.148500442504883,
+22.584999084472656,
+-116.10000610351562
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"131055434771641"
+],
+"size": "5.1x5.2x4.8"
+},
+{
+"paths": [
+"Dressing.StoreRoom.F4ChemDosing"
+],
+"path": "Dressing.StoreRoom.F4ChemDosing",
+"cam": [
+-39,
+23.64971923828125,
+-114.4097900390625
+],
+"id": "Dres.F4ChemDosing",
+"at": [
+-39,
+22.718002319335938,
+-106.64549255371094
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"72563268649898"
+],
+"size": "6.4x5.4x4.2"
+},
+{
+"paths": [
+"Dressing.StoreRoom.PalletLoad",
+"Dressing.CorridorServices.PalletLoad",
+"Dressing.CorridorServices.PalletLoad"
+],
+"n": 3,
+"id": "Dres.PalletLoad",
+"vis": 0,
+"mesh": [],
+"none": true
+},
+{
+"paths": [
+"Dressing.MountHardware.Conduit_EmergencyLight_RV2",
+"Dressing.MountHardware.Conduit_EmergencyLight_RV2",
+"Dressing.MountHardware.Conduit_EmergencyLight_RV2",
+"Dressing.MountHardware.Conduit_EmergencyLight_RV2",
+"Dressing.MountHardware.Conduit_EmergencyLight_RV2",
+"Dressing.MountHardware.Conduit_EmergencyLight_RV2",
+"Dressing.MountHardware.Conduit_EmergencyLight_RV2",
+"Dressing.MountHardware.Conduit_EmergencyLight_RV2",
+"Dressing.MountHardware.Conduit_EmergencyLight_RV2",
+"Dressing.MountHardware.Conduit_EmergencyLight_RV2",
+"Dressing.MountHardware.Conduit_EmergencyLight_RV2",
+"Dressing.MountHardware.Conduit_EmergencyLight_RV2",
+"Dressing.MountHardware.Conduit_EmergencyLight_RV2"
+],
+"path": "Dressing.MountHardware.Conduit_EmergencyLight_RV2",
+"cam": [
+-78,
+35.549964904785156,
+-59.42307662963867
+],
+"id": "Dres.Conduit_EmergencyLight_RV",
+"at": [
+-78,
+35.224998474121094,
+-56.71500015258789
+],
+"n": 13,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"110327026965602"
+],
+"size": "0.6x1.6x0.5"
+},
+{
+"paths": [
+"Dressing.MountHardware.Conduit_ReaderVisual"
+],
+"path": "Dressing.MountHardware.Conduit_ReaderVisual",
+"cam": [
+-75.46562957763672,
+32.23212432861328,
+-69.5999984741211
+],
+"id": "Dres.Conduit_ReaderVisual",
+"at": [
+-87.4000015258789,
+30.800003051757812,
+-69.5999984741211
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"119789514161706"
+],
+"size": "0.4x10.4x0.4"
+},
+{
+"paths": [
+"Dressing.MountHardware.Conduit_WallTelephone",
+"Dressing.MountHardware.Conduit_WallTelephone",
+"Dressing.MountHardware.Conduit_WallTelephone",
+"Dressing.MountHardware.Conduit_WallTelephone",
+"Dressing.MountHardware.Conduit_WallTelephone",
+"Dressing.MountHardware.Conduit_WallTelephone"
+],
+"path": "Dressing.MountHardware.Conduit_WallTelephone",
+"cam": [
+92.29076385498047,
+28.018814086914062,
+-109.0999984741211
+],
+"id": "Dres.Conduit_WallTelephone",
+"at": [
+88.63399505615234,
+27.580001831054688,
+-109.0999984741211
+],
+"n": 6,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"71394239997899"
+],
+"size": "0.3x2.5x0.4"
+},
+{
+"paths": [
+"Dressing.MountHardware.Conduit_UploadTerminal"
+],
+"path": "Dressing.MountHardware.Conduit_UploadTerminal",
+"cam": [
+-139.93817138671875,
+32.430824279785156,
+-64
+],
+"id": "Dres.Conduit_UploadTerminal",
+"at": [
+-151.32000732421875,
+31.06500244140625,
+-64
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"72679201369153"
+],
+"size": "0.6x9.9x0.6"
+},
+{
+"paths": [
+"Dressing.MountHardware.Strap_FireExtinguisher",
+"Dressing.MountHardware.Strap_FireExtinguisher",
+"Dressing.MountHardware.Strap_FireExtinguisher",
+"Dressing.MountHardware.Strap_FireExtinguisher",
+"Dressing.MountHardware.Strap_FireExtinguisher",
+"Dressing.MountHardware.Strap_FireExtinguisher",
+"Dressing.MountHardware.Strap_FireExtinguisher",
+"Dressing.MountHardware.Strap_FireExtinguisher",
+"Dressing.MountHardware.Strap_FireExtinguisher",
+"Dressing.MountHardware.Strap_FireExtinguisher",
+"Dressing.MountHardware.Strap_FireExtinguisher"
+],
+"n": 11,
+"id": "Dres.Strap_FireExtinguisher",
+"vis": 0,
+"mesh": [],
+"none": true
+},
+{
+"paths": [
+"Dressing.MountHardware.Conduit_F4GaugeBoard_RV2"
+],
+"path": "Dressing.MountHardware.Conduit_F4GaugeBoard_RV2",
+"cam": [
+49.70000076293945,
+32.57703399658203,
+-61.61473846435547
+],
+"id": "Dres.Conduit_F4GaugeBoard_RV",
+"at": [
+49.70000076293945,
+31.26000213623047,
+-72.58999633789062
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"119789514161706"
+],
+"size": "0.4x9.5x0.4"
+},
+{
+"paths": [
+"Dressing.MountHardware.Conduit_F4WallClock",
+"Dressing.MountHardware.Conduit_F4WallClock",
+"Dressing.MountHardware.Conduit_F4WallClock",
+"Dressing.MountHardware.Conduit_F4WallClock",
+"Dressing.MountHardware.Conduit_F4WallClock",
+"Dressing.MountHardware.Conduit_F4WallClock"
+],
+"path": "Dressing.MountHardware.Conduit_F4WallClock",
+"cam": [
+113.8449935913086,
+34.51899719238281,
+-66
+],
+"id": "Dres.Conduit_F4WallClock",
+"at": [
+119.41999816894531,
+33.849998474121094,
+-66
+],
+"n": 6,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"138681746351813"
+],
+"size": "0.3x4.3x0.3"
+},
+{
+"paths": [
+"Dressing.MountHardware.Conduit_DistributionCubicle_3",
+"Dressing.MountHardware.Conduit_DistributionCubicle_4",
+"Dressing.MountHardware.Conduit_DistributionCubicle_4",
+"Dressing.MountHardware.Conduit_DistributionCubicle_3",
+"Dressing.MountHardware.Conduit_DistributionCubicle_4",
+"Dressing.MountHardware.Conduit_DistributionCubicle_4"
+],
+"path": "Dressing.MountHardware.Conduit_DistributionCubicle_3",
+"cam": [
+-3.624462127685547,
+33.39305877685547,
+-152.7449951171875
+],
+"id": "Dres.Conduit_DistributionCubicle",
+"at": [
+-12.399999618530273,
+32.339996337890625,
+-152.7449951171875
+],
+"n": 6,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"101163143201967"
+],
+"size": "0.6x7.4x0.6"
+},
+{
+"paths": [
+"Dressing.MountHardware.Conduit_F4WallFan",
+"Dressing.MountHardware.Conduit_F4WallFan",
+"Dressing.MountHardware.Conduit_F4WallFan",
+"Dressing.MountHardware.Conduit_F4WallFan"
+],
+"path": "Dressing.MountHardware.Conduit_F4WallFan",
+"cam": [
+30.477766036987305,
+34.406532287597656,
+-112
+],
+"id": "Dres.Conduit_F4WallFan",
+"at": [
+24.59000015258789,
+33.69999694824219,
+-112
+],
+"n": 4,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"138681746351813"
+],
+"size": "0.4x4.6x0.4"
+},
+{
+"paths": [
+"Dressing.MountHardware.Brackets_F4CRTBank",
+"Dressing.MountHardware.Brackets_F4CRTBank",
+"Dressing.MountHardware.Brackets_F4CRTBank"
+],
+"path": "Dressing.MountHardware.Brackets_F4CRTBank",
+"cam": [
+-13.5,
+22.529930114746094,
+-108.26805114746094
+],
+"id": "Dres.Brackets_F4CRTBank",
+"at": [
+-13.5,
+21.331497192382812,
+-118.25499725341797
+],
+"n": 3,
+"blk": 0,
+"sa": 3,
+"seen": 5,
+"parts": 3,
+"mesh": [
+"114194813891628",
+"114194813891628",
+"114194813891628"
+],
+"size": "8.5x2.3x2.5"
+},
+{
+"paths": [
+"Dressing.MountHardware.Conduit_F4CRTBank",
+"Dressing.MountHardware.Conduit_F4CRTBank",
+"Dressing.MountHardware.Conduit_F4CRTBank",
+"Dressing.MountHardware.Conduit_F4CRTBank",
+"Dressing.MountHardware.Conduit_F4CRTBank",
+"Dressing.MountHardware.Conduit_F4CRTBank"
+],
+"path": "Dressing.MountHardware.Conduit_F4CRTBank",
+"cam": [
+-17,
+33.769203186035156,
+-111.699951171875
+],
+"id": "Dres.Conduit_F4CRTBank",
+"at": [
+-17,
+32.849998474121094,
+-119.36000061035156
+],
+"n": 6,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"98434232844535"
+],
+"size": "0.7x6.3x0.6"
+},
+{
+"paths": [
+"Dressing.Clutter.Clutter_F4PaperSheets3",
+"Dressing.Clutter.Clutter_F4PaperSheets3",
+"Dressing.Clutter.Clutter_F4PaperSheets3",
+"Dressing.Clutter.Clutter_F4PaperSheets3",
+"Dressing.Clutter.Clutter_F4PaperSheets3",
+"Dressing.Clutter.Clutter_F4PaperSheets3",
+"Dressing.Clutter.Clutter_F4PaperSheets3",
+"Dressing.Clutter.Clutter_F4PaperSheets3"
+],
+"path": "Dressing.Clutter.Clutter_F4PaperSheets3",
+"cam": [
+6.099602699279785,
+20.827651977539062,
+-47.6685905456543
+],
+"id": "Dres.Clutter_F4PaperSheets",
+"at": [
+0.07750535011291504,
+20.104995727539062,
+-47.6685905456543
+],
+"n": 8,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"79128299290626"
+],
+"size": "4.7x0.2x4.7"
+},
+{
+"paths": [
+"Dressing.SupervisorOffice.F4WallFan",
+"Dressing.MonitoringRoom.F4WallFan",
+"Dressing.LockerRoom.F4WallFan",
+"Dressing.ControlRoom.F4WallFan"
+],
+"path": "Dressing.SupervisorOffice.F4WallFan",
+"cam": [
+-52.15131759643555,
+31.328224182128906,
+-100.00050354003906
+],
+"id": "Dres.F4WallFan",
+"at": [
+-54.886497497558594,
+31,
+-100.00050354003906
+],
+"n": 4,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"78307475995732"
+],
+"size": "1.2x1.6x1.6"
+},
+{
+"paths": [
+"Dressing.SupervisorOffice.FilingCabinet",
+"Dressing.SupervisorOffice.FilingCabinet",
+"Dressing.MonitoringRoom.FilingCabinet",
+"Dressing.MonitoringRoom.FilingCabinet",
+"Dressing.MonitoringRoom.FilingCabinet",
+"Dressing.RecordsOffice.FilingCabinet",
+"Dressing.RecordsOffice.FilingCabinet",
+"Dressing.RecordsOffice.FilingCabinet",
+"Dressing.RecordsOffice.FilingCabinet"
+],
+"path": "Dressing.SupervisorOffice.FilingCabinet",
+"cam": [
+-48.312923431396484,
+22.868698120117188,
+-73.72000885009766
+],
+"id": "Dres.FilingCabinet",
+"at": [
+-54,
+22.186248779296875,
+-73.72000885009766
+],
+"n": 9,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"88773372721028"
+],
+"size": "1.6x4.4x2.3"
+},
+{
+"paths": [
+"Dressing.SupervisorOffice.F4SectionalTank"
+],
+"path": "Dressing.SupervisorOffice.F4SectionalTank",
+"cam": [
+-47.709999084472656,
+29.772178649902344,
+-64.83184814453125
+],
+"id": "Dres.F4SectionalTank",
+"at": [
+-47.709999084472656,
+27.985000610351562,
+-79.7249984741211
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"104993711510287"
+],
+"size": "9.4x16.0x8.8"
+},
+{
+"paths": [
+"Dressing.SupervisorOffice.F4ChartCabinet"
+],
+"path": "Dressing.SupervisorOffice.F4ChartCabinet",
+"cam": [
+-39.56634521484375,
+29.78717803955078,
+-96
+],
+"id": "Dres.F4ChartCabinet",
+"at": [
+-54.459495544433594,
+28,
+-96
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"128503889033262"
+],
+"size": "2.0x16.0x3.3"
+},
+{
+"paths": [
+"Dressing.SupervisorOffice.F4BinderShelf2",
+"Dressing.SupervisorOffice.F4BinderShelf2",
+"Dressing.MonitoringRoom.F4BinderShelf2",
+"Dressing.ControlRoom.F4BinderShelf2"
+],
+"path": "Dressing.SupervisorOffice.F4BinderShelf2",
+"cam": [
+-46.96425247192383,
+24.219223022460938,
+-84.5999984741211
+],
+"id": "Dres.F4BinderShelf",
+"at": [
+-54.87449645996094,
+23.269996643066406,
+-84.5999984741211
+],
+"n": 4,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"139682384817120"
+],
+"size": "1.2x6.5x5.0"
+},
+{
+"paths": [
+"Dressing.SupervisorOffice.VentGrate",
+"Dressing.CorridorServices.VentGrate",
+"Dressing.CorridorServices.VentGrate",
+"Dressing.CorridorServices.VentGrate",
+"Dressing.CorridorServices.VentGrate",
+"Dressing.CorridorServices.VentGrate",
+"Dressing.CorridorServices.VentGrate",
+"Dressing.MonitoringRoom.VentGrate",
+"Dressing.LockerRoom.VentGrate"
+],
+"path": "Dressing.SupervisorOffice.VentGrate",
+"cam": [
+-30,
+21.705810546875,
+-99.69525909423828
+],
+"id": "Dres.VentGrate",
+"at": [
+-30,
+21.270751953125,
+-103.32074737548828
+],
+"n": 9,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"97273136549084"
+],
+"size": "2.4x1.7x0.3"
+},
+{
+"paths": [
+"Dressing.SupervisorOffice.WorkOrderShelf",
+"Dressing.CorridorServices.WorkOrderShelf",
+"Dressing.MonitoringRoom.WorkOrderShelf"
+],
+"path": "Dressing.SupervisorOffice.WorkOrderShelf",
+"cam": [
+-36,
+27.60265350341797,
+-98.30613708496094
+],
+"id": "Dres.WorkOrderShelf",
+"at": [
+-36,
+27.039993286132812,
+-102.9949951171875
+],
+"n": 3,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"73076417461050"
+],
+"size": "3.4x2.5x1.0"
+},
+{
+"paths": [
+"Dressing.CorridorServices.CrateStack"
+],
+"path": "Dressing.CorridorServices.CrateStack",
+"cam": [
+-40.5,
+22.454627990722656,
+-129.28189086914062
+],
+"id": "Dres.CrateStack",
+"at": [
+-40.5,
+21.860000610351562,
+-134.23712158203125
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"103270451694535"
+],
+"size": "2.8x3.7x2.4"
+},
+{
+"paths": [
+"Dressing.CorridorServices.Service_MechanicalBench"
+],
+"path": "Dressing.CorridorServices.Service_MechanicalBench",
+"cam": [
+65.09489440917969,
+23.676651000976562,
+-96.0999984741211
+],
+"id": "Dres.Service_MechanicalBench",
+"at": [
+58.03950881958008,
+22.830001831054688,
+-96.0999984741211
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"83099041551462"
+],
+"size": "2.8x5.7x5.7"
+},
+{
+"paths": [
+"Dressing.CorridorServices.ScaffoldTower"
+],
+"path": "Dressing.CorridorServices.ScaffoldTower",
+"cam": [
+10.999998092651367,
+26.60582733154297,
+-134.0321807861328
+],
+"id": "Dres.ScaffoldTower",
+"at": [
+10.999998092651367,
+25.17870330810547,
+-122.13949584960938
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"101004882114400"
+],
+"size": "4.7x10.4x2.9"
+},
+{
+"paths": [
+"Dressing.CorridorServices.MotorOnStand"
+],
+"path": "Dressing.CorridorServices.MotorOnStand",
+"cam": [
+-63.022804260253906,
+22.793991088867188,
+-99
+],
+"id": "Dres.MotorOnStand",
+"at": [
+-57.489505767822266,
+22.12999725341797,
+-99
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"84552173433198"
+],
+"size": "1.8x4.3x3.0"
+},
+{
+"paths": [
+"Dressing.CorridorServices.Crate_steel"
+],
+"path": "Dressing.CorridorServices.Crate_steel",
+"cam": [
+-62.315608978271484,
+21.649932861328125,
+-103.00000762939453
+],
+"id": "Dres.Crate_steel",
+"at": [
+-57.89950180053711,
+21.1199951171875,
+-103.00000762939453
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"80764878127645"
+],
+"size": "2.6x2.2x3.2"
+},
+{
+"paths": [
+"Dressing.CorridorServices.F4CableDrum"
+],
+"path": "Dressing.CorridorServices.F4CableDrum",
+"cam": [
+32.859500885009766,
+23.474624633789062,
+-124.87344360351562
+],
+"id": "Dres.F4CableDrum",
+"at": [
+32.859500885009766,
+22.499496459960938,
+-132.99949645996094
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"103850952218913"
+],
+"size": "6.7x5.0x2.6"
+},
+{
+"paths": [
+"Dressing.CorridorServices.F4Compressor"
+],
+"path": "Dressing.CorridorServices.F4Compressor",
+"cam": [
+45.900001525878906,
+22.72907257080078,
+-63.89522933959961
+],
+"id": "Dres.F4Compressor",
+"at": [
+45.900001525878906,
+21.972503662109375,
+-70.19999694824219
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"125399463105296"
+],
+"size": "5.0x4.0x1.9"
+},
+{
+"paths": [
+"Dressing.CorridorServices.F4Workbench2"
+],
+"path": "Dressing.CorridorServices.F4Workbench2",
+"cam": [
+20.100000381469727,
+23.676651000976562,
+-62.8801155090332
+],
+"id": "Dres.F4Workbench",
+"at": [
+20.100000381469727,
+22.830001831054688,
+-69.93550109863281
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"88759696060352"
+],
+"size": "5.7x5.7x2.9"
+},
+{
+"paths": [
+"Dressing.CorridorServices.RepairBarrier"
+],
+"path": "Dressing.CorridorServices.RepairBarrier",
+"cam": [
+11.000007629394531,
+22.235824584960938,
+-125.34639739990234
+],
+"id": "Dres.RepairBarrier",
+"at": [
+11.000007629394531,
+21.604354858398438,
+-130.608642578125
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"73606483058716"
+],
+"size": "4.0x3.3x1.9"
+},
+{
+"paths": [
+"Dressing.CorridorServices.F4Lockout"
+],
+"path": "Dressing.CorridorServices.F4Lockout",
+"cam": [
+-20,
+25.106369018554688,
+-124.8977279663086
+],
+"id": "Dres.F4Lockout",
+"at": [
+-20,
+24.599998474121094,
+-120.6780014038086
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"137099267044942"
+],
+"size": "3.0x2.4x0.2"
+},
+{
+"paths": [
+"Dressing.CorridorServices.F4IBC",
+"Dressing.CorridorServices.F4IBC"
+],
+"path": "Dressing.CorridorServices.F4IBC",
+"cam": [
+55.58902359008789,
+22.71898651123047,
+-128.29623413085938
+],
+"id": "Dres.F4IBC",
+"at": [
+55.58902359008789,
+22.06999969482422,
+-133.70443725585938
+],
+"n": 2,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"92318801689666"
+],
+"size": "3.4x4.1x3.1"
+},
+{
+"paths": [
+"Dressing.CorridorServices.F4DrumRack"
+],
+"path": "Dressing.CorridorServices.F4DrumRack",
+"cam": [
+-14,
+23.00408172607422,
+-127.06598663330078
+],
+"id": "Dres.F4DrumRack",
+"at": [
+-14,
+22.235000610351562,
+-133.47500610351562
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"124131020625534"
+],
+"size": "5.1x4.5x2.9"
+},
+{
+"paths": [
+"Dressing.CorridorServices.F4PartsShelf"
+],
+"path": "Dressing.CorridorServices.F4PartsShelf",
+"cam": [
+60,
+24.49427032470703,
+-65.9734878540039
+],
+"id": "Dres.F4PartsShelf",
+"at": [
+60,
+23.48999786376953,
+-57.60453414916992
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"95322086023047"
+],
+"size": "5.6x7.0x2.1"
+},
+{
+"paths": [
+"Dressing.CorridorServices.IsolatorSwitch"
+],
+"path": "Dressing.CorridorServices.IsolatorSwitch",
+"cam": [
+-60,
+31.782249450683594,
+-121.88816833496094
+],
+"id": "Dres.IsolatorSwitch",
+"at": [
+-60,
+30.199996948242188,
+-135.07357788085938
+],
+"n": 1,
+"blk": 3,
+"sa": 4,
+"seen": 5,
+"parts": 7,
+"mesh": [
+"119114281959751",
+"125935756848950",
+"91043442463664",
+"79638462074480"
+],
+"size": "2.0x11.6x0.8"
+},
+{
+"paths": [
+"Dressing.CorridorServices.InspectionBoard",
+"Dressing.CorridorServices.InspectionBoard",
+"Dressing.CorridorServices.InspectionBoard"
+],
+"path": "Dressing.CorridorServices.InspectionBoard",
+"cam": [
+-50,
+26.79393768310547,
+-115.66187286376953
+],
+"id": "Dres.InspectionBoard",
+"at": [
+-50,
+26.199996948242188,
+-120.61135864257812
+],
+"n": 3,
+"blk": 0,
+"sa": 3,
+"seen": 5,
+"parts": 3,
+"mesh": [
+"93495010243338",
+"128558668595181",
+"105325602544631"
+],
+"size": "3.7x2.8x0.3"
+},
+{
+"paths": [
+"Dressing.CorridorServices.DrainChannel"
+],
+"path": "Dressing.CorridorServices.DrainChannel",
+"cam": [
+44,
+21.301986694335938,
+-124.28564453125
+],
+"id": "Dres.DrainChannel",
+"at": [
+44,
+20.044998168945312,
+-134.760498046875
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"126870491966225"
+],
+"size": "9.0x0.1x1.2"
+},
+{
+"paths": [
+"Dressing.CorridorServices.GasCylinders"
+],
+"path": "Dressing.CorridorServices.GasCylinders",
+"cam": [
+26.939495086669922,
+22.443946838378906,
+-133.7574462890625
+],
+"id": "Dres.GasCylinders",
+"at": [
+21.989999771118164,
+21.850006103515625,
+-133.7574462890625
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"101523257828904"
+],
+"size": "0.9x3.7x3.3"
+},
+{
+"paths": [
+"Dressing.CorridorServices.MainDisconnect",
+"Dressing.CorridorServices.MainDisconnect"
+],
+"path": "Dressing.CorridorServices.MainDisconnect",
+"cam": [
+55.76824951171875,
+31.137176513671875,
+-100
+],
+"id": "Dres.MainDisconnect",
+"at": [
+70.6613998413086,
+29.349998474121094,
+-100
+],
+"n": 2,
+"blk": 1,
+"sa": 8,
+"seen": 5,
+"parts": 9,
+"mesh": [
+"119155907445436",
+"119114281959751",
+"91043442463664",
+"125935756848950",
+"79638462074480",
+"107668257507893",
+"72679201369153",
+"72679201369153"
+],
+"size": "2.0x13.3x3.8"
+},
+{
+"paths": [
+"Dressing.CorridorServices.DistributionCubicle_4",
+"Dressing.CoreRoom.DistributionCubicle_4",
+"Dressing.CoreRoom.DistributionCubicle_3"
+],
+"path": "Dressing.CorridorServices.DistributionCubicle_4",
+"cam": [
+-34,
+25.79448699951172,
+-68.44891357421875
+],
+"id": "Dres.DistributionCubicle",
+"at": [
+-34,
+24.529998779296875,
+-57.9115104675293
+],
+"n": 3,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"86734114264230"
+],
+"size": "6.1x9.1x2.7"
+},
+{
+"paths": [
+"Dressing.CorridorServices.LiftingTrolley"
+],
+"n": 1,
+"id": "Dres.LiftingTrolley",
+"vis": 0,
+"mesh": [],
+"none": true
+},
+{
+"paths": [
+"Dressing.CorridorServices.MeterCabinet"
+],
+"path": "Dressing.CorridorServices.MeterCabinet",
+"cam": [
+-49.95050048828125,
+31.950950622558594,
+-69.54103088378906
+],
+"id": "Dres.MeterCabinet",
+"at": [
+-49.95050048828125,
+30.42499542236328,
+-56.82475280761719
+],
+"n": 1,
+"blk": 0,
+"sa": 3,
+"seen": 5,
+"parts": 3,
+"mesh": [
+"77172432422917",
+"72679201369153",
+"72679201369153"
+],
+"size": "2.3x11.2x0.9"
+},
+{
+"paths": [
+"Dressing.CorridorServices.RV2_Gantry"
+],
+"path": "Dressing.CorridorServices.RV2_Gantry",
+"cam": [
+-21,
+25.293785095214844,
+-59.91231918334961
+],
+"id": "Dres.RV2_Gantry",
+"at": [
+-21,
+24.1300048828125,
+-69.61048889160156
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"74011894032252"
+],
+"size": "6.5x8.3x3.4"
+},
+{
+"paths": [
+"Dressing.MonitoringRoom.F4SwivelChair"
+],
+"path": "Dressing.MonitoringRoom.F4SwivelChair",
+"cam": [
+114.44734954833984,
+22.351425170898438,
+-72.17788696289062
+],
+"id": "Dres.F4SwivelChair",
+"at": [
+114.44734954833984,
+21.7760009765625,
+-76.97308349609375
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"115380178617865"
+],
+"size": "2.4x3.6x2.2"
+},
+{
+"paths": [
+"Dressing.MonitoringRoom.F4OfficeDesk"
+],
+"path": "Dressing.MonitoringRoom.F4OfficeDesk",
+"cam": [
+110.51101684570312,
+22.456687927246094,
+-78
+],
+"id": "Dres.F4OfficeDesk",
+"at": [
+117.9000015258789,
+21.57000732421875,
+-78
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"86104034448686"
+],
+"size": "3.0x3.1x6.0"
+},
+{
+"paths": [
+"Dressing.MonitoringRoom.F4CRTBank",
+"Dressing.ControlRoom.F4CRTBank",
+"Dressing.ControlRoom.F4CRTBank"
+],
+"path": "Dressing.MonitoringRoom.F4CRTBank",
+"cam": [
+103,
+27.41211700439453,
+-69.84672546386719
+],
+"id": "Dres.F4CRTBank",
+"at": [
+103,
+25.977493286132812,
+-57.89149856567383
+],
+"n": 3,
+"blk": 6,
+"sa": 1,
+"seen": 5,
+"parts": 7,
+"mesh": [
+"90713646569319"
+],
+"size": "10.4x7.6x2.9"
+},
+{
+"paths": [
+"Dressing.MonitoringRoom.F4HoseReel"
+],
+"path": "Dressing.MonitoringRoom.F4HoseReel",
+"cam": [
+103.82955169677734,
+31.208267211914062,
+-86.00050354003906
+],
+"id": "Dres.F4HoseReel",
+"at": [
+89.04800415039062,
+29.434478759765625,
+-86.00050354003906
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"102900225343397"
+],
+"size": "1.0x13.1x3.1"
+},
+{
+"paths": [
+"Dressing.MonitoringRoom.F4UVReactor"
+],
+"path": "Dressing.MonitoringRoom.F4UVReactor",
+"cam": [
+104,
+29.772178649902344,
+-64.32685089111328
+],
+"id": "Dres.F4UVReactor",
+"at": [
+104,
+27.985000610351562,
+-79.22000122070312
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"116576182408408"
+],
+"size": "8.4x16.0x3.7"
+},
+{
+"paths": [
+"Dressing.MonitoringRoom.F4DiskCabinet2",
+"Dressing.ControlRoom.F4DiskCabinet2",
+"Dressing.ServerRoom.F4DiskCabinet2",
+"Dressing.ServerRoom.F4DiskCabinet2",
+"Dressing.ServerRoom.F4DiskCabinet2",
+"Dressing.ServerRoom.F4DiskCabinet2"
+],
+"path": "Dressing.MonitoringRoom.F4DiskCabinet2",
+"cam": [
+97.61150360107422,
+22.84088134765625,
+-85.34850311279297
+],
+"id": "Dres.F4DiskCabinet",
+"at": [
+92.00000762939453,
+22.167503356933594,
+-85.34850311279297
+],
+"n": 6,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"99755671056926"
+],
+"size": "3.1x4.3x3.2"
+},
+{
+"paths": [
+"Dressing.MonitoringRoom.F4Notebook"
+],
+"path": "Dressing.MonitoringRoom.F4Notebook",
+"cam": [
+117.24468994140625,
+23.52465057373047,
+-76.51859283447266
+],
+"id": "Dres.F4Notebook",
+"at": [
+117.24468994140625,
+23.235504150390625,
+-78.92813110351562
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"131368844835464"
+],
+"size": "1.3x0.2x1.1"
+},
+{
+"paths": [
+"Dressing.MonitoringRoom.F4KeyRing"
+],
+"path": "Dressing.MonitoringRoom.F4KeyRing",
+"cam": [
+117.0376968383789,
+23.418190002441406,
+-79.1594009399414
+],
+"id": "Dres.F4KeyRing",
+"at": [
+119.02676391601562,
+23.17950439453125,
+-79.1594009399414
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"74578555956043"
+],
+"size": "0.9x0.0x0.9"
+},
+{
+"paths": [
+"Dressing.MonitoringRoom.F4DeskFan2"
+],
+"path": "Dressing.MonitoringRoom.F4DeskFan2",
+"cam": [
+115.0248031616211,
+24.11933135986328,
+-75.69933319091797
+],
+"id": "Dres.F4DeskFan",
+"at": [
+117.5149917602539,
+23.820510864257812,
+-75.69933319091797
+],
+"n": 1,
+"blk": 0,
+"sa": 2,
+"seen": 5,
+"parts": 2,
+"mesh": [
+"101690557486351",
+"99824898632972"
+],
+"size": "0.6x1.3x1.0"
+},
+{
+"paths": [
+"Dressing.MonitoringRoom.F4PenCup"
+],
+"path": "Dressing.MonitoringRoom.F4PenCup",
+"cam": [
+117.02629852294922,
+23.744888305664062,
+-74.83602142333984
+],
+"id": "Dres.F4PenCup",
+"at": [
+118.75,
+23.52100372314453,
+-75.55000305175781
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"135370478898844"
+],
+"size": "0.3x0.7x0.3"
+},
+{
+"paths": [
+"Dressing.MonitoringRoom.HoseDrops_Dec5"
+],
+"n": 1,
+"id": "Dres.HoseDrops_Dec",
+"vis": 0,
+"mesh": [],
+"none": true
+},
+{
+"paths": [
+"Dressing.LockerRoom.F4WaterJugs"
+],
+"path": "Dressing.LockerRoom.F4WaterJugs",
+"cam": [
+48.40676498413086,
+21.461257934570312,
+-112.73654174804688
+],
+"id": "Dres.F4WaterJugs",
+"at": [
+48.40676498413086,
+20.964996337890625,
+-116.87202453613281
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"134456240832722"
+],
+"size": "2.9x1.9x2.8"
+},
+{
+"paths": [
+"Dressing.LockerRoom.F4Cans"
+],
+"path": "Dressing.LockerRoom.F4Cans",
+"cam": [
+35.51443862915039,
+21.474716186523438,
+-113.91520690917969
+],
+"id": "Dres.F4Cans",
+"at": [
+35.51443862915039,
+21.07000732421875,
+-117.28776550292969
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"94221401702170"
+],
+"size": "2.2x2.1x1.5"
+},
+{
+"paths": [
+"Dressing.LockerRoom.F4Lantern"
+],
+"path": "Dressing.LockerRoom.F4Lantern",
+"cam": [
+46.323490142822266,
+20.989944458007812,
+-110.08396911621094
+],
+"id": "Dres.F4Lantern",
+"at": [
+46.323490142822266,
+20.686996459960938,
+-112.60855102539062
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 2,
+"mesh": [
+"70856868838926",
+"106140764700965"
+],
+"size": "0.9x1.4x0.8"
+},
+{
+"paths": [
+"Dressing.LockerRoom.F4Cot"
+],
+"path": "Dressing.LockerRoom.F4Cot",
+"cam": [
+42,
+21.8411865234375,
+-106.4442138671875
+],
+"id": "Dres.F4Cot",
+"at": [
+42,
+20.934494018554688,
+-114
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"109993663249400"
+],
+"size": "6.2x1.9x2.0"
+},
+{
+"paths": [
+"Dressing.CoreRoom.F4VerticalPump",
+"Dressing.CoreRoom.F4VerticalPump"
+],
+"path": "Dressing.CoreRoom.F4VerticalPump",
+"cam": [
+-23.25550079345703,
+29.762176513671875,
+-180.89315795898438
+],
+"id": "Dres.F4VerticalPump",
+"at": [
+-23.25550079345703,
+27.974998474121094,
+-166
+],
+"n": 2,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"126713833931277"
+],
+"size": "10.4x16.1x4.8"
+},
+{
+"paths": [
+"Dressing.CoreRoom.F4PressureFilter",
+"Dressing.CoreRoom.F4PressureFilter"
+],
+"path": "Dressing.CoreRoom.F4PressureFilter",
+"cam": [
+-26.071500778198242,
+29.772178649902344,
+-163.12234497070312
+],
+"id": "Dres.F4PressureFilter",
+"at": [
+-26.071500778198242,
+27.985000610351562,
+-178.0155029296875
+],
+"n": 2,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"107717112590851"
+],
+"size": "6.9x16.0x6.6"
+},
+{
+"paths": [
+"Dressing.CoreRoom.F4MCC",
+"Dressing.CoreRoom.F4MCC"
+],
+"path": "Dressing.CoreRoom.F4MCC",
+"cam": [
+-23.32484245300293,
+29.78717803955078,
+-166
+],
+"id": "Dres.F4MCC",
+"at": [
+-38.217994689941406,
+28,
+-166
+],
+"n": 2,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"76445669363368"
+],
+"size": "2.5x16.0x10.2"
+},
+{
+"paths": [
+"Dressing.CoreRoom.F4FilterUnit",
+"Dressing.CoreRoom.F4FilterUnit"
+],
+"path": "Dressing.CoreRoom.F4FilterUnit",
+"cam": [
+-24.225000381469727,
+29.78717803955078,
+-169.99314880371094
+],
+"id": "Dres.F4FilterUnit",
+"at": [
+-24.225000381469727,
+28,
+-155.09999084472656
+],
+"n": 2,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"95580250406112"
+],
+"size": "8.5x16.0x3.2"
+},
+{
+"paths": [
+"Dressing.CoreRoom.FloorMarks"
+],
+"path": "Dressing.CoreRoom.FloorMarks",
+"cam": [
+5.699366569519043,
+21.827178955078125,
+-178.75946044921875
+],
+"id": "Dres.FloorMarks",
+"at": [
+4.291534423828125e-06,
+20.039993286132812,
+-164.99998474121094
+],
+"n": 1,
+"blk": 32,
+"sa": 0,
+"seen": 5,
+"parts": 32,
+"mesh": [],
+"size": "17.6x0.0x17.6"
+},
+{
+"paths": [
+"Dressing.CoreRoom.MainCore"
+],
+"path": "Dressing.CoreRoom.MainCore",
+"cam": [
+14.893152236938477,
+27.927162170410156,
+-165
+],
+"id": "Dres.MainCore",
+"at": [
+0,
+26.139984130859375,
+-165
+],
+"n": 1,
+"blk": 5,
+"sa": 1,
+"seen": 4,
+"parts": 6,
+"mesh": [
+"105330533341343"
+],
+"size": "14.0x17.2x14.0"
+},
+{
+"paths": [
+"Dressing.CoreRoom.F4AirReceiver"
+],
+"path": "Dressing.CoreRoom.F4AirReceiver",
+"cam": [
+36.117000579833984,
+29.772178649902344,
+-166.91883850097656
+],
+"id": "Dres.F4AirReceiver",
+"at": [
+36.117000579833984,
+27.985000610351562,
+-181.81199645996094
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"72071208297123"
+],
+"size": "4.6x16.0x3.0"
+},
+{
+"paths": [
+"Dressing.CoreRoom.F4FlowMeter"
+],
+"path": "Dressing.CoreRoom.F4FlowMeter",
+"cam": [
+20.54083824157715,
+21.889907836914062,
+-181.80050659179688
+],
+"id": "Dres.F4FlowMeter",
+"at": [
+16,
+21.345001220703125,
+-181.80050659179688
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"106455353618582"
+],
+"size": "1.0x2.8x3.3"
+},
+{
+"paths": [
+"Dressing.CoreRoom.F4Actuator"
+],
+"path": "Dressing.CoreRoom.F4Actuator",
+"cam": [
+-16.0364990234375,
+25.413177490234375,
+-172.5950469970703
+],
+"id": "Dres.F4Actuator",
+"at": [
+-16.0364990234375,
+24.224998474121094,
+-182.4965057373047
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"136747094880970"
+],
+"size": "2.4x8.4x1.9"
+},
+{
+"paths": [
+"Dressing.CoreRoom.F4Hoist"
+],
+"path": "Dressing.CoreRoom.F4Hoist",
+"cam": [
+-20,
+33.782676696777344,
+-155.6368408203125
+],
+"id": "Dres.F4Hoist",
+"at": [
+-20,
+31.995498657226562,
+-170.52999877929688
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"90686368981848"
+],
+"size": "20.0x8.0x1.3"
+},
+{
+"paths": [
+"Dressing.CoreRoom.CoreSurrounds.BW5_CorePlatformR"
+],
+"path": "Dressing.CoreRoom.CoreSurrounds.BW5_CorePlatformR",
+"cam": [
+0.1550002098083496,
+27.527183532714844,
+-144.9668426513672
+],
+"id": "Dres.BW5_CorePlatformR",
+"at": [
+0.1550002098083496,
+25.740005493164062,
+-159.86000061035156
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"111498682507597"
+],
+"size": "14.2x11.5x5.9"
+},
+{
+"paths": [
+"Dressing.CoreRoom.CoreSurrounds.BW5_CoreCoolingR"
+],
+"path": "Dressing.CoreRoom.CoreSurrounds.BW5_CoreCoolingR",
+"cam": [
+4.4350769526199294e-16,
+23.789161682128906,
+-151.38697814941406
+],
+"id": "Dres.BW5_CoreCoolingR",
+"at": [
+0,
+22.919998168945312,
+-158.6300048828125
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"119016605313312"
+],
+"size": "5.7x5.9x3.5"
+},
+{
+"paths": [
+"Dressing.CoreRoom.CoreSurrounds.BW5_CoreTrenchR"
+],
+"path": "Dressing.CoreRoom.CoreSurrounds.BW5_CoreTrenchR",
+"cam": [
+9.70339584350586,
+21.239410400390625,
+-176.14999389648438
+],
+"id": "Dres.BW5_CoreTrenchR",
+"at": [
+0,
+20.074996948242188,
+-176.14999389648438
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"132075003097494"
+],
+"size": "2.4x0.2x8.3"
+},
+{
+"paths": [
+"Dressing.CoreRoom.CoreSurrounds.BW5_CoreBaseR"
+],
+"n": 1,
+"id": "Dres.BW5_CoreBaseR",
+"vis": 1,
+"mesh": [
+"76814253271009"
+],
+"none": true
+},
+{
+"paths": [
+"Dressing.CoreRoom.CoreSurrounds.BW5_RebootButtonBaseR"
+],
+"path": "Dressing.CoreRoom.CoreSurrounds.BW5_RebootButtonBaseR",
+"cam": [
+3.9069831371307373,
+24.26384735107422,
+-181.10000610351562
+],
+"id": "Dres.BW5_RebootButtonBaseR",
+"at": [
+0,
+23.795005798339844,
+-181.10000610351562
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"87561104563594"
+],
+"size": "2.7x0.8x2.7"
+},
+{
+"paths": [
+"Dressing.CoreRoom.CoreSurrounds.BW5_CoreClampR"
+],
+"path": "Dressing.CoreRoom.CoreSurrounds.BW5_CoreClampR",
+"cam": [
+14.893152236938477,
+35.03717803955078,
+-165
+],
+"id": "Dres.BW5_CoreClampR",
+"at": [
+0,
+33.25,
+-165
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 4,
+"parts": 1,
+"mesh": [
+"131526494193134"
+],
+"size": "17.6x5.5x17.6"
+},
+{
+"paths": [
+"Dressing.CoreRoom.CoreSurrounds.BW5_CoreFeedsR"
+],
+"path": "Dressing.CoreRoom.CoreSurrounds.BW5_CoreFeedsR",
+"cam": [
+10.157877922058105,
+32.79053497314453,
+-165.60000610351562
+],
+"id": "Dres.BW5_CoreFeedsR",
+"at": [
+0,
+35.33000183105469,
+-165.60000610351562
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"85301456746784"
+],
+"size": "8.8x1.4x8.9"
+},
+{
+"paths": [
+"Dressing.CoreRoom.CoreSurrounds.BW5_RebootCapR"
+],
+"path": "Dressing.CoreRoom.CoreSurrounds.BW5_RebootCapR",
+"cam": [
+2.1369853783282847e-16,
+24.25879669189453,
+-177.61004638671875
+],
+"id": "Dres.BW5_RebootCapR",
+"at": [
+0,
+23.840003967285156,
+-181.10000610351562
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"83425655455352"
+],
+"size": "2.3x0.4x2.3"
+},
+{
+"paths": [
+"Dressing.CoreRoom.CoreSurrounds.BW5_PAHornR"
+],
+"path": "Dressing.CoreRoom.CoreSurrounds.BW5_PAHornR",
+"cam": [
+-27.445831298828125,
+35.641502380371094,
+-160.87001037597656
+],
+"id": "Dres.BW5_PAHornR",
+"at": [
+-30,
+35.334999084472656,
+-160.87001037597656
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"138700165504454"
+],
+"size": "1.2x1.3x1.4"
+},
+{
+"paths": [
+"Dressing.CoreRoom.CoreSurrounds.BW5_RebootDeskR"
+],
+"path": "Dressing.CoreRoom.CoreSurrounds.BW5_RebootDeskR",
+"cam": [
+9.088723875136135e-16,
+27.796157836914062,
+-166.63198852539062
+],
+"id": "Dres.BW5_RebootDeskR",
+"at": [
+0,
+26.014999389648438,
+-181.47500610351562
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 4,
+"parts": 1,
+"mesh": [
+"76238008641008"
+],
+"size": "13.2x12.1x4.1"
+},
+{
+"paths": [
+"Dressing.LiveWires.LiveWire",
+"Dressing.LiveWires.LiveWire",
+"Dressing.LiveWires.LiveWire",
+"Dressing.LiveWires.LiveWire",
+"Dressing.LiveWires.LiveWire",
+"Dressing.LiveWires.LiveWire",
+"Dressing.LiveWires.LiveWire",
+"Dressing.LiveWires.LiveWire"
+],
+"path": "Dressing.LiveWires.LiveWire",
+"cam": [
+-103.55491638183594,
+34.18159484863281,
+-114.48673248291016
+],
+"id": "Dres.LiveWire",
+"at": [
+-103.55491638183594,
+33.400001525878906,
+-121
+],
+"n": 8,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"108599882826837"
+],
+"size": "1.2x5.2x1.2"
+},
+{
+"paths": [
+"Dressing.ControlRoom.F4TapeDrive",
+"Dressing.ControlRoom.F4TapeDrive",
+"Dressing.RecordsOffice.F4TapeDrive",
+"Dressing.RecordsOffice.F4TapeDrive"
+],
+"path": "Dressing.ControlRoom.F4TapeDrive",
+"cam": [
+-13.622045516967773,
+24.619293212890625,
+-82.19999694824219
+],
+"id": "Dres.F4TapeDrive",
+"at": [
+-22.199501037597656,
+23.589996337890625,
+-82.19999694824219
+],
+"n": 4,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"76106522237583"
+],
+"size": "2.5x7.2x3.2"
+},
+{
+"paths": [
+"Dressing.ControlRoom.F4Annunciator",
+"Dressing.ControlRoom.F4Annunciator"
+],
+"path": "Dressing.ControlRoom.F4Annunciator",
+"cam": [
+14.5,
+32.20368194580078,
+-87.85865020751953
+],
+"id": "Dres.F4Annunciator",
+"at": [
+14.5,
+30.41650390625,
+-72.96549987792969
+],
+"n": 2,
+"blk": 0,
+"sa": 1,
+"seen": 4,
+"parts": 1,
+"mesh": [
+"127169981314864"
+],
+"size": "10.0x16.0x0.8"
+},
+{
+"paths": [
+"Dressing.ControlRoom.F4UPSCabinet2",
+"Dressing.ServerRoom.F4UPSCabinet2",
+"Dressing.ServerRoom.F4UPSCabinet2",
+"Dressing.ServerRoom.F4UPSCabinet2",
+"Dressing.ServerRoom.F4UPSCabinet2",
+"Dressing.WiringRoom.F4UPSCabinet2"
+],
+"path": "Dressing.ControlRoom.F4UPSCabinet2",
+"cam": [
+13.813968658447266,
+24.39238739013672,
+-102
+],
+"id": "Dres.F4UPSCabinet",
+"at": [
+22.012998580932617,
+23.40850067138672,
+-102
+],
+"n": 6,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"81042610748112"
+],
+"size": "2.8x6.8x3.6"
+},
+{
+"paths": [
+"Dressing.ControlRoom.F4OperatorConsole"
+],
+"path": "Dressing.ControlRoom.F4OperatorConsole",
+"cam": [
+12.111167907714844,
+23.676895141601562,
+-109
+],
+"id": "Dres.F4OperatorConsole",
+"at": [
+21.751998901367188,
+22.519996643066406,
+-109
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"136009886492493"
+],
+"size": "3.3x5.0x8.2"
+},
+{
+"paths": [
+"Dressing.ControlRoom.F4Clipboard"
+],
+"path": "Dressing.ControlRoom.F4Clipboard",
+"cam": [
+-1.7237470149993896,
+23.38965606689453,
+-100
+],
+"id": "Dres.F4Clipboard",
+"at": [
+-4.200000286102295,
+23.092506408691406,
+-100
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"79954508346097"
+],
+"size": "1.0x0.1x1.3"
+},
+{
+"paths": [
+"Dressing.ControlRoom.F4Headset"
+],
+"path": "Dressing.ControlRoom.F4Headset",
+"cam": [
+-0.4875609874725342,
+23.441688537597656,
+-99.97274780273438
+],
+"id": "Dres.F4Headset",
+"at": [
+-2.590080976486206,
+23.18938446044922,
+-99.97274780273438
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"76620068848199"
+],
+"size": "1.0x0.2x1.0"
+},
+{
+"paths": [
+"Dressing.ServerRoom.F4ServerRack",
+"Dressing.ServerRoom.F4ServerRack",
+"Dressing.ServerRoom.F4ServerRack",
+"Dressing.ServerRoom.F4ServerRack",
+"Dressing.ServerRoom.F4ServerRack",
+"Dressing.ServerRoom.F4ServerRack",
+"Dressing.ServerRoom.F4ServerRack",
+"Dressing.ServerRoom.F4ServerRack",
+"Dressing.ServerRoom.F4ServerRack",
+"Dressing.ServerRoom.F4ServerRack",
+"Dressing.ServerRoom.F4ServerRack",
+"Dressing.ServerRoom.F4ServerRack",
+"Dressing.ServerRoom.F4ServerRack",
+"Dressing.ServerRoom.F4ServerRack",
+"Dressing.ServerRoom.F4ServerRack",
+"Dressing.ServerRoom.F4ServerRack",
+"Dressing.ServerRoom.F4ServerRack",
+"Dressing.ServerRoom.F4ServerRack",
+"Dressing.ServerRoom.F4ServerRack",
+"Dressing.ServerRoom.F4ServerRack"
+],
+"path": "Dressing.ServerRoom.F4ServerRack",
+"cam": [
+-103.3141098022461,
+26.522109985351562,
+-71.68600463867188
+],
+"id": "Dres.F4ServerRack",
+"at": [
+-115.06500244140625,
+25.11199951171875,
+-71.68600463867188
+],
+"n": 20,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"125579432883835"
+],
+"size": "3.1x10.2x4.2"
+},
+{
+"paths": [
+"Dressing.ServerRoom.RackTrays.F4CableTray",
+"Dressing.ServerRoom.RackTrays.F4CableTray",
+"Dressing.ServerRoom.RackTrays.F4CableTray",
+"Dressing.ServerRoom.RackTrays.F4CableTray",
+"Dressing.ServerRoom.RackTrays.F4CableTray",
+"Dressing.ServerRoom.RackTrays.F4CableTray",
+"Dressing.ServerRoom.RackTrays.F4CableTray",
+"Dressing.ServerRoom.RackTrays.F4CableTray"
+],
+"path": "Dressing.ServerRoom.RackTrays.F4CableTray",
+"cam": [
+-128.5550537109375,
+34.22205352783203,
+-69.49314880371094
+],
+"id": "Dres.F4CableTray",
+"at": [
+-128.5550537109375,
+32.43487548828125,
+-54.599998474121094
+],
+"n": 8,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"91013568090183"
+],
+"size": "16.0x7.1x2.4"
+},
+{
+"paths": [
+"Dressing.ServerRoom.F4AirHandler",
+"Dressing.ServerRoom.F4AirHandler"
+],
+"path": "Dressing.ServerRoom.F4AirHandler",
+"cam": [
+-134.94635009765625,
+29.78717803955078,
+-78.79000091552734
+],
+"id": "Dres.F4AirHandler",
+"at": [
+-149.83950805664062,
+28,
+-78.79000091552734
+],
+"n": 2,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"108929145518741"
+],
+"size": "3.2x16.0x5.8"
+},
+{
+"paths": [
+"Dressing.ServerRoom.F4BatteryRack"
+],
+"path": "Dressing.ServerRoom.F4BatteryRack",
+"cam": [
+-104.02615356445312,
+29.78717803955078,
+-50.15999984741211
+],
+"id": "Dres.F4BatteryRack",
+"at": [
+-89.13300323486328,
+28,
+-50.15999984741211
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"89835587693543"
+],
+"size": "1.1x16.0x6.5"
+},
+{
+"paths": [
+"Dressing.WiringRoom.F4TerminalFrame",
+"Dressing.WiringRoom.F4TerminalFrame",
+"Dressing.WiringRoom.F4TerminalFrame",
+"Dressing.WiringRoom.F4TerminalFrame"
+],
+"path": "Dressing.WiringRoom.F4TerminalFrame",
+"cam": [
+-94,
+29.78717803955078,
+-120.2386474609375
+],
+"id": "Dres.F4TerminalFrame",
+"at": [
+-94,
+28,
+-105.34549713134766
+],
+"n": 4,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"84355505419052"
+],
+"size": "7.1x16.0x1.6"
+},
+{
+"paths": [
+"Dressing.WiringRoom.F4FuelTank"
+],
+"path": "Dressing.WiringRoom.F4FuelTank",
+"cam": [
+-98.80000305175781,
+29.78717803955078,
+-116.60684967041016
+],
+"id": "Dres.F4FuelTank",
+"at": [
+-98.80000305175781,
+28,
+-131.5
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"128477982904229"
+],
+"size": "9.1x16.0x3.4"
+},
+{
+"paths": [
+"Dressing.WiringRoom.F4Generator"
+],
+"path": "Dressing.WiringRoom.F4Generator",
+"cam": [
+-106.25,
+29.78717803955078,
+-129.8861541748047
+],
+"id": "Dres.F4Generator",
+"at": [
+-106.25,
+28,
+-114.99299621582031
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"112006130047109"
+],
+"size": "8.5x16.0x2.7"
+},
+{
+"paths": [
+"Dressing.HangingWires.Clutter_DanglingWires",
+"Dressing.HangingWires.Clutter_DanglingWires",
+"Dressing.HangingWires.Clutter_DanglingWires",
+"Dressing.HangingWires.Clutter_DanglingWires",
+"Dressing.HangingWires.Clutter_DanglingWires"
+],
+"path": "Dressing.HangingWires.Clutter_DanglingWires",
+"cam": [
+15.571816444396973,
+33.77345275878906,
+-175.8260040283203
+],
+"id": "Dres.Clutter_DanglingWires",
+"at": [
+9.793033599853516,
+33.08000183105469,
+-175.8260040283203
+],
+"n": 5,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"108599882826837"
+],
+"size": "1.1x4.5x1.1"
+},
+{
+"paths": [
+"Dressing.RecordsOffice.F4SampleBench"
+],
+"path": "Dressing.RecordsOffice.F4SampleBench",
+"cam": [
+48,
+23.456695556640625,
+-94.82872009277344
+],
+"id": "Dres.F4SampleBench",
+"at": [
+48,
+22.550003051757812,
+-102.38450622558594
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"118850264600684"
+],
+"size": "6.2x5.1x2.1"
+},
+{
+"paths": [
+"Dressing.RecordsOffice.F4Analyser"
+],
+"path": "Dressing.RecordsOffice.F4Analyser",
+"cam": [
+40.192344665527344,
+29.762184143066406,
+-97
+],
+"id": "Dres.F4Analyser",
+"at": [
+55.08549499511719,
+27.975006103515625,
+-97
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"78921782928397"
+],
+"size": "0.7x16.0x4.4"
+},
+{
+"paths": [
+"Dressing.RecordsOffice.F4TapeReels"
+],
+"path": "Dressing.RecordsOffice.F4TapeReels",
+"cam": [
+54.30500030517578,
+27.62488555908203,
+-78.10509490966797
+],
+"id": "Dres.F4TapeReels",
+"at": [
+54.30500030517578,
+27.397499084472656,
+-80
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"133976027219724"
+],
+"size": "0.8x0.4x0.8"
+},
+{
+"paths": [
+"Dressing.RecordsOffice.F4GaugeBoard"
+],
+"path": "Dressing.RecordsOffice.F4GaugeBoard",
+"cam": [
+51.5,
+25.606613159179688,
+-79.46977233886719
+],
+"id": "Dres.F4GaugeBoard",
+"at": [
+51.5,
+24.800003051757812,
+-72.74799346923828
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"83108933911714"
+],
+"size": "5.4x3.8x0.4"
+},
+{
+"paths": [
+"Dressing.RecordsOffice.F4Header"
+],
+"path": "Dressing.RecordsOffice.F4Header",
+"cam": [
+40.997650146484375,
+29.78717803955078,
+-82.83999633789062
+],
+"id": "Dres.F4Header",
+"at": [
+26.1044979095459,
+28,
+-82.83999633789062
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"130473787436330"
+],
+"size": "3.1x16.0x20.7"
+},
+{
+"paths": [
+"Dressing.RecordsOffice.F4ChlorineRack"
+],
+"path": "Dressing.RecordsOffice.F4ChlorineRack",
+"cam": [
+54.893150329589844,
+29.777183532714844,
+-77.03949737548828
+],
+"id": "Dres.F4ChlorineRack",
+"at": [
+40,
+27.990005493164062,
+-77.03949737548828
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"135359489942859"
+],
+"size": "4.7x16.0x9.1"
+},
+{
+"paths": [
+"Dressing_Nov26.BW5_HangingWiresB",
+"Dressing_Nov26.BW5_HangingWiresB"
+],
+"path": "Dressing_Nov26.BW5_HangingWiresB",
+"cam": [
+27.440000534057617,
+34.2940673828125,
+-58.64949035644531
+],
+"id": "Dres.BW5_HangingWiresB",
+"at": [
+27.440000534057617,
+33.55000305175781,
+-64.8499984741211
+],
+"n": 2,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"126435720550113"
+],
+"size": "1.2x4.9x1.2"
+},
+{
+"paths": [
+"Dressing_Nov26.BW5_HangingWiresA",
+"Dressing_Nov26.BW5_HangingWiresA"
+],
+"path": "Dressing_Nov26.BW5_HangingWiresA",
+"cam": [
+2.569999933242798,
+34.03163146972656,
+-96.39971923828125
+],
+"id": "Dres.BW5_HangingWiresA",
+"at": [
+2.569999933242798,
+33.19999694824219,
+-103.33000183105469
+],
+"n": 2,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"108599882826837"
+],
+"size": "1.3x5.6x1.3"
+},
+{
+"paths": [
+"Dressing_Nov26.BW5_LooseSheet",
+"Dressing_Nov26.BW5_LooseSheet",
+"Dressing_Nov26.BW5_LooseSheet",
+"Dressing_Nov26.BW5_LooseSheet",
+"Dressing_Nov26.BW5_LooseSheet",
+"Dressing_Nov26.BW5_LooseSheet",
+"Dressing_Nov26.BW5_LooseSheet"
+],
+"path": "Dressing_Nov26.BW5_LooseSheet",
+"cam": [
+-59.988059997558594,
+20.9273681640625,
+-58.1738166809082
+],
+"id": "Dres.BW5_LooseSheet",
+"at": [
+-62.16901397705078,
+20.05499267578125,
+-58.1738166809082
+],
+"n": 7,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"134369627720256"
+],
+"size": "1.0x0.1x1.2"
+},
+{
+"paths": [
+"Interactables.MainControlDesk"
+],
+"path": "Interactables.MainControlDesk",
+"cam": [
+8.648256154652058e-16,
+24.734840393066406,
+-86.50132751464844
+],
+"id": "Inte.MainControlDesk",
+"at": [
+0,
+23.040000915527344,
+-100.625
+],
+"n": 1,
+"blk": 3,
+"sa": 5,
+"seen": 5,
+"parts": 13,
+"mesh": [
+"84389749099483",
+"103548597632295",
+"120690522580406",
+"78609337670755",
+"88282761863487",
+"102814919202196",
+"137021541075000",
+"84882068442321",
+"84882068442321",
+"84882068442321"
+],
+"size": "12.5x6.1x3.4"
+},
+{
+"paths": [
+"Interactables.MainControlDesk.Keyboard",
+"Interactables.UploadTerminal.Keyboard"
+],
+"n": 2,
+"id": "Inte.Keyboard",
+"vis": 0,
+"mesh": [],
+"none": true
+},
+{
+"paths": [
+"Interactables.MainControlDesk.BW30Visual",
+"Interactables.RadioSet.BW30Visual",
+"Interactables.RebootConsole.BW30Visual",
+"Interactables.UploadTerminal.BW30Visual"
+],
+"path": "Interactables.MainControlDesk.BW30Visual",
+"cam": [
+8.584420045977829e-16,
+23.19482421875,
+-86.57563018798828
+],
+"id": "Inte.BW30Visual",
+"at": [
+0,
+21.512496948242188,
+-100.59505462646484
+],
+"n": 4,
+"blk": 0,
+"sa": 0,
+"seen": 5,
+"parts": 2,
+"mesh": [
+"84389749099483",
+"103548597632295"
+],
+"size": "12.4x3.0x3.2"
+},
+{
+"paths": [
+"Interactables.MainControlDesk.ConsoleVisual"
+],
+"path": "Interactables.MainControlDesk.ConsoleVisual",
+"cam": [
+-9.5367431640625e-07,
+25.557113647460938,
+-113.32597351074219
+],
+"id": "Inte.ConsoleVisual",
+"at": [
+-9.5367431640625e-07,
+24.134994506835938,
+-101.4749984741211
+],
+"n": 1,
+"blk": 0,
+"sa": 0,
+"seen": 5,
+"parts": 3,
+"mesh": [
+"120690522580406",
+"78609337670755",
+"88282761863487"
+],
+"size": "10.3x1.5x0.2"
+},
+{
+"paths": [
+"Interactables.MainControlDesk.ConsoleKeyboard"
+],
+"n": 1,
+"id": "Inte.ConsoleKeyboard",
+"vis": 0,
+"mesh": [],
+"none": true
+},
+{
+"paths": [
+"Interactables.RadioSet"
+],
+"path": "Interactables.RadioSet",
+"cam": [
+112.53128051757812,
+26.24090576171875,
+-77.98500061035156
+],
+"id": "Inte.RadioSet",
+"at": [
+118.56500244140625,
+25.516860961914062,
+-77.98500061035156
+],
+"n": 1,
+"blk": 1,
+"sa": 1,
+"seen": 5,
+"parts": 7,
+"mesh": [
+"134900517928889",
+"126706976676390",
+"99639764180548",
+"126957637065798",
+"137467375021328",
+"92125594572285"
+],
+"size": "1.7x4.7x4.7"
+},
+{
+"paths": [
+"Interactables.RebootConsole"
+],
+"path": "Interactables.RebootConsole",
+"cam": [
+5.364999771118164,
+27.682327270507812,
+-168.54774475097656
+],
+"id": "Inte.RebootConsole",
+"at": [
+0,
+26,
+-181.5
+],
+"n": 1,
+"blk": 1,
+"sa": 0,
+"seen": 5,
+"parts": 6,
+"mesh": [
+"75726625288277",
+"140416698245051",
+"120402510260702",
+"100968427202433",
+"72361811279028"
+],
+"size": "12.4x12.0x4.0"
+},
+{
+"paths": [
+"Interactables.RebootConsole.Display",
+"Interactables.BreakerBank.Display",
+"Interactables.UploadTerminal.Display"
+],
+"path": "Interactables.RebootConsole.Display",
+"cam": [
+7.91414169899182e-16,
+31.05097198486328,
+-170.2352294921875
+],
+"id": "Inte.Display",
+"at": [
+0,
+29.5,
+-183.16000366210938
+],
+"n": 3,
+"blk": 1,
+"sa": 0,
+"seen": 5,
+"parts": 1,
+"mesh": [],
+"size": "11.4x4.1x0.0"
+},
+{
+"paths": [
+"Interactables.Radios.GuardDeskRadio"
+],
+"path": "Interactables.Radios.GuardDeskRadio",
+"cam": [
+6.47206974029541,
+24.82341766357422,
+-33.992340087890625
+],
+"id": "Inte.GuardDeskRadio",
+"at": [
+6.47206974029541,
+24.374595642089844,
+-37.73249816894531
+],
+"n": 1,
+"blk": 1,
+"sa": 1,
+"seen": 5,
+"parts": 2,
+"mesh": [
+"124188112843036"
+],
+"size": "1.9x2.5x1.3"
+},
+{
+"paths": [
+"Interactables.Radios.SupervisorRadio"
+],
+"path": "Interactables.Radios.SupervisorRadio",
+"cam": [
+-54,
+26.11840057373047,
+-70.10984802246094
+],
+"id": "Inte.SupervisorRadio",
+"at": [
+-54,
+25.669578552246094,
+-73.85000610351562
+],
+"n": 1,
+"blk": 1,
+"sa": 1,
+"seen": 5,
+"parts": 2,
+"mesh": [
+"124188112843036"
+],
+"size": "1.7x2.5x0.8"
+},
+{
+"paths": [
+"Interactables.Radios.WiringRadio"
+],
+"path": "Interactables.Radios.WiringRadio",
+"cam": [
+-94.27473449707031,
+21.722702026367188,
+-111.96286010742188
+],
+"id": "Inte.WiringRadio",
+"at": [
+-94.27473449707031,
+21.273880004882812,
+-108.22269439697266
+],
+"n": 1,
+"blk": 1,
+"sa": 1,
+"seen": 5,
+"parts": 2,
+"mesh": [
+"124188112843036"
+],
+"size": "1.9x2.5x1.4"
+},
+{
+"paths": [
+"Interactables.Radios.BreakRoomRadio"
+],
+"path": "Interactables.Radios.BreakRoomRadio",
+"cam": [
+105.94000244140625,
+24.513404846191406,
+-115.30984497070312
+],
+"id": "Inte.BreakRoomRadio",
+"at": [
+105.94000244140625,
+24.06458282470703,
+-119.05000305175781
+],
+"n": 1,
+"blk": 1,
+"sa": 1,
+"seen": 5,
+"parts": 2,
+"mesh": [
+"124188112843036"
+],
+"size": "1.7x2.5x0.8"
+},
+{
+"paths": [
+"Interactables.Radios.CorePA"
+],
+"n": 1,
+"id": "Inte.CorePA",
+"vis": 0,
+"mesh": [],
+"none": true
+},
+{
+"paths": [
+"Interactables.Radios.ControlPA"
+],
+"path": "Interactables.Radios.ControlPA",
+"cam": [
+-15.259013175964355,
+34.820831298828125,
+-76.0562973022461
+],
+"id": "Inte.ControlPA",
+"at": [
+-20,
+34.251914978027344,
+-76.0562973022461
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"132148514989359"
+],
+"size": "1.3x3.5x1.7"
+},
+{
+"paths": [
+"Interactables.Radios.VestibulePA"
+],
+"n": 1,
+"id": "Inte.VestibulePA",
+"vis": 0,
+"mesh": [],
+"none": true
+},
+{
+"paths": [
+"Interactables.ServerDoorFrame"
+],
+"path": "Interactables.ServerDoorFrame",
+"cam": [
+-72.68184661865234,
+29.78717803955078,
+-64
+],
+"id": "Inte.ServerDoorFrame",
+"at": [
+-87.57499694824219,
+28,
+-64
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 2,
+"mesh": [
+"115729124297598",
+"113808026915266"
+],
+"size": "2.8x16.0x9.6"
+},
+{
+"paths": [
+"Interactables.CardReader"
+],
+"path": "Interactables.CardReader",
+"cam": [
+-84.1324691772461,
+25.17749786376953,
+-69.6500015258789
+],
+"id": "Inte.CardReader",
+"at": [
+-87.19499969482422,
+24.80999755859375,
+-69.6500015258789
+],
+"n": 1,
+"blk": 2,
+"sa": 1,
+"seen": 5,
+"parts": 3,
+"mesh": [
+"86571178514834"
+],
+"size": "0.5x1.9x1.1"
+},
+{
+"paths": [
+"Interactables.CardReader.ReaderVisual"
+],
+"path": "Interactables.CardReader.ReaderVisual",
+"cam": [
+-85.17955780029297,
+25.237701416015625,
+-69.6500015258789
+],
+"id": "Inte.ReaderVisual",
+"at": [
+-87.08749389648438,
+25.008750915527344,
+-69.6500015258789
+],
+"n": 1,
+"blk": 2,
+"sa": 0,
+"seen": 5,
+"parts": 2,
+"mesh": [],
+"size": "0.1x0.8x0.5"
+},
+{
+"paths": [
+"Interactables.ServerDoor"
+],
+"path": "Interactables.ServerDoor",
+"cam": [
+-77.525146484375,
+25.756980895996094,
+-64.00399780273438
+],
+"id": "Inte.ServerDoor",
+"at": [
+-88,
+24.5,
+-64.00399780273438
+],
+"n": 1,
+"blk": 2,
+"sa": 1,
+"seen": 5,
+"parts": 3,
+"mesh": [
+"76906239968590"
+],
+"size": "0.8x9.0x8.0"
+},
+{
+"paths": [
+"Interactables.Keycard"
+],
+"path": "Interactables.Keycard",
+"cam": [
+104,
+23.070907592773438,
+-115.87580108642578
+],
+"id": "Inte.Keycard",
+"at": [
+104,
+22.816001892089844,
+-118
+],
+"n": 1,
+"blk": 0,
+"sa": 0,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"97865048840435"
+],
+"size": "1.0x0.0x1.0"
+},
+{
+"paths": [
+"Interactables.BreakerBank"
+],
+"path": "Interactables.BreakerBank",
+"cam": [
+7.091852188110352,
+29.782180786132812,
+-90
+],
+"id": "Inte.BreakerBank",
+"at": [
+21.985004425048828,
+27.99500274658203,
+-90
+],
+"n": 1,
+"blk": 1,
+"sa": 6,
+"seen": 5,
+"parts": 7,
+"mesh": [
+"126324396777432",
+"94044315997137",
+"72317544373374",
+"132237955128517",
+"132237955128517",
+"132237955128517"
+],
+"size": "3.0x16.0x12.5"
+},
+{
+"paths": [
+"Interactables.BreakerBank.CabinetVisual"
+],
+"n": 1,
+"id": "Inte.CabinetVisual",
+"vis": 0,
+"mesh": [],
+"none": true
+},
+{
+"paths": [
+"Interactables.BreakerBank.LeverPanel"
+],
+"n": 1,
+"id": "Inte.LeverPanel",
+"vis": 0,
+"mesh": [],
+"none": true
+},
+{
+"paths": [
+"Interactables.WirePanel"
+],
+"path": "Interactables.WirePanel",
+"cam": [
+-101.58026885986328,
+31.198326110839844,
+-119.98999786376953
+],
+"id": "Inte.WirePanel",
+"at": [
+-116.35029602050781,
+29.425926208496094,
+-119.98999786376953
+],
+"n": 1,
+"blk": 84,
+"sa": 1,
+"seen": 5,
+"parts": 85,
+"mesh": [
+"138153119290636"
+],
+"size": "6.3x13.1x6.4"
+},
+{
+"paths": [
+"Interactables.WirePanel.BW32Visual"
+],
+"n": 1,
+"id": "Inte.BW32Visual",
+"vis": 0,
+"mesh": [],
+"none": true
+},
+{
+"paths": [
+"Interactables.UploadTerminal"
+],
+"path": "Interactables.UploadTerminal",
+"cam": [
+-141.98101806640625,
+24.101547241210938,
+-64
+],
+"id": "Inte.UploadTerminal",
+"at": [
+-149.69500732421875,
+23.175872802734375,
+-64
+],
+"n": 1,
+"blk": 1,
+"sa": 2,
+"seen": 5,
+"parts": 8,
+"mesh": [
+"93271706391343",
+"104381296322570",
+"80012522177280",
+"94841092167937",
+"108707405995453",
+"137021541075000",
+"115064651896988"
+],
+"size": "3.4x6.4x4.1"
+},
+{
+"paths": [
+"Ventilation.VentRoute3_MonitoringToEastCorridor"
+],
+"path": "Ventilation.VentRoute3_MonitoringToEastCorridor",
+"cam": [
+94.89315032958984,
+29.387176513671875,
+-80
+],
+"id": "Vent.VentRoute3_MonitoringToEastCorridor",
+"at": [
+80,
+27.599998474121094,
+-80
+],
+"n": 1,
+"blk": 56,
+"sa": 0,
+"seen": 5,
+"parts": 56,
+"mesh": [],
+"size": "17.2x3.8x4.0"
+},
+{
+"paths": [
+"Ventilation.VentRoute5_ServerRoomToWiringRoom"
+],
+"path": "Ventilation.VentRoute5_ServerRoomToWiringRoom",
+"cam": [
+-112,
+29.387176513671875,
+-81.10684967041016
+],
+"id": "Vent.VentRoute5_ServerRoomToWiringRoom",
+"at": [
+-112,
+27.599998474121094,
+-96
+],
+"n": 1,
+"blk": 56,
+"sa": 0,
+"seen": 5,
+"parts": 56,
+"mesh": [],
+"size": "4.0x3.8x17.2"
+},
+{
+"paths": [
+"Ventilation.VentRoute4_BreakRoomToEastCorridor"
+],
+"path": "Ventilation.VentRoute4_BreakRoomToEastCorridor",
+"cam": [
+94.89315032958984,
+29.387176513671875,
+-112
+],
+"id": "Vent.VentRoute4_BreakRoomToEastCorridor",
+"at": [
+80,
+27.599998474121094,
+-112
+],
+"n": 1,
+"blk": 56,
+"sa": 0,
+"seen": 5,
+"parts": 56,
+"mesh": [],
+"size": "17.2x3.8x4.0"
+},
+{
+"paths": [
+"Ventilation.VentRoute2_WiringRoomToWestCorridor"
+],
+"path": "Ventilation.VentRoute2_WiringRoomToWestCorridor",
+"cam": [
+-65.10684967041016,
+29.387176513671875,
+-112
+],
+"id": "Vent.VentRoute2_WiringRoomToWestCorridor",
+"at": [
+-80,
+27.599998474121094,
+-112
+],
+"n": 1,
+"blk": 56,
+"sa": 0,
+"seen": 5,
+"parts": 56,
+"mesh": [],
+"size": "17.2x3.8x4.0"
+},
+{
+"paths": [
+"Ventilation.VentRoute1_ServerRoomToWestCorridor"
+],
+"path": "Ventilation.VentRoute1_ServerRoomToWestCorridor",
+"cam": [
+-65.10684967041016,
+29.387176513671875,
+-80
+],
+"id": "Vent.VentRoute1_ServerRoomToWestCorridor",
+"at": [
+-80,
+27.599998474121094,
+-80
+],
+"n": 1,
+"blk": 56,
+"sa": 0,
+"seen": 5,
+"parts": 56,
+"mesh": [],
+"size": "17.2x3.8x4.0"
+},
+{
+"paths": [
+"CeilingDrips.CeilingDrip_WestCorridor"
+],
+"path": "CeilingDrips.CeilingDrip_WestCorridor",
+"cam": [
+-62,
+35.310455322265625,
+-95.51184844970703
+],
+"id": "Ceil.CeilingDrip_WestCorridor",
+"at": [
+-62,
+35.9324951171875,
+-98
+],
+"n": 1,
+"blk": 2,
+"sa": 0,
+"seen": 5,
+"parts": 2,
+"mesh": [],
+"size": "1.4x0.1x1.4"
+},
+{
+"paths": [
+"CeilingDrips.CeilingDrip_Vestibule"
+],
+"path": "CeilingDrips.CeilingDrip_Vestibule",
+"cam": [
+4,
+35.310455322265625,
+-17.511844635009766
+],
+"id": "Ceil.CeilingDrip_Vestibule",
+"at": [
+4,
+35.9324951171875,
+-20
+],
+"n": 1,
+"blk": 2,
+"sa": 0,
+"seen": 5,
+"parts": 2,
+"mesh": [],
+"size": "1.4x0.1x1.4"
+},
+{
+"paths": [
+"CeilingDrips.CeilingDrip_EastCorridor"
+],
+"path": "CeilingDrips.CeilingDrip_EastCorridor",
+"cam": [
+62,
+35.310455322265625,
+-87.51184844970703
+],
+"id": "Ceil.CeilingDrip_EastCorridor",
+"at": [
+62,
+35.9324951171875,
+-90
+],
+"n": 1,
+"blk": 2,
+"sa": 0,
+"seen": 5,
+"parts": 2,
+"mesh": [],
+"size": "1.4x0.1x1.4"
+},
+{
+"paths": [
+"CeilingDrips.CeilingDrip_CrossHall"
+],
+"path": "CeilingDrips.CeilingDrip_CrossHall",
+"cam": [
+-40,
+35.310455322265625,
+-59.511844635009766
+],
+"id": "Ceil.CeilingDrip_CrossHall",
+"at": [
+-40,
+35.9324951171875,
+-62
+],
+"n": 1,
+"blk": 2,
+"sa": 0,
+"seen": 5,
+"parts": 2,
+"mesh": [],
+"size": "1.4x0.1x1.4"
+},
+{
+"paths": [
+"CeilingDrips.CeilingDrip_SouthHall"
+],
+"path": "CeilingDrips.CeilingDrip_SouthHall",
+"cam": [
+36,
+35.310455322265625,
+-127.51184844970703
+],
+"id": "Ceil.CeilingDrip_SouthHall",
+"at": [
+36,
+35.9324951171875,
+-130
+],
+"n": 1,
+"blk": 2,
+"sa": 0,
+"seen": 5,
+"parts": 2,
+"mesh": [],
+"size": "1.4x0.1x1.4"
+},
+{
+"paths": [
+"CeilingDrips.CeilingDrip_ServerAisle"
+],
+"path": "CeilingDrips.CeilingDrip_ServerAisle",
+"cam": [
+-128,
+35.310455322265625,
+-61.511837005615234
+],
+"id": "Ceil.CeilingDrip_ServerAisle",
+"at": [
+-128,
+35.9324951171875,
+-64
+],
+"n": 1,
+"blk": 2,
+"sa": 0,
+"seen": 5,
+"parts": 2,
+"mesh": [],
+"size": "1.4x0.1x1.4"
+},
+{
+"paths": [
+"CeilingDrips.CeilingDrip_BreakRoom"
+],
+"path": "CeilingDrips.CeilingDrip_BreakRoom",
+"cam": [
+114,
+35.310455322265625,
+-125.5118408203125
+],
+"id": "Ceil.CeilingDrip_BreakRoom",
+"at": [
+114,
+35.9324951171875,
+-128
+],
+"n": 1,
+"blk": 2,
+"sa": 0,
+"seen": 5,
+"parts": 2,
+"mesh": [],
+"size": "1.4x0.1x1.4"
+},
+{
+"paths": [
+"LightingGroups.ServerRoom.CagedFluorescent",
+"LightingGroups.ServerRoom.CagedFluorescent",
+"LightingGroups.ServerRoom.CagedFluorescent",
+"LightingGroups.ServerRoom.CagedFluorescent",
+"LightingGroups.ServerRoom.CagedFluorescent",
+"LightingGroups.ServerRoom.CagedFluorescent",
+"LightingGroups.WiringRoom.CagedFluorescent",
+"LightingGroups.WiringRoom.CagedFluorescent",
+"LightingGroups.CoreRoom.CagedFluorescent",
+"LightingGroups.CoreRoom.CagedFluorescent",
+"LightingGroups.CoreRoom.CagedFluorescent",
+"LightingGroups.BreakRoom.CagedFluorescent",
+"LightingGroups.BreakRoom.CagedFluorescent",
+"LightingGroups.ControlRoom.CagedFluorescent",
+"LightingGroups.ControlRoom.CagedFluorescent",
+"LightingGroups.ControlRoom.CagedFluorescent",
+"LightingGroups.ControlRoom.CagedFluorescent",
+"LightingGroups.ControlRoom.CagedFluorescent",
+"LightingGroups.ControlRoom.CagedFluorescent",
+"LightingGroups.HallA.CagedFluorescent"
+],
+"path": "LightingGroups.ServerRoom.CagedFluorescent",
+"cam": [
+-129.36082458496094,
+33.91020965576172,
+-76
+],
+"id": "Ligh.CagedFluorescent",
+"at": [
+-136,
+35.56999969482422,
+-76
+],
+"n": 58,
+"blk": 1,
+"sa": 1,
+"seen": 5,
+"parts": 2,
+"mesh": [
+"103419313335839"
+],
+"size": "1.0x0.9x5.5"
+},
+{
+"paths": [
+"LightingGroups.AccentLights.BulkheadRed",
+"LightingGroups.AccentLights.BulkheadRed",
+"LightingGroups.AccentLights.BulkheadRed",
+"LightingGroups.AccentLights.BulkheadRed"
+],
+"path": "LightingGroups.AccentLights.BulkheadRed",
+"cam": [
+-84.4298095703125,
+30.99121856689453,
+-58
+],
+"id": "Ligh.BulkheadRed",
+"at": [
+-87.19000244140625,
+30.659996032714844,
+-58
+],
+"n": 4,
+"blk": 1,
+"sa": 1,
+"seen": 5,
+"parts": 2,
+"mesh": [
+"104939595057358"
+],
+"size": "0.5x1.2x1.6"
+},
+{
+"paths": [
+"LightingGroups.AccentLights.EmergencyLight",
+"LightingGroups.AccentLights.EmergencyLight",
+"LightingGroups.AccentLights.EmergencyLight",
+"LightingGroups.AccentLights.EmergencyLight",
+"LightingGroups.MixedFixtures.EmergencyLight",
+"LightingGroups.MixedFixtures.EmergencyLight",
+"LightingGroups.MixedFixtures.EmergencyLight",
+"LightingGroups.MixedFixtures.EmergencyLight",
+"LightingGroups.MixedFixtures.EmergencyLight",
+"LightingGroups.MixedFixtures.EmergencyLight",
+"LightingGroups.MixedFixtures.EmergencyLight"
+],
+"path": "LightingGroups.AccentLights.EmergencyLight",
+"cam": [
+-11,
+33.99414825439453,
+-63.776771545410156
+],
+"id": "Ligh.EmergencyLight",
+"at": [
+-11,
+33.15000915527344,
+-56.74224853515625
+],
+"n": 11,
+"blk": 4,
+"sa": 1,
+"seen": 5,
+"parts": 5,
+"mesh": [
+"116576986307838"
+],
+"size": "1.6x5.7x0.5"
+},
+{
+"paths": [
+"LightingGroups.MixedFixtures.WorkPendant",
+"LightingGroups.MixedFixtures.WorkPendant",
+"LightingGroups.MixedFixtures.WorkPendant"
+],
+"path": "LightingGroups.MixedFixtures.WorkPendant",
+"cam": [
+104,
+33.77543640136719,
+-116.45464324951172
+],
+"id": "Ligh.WorkPendant",
+"at": [
+104,
+32.8699951171875,
+-124.00001525878906
+],
+"n": 3,
+"blk": 1,
+"sa": 1,
+"seen": 5,
+"parts": 2,
+"mesh": [
+"74123073214805"
+],
+"size": "2.1x6.2x2.1"
+},
+{
+"paths": [
+"RoomPipework.StoreRoom.StoreRoom_water"
+],
+"path": "RoomPipework.StoreRoom.StoreRoom_water",
+"cam": [
+-40,
+31.18597412109375,
+-92.44786071777344
+],
+"id": "Room.StoreRoom_water",
+"at": [
+-40,
+34.824005126953125,
+-107
+],
+"n": 1,
+"blk": 0,
+"sa": 11,
+"seen": 5,
+"parts": 11,
+"mesh": [
+"82216881544417",
+"139630868854219",
+"82216881544417",
+"82216881544417",
+"139630868854219",
+"139630868854219",
+"82216881544417",
+"139630868854219",
+"139630868854219",
+"75594453953474",
+"75594453953474"
+],
+"size": "31.0x2.3x1.3"
+},
+{
+"paths": [
+"RoomPipework.StoreRoom.StoreRoom_air"
+],
+"path": "RoomPipework.StoreRoom.StoreRoom_air",
+"cam": [
+-40,
+34.98717498779297,
+-93.50685119628906
+],
+"id": "Room.StoreRoom_air",
+"at": [
+-40,
+33.19999694824219,
+-108.4000015258789
+],
+"n": 1,
+"blk": 0,
+"sa": 7,
+"seen": 5,
+"parts": 7,
+"mesh": [
+"120743461659326",
+"120743461659326",
+"120743461659326",
+"120743461659326",
+"120743461659326",
+"75594453953474",
+"75594453953474"
+],
+"size": "31.0x0.9x0.9"
+},
+{
+"paths": [
+"RoomPipework.StoreRoom.BW5_RoomPipe16",
+"RoomPipework.StoreRoom.BW5_RoomPipe16",
+"RoomPipework.StoreRoom.BW5_RoomPipe16",
+"RoomPipework.StoreRoom.BW5_RoomPipe16",
+"RoomPipework.RecordsOffice.BW5_RoomPipe16",
+"RoomPipework.RecordsOffice.BW5_RoomPipe16",
+"RoomPipework.RecordsOffice.BW5_RoomPipe16",
+"RoomPipework.RecordsOffice.BW5_RoomPipe16",
+"RoomPipework.Monitoring.BW5_RoomPipe8",
+"RoomPipework.Monitoring.BW5_RoomPipe16",
+"RoomPipework.Monitoring.BW5_RoomPipe8",
+"RoomPipework.Monitoring.BW5_RoomPipe8",
+"RoomPipework.Monitoring.BW5_RoomPipe16",
+"RoomPipework.Monitoring.BW5_RoomPipe8",
+"RoomPipework.Monitoring.BW5_RoomPipe4",
+"RoomPipework.BreakRoom.BW5_RoomPipe16",
+"RoomPipework.BreakRoom.BW5_RoomPipe16",
+"RoomPipework.BreakRoom.BW5_RoomPipe16",
+"RoomPipework.BreakRoom.BW5_RoomPipe16",
+"RoomPipework.LockerRoom.BW5_RoomPipe16"
+],
+"path": "RoomPipework.StoreRoom.BW5_RoomPipe16",
+"cam": [
+-48,
+34.98717498779297,
+-93.50685119628906
+],
+"id": "Room.BW5_RoomPipe",
+"at": [
+-48,
+33.19999694824219,
+-108.4000015258789
+],
+"n": 27,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"133455761886284"
+],
+"size": "16.0x0.5x0.5"
+},
+{
+"paths": [
+"RoomPipework.StoreRoom.BW5_RoomPipeHangerS",
+"RoomPipework.StoreRoom.BW5_RoomPipeHangerS",
+"RoomPipework.StoreRoom.BW5_RoomPipeHangerS",
+"RoomPipework.StoreRoom.BW5_RoomPipeHangerS",
+"RoomPipework.RecordsOffice.BW5_RoomPipeHangerS",
+"RoomPipework.RecordsOffice.BW5_RoomPipeHangerS",
+"RoomPipework.RecordsOffice.BW5_RoomPipeHangerS",
+"RoomPipework.RecordsOffice.BW5_RoomPipeHangerS",
+"RoomPipework.Monitoring.BW5_RoomPipeHangerS",
+"RoomPipework.Monitoring.BW5_RoomPipeHangerS",
+"RoomPipework.Monitoring.BW5_RoomPipeHangerS",
+"RoomPipework.Monitoring.BW5_RoomPipeHangerS",
+"RoomPipework.BreakRoom.BW5_RoomPipeHangerS",
+"RoomPipework.BreakRoom.BW5_RoomPipeHangerS",
+"RoomPipework.BreakRoom.BW5_RoomPipeHangerS",
+"RoomPipework.BreakRoom.BW5_RoomPipeHangerS",
+"RoomPipework.LockerRoom.BW5_RoomPipeHangerS",
+"RoomPipework.LockerRoom.BW5_RoomPipeHangerS",
+"RoomPipework.LockerRoom.BW5_RoomPipeHangerS",
+"RoomPipework.LockerRoom.BW5_RoomPipeHangerS"
+],
+"path": "RoomPipework.StoreRoom.BW5_RoomPipeHangerS",
+"cam": [
+-39.544368743896484,
+34.97637176513672,
+-108.4000015258789
+],
+"id": "Room.BW5_RoomPipeHangerS",
+"at": [
+-43.84749984741211,
+34.459999084472656,
+-108.4000015258789
+],
+"n": 24,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"130054789611455"
+],
+"size": "0.4x3.1x0.6"
+},
+{
+"paths": [
+"RoomPipework.RecordsOffice.RecordsOffice_water"
+],
+"path": "RoomPipework.RecordsOffice.RecordsOffice_water",
+"cam": [
+67.55213928222656,
+31.18597412109375,
+-88
+],
+"id": "Room.RecordsOffice_water",
+"at": [
+53,
+34.824005126953125,
+-88
+],
+"n": 1,
+"blk": 0,
+"sa": 11,
+"seen": 5,
+"parts": 11,
+"mesh": [
+"139630868854219",
+"82216881544417",
+"139630868854219",
+"139630868854219",
+"139630868854219",
+"139630868854219",
+"82216881544417",
+"82216881544417",
+"82216881544417",
+"75594453953474",
+"75594453953474"
+],
+"size": "1.3x2.3x31.0"
+},
+{
+"paths": [
+"RoomPipework.RecordsOffice.RecordsOffice_air"
+],
+"path": "RoomPipework.RecordsOffice.RecordsOffice_air",
+"cam": [
+66.49314880371094,
+34.98717498779297,
+-88
+],
+"id": "Room.RecordsOffice_air",
+"at": [
+51.599998474121094,
+33.19999694824219,
+-88
+],
+"n": 1,
+"blk": 0,
+"sa": 7,
+"seen": 5,
+"parts": 7,
+"mesh": [
+"120743461659326",
+"120743461659326",
+"120743461659326",
+"120743461659326",
+"120743461659326",
+"75594453953474",
+"75594453953474"
+],
+"size": "0.9x0.9x31.0"
+},
+{
+"paths": [
+"RoomPipework.Monitoring.Monitoring_water"
+],
+"path": "RoomPipework.Monitoring.Monitoring_water",
+"cam": [
+99.87285614013672,
+31.18597412109375,
+-68.57499694824219
+],
+"id": "Room.Monitoring_water",
+"at": [
+114.42499542236328,
+34.824005126953125,
+-68.57499694824219
+],
+"n": 1,
+"blk": 0,
+"sa": 11,
+"seen": 5,
+"parts": 11,
+"mesh": [
+"139630868854219",
+"82216881544417",
+"82216881544417",
+"139630868854219",
+"82216881544417",
+"139630868854219",
+"82216881544417",
+"139630868854219",
+"75980066786807",
+"75594453953474",
+"75594453953474"
+],
+"size": "10.1x2.3x24.2"
+},
+{
+"paths": [
+"RoomPipework.Monitoring.Monitoring_air"
+],
+"path": "RoomPipework.Monitoring.Monitoring_air",
+"cam": [
+98.92609405517578,
+34.98717498779297,
+-69.18075561523438
+],
+"id": "Room.Monitoring_air",
+"at": [
+113.81924438476562,
+33.19999694824219,
+-69.18075561523438
+],
+"n": 1,
+"blk": 0,
+"sa": 7,
+"seen": 5,
+"parts": 7,
+"mesh": [
+"120743461659326",
+"75594453953474",
+"75594453953474",
+"120743461659326",
+"120743461659326",
+"75980066786807",
+"120743461659326"
+],
+"size": "11.4x0.9x25.4"
+},
+{
+"paths": [
+"RoomPipework.BreakRoom.BreakRoom_water"
+],
+"path": "RoomPipework.BreakRoom.BreakRoom_water",
+"cam": [
+104,
+31.18597412109375,
+-121.55213928222656
+],
+"id": "Room.BreakRoom_water",
+"at": [
+104,
+34.824005126953125,
+-107
+],
+"n": 1,
+"blk": 0,
+"sa": 11,
+"seen": 5,
+"parts": 11,
+"mesh": [
+"139630868854219",
+"139630868854219",
+"82216881544417",
+"139630868854219",
+"82216881544417",
+"139630868854219",
+"82216881544417",
+"82216881544417",
+"139630868854219",
+"75594453953474",
+"75594453953474"
+],
+"size": "31.0x2.3x1.3"
+},
+{
+"paths": [
+"RoomPipework.BreakRoom.BreakRoom_air"
+],
+"path": "RoomPipework.BreakRoom.BreakRoom_air",
+"cam": [
+104,
+34.98717498779297,
+-123.29315185546875
+],
+"id": "Room.BreakRoom_air",
+"at": [
+104,
+33.19999694824219,
+-108.4000015258789
+],
+"n": 1,
+"blk": 0,
+"sa": 7,
+"seen": 5,
+"parts": 7,
+"mesh": [
+"120743461659326",
+"120743461659326",
+"120743461659326",
+"120743461659326",
+"120743461659326",
+"75594453953474",
+"75594453953474"
+],
+"size": "31.0x0.9x0.9"
+},
+{
+"paths": [
+"RoomPipework.LockerRoom.LockerRoom_water"
+],
+"path": "RoomPipework.LockerRoom.LockerRoom_water",
+"cam": [
+40,
+31.18597412109375,
+-92.44786071777344
+],
+"id": "Room.LockerRoom_water",
+"at": [
+40,
+34.824005126953125,
+-107
+],
+"n": 1,
+"blk": 0,
+"sa": 11,
+"seen": 5,
+"parts": 11,
+"mesh": [
+"82216881544417",
+"139630868854219",
+"139630868854219",
+"139630868854219",
+"82216881544417",
+"139630868854219",
+"139630868854219",
+"82216881544417",
+"82216881544417",
+"75594453953474",
+"75594453953474"
+],
+"size": "31.0x2.3x1.3"
+},
+{
+"paths": [
+"RoomPipework.LockerRoom.LockerRoom_air"
+],
+"path": "RoomPipework.LockerRoom.LockerRoom_air",
+"cam": [
+40,
+34.98717498779297,
+-93.50685119628906
+],
+"id": "Room.LockerRoom_air",
+"at": [
+40,
+33.19999694824219,
+-108.4000015258789
+],
+"n": 1,
+"blk": 0,
+"sa": 7,
+"seen": 5,
+"parts": 7,
+"mesh": [
+"120743461659326",
+"120743461659326",
+"120743461659326",
+"120743461659326",
+"120743461659326",
+"75594453953474",
+"75594453953474"
+],
+"size": "31.0x0.9x0.9"
+},
+{
+"paths": [
+"RoomPipework.SupervisorOffice.SupervisorOffice_air"
+],
+"path": "RoomPipework.SupervisorOffice.SupervisorOffice_air",
+"cam": [
+-36.70684814453125,
+34.98717498779297,
+-88
+],
+"id": "Room.SupervisorOffice_air",
+"at": [
+-51.599998474121094,
+33.19999694824219,
+-88
+],
+"n": 1,
+"blk": 0,
+"sa": 7,
+"seen": 5,
+"parts": 7,
+"mesh": [
+"120743461659326",
+"120743461659326",
+"120743461659326",
+"120743461659326",
+"120743461659326",
+"75594453953474",
+"75594453953474"
+],
+"size": "0.9x0.9x31.0"
+},
+{
+"paths": [
+"RoomPipework.SupervisorOffice.SupervisorOffice_water"
+],
+"path": "RoomPipework.SupervisorOffice.SupervisorOffice_water",
+"cam": [
+-38.44786071777344,
+31.18597412109375,
+-88
+],
+"id": "Room.SupervisorOffice_water",
+"at": [
+-53,
+34.824005126953125,
+-88
+],
+"n": 1,
+"blk": 0,
+"sa": 11,
+"seen": 5,
+"parts": 11,
+"mesh": [
+"139630868854219",
+"139630868854219",
+"82216881544417",
+"139630868854219",
+"82216881544417",
+"82216881544417",
+"139630868854219",
+"82216881544417",
+"139630868854219",
+"75594453953474",
+"75594453953474"
+],
+"size": "1.3x2.3x31.0"
+},
+{
+"paths": [
+"Services.Wiring"
+],
+"path": "Services.Wiring",
+"cam": [
+-89.25285339355469,
+31.02696990966797,
+-120
+],
+"id": "Serv.Wiring",
+"at": [
+-103.80499267578125,
+34.665000915527344,
+-120
+],
+"n": 1,
+"blk": 0,
+"sa": 4,
+"seen": 5,
+"parts": 9,
+"mesh": [
+"100563861162712",
+"75003461745154",
+"105904479854988",
+"103368189693499",
+"116711978100755",
+"81446309365268",
+"72548006746594",
+"91838913536883",
+"129724457526871"
+],
+"size": "14.4x2.8x32.0"
+},
+{
+"paths": [
+"Services.WestC"
+],
+"path": "Services.WestC",
+"cam": [
+-49.25286102294922,
+31.02696990966797,
+-96.25
+],
+"id": "Serv.WestC",
+"at": [
+-63.80500030517578,
+34.665000915527344,
+-96.25
+],
+"n": 1,
+"blk": 0,
+"sa": 4,
+"seen": 5,
+"parts": 9,
+"mesh": [
+"107636337609535",
+"135052836654358",
+"129919928998200",
+"84318262137069",
+"121769828183721",
+"83021887536893",
+"123433935745193",
+"87731821618076",
+"118589976002501"
+],
+"size": "14.4x2.8x45.5"
+},
+{
+"paths": [
+"Services.SpineS"
+],
+"path": "Services.SpineS",
+"cam": [
+0.19499969482421875,
+31.02696990966797,
+-129.44786071777344
+],
+"id": "Serv.SpineS",
+"at": [
+0.19499969482421875,
+34.665000915527344,
+-144
+],
+"n": 1,
+"blk": 0,
+"sa": 4,
+"seen": 5,
+"parts": 8,
+"mesh": [
+"129965286920896",
+"100532634778827",
+"85840873479943",
+"123731694409988",
+"84874639825199",
+"102331545619240",
+"91901277372976",
+"122112084194754"
+],
+"size": "14.4x2.8x14.0"
+},
+{
+"paths": [
+"Services.SpineN"
+],
+"path": "Services.SpineN",
+"cam": [
+5.763862133026123,
+31.02696990966797,
+-24.80557632446289
+],
+"id": "Serv.SpineN",
+"at": [
+0.19499969482421875,
+34.665000915527344,
+-38.25
+],
+"n": 1,
+"blk": 0,
+"sa": 4,
+"seen": 5,
+"parts": 9,
+"mesh": [
+"113766410174521",
+"77613724421250",
+"133946128777899",
+"136757004170594",
+"86008486714393",
+"134422652280453",
+"126933111891232",
+"71545507500819",
+"72318903900604"
+],
+"size": "14.4x2.8x33.5"
+},
+{
+"paths": [
+"Services.Server"
+],
+"path": "Services.Server",
+"cam": [
+-120,
+31.02696990966797,
+-49.25677490234375
+],
+"id": "Serv.Server",
+"at": [
+-120,
+34.665000915527344,
+-63.80891418457031
+],
+"n": 1,
+"blk": 0,
+"sa": 4,
+"seen": 5,
+"parts": 9,
+"mesh": [
+"92345987773292",
+"125909925564294",
+"139775565061386",
+"88267331194675",
+"134528984451813",
+"91147790799104",
+"139144693932251",
+"82924417389817",
+"126582138652162"
+],
+"size": "64.0x2.8x14.4"
+},
+{
+"paths": [
+"Services.HallB"
+],
+"path": "Services.HallB",
+"cam": [
+3.814697265625e-06,
+31.02696990966797,
+-113.25679016113281
+],
+"id": "Serv.HallB",
+"at": [
+3.814697265625e-06,
+34.665000915527344,
+-127.80892944335938
+],
+"n": 1,
+"blk": 0,
+"sa": 4,
+"seen": 5,
+"parts": 10,
+"mesh": [
+"97495867930128",
+"136884301096910",
+"101650821323704",
+"87987579822895",
+"113230132164379",
+"109595842790331",
+"93224860974430",
+"82629667381625",
+"123881255021432",
+"99246075292260"
+],
+"size": "174.0x2.8x14.4"
+},
+{
+"paths": [
+"Services.HallA"
+],
+"path": "Services.HallA",
+"cam": [
+3.814697265625e-06,
+31.02696990966797,
+-78.36105346679688
+],
+"id": "Serv.HallA",
+"at": [
+3.814697265625e-06,
+34.665000915527344,
+-63.80891418457031
+],
+"n": 1,
+"blk": 0,
+"sa": 4,
+"seen": 5,
+"parts": 10,
+"mesh": [
+"122995585190168",
+"115652692435803",
+"106325648256510",
+"97007602007182",
+"92662396972334",
+"72637749094390",
+"75896011632950",
+"133960980047176",
+"140059029979353",
+"107735211358303"
+],
+"size": "174.0x2.8x14.4"
+},
+{
+"paths": [
+"Services.EastC"
+],
+"path": "Services.EastC",
+"cam": [
+49.25286102294922,
+31.02696990966797,
+-96.25
+],
+"id": "Serv.EastC",
+"at": [
+63.80500030517578,
+34.665000915527344,
+-96.25
+],
+"n": 1,
+"blk": 0,
+"sa": 4,
+"seen": 5,
+"parts": 9,
+"mesh": [
+"134578271444824",
+"136312948073978",
+"128441836673865",
+"127946891760987",
+"101123207945261",
+"97962880663356",
+"83165212522367",
+"123535905818893",
+"109118755245526"
+],
+"size": "14.4x2.8x45.5"
+},
+{
+"paths": [
+"Services.Ctrl"
+],
+"path": "Services.Ctrl",
+"cam": [
+8.91061508094342e-16,
+31.02696990966797,
+-77.25677490234375
+],
+"id": "Serv.Ctrl",
+"at": [
+0,
+34.665000915527344,
+-91.80891418457031
+],
+"n": 1,
+"blk": 0,
+"sa": 4,
+"seen": 5,
+"parts": 9,
+"mesh": [
+"98395231313881",
+"93879567656863",
+"123732898287662",
+"92046491979075",
+"89650834647235",
+"137290748398927",
+"109829886907510",
+"77742302237088",
+"81953268269923"
+],
+"size": "48.0x2.8x14.4"
+},
+{
+"paths": [
+"MartyF4.EmergencyLamps.EmergencyLamp",
+"MartyF4.EmergencyLamps.EmergencyLamp",
+"MartyF4.EmergencyLamps.EmergencyLamp",
+"MartyF4.EmergencyLamps.EmergencyLamp",
+"MartyF4.EmergencyLamps.EmergencyLamp",
+"MartyF4.EmergencyLamps.EmergencyLamp",
+"MartyF4.EmergencyLamps.EmergencyLamp",
+"MartyF4.EmergencyLamps.EmergencyLamp",
+"MartyF4.EmergencyLamps.EmergencyLamp",
+"MartyF4.EmergencyLamps.EmergencyLamp",
+"MartyF4.EmergencyLamps.EmergencyLamp",
+"MartyF4.EmergencyLamps.EmergencyLamp"
+],
+"path": "MartyF4.EmergencyLamps.EmergencyLamp",
+"cam": [
+3.2248177528381348,
+33.456336975097656,
+-40
+],
+"id": "Mart.EmergencyLamp",
+"at": [
+7.194333553314209,
+32.97999572753906,
+-40
+],
+"n": 12,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 3,
+"mesh": [
+"71534833600263",
+"96080598947952",
+"116576986307838"
+],
+"size": "0.6x2.8x1.6"
+},
+{
+"paths": [
+"MartyF4.DroppedTorches.DroppedTorch1",
+"MartyF4.DroppedTorches.DroppedTorch3",
+"MartyF4.DroppedTorches.DroppedTorch4",
+"MartyF4.DroppedTorches.DroppedTorch2"
+],
+"n": 4,
+"id": "Mart.DroppedTorch",
+"vis": 1,
+"mesh": [
+"116821840177680"
+],
+"none": true
+},
+{
+"paths": [
+"MartyF4.Clues.BW5_TimecardTray"
+],
+"path": "MartyF4.Clues.BW5_TimecardTray",
+"cam": [
+36.08591842651367,
+23.451927185058594,
+-97.80000305175781
+],
+"id": "Mart.BW5_TimecardTray",
+"at": [
+38.599998474121094,
+23.150238037109375,
+-97.80000305175781
+],
+"n": 1,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"91563200890823"
+],
+"size": "1.1x0.1x1.4"
+},
+{
+"paths": [
+"Wayfinding_R48.RoomPlate_WIRINGROOM"
+],
+"path": "Wayfinding_R48.RoomPlate_WIRINGROOM",
+"cam": [
+-81.5622329711914,
+31.106536865234375,
+-128
+],
+"id": "Wayf.RoomPlate_WIRINGROOM",
+"at": [
+-87.44999694824219,
+30.400001525878906,
+-128
+],
+"n": 1,
+"blk": 1,
+"sa": 0,
+"seen": 5,
+"parts": 1,
+"mesh": [],
+"size": "0.1x1.3x4.6"
+},
+{
+"paths": [
+"Wayfinding_R48.RoomPlate_MONITORING"
+],
+"path": "Wayfinding_R48.RoomPlate_MONITORING",
+"cam": [
+93.33776092529297,
+31.106529235839844,
+-64
+],
+"id": "Wayf.RoomPlate_MONITORING",
+"at": [
+87.44999694824219,
+30.400001525878906,
+-64
+],
+"n": 1,
+"blk": 1,
+"sa": 0,
+"seen": 5,
+"parts": 1,
+"mesh": [],
+"size": "0.1x1.3x4.6"
+},
+{
+"paths": [
+"Wayfinding_R48.RoomPlate_BREAKROOM"
+],
+"path": "Wayfinding_R48.RoomPlate_BREAKROOM",
+"cam": [
+93.33776092529297,
+31.106536865234375,
+-128
+],
+"id": "Wayf.RoomPlate_BREAKROOM",
+"at": [
+87.44999694824219,
+30.400001525878906,
+-128
+],
+"n": 1,
+"blk": 1,
+"sa": 0,
+"seen": 5,
+"parts": 1,
+"mesh": [],
+"size": "0.1x1.3x4.6"
+},
+{
+"paths": [
+"Wayfinding_R48.RoomPlate_COREROOM"
+],
+"path": "Wayfinding_R48.RoomPlate_COREROOM",
+"cam": [
+4.498917031761098e-16,
+33.28167724609375,
+-144.1027069091797
+],
+"id": "Wayf.RoomPlate_COREROOM",
+"at": [
+0,
+32.400001525878906,
+-151.4499969482422
+],
+"n": 1,
+"blk": 1,
+"sa": 0,
+"seen": 5,
+"parts": 1,
+"mesh": [],
+"size": "6.0x1.3x0.1"
+},
+{
+"paths": [
+"Wayfinding_R48.RoomPlate_RECORDSOFFICE"
+],
+"path": "Wayfinding_R48.RoomPlate_RECORDSOFFICE",
+"cam": [
+32,
+31.181594848632812,
+-64.93672943115234
+],
+"id": "Wayf.RoomPlate_RECORDSOFFICE",
+"at": [
+32,
+30.400001525878906,
+-71.44999694824219
+],
+"n": 1,
+"blk": 1,
+"sa": 0,
+"seen": 5,
+"parts": 1,
+"mesh": [],
+"size": "5.2x1.3x0.1"
+},
+{
+"paths": [
+"Wayfinding_R48.RoomPlate_STOREROOM"
+],
+"path": "Wayfinding_R48.RoomPlate_STOREROOM",
+"cam": [
+-32,
+31.106529235839844,
+-114.66224670410156
+],
+"id": "Wayf.RoomPlate_STOREROOM",
+"at": [
+-32,
+30.400001525878906,
+-120.55000305175781
+],
+"n": 1,
+"blk": 1,
+"sa": 0,
+"seen": 5,
+"parts": 1,
+"mesh": [],
+"size": "4.6x1.3x0.1"
+},
+{
+"paths": [
+"Wayfinding_R48.RoomPlate_LOCKERROOM"
+],
+"path": "Wayfinding_R48.RoomPlate_LOCKERROOM",
+"cam": [
+32,
+31.106529235839844,
+-114.66224670410156
+],
+"id": "Wayf.RoomPlate_LOCKERROOM",
+"at": [
+32,
+30.400001525878906,
+-120.55000305175781
+],
+"n": 1,
+"blk": 1,
+"sa": 0,
+"seen": 5,
+"parts": 1,
+"mesh": [],
+"size": "4.6x1.3x0.1"
+},
+{
+"paths": [
+"Wayfinding_R48.RoomPlate_SERVERROOM"
+],
+"path": "Wayfinding_R48.RoomPlate_SERVERROOM",
+"cam": [
+-81.979248046875,
+32.75648498535156,
+-61.099998474121094
+],
+"id": "Wayf.RoomPlate_SERVERROOM",
+"at": [
+-87.44999694824219,
+32.099998474121094,
+-61.099998474121094
+],
+"n": 1,
+"blk": 1,
+"sa": 0,
+"seen": 5,
+"parts": 1,
+"mesh": [],
+"size": "0.1x1.3x4.2"
+},
+{
+"paths": [
+"Wayfinding_R48.RoomPlate_CONTROLROOM",
+"Wayfinding_R48.RoomPlate_CONTROLROOM_2"
+],
+"path": "Wayfinding_R48.RoomPlate_CONTROLROOM",
+"cam": [
+4.498917031761098e-16,
+31.28167724609375,
+-64.10270690917969
+],
+"id": "Wayf.RoomPlate_CONTROLROOM",
+"at": [
+0,
+30.400001525878906,
+-71.44999694824219
+],
+"n": 2,
+"blk": 1,
+"sa": 0,
+"seen": 5,
+"parts": 1,
+"mesh": [],
+"size": "6.0x1.3x0.1"
+},
+{
+"paths": [
+"Wayfinding_R48.RoomPlate_SUPERVISORSOFFICE"
+],
+"path": "Wayfinding_R48.RoomPlate_SUPERVISORSOFFICE",
+"cam": [
+-32,
+31.23163604736328,
+-64.51971435546875
+],
+"id": "Wayf.RoomPlate_SUPERVISORSOFFICE",
+"at": [
+-32,
+30.400001525878906,
+-71.44999694824219
+],
+"n": 1,
+"blk": 1,
+"sa": 0,
+"seen": 5,
+"parts": 1,
+"mesh": [],
+"size": "5.6x1.3x0.1"
+},
+{
+"paths": [
+"Wayfinding_R48.BW5_SignFrame",
+"Wayfinding_R48.BW5_SignFrame",
+"Wayfinding_R48.BW5_SignFrame",
+"Wayfinding_R48.BW5_SignFrame",
+"Wayfinding_R48.BW5_SignFrame",
+"Wayfinding_R48.BW5_SignFrame",
+"Wayfinding_R48.BW5_SignFrame",
+"Wayfinding_R48.BW5_SignFrame",
+"Wayfinding_R48.BW5_SignFrame",
+"Wayfinding_R48.BW5_SignFrame",
+"Wayfinding_R48.BW5_SignFrame"
+],
+"path": "Wayfinding_R48.BW5_SignFrame",
+"cam": [
+93.43702697753906,
+31.122642517089844,
+-128
+],
+"id": "Wayf.BW5_SignFrame",
+"at": [
+87.41499328613281,
+30.400001525878906,
+-128
+],
+"n": 11,
+"blk": 0,
+"sa": 1,
+"seen": 5,
+"parts": 1,
+"mesh": [
+"139423691334615"
+],
+"size": "0.2x1.5x4.7"
+},
+{
+"paths": [
+"SecurityCameras.Camera03",
+"SecurityCameras.Camera04",
+"SecurityCameras.Camera05",
+"SecurityCameras.Camera06",
+"SecurityCameras.Camera07",
+"SecurityCameras.Camera09",
+"SecurityCameras.Camera08",
+"SecurityCameras.Camera10",
+"SecurityCameras.Camera11",
+"SecurityCameras.Camera01",
+"SecurityCameras.Camera02",
+"SecurityCameras.Camera12"
+],
+"path": "SecurityCameras.Camera03",
+"cam": [
+18.170448303222656,
+35.549888610839844,
+-113.81608581542969
+],
+"id": "Secu.Camera",
+"at": [
+14.901836395263672,
+35.15765380859375,
+-113.81608581542969
+],
+"n": 12,
+"blk": 28,
+"sa": 0,
+"seen": 5,
+"parts": 28,
+"mesh": [],
+"size": "1.5x1.7x2.1"
+}
+]

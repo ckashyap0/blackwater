@@ -19,7 +19,7 @@ st = int(sys.argv[3]) if len(sys.argv) > 3 else 0; ct = int(sys.argv[4]) if len(
 b = Bridge(timeout=90); sid = b.studio_id("Game")
 for v in views[st:st + ct]:
     c, a = v["cam"], v["at"]; f = os.path.join(out, re.sub(r"\W", "_", v["id"]) + ".jpg")
-    b.tool("execute_luau", {"code": TP % (c[0], c[1] + 1.5, c[2]), "datamodel_type": "Server", "studio_id": sid})
+    b.tool("execute_luau", {"code": TP % (c[0], c[1] - 1.5, c[2]), "datamodel_type": "Server", "studio_id": sid})
     b.tool("execute_luau", {"code": LAMP % (*c, *a, 1.1), "datamodel_type": "Client", "studio_id": sid}); time.sleep(.25)
     ok, t, im = b.tool("screen_capture", {"studio_id": sid, "capture_id": v["id"], "datamodel_type": "Client", "camera_position": c, "look_at_position": a}, 90)
     if im:

@@ -5,3 +5,10 @@
 [  21.5] stage=Keycard | text=Put the keycard in the Server Room door | done= | reboot=nil | life=Alive | pos=100.13623046875, 23.624755859375, -116.964599609375
 [  23.8] act CardReader at -83.68000030517578, 20, -69.6500015258789 los=true blocked=0 label=USE KEYCARD sent BW4CardReader
 [  26.7] stage=Jobs | text=Do the jobs on your list (0/5) | done= | reboot=nil | life=Alive | pos=-83.68017578125, 23.624755859375, -69.64990234375
+[  12.5] marty 4.800004959106445, 20, -29.800003051757812
+[  17.9] talk
+[  49.6] talk gate opened after 25.7 s stage=Keycard | text=Find the keycard (check the Records Office) | done= | reboot=nil | life=Alive | pos=4.79998779296875, 23.624755859375, -23.79998779296875
+[  59.2] act Keycard at 40.29807662963867, 23.14999771118164, -99.44999694824219 los=true blocked=2 label=TAKE KEYCARD ERR Network action ExecuteLuau.loadCode sent to DMN_ID_PLAYCLIENT failed - Target is not reachable (ExecuteLuau.loadCode, DMN_ID_PLAYCLIENT). No OnInvoke handler responded for this action. Sender: DMN_ID_STANDALONE.
+[  73.3] stage=Keycard | text=Find the keycard (check the Records Office) | done= | reboot=nil | life=Alive | pos=40.448486328125, 23.624755859375, -100.6435546875
+[  93.0] act CardReader at -83.68000030517578, 20, -69.6500015258789 los=true blocked=0 label=USE KEYCARD sent BW4CardReader
+[  96.6] stage=Keycard | text=Find the keycard (check the Records Office) | done= | reboot=nil | life=Alive | pos=-83.6806640625, 23.624755859375, -69.64990234375

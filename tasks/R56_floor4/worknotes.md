@@ -175,3 +175,85 @@ Next, in this order:
 - Ryan's swap has started: `ServerStorage.BackupF4_Ryan` holds 442 items. Your captures up to 19:36 are the old models. Check what changed before you shoot the 112 missing props, and judge the new model where there is one.
 - Don't mark a model down for drawing plain white. The yard found that to be a texture fault (needs a fresh ColorMap and a fresh NormalMap, see the end of `tasks/R55_yard.md`). List white objects separately.
 - The server starts without the `boot.py` repair now. Current version v1826.
+
+## STATE 22:45, 22 Dec, usage 5 % at 22:08 (new window). THE FLOOR CHANGED: read this before the older notes
+- Ryan's agent replaced nearly every Floor 4 prop, wall, floor and ceiling surface (tasks/Ryan_Dec22_floor4_night.md, v1853). ALL verdicts in objects.md and all pictures from 19:24 show the OLD floor: void except overhead Services, vents, room plates, ceiling drips. Re-judge from new pictures.
+- His Marty round is in git (738b2b9, 2f7bcd4). Changes to findings: hall crossing never fired before, now fixed by him (MartyF4Scares hush() corrects To.Y); scares now draw a small deck per run with variants (4 door, 3 behind, 4 cross, 3 knock, 3 chair, 4 peek), 2 of 4 deck cards + 1 detail a run; F4TaskDread = room beds (43 placed emitters) + events while a job is open, so 'no placed room sound' (L6) is ANSWERED in code; MartyCatch = new 4.5 s roar cut in a black box; run body layer and footfalls; F5 to F4 ride 3.5 s longer.
+- Still open from his note: CCTV search height (he asks motion to fix it), screen renamed F4CRT3__Screen; two players, phone, published game not tested; saves after v1853 not confirmed.
+- New tools: prop_views2.lua/.py (Edit, reads only; 219 kinds, 202 with a clear view, the other 17 have no visible part) -> views2.json; machine_views.lua -> shots_machines.json (59 sides of the 9 machines); geom.lua -> geom.txt (floating, sunk, overlaps, ghost colliders); chase_keys.py (final chase with real Shift+W).
+- geom.txt result: no floating floor props; Control Room wall clock sits inside an annunciator (1.25 x 1.5 x .19 overlap); hidden old parts left in place: 1,490; notice boards carry colliders 1.5 studs wider than the board (harmless, on the wall).
+- STUDIO TURN PLAN: play_run.py setup > open > capture.py shots.json + shots_machines.json + shots_corr.json to shots2/ > sheets.py views2.json props2 > job windows > jobs2 > dark shots > chase_keys.py 1.0 > stop > camera Fixed > release. floor3 holds the turn since 22:08; I am next; motion behind me.
+- 22 Dec, lead: Chinmay approved six small Floor 4 fixes, motion makes them after my turn: tasks/R62_floor4_catch_fixes.md (b804adc), CCTV scare included. In the action plan list them as "in progress, motion", never as new work.
+- 22:36 MY STUDIO TURN STARTED (turn2.sh = setup, open, rooms > shots2/, machines > mach2/, props > props2/; log /tmp-free: turn2.log). After: windows, jobs2, dark, chase_keys.py, stop, camera Fixed, release.
+- 22:47 door open (Jobs stage), PC at 100% CPU, calls slow; client connection drops now and then. turn2b.sh running in the background, log turn2b.log (rooms shots2/, machines mach2/, props props2/).
+- 22:55 PC slow cause: blender-mcp.exe python PID 36460 (started 21 Dec 16:07, about 13 h CPU time) spins; not mine, NOT stopped, report it. Free memory .28 GB.
+
+## NEW FLOOR, FIRST LOOK (shots2/, v after 1853, Play, Jobs stage, 22 Dec 22:48-22:56). Seen by eye
+- Big step up: consoles, breaker bank, server racks, tiled Break Room, hanging lamps, emergency twin lamps, conduits, brick Wiring Room and Stores all read as modelled props.
+- PLAIN WHITE / GREY (texture fault, not a design fault; list separately): server rack end panels and some rack fronts (server_a, server_b left), whiteboard, office chairs, filing cabinets, book shelves, the header/pump machine and pipe stand in Monitoring (monitor_a/b), Hall A wall junction box and its conduits (hallA_W), CRT/PC cases, wall clocks/round wall discs, keyboards.
+- WALLS: halls, Control Room, Monitoring, Supervisor, vestibule are ONE FLAT PAINT COLOUR above a thin navy line: no texture, stain or panel joint seen at 1280 px (hallA_E/W, cross_E/W, monitor, superv). Break Room tile, Wiring/Stores brick, ceilings are good. Same for floors: flat grey vinyl. = the largest remaining art gap. Check BW4N variant is really drawing on walls (may be a texture fault too).
+- cross hall corner column (cross_E) is a faceted drum with big flat vertical bands: reads as blocks.
+- supervisor's office: SectionalTank (blue panel tank, ladder) fills the room, header machine beside it: a plant tank in an office. Walls pure white there.
+- monitoring: two large plant machines stand in an office.
+- far job outlines still show through walls (hallA_W: desk + levers + radio; lift_out; spineN; server room).
+- DialDesk: the SET DIALS prompt shows from BEHIND the desk (dialdesk.jpg: camera behind the back panel, prompt visible) so a player can open the dials without seeing them.
+- lift_out: first view out of the lift has black side walls and black floor edge; only the far end is lit.
+- control_a: the three gauge desk is centred and reads well; breaker colour screen over the bank is readable and big.
+- wire_panel: four loose wires (pink, amber, navy, red) good; still 84 blocks up close but reads.
+- torch (first-person) is a bright orange low-poly tube with visible facets, in every frame: worst model on screen. Shared, not Floor 4 only: list as cross-floor note.
+- key legend bottom left (E/SHIFT/CTRL/F/X) stays on screen all the time.
+- PLAY SCRIPT ORDER LEFT: rooms (running) > mach2 (27) > props2 (202) > windows > jobs2 > dark shots > chase_keys. turn2b.log says ROOMSDONE / ALLDONE.
+- WHY THE WALLS ARE FLAT (fetch.txt, Client, 22:58): 10 of 20 BW4N variants have NormalMap fetch = Failure and ColorMap never drawn: CastConcrete, BoardPaint, DadoNavy, VinylTile, RaisedFloor, BluePanel, QuarryTile, TanPlaster, HallFloor, DadoBrown (OfficePaper = None/None). OK: PaintedSoffit, LinoBrown, DadoGrey, PlantFloor, SprayedSoffit, DadoTile, FibreCeiling, WallTile, Block. SurfaceAppearance: 1,238 total, 471 fine, 191 colour None + normal Failure (= the white/grey list), 555 colour None + normal Success (some of these simply not streamed/seen yet; do NOT call them broken without a picture), 21 none. Full names in fetch.txt. Same cure as the yard: fresh ColorMap AND fresh NormalMap on a new variant / SurfaceAppearance (end of tasks/R55_yard.md). Unknown whether the published game shows it: must be checked in a published test server.
+- Variants run 16 studs per tile: 1024 px map = 64 px/stud, 2048 = 128; bar is 256. Verify map size before writing the item.
+- 23:02 rest of the rooms + machines (shots2/, mach2/). By eye:
+  - core room in Jobs stage: near black except the core's own amber work light (core_b, core_c, core_console: nothing readable but OFFLINE_ text). The core drum (core_a) is the best model on the floor: platform, brackets, elbows, flanges. Its cream bands are flat (texture fault: CoreBaseR/ClampR in fetch.txt).
+  - wcorr_N: north end of the west corridor is blown out pure white (white walls + white lamps); other corridors fine. Same corridor facing S is normal. Light colour/brightness there = fix.
+  - ecorr_N ends in black: no lamp in the north end (may be wanted; a dead end with nothing in it).
+  - hallB_W: drum rack plain white. hallB_E: scaffold tower + cone + barrier read well. All halls: same flat grey-white wall + thin line, 60+ studs with 3 to 5 props.
+  - records: chlorine cylinders on cradles, a header with three valve risers, analyser bench stand in an archive with no archive in it (records_a/b): wrong-room confirmed with new models. Two tape machines fine.
+  - locker: good (tile, lockers, camp bed). break room: table and cups plain cream (white fault). Beer/wine bottles on the table: 13+ audience, ask or swap for tea.
+  - upload terminal: outline box and model good; monitor is a FLAT LCD-style panel on a 1974-ish cabinet with "SECNET v4.2 / node4:~$ press E": wrong era (story 1962/1974/present?) check against lore; the monitor overhangs the desk edge at the back (M_UploadTerminal_S).
+  - BreakerBank: strongest job machine. Lamps on the order board are flat saturated squares (toy colours).
+  - RebootConsole: cannot be judged, black in Jobs. Need lit shot after restart. "OFFLINE_" is cut by a post from straight S (M_RebootConsole_S): an upright stands in front of the screen from the approach.
+  - WirePanel: door blocks the view from NE; from the front good.
+  - RadioSet: display text "88 92 96 100 / 104 108" wraps on two lines and touches the edge; the desk fan touches the radio. Prompt shows from the side and behind.
+  - ServerDoor: red riveted frame with NO door leaf seen after opening; the leaf slides 8.3 into the wall. Fine.
+  - CardReader E/S/NE and some views came out black though server_door.jpg was lit a few minutes before: light culling, a dread event or streaming. NOT VERIFIED which; do not report as a fault without a second look.
+- 23:14 SHEETS FIX: props2_high/ (97 pictures) were taken 3 studs too high: the first-person camera overrides the position, only the look direction holds. sheets.py now stands the character so the HEAD is at the wanted spot. props2/ is running again from views3.json (159 kinds; dropped: conduits, clutter copies, brackets, small desk items; stop after about 118, one RoomPlate is enough). The OLD floor's "failed views" had the same cause.
+- JOB WINDOWS (win2/, 1106x804): Upload = "BWWA SECNET v4.2 (c) 1987 Blackwater Water Authority", last login Tue 03:12, files access_log_0412.dat door_events.csv cam03_0312.mp4 staff_list.csv shift_rota.txt alarm_history.log VOSS_M.rec pump_trend_week.csv mercer_b_notes.txt. .mp4 did not exist in 1987: use .vid or tape number. The world screen shows a flat LCD shape: wrong for 1987 too. World text "logs waiting: 9". So the terminal is 1987, NOT 1974: correct X16 (Floor 3's tapes are 1974, terminal later is fine; the flat panel and .mp4 are what is wrong).
+  Wires = four plugs a side, no words, window colours red/blue/amber/white but the real wires in the box are pink/amber/navy/red: they do not match the thing in front of you.
+  Radio = "95.7 FM", wave bars, tick labels too small to read at 1106 px wide, one HOLD button.
+  Windows cover about a quarter of the screen, near black, no title and no instruction in Wires and Radio.
+  Dials window not captured: the test character was put ON the desk (test fault, not a finding). Retake from in front.
+- White list grows: swivel chairs, whiteboard, water cooler, UV reactor, wall fan, IBC tanks, drum rack, gas cylinders, binder shelf, filing cabinet, kitchen base units, bunk bed, end-suction pump, backflow valve, pipe risers, break table, thermos, mugs.
+
+## TURN 1 ENDED 23:31, 22 Dec (Studio in Edit, nothing saved). Back in line for a 15 min second turn: lit core pictures + chase with working keys.
+- Jobs on the NEW floor: all five complete through the real remotes; wrong lever resets with toast; CCTV scare still never shows (gui disabled, before and after the radio job).
+- CHASE RUN 1 (play_none.txt): keys did NOT reach the game (speed 0 the whole time), so speed fairness is STILL NOT VERIFIED. What it does show: chase text "..." on, 1.2 s later Marty spawns at (-80,-64), the NW corner of the west corridor, 139 studs away, holds 2.3 s, runs W corridor > Hall B > spine S (12 to 24 studs per s between samples, about 13 on average) and reaches the core room at 14 s, touches at 16.7 s. Kill 4.5 s, then life=Dead (solo). Yesterday both spawns were IN the core room (33,-177). So the start point is not constant: 25 studs or 139 studs. When far, he comes TOWARDS the crew up the only way out (spine S), or misses them if they are already in the control room. Cause: _ChaseSpawn wants a spot nobody can see; the lit core room makes every corner visible, so it falls back to _NearSpawn.
+- "Get in the lift and go down" shows for a moment before "...".
+- windows: Dials captured this time (win2/win_Dials.jpg).
+- restart: 28 s stood at (8,-172): nothing to do, confirmed again.
+- NEXT WITHOUT STUDIO: look at dark2/ and win_Dials, finish verdicts2.txt, texel numbers (Edit read, no turn needed when nobody plays), update evidence pack, council, audit, plan.
+- 23:40 dark2/ by eye: red phase = one flat red wash (walls, floor, props all one hue, no warm or cold contrast), cross hall black. MARTY IS SEEN: dark_hallB_W, he stands right beside the control room's south door, about 10 studs away, full body, black hair, dark shirt (the "peek" by the south door in the Restart stage); also at the edge of dark_spineS. So P3 is WRONG as written: the walk to the core has one peek. New wording: one peek, only if you look that way; no other event for 12 to 25 s; no reason to hurry.
+- core screen now says READY_ (not OFFLINE_) once the jobs are done, and the restart button outline is a flat trapezoid. A post does not block it from straight ahead at 6 studs; it does from 13 studs.
+- Dials window: three bars, white marker, green band, + and -, no title, no names, tiny. The room behind is hidden by nothing: the desk gauges do not move with the window as far as seen (gauge needles DO differ between pictures: they idle).
+- Vent louvre with [E] OPEN VENT in the Break Room.
+- verdict list so far: verdicts2.txt (name|verdict|why|bar line). NEXT: evidence pack, council (usage 52 % at 23:33, must start below 65 %).
+
+## COUNCIL DONE 23:58, 22 Dec -> ../R56_floor4_council.md (19 claims checked, 4 rejected). NEXT: audit, then plan.
+Design decisions to take into the plan (council + my draft, settled):
+- Chase start: Marty stands in the far corner (east end x +-34) as the 4th shot of the core cut, crew placed on the door side; never between player and door; text "Run to the lift". Owner choice only on the text.
+- Restart: three wheels round the drum (Crank mode or StepHold), bar holds at 25, 50, 75; never falls while the crew is in; solo one wheel per stop, pair two, 3+ three; hand pump only speeds it. Counts recalculated on down, death, leave. No forced trip out.
+- Windows: Dials, Radio, Wires become hands on the real machine; Upload stays a screen (deep CRT, VOSS_M.rec plays some seconds). My tape reel idea DROPPED. Move the trigger of "behind you" and F4TaskDread from "window open" to "player is working a job".
+- "STAY IN THE CONTROL ROOM" pays off: Marty at the control room south door after the blackout, facing the crew, always on a first visit.
+- Marty's office instead of the tank; first-visit keycard there. Permissive board = my idea, keep (gives jobs a reason).
+- First visit door scare is ALREADY fixed to 'drop' (FIRST in MartyF4Scares).
+- Vents: teach one (Server to Wiring).
+
+## PAUSED 00:00, 23 Dec at 73 % usage (reset 3:00 AM). On the resume list. Studio: left the line, nothing held.
+Next steps, in order:
+1. `python tools/studio/turn.py join floor4-audit "15 min: lit core pictures, one chase run at real speed"` and wait in the background. In that turn: boot.py, play_run.py to the Lift stage, lit core pictures (shots_lit.json into lit2), then chase_keys.py. The keys reached nothing last time: test ONE key press (W for 1 s, read the speed) before the restart. If keys still fail, move the character with Humanoid:Move at WalkSpeed 18 for 5 s, then 12, and say so in the audit. Also record collision along Hall B.
+2. Texel numbers for the new meshes (texel.py, Edit, no turn; n = count of meshes now).
+3. Write R56_floor4_audit.md: findings_draft.md with new IDs (F4-01 on), corrections: P3 (one peek exists), P10 (revive is in), H1 (in progress, motion), N2 (second talk only), H4 (start point is not constant), plus the turn 1 notes above, verdicts2.txt as the object table (old/new, closest reference, px/stud), white objects on their own list, BW28 list, room score per bar line, rubric score, not checked.
+4. Write R56_floor4_action_plan.md from design_draft.md and the settled decisions above. Builder check on five random items.
+5. Vault, primer, claim line, Jetpost (re-read R56_floor4_jetpost.md first).

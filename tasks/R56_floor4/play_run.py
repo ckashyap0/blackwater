@@ -62,8 +62,15 @@ P.Character:PivotTo(CFrame.lookAt(best.p+Vector3.new(0,3.1,0),Vector3.new(c.X,be
 return 'at '..tostring(best.p)..' los='..tostring(best.los)..' blocked='..best.bad..' label='..tostring(t:GetAttribute('EHInteractionLabel'))"""
 
 
+SPOT = {"DialDesk": (0, 23.7, -95.5, 0, -101)}  # in front of the gauges (NEAR picked the desk top)
+
+
 def act(ref, hold, iid=None):
-    r = S(NEAR % ref); time.sleep(.5)
+    S("if R then R.Anchored=false end return 1")
+    if ref in SPOT:
+        r = S("P.Character:PivotTo(CFrame.lookAt(Vector3.new(%s,%s,%s),Vector3.new(%s,23.7,%s))) return 'spot'" % SPOT[ref])
+    else: r = S(NEAR % ref)
+    time.sleep(.5)
     idc = "'%s'" % iid if iid else "(Ref('%s') and Ref('%s'):GetAttribute('EHInteractionId'))" % (ref, ref)
     q = C("""local id=%s if not id then return 'no id' end local N=game.ReplicatedStorage.Game.Network local e=P:GetAttribute('EHCharacterEpoch')
 local n=P:GetAttribute('R56n') or 600000
@@ -161,8 +168,12 @@ task.spawn(function() local t0=os.clock() for _,w in path:GetWaypoints() do loca
 if step == "setup": setup()
 elif step in ("jobs", "open"): jobs()
 elif step == "jobs2": jobs(True)
+elif step == "door":
+    for _ in range(3):
+        if "stage=Keycard" not in S(STATE): break
+        act("Keycard", 1.2); act("CardReader", 1.6); time.sleep(2.5); say(S(STATE))
 elif step == "restart_run": restart(True)
 elif step == "restart_stand": restart(False)
 elif step == "log": say(S("local v=game.ServerStorage:FindFirstChild('R56Log') return v and v.Value or 'none'"))
 elif step == "stop": say(b.tool("start_stop_play", {"is_start": False, "studio_id": sid})[1][:100])
-b.close()
+if __name__ == "__main__": b.close()

@@ -1,6 +1,6 @@
 # Floor 4 evidence pack (R56, 2026-12-22)
 
-You are judging one floor of a horror game from this pack and its pictures. The pack holds facts only. Everything in it was read from the running code and the place on 22 December 2026, unless a line says otherwise.
+You are judging one floor of a horror game from this pack and its pictures. The pack holds facts only. Everything in it was read from the running code and the place on 22 December 2026, unless a line says otherwise. Most models, wall surfaces, scares and room sounds on this floor were replaced that same evening. This pack describes the floor after that change.
 
 ## The game
 BlackWater is a Roblox co-op horror game for 1 to 4 players, ages 13 and up. New hires ride a lift down through a failing water treatment works, from Floor 5 to Floor 1. Marty is their shift supervisor. He is friendly at first and slowly turns out to be the threat. The tone is grounded, dim and quietly wrong.
@@ -63,27 +63,31 @@ World effects after a job: the desk lamps light after the dials, and the wires i
 - Restart bar, at the bottom of the screen in step 6: CORE RESTART, a percentage, "Stay close to the core" or "Get back to the core - it stops without you".
 - If somebody presses RESTART while a teammate is outside: "Everyone has to be in the core room first (1/2)".
 - Wrong answer in a window: "That's not quite right. Try again."
-- Server Room terminal, in the world: DATA UPLOAD / SECURITY LOGS: 3 / > PRESS E_
+- Server Room terminal, in the world: SECNET v4.2 / logs waiting: 9 / node4:~$ press E. Its window: "BWWA SECNET v4.2 (c) 1987 Blackwater Water Authority", last login Tue 03:12, and a file list with cam03_0312.mp4, VOSS_M.rec and mercer_b_notes.txt. None of the files opens.
 - After three jobs, the desk screens in the Control Room change to: > [NOW] STAY IN THE CONTROL ROOM. The line goes after you look closely at one.
-- Card reader: SWIPE CARD. Core screen: OFFLINE_, then a bar, then ONLINE.
+- Card reader: SWIPE CARD, then ACCESS GRANTED. Core screen: OFFLINE_, READY_ once all jobs are done, then a bar, then ONLINE.
 - Papers, folders and notice boards are props. None can be read.
 - Radio calls: the server sends them, but no screen or speaker plays them on this floor.
 
 ## Scares and threats
 | Name | When | What happens | Repeats |
 |---|---|---|---|
-| The server door | The door opens on the card and you look at it | Marty's head and shoulders drop upside down into the top of the doorway. Three cracks turn his head to you, his face glitches, he is pulled up. 2.8 s | Once per player |
-| Behind you | During jobs: while a job window is open, or after two minutes if you stand still. Not at the breakers | Breathing at one ear. If you turn, he is there, the lamps dip, he is gone | Once |
-| Crossing | 50 s after the door opens, if you stand in the outer half of a hall and look towards the middle | He walks across the hall and turns his head to you half way | Once |
-| Peeks | Jobs: by the Supervisor's Office and Locker Room doors. Restart: by the control room's south door | He leans out past a door frame, then pulls back | Once each |
-| Knocking | First time in the Locker Room during the jobs | Three knocks from a locker, a badge swings | Once |
-| The chair | You leave the Break Room and return | A chair has turned to face the door | Once |
+| The server door | The door opens on the card and you look at it | One of four versions: his head and shoulders drop upside down into the doorway, or he stands tall behind it, or he is at the back of the room, or nothing. About 2.8 s | Once per player |
+| Behind you | During jobs: while a job window is open, or after two minutes if you stand still. Not at the breakers | One of three versions: he is there when you turn, only a shadow, or only a breath at one ear | Once |
+| Crossing | 50 s after the door opens, if you stand in the outer half of a hall and look towards the middle | One of four: he walks across and turns his head, stands, only a shadow, only steps | Once |
+| Peeks | Jobs: by the Supervisor's Office and Locker Room doors. After the blackout: beside the control room's south door | He leans out past a door frame, or a low or thin shape does, then pulls back. Half of the runs skip the one after the blackout | Once each |
+| Knocking | First time in the Locker Room during the jobs | Three knocks, or knocks from inside, or a swinging badge | Once |
+| The chair | You leave the Break Room and return | A chair faces the door, or faces the wall, or scrapes | Once |
 | CCTV | Monitoring Room desk screen | Meant to show him standing in Hall B. It never shows (see Playtest results) | none |
+| Variety | Each run | A run plays a small draw from these: the server door, two of four larger scares and one small one. A returning player gets a different draw | |
 | Whisper | Starting a job | 45% chance of a whisper at one ear, at least 40 s apart | Once per job |
-| Blackout | Fifth job done | The lights die in a wave, black, then red lamps. 24 s later the lamps dip once. Your footsteps have an echo that takes one step too many. Marty does not appear while the crew walks to the core room | Once |
+| Blackout | Fifth job done | The lights die in a wave, black, then red lamps. 24 s later the lamps dip once. Your footsteps have an echo that takes one step too many. Apart from the peek above, nothing happens on the walk to the core room | Once |
 | Core hunt | The restart is running and somebody stays outside the core room for 3.5 s | Marty comes running at that player from out of sight, eyes lit. If everyone goes back in, he glitches away | Each time |
 | Final chase | 1.6 s after the core cut | He runs, from 9.5 up to 14.25 studs a second. He sees you down a whole hall. A vent stops him, but he waits outside it. The lift is safe | Comes back after each catch |
-| Being caught | He touches you | A 4.5 s close-up: he lifts you by the neck, smiles, screams. Then you are down for 30 s if a teammate stands, or dead if you are alone or caught twice (see Playtest results). A paid or owned revive stands you up in the core room and he comes again | none |
+| Being caught | He touches you | 4.5 s: silence, black, his face close, a crack, a roar, black again. Then you are down for 30 s if a teammate stands, or dead if you are alone or caught twice (see Playtest results). A paid or owned revive stands you up in the core room and he comes again | none |
+
+## Sound
+44 sounds are placed in the rooms (hums, drips, machines). The nearest 12 play, 8 on a phone. They dip before an event. While a job window is open, small noises build up in the room behind the player. Nobody has judged the mix by ear for this pack.
 
 ## Co-op facts
 - 2 players: jobs can be split. The walk from one job to the next is 2 to 18 s.
@@ -92,7 +96,7 @@ World effects after a job: the desk lamps light after the dials, and the wires i
 - If a player goes down with a job window open, that job stays locked to them for up to two minutes.
 
 ## Phone facts
-The job windows are 620 by 360 pixels before scaling. Close button 22 by 22. Upload button 170 by 32. Dial + and - 84 by 44. Wire plugs 76 by 52. Radio HOLD button 320 by 56. Text in the windows is 10 to 14 pixels. The Server Room world screen says PRESS E on every device.
+The job windows are 620 by 360 pixels before scaling. Close button 22 by 22. Upload button 170 by 32. Dial + and - 84 by 44. Wire plugs 76 by 52. Radio HOLD button 320 by 56. Text in the windows is 10 to 14 pixels. The Server Room world screen says press E on every device.
 
 ## The bar to judge against
 The owner's order: "for EVERYTHING we need THIS model quality". The bar for replacing things is low. Judge every capture against the seven reference pictures and these documents. Read them in full:
@@ -109,22 +113,27 @@ One tester, Studio, 22 December, 19:13 to 19:35. Teleports between jobs, so walk
 | Keycard | Objective: "Find the keycard (check the Monitoring Room)". The door plate there says MONITORING |
 | Upload | Walk 25 studs away and the window closes, no message. Coming back starts it again. 5 s of waiting to finish |
 | Wrong breaker lever | "Wrong order! The breakers tripped. Check the screen and start again." All levers reset |
-| CCTV scare | Never shows. The desk screen stays on its normal picture through the whole Jobs stage, because the script looks for the screen at the wrong height |
+| All five jobs | Finished one after another on the new models without a fault |
+| Prompts | SET DIALS also shows from behind the desk, where the gauges cannot be seen. A desk fan 1 stud from the radio has its own TURN OFF prompt |
+| Wires | The four wires in the box are pink, amber, navy and red. The window shows red, blue, amber and white |
+| CCTV scare | Never shows (a fix is approved and on its way). The desk screen stays on its normal picture through the whole Jobs stage, because the script looks for the screen at the wrong height |
 | Blackout | Watched for 36 s from the breakers: no Marty, one lamp dip |
 | Leaving the restart early | Two runs. The bar fell from about 12% to 0% in 5 s. Marty appeared 4 s after the tester left, 41 and 47 studs away, eyes lit. When the tester went back in he glitched away |
 | Restart from 0% | 28 s of standing in the room |
-| Final chase | The text "..." shows 8.2 s after 100%. Both times Marty appeared at the same spot, in the east of the core room, about 25 to 30 studs from the player |
+| Final chase | The text "..." shows about 8 s after 100%. Two early runs: Marty appeared in the core room, 25 to 30 studs from the player. The latest run: he appeared in the far corner of the west corridor, 139 studs away, ran round through Hall B and came in by the only door 14 s later. The tester stood still in the latest run |
 | Caught, solo | The run ends |
 
-Not measured: the run to the lift at real speed (the test character moved at 5.4 studs/s, the game walks at 12 and sprints at 18, so its death proves nothing), two real players, a phone, frame rate.
+Not measured: the run to the lift at real speed, two real players, a phone, frame rate.
 
 Change since the first draft of this pack: teammate revive is back on this floor. A caught player goes down for 30 s if a teammate still stands. Marty leaves for 7 s, then hunts again, and does not catch a rescuer within 8 studs of the downed player. A second catch, or a catch with nobody standing, kills. Tested with a scripted second player only.
 
 ## Pictures
-All in `tasks/R56_floor4/`, taken in Play with the game's own light and the torch on. Look at them before you write.
-- `shots/`: 45 room views in the Jobs stage. Names: `break_`, `control_`, `core_`, `cross_`, `ecorr_`, `wcorr_`, `hallA_`, `hallB_`, `lift_out`, `locker_`, `monitor_`, `records_`, `server_`, `spineN`, `spineS`, `store_`, `superv_`, `vestibule_back`, `wiring_`. Job machines: `breaker`, `dialdesk`, `radio`, `server_door`, `server_term`, `wire_panel`, `core_console`.
-- `shots/lit_core_a`, `_b`, `_c`: the core room after the restart. Marty is in `_b`.
-- `dark/`: nine views in the red phase between the blackout and the restart.
-- `props/`: 220 close views. Some point at a wall or sit above the ceiling: ignore those, they are camera mistakes.
+All in `tasks/R56_floor4/`, taken in Play on 22 December between 22:48 and 23:26, with the game's own light and the torch on. Look at them before you write.
+- `shots2/`: 45 room views in the Jobs stage. Names: `break_`, `control_`, `core_`, `cross_`, `ecorr_`, `wcorr_`, `hallA_`, `hallB_`, `lift_out`, `locker_`, `monitor_`, `records_`, `server_`, `spineN`, `spineS`, `store_`, `superv_`, `vestibule_back`, `wiring_`. Job machines: `breaker`, `dialdesk`, `radio`, `server_door`, `server_term`, `wire_panel`, `core_console`.
+- `mach2/`: 27 views of the job machines from three sides.
+- `win2/`: the four job windows as the player sees them (`win_`), and the same view with the window closed (`after_`).
+- `dark2/`: nine views between the blackout and the restart. Marty is in `dark_hallB_W`.
+- `props2/`: about 125 close views. A few are black or blocked: ignore those, they are camera mistakes.
+- `shots/lit_core_a`, `_b`, `_c`: the core room after the restart, taken before the new models. Judge the light there, not the props.
 
-Do not judge the colour of these: the break room and locker room floors, the cable reel and the mechanical bench drew plain white because their textures did not load in Studio. White outlines on far objects are the game's own job markers, and they do show through walls in play.
+**Known loading fault.** Some of the new textures do not load in Studio. The walls and floors of the halls, Control Room, Monitoring, Supervisor's Office and vestibule therefore draw as one flat colour, and many props draw plain white or grey (chairs, whiteboard, filing cabinets, shelves, some server racks, the bunk bed, the kitchen base units, tanks and pumps). The repair is known and separate. Judge their shape and place, not their colour. White outlines on far objects are the game's own job markers, and they do show through walls in play.

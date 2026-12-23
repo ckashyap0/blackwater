@@ -1,0 +1,378 @@
+ITEMS 412
+GAP 0.44 Dressing.Circulation.F4NoticeBoard2 y -125.01 size 3.7,2.8,0.3
+COLWIDER 0.8 Dressing.Circulation.F4NoticeBoard2 vis 3.700000762939453, 2.82000732421875, 0.25722503662109375 col 5.200000762939453, 3.1999969482421875, 0.20099639892578125
+GAP 6.20 Dressing.Circulation.F4WallClock y -119.25 size 0.2,1.5,1.5
+GAP 5.65 Dressing.BreakRoom.EmergencyLight y -119.80 size 1.6,2.8,0.5
+GAP 0.44 Dressing.BreakRoom.F4NoticeBoard2 y -125.01 size 0.3,2.8,3.7
+COLWIDER 0.8 Dressing.BreakRoom.F4NoticeBoard2 vis 0.257232666015625, 2.82000732421875, 3.6999969482421875 col 0.20099639892578125, 3.1999969482421875, 5.1999969482421875
+GAP 2.80 Dressing.BreakRoom.F4Mug y -127.20 size 0.4,0.4,0.5
+GAP 2.80 Dressing.BreakRoom.F4Lunchbox y -127.20 size 1.1,0.6,1.0
+GAP 2.80 Dressing.BreakRoom.F4Thermos y -127.20 size 0.6,1.3,0.5
+GAP 2.80 Dressing.BreakRoom.F4Mug y -127.20 size 0.4,0.4,0.3
+GAP 2.80 Dressing.BreakRoom.F4Mug y -127.20 size 0.5,0.4,0.5
+GAP 2.80 Dressing.BreakRoom.F4Bottle y -127.20 size 0.2,0.8,0.2
+GAP 3.95 Dressing.BreakRoom.WallTelephone y -125.65 size 0.7,2.1,1.2
+GAP 2.80 Dressing.BreakRoom.F4Bottle y -127.20 size 0.2,0.8,0.2
+GAP 2.10 Dressing.BreakRoom.FireExtinguisher y -127.90 size 0.7,1.9,0.7
+GAP 5.70 Dressing.BreakRoom.F4WallClock y -119.75 size 1.5,1.5,0.2
+GAP 5.63 Dressing.StoreRoom.EmergencyLight y -119.80 size 1.6,2.8,0.5
+GAP 2.10 Dressing.StoreRoom.FireExtinguisher y -127.90 size 0.7,1.9,0.7
+GHOST Dressing.MountHardware.Strap_FireExtinguisher col 0.6250057220458984, 1.595001220703125, 0.589996337890625 at -7.137997627258301, -129.16249084472656, -150.02017211914062
+GHOST Dressing.MountHardware.Strap_FireExtinguisher col 0.6250076293945312, 1.595001220703125, 0.5900115966796875 at 71.13800048828125, -129.16249084472656, -118.16512298583984
+GHOST Dressing.MountHardware.Strap_FireExtinguisher col 0.6250076293945312, 1.595001220703125, 0.5900115966796875 at -71.13800048828125, -129.16249084472656, -74.0201644897461
+GHOST Dressing.MountHardware.Strap_FireExtinguisher col 0.5900039672851562, 1.595001220703125, 0.6250228881835938 at -26.87751579284668, -127.0633773803711, -104.86201477050781
+GAP 0.18 Dressing.MountHardware.Brackets_F4CRTBank y -129.82 size 8.5,2.3,2.5
+GAP 0.17 Dressing.MountHardware.Brackets_F4CRTBank y -129.83 size 8.5,2.3,2.5
+GHOST Dressing.MountHardware.Strap_FireExtinguisher col 0.625, 1.595001220703125, 0.5900115966796875 at -71.13800048828125, -127.0633773803711, -99.87751770019531
+GHOST Dressing.MountHardware.Strap_FireExtinguisher col 0.5900039672851562, 1.595001220703125, 0.6250228881835938 at -44.12248229980469, -127.0633773803711, -71.13798522949219
+GHOST Dressing.MountHardware.Strap_FireExtinguisher col 0.6250057220458984, 1.595001220703125, 0.5900039672851562 at -7.137997627258301, -127.0633773803711, -39.87751770019531
+GHOST Dressing.MountHardware.Strap_FireExtinguisher col 0.5900115966796875, 1.595001220703125, 0.6250076293945312 at 74.12248229980469, -127.0633773803711, -120.86199951171875
+GHOST Dressing.MountHardware.Strap_FireExtinguisher col 0.6249961853027344, 1.595001220703125, 0.5900115966796875 at 56.86199951171875, -127.0633773803711, -111.87751770019531
+GHOST Dressing.MountHardware.Strap_FireExtinguisher col 0.5900115966796875, 1.595001220703125, 0.625 at 93.87752532958984, -127.0633773803711, -135.1380157470703
+GHOST Dressing.MountHardware.Strap_FireExtinguisher col 0.5900115966796875, 1.595001220703125, 0.625 at 115.87751770019531, -127.0633773803711, -87.13800048828125
+GAP 0.18 Dressing.MountHardware.Brackets_F4CRTBank y -129.82 size 8.5,2.3,2.5
+GAP 0.42 Dressing.SupervisorOffice.F4NoticeBoard2 y -125.01 size 3.7,2.8,0.3
+COLWIDER 0.8 Dressing.SupervisorOffice.F4NoticeBoard2 vis 3.6999969482421875, 2.82000732421875, 0.257232666015625 col 5.1999969482421875, 3.1999969482421875, 0.20099639892578125
+GAP 10.21 Dressing.SupervisorOffice.F4WallFan y -119.79 size 1.2,1.6,1.6
+GAP 10.20 Dressing.SupervisorOffice.EmergencyLight y -119.80 size 1.6,2.8,0.5
+GAP 0.42 Dressing.SupervisorOffice.VentGrate y -129.58 size 2.4,1.7,0.3
+GAP 5.79 Dressing.SupervisorOffice.WorkOrderShelf y -124.21 size 3.4,2.5,1.0
+GAP 6.18 Dressing.SupervisorOffice.F4WallClock y -119.25 size 1.5,1.5,0.2
+GAP 3.40 Dressing.CorridorServices.F4Lockout y -126.60 size 3.0,2.4,0.2
+GAP 5.65 Dressing.CorridorServices.EmergencyLight y -119.80 size 1.6,2.8,0.5
+GAP 2.10 Dressing.CorridorServices.FireExtinguisher y -127.90 size 0.7,1.9,0.7
+GAP 4.40 Dressing.CorridorServices.IsolatorSwitch y -125.60 size 2.0,11.6,0.8
+GAP 5.79 Dressing.CorridorServices.WorkOrderShelf y -124.21 size 3.4,2.5,1.0
+GAP 0.42 Dressing.CorridorServices.VentGrate y -129.58 size 2.4,1.7,0.3
+GAP 10.20 Dressing.CorridorServices.EmergencyLight y -119.80 size 1.6,2.8,0.5
+GAP 0.28 Dressing.CorridorServices.InspectionBoard y -125.21 size 3.7,2.8,0.3
+GAP -0.20 Dressing.CorridorServices.WallTelephone y -125.65 size 1.2,2.1,0.7
+GAP 0.42 Dressing.CorridorServices.VentGrate y -129.58 size 2.4,1.7,0.3
+GAP 10.20 Dressing.CorridorServices.EmergencyLight y -119.80 size 1.6,2.8,0.5
+GAP 0.42 Dressing.CorridorServices.VentGrate y -129.58 size 2.4,1.7,0.3
+GAP 5.65 Dressing.CorridorServices.EmergencyLight y -119.80 size 0.5,2.8,1.6
+GAP 2.70 Dressing.CorridorServices.MainDisconnect y -127.30 size 2.0,13.3,3.8
+GAP 0.42 Dressing.CorridorServices.VentGrate y -129.58 size 0.3,1.7,2.4
+GAP 2.10 Dressing.CorridorServices.FireExtinguisher y -127.90 size 0.7,1.9,0.7
+GAP 2.10 Dressing.CorridorServices.FireExtinguisher y -127.90 size 0.7,1.9,0.7
+GAP -0.22 Dressing.CorridorServices.WallTelephone y -125.65 size 0.7,2.1,1.2
+GAP 0.22 Dressing.CorridorServices.InspectionBoard y -125.21 size 0.3,2.8,3.7
+GHOST Dressing.CorridorServices.LiftingTrolley col 6.299999237060547, 7.8000030517578125, 3.6000213623046875 at -20.999998092651367, -126.0999984741211, -69.61048889160156
+GAP -0.20 Dressing.CorridorServices.WallTelephone y -125.65 size 0.7,2.1,1.2
+GAP 2.10 Dressing.CorridorServices.FireExtinguisher y -127.90 size 0.7,1.9,0.7
+GAP 5.65 Dressing.CorridorServices.EmergencyLight y -119.80 size 0.5,2.8,1.6
+GAP 4.85 Dressing.CorridorServices.MeterCabinet y -125.15 size 2.3,11.2,0.9
+GAP 5.65 Dressing.CorridorServices.EmergencyLight y -119.80 size 0.5,2.8,1.6
+GAP 2.70 Dressing.CorridorServices.MainDisconnect y -127.30 size 3.8,13.3,2.0
+GAP 0.24 Dressing.CorridorServices.InspectionBoard y -125.21 size 3.7,2.8,0.3
+GAP 4.35 Dressing.CorridorServices.WallTelephone y -125.65 size 1.2,2.1,0.7
+GAP 5.65 Dressing.CorridorServices.EmergencyLight y -119.80 size 1.6,2.8,0.5
+GAP 0.42 Dressing.CorridorServices.VentGrate y -129.58 size 2.4,1.7,0.3
+GAP 2.10 Dressing.CorridorServices.FireExtinguisher y -127.90 size 0.7,1.9,0.7
+GAP 5.70 Dressing.MonitoringRoom.F4WallClock y -119.75 size 0.2,1.5,1.5
+GAP 2.20 Dressing.MonitoringRoom.F4CRTBank y -127.80 size 10.4,7.6,2.9
+GAP 2.10 Dressing.MonitoringRoom.FireExtinguisher y -127.90 size 0.7,1.9,0.7
+GAP 5.79 Dressing.MonitoringRoom.WorkOrderShelf y -124.21 size 3.4,2.5,1.0
+GAP 0.44 Dressing.MonitoringRoom.F4NoticeBoard2 y -125.01 size 0.3,2.8,3.7
+COLWIDER 0.8 Dressing.MonitoringRoom.F4NoticeBoard2 vis 0.257232666015625, 2.82000732421875, 3.6999969482421875 col 0.20099639892578125, 3.1999969482421875, 5.1999969482421875
+GAP 0.42 Dressing.MonitoringRoom.VentGrate y -129.58 size 2.4,1.7,0.3
+GAP 5.65 Dressing.MonitoringRoom.EmergencyLight y -119.80 size 1.6,2.8,0.5
+GAP 2.87 Dressing.MonitoringRoom.F4HoseReel y -127.13 size 1.0,13.1,3.1
+GAP 10.21 Dressing.MonitoringRoom.F4WallFan y -119.79 size 1.2,1.6,1.6
+GAP 3.16 Dressing.MonitoringRoom.F4Notebook y -126.84 size 1.3,0.2,1.1
+GAP 3.15 Dressing.MonitoringRoom.F4Mug y -126.85 size 0.5,0.4,0.4
+GAP -0.41 Dressing.MonitoringRoom.F4KeyRing y -126.83 size 0.9,0.0,0.9
+GAP 3.15 Dressing.MonitoringRoom.F4DeskFan2 y -126.85 size 0.6,1.3,1.0
+GAP 3.15 Dressing.MonitoringRoom.F4PenCup y -126.85 size 0.3,0.7,0.3
+GAP 0.44 Dressing.LockerRoom.F4NoticeBoard2 y -125.01 size 0.3,2.8,3.7
+COLWIDER 0.8 Dressing.LockerRoom.F4NoticeBoard2 vis 0.25722503662109375, 2.82000732421875, 3.6999969482421875 col 0.20099258422851562, 3.1999969482421875, 5.1999969482421875
+GAP 0.42 Dressing.LockerRoom.VentGrate y -129.58 size 0.3,1.7,2.4
+GAP 10.21 Dressing.LockerRoom.F4WallFan y -119.79 size 1.2,1.6,1.6
+GAP 1000000000.00 Dressing.CoreRoom.MainCore y -132.45 size 14.0,17.2,14.0
+GAP 7.99 Dressing.CoreRoom.F4Hoist y -122.01 size 20.0,8.0,1.3
+NOCOLLIDE Dressing.CoreRoom.CoreSurrounds.BW5_CorePlatformR 14.249412536621094, 11.477928161621094, 5.86639404296875
+NOCOLLIDE Dressing.CoreRoom.CoreSurrounds.BW5_CoreCoolingR 5.713334083557129, 5.899993896484375, 3.464324951171875
+GAP 1.00 Dressing.CoreRoom.CoreSurrounds.BW5_CoreClampR y -119.51 size 17.6,5.5,17.6
+GHOST Dressing.CoreRoom.CoreSurrounds.LadderCollider col 0.9963045120239258, 9.199996948242188, 1.34625244140625 at 6.699580192565918, -125.4000015258789, -160.8136444091797
+GHOST Dressing.CoreRoom.CoreSurrounds.PipeCollider col 0.9000000953674316, 6, 0.899993896484375 at 1.9500000476837158, -127, -157.7100067138672
+GHOST Dressing.CoreRoom.CoreSurrounds.PipeCollider col 0.9000000953674316, 6, 0.899993896484375 at -1.9500000476837158, -127, -157.7100067138672
+GAP 0.21 Dressing.CoreRoom.CoreSurrounds.BW5_RebootCapR y -126.37 size 2.3,0.4,2.3
+NOCOLLIDE Dressing.CoreRoom.CoreSurrounds.BW5_RebootDeskR 13.1899995803833, 12.07000732421875, 4.110015869140625
+GAP 2.22 Dressing.ControlRoom.F4CRTBank y -127.78 size 10.4,7.6,2.9
+GAP 2.22 Dressing.ControlRoom.F4CRTBank y -127.78 size 10.4,7.6,2.9
+GAP 7.20 Dressing.ControlRoom.F4WallClock y -118.23 size 1.5,1.5,0.2
+GAP 2.42 Dressing.ControlRoom.F4Annunciator y -127.58 size 10.0,16.0,0.8
+GAP 2.42 Dressing.ControlRoom.F4Annunciator y -127.58 size 10.0,16.0,0.8
+GAP 10.23 Dressing.ControlRoom.F4WallFan y -119.77 size 1.2,1.6,1.6
+GAP 8.86 Dressing.ServerRoom.RackTrays.F4CableTray y -121.14 size 16.0,7.1,2.4
+GAP 8.86 Dressing.ServerRoom.RackTrays.F4CableTray y -121.14 size 16.0,7.1,2.4
+GAP 8.86 Dressing.ServerRoom.RackTrays.F4CableTray y -121.14 size 16.0,7.1,2.4
+GAP 8.86 Dressing.ServerRoom.RackTrays.F4CableTray y -121.14 size 16.0,7.1,2.4
+GAP 8.86 Dressing.ServerRoom.RackTrays.F4CableTray y -121.14 size 16.0,7.1,2.4
+GAP 8.86 Dressing.ServerRoom.RackTrays.F4CableTray y -121.14 size 16.0,7.1,2.4
+GAP 8.86 Dressing.ServerRoom.RackTrays.F4CableTray y -121.14 size 16.0,7.1,2.4
+GAP 8.86 Dressing.ServerRoom.RackTrays.F4CableTray y -121.14 size 16.0,7.1,2.4
+GAP 5.68 Dressing.RecordsOffice.F4WallClock y -119.75 size 1.5,1.5,0.2
+GAP 4.35 Dressing.RecordsOffice.WallTelephone y -125.65 size 0.7,2.1,1.2
+GAP 5.65 Dressing.RecordsOffice.EmergencyLight y -119.80 size 1.6,2.8,0.5
+GAP 0.42 Dressing.RecordsOffice.F4NoticeBoard2 y -125.01 size 3.7,2.8,0.3
+COLWIDER 0.8 Dressing.RecordsOffice.F4NoticeBoard2 vis 3.6999969482421875, 2.82000732421875, 0.257232666015625 col 5.1999969482421875, 3.1999969482421875, 0.20099639892578125
+GAP 4.72 Dressing.RecordsOffice.F4Thermos y -125.28 size 0.4,1.3,0.5
+GAP 7.20 Dressing.RecordsOffice.F4TapeReels y -122.80 size 0.8,0.4,0.8
+GAP 2.90 Dressing.RecordsOffice.F4GaugeBoard y -127.10 size 5.4,3.8,0.4
+GAP 3.15 Interactables.RadioSet y -126.85 size 1.7,4.7,4.7
+NOCOLLIDE Interactables.ServerDoorFrame 2.7899932861328125, 16, 9.60000228881836
+GAP 3.86 Interactables.CardReader y -126.14 size 0.5,1.9,1.1
+GAP 2.81 Interactables.Keycard y -127.19 size 1.0,0.0,1.0
+GAP 2.87 Interactables.WirePanel y -127.13 size 6.3,13.1,6.4
+GHOST Nov26.Paper col 1.206155776977539, 0.039581298828125, 1.341400146484375 at 8.38520336151123, -129.9630126953125, -111.879150390625
+GHOST Nov26.Paper col 0.9348907470703125, 0.03985595703125, 1.1640625 at -60.449424743652344, -129.9650115966797, -134.5474395751953
+GHOST Nov26.Paper col 1.2560195922851562, 0.04827880859375, 1.0655059814453125 at -35.259708404541016, -129.95899963378906, -121.26376342773438
+GHOST Nov26.Paper col 1.1243972778320312, 0.047454833984375, 1.2940139770507812 at 27.428621292114258, -129.9650115966797, -58.067909240722656
+GHOST Nov26.Paper col 1.3895950317382812, 0.042083740234375, 1.3361663818359375 at 59.58329391479492, -129.9630126953125, -59.428531646728516
+GHOST Nov26.Paper col 0.9679641723632812, 0.03118896484375, 1.1883468627929688 at -62.16901397705078, -129.96099853515625, -58.1738166809082
+GHOST Nov26.Paper col 0.95819091796875, 0.0491943359375, 1.1809539794921875 at -8.910664558410645, -129.96099853515625, -57.85856628417969
+OVER 4.12,0.19,4.12 Dressing.Circulation.F4PaperSheets3 | Interactables.Radios
+OVER 3.50,1.95,2.88 Dressing.Circulation.RV2_ArchiveStack | Interactables.Radios
+OVER 4.94,0.19,4.95 Dressing.Circulation.F4PaperSheets3 | Interactables.Radios
+OVER 1.90,4.00,3.36 Dressing.Circulation.MaintenanceCart | Interactables.Radios
+OVER 2.40,6.02,2.96 Dressing.Circulation.Stepladder | Interactables.Radios
+OVER 2.51,3.78,4.10 Dressing.Circulation.CableReel | Interactables.Radios
+OVER 1.20,1.24,1.97 Dressing.Circulation.F4Toolbox | Interactables.Radios
+OVER 2.57,0.16,1.92 Dressing.Circulation.F4CableCoil | Interactables.Radios
+OVER 3.70,2.82,0.26 Dressing.Circulation.F4NoticeBoard2 | Interactables.Radios
+OVER 0.74,1.91,0.68 Dressing.Circulation.FireExtinguisher | Interactables.Radios
+OVER 5.65,4.41,5.94 Dressing.Circulation.Workstation | Interactables.Radios
+OVER 1.40,1.62,1.40 Dressing.Circulation.HazardCone | Interactables.Radios
+OVER 1.40,1.62,1.40 Dressing.Circulation.HazardCone | Interactables.Radios
+OVER 0.74,1.91,0.68 Dressing.Circulation.FireExtinguisher | Interactables.Radios
+OVER 5.21,6.51,2.95 Dressing.BreakRoom.RF_BlenderKitchen | Interactables.Radios
+OVER 1.09,0.64,1.00 Dressing.BreakRoom.F4Lunchbox | Interactables.Radios
+OVER 0.60,1.30,0.52 Dressing.BreakRoom.F4Thermos | Interactables.Radios
+OVER 0.70,2.07,1.24 Dressing.BreakRoom.WallTelephone | Interactables.Radios
+OVER 2.34,3.26,2.37 Dressing.BreakRoom.F4StackChair | Interactables.Radios
+OVER 5.04,2.80,2.95 Dressing.BreakRoom.F4BreakTable | Interactables.Radios
+OVER 2.04,3.26,2.09 Dressing.BreakRoom.F4StackChair | Interactables.Radios
+OVER 1.50,1.50,0.24 Dressing.BreakRoom.F4WallClock | Dressing.LiveWires
+OVER 1.50,1.50,0.24 Dressing.BreakRoom.F4WallClock | Interactables.Radios
+OVER 2.77,1.32,2.18 Dressing.StoreRoom.Crate_plastic | Interactables.Radios
+OVER 4.36,0.19,0.82 Dressing.StoreRoom.StoresShelving | Dressing.StoreRoom.F4PaperSheets3
+OVER 5.57,6.98,2.06 Dressing.StoreRoom.StoresShelving | Interactables.Radios
+OVER 5.57,6.98,2.06 Dressing.StoreRoom.StoresShelving | Interactables.Radios
+OVER 3.46,1.95,2.83 Dressing.StoreRoom.RV2_ArchiveStack | Interactables.Radios
+OVER 3.60,1.95,3.03 Dressing.StoreRoom.RV2_ArchiveStack | Interactables.Radios
+OVER 3.99,2.20,4.23 Dressing.StoreRoom.RV2_SackPallet | Interactables.Radios
+OVER 1.87,9.09,1.48 Dressing.StoreRoom.F4Eyewash | Interactables.Radios
+OVER 1.63,2.76,0.50 Dressing.StoreRoom.EmergencyLight | Dressing.LiveWires
+OVER 1.63,2.76,0.50 Dressing.StoreRoom.EmergencyLight | Interactables.Radios
+OVER 4.54,0.19,4.55 Dressing.StoreRoom.F4PaperSheets3 | Interactables.Radios
+OVER 5.13,5.20,4.80 Dressing.StoreRoom.F4EndSuctionPump | Interactables.Radios
+OVER 6.40,5.43,4.20 Dressing.StoreRoom.F4ChemDosing | Interactables.Radios
+OVER 0.68,1.92,0.74 Dressing.StoreRoom.FireExtinguisher | Interactables.Radios
+OVER 3.80,0.19,3.79 Dressing.Clutter.Clutter_F4PaperSheets3 | Interactables.Radios
+OVER 4.72,0.19,4.73 Dressing.Clutter.Clutter_F4PaperSheets3 | Interactables.Radios
+OVER 4.48,0.19,4.47 Dressing.Clutter.Clutter_F4PaperSheets3 | Interactables.Radios
+OVER 4.07,0.19,4.08 Dressing.Clutter.Clutter_F4PaperSheets3 | Interactables.Radios
+OVER 3.90,0.19,3.89 Dressing.Clutter.Clutter_F4PaperSheets3 | Interactables.Radios
+OVER 3.70,2.82,0.26 Dressing.SupervisorOffice.F4NoticeBoard2 | Interactables.Radios
+OVER 1.44,2.24,1.35 Dressing.SupervisorOffice.WasteBin | Interactables.Radios
+OVER 0.29,3.27,1.25 Dressing.SupervisorOffice.F4StackChair | Dressing.SupervisorOffice.Workstation
+OVER 2.45,3.26,2.42 Dressing.SupervisorOffice.F4StackChair | Interactables.Radios
+OVER 1.24,1.58,1.57 Dressing.SupervisorOffice.F4WallFan | Dressing.LiveWires
+OVER 1.24,1.58,1.57 Dressing.SupervisorOffice.F4WallFan | Interactables.Radios
+OVER 1.64,4.39,2.30 Dressing.SupervisorOffice.FilingCabinet | Interactables.Radios
+OVER 9.40,6.01,8.75 Dressing.SupervisorOffice.F4SectionalTank | Dressing.LiveWires
+OVER 9.40,16.00,8.75 Dressing.SupervisorOffice.F4SectionalTank | Interactables.Radios
+OVER 1.99,6.01,3.30 Dressing.SupervisorOffice.F4ChartCabinet | Dressing.LiveWires
+OVER 1.99,16.00,3.30 Dressing.SupervisorOffice.F4ChartCabinet | Interactables.Radios
+OVER 5.02,0.19,5.01 Dressing.SupervisorOffice.F4PaperSheets3 | Interactables.Radios
+OVER 3.70,1.95,3.17 Dressing.SupervisorOffice.RV2_ArchiveStack | Interactables.Radios
+OVER 1.63,2.76,0.50 Dressing.SupervisorOffice.EmergencyLight | Dressing.LiveWires
+OVER 1.63,2.76,0.50 Dressing.SupervisorOffice.EmergencyLight | Interactables.Radios
+OVER 5.70,4.89,6.09 Dressing.SupervisorOffice.Workstation | Interactables.Radios
+OVER 1.16,6.54,4.99 Dressing.SupervisorOffice.F4BinderShelf2 | Interactables.Radios
+OVER 1.16,6.54,4.99 Dressing.SupervisorOffice.F4BinderShelf2 | Interactables.Radios
+OVER 2.30,4.71,1.64 Dressing.SupervisorOffice.FilingCabinet | Interactables.Radios
+OVER 2.43,1.70,0.27 Dressing.SupervisorOffice.VentGrate | Interactables.Radios
+OVER 3.45,2.49,1.05 Dressing.SupervisorOffice.WorkOrderShelf | Interactables.Radios
+OVER 1.50,1.50,0.24 Dressing.SupervisorOffice.F4WallClock | Dressing.LiveWires
+OVER 1.50,1.50,0.24 Dressing.SupervisorOffice.F4WallClock | Interactables.Radios
+OVER 2.83,5.66,5.72 Dressing.CorridorServices.Service_MechanicalBench | Interactables.Radios
+OVER 4.74,0.37,2.93 Dressing.CorridorServices.ScaffoldTower | Dressing.LiveWires
+OVER 2.09,6.98,5.57 Dressing.CorridorServices.StoresShelving | Interactables.Radios
+OVER 1.79,4.26,2.97 Dressing.CorridorServices.MotorOnStand | Interactables.Radios
+OVER 2.60,2.24,3.19 Dressing.CorridorServices.Crate_steel | Interactables.Radios
+OVER 5.00,3.95,1.90 Dressing.CorridorServices.F4Compressor | Interactables.Radios
+OVER 5.72,5.66,2.90 Dressing.CorridorServices.F4Workbench2 | Interactables.Radios
+OVER 3.50,2.20,3.78 Dressing.CorridorServices.RV2_SackPallet | Interactables.Radios
+OVER 5.57,6.98,2.09 Dressing.CorridorServices.F4PartsShelf | Interactables.Radios
+OVER 1.63,2.76,0.50 Dressing.CorridorServices.EmergencyLight | Dressing.LiveWires
+OVER 2.00,6.01,0.81 Dressing.CorridorServices.IsolatorSwitch | Dressing.LiveWires
+OVER 3.45,2.49,1.05 Dressing.CorridorServices.WorkOrderShelf | Interactables.Radios
+OVER 2.43,1.70,0.27 Dressing.CorridorServices.VentGrate | Interactables.Radios
+OVER 1.63,2.76,0.50 Dressing.CorridorServices.EmergencyLight | Dressing.LiveWires
+OVER 1.63,2.76,0.50 Dressing.CorridorServices.EmergencyLight | Interactables.Radios
+OVER 1.63,2.76,0.50 Dressing.CorridorServices.EmergencyLight | Dressing.LiveWires
+OVER 0.50,2.76,1.63 Dressing.CorridorServices.EmergencyLight | Dressing.LiveWires
+OVER 0.50,2.76,1.63 Dressing.CorridorServices.EmergencyLight | Interactables.Radios
+OVER 1.96,6.01,3.80 Dressing.CorridorServices.MainDisconnect | Dressing.LiveWires
+OVER 1.96,13.30,3.80 Dressing.CorridorServices.MainDisconnect | Interactables.Radios
+OVER 0.27,1.70,2.43 Dressing.CorridorServices.VentGrate | Interactables.Radios
+OVER 0.74,1.92,0.68 Dressing.CorridorServices.FireExtinguisher | Interactables.Radios
+OVER 0.74,1.92,0.68 Dressing.CorridorServices.FireExtinguisher | Interactables.Radios
+OVER 0.27,1.70,2.43 Dressing.CorridorServices.VentGrate | Interactables.Radios
+OVER 0.70,2.07,1.24 Dressing.CorridorServices.WallTelephone | Interactables.Radios
+OVER 0.27,2.82,3.70 Dressing.CorridorServices.InspectionBoard | Interactables.Radios
+OVER 6.08,9.06,2.67 Dressing.CorridorServices.DistributionCubicle_4 | Interactables.Radios
+OVER 0.73,1.92,0.68 Dressing.CorridorServices.FireExtinguisher | Interactables.Radios
+OVER 0.50,2.76,1.63 Dressing.CorridorServices.EmergencyLight | Dressing.LiveWires
+OVER 2.25,11.15,0.93 Dressing.CorridorServices.MeterCabinet | Interactables.Radios
+OVER 3.80,13.30,1.96 Dressing.CorridorServices.MainDisconnect | Interactables.Radios
+OVER 6.55,8.25,3.36 Dressing.CorridorServices.RV2_Gantry | Interactables.Radios
+OVER 3.70,2.82,0.27 Dressing.CorridorServices.InspectionBoard | Interactables.Radios
+OVER 1.24,2.07,0.70 Dressing.CorridorServices.WallTelephone | Interactables.Radios
+OVER 1.63,2.76,0.50 Dressing.CorridorServices.EmergencyLight | Interactables.Radios
+OVER 2.43,1.70,0.27 Dressing.CorridorServices.VentGrate | Interactables.Radios
+OVER 0.68,1.92,0.74 Dressing.CorridorServices.FireExtinguisher | Interactables.Radios
+OVER 6.04,4.49,5.65 Dressing.MonitoringRoom.Workstation | Interactables.Radios
+OVER 3.38,1.95,2.73 Dressing.MonitoringRoom.RV2_ArchiveStack | Interactables.Radios
+OVER 9.02,7.55,2.88 Dressing.MonitoringRoom.F4CRTBank | Interactables.Radios
+OVER 1.64,4.71,2.30 Dressing.MonitoringRoom.FilingCabinet | Interactables.Radios
+OVER 3.45,2.49,1.05 Dressing.MonitoringRoom.WorkOrderShelf | Interactables.Radios
+OVER 0.26,2.82,3.70 Dressing.MonitoringRoom.F4NoticeBoard2 | Interactables.Radios
+OVER 1.01,6.01,3.08 Dressing.MonitoringRoom.F4HoseReel | Dressing.LiveWires
+OVER 1.01,13.13,3.08 Dressing.MonitoringRoom.F4HoseReel | Interactables.Radios
+OVER 8.38,6.01,3.70 Dressing.MonitoringRoom.F4UVReactor | Dressing.LiveWires
+OVER 7.00,16.00,3.70 Dressing.MonitoringRoom.F4UVReactor | Interactables.Radios
+OVER 0.83,4.49,5.69 Dressing.MonitoringRoom.Workstation | Interactables.Radios
+OVER 1.44,2.24,1.35 Dressing.MonitoringRoom.WasteBin | Interactables.Radios
+OVER 3.10,4.33,3.21 Dressing.MonitoringRoom.F4DiskCabinet2 | Interactables.Radios
+OVER 1.24,1.58,1.57 Dressing.MonitoringRoom.F4WallFan | Dressing.LiveWires
+OVER 1.24,1.58,1.57 Dressing.MonitoringRoom.F4WallFan | Interactables.Radios
+OVER 5.32,6.24,2.02 Dressing.LockerRoom.F4Lockers | Interactables.Radios
+OVER 0.26,2.82,3.70 Dressing.LockerRoom.F4NoticeBoard2 | Interactables.Radios
+OVER 2.92,1.93,2.76 Dressing.LockerRoom.F4WaterJugs | Interactables.Radios
+OVER 2.19,2.14,1.45 Dressing.LockerRoom.F4Cans | Interactables.Radios
+OVER 0.87,1.37,0.84 Dressing.LockerRoom.F4Lantern | Interactables.Radios
+OVER 0.27,1.70,2.43 Dressing.LockerRoom.VentGrate | Interactables.Radios
+OVER 1.24,1.58,1.57 Dressing.LockerRoom.F4WallFan | Dressing.LiveWires
+OVER 1.24,1.58,1.57 Dressing.LockerRoom.F4WallFan | Interactables.Radios
+OVER 2.09,3.26,2.04 Dressing.LockerRoom.F4StackChair | Interactables.Radios
+OVER 5.32,6.24,2.02 Dressing.LockerRoom.F4Lockers | Interactables.Radios
+OVER 5.32,6.24,2.02 Dressing.LockerRoom.F4Lockers | Interactables.Radios
+OVER 6.20,1.88,2.02 Dressing.LockerRoom.F4Cot | Interactables.Radios
+OVER 1.35,2.24,1.43 Dressing.LockerRoom.WasteBin | Interactables.Radios
+OVER 10.39,6.01,4.80 Dressing.CoreRoom.F4VerticalPump | Dressing.LiveWires
+OVER 10.39,6.01,4.80 Dressing.CoreRoom.F4VerticalPump | Dressing.LiveWires
+OVER 2.47,6.01,7.58 Dressing.CoreRoom.F4MCC | Dressing.LiveWires
+OVER 2.47,6.01,7.58 Dressing.CoreRoom.F4MCC | Dressing.LiveWires
+OVER 8.55,6.01,3.20 Dressing.CoreRoom.F4FilterUnit | Dressing.LiveWires
+OVER 8.55,6.01,3.20 Dressing.CoreRoom.F4FilterUnit | Dressing.LiveWires
+OVER 13.99,11.48,4.81 Dressing.CoreRoom.MainCore | Dressing.CoreRoom.CoreSurrounds.BW5_CorePlatformR
+OVER 5.71,5.90,2.38 Dressing.CoreRoom.MainCore | Dressing.CoreRoom.CoreSurrounds.BW5_CoreCoolingR
+OVER 13.97,0.70,13.90 Dressing.CoreRoom.MainCore | Dressing.CoreRoom.CoreSurrounds.BW5_CoreBaseR
+OVER 14.04,4.24,14.04 Dressing.CoreRoom.MainCore | Dressing.CoreRoom.CoreSurrounds.BW5_CoreClampR
+OVER 14.04,4.74,10.50 Dressing.CoreRoom.MainCore | Dressing.LiveWires
+OVER 5.71,5.87,3.44 Dressing.CoreRoom.CoreSurrounds.BW5_CorePlatformR | Dressing.CoreRoom.CoreSurrounds.BW5_CoreCoolingR
+OVER 13.92,0.68,4.74 Dressing.CoreRoom.CoreSurrounds.BW5_CorePlatformR | Dressing.CoreRoom.CoreSurrounds.BW5_CoreBaseR
+OVER 14.25,0.99,5.87 Dressing.CoreRoom.CoreSurrounds.BW5_CorePlatformR | Dressing.CoreRoom.CoreSurrounds.BW5_CoreClampR
+OVER 14.25,1.49,5.87 Dressing.CoreRoom.CoreSurrounds.BW5_CorePlatformR | Dressing.LiveWires
+OVER 5.71,0.70,2.31 Dressing.CoreRoom.CoreSurrounds.BW5_CoreCoolingR | Dressing.CoreRoom.CoreSurrounds.BW5_CoreBaseR
+OVER 2.36,0.19,0.86 Dressing.CoreRoom.CoreSurrounds.BW5_CoreTrenchR | Dressing.CoreRoom.CoreSurrounds.BW5_RebootDeskR
+OVER 2.36,0.17,0.78 Dressing.CoreRoom.CoreSurrounds.BW5_CoreTrenchR | Interactables.RebootConsole
+OVER 2.30,0.41,2.30 Dressing.CoreRoom.CoreSurrounds.BW5_RebootButtonBaseR | Dressing.CoreRoom.CoreSurrounds.BW5_RebootCapR
+OVER 2.70,0.76,2.70 Dressing.CoreRoom.CoreSurrounds.BW5_RebootButtonBaseR | Dressing.CoreRoom.CoreSurrounds.BW5_RebootDeskR
+OVER 2.70,0.76,2.70 Dressing.CoreRoom.CoreSurrounds.BW5_RebootButtonBaseR | Interactables.RebootConsole
+OVER 8.79,1.38,8.92 Dressing.CoreRoom.CoreSurrounds.BW5_CoreClampR | Dressing.CoreRoom.CoreSurrounds.BW5_CoreFeedsR
+OVER 17.60,5.51,12.28 Dressing.CoreRoom.CoreSurrounds.BW5_CoreClampR | Dressing.LiveWires
+OVER 8.79,1.37,7.34 Dressing.CoreRoom.CoreSurrounds.BW5_CoreFeedsR | Dressing.LiveWires
+OVER 2.30,0.41,2.30 Dressing.CoreRoom.CoreSurrounds.BW5_RebootCapR | Dressing.CoreRoom.CoreSurrounds.BW5_RebootDeskR
+OVER 2.30,0.41,2.30 Dressing.CoreRoom.CoreSurrounds.BW5_RebootCapR | Interactables.RebootConsole
+OVER 1.24,1.33,1.40 Dressing.CoreRoom.CoreSurrounds.BW5_PAHornR | Dressing.LiveWires
+OVER 12.40,12.00,4.00 Dressing.CoreRoom.CoreSurrounds.BW5_RebootDeskR | Interactables.RebootConsole
+OVER 1.50,1.50,0.24 Dressing.LiveWires | Dressing.ControlRoom.F4WallClock
+OVER 10.00,6.01,0.84 Dressing.LiveWires | Dressing.ControlRoom.F4Annunciator
+OVER 10.00,6.01,0.84 Dressing.LiveWires | Dressing.ControlRoom.F4Annunciator
+OVER 1.24,1.58,1.57 Dressing.LiveWires | Dressing.ControlRoom.F4WallFan
+OVER 3.05,0.23,4.23 Dressing.LiveWires | Dressing.ServerRoom.F4ServerRack
+OVER 3.05,0.23,4.28 Dressing.LiveWires | Dressing.ServerRoom.F4ServerRack
+OVER 0.49,0.23,4.28 Dressing.LiveWires | Dressing.ServerRoom.F4ServerRack
+OVER 3.05,0.23,4.19 Dressing.LiveWires | Dressing.ServerRoom.F4ServerRack
+OVER 7.10,6.01,1.60 Dressing.LiveWires | Dressing.WiringRoom.F4TerminalFrame
+OVER 7.10,6.01,1.60 Dressing.LiveWires | Dressing.WiringRoom.F4TerminalFrame
+OVER 9.10,6.01,3.40 Dressing.LiveWires | Dressing.WiringRoom.F4FuelTank
+OVER 7.10,6.01,1.60 Dressing.LiveWires | Dressing.WiringRoom.F4TerminalFrame
+OVER 7.10,6.01,1.60 Dressing.LiveWires | Dressing.WiringRoom.F4TerminalFrame
+OVER 8.50,6.01,2.71 Dressing.LiveWires | Dressing.WiringRoom.F4Generator
+OVER 1.27,3.74,1.27 Dressing.LiveWires | Dressing.HangingWires.Clutter_DanglingWires
+OVER 1.24,4.50,1.24 Dressing.LiveWires | Dressing.HangingWires.Clutter_DanglingWires
+OVER 1.27,4.50,1.27 Dressing.LiveWires | Dressing.HangingWires.Clutter_DanglingWires
+OVER 1.50,1.50,0.24 Dressing.LiveWires | Dressing.RecordsOffice.F4WallClock
+OVER 0.72,5.99,4.40 Dressing.LiveWires | Dressing.RecordsOffice.F4Analyser
+OVER 1.63,2.76,0.50 Dressing.LiveWires | Dressing.RecordsOffice.EmergencyLight
+OVER 3.06,6.01,20.72 Dressing.LiveWires | Dressing.RecordsOffice.F4Header
+OVER 4.74,5.99,9.05 Dressing.LiveWires | Dressing.RecordsOffice.F4ChlorineRack
+OVER 202.03,6.01,60.00 Dressing.LiveWires | Interactables.Radios
+OVER 2.79,6.01,9.37 Dressing.LiveWires | Interactables.ServerDoorFrame
+OVER 3.05,6.00,12.50 Dressing.LiveWires | Interactables.BreakerBank
+OVER 6.30,5.99,6.38 Dressing.LiveWires | Interactables.WirePanel
+OVER 1.15,4.90,1.15 Dressing.LiveWires | Nov26.BW5_HangingWiresB
+OVER 1.27,5.60,1.27 Dressing.LiveWires | Nov26.BW5_HangingWiresA
+OVER 1.15,4.50,1.15 Dressing.LiveWires | Nov26.BW5_HangingWiresB
+OVER 1.23,5.90,1.23 Dressing.LiveWires | Nov26.BW5_HangingWiresA
+OVER 10.42,7.55,2.76 Dressing.ControlRoom.F4CRTBank | Interactables.Radios
+OVER 6.04,4.43,5.77 Dressing.ControlRoom.Workstation | Interactables.Radios
+OVER 10.42,7.55,2.76 Dressing.ControlRoom.F4CRTBank | Interactables.Radios
+OVER 1.44,2.24,1.35 Dressing.ControlRoom.WasteBin | Interactables.Radios
+OVER 1.25,1.50,0.19 Dressing.ControlRoom.F4WallClock | Dressing.ControlRoom.F4Annunciator
+OVER 1.50,1.50,0.24 Dressing.ControlRoom.F4WallClock | Interactables.Radios
+OVER 2.51,7.18,3.20 Dressing.ControlRoom.F4TapeDrive | Interactables.Radios
+OVER 2.51,7.18,3.20 Dressing.ControlRoom.F4TapeDrive | Interactables.Radios
+OVER 3.30,1.95,2.62 Dressing.ControlRoom.RV2_ArchiveStack | Interactables.Radios
+OVER 10.00,13.59,0.84 Dressing.ControlRoom.F4Annunciator | Interactables.Radios
+OVER 10.00,13.59,0.84 Dressing.ControlRoom.F4Annunciator | Interactables.Radios
+OVER 1.16,6.54,4.99 Dressing.ControlRoom.F4BinderShelf2 | Interactables.Radios
+OVER 1.24,1.58,1.57 Dressing.ControlRoom.F4WallFan | Interactables.Radios
+OVER 2.81,6.81,3.60 Dressing.ControlRoom.F4UPSCabinet2 | Interactables.Radios
+OVER 3.33,5.04,8.20 Dressing.ControlRoom.F4OperatorConsole | Interactables.Radios
+OVER 6.04,4.91,6.16 Dressing.ControlRoom.Workstation | Interactables.Radios
+OVER 1.35,1.25,2.03 Dressing.ControlRoom.F4Toolbox | Interactables.Radios
+OVER 2.59,0.16,2.19 Dressing.ControlRoom.F4CableCoil | Interactables.Radios
+OVER 6.04,4.91,5.62 Dressing.ControlRoom.Workstation | Interactables.Radios
+OVER 3.21,4.33,3.10 Dressing.ControlRoom.F4DiskCabinet2 | Interactables.Radios
+OVER 1.86,5.58,1.50 Dressing.ControlRoom.F4WaterCooler | Interactables.Radios
+OVER 5.05,0.19,5.04 Dressing.ControlRoom.F4PaperSheets3 | Interactables.Radios
+OVER 6.04,4.91,6.16 Dressing.ControlRoom.Workstation | Interactables.Radios
+OVER 1.10,16.00,6.52 Dressing.ServerRoom.F4BatteryRack | Interactables.Radios
+OVER 4.77,16.00,1.60 Dressing.WiringRoom.F4TerminalFrame | Interactables.Radios
+OVER 2.01,0.16,1.59 Dressing.WiringRoom.F4CableCoil | Interactables.Radios
+OVER 1.27,3.74,1.27 Dressing.HangingWires.Clutter_DanglingWires | Interactables.Radios
+OVER 1.24,4.50,1.24 Dressing.HangingWires.Clutter_DanglingWires | Interactables.Radios
+OVER 1.27,4.50,1.27 Dressing.HangingWires.Clutter_DanglingWires | Interactables.Radios
+OVER 2.51,7.18,3.20 Dressing.RecordsOffice.F4TapeDrive | Interactables.Radios
+OVER 1.50,1.50,0.24 Dressing.RecordsOffice.F4WallClock | Interactables.Radios
+OVER 2.51,7.18,3.20 Dressing.RecordsOffice.F4TapeDrive | Interactables.Radios
+OVER 1.64,4.71,2.30 Dressing.RecordsOffice.FilingCabinet | Interactables.Radios
+OVER 1.64,4.71,2.30 Dressing.RecordsOffice.FilingCabinet | Interactables.Radios
+OVER 1.64,4.71,2.30 Dressing.RecordsOffice.FilingCabinet | Interactables.Radios
+OVER 0.70,2.07,1.24 Dressing.RecordsOffice.WallTelephone | Interactables.Radios
+OVER 6.20,5.10,2.14 Dressing.RecordsOffice.F4SampleBench | Interactables.Radios
+OVER 0.72,15.97,4.40 Dressing.RecordsOffice.F4Analyser | Interactables.Radios
+OVER 1.63,2.76,0.50 Dressing.RecordsOffice.EmergencyLight | Interactables.Radios
+OVER 3.70,2.82,0.26 Dressing.RecordsOffice.F4NoticeBoard2 | Interactables.Radios
+OVER 1.64,4.71,2.30 Dressing.RecordsOffice.FilingCabinet | Interactables.Radios
+OVER 5.06,0.19,5.06 Dressing.RecordsOffice.F4PaperSheets3 | Interactables.Radios
+OVER 1.20,0.31,1.74 Dressing.RecordsOffice.F4PaperBalls3 | Interactables.Radios
+OVER 5.40,3.80,0.40 Dressing.RecordsOffice.F4GaugeBoard | Interactables.Radios
+OVER 3.06,16.00,20.72 Dressing.RecordsOffice.F4Header | Interactables.Radios
+OVER 4.74,15.97,9.05 Dressing.RecordsOffice.F4ChlorineRack | Interactables.Radios
+OVER 6.04,4.41,5.68 Dressing.RecordsOffice.Workstation | Interactables.Radios
+OVER 12.50,6.08,3.41 Interactables.MainControlDesk | Interactables.Radios
+OVER 2.79,16.00,9.60 Interactables.Radios | Interactables.ServerDoorFrame
+OVER 0.47,1.89,1.10 Interactables.Radios | Interactables.CardReader
+OVER 0.76,9.00,8.00 Interactables.Radios | Interactables.ServerDoor
+OVER 3.05,15.99,12.50 Interactables.Radios | Interactables.BreakerBank
+OVER 1.15,4.90,1.15 Interactables.Radios | Nov26.BW5_HangingWiresB
+OVER 1.27,5.60,1.27 Interactables.Radios | Nov26.BW5_HangingWiresA
+OVER 0.76,9.00,8.00 Interactables.ServerDoorFrame | Interactables.ServerDoor
+HIDDEN parts 1490 ghosts with collision 22

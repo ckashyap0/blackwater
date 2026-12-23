@@ -1,0 +1,201 @@
+[   2.3] act DialDesk spot sent BW4JobDials
+[   4.1] Dials
+[   9.7] win_Dials saved
+[   9.8] cancel Dials
+[  13.3] after_Dials saved
+[   1.8] act UploadTerminal at -146.35000610351562, 20, -64 los=true blocked=0 label=UPLOAD LOGS sent BW4JobUpload
+[   7.4] fired Upload
+[   8.1] stage=Jobs | text=Do the jobs on your list (1/5) | done=Upload | reboot=nil | life=Alive | pos=-146.35009765625, 23.625, -64
+[   8.2] order [2, 1, 3, 5, 4]
+[  10.3] act BreakerHit2 at 19.700000762939453, 20, -85.2019271850586 los=true blocked=0 label=PULL sent BW4Breaker2
+[  12.7] act BreakerHit3 at 19.700000762939453, 20, -87.40192413330078 los=true blocked=0 label=PULL sent BW4Breaker3
+[  13.1] wrong lever: Wrong order! The breakers tripped. Check the screen and start again.
+[  14.9] act WirePanel at -115.99517059326172, 20, -116.13018035888672 los=true blocked=0 label=FIX WIRES sent BW4JobWires
+[  15.3] fired Wires
+[  16.0] stage=Jobs | text=Do the jobs on your list (2/5) | done=Upload,Wires | reboot=nil | life=Alive | pos=-115.998291015625, 23.624755859375, -115.947509765625
+[  18.2] act RadioSet at 116.61000061035156, 23.14999771118164, -75.45702362060547 los=true blocked=1 label=TUNE RADIO sent BW4JobRadio
+[  21.6] cctv beside the desk gui=MartyF4CCTV enabled=false adornee=nil feedParts=0 nearest=F4CRT3__Screen dist=0.5 at=99.19805908203125, 23.832000732421875, -66.37592315673828 cam=86, 34.399993896484375, -134.5 viewport=1106, 804
+[  21.7] fired Radio
+[  23.9] stage=Jobs | text=Do the jobs on your list (3/5) | done=Upload,Wires,Radio | reboot=nil | life=Alive | pos=115.937255859375, 23.624755859375, -74.301025390625
+[  24.1] cctv gui=MartyF4CCTV enabled=false adornee=nil feedParts=0 nearest=F4CRT3__Screen dist=0.5 at=99.19805908203125, 23.832000732421875, -66.37592315673828 cam=86, 34.399993896484375, -134.5 viewport=1106, 804
+[  25.9] act DialDesk spot sent BW4JobDials
+[  26.4] fired Dials
+[  27.1] stage=Jobs | text=Do the jobs on your list (4/5) | done=Upload,Wires,Dials,Radio | reboot=nil | life=Alive | pos=0.000732421875, 23.624755859375, -95.500244140625
+[  29.2] act BreakerHit2 at 19.700000762939453, 20, -85.2019271850586 los=true blocked=0 label=PULL sent BW4Breaker2
+[  31.8] act BreakerHit1 at 21.976457595825195, 20, -82.70222473144531 los=true blocked=0 label=PULL sent BW4Breaker1
+[  34.3] act BreakerHit3 at 19.700000762939453, 20, -87.40192413330078 los=true blocked=0 label=PULL sent BW4Breaker3
+[  36.7] act BreakerHit5 at 19.700000762939453, 20, -91.80192565917969 los=true blocked=0 label=PULL sent BW4Breaker5
+[  39.2] act BreakerHit4 at 19.700000762939453, 20, -89.60192108154297 los=true blocked=0 label=PULL sent BW4Breaker4
+[  39.7] stage=Reboot | text=Restart the system: press the red button in the Core Room | done=Upload,Wires,Breakers,Dials,Radio | reboot=nil | life=Alive | pos=19.084716796875, 23.624755859375, -88.913330078125
+[  39.9] dark MartyState=Hidden me=19.084716796875, 23.624755859375, -88.913330078125 life=Alive
+JOBSDONE
+Tue, Dec 22, 2026 11:25:09 PM
+DARKDONE
+Tue, Dec 22, 2026 11:25:52 PM
+[   0.2] stage=Reboot | text=Restart the system: press the red button in the Core Room | done=Upload,Wires,Breakers,Dials,Radio | reboot=nil | life=Alive | pos=-0.00048828125, 23.6376953125, -174.00048828125
+[   2.8] act RebootButton at 3, 23.425003051757812, -181.10000610351562 los=true blocked=0 label=RESTART sent BW4Reboot
+[   3.2] stage=Reboot | text=Stay in the core room while it restarts (1%) | done=Upload,Wires,Breakers,Dials,Radio | reboot=1.6 | life=Alive | pos=3.23291015625, 27.0498046875, -181.10400390625
+[   3.3] server log on
+[   3.6] steer ready
+[  37.2] chase is on stage=Lift | text=Get in the lift and go down | done=Upload,Wires,Breakers,Dials,Radio | reboot=100 | life=Alive | pos=8, 23.625, -172
+[  62.9] ended nil Dead Success stam 100 24.0 s of keys
+[  64.6] 
+0.0 me 8,-172 v0.0 marty - Gone gap - life Alive
+0.1 me 8,-172 v0.0 marty - Gone gap - life Alive
+0.3 me 8,-172 v0.0 marty - Gone gap - life Alive
+0.4 me 8,-172 v0.0 marty - Gone gap - life Alive
+0.5 me 8,-172 v0.0 marty - Gone gap - life Alive
+0.6 me 8,-172 v0.0 marty - Gone gap - life Alive
+0.7 me 8,-172 v0.0 marty - Gone gap - life Alive
+0.8 me 8,-172 v0.0 marty - Gone gap - life Alive
+1.0 me 8,-172 v0.0 marty - Gone gap - life Alive
+1.1 me 8,-172 v0.0 marty - Gone gap - life Alive
+1.2 me 8,-172 v0.0 marty -80,-64 Chase gap 139.4 life Alive
+1.3 me 8,-172 v0.0 marty -80,-64 Chase gap 139.4 life Alive
+1.5 me 8,-172 v0.0 marty -80,-64 Chase gap 139.4 life Alive
+1.6 me 8,-172 v0.0 marty -80,-64 Chase gap 139.4 life Alive
+1.9 me 8,-172 v0.0 marty -80,-64 Chase gap 139.4 life Alive
+2.1 me 8,-172 v0.0 marty -80,-64 Chase gap 139.4 life Alive
+2.3 me 8,-172 v0.0 marty -80,-64 Chase gap 139.4 life Alive
+2.5 me 8,-172 v0.0 marty -80,-64 Chase gap 139.4 life Alive
+2.7 me 8,-172 v0.0 marty -80,-64 Chase gap 139.4 life Alive
+2.8 me 8,-172 v0.0 marty -80,-64 Chase gap 139.4 life Alive
+2.9 me 8,-172 v0.0 marty -80,-64 Chase gap 139.4 life Alive
+3.1 me 8,-172 v0.0 marty -80,-64 Chase gap 139.4 life Alive
+3.2 me 8,-172 v0.0 marty -80,-64 Chase gap 139.4 life Alive
+3.3 me 8,-172 v0.0 marty -80,-64 Chase gap 139.4 life Alive
+3.5 me 8,-172 v0.0 marty -78,-65 Chase gap 137.1 life Alive
+3.6 me 8,-172 v0.0 marty -78,-65 Chase gap 137.1 life Alive
+3.7 me 8,-172 v0.0 marty -76,-66 Chase gap 134.7 life Alive
+3.8 me 8,-172 v0.0 marty -76,-66 Chase gap 134.7 life Alive
+3.9 me 8,-172 v0.0 marty -73,-68 Chase gap 132.0 life Alive
+4.0 me 8,-172 v0.0 marty -73,-68 Chase gap 132.0 life Alive
+4.2 me 8,-172 v0.0 marty -71,-69 Chase gap 129.4 life Alive
+4.3 me 8,-172 v0.0 marty -71,-69 Chase gap 129.4 life Alive
+4.4 me 8,-172 v0.0 marty -69,-71 Chase gap 126.7 life Alive
+4.5 me 8,-172 v0.0 marty -68,-74 Chase gap 124.3 life Alive
+4.6 me 8,-172 v0.0 marty -68,-74 Chase gap 124.3 life Alive
+4.8 me 8,-172 v0.0 marty -68,-77 Chase gap 122.1 life Alive
+4.9 me 8,-172 v0.0 marty -68,-77 Chase gap 122.1 life Alive
+5.0 me 8,-172 v0.0 marty -68,-79 Chase gap 119.7 life Alive
+5.1 me 8,-172 v0.0 marty -68,-79 Chase gap 119.7 life Alive
+5.2 me 8,-172 v0.0 marty -66,-82 Chase gap 116.7 life Alive
+5.3 me 8,-172 v0.0 marty -66,-84 Chase gap 115.1 life Alive
+5.5 me 8,-172 v0.0 marty -66,-84 Chase gap 115.1 life Alive
+5.6 me 8,-172 v0.0 marty -64,-87 Chase gap 112.1 life Alive
+5.7 me 8,-172 v0.0 marty -64,-87 Chase gap 112.1 life Alive
+5.8 me 8,-172 v0.0 marty -64,-89 Chase gap 109.6 life Alive
+5.9 me 8,-172 v0.0 marty -64,-89 Chase gap 109.6 life Alive
+6.0 me 8,-172 v0.0 marty -64,-93 Chase gap 106.7 life Alive
+6.1 me 8,-172 v0.0 marty -64,-93 Chase gap 106.7 life Alive
+6.3 me 8,-172 v0.0 marty -64,-97 Chase gap 104.6 life Alive
+6.4 me 8,-172 v0.0 marty -64,-97 Chase gap 104.6 life Alive
+6.5 me 8,-172 v0.0 marty -64,-97 Chase gap 104.6 life Alive
+6.6 me 8,-172 v0.0 marty -64,-100 Chase gap 102.1 life Alive
+6.7 me 8,-172 v0.0 marty -64,-100 Chase gap 102.1 life Alive
+6.8 me 8,-172 v0.0 marty -64,-103 Chase gap 99.6 life Alive
+7.0 me 8,-172 v0.0 marty -64,-106 Chase gap 97.6 life Alive
+7.1 me 8,-172 v0.0 marty -64,-106 Chase gap 97.6 life Alive
+7.2 me 8,-172 v0.0 marty -64,-109 Chase gap 95.5 life Alive
+7.4 me 8,-172 v0.0 marty -64,-109 Chase gap 95.5 life Alive
+7.5 me 8,-172 v0.0 marty -64,-113 Chase gap 93.4 life Alive
+7.7 me 8,-172 v0.0 marty -64,-116 Chase gap 91.5 life Alive
+8.0 me 8,-172 v0.0 marty -64,-116 Chase gap 91.5 life Alive
+8.2 me 8,-172 v0.0 marty -62,-121 Chase gap 86.4 life Alive
+8.4 me 8,-172 v0.0 marty -59,-122 Chase gap 83.6 life Alive
+8.6 me 8,-172 v0.0 marty -56,-123 Chase gap 81.0 life Alive
+8.7 me 8,-172 v0.0 marty -53,-123 Chase gap 78.4 life Alive
+8.9 me 8,-172 v0.0 marty -53,-123 Chase gap 78.4 life Alive
+9.0 me 8,-172 v0.0 marty -50,-124 Chase gap 75.6 life Alive
+9.1 me 8,-172 v0.0 marty -50,-124 Chase gap 75.6 life Alive
+9.4 me 8,-172 v0.0 marty -46,-125 Chase gap 72.3 life Alive
+9.9 me 8,-172 v0.0 marty -42,-125 Chase gap 68.7 life Alive
+10.3 me 8,-172 v0.0 marty -35,-126 Chase gap 63.2 life Alive
+10.7 me 8,-172 v0.0 marty -31,-127 Chase gap 59.5 life Alive
+11.0 me 8,-172 v0.0 marty -24,-128 Chase gap 54.8 life Alive
+11.1 me 8,-172 v0.0 marty -21,-128 Chase gap 52.9 life Alive
+11.2 me 8,-172 v0.0 marty -21,-128 Chase gap 52.9 life Alive
+11.4 me 8,-172 v0.0 marty -18,-128 Chase gap 51.3 life Alive
+11.5 me 8,-172 v0.0 marty -15,-129 Chase gap 48.6 life Alive
+11.7 me 8,-172 v0.0 marty -15,-129 Chase gap 48.6 life Alive
+12.0 me 8,-172 v0.0 marty -12,-130 Chase gap 46.6 life Alive
+12.2 me 8,-172 v0.0 marty -7,-133 Chase gap 42.5 life Alive
+12.3 me 8,-172 v0.0 marty -7,-133 Chase gap 42.5 life Alive
+12.4 me 8,-172 v0.0 marty -5,-135 Chase gap 39.0 life Alive
+12.5 me 8,-172 v0.0 marty -5,-138 Chase gap 36.2 life Alive
+12.7 me 8,-172 v0.0 marty -5,-138 Chase gap 36.2 life Alive
+13.0 me 8,-172 v0.0 marty -4,-141 Chase gap 33.1 life Alive
+13.1 me 8,-172 v0.0 marty -3,-145 Chase gap 29.7 life Alive
+13.3 me 8,-172 v0.0 marty -3,-145 Chase gap 29.7 life Alive
+13.6 me 8,-172 v0.0 marty -4,-149 Chase gap 25.8 life Alive
+13.7 me 8,-172 v0.0 marty -3,-154 Chase gap 21.4 life Alive
+14.0 me 8,-172 v0.0 marty -3,-154 Chase gap 21.4 life Alive
+14.1 me 8,-172 v0.0 marty -5,-156 Chase gap 20.9 life Alive
+14.2 me 8,-172 v0.0 marty -5,-156 Chase gap 20.9 life Alive
+14.4 me 8,-172 v0.0 marty -4,-160 Chase gap 17.4 life Alive
+14.5 me 8,-172 v0.0 marty -4,-160 Chase gap 17.4 life Alive
+14.6 me 8,-172 v0.0 marty -7,-162 Chase gap 18.4 life Alive
+14.8 me 8,-172 v0.0 marty -9,-163 Chase gap 19.1 life Alive
+14.9 me 8,-172 v0.0 marty -9,-163 Chase gap 19.1 life Alive
+15.1 me 8,-172 v0.0 marty -9,-163 Chase gap 19.1 life Alive
+15.3 me 8,-172 v0.0 marty -8,-169 Chase gap 16.6 life Alive
+15.4 me 8,-172 v0.0 marty -8,-169 Chase gap 16.6 life Alive
+15.5 me 8,-172 v0.0 marty -6,-172 Chase gap 14.0 life Alive
+15.7 me 8,-172 v0.0 marty -6,-172 Chase gap 14.0 life Alive
+15.8 me 8,-172 v0.0 marty -1,-172 Chase gap 9.2 life Alive
+16.0 me 8,-172 v0.0 marty -1,-172 Chase gap 9.2 life Alive
+16.1 me 8,-172 v0.0 marty 3,-172 Chase gap 5.6 life Alive
+16.6 me 8,-172 v0.0 marty 3,-172 Chase gap 5.6 life Alive
+16.7 me 8,-172 v0.0 marty 8,-172 Chase gap 2.5 life Alive
+17.1 me 8,-172 v0.0 marty 8,-172 Chase gap 2.5 life Alive
+17.3 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+17.6 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+18.1 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+18.2 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+18.3 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+18.6 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+18.8 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+18.9 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+19.0 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+19.3 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+19.4 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+19.6 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+19.7 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+20.1 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+20.2 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+20.3 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+20.4 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+20.5 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+20.6 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+20.7 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+20.9 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+21.0 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+21.2 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+21.3 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+21.4 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+21.6 me 8,-172 v0.0 marty 7,-169 Kill gap 4.0 life Alive
+21.7 me 8,-172 v0.0 marty 7,-169 Chase gap 4.3 life Dead
+21.9 me 8,-172 v0.0 marty 7,-169 Chase gap 4.3 life Dead
+22.0 me 8,-172 v0.0 marty 7,-169 Chase gap 4.3 life Dead
+22.1 me 8,-172 v0.0 marty 7,-169 Chase gap 4.3 life Dead
+22.2 me 8,-172 v0.0 marty 7,-169 Chase gap 4.3 life Dead
+22.3 me 8,-172 v0.0 marty 7,-169 Chase gap 4.3 life Dead
+22.5 me 8,-172 v0.0 marty 7,-169 Chase gap 4.3 life Dead
+22.7 me 8,-172 v0.0 marty 7,-169 Chase gap 4.3 life Dead
+23.0 me 8,-172 v0.0 marty 7,-169 Chase gap 4.3 life Dead
+23.1 me 8,-172 v0.0 marty 7,-169 Hidden gap 4.3 life Dead
+23.3 me 8,-172 v0.0 marty 7,-169 Hidden gap 4.3 life Dead
+23.4 me 8,-172 v0.0 marty 7,-169 Hidden gap 4.3 life Dead
+23.6 me 8,-172 v0.0 marty 7,-169 Hidden gap 4.3 life Dead
+23.7 me 8,-172 v0.0 marty 7,-169 Hidden gap 4.3 life Dead
+23.8 me 8,-172 v0.0 marty 7,-169 Hidden gap 4.3 life Dead
+24.0 me 8,-172 v0.0 marty 7,-169 Hidden gap 4.3 life Dead
+24.1 me 8,-172 v0.0 marty 7,-169 Hidden gap 4.3 life Dead
+24.2 me 8,-172 v0.0 marty 7,-169 Hidden gap 4.3 life Dead
+24.3 me 8,-172 v0.0 marty 7,-169 Hidden gap 4.3 life Dead
+24.4 me 8,-172 v0.0 marty 7,-169 Hidden gap 4.3 life Dead
+24.5 me 8,-172 v0.0 marty 7,-169 Hidden gap 4.3 life Dead
+
+[  64.7] stage=Lift | text=... | done=Upload,Wires,Breakers,Dials,Radio | reboot=100 | life=Dead | pos=7.950000286102295, 24.100000381469727, -171.9199981689453
+CHASEDONE
+Tue, Dec 22, 2026 11:27:02 PM

@@ -1,0 +1,125 @@
+# id | verdict (keep, repair = good model with its texture not loading, fix, move, replace, remove, no picture) | why | bar line
+RV2_ArchiveStack|keep|taped cartons with labels, uneven stack, edge wear, sits flat|L1 M4
+F4Backflow|repair|good shape (two gate valves, check body, stands), draws plain beige|M3
+MaintenanceCart|keep|steel trolley with tray, boxes, bucket; casters; dark but reads|L1
+Stepladder|keep|real spread, braces, worn wood|M1
+CableReel|fix|drum seen as a black disc with thin lines: too dark to read, one flat plane towards the player|M4
+F4Toolbox|keep|chipped steel, clasps, handle|M4
+F4CableCoil|keep|loose coil with a tail, on the floor|L4
+FireExtinguisher|keep|hose, gauge and bracket in shape, red worn|M4
+Workstation|repair|desk is the best office piece; its chair and keyboard are plain white|M3
+HazardCone|keep|scuffed, reflective band|M4
+F4WallClock|repair|only a ring: the face, hands and numbers do not draw. After repair set every clock to 3:12|M3
+WasteBin|keep|dented steel, lid; dark corner|M4
+F4BunkBed|repair|frame good, no mattress or blanket, plain cream. Add a rolled mattress and a grey blanket|M3 L1
+F4PipeRiser|repair|three risers with clamps, plain cream|M3
+RF_BlenderKitchen|repair|wall units and fridge good, base units and sink plain pink-white|M3
+EmergencyLight|keep|twin heads on a battery box, conduit to the ceiling|M1
+F4Mug|repair|shape good, plain|M3
+F4StackChair|keep|red vinyl, chrome legs, rubber feet: matches the reference kitchen|M4
+F4Lunchbox|keep|worn blue steel, clasp|M4
+F4Thermos|repair|plain cream cylinder|M3
+F4Bottle|replace|three green wine bottles on a works break table, in a game for 13+. Use a milk bottle and a squash bottle|L1
+WallTelephone|keep|dial, cord, enamel: one of the best small props|M2 M4
+F4BreakTable|repair|plain cream top and legs|M3
+F4WaterCooler|repair|plain white body, grey bottle|M3
+F4Lockers|keep|four doors, louvres, rust at the feet, handles|M4
+Crate_plastic|keep|worn blue bin of parts|M4
+RV2_SackPallet|keep|strapped sheet over a pallet|L1
+F4Eyewash|no picture|view blocked|-
+F4EndSuctionPump|repair|good casting shape, plain white; stands in a store room beside the sink, joined to nothing|M3 L3
+F4ChemDosing|keep|two strapped tanks in a bund, pump heads; right for a store|M4
+F4WallFan|repair|cage and blades good, plain pink-white|M3
+FilingCabinet|repair|four drawers, plain white|M3
+F4SectionalTank|move|good model (rooms picture superv_a), wrong room: a plant tank fills the Supervisor's Office|L1
+F4ChartCabinet|keep|chart recorder with paper: right for this floor and a place for story|L1
+F4BinderShelf|repair|books and shelf plain white|M3
+VentGrate|keep|louvres, bent slat|M2
+WorkOrderShelf|keep|binders, two clipboards on hooks|L1
+CrateStack|keep|braced timber crates|M4
+F4CableDrum|keep|planked drum, cable end on the floor|M4
+F4Compressor|keep|tank, motor, hose; feet on the floor|M4
+RepairBarrier|keep|KEEP OUT board, two cones|L1
+F4Lockout|repair|board, padlocks and tags in shape, no colour at all|M3
+F4IBC|repair|caged tanks in shape, plain beige; two in a corridor|M3
+IsolatorSwitch|keep|small green switch on a conduit drop, handle|L3
+InspectionBoard|no picture|a shelf stood in the way|-
+DrainChannel|repair|a thin pale strip, no grate slots seen|M3
+GasCylinders|repair|three cylinders in a cage, plain grey. Colour the shoulders (oxygen black and white, nitrogen black and grey)|M3
+MeterCabinet|repair|outline only, the wall colour shows through: no face or dials drawn|M3
+F4HoseReel|keep|red drum, pipe from the ceiling|L3
+F4UVReactor|move|good shape, plain white, wrong room: water treatment vessel in the Monitoring office. Repair its texture too|L1 M3
+F4DiskCabinet|fix|a dark plain box with a dome on top: nobody can say what it is|M1 L1
+F4DeskFan|keep|blue cast base, cage, blades. Its TURN OFF prompt sits 1 stud from the radio job and steals the key|M2 G2
+F4PenCup|keep|small, right|L4
+F4WaterJugs|repair|good shape, plain cream|M3
+F4Cans|keep|stacked tins with striped labels|L4
+F4Lantern|keep|red camp lantern, lit: a good warm spot|L5
+F4Cot|keep|canvas camp bed (seen in locker_a)|L1
+F4VerticalPump|no picture|black|-
+F4PressureFilter|repair|vessel, legs, dome, plain grey|M3
+F4MCC|keep|cream cubicles, two bus ducts up to the ceiling|L3
+F4FilterUnit|no picture|too dark|-
+FloorMarks|keep|black and yellow ring round the core|M4
+MainCore|repair|the hero of the floor: staves, bolted foot, cage ladder, clamps. Its body draws flat light grey|M3
+F4AirReceiver|keep|blue vessel, gauge, pipe up|M4
+F4FlowMeter|repair|elbows and meter head, plain grey|M3
+F4Actuator|repair|handwheel on a stand, plain grey, joined to nothing|M3 L3
+F4Hoist|keep|runway beam and trolley|M1
+BW5_CorePlatformR|keep|grated platform, brackets, yellow rail|M2 M4
+BW5_CoreCoolingR|keep|elbows, red and blue valves, flanges|M2 M4
+BW5_CoreTrenchR|no picture|too dark|-
+BW5_RebootButtonBaseR|no picture|too dark|-
+BW5_CoreClampR|repair|white arms from the roof to the core|M3
+BW5_CoreFeedsR|no picture|too dark|-
+BW5_RebootCapR|no picture|too dark|-
+BW5_PAHornR|repair|horn shape good, black|M3
+BW5_RebootDeskR|fix|a post stands in the middle of the OFFLINE screen from the way in; body plain grey. Judge again when lit|G2 M3
+LiveWire|keep|hanging pair from a ceiling box|L4
+F4TapeDrive|keep|two reel machines, heads, lamps: best period props on the floor|M4
+F4Annunciator|repair|a pale outline of a panel: windows and legends do not draw. Wall clock is sunk into it|M3 M7
+F4UPSCabinet|keep|orange cabinet, two meters, knob|M4
+F4OperatorConsole|keep|sloped desk, meters, buttons. Close to Room 1's console|M4
+F4Clipboard|repair|plain, same colour as the desk|M3
+F4Headset|repair|good shape, plain|M3
+F4ServerRack|repair|fronts and backs mixed: some blue painted, some plain white. End panels bare|M3
+F4CableTray|keep|painted, rust runs (service runs not swapped)|M4
+F4AirHandler|keep|louvred units, controls, ducts up|L3
+F4BatteryRack|repair|thin outline, colour of the wall|M3
+F4TerminalFrame|keep|rows of terminals with wire bundles up: strong|M4
+F4FuelTank|keep|rust tank on a frame, vent pipe|M4
+F4Generator|keep|yellow set on skids|M4
+F4SampleBench|move|enamel bench (records_a): lab furniture in the Records Office|L1
+F4Analyser|move|lab instrument in the Records Office; close view black|L1
+F4TapeReels|repair|plain grey discs|M3
+F4GaugeBoard|keep|three dials on an enamel board with brass pipes|M4
+F4Header|move|good model, plant header with three risers in the Records Office|L1
+F4ChlorineRack|move|good model, gas drums in the Records Office|L1
+BW5_HangingWiresB|repair|plain pale|M3
+BW5_HangingWiresA|no picture|-|-
+BW5_LooseSheet|keep|single form on the floor|L4
+MainControlDesk|fix|good shape and gauges; body plain grey from behind the gauges; prompt works through its back|M3 G2
+RadioSet|fix|good shape; two-line frequency strip touches its edge; two outlines (radio and stand)|G2
+RebootConsole|fix|small desk with two round caps under a big OFFLINE screen, plain grey, post in front, room black|M3 L5
+GuardDeskRadio|keep|brown set, two knobs, grille|M4
+SupervisorRadio|no picture|same model as GuardDeskRadio|-
+WiringRadio|keep|same model as GuardDeskRadio|M4
+BreakRoomRadio|keep|same model, seen from behind|M4
+ControlPA|keep|hanging horns and cable|M2
+ServerDoorFrame|keep|riveted red frame, two lamps, plate 4.06|M4
+CardReader|fix|good body and keypad; the inserted card hangs in the air beside it and cuts into the red door frame|M7
+CeilingDrip (7)|keep|stain disc on the ceiling with a drop; edge a clean ellipse from close, fine from the floor|L8
+BulkheadRed|fix|flat glowing red disc with a black cross: neon, no lens depth|M2
+CagedFluorescent|keep|tube in a cage (WorkPendant picture, halls)|M2
+WorkPendant|keep|enamel shade on a rod|M2
+BW5_RoomPipe|fix|pipes in the rooms end in the air with an open ring (Monitoring, Supervisor, Store): carry each into a wall sleeve or a blank flange|L3
+BW5_RoomPipeHangerS|fix|same open end over the Store Room|L3
+Services runs (HallA, HallB, SpineN, SpineS, WestC, EastC, Server, Wiring, Ctrl)|keep|painted duct with rust, trays, red pipes on hangers; run the whole hall|L3 M4
+VentRoute (5)|fix|louvre reads as a flat black rectangle with no frame, 56 block parts each; prompt OPEN VENT works|M2 L2
+RoomPlate (10)|keep|small, Arimo, number and name: the right sign style|X6
+Keycard|no picture|in the reader by the time of the pictures|-
+BreakerBank|fix|best machine on the floor; the five order lamps are flat toy colours, the prompt says only PULL|M3 G2
+WirePanel|replace|84 blocks; the four wires do not match the colours in its window (box: pink, amber, navy, red; window: red, blue, amber, white)|L2 G2
+UploadTerminal|replace|flat LCD monitor on a 1970s cabinet, overhangs the desk at the back; text tells phone players to press E|M1 G2
+ServerDoor|no picture|open and inside the wall in every picture|-
+WHITE WALLS AND FLOORS (10 of 20 surfaces)|repair|halls, control, monitoring, supervisor, vestibule, server floor: colour map not drawn|L4 M3
