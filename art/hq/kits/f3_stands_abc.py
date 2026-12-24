@@ -178,7 +178,17 @@ for _s in ('A', 'B', 'C', 'Old'):
 PLACE = {'Old': 0.0, 'A': 2.6, 'B': 5.2, 'C': 7.8}
 
 
+def live():
+    """Surfaces are wired for the bake (plain emission). For a picture straight from the nodes, wire the same sockets into a real shader."""
+    for nb in MATNB.values():
+        m = nb.mat_sockets; out = next(n for n in nb.N if n.type == 'OUTPUT_MATERIAL'); b = nb.N.new('ShaderNodeBsdfPrincipled'); k = nb.N.new('ShaderNodeBump'); k.inputs['Distance'].default_value = .01; k.inputs['Strength'].default_value = 1.0
+        nb.Lk.new(m['height'], k.inputs['Height']); nb.Lk.new(k.outputs[0], b.inputs['Normal'])
+        for key, s in (('Base Color', 'color'), ('Roughness', 'rough'), ('Metallic', 'metal')): nb.Lk.new(m[s], b.inputs[key])
+        nb.Lk.new(b.outputs[0], out.inputs['Surface'])
+
+
 def look_abc(objs, res):
+    live()
     sc = SCN; sc.render.engine = 'CYCLES'; sc.cycles.samples = 24 if QUICK else 48; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4; sc.view_settings.view_transform = 'AgX'
     w = sc.world = bpy.data.worlds.new('w'); w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (.05, .06, .07, 1); bg.inputs[1].default_value = .5
     def plain(name, rgb, rough, tiles=False):
@@ -213,6 +223,8 @@ def look_abc(objs, res):
     for name, a, b, ang, size, lx, e in shots:
         light(lx); warm.data.energy = e; warm.data.size = 1.4 if e > 200 else .5; cool.data.energy = e * .36; sc.render.resolution_x, sc.render.resolution_y = size; cam.data.angle = math.radians(ang); a, b = Vector(a), Vector(b); cam.location = a * STUD; cam.rotation_euler = (b - a).to_track_quat('-Z', 'Y').to_euler()
         for o in objs: o.hide_render = e < 200 and not o.name.split('_')[0].endswith(name[6:])
+        for o in sc.objects:
+            if o.type == 'FONT': o.hide_render = e < 200 and abs(o.location.x / STUD - lx) > 1.2
         sc.render.filepath = os.path.join(PREV, name + '.png'); bpy.ops.render.render(write_still=True); log('look', name)
 
 

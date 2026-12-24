@@ -75,6 +75,7 @@ def sample_board():
     flange(p, 'Pipe', (1.35, -.04, 7.6), 'Y', .33); p.cyl('Pipe', .23, .16, (1.35, fy, 5.75), seg=12, bevel=.02)
     p.sweep('Pipe', [(1.35, fy, 5.05), (1.35, fy, 4.72), (1.2, fy, 4.6), (-1.15, fy, 4.6)], .11, seg=8)
     # crate of bent wire for six bottles, on the floor under the trough
+    p.part('_Crate', 'bottle crate, its own piece so the white outline of the board does not draw every wire')
     cx, cy, cw, cd, ch = -.95, -.72, 1.42, .98, .62
     for z in (.04, .33, ch):
         p.sweep('Wire', [(cx - cw / 2, cy - cd / 2, z), (cx + cw / 2, cy - cd / 2, z), (cx + cw / 2, cy + cd / 2, z), (cx - cw / 2, cy + cd / 2, z)], .02, seg=4, closed=True)
@@ -83,13 +84,14 @@ def sample_board():
     for y in (cy - .16, cy + .16): p.sweep('Wire', [(cx - cw / 2, y, ch), (cx - cw / 2, y, .04), (cx + cw / 2, y, .04), (cx + cw / 2, y, ch)], .014, seg=4, miter=True)
     for y in (cy,): p.sweep('Wire', [(cx - cw / 2, y, .5), (cx + cw / 2, y, .5)], .014, seg=4)
     for sx in (-1, 1): p.sweep('Wire', [(cx + sx * cw / 2, cy - .2, ch), (cx + sx * cw / 2, cy - .16, ch + .2), (cx + sx * cw / 2, cy + .16, ch + .2), (cx + sx * cw / 2, cy + .2, ch)], .022, seg=5)
+    p.main()
     return metres(p)
 
 
 def lever(p, x, y, z, key='Brass'):
     p.cyl(key, .085, .1, (x, y, z), seg=10, bevel=.015)
     p.sweep(key, [(x, y, z + .03), (x, y - .2, z + .07), (x, y - .44, z + .1)], prof=[(-.06, -.02), (.06, -.02), (.06, .02), (-.06, .02)])
-    p.lathe(key, [(0, -.09), (.06, -.07), (.075, 0), (.06, .07), (0, .09)], (x, y - .5, z + .105), axis='Y', seg=8)
+    p.lathe(key, [(0, -.09), (.068, -.05), (.068, .05), (0, .09)], (x, y - .5, z + .105), axis='Y', seg=8)
 
 
 def sample_taps():
@@ -111,13 +113,14 @@ def plate(name, w, h, limit=60, y=-.19, z=5.3):
 
 
 def bottle(name, raw):
+    """Four pieces: stopper and label, clear glass, water, and the black that settles in the raw one (it leans to the torch)."""
     p = mesh(name, 900)
-    p.lathe('Glass', [(0, .02), (.13, .0), (.16, .02), (.17, .06), (.17, .5), (.155, .56), (.1, .61), (.075, .64), (.075, .7), (.1, .71), (.1, .735), (.07, .735)], seg=20)
-    p.lathe('Stopper', [(.06, .68), (.07, .735), (.05, .75), (.1, .765), (.1, .8), (.085, .81), (0, .81)], seg=16)
-    p.lathe('Water', [(0, .035), (.145, .04), (.15, .46), (0, .46)], seg=16)
-    if raw: p.lathe('Black', [(0, .034), (.151, .036), (.154, .13), (.1, .15), (0, .14)], seg=16)
-    p.sweep('Label', [(.174 * math.sin(a), -.174 * math.cos(a), .3) for a in np.linspace(-.9, .9, 9)], prof=[(-.002, -.11), (.002, -.11), (.002, .11), (-.002, .11)], ref=(0, 0, 1))
-    return metres(p)
+    p.lathe('Stopper', [(.055, .68), (.066, .735), (.05, .75), (.1, .765), (.1, .8), (.085, .81), (0, .81)], seg=12)
+    p.sweep('Label', [(.174 * math.sin(a), -.174 * math.cos(a), .3) for a in np.linspace(-.9, .9, 8)], prof=[(-.002, -.11), (.002, -.11), (.002, .11), (-.002, .11)], ref=(0, 0, 1))
+    p.part('_Glass', 'clear'); p.lathe('Glass', [(0, .02), (.13, .0), (.17, .06), (.17, .5), (.155, .56), (.1, .61), (.075, .64), (.075, .7), (.1, .715), (.09, .735)], seg=20)
+    p.part('_Water', 'clear'); p.lathe('Water', [(0, .035), (.145, .04), (.15, .455), (.14, .465), (0, .465)], seg=16)
+    if raw: p.part('_Black', 'turns about the foot of the bottle, about Y'); p.lathe('Black', [(0, .03), (.147, .033), (.153, .12), (.12, .145), (0, .134)], seg=20)
+    p.main(); return metres(p)
 
 
 # ---------------------------------------------------------------------------- B4 filter pedestal: wheel axis 3.4 up, wheel 1.05 in front
@@ -169,8 +172,8 @@ def ped_scale():
 # ---------------------------------------------------------------------------- B5 gauge case, breaker handle
 def gauge_case():
     p = mesh('GaugeCase', 900, kind='wall')
-    plate_y(p, 'Case', roundrect(1.6, 1.1, .2, 3), -.34, -.03)
-    outer = roundrect(1.6, 1.1, .2, 3); steps = [(1.0, -.34), (.985, -.4), (.9, -.41), (.86, -.36), (.85, -.3)]
+    plate_y(p, 'Case', roundrect(1.6, 1.1, .2, 6), -.34, -.03)
+    outer = roundrect(1.6, 1.1, .2, 6); steps = [(1.0, -.34), (.985, -.4), (.9, -.41), (.86, -.36), (.85, -.3)]
     loft(p, 'Case', [[(x * k + (0 if k == 1 else math.copysign(0, x)), y, z * (1 - (1 - k) * 1.35)) for x, z in outer] for k, y in steps][::-1])
     plate_y(p, 'Face', roundrect(1.37, .89, .13, 3), -.345, -.33)
     for x in (-.86, .86):
@@ -184,14 +187,14 @@ def breaker_handle():
     p = mesh('BreakerHandle', 700, kind='wall')
     plate_y(p, 'Steel', roundrect(.72, 1.5, .08, 2), -.05, 0)
     for x in (-.28, .28):
-        for z in (-.66, .66): p.cyl('Bolt', .04, .03, (x, -.06, z), axis='Y', seg=8, bevel=0)
+        for z in (-.66, .66): p.cyl('Bolt', .04, .03, (x, -.06, z), axis='Y', seg=6, bevel=0)
     p.cyl('Steel', .22, .1, (0, -.1, 0), axis='Y', seg=16, bevel=.02)
-    p.box('Steel', (.16, .1, .2), (.28, -.1, 0), bevel=.02, seg=1)          # padlock lug
+    slab_hole(p, 'Steel', .2, .26, .05, (-.03, -.05, .05, .05), pos=(.31, -.085, 0), bevel=0)          # lug with a hole for a padlock
     p.part('_Grip', 'BreakerHandle<i>: turns 180 degrees, down = off, up = on')
     p.cyl('Black', .15, .16, (0, -.2, 0), axis='Y', seg=14, bevel=.02)
     rings = []
     for t, w, d in ((-.05, .1, .07), (.25, .075, .06), (.55, .09, .075), (.8, .1, .08), (.88, .06, .05)):
-        rings.append([(w * math.cos(k), -.24 - .1 * min(1, max(0, t) / .4) + d * math.sin(k), -t) for k in [TAU * j / 8 for j in range(8)]])
+        rings.append([(w * math.cos(k), -.24 - .1 * min(1, max(0, t) / .4) + d * math.sin(k), -t) for k in [TAU * j / 13 for j in range(13)]])
     loft(p, 'Black', [k[::-1] for k in rings]); b = p.bm()
     f = b.faces.new([b.verts.new(Vector(v)) for v in rings[-1][::-1]]); p._finish_faces([f], 'Black')
     AT['BreakerHandle_Grip'] = ((0, 0, 0), 'Y'); p.main(); return metres(p)

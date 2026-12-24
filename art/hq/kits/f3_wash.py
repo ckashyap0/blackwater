@@ -94,7 +94,7 @@ def table_top():
     # gauge: white dial in a deep case on a pipe (Thornton 1926)
     gx, gy, gz = -.82, .3, 4.02
     p.cyl('Brass', .05, .5, (gx, gy, t + .22), seg=8, bevel=0); p.cyl('Brass', .11, .08, (gx, gy, t + .04), seg=6, bevel=.01); p.cyl('Brass', .09, .09, (gx, gy, t + .36), seg=6, bevel=.01)
-    p.lathe('Black', [(0, .13), (.36, .13), (.4, .1), (.4, -.12), (.42, -.13), (.42, -.18), (.35, -.19), (.34, -.12)][::-1], (gx, gy, gz), axis='Y', seg=sides(24))
+    p.lathe('Black', [(0, .13), (.385, .13), (.42, -.13), (.42, -.18), (.35, -.19), (.34, -.12)][::-1], (gx, gy, gz), axis='Y', seg=sides(24))
     p.cyl('Face', .345, .02, (gx, gy - .12, gz), axis='Y', seg=sides(24), bevel=0)
     # sight glass (Walton 1927): brass ends, two guard rods, pale plate behind
     x, y = .82, .24
@@ -143,24 +143,38 @@ def filter_panel():
         frame_at(p, 'Line', 2.5, .7, [(0, .01), (0, -.02), (.01, -.03), (.035, -.03), (.045, -.02), (.045, .01)], x, f, z)            # the basin
         p.box('Line', (.34, .03, .045), (s * .2, f - .012, z), bevel=.008, seg=1)
         p.box('Enamel', (.56, .05, .56), (x - .92, f - .02, z), bevel=.014, seg=1)                         # number plate
-        for _, dx in LAMPS: p.lathe('Brass', [(.1, -.02), (.125, -.075), (.16, -.06), (.17, 0)], (x - .52 + dx, f, z + .05), axis='Y', seg=14)
+        for _, dx in LAMPS: p.lathe('Brass', [(.1, -.02), (.125, -.07), (.15, -.07), (.17, 0)], (x - .52 + dx, f, z + .05), axis='Y', seg=14)
     for s in (-1, 1):
         for _, dx in LAMPS: p.box('Enamel', (.42, .03, .13), (s * 1.62 - .52 + dx, f - .012, 1.36), bevel=.008, seg=1)    # one word over each column of lamps
     for n, (x, z, s) in CELL.items():
         for name, dx in LAMPS:
-            p.part('_Lamp_%d_%s' % (n, name), 'lens, lit by the client'); p.lathe('Lens', [(0, -.115), (.06, -.1), (.1, -.055), (.1, -.0)], (x - .52 + dx, f, z + .05), axis='Y', seg=10)
-    p.part('_Legs', 'only for the free-standing board: two posts to the floor, 5.7 below the middle')
-    for s in (-1, 1):
-        p.box('Green', (.2, .16, 5.8), (s * 2.4, .08, -2.8), bevel=.02, seg=1); p.box('Green', (.6, .7, .08), (s * 2.4, .1, -5.66), bevel=.015, seg=1)
-        for u in (-.2, .2):
-            for v in (-.17, .37): p.cyl('Bolt', .05, .06, (s * 2.4 + u, v, -5.6), seg=6, bevel=0)
+            p.part('_Lamp_%d_%s' % (n, name), 'lens, lit by the client'); p.lathe('Lens', [(0, -.115), (.07, -.085), (.1, 0)], (x - .52 + dx, f, z + .05), axis='Y', seg=10)
+    b = p.bm(''); bmesh.ops.delete(b, geom=[f for f in b.faces if f.normal.y > .5 and f.calc_center_median().y > -.1], context='FACES')      # FilterPanelBack covers it
     p.main(); return metres(p)
 
 
-GROUPS = {'Wash table': ['WashTableBody', 'WashTableTop'], 'Lamp panel': ['FilterPanel']}
+def filter_panel_back():
+    """What you see when you come from the hall: green sheet, folded stiffeners, the cable box, two posts to the floor, 5.7 below the middle."""
+    p = mesh('FilterPanelBack', 900, 'machine', kind='wall')
+    p.box('Green', (5.8, .05, 3.4), (0, .0, 0), bevel=.012, seg=1)
+    for z in (-1.1, 1.1): p.box('Green', (5.5, .12, .2), (0, .08, z), bevel=.025, seg=1)
+    p.box('Green', (.2, .11, 1.98), (0, .075, 0), bevel=.025, seg=1)
+    p.box('Dark', (1.0, .3, .7), (-1.1, .17, -.1), bevel=.03, seg=1)                          # cable box, its lid held by four screws
+    for x in (-1.5, -.7):
+        for z in (-.36, .16): p.cyl('Bolt', .035, .03, (x, .33, z), axis='Y', seg=8, bevel=0)
+    p.sweep('Steel', [(-1.1, .17, -.44), (-1.1, .17, -1.45), (-1.25, .2, -1.7), (-2.05, .22, -1.85), (-2.22, .22, -2.0), (-2.22, .22, -5.62)], .06, seg=8)
+    for s in (-1, 1):
+        p.box('Green', (.2, .16, 5.8), (s * 2.4, .1, -2.76), bevel=.02, seg=1); p.box('Green', (.6, .7, .08), (s * 2.4, .1, -5.66), bevel=.015, seg=1)
+        for z in (-1.4, -.2, 1.0): p.cyl('Bolt', .04, .04, (s * 2.4, .2, z), axis='Y', seg=6, bevel=0)
+        for u in (-.2, .2):
+            for v in (-.17, .37): p.cyl('Bolt', .05, .06, (s * 2.4 + u, v, -5.6), seg=6, bevel=0)
+    return metres(p)
 
 
-def props(): return [table_body(), table_top(), filter_panel()]
+GROUPS = {'Wash table': ['WashTableBody', 'WashTableTop'], 'Lamp panel': ['FilterPanel', 'FilterPanelBack']}
+
+
+def props(): return [table_body(), table_top(), filter_panel(), filter_panel_back()]
 
 
 # ---------------------------------------------------------------------------- gate 2: grey pictures and a table of sizes
