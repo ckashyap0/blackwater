@@ -10,7 +10,7 @@ Plan: `R56_floor4_action_plan.md`. Branch `claude/floor4-build-284879`. **Nothin
 | 3. Reference photos and sizes for C1 to C3 | Done: `R63_bar/refs_floor4.md` |
 | 4. Note for Ryan's agent with the three edits it is asked for | On `main` (`ba1b787`): `Note_for_Ryans_agent_2026-12-24.md`. No answer yet |
 | 5. Grey models for C1 to C3 | Done: `R63_bar/batch4_floor4.md`. Not placed, not played |
-| 6. Pump knob painted | `R63_bar/batch4_knob.md`: numbers pass, picture critic does not (B+, B+, FAIL). Waits for the lead and Chinmay |
+| 6. Pump knob painted | `R63_bar/batch4_knob.md`: numbers pass with M14, picture critic gives B+ in the fourth and last round (needs A-). Chinmay judges by eye |
 
 ## Ready
 - **Batch 2 scripts:** A2 to A9 and A11 to A14, as far as no file of Ryan's agent is needed.

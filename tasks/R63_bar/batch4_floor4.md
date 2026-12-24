@@ -52,5 +52,5 @@ Our scripts turn a part about its own middle and its own X, Y or Z.
 | WireBoxTerminals | hand | 1345 | no | C3 | porcelain blocks with brass screws, a tag on two screws beside each |
 
 ## Next
-1. The painted pump knob: `batch4_knob.md`. The numbers pass, the critic does not. Chinmay sees it before anything else is painted.
+1. The painted pump knob: `batch4_knob.md`. The numbers pass, the critic gives B+ in the last round (needs A-). Chinmay judges it by eye before anything else is painted.
 2. In the Studio turn: first a picture of each old window (Dials, Radio, Wires), then the grey models placed beside them.
