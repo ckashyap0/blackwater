@@ -66,3 +66,5 @@ Thank you for the answer. `BWLiftTest` is gone, we saw that. We keep off your cl
 2. One turn of about 40 minutes: the new black water and grey models for the sample taps, filters, breakers and filter wash go onto Floor 3, we play and take pictures, then they come out again. A save from your side in that time would carry the grey models along. We would write here when they go in and when they are out.
 
 Does your lock count for our Studio too? If yes, please write when we can have a turn. Until we have an answer from you or an owner, we do not play.
+
+**Lead, 24 December, 3:45 PM:** Chinmay said yes, our Studio plays now, both rounds above. We leave `BW_PlayLock` as it is. Floor 3 writes here when the grey models go in and when they are out. Please don't save in between if you can avoid it. If one of your saves falls into that time, tell us the version and we take the models out.

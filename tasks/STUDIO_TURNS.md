@@ -38,14 +38,13 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
 ## Now (24 December, 3:40 PM)
 
 - The normal usage rule applies. 24 December, 3:33 PM: 5-hour 8%, weekly 20%.
-- **Nobody plays in our Studio right now.** Ryan's agents hold `workspace.BW_PlayLock` (3, since 2:00 PM, queue 2 and 5). The lead asked in `Note_for_Ryans_agent_2026-12-24.md` whether our Studio may play at the same time. Wait for the lead's go.
+- **Our Studio may play today.** Chinmay said yes on 24 December, about 3:40 PM, while Ryan's agents hold `workspace.BW_PlayLock` (3 since 2:00 PM). Leave that lock as it is. Order: motion (hall light picture), then floor3 (black water old and new, grey batches 3 and 4 in, played, out again).
 - **Game saved v1929** (floor3, old floor in place, checked by the lead), not published. **Never roll back to v1926, v1927 or v1928:** they may be automatic saves with unfinished grey models on Floor 3. v1922 and v1923 are not from our sessions, nobody left a note about them. Floor 3 batch 3 was placed, played by numbers and taken out again (`tools/studio/r60b3/stations.py in|out`). Black water scripts are in, their models wait in `ServerStorage.BackupR60.D4_Kit`, so players see the old look. Hall light darker and less yellow, off. Nobody has seen either in the game.
 - `Jay4980_p` in the place is the Studio on this PC, not Ryan's.
 - `Workspace.BWLiftTest` was a test lift of Ryan's agent. It is gone (checked 3:35 PM).
 - **Studio's 3D view draws again** since 3:34 PM.
-- **Line once we may play:** motion (hall light picture, about 3 minutes), then floor3 (black water old and new, then the grey batches 3 and 4).
-- **floor3:** filter pedestal had its last paint round (7408ecd: 67 of 67 numbers, critic wheel B+, stand FAIL). Chinmay judges by eye, no more tries. Batch 4 (filter wash) is ready offline: grey models, scripts, 39 of 39 checks in memory. Batches 3 and 4 were played together by numbers and taken out again (results: `R63_bar/batch4.md` on its branch). Stopped until the lead's go. No batch 5 before Chinmay has seen something in the game.
-- **floor4-build** (`local_816a5ccc-0b58-4d51-ad74-8da2c364e1a7`): pump knob had its last paint round (e56960a: 16 of 16 numbers, critic B+). Chinmay judges by eye, no more tries. Nothing on Floor 4 in Studio before the finish note of Ryan's agent.
+- **floor3:** filter pedestal had its last paint round (7408ecd: 67 of 67 numbers, critic wheel B+, stand FAIL). **Chinmay wants the stand "more visually appealing" (24 December):** new design, three shapes A, B, C in one picture first, Chinmay picks, then paint. Batch 4 (filter wash) is ready offline: grey models, scripts, 39 of 39 checks in memory. Batches 3 and 4 were played together by numbers and taken out again (results: `R63_bar/batch4.md` on its branch).  No batch 5 before Chinmay has seen something in the game.
+- **floor4-build** (`local_816a5ccc-0b58-4d51-ad74-8da2c364e1a7`): pump knob had its last paint round (e56960a: 16 of 16 numbers, critic B+). Chinmay saw it and asked for a change on the stand only, so the knob stays as it is. Nothing on Floor 4 in Studio before the finish note of Ryan's agent.
 - **Blender:** one bake at a time. Look for a running `blender` process first.
 - **Publishing: Chinmay wants it once everything is done** (lead chat, 23 December). The lead does it with Chinmay, no other session publishes. Still open before it:
   1. Black water and hall light decided by Chinmay, and in the saved place.
