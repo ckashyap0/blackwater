@@ -154,14 +154,15 @@ def body(k, grow=0):
 
 
 # the front. Each point: x, y, half width. A broad slow mass on one side; on the other a rivulet that winds ahead and
-# ends in a puddle of its own. They touch once and leave a bare spot. Never streams side by side: those are fingers
+# ends in a puddle of its own. Never several streams side by side: those read as fingers. No bare spot: it read as an eye
 STREAMS = (((-.80, .2, 1.55), (-1.16, -1.5, 1.32), (-.98, -2.6, 1.02), (-1.24, -3.3, .72)),
-           ((1.30, .3, .90), (1.74, -1.2, .52), (1.44, -2.3, .36), (1.02, -3.2, .32), (1.20, -4.2, .34), (1.62, -5.0, .50), (1.36, -5.55, .74)),
-           ((1.40, -1.9, .42), (.70, -2.10, .40), (.10, -2.0, .50)),
-           ((1.90, 1.9, .85), (2.16, .7, .60)),
-           ((-1.70, -.3, .9), (-2.16, .5, .62)))
+           ((1.30, .3, .90), (1.74, -1.2, .52), (1.44, -2.3, .36), (1.02, -3.2, .32), (1.20, -4.2, .34), (1.66, -4.95, .52), (1.48, -5.62, .66)),
+           ((1.60, -5.2, .50), (.98, -5.30, .46)),
+           ((.25, -.4, 1.10), (.55, -1.30, .92)),
+           ((1.90, 1.9, .85), (2.04, .7, .55)),
+           ((-1.70, -.3, .9), (-2.04, .5, .58)))
 # beside it: a small puddle and loose drops. x, y, half width, half length
-DROPS = ((-.62, -4.75, .50, .32), (-.22, -4.92, .26, .20), (2.42, -3.42, .24, .38), (-2.34, -3.05, .20, .25), (.12, -5.62, .15, .15),
+DROPS = ((-.62, -4.75, .50, .32), (-.22, -4.92, .26, .20), (2.42, -3.42, .24, .38), (-2.34, -3.05, .20, .25), (-.02, -5.72, .15, .15),
          (-1.42, -5.02, .10, .10), (2.30, -4.32, .09, .11), (-2.52, -2.42, .09, .09))
 TAIL = 6.4                           # back end of the head
 SINK = 2.3                           # over this length the tail narrows and sinks, so nothing of it shows on the body
@@ -354,7 +355,7 @@ def plan(name, line, rim_step, ring_step, core_step):
 
 
 STEPS = {'FilmA': (.24, .42, .66), 'FilmB': (.24, .42, .66), 'FilmC': (.24, .42, .66),
-         'FilmHead': ((.12, .34, .50), .74, 1.3), 'FilmPool': (.32, .48, .74), 'FilmEdge': (.22, .48, 1.0), 'FilmEdgeB': (.22, .48, 1.0)}
+         'FilmHead': ((.12, .34, .50), .74, 1.3), 'FilmPool': (.20, .52, .84), 'FilmEdge': (.165, .52, 1.1), 'FilmEdgeB': (.165, .52, 1.1)}
 
 
 def field(name, step=.03):
