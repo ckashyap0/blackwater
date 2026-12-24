@@ -2,7 +2,7 @@
 
 Plan: `R56_floor4_action_plan.md`. Branch `claude/floor4-build-284879`. **Nothing here is in Studio, saved, played or published.**
 
-## Where it stands (24 December, just after midnight)
+## Where it stands (23 December, 11:55 PM)
 | Step | State |
 |---|---|
 | 1. Plan checked against the live game | Done, on `main` (`db96d1f`). Nine items rewritten |
@@ -35,7 +35,7 @@ Plan: `R56_floor4_action_plan.md`. Branch `claude/floor4-build-284879`. **Nothin
 Look first: the body of `F4DialConsole2` and `DialFace` were fully see-through in Edit on 23 December. Ryan's agent may have been in the middle of a swap.
 
 ## Rules for whoever pushes this to Studio
-- Base of all 12 edited scripts: git `34b8aba`. All 12 live scripts matched it on 24 December, just after midnight. Compare again before pushing. If one changed, merge by hand. Never write the whole tree.
+- Base of all 12 edited scripts: git `34b8aba`. All 12 live scripts matched it on 23 December, 11:55 PM. Compare again before pushing. If one changed, merge by hand. Never write the whole tree.
 - `Cinematics` and `Cinematic`: git holds Floor 1 lines that the live game does not have. Change single lines there.
 - StyLua only on the new files and `ReviveService`. The other edited files are old and dense, so they were left unformatted to keep the change readable.
 
