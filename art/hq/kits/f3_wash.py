@@ -49,9 +49,9 @@ def flange(p, key, at, axis, r, t=.07, bolts=4, seg=16):
 def table_body():
     p = mesh('WashTableBody', 2400, 'machine')
     p.box('Dark', (2.36, 1.16, .26), (0, 0, .13), bevel=.03, seg=1)
-    for s in (-1, 1): p.box('Green', (.09, 1.06, 2.8), (s * 1.08, 0, 1.64), bevel=.02, seg=1)
+    for s in (-1, 1): p.box('Green', (.09, 1.0, 2.8), (s * 1.06, .03, 1.64), bevel=.02, seg=1)
     p.box('Green', (2.1, .08, 2.8), (0, .49, 1.64), bevel=.02, seg=1)
-    frame_at(p, 'Green', 2.24, 2.8, [(0, .1), (0, -.02), (.02, -.04), (.24, -.04), (.27, -.01), (.27, .1)], 0, -.5, 1.64)      # cast front frame round the opening
+    frame_at(p, 'Green', 2.24, 2.8, [(.015, .1), (0, .085), (0, -.02), (.02, -.04), (.24, -.04), (.27, -.01), (.27, .085), (.255, .1)], 0, -.5, 1.64)      # cast front frame round the opening
     p.box('Green', (.2, .1, 2.3), (0, -.5, 1.64), bevel=.02, seg=1)
     for x in (-1.0, 1.0):
         for z in (.36, 1.64, 2.92): p.cyl('Bolt', .04, .04, (x, -.555, z), axis='Y', seg=6, bevel=0)
@@ -132,7 +132,7 @@ LAMPS = (('Service', .28), ('Wash', .74), ('Washing', 1.2))
 def filter_panel():
     p = mesh('FilterPanel', 5000, kind='wall'); f = -.14
     p.box('Cream', (5.86, .12, 3.46), (0, -.08, 0), bevel=.012, seg=1)
-    rect_frame(p, 'Green', 6.0, 3.6, [(0, 0), (0, -.2), (.02, -.22), (.1, -.22), (.12, -.2), (.12, f + .02)], y0=0, zc=0)
+    rect_frame(p, 'Green', 6.0, 3.6, [(.015, 0), (0, -.015), (0, -.2), (.02, -.22), (.1, -.22), (.12, -.2), (.12, f + .02)], y0=0, zc=0)
     for x in (-2.94, 0, 2.94):
         for z in (-1.74, 1.74): p.screw('Bolt', (x, -.22, z), (0, -1, 0), r=.035)
     p.box('Dark', (1.3, .04, .34), (0, f - .02, 1.5), bevel=.012, seg=1)                 # FILTERS

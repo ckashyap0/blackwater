@@ -5,7 +5,7 @@ Old scripts are git OLD; every script is hash-checked before anything is written
 import pathlib, subprocess, sys
 HERE = pathlib.Path(__file__).resolve(); ROOT = HERE.parents[3]; sys.path.insert(0, str(HERE.parents[1]))
 import studio_bridge as sb
-OLD, G = 'c81dd50', 'places/game/src/'
+OLD, NEW, G = 'c81dd50', '9fe62fa', 'places/game/src/'  # NEW is pinned: later commits hold the batch 4 scripts, which need the wash tables
 FILES = ['ReplicatedStorage/Game/Shared/Config/Level3', 'ReplicatedStorage/Game/Shared/Utilities/F3WorkProps', 'ServerScriptService/GameServer/Floors/Level3Floor',
          'StarterPlayer/StarterPlayerScripts/GameClient/Controllers/FiltrationController', 'ServerScriptService/GameServer/Development/Level3Checks']
 
@@ -41,7 +41,7 @@ def models(mode): run("local MODE='%s'\n" % mode + (HERE.parent / 'stations.luau
 
 
 a = sys.argv[1]
-if a in ('in', 'scripts-in'): scripts(OLD, 'HEAD')
+if a in ('in', 'scripts-in'): scripts(OLD, NEW)
 if a in ('in', 'models-in'): models('in')
 if a in ('out', 'models-out'): models('out')
-if a in ('out', 'scripts-out'): scripts('HEAD', OLD)
+if a in ('out', 'scripts-out'): scripts(NEW, OLD)
