@@ -1,0 +1,1 @@
+local n=0 local c=game:GetService("RunService").RenderStepped:Connect(function() n+=1 end) task.wait(3) c:Disconnect() local S=game:GetService("Stats") return n.." frames, view "..tostring(workspace.CurrentCamera.ViewportSize).." tris "..S.SceneTriangleCount

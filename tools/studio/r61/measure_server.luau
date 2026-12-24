@@ -99,6 +99,19 @@ task.spawn(function()
 					task.wait(0.4)
 				end
 			end
+		elseif job.mode == 'toggle' then
+			-- the hall look off, on, off, on ... at each spot, in one playtest
+			for _, s in job.spots do
+				local p, l = Vector3.new(table.unpack(s.p)), Vector3.new(table.unpack(s.l))
+				moveTo(p, l, s.name)
+				for i = 1, 8 do
+					local on = i % 2 == 0
+					workspace:SetAttribute('BWHallLook', on)
+					show(p, l, s.name .. (if on then ' ON' else ' OFF') .. i, 'read', 4)
+					task.wait((job.seconds or 10) + 4)
+				end
+			end
+			workspace:SetAttribute('BWHallLook', nil)
 		else
 			for _ = 1, 2 do
 				for _, s in job.spots do

@@ -39,6 +39,7 @@ type Saved = {
 	bloom: { Intensity: number, Size: number, Threshold: number },
 }
 export type State = {
+	offset: Vector3, -- the floor plays higher than it is authored
 	k: number,
 	shown: number,
 	lamps: { Lamp },
@@ -104,7 +105,7 @@ function M.new(
 			table.insert(motes, entry)
 		end
 	end
-	return { k = 0, shown = 0, lamps = lamps, beams = beams, motes = motes, thin = 1, saved = nil }
+	return { offset = offset, k = 0, shown = 0, lamps = lamps, beams = beams, motes = motes, thin = 1, saved = nil }
 end
 
 local function bloomEffect(): BloomEffect?
@@ -188,7 +189,7 @@ function M.Step(
 	if player:GetAttribute('EHCinematic') then
 		return -- a cut may borrow Lighting and put it back: leave it alone until the cut ends
 	end
-	local want = if on then smooth(1 - outside(eye) / EDGE) else 0
+	local want = if on then smooth(1 - outside(eye - state.offset) / EDGE) else 0
 	state.k += (want - state.k) * (1 - math.exp(-dt * 2.2))
 	if math.abs(want - state.k) < 0.002 then
 		state.k = want
