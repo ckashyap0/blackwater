@@ -28,19 +28,19 @@ def body(s):
     for i, (x, y) in enumerate(((-.58, -.58), (.58, -.58), (.58, .58), (-.58, .58))):
         p.lathe(B, [(.12, .158), (.112, .181), (0, .183)], (x, y, 0), seg=12)
         hexa(p, B, .078, .085, (x, y, .18), (0, 0, 1), i * .7 + .2)
-    p.lathe(C, [(.62, .15), (.59, .23), (.45, .33), (.355, .65), (.31, 2.2), (.36, 2.46), (.5, 2.58), (.52, 2.72), (.36, 2.78)], seg=28)
+    p.lathe(C, [(.62, .15), (.59, .23), (.45, .33), (.355, .65), (.31, 2.2), (.35, 2.44), (.485, 2.6), (.492, 2.675), (.438, 2.765)], seg=28)
     for a in (45, 135, 225, 315):
         q = math.radians(a); old = set(p.bm().verts); p.box(C, (.4, .09, .5), (math.cos(q) * .49, math.sin(q) * .49, .37), rot=(0, 0, q), bevel=.02, seg=1)
         for v in p.bm().verts:                                                       # a gusset: the top slopes down to the toe
             if v not in old: v.co.z -= max(0, v.co.z - .2) * .85 * max(0, min(1, (math.hypot(v.co.x, v.co.y) - .36) / .32))
     p.box(C, (1.0, .92, 1.0), (0, 0, 3.24), bevel=.12, seg=2)
     p.lathe(C, [(.07, -.3), (.17, -.3), (.2, -.27), (.21, -.13), (.4, -.12), (.42, -.09), (.42, .0)], (0, -.45, Z0), axis='Y', seg=22)
-    for i in range(6): a = TAU * i / 6 + .3; p.lathe(B, [(.042, 0), (.035, -.042), (0, -.042)][::-1], (.31 * math.cos(a), -.574, Z0 + .31 * math.sin(a)), axis='Y', seg=6)
+    for i in range(6): a = TAU * i / 6 + .3; p.lathe(B, [(.046, 0), (.026, -.03), (0, -.032)][::-1], (.31 * math.cos(a), -.574, Z0 + .31 * math.sin(a)), axis='Y', seg=6)
     p.cyl('Steel' + s, .075, .3, (0, -.86, Z0), axis='Y', seg=12, bevel=0, caps=False)
     p.lathe(C, [(.32, 3.72), (.29, 3.87), (.17, 3.9), (.15, 3.99), (.06, 4.0)], seg=22)
     for x in (-.515, .515):
         p.box(C, (.06, .56, .56), (x, 0, 3.24), bevel=.02, seg=1); q = Vector((0, 0, 1)).rotation_difference(Vector((x, 0, 0))).to_matrix().to_4x4()
-        for i, (y, z) in enumerate(((-.22, -.22), (.22, -.22), (.22, .22), (-.22, .22))): p.lathe(B, [(.034, 0), (.028, .032), (0, .032)], (math.copysign(.543, x), y, 3.24 + z), rot=q @ Matrix.Rotation(i * .9, 4, 'Z'), seg=6)
+        for i, (y, z) in enumerate(((-.22, -.22), (.22, -.22), (.22, .22), (-.22, .22))): p.lathe(B, [(.038, 0), (.021, .025), (0, .027)], (math.copysign(.543, x), y, 3.24 + z), rot=q @ Matrix.Rotation(i * .9, 4, 'Z'), seg=6)
     p.box(C, (.3, .08, 1.6), (.32, .19, 4.4), bevel=.02, seg=1); p.box(C, (.76, .3, .09), (.24, .06, 5.19), bevel=.025, seg=1)
     p.box(C, (.72, .28, .34), (0, -.2, 1.9), bevel=.035, seg=1)                        # the pad cast for the number plate
     return metres(p)
