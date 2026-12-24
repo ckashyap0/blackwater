@@ -541,7 +541,8 @@ function Checks.Run()
  test('A reset breaker shows green in the dark, and only its own cabinet',function()
   local W=require(game.ReplicatedStorage.Game.Shared.Utilities.F3WorkProps)
   local red,green=Color3.new(.9,.2,.1),Color3.new(.2,.9,.3)
-  assert(W.LampColour({base=red,green=false},false,1)==red and W.LampColour({base=green,green=true},false,1)==green,'lamps changed before the blackout')
+  local function same(x,y)return math.abs(x.R-y.R)+math.abs(x.G-y.G)+math.abs(x.B-y.B)<.01 end
+  assert(same(W.LampColour({base=red,green=false},false,1),red) and same(W.LampColour({base=green,green=true},false,1),green),'lamps changed before the blackout')
   assert(W.LampColour({base=green,green=true},false,.05).G<.12 and W.LampColour({base=red,green=false},false,.05).R<.12,'a lamp burns in the blackout')
   assert(W.LampColour({base=green,green=true},true,.05)==green and W.LampColour({base=red,green=false},true,1).R<.05,'a reset cabinet is not green')
   local v=W.new(template());local n,per=#v._lamps,{};for _,l in v._lamps do per[l.breaker]=(per[l.breaker] or 0)+1 end

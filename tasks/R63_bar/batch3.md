@@ -1,7 +1,7 @@
 # Batch 3, work at hand: where it stands (23 December, late)
 
 **Gate 1 (photos):** done, `refs.md`. No direct photo of a tap board or an OPEN/SHUT pedestal exists that I could find, both are built from documented parts (lead's decision).
-**Gate 2 (rough):** grey shapes at the right size are done, picture `batch3_rough.jpg`, numbers `batch3_sizes.json`. **Not done:** placed and played in the game. That needs the job scripts (B1, B4, C1) and a Studio turn.
+**Gate 2 (rough):** grey shapes at the right size are done, picture `batch3_rough.jpg`, numbers `batch3_sizes.json`. **Not done:** placed and played in the game. That needs a Studio turn.
 Nothing of batch 3 is in Studio, nothing is painted.
 
 Build again: `python art/hq/assemble.py art/hq/kits/f3_work_at_hand.py <out.py>`, then Blender with `-- <folder> --rough` (about 3 minutes, one Blender at a time).
@@ -37,11 +37,32 @@ The grey figure in the pictures is 5.2 studs tall. Fronts face -Y in Blender (-Z
 - Filters 1 and 4: only the old stand and the invisible job parts are in the way. The other four stands are not measured yet.
 - Lab: only the old analyser and its job part are in the way, and the back of the measured box touches the north wall. Take the wall's exact place when placing. The hiding closet beside it stays clear.
 
+## Scripts (24 December, on this branch, NOT in Studio)
+Put them in together with the models: without the new taps the objective line would name taps that are not there yet.
+- `F3WorkProps` (new, client): tap levers and water, the bottle in the hand, tubes, pen, chart and strip of the lab unit, filter pointers, lamps on the four breaker cabinets. Every part is optional, an old template still loads.
+- `Level3Floor`: the analyser runs alone for 5 s, the answer stays on the bar for 4 s, then the filters start. Bottles leave the hand at RUN SAMPLES and when the floor stops.
+- `Config.Level3`: the new sample lines. `FiltrationController`: calls `F3WorkProps`, which takes over the breaker lamp rule. New: each cabinet's green lamp lights as its breaker is reset, also in the dark, red and amber go out.
+- Checked in a playtest, in memory only (`python tools/studio/r60b2/play_checks.py`): `Level3Checks` 31 of 31. `F3WorkProps` on stand-in parts: 7 of 8. The eighth asked for an empty camera; see the hand-over message for what was in it.
+- **Not tested:** the real models, how the bottle sits in the view, two players, phone.
+
+### What the scripts expect when the models are placed
+| Ref or name | What |
+|---|---|
+| `TapLever1`, `TapLever2` | the middle lever, turns about its own Y. `TapStream1`, `TapStream2`: thin water part under the spout |
+| `UnitTubes`, `UnitBlack`, `UnitMilk`, `UnitPen` | tubes, the black in the raw tube, milk glass, pen (slides along its own X) |
+| `UnitChart` | flat part with SurfaceGui `Chart`: Frame `Trace` with dots named 1, 2, 3 ..., and `Strip` with the printed answer |
+| `BedPointer1` to `6` | pointer, starts at OPEN, slides .6 down |
+| `ReplicatedStorage.Game.Assets.F3SampleBottle` | Model with two Models `Raw` and `Clear`, each with a PrimaryPart. In `Raw` a part `Black` |
+| `Breaker1` to `4` | attributes `LeverRef=BreakerHandle<i>`, `LeverAxis`, `LeverDeg=180`. The handle needs its own small Model |
+| `SampleTap3`, `TankValve1-3`, `PitPump1-3` | only `Level3Checks` names `SampleTap3`: take it out of that list when the part goes |
+
+The bottle attribute `EHL3Samples` is 1 for raw, 2 for filtered, 3 for both (the plan had no value for a player who carries both).
+
 ## Two places where the plan does not fit the model
-1. `GaugeF4` is planned at y -287.6 above Filter 4's wheel. The OPEN/SHUT scale stands there now. Proposal: put the gauge beside the scale, 1.4 studs to the side, on its own short arm from the gearbox.
+1. `GaugeF4` is planned at y -287.6 above Filter 4's wheel. The OPEN/SHUT scale stands there now. Lead agreed on 24 December, the plan is changed: the gauge goes beside the scale, 1.4 studs to the side, on its own short arm from the gearbox.
 2. The plan's pedestal is 3.4 high with the wheel's centre also at 3.4. So 3.4 is the wheel's height here, and the scale stands above it, up to 5.2 studs.
 
 ## Next
-1. Scripts for B1, B3, B4, B5 and C1 on this branch.
+1. Scripts: done, see above.
 2. Place the grey models in one Studio turn, play every step, take pictures.
 3. Paint one model (the pedestal), run `bar.py` and the critic, then one picture to Chinmay before the rest.
