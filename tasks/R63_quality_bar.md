@@ -77,7 +77,7 @@ This covers every model, script, sound, light, word and movement added by `R60_f
 | SampleBottleRaw | hand | 900 | no | B1 | As above, black settled at the bottom |
 | SamplePointBoard | machine | 2,400 | yes | B3 | Enamel trough with a rolled edge, limescale under each tap, drain with a trap, bottle crate of bent wire |
 | SamplePointTaps | hand | 1,600 | yes | B3 | Three brass taps, green where they drip, worn bright on the lever |
-| PedestalBody | machine | 2,400 | yes | B4 | Cast foot with four bolts, gearbox with its own cover screws, a casting line. Limit was 2,000 until 24 Dec 2026: raised by the lead, the critic's faults (ribs, collars) are shape, and BypassStandBody has the same limit |
+| PedestalBody | machine | 3,000 | yes | B4 | Cast foot with four bolts, gearbox with its own cover screws, a casting line. Limit was 2,000, then 2,400; raised to 3,000 by the lead on 24 Dec 2026 for the new stand shape Chinmay asked for |
 | PedestalWheel | hand | 1,600 | yes | B4 | Spokes that thicken into the rim, paint worn off where hands turn it. Limit was 1,100 until 24 Dec 2026: raised by the lead, rim corners and spoke joints are shape, and BypassWheel has the same limit |
 | PedestalScale | hand | 400 | yes | B4 | Engraved OPEN and SHUT, a pointer with a real slot, number plate with two screws |
 | GaugeCase | hand | 900 | yes | B5 | Deep rim, glass set back, a printed scale, a needle with a shadow, a pipe into the back |

@@ -35,6 +35,16 @@ Found 23 December 2026. A line counts only if I looked at the photo itself.
 | 4 | [Primary filters, Kempton Park, inlet gear](https://archive.thameswater.co.uk/archive/heritage-days-out/kempton-steam-museum/1193146-kempton-park-primary-filters-interior-showing-inlet-gear-in-detail) (British) | 13 November 1930 | **The place around it:** low glazed brick kerb with round corners, small wheel on the kerb, long lever arm, flanged pipe above |
 | 5 | [Chlorination room, Wilmington](https://archive.thameswater.co.uk/archive/glass-plate-negatives/series-3-part-2/1202120-wilmington-pumping-station-chlorination-room) (British) | 1964 | **A floor-standing cast body of our time:** tapered, light enamel, small dark plate, gauge at the side, on a tiled plinth |
 
+New stand shapes, 24 December (looked at for shape only, nothing copied, maker's name HARGROVE & PELL is made up):
+- Square panelled casting, stepped foot and cap (shape C): https://commons.wikimedia.org/wiki/File:Sluice_gate_valve_-_geograph.org.uk_-_643142.jpg
+- Waisted round column on a flanged foot (shape B): https://commons.wikimedia.org/wiki/File:Etherow_Country_Park_-_sluice_valve_-_geograph.org.uk_-_6659825.jpg
+- Bell-shaped castings on round bolted flanges, gloss green, brass (A and B): https://commons.wikimedia.org/wiki/File:Kempton_Park_pumping_station_-_steam_engine_-_geograph.org.uk_-_7667954.jpg and https://commons.wikimedia.org/wiki/File:Kempton_Park_pumping_station_-_steam_turbine_-_geograph.org.uk_-_7315941.jpg
+- Bevel gears and bare spindle: https://commons.wikimedia.org/wiki/File:Sluice_winding_gear_-_geograph.org.uk_-_3466695.jpg
+- Ham Baker geared pedestal, round case, brass scale on the column: https://www.gracesguide.co.uk/File:Im20111218Glos-HamBaker.jpg
+- Fluted cast columns with rings and a bell foot (A): https://www.gracesguide.co.uk/File:ImHamBaker-20241013a.jpg , https://www.gracesguide.co.uk/File:ImHam-20200131BR.jpg , https://www.gracesguide.co.uk/File:Im20171116RB-Glenfield.jpg
+- Cast oval maker's plates: https://www.gracesguide.co.uk/File:Im201105Abbey-Glenfield2.jpg , https://www.gracesguide.co.uk/File:ImHenbury-01.jpg
+
+
 ### B5, the gauges and the breaker panel (gauge case, `BreakerHandle<i>`, label strips)
 | # | Photo | Year | What I take from it |
 |---|---|---|---|
