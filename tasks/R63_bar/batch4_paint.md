@@ -20,6 +20,7 @@ First look at the lever: `batch4_lever_first.jpg`. No picture critic yet (no age
 - The brass tags stay blank, the script writes the letters. The bundled wires are grey and tan, so the four puzzle wires stand out.
 
 ## Next steps
+0. **Dial mark, from the lead (24 December, 5:35 PM):** too dark, and half of it lies on the black rim, so it is hard to find. Put it on the white face, in the works' own green (86, 104, 92) or lighter. Test: seen at once from 6 studs by torch. Two places change: `MARK` in `f4_hands_paint.py`, and where the mark stands (stand-in `dress()` there, the real place in the machine script). Then bake the lever set again, without `--norender`.
 1. Read the results of knob2, knob3 and radio (scratch folder `f4/done/<set>`, logs `f4/bake_<set>.txt`), look at the pictures in `f4/done/look/previews`.
 2. Tell floor3 the small bakes are done: it wants a Blender slot before the two long ones.
 3. Bake box and door: `bash f4/gate.sh; bash f4/bake.sh box`, then `door`. The gate waits until Studio is in Edit and no Blender runs.
