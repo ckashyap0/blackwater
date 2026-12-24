@@ -33,7 +33,19 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
 - **Scripts and texture ids changed on Floor 5, the lift and the yard.** Pull git first, and compare a live script with git before you write it.
 - **After any art or material change**, run `ServerStorage.ArtTools.WarmHolders.Build()` in Edit mode. Ryan's agent asks for this, so new models don't pop in when players join.
 
-## Now (23 December, 2:40 PM)
+## Now (23 December, 10:40 PM)
+
+- **Game saved v1917** (yard), not published. New since v1897: filter bed hall light behind `BWHallLook`, off (v1915, motion), three light towers (v1917, yard). The yard is closed.
+- **Line:** floor3 next, for the black water in the game, once the lead has seen the picture of try 4. Chinmay said yes to a fourth try and the test in the game at about 10:25 PM. Usage override for that job only (lead and floor3).
+- **motion waits for Chinmay:** hall light darker and less yellow, as it is, or not at all.
+- **Publishing: Chinmay wants it once everything is done** (lead chat, 23 December). The lead does it with Chinmay, no other session publishes. Still open before it:
+  1. Black water and hall light decided by Chinmay, and in the saved place.
+  2. Ryan's evening round on Floor 4 finished (finish note), and Ryan agrees to the release.
+  3. A round with two real players: revive on Floors 3 and 4, a revive while the lift moves, Extra Life. Also a phone.
+  4. Unbuilt texture packs: yard 108 of 130, Level3+4+5+Elevator 389 of 425 at 10:35 PM. The floor number has not moved since 5:45 PM, so waiting does not seem to cure these.
+  5. The paid revive (`ReviveService`) has not had its Codex review. Codex is back on 27 December.
+
+## Earlier today (23 December, 2:40 PM)
 
 - **Restart Studio when it has been open for a day.** After 23 hours it drew every textured surface blank. Reopening the place did not help, restarting the program did (yard, 1:54 PM). Pictures from before 1:54 PM on 23 December do not prove a surface is white.
 - **Game saved v1897** by the yard, not published: yard tanks, wall, ground and props. It also holds Floor 3 batch 1 (v1876) and Ryan's Floor 4 work of today (v1891, v1896).
