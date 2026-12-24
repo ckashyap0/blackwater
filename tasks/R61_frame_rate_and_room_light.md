@@ -248,3 +248,23 @@ Same eight spots, directions, stage Arrival, `BWForceTier` 1, hall light off, sa
 - **Bar line P3 cannot be judged in this state.** Do not compare today's absolute numbers with 23 December. Old and new models can still be compared with each other in one playtest, for what they add with nothing hidden.
 - **Next check, about 10 minutes:** restart Studio, run `wall_test.luau`, read the eight spots again. Numbers back near 23 December: it was this Studio run. Still high: something in the place changed, look there next.
 - A first test that took groups of Floor 3 out and put them back broke the floor on that playtest's screen; its numbers were thrown away and the script deleted.
+
+### After a Studio restart: still double (motion, 24 December, 5:44 PM). Read only, nothing saved
+Studio closed and started again at 5:34 PM (same version, 0.751.0.7511598). Same spots, directions, stage and tier, hall light off. **It was not that Studio run.**
+
+| Spot | Seen + shadow (M), draw calls seen |
+|---|---|
+| Hall from the mezzanine | 1.69 + 1.27, 1012 |
+| Mezzanine, west corner | 1.88 + 1.10, 1175 |
+| Hall floor, south end | 1.37 + 1.27, 870 |
+| Just inside the door | 1.22 + .07, 624 |
+| Dosing room | .77 + 2.26, 493 |
+| Lab | 1.40 + .06, 768 |
+| Landing | 1.78 + 1.59, 874 |
+| Bypass chamber | .62 + 1.12, 684 |
+
+- **Wall test on Floor 3:** mezzanine 1.73 M open, 1.70 M behind the wall; landing 1.78 and 1.77 M. The wall hides next to nothing.
+- What the restart did change: fewer draw calls (mezzanine 1343 to 1012) and less texture memory (about 350 to 225 MB). Why was not looked into.
+- **Cause still not found.** Left over: something in the place changed after 7:35 PM on 23 December, or Roblox changed a setting on its side without a new Studio version.
+- **Check next, in this order:** (1) `wall_test.luau` in a Play of an empty baseplate with a few hundred meshes behind the wall. Wall hides nothing there either: it is Roblox or this PC, not our game. (2) If the wall does hide things there: compare the place with a separate copy of v1917 (never roll the Game back), first the `Lighting` and `Workspace` settings, then the client scripts changed since (`LightingTiersController`, `AssetWarmupController`, `LoadingScreen`). (3) The same count in the published game, to know whether players are affected.
+- **P3 stays open.** 23 December's numbers are no fair limit until this is settled. Standing still at the mezzanine is 2.96 M now against 2.20 M then.
