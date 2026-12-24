@@ -1,8 +1,8 @@
 # Batch 3, work at hand: where it stands (23 December, late)
 
 **Gate 1 (photos):** done, `refs.md`. No direct photo of a tap board or an OPEN/SHUT pedestal exists that I could find, both are built from documented parts (lead's decision).
-**Gate 2 (rough):** grey shapes at the right size are done, picture `batch3_rough.jpg`, numbers `batch3_sizes.json`. **Not done:** placed and played in the game. That needs a Studio turn.
-Nothing of batch 3 is in Studio, nothing is painted.
+**Gate 2 (rough):** grey shapes at the right size are done, picture `batch3_rough.jpg`, numbers `batch3_sizes.json`. **Placed and played once** on 24 December, by numbers only (results at the end), then taken out again.
+The game shows the old props, nothing is painted.
 
 Build again: `python art/hq/assemble.py art/hq/kits/f3_work_at_hand.py <out.py>`, then Blender with `-- <folder> --rough` (about 3 minutes, one Blender at a time).
 
@@ -62,16 +62,32 @@ The bottle attribute `EHL3Samples` is 1 for raw, 2 for filtered, 3 for both (the
 1. `GaugeF4` is planned at y -287.6 above Filter 4's wheel. The OPEN/SHUT scale stands there now. Lead agreed on 24 December, the plan is changed: the gauge goes beside the scale, 1.4 studs to the side, on its own short arm from the gearbox.
 2. The plan's pedestal is 3.4 high with the wheel's centre also at 3.4. So 3.4 is the wheel's height here, and the scale stands above it, up to 5.2 studs.
 
-## Next
-1. Scripts: done, see above.
-2. Place the grey models in one Studio turn, play every step, take pictures.
-3. Paint one model (the pedestal), run `bar.py` and the critic, then one picture to Chinmay before the rest.
+## Placed and played, 24 December, 4:20 to 4:45 AM
+Studio's 3D view drew 0 frames, so **nobody has seen this in the game**. Everything below is measured. Models and scripts were taken out again before the save, as the lead decided.
 
-## Paused 24 December, about 00:45 AM (usage). Start here after the reset
-Lead's decision: place and play the grey models first, paint the pedestal after that. One Studio turn:
-1. Check `turn.py status`, `get_studio_state`, `BW_PlayLock` and whether the 3D view draws. Pull main, compare each live script with git.
-2. Backup to `ServerStorage.BackupR60.B3_Stations` (`L3.04_Interactables`, `L3.07_StepGauges`, the old props) and the old scripts.
-3. Put the scripts and grey models in together. The FBX is `art/hq/out/F3WorkAtHand/F3WorkAtHand_rough.fbx` (not in git, rebuild it with the command at the top). Names: the table above.
-4. Play every step, check positions and jobs by numbers.
-5. View draws: take pictures of this and of the black water (`batch2.md`) in the same turn. View does not draw: take the grey models AND their scripts out again before saving, so the saved game keeps the old props.
-6. Write the measurements here, AgentNote, give the turn back, message the lead. Do not publish.
+Put it in again or take it out (Edit, Studio turn): `python tools/studio/r60b3/stations.py in` / `out`. `out` puts the original folders and props back, not copies. Play it again: `play_steps.luau` (stage Samples), then `play_steps2.luau` (stage Filter4), both with `tools/studio/r61/run.py ... Client`.
+
+**How it was played:** a script pressed every job through the server's own checks (range, line of sight, hold time) from 3 to 3.5 studs away. The client modules normally run once per drawn frame, so the script stepped them by hand. The aim and prompt on screen are therefore NOT tested.
+
+| Step | Result |
+|---|---|
+| Standing | All feet at y -292.5, lab at -280. Nothing cuts into other props. Comparator .2 studs from the hiding closet |
+| Taps | Both work. Lever turns 90 degrees about its stem and goes back, water shows during the hold, bottle appears (raw, then both) |
+| Walk fan, tap, tap, lab | 303 + 121 + 165 = 588 studs (limit 680) |
+| Lab | Window opens, bottles leave the hand. Player 40 studs away: answer after 4.3 s, filters start after 8.5 s. Chart complete, strip shows |
+| Filters 1, 2, 3, 5, 6 | In board order. Wheel turns 180 degrees in place, pointer slides .60 to SHUT |
+| Filter 4 | Refused under the black water, works after the sump lamp, refused in a surge, four heaves, pointer .60, gauge text changes |
+| Breakers | All four in the dark. Handle turns 180 degrees, down to up. Lamps dark before, then only green |
+| `Level3Checks` on the new template | 31 of 31 |
+
+**Not tested:** any picture, the prompt on screen, a wrong filter with the new models, two players, phone, frame rate.
+
+**Changed from the plan**
+- A breaker cabinet has six doors, and its middle (x -112 and so on) is the seam between two. Handle and label sit on the door right of the seam, 1.05 to 1.17 studs over. The handle's centre is 2.5 studs above the floor, because lamps and name plate take the room above. Low, worth a look in the first picture.
+- The breaker outline is now the handle, not the 14 stud wide cabinet.
+- Tap target 4.3 studs up instead of 3.8, so it sits on the lever. The SAMPLE TAP boards hang at y -283.7, above the feed pipe.
+- `F3WorkProps` turns parts about their pivot, not their middle.
+
+## Next
+1. Paint the pedestal (`bar.py`, critic), one picture to Chinmay before the rest.
+2. When the 3D view draws: `stations.py in`, pictures of this and of the black water (`batch2.md`) in one turn.
