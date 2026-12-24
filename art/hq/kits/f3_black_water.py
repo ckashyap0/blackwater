@@ -114,8 +114,8 @@ def capsule(X, Y, a, b, ra, rb):
 
 # half width of the body at s = 0, 1, 2 ... 11 studs from the drain, right and left. FilmA is broad, FilmB narrow,
 # FilmC bulges late on one side. All joints (0, 4, 8) are about as wide as the line on average: never a waist
-KNOTS = {1: (2.20, 2.50, 2.60, 2.30, 2.00, 1.84, 2.00, 2.08, 2.10, 2.16, 2.46, 2.62),
-         -1: (2.10, 2.00, 2.32, 2.60, 2.20, 1.98, 1.80, 1.90, 2.06, 2.42, 2.62, 2.36)}
+KNOTS = {1: (2.24, 2.50, 2.60, 2.34, 2.10, 2.00, 2.08, 2.16, 2.14, 2.20, 2.46, 2.62),
+         -1: (2.14, 2.06, 2.32, 2.60, 2.30, 2.10, 1.98, 2.02, 2.12, 2.42, 2.62, 2.40)}
 
 
 def side(which, s):
@@ -154,18 +154,19 @@ def body(k, grow=0):
 
 
 # the front is one broad sheet that ends in a slanting line with low bulges (front_line). Out of it run thin threads of very
-# different length, each thinner towards its end. Two arms with a notch between them read as a claw (tries 1 to 3)
+# different length, each thinner towards its end, never two alike at the corners: those read as horns. Two arms with a notch between them read as a claw (tries 1 to 3)
 def front_line(x):
-    return -3.95 + .23 * (x - .75) ** 2 + .07 * np.sin(2.6 * x + .4) + .05 * np.sin(5.3 * x + 2.0)
+    return -3.75 + .19 * (x - .75) ** 2 + .08 * np.sin(2.6 * x + .4) + .05 * np.sin(5.3 * x + 2.0)
 
 
 # each point: x, y, half width
-STREAMS = (((.62, -3.5, .46), (.86, -4.25, .27), (.70, -4.85, .20), (.98, -5.4, .17), (.92, -5.85, .14), (1.08, -6.18, .11)),
-           ((1.62, -3.3, .30), (1.86, -3.95, .16), (1.80, -4.34, .10)),
+STREAMS = (((1.10, -3.4, .50), (1.22, -4.2, .28), (1.02, -4.8, .19), (1.16, -5.4, .14), (1.10, -5.85, .11), (1.20, -6.2, .08)),
+           ((-1.10, -2.4, .62), (-1.20, -2.75, .46)),
+           ((-1.95, -.7, .42), (-2.34, -1.55, .18), (-2.40, -2.15, .13), (-2.58, -2.62, .08)),
            ((1.90, 1.9, .85), (2.04, .7, .55)),
            ((-1.70, -.1, .9), (-2.04, .6, .58)))
 # a few small flat drops. x, y, half width, half length
-DROPS = ((-.06, -4.72, .18, .12), (-.36, -4.98, .09, .10), (1.62, -5.02, .09, .14), (-2.02, -3.02, .12, .10))
+DROPS = ((.34, -5.02, .18, .12), (.10, -5.34, .09, .10), (1.92, -4.62, .09, .14), (-1.72, -3.70, .12, .10))
 TAIL = 6.4                           # back end of the head
 SINK = 2.3                           # over this length the tail narrows and sinks, so nothing of it shows on the body
 
