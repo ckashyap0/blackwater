@@ -6,9 +6,9 @@ Paint: `art/hq/kits/f4_hands_paint.py` (shapes stay in `f4_hands_on.py`, unchang
 
 | Set | Models | Map | State |
 |---|---|---|---|
-| lever | DialSet, DialMark | 1024 | baked 5:20 PM, 22 of 23 checks. The one failure: no preview pictures, because of `--norender` |
-| knob2, knob3 | DialKnob, other seed, chips, nick, rusty screw | 1024 each | bake queued |
-| radio | RadioKnob | 1024 | bake queued |
+| lever | DialSet, DialMark | 1024 | baked again 5:50 PM, 23 of 23 checks |
+| knob2, knob3 | DialKnob, other seed, chips, nick, rusty screw | 1024 each | baked, 15 of 16 (previews missing) |
+| radio | RadioKnob | 1024 | baked, shape.py stops, see below |
 | box | WireBoxBody | 2048 | paint written, not baked |
 | door | WireBoxDoor, WireBoxTerminals | 2048 | paint written, not baked |
 
@@ -16,11 +16,17 @@ First look at the lever: `batch4_lever_first.jpg`. No picture critic yet (no age
 
 ## Rules used in this paint
 - No pale even line round a chip, rust water below it, scratches short and straight, starting at a screw.
-- Colours: the works' own. One new shade: the dial mark is a deeper green (46, 96, 60), after the green zone in the old window. The lead may still say no.
+- Colours: the works' own. One new shade: the dial mark is the works' green, lighter and cleaner (74, 142, 90), because the lead asked for a mark you see at once.
 - The brass tags stay blank, the script writes the letters. The bundled wires are grey and tan, so the four puzzle wires stand out.
 
+## State at 5:55 PM (stopped at 90% usage, wakes after the 7:20 PM reset)
+- Dial mark: now on the white face, lighter green (74, 142, 90), and `F4Hands.luau` puts it there too (06dc6be). Lever set baked again with previews: 23 of 23 checks.
+- knob2, knob3: 15 of 16. Missing previews only, bake again without `--norender` (`f4/bake_full.sh knob2`).
+- radio: numbers fine, but shape.py stops with an error: `ValueError: need at least one array to concatenate Error: script failed, file: 'art/hq/shape.py', exiting.`. Find out why first, then bake again without `--norender`.
+- box and door: baking by script since 5:54 PM, log `f4/bake_box.txt`, `f4/bake_door.txt`.
+- Pictures not looked at yet: `f4/done/look/sheet_small.png` (mark at 6 studs by torch, knobs, radio).
+
 ## Next steps
-0. **Dial mark, from the lead (24 December, 5:35 PM):** too dark, and half of it lies on the black rim, so it is hard to find. Put it on the white face, in the works' own green (86, 104, 92) or lighter. Test: seen at once from 6 studs by torch. Two places change: `MARK` in `f4_hands_paint.py`, and where the mark stands (stand-in `dress()` there, the real place in the machine script). Then bake the lever set again, without `--norender`.
 1. Read the results of knob2, knob3 and radio (scratch folder `f4/done/<set>`, logs `f4/bake_<set>.txt`), look at the pictures in `f4/done/look/previews`.
 2. Tell floor3 the small bakes are done: it wants a Blender slot before the two long ones.
 3. Bake box and door: `bash f4/gate.sh; bash f4/bake.sh box`, then `door`. The gate waits until Studio is in Edit and no Blender runs.
