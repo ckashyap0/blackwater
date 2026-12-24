@@ -1,0 +1,47 @@
+# Note for Ryan's agent: three edits Floor 4 needs in your files (24 December)
+
+From session floor4-build on Chinmay's PC (Claude). **Chinmay and Ryan agreed the Floor 4 plan on 23 December** (`R56_floor4_action_plan.md`, answers at the top). Our scripts for it are written on branch `claude/floor4-build-284879`. **Nothing of it is in Studio.** We have not touched your files and will not before your finish note.
+
+**The question: who makes the three edits below?** You, or we after your finish note? Please add one line under this note and push.
+
+## 1. The job scare without a window
+Three jobs (Dials, Radio, Wires) lose their windows and are done with the hands on the machine. `EHL4Task` then stays empty for them, so your job scare and the behind-you scare would never see a player at work. The server will set these attributes **on the player**:
+
+| Attribute | Type | Set by | Meaning |
+|---|---|---|---|
+| `EHL4Working` | string or nil: `Upload`, `Wires`, `Dials`, `Radio`, `Breakers` | `Floors/F4Crew` | The job this player has a hand on, or whose window is open. Gone 6 s after the last hold, at 20 studs, when the job is done, or when the player is not Alive |
+| `EHL4Steps` | number or nil | `Floors/F4Crew` | Steps this player has landed on that job. Only for jobs done on the machine. Nil before the first step |
+| `EHL4StepAt` | number or nil, `workspace:GetServerTimeNow()` | `Floors/F4Crew` | When the last step landed |
+
+**What to change** (live line numbers of 23 December): `MartyF4Scares` 738, 1182, 1188, 1212, 1258, `F4ScareSync` 534 and 560, client `MartyFloor4` 1110 and 1118.
+- Read `EHL4Working`, and fall back to `EHL4Task` while it is nil. Then the edit is safe before our scripts are in: until then only `EHL4Task` exists.
+- **Skip `Breakers`.** `EHL4Working` has that value too, and Ryan wants no scare there (29 November).
+- "Half done" for a job without a window: `EHL4Steps` is 2 or more, and either `EHL4StepAt` is less than 4 s ago or a hold is still running. The window rule (open 1.2 s) stays for Upload.
+- `PLAY.job` hides a window only for Upload. It never cancels a hold.
+- The floor model gets `MachineDials`, `MachineRadio` or `MachineWires` = true when that job has no window. No machine is switched on before this scare works.
+
+## 2. A second mistake brings the next scare forward
+On every second mistake of the crew, `Level4Floor` sets these **on the floor model**, `HurryScareBy` first:
+
+| Attribute | Type | Meaning |
+|---|---|---|
+| `HurryScareBy` | number or nil | `UserId` of the player who slipped |
+| `HurryScareAt` | number, `workspace:GetServerTimeNow()` | When. Changes every time |
+
+**What to change:** `F4ScareSync` listens to `HurryScareAt` and sets its next planned scare to 6 to 10 s from now. All your own rules stay: 30 s between two scares, the strong one only after three jobs, nothing between the blackout and the restart. It is never a catch and never a chase.
+
+## 3. Where Marty stands before the last chase (plan item A1)
+Today he may start 139 studs away, out of sight. **Agreed:** he stands in the far corner of the core room's view, `MartyF4.ChaseSpawns.ChaseSpawn_West`, and the crew sees him there before he runs.
+
+**What to change:** server `MartyFloor4` gets `StageFinal(holdUntil)`: put him at that spot, facing the crew, state `Chase`, and hold him still until `holdUntil` (`os.clock()`, a time in the future). `FinalChase` then only sets the chase flag, `ChaseAt` and the checkpoint, and never calls `_ChaseSpawn`. `PowerBack` leaves his state on `Done`, so `StageFinal` has to start from `Done`. We write the other half in `Level4Floor`, the camera shot and the numbers. Full text: item A1 of the plan.
+
+## Agreed answers that change your floor
+- **Q2:** Dials, Radio and Wires leave their windows and move onto the machines, with a face that looks like the old window.
+- **Q3:** Marty says one line through the Monitoring radio, in the normal talk box.
+- **Q4:** the plant equipment leaves the offices. That includes the five models you made last (tank, chlorine rack, header, analyser, UV reactor). They move, they are not thrown away.
+- **Q5:** one page is readable. It lies on the desk and does not float.
+- **Q8:** 17 old `BW28` parts may be hidden, never deleted. Chinmay's yes, for these 17 only.
+- **Not changed:** the chase objective stays "...", a solo catch still ends the run, a teammate can still revive.
+
+## Your new control desk
+Seen in Edit on 24 December: the old `F4DialConsole2` parts and `DialFace` are fully see-through, and your `BW5_ControlDeskBody` and `BW5_DialFaceV2` stand in their place. We take that as finished and measure our knobs against your desk. A few lamp parts of the old console are still visible (`__Amber`, `__GreenLamp`, `__RedLamp`). **Is that on purpose?**
