@@ -34,7 +34,7 @@ local STOPS: { { any } } = {
 }
 
 type Turn = { part: BasePart, home: CFrame, shown: number, drawn: number? }
-type Dim = { light: Light, base: number }
+type Dim = { light: Light, base: number, last: number }
 local Hands = {}
 Hands.__index = Hands
 
@@ -366,11 +366,16 @@ function Hands:_Wires(floor: Instance, dt: number)
 end
 
 ------------------------------------------------------------------ C6: a slip
+-- (a scare may dim the same light: whoever wrote last owns it, as in MartyF4Scares)
+local function dimTo(dim: Dim, level: number)
+	if dim.light.Parent and math.abs(dim.light.Brightness - dim.last) < 1e-3 then
+		dim.light.Brightness = dim.base * level
+		dim.last = dim.light.Brightness
+	end
+end
 function Hands:_LightsBack()
 	for _, dim: Dim in self._dims or {} do
-		if dim.light.Parent then
-			dim.light.Brightness = dim.base
-		end
+		dimTo(dim, 1)
 	end
 	self._dims = nil
 end
@@ -398,7 +403,7 @@ function Hands:_Slip(floor: Instance, now: number)
 						elseif holder and holder:IsA('BasePart') then holder.Position
 						else nil
 					if light.Enabled and place and room and Rooms.RoomAt(floor, place) == room then
-						table.insert(dims, { light = light, base = light.Brightness })
+						table.insert(dims, { light = light, base = light.Brightness, last = light.Brightness })
 					end
 				end
 				self._dims, self._dimAt = dims, os.clock()
@@ -418,9 +423,7 @@ function Hands:_Slip(floor: Instance, now: number)
 	local up = math.clamp((t - (M.SLIP_SECONDS - 0.35)) / 0.35, 0, 1)
 	local level = math.max(1 - math.clamp(t / 0.1, 0, 1), up * up * (3 - 2 * up))
 	for _, dim: Dim in self._dims do
-		if dim.light.Parent then
-			dim.light.Brightness = dim.base * level
-		end
+		dimTo(dim, level)
 	end
 end
 function Hands:_Spark(part: BasePart?)

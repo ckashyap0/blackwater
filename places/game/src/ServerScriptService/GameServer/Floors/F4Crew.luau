@@ -149,31 +149,39 @@ function Crew:Rest(player: Player)
 end
 
 ------------------------------------------------------------------ spots
-local function taken(at: Vector3, others: { Player }, who: Player): boolean
+M.ROOM = 2 -- studs to the next player for a point to count as free
+local function gap(at: Vector3, others: { Player }, who: Player): number
+	local least = math.huge
 	for _, other in others do
 		local root = other ~= who and M.Standing(other) and M.RootOf(other)
-		if root and Vector3.new(root.Position.X - at.X, 0, root.Position.Z - at.Z).Magnitude < 2 then
-			return true
+		if root then
+			least = math.min(least, Vector3.new(root.Position.X - at.X, 0, root.Position.Z - at.Z).Magnitude)
 		end
 	end
-	return false
+	return least
 end
--- the first free one of these points with floor under it (only the floor given counts), as a frame to stand on
+-- the first free one of these points with floor under it (only the floor given counts), as a frame to stand on. With
+-- none free, the one with the most room: standing close beats leaving the whole crew waiting
 function M.FreeSpot(points: { Vector3 }, ground: Instance, look: Vector3, who: Player, others: { Player }): CFrame?
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { ground }
 	params.RespectCanCollide = true
+	local best: CFrame?, bestGap = nil, -1
 	for _, point in points do
-		if not taken(point, others, who) then
+		local room = gap(point, others, who)
+		if room > bestGap then
 			local hit = workspace:Raycast(point, Vector3.new(0, -12, 0), params)
 			if hit and hit.Normal.Y > 0.5 then
 				local at = hit.Position + Vector3.new(0, 3, 0)
-				return CFrame.lookAt(at, at + look)
+				best, bestGap = CFrame.lookAt(at, at + look), room
+				if room >= M.ROOM then
+					return best
+				end
 			end
 		end
 	end
-	return nil
+	return best
 end
 function Crew:Place(player: Player, frame: CFrame, now: number): boolean
 	local character, root = player.Character, M.RootOf(player)

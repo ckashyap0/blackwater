@@ -447,6 +447,16 @@ function Checks.Run()
 		for _, x in { -3, 3, -1, 1 } do
 			assert(Policy.InCabin(V(x, 24, 2.5)), 'x ' .. x)
 		end
+		-- two crew mates can stand near all four points: the third still gets a place
+		fixture(function(floor, env)
+			local slots = floor:_CoreSpots()
+			local a, b, c = person(env.model, slots[1]), person(env.model, slots[4]), person(env.model, V(0, 0, 0))
+			local crowd = { slots[1], slots[4] }
+			local spot = Crew.FreeSpot(crowd, env.model, V(0, 0, -1), c, { a, b, c })
+			assert(spot, 'no place left for the third')
+			local free = Crew.FreeSpot(slots, env.model, V(0, 0, -1), c, { a, b, c })
+			assert(free and math.abs(free.Position.X - slots[2].X) < 0.1, 'did not take the free place')
+		end)
 	end)
 	test('the work mark follows the hands and goes with them (A13)', function()
 		fixture(function(floor, env)
@@ -608,7 +618,7 @@ function Checks.Run()
 		end
 		for _, hall in { { 'Hall A', -64, 8 }, { 'Hall B', -128, 9 } } do
 			for x = -86, 86, 4 do
-				local free = Checks.FreeWidth(at(model, x, -126.5, hall[2]))
+				local free = Checks.FreeWidth(model, at(model, x, -126.5, hall[2]))
 				if free < hall[3] then
 					table.insert(narrow, string.format('%s x %d: %.1f', hall[1], x, free))
 				end
@@ -623,9 +633,11 @@ function Checks.Run()
 end
 
 -- the widest clear gap across a hall (along Z, 16 studs) at body height: half-stud slices that nothing solid touches
-function Checks.FreeWidth(middle)
+function Checks.FreeWidth(model, middle)
 	local params = OverlapParams.new()
 	params.RespectCanCollide = true
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { model }
 	local best, run = 0, 0
 	for i = 0, 31 do
 		local slice = CFrame.new(middle + Vector3.new(0, 0, -7.75 + i * 0.5))

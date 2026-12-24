@@ -211,12 +211,12 @@ function Controller:_Render(dt)
 	local over=p:GetAttribute("EHContext")=="Results" or left<=0
 	-- (R64) a floor that sells no way back shows no price and no button to someone without a life (EHNoPurchase, set by
 	-- ReviveService, which decides either way)
-	local offered=not over and (n>0 or p:GetAttribute("EHNoPurchase")~=true)
+	local offered=not over and (n>0 or p:GetAttribute("EHNoPurchase")~=true or p:GetAttribute("EHTokensReady")~=true) -- (balance still loading: the server waits for it)
 	self._revive.Visible=offered -- (Nov 30: every token is a life - no once-per-run limit)
 	if not offered then self._timer.Visible=false;if secs then secs.Visible=false end end
 	if not self._busy then
 		local price=self:_Price()
-		self._caption.Text=n>0 and ("x"..n) or (price and ("R$ "..price) or "")
+		self._caption.Text=n>0 and ("x"..n) or (price and p:GetAttribute("EHNoPurchase")~=true and ("R$ "..price) or "")
 	end
 	-- the token turns; it spins up for a moment when one is spent
 	local t=os.clock()

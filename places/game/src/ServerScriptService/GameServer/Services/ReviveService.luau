@@ -30,6 +30,13 @@ local function soldHere()
 	local floor = ReviveSpot.Floor()
 	return not (floor and floor:GetAttribute('EncounterId') == 'Level4' and Level4.PaidReviveHere ~= true)
 end
+-- the client's side of soldHere: no price and no button (EHNoPurchase) for someone who lies dead on such a floor
+local function markSale(p)
+	local want = if p:GetAttribute('EHDeadAt') ~= nil and not soldHere() then true else nil
+	if p:GetAttribute('EHNoPurchase') ~= want then
+		p:SetAttribute('EHNoPurchase', want)
+	end
+end
 local TRAVEL = { Transit = true, PreparingFloor = true } -- (R54) nobody can be stood up in these phases
 local TRAVEL_WAIT = 90 -- longest a paid revive waits for the next floor before it is given back
 local Service = {}
@@ -485,7 +492,7 @@ function Service:Start()
 			caughtAt[p] = p:GetAttribute('EHMartyKillAt') or caughtAt[p]
 		end))
 		self._scope:Add(p:GetAttributeChangedSignal('EHDeadAt'):Connect(function()
-			p:SetAttribute('EHNoPurchase', if p:GetAttribute('EHDeadAt') ~= nil and not soldHere() then true else nil)
+			markSale(p)
 			if p:GetAttribute('EHDeadAt') ~= nil then
 				local s = self._spot[p]
 				if not (s and s.grab and os.clock() - s.t < 20) then
@@ -563,10 +570,11 @@ function Service:Start()
 			end
 		end
 	end))
-	-- a new run: the pass is fresh again
+	-- a new run: the pass is fresh again; a new floor: the dead ride along, so what is sold may have changed
 	self._scope:Add(self._runs:Subscribe(function()
 		for _, p in Players:GetPlayers() do
 			if p.Parent then
+				markSale(p)
 				self:_PublishPass(p)
 			end
 		end

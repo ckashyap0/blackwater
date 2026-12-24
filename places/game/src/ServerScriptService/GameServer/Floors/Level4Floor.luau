@@ -148,7 +148,7 @@ function Floor:_FinishJob(id,player)
  -- (Nov 25, Ryan: 'connect the wires to the module') the wires in the box are now plugged in, every one into its colour
  if id=='Wires' and not self._machineOn.Wires then pcall(function() local t=Ref(m,'WirePanel');require(game.ReplicatedStorage.Game.Shared.Utilities.WireCables).Build(t and t.Parent,true) end) end
  if id=='Dials' then fx('console lamps',function() self:_ConsoleLamps(true) end) end
- if id=='Radio' then task.delay(1.2,function()if self._state=='Active' then if self._machineOn.Radio then self:_RadioFound() else self:_Radio(Config.Radio.Tuned,'Monitoring') end end end) end
+ if id=='Radio' then task.delay(1.2,function()if self._state=='Active' then if self._machineOn.Radio then if self._stage=='Jobs' then self:_RadioFound() end else self:_Radio(Config.Radio.Tuned,'Monitoring') end end end) end
  if self._marty then pcall(self._marty.JobsProgress,self._marty,self:_DoneCount()) end
  if self:_DoneCount()>=#Config.Jobs then
   self._stage='Reboot'
