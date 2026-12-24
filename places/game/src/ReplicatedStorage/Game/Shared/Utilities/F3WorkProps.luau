@@ -21,7 +21,8 @@ local PEN_TRAVEL = 0.28 -- half the paper the pen covers
 local BLACK_LEAN = math.rad(9) -- how far the black in the raw sample leans to a lit torch
 local LEAN_RANGE = 24
 local DARK = Color3.new(0.04, 0.035, 0.03)
-local HOLD_AT = { Vector3.new(0.95, -0.72, -1.7), Vector3.new(0.62, -0.76, -1.62) } -- from the eye: raw, filtered
+local HOLD_AT = { Vector3.new(0.98, -0.98, -1.5), Vector3.new(0.72, -1, -1.46) } -- the foot of the bottle from the eye: raw, filtered
+local HOLD_SCALE = 0.5 -- a third of the screen was bottle at full size
 local BOTTLES = { 'Raw', 'Clear' }
 
 -- base is the part's pivot, not its middle: a lever turns about its stem
@@ -229,6 +230,7 @@ function Props._Hand(self: View, player: Player, camera: Camera, lit: boolean, d
 			local source = template:FindFirstChild(name)
 			if source and source:IsA('Model') then
 				model = source:Clone()
+				model:ScaleTo(HOLD_SCALE)
 				for _, d in model:GetDescendants() do
 					if d:IsA('BasePart') then
 						d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.CastShadow =
@@ -240,7 +242,7 @@ function Props._Hand(self: View, player: Player, camera: Camera, lit: boolean, d
 				if i == 1 then
 					local black = model:FindFirstChild('Black')
 					self._heldBlack = if black and black:IsA('BasePart')
-						then { part = black, base = model:GetPivot():ToObjectSpace(black.CFrame) }
+						then { part = black, base = model:GetPivot():ToObjectSpace(black:GetPivot()) }
 						else nil
 				end
 			end
@@ -259,7 +261,7 @@ function Props._Hand(self: View, player: Player, camera: Camera, lit: boolean, d
 			local black = self._heldBlack
 			if i == 1 and black then
 				-- the torch sits on the left of the view, so the black climbs that side of the glass
-				black.part.CFrame = model:GetPivot() * black.base * CFrame.Angles(0, 0, BLACK_LEAN * self._lean)
+				black.part:PivotTo(model:GetPivot() * black.base * CFrame.Angles(0, 0, BLACK_LEAN * self._lean))
 			end
 		end
 	end

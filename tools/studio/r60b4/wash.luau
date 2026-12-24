@@ -64,7 +64,7 @@ end
 do
  local f=CFrame.new(18,FLOOR+5.7,-115)*CFrame.Angles(0,math.pi-math.rad(25),0)
  local m=Instance.new('Model') m.Name='F3FilterPanel' m:SetAttribute('Ref','FilterPanel') m.Parent=world
- m.PrimaryPart=piece('FilterPanel',f,m) piece('FilterPanel_Legs',f,m,'Legs')
+ m.PrimaryPart=piece('FilterPanel',f,m) piece(raw:FindFirstChild('FilterPanelBack') and 'FilterPanelBack' or 'FilterPanel_Legs',f,m,'Back')
  words('FILTERS',1.1,.22,f*at(0,-.183,1.5),m,C(214,205,178))
  for n=1,6 do local s=n>3 and 1 or -1 local x,z=s*1.62,-.86+.86*((n-1)%3)
   words(tostring(n),.5,.42,f*at(x-.92,-.187,z),m)

@@ -65,7 +65,7 @@ def body_a(s):
     ring_bolts(p, B, 6, .645, .12, TAU / 12)
     fluted(p, C, .335, .272, .82, 2.46)
     spin(p, C, [(.27, 2.44), (.325, 2.5), (.283, 2.56), (.35, 2.68), (.465, 2.75), (.47, 2.85), (.42, 2.88)], 24)
-    p.lathe(C, [(.32, -.45), (.36, -.42), (.5, -.42), (.56, -.37), (.56, -.31), (.525, -.27), (.525, .34), (.47, .4), (0, .41)], (0, 0, 3.3), axis='Y', seg=28)
+    p.lathe(C, [(.2, -.45), (.345, -.44), (.5, -.42), (.56, -.37), (.56, -.31), (.525, -.27), (.525, .34), (.47, .4), (0, .41)], (0, 0, 3.3), axis='Y', seg=28)
     face_bolts(p, B, 6, .455, -.42, 3.3); neck(p, C, s, -.44)
     dome(p, s, 3.8, .27)
     # the scale's arched brass frame on a curved iron arm
@@ -88,10 +88,10 @@ def frame(p, key, out, inn, y0, y1):
 
 def body_b(s):
     p = piece('PedestalBody', 3000, 'machine', s); C, B, G = 'Cast' + s, 'Bolt' + s, 'Brass' + s
-    spin(p, C, [(.745, 0), (.748, .1), (.725, .13), (.6, .14), (.57, .27), (.44, .42), (.335, .7), (.262, 1.08), (.23, 1.42), (.305, 1.5), (.23, 1.58), (.25, 2.0), (.33, 2.38), (.475, 2.65), (.485, 2.74), (.42, 2.78)], 24)
+    spin(p, C, [(.745, 0), (.748, .1), (.725, .13), (.6, .14), (.57, .27), (.44, .42), (.335, .7), (.262, 1.08), (.23, 1.42), (.305, 1.5), (.23, 1.58), (.25, 2.0), (.33, 2.38), (.475, 2.65), (.485, 2.74), (.35, 2.89)], 24)
     ring_bolts(p, B, 6, .665, .13, TAU / 12, .062)
     ball = [(.565 * math.sin(a), 3.3 - .565 * math.cos(a)) for a in [math.radians(40 + 100 * i / 8) for i in range(9)]]
-    spin(p, C, ball[:4] + [(.56, 3.24), (.635, 3.25), (.635, 3.35), (.56, 3.36)] + ball[5:], 26)
+    spin(p, C, ball[:4] + [(.56, 3.24), (.635, 3.25), (.635, 3.35), (.56, 3.36)] + ball[5:] + [(.23, 3.815)], 26)
     for i in range(6):
         a = TAU * i / 6; hexa(p, B, .036, .04, (.6 * math.cos(a), .6 * math.sin(a), 3.35), (0, 0, 1), a)
     neck(p, C, s, -.5)
@@ -144,9 +144,15 @@ def body_c(s):
 
 def wheel_n(s, kind):
     p = piece('PedestalWheel', 1600, 'hand', s); K, R = 'Wheel' + s, 'Rim' + s
-    p.torus(R, .75, .075, (0, W0, Z0), axis='Y', seg=44, side=11); m = {'A': 5, 'B': 6, 'C': 5}[kind]
+    p.torus(R, .75, .075, (0, W0, Z0), axis='Y', seg=38 if kind == 'A' else 44, side=11); m = {'A': 5, 'B': 6, 'C': 5}[kind]
     for i in range(m):
         a = TAU * i / m + TAU / 4; rings = []
+        if kind == 'A':                                      # one soft S-bow, each section square to the path, so it does not kink
+            path = lambda r: (lambda b: (math.cos(b) * r, math.sin(b) * r))(a + .27 * math.sin((r - .13) / .59 * math.pi))
+            for r, w, t, dy in ((.13, .105, .1, .0), (.23, .064, .058, .02), (.34, .052, .046, .03), (.46, .05, .043, .03), (.59, .056, .046, .016), (.72, .088, .056, .002)):
+                (x, z), (x0, z0), (x1, z1) = path(r), path(r - .02), path(r + .02); q = math.hypot(x1 - x0, z1 - z0); c, n = (x1 - x0) / q, (z1 - z0) / q
+                rings.append([(x - n * w * math.cos(k), W0 + dy + t * math.sin(k), Z0 + z + c * w * math.cos(k)) for k in [TAU * j / 8 for j in range(8)]])
+            loft(p, K, [k[::-1] for k in rings]); continue
         for r, w, t, dy in ((.13, .11, .1, .0), (.24, .064, .058, .02), (.42 if kind != 'B' else .45, .05, .044, .028), *(((.6, .056, .046, .014),) if kind != 'B' else ()), (.72, .088, .056, .002)):
             b = a + (.62 * math.sin((r - .13) / .59 * math.pi) * .55 if kind == 'A' else 0); c, n = math.cos(b), math.sin(b)
             rings.append([(c * r - n * w * math.cos(k), W0 + dy + t * math.sin(k), Z0 + n * r + c * w * math.cos(k)) for k in [TAU * j / 8 for j in range(8)]])

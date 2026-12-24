@@ -109,11 +109,12 @@ for _,r in {'GaugeF4','GaugeDosing','GaugeBreaker1','GaugeBreaker2','GaugeBreake
 local signs={} for _,m in L['06_Props'].Wayfinding:GetChildren() do local s=m:FindFirstChild('SignFace',true) if s then for _,t in s:GetDescendants() do local n=t:IsA('TextLabel') and t.Text:match('^SAMPLE TAP (%d)') if n then signs[tonumber(n)]={m=m,s=s} end end end end
 for i,x in {-66.5,38} do
  local f=CFrame.new(x,FLOOR,-80.5) local m=model('F3SamplePoint'..i,world)
- m.PrimaryPart=piece('SamplePointBoard',f,m) piece('SamplePointTaps',f,m) do local l=piece('SamplePointTaps_Lever',f,m,'TapLever'..i) l.PivotOffset=l.CFrame:ToObjectSpace(f*at(0,-.78,4.87)) end piece('PlateRaw',f,m)
- words(i==1 and 'RAW WATER' or 'FILTERED WATER',1.8,.31,f*at(0,-.218,5.3),m)
+ local o=model('Outlined',m) -- the white outline takes board, taps and plate only: not the bottle crate, the water or the colliders
+ m.PrimaryPart=piece('SamplePointBoard',f,o) piece('SamplePointTaps',f,o) do local l=piece('SamplePointTaps_Lever',f,o,'TapLever'..i) l.PivotOffset=l.CFrame:ToObjectSpace(f*at(0,-.78,4.87)) end piece('PlateRaw',f,o) if raw:FindFirstChild('SamplePointBoard_Crate') then piece('SamplePointBoard_Crate',f,m) end
+ words(i==1 and 'RAW WATER' or 'FILTERED WATER',1.8,.31,f*at(0,-.218,5.3),o)
  local s=box('Stream',Vector3.new(.07,1.45,.07),f*at(0,-1.1,3.5),m,i==1 and Color3.fromRGB(74,56,34) or Color3.fromRGB(150,166,166),.3) s:SetAttribute('Ref','TapStream'..i) s.CastShadow=false
  solid(Vector3.new(3.4,3.2,1.2),f*at(0,-.6,1.6),m)
- local t=byRef['SampleTap'..i] t.Size=Vector3.new(1.6,1.6,1.2) t.CFrame=f*at(0,-1.2,4.3) outline('SampleTap'..i,m)
+ local t=byRef['SampleTap'..i] t.Size=Vector3.new(1.6,1.6,1.2) t.CFrame=f*at(0,-1.2,4.3) outline('SampleTap'..i,o)
  local sg=assert(signs[i],'sign '..i) local copy=sg.m:Clone() local parent=sg.m.Parent stash(sg.m) copy.Parent=world copy.Name='SampleTapSign'..i
  local cs=copy:FindFirstChild('SignFace',true) local rel=cs.CFrame:ToObjectSpace(copy:GetPivot())
  copy:PivotTo(CFrame.new(x,-283.7,-81.02)*rel)
@@ -130,9 +131,9 @@ do
  local chart=box('Chart',Vector3.new(.72,.92,.01),CFrame.fromMatrix(mid,up:Cross(-n),up,-n),m,Color3.fromRGB(214,205,178)) chart:SetAttribute('Ref','UnitChart')
  assert(chart.CFrame.LookVector:Dot(n)>.99,'chart frame')
  local g=Instance.new('SurfaceGui') g.Name='Chart' g.Face=Enum.NormalId.Front g.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud g.PixelsPerStud=300 g.LightInfluence=1 g.Parent=chart
- local tr=Instance.new('Frame') tr.Name='Trace' tr.BackgroundTransparency=1 tr.Size=UDim2.fromScale(1,.6) tr.Parent=g
+ local tr=Instance.new('Frame') tr.Name='Trace' tr.BackgroundTransparency=1 tr.Size=UDim2.fromScale(1,.46) tr.Parent=g
  for i=1,60 do local d=Instance.new('Frame') d.Name=tostring(i) d.BorderSizePixel=0 d.BackgroundColor3=Color3.fromRGB(40,34,90) d.AnchorPoint=Vector2.new(.5,.5) d.Size=UDim2.fromOffset(6,6) local q=i/60 d.Position=UDim2.fromScale(.06+.88*q,.5+.4*(math.sin(q*31)*.7+math.sin(q*73)*.3)) d.Parent=tr end
- local s=Instance.new('TextLabel') s.Name='Strip' s.BackgroundColor3=Color3.fromRGB(236,230,208) s.BorderSizePixel=0 s.Position=UDim2.fromScale(0,.6) s.Size=UDim2.fromScale(1,.4) s.TextScaled=true s.TextWrapped=true s.FontFace=ARIMO s.TextColor3=Color3.fromRGB(20,20,18) s.Text='Same water as 4 March 1974. The filters need washing' s.Parent=g
+ local s=Instance.new('TextLabel') s.Name='Strip' s.BackgroundColor3=Color3.fromRGB(236,230,208) s.BorderSizePixel=0 s.Position=UDim2.fromScale(0,.46) s.Size=UDim2.fromScale(1,.36) s.TextScaled=true s.TextWrapped=true s.FontFace=ARIMO s.TextColor3=Color3.fromRGB(20,20,18) s.Text='Same water as 4 March 1974. The filters need washing' s.Parent=g
  solid(Vector3.new(3.1,4.75,1.7),f*at(0,-.9,2.375),m)
  local t=byRef.Analyser t.Size=Vector3.new(2.8,1.8,.8) t.CFrame=CFrame.new(90,-276.2,-32.4) outline('Analyser',m)
 end

@@ -313,6 +313,43 @@ def live():
         nb.Lk.new(b.outputs[0], out.inputs['Surface'])
 
 
+# group: (sets, floor height or None, [(name, camera, target, angle, moves)]), all in studs
+SHOTS = {'point': (('Board', 'Taps'), 0, [('front', (.9, -5.6, 5.0), (0, -.3, 3.9), 50), ('near', (-.9, -2.7, 5.1), (-.25, -.6, 4.0), 62)]),
+         'bottles': (('Bottles',), None, [('pair', (.1, -1.75, .85), (0, 0, .38), 38)]),
+         'lab': (('Cabinet', 'Unit'), 0, [('front', (1.4, -6.4, 5.1), (0, -.8, 2.6), 50), ('near', (-.1, -3.6, 5.2), (0, -1.0, 3.9), 58)]),
+         'gauge': (('Gauge',), None, [('pair', (.7, -3.1, .4), (0, 0, -.03), 58)]), 'handle': (('Handle',), None, [('pair', (.7, -2.9, .5), (0, -.05, 0), 54)]),
+         'table': (('Table', 'Top'), 0, [('pair', (1.2, -6.8, 5.2), (0, 0, 2.7), 58), ('near', (-1.5, -2.7, 5.3), (-1.75, 0, 3.8), 62)]),
+         'panel': (('Panel', 'PanelBack'), -5.7, [('front', (1.6, -7.0, .3), (0, 0, -.2), 56), ('near', (-1.7, -2.4, .5), (-1.6, 0, .2), 62), ('back', (1.8, 7.5, -.6), (0, 0, -1.6), 58)])}
+
+
+def look_works(res):
+    """Straight from the surfaces, before any bake, in the hall's light: one warm lamp from the left, a little cold light from the right."""
+    live(); sc = SCN; sc.render.engine = 'CYCLES'; sc.cycles.samples = 20 if QUICK else 64; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.view_settings.view_transform = 'AgX'
+    w = sc.world = bpy.data.worlds.new('w'); w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (.05, .06, .07, 1); bg.inputs[1].default_value = .6
+    m = bpy.data.materials.new('room'); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.1, .115, .095, 1); m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .6
+    for nb in MATNB.values():
+        k = nb.mat.name.split('_')[1]
+        if k in ('Glass', 'Water', 'Tube'): next(n for n in nb.N if n.type == 'BSDF_PRINCIPLED').inputs['Alpha'].default_value = .45 if k == 'Water' else .28
+    def slab(size, at):
+        me = bpy.data.meshes.new('s'); b = bmesh.new(); bmesh.ops.create_cube(b, size=1); bmesh.ops.scale(b, vec=Vector(size) * STUD, verts=b.verts); bmesh.ops.translate(b, vec=Vector(at) * STUD, verts=b.verts); b.to_mesh(me); b.free(); me.materials.append(m)
+        o = bpy.data.objects.new('s', me); sc.collection.objects.link(o); return o
+    cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = .01
+    def lamp(rgb, size): d = bpy.data.lights.new('l', 'AREA'); d.color = rgb; d.size = size; o = bpy.data.objects.new('l', d); sc.collection.objects.link(o); return o
+    warm, cool = lamp((1, .8, .56), .6), lamp((.62, .8, 1), 1.4); mine = [o for o in SCN.objects if 'prop' in o]; sc.render.resolution_x, sc.render.resolution_y = int(res * 1.25), res
+    for g, (sets, floor, shots) in SHOTS.items():
+        got = [o for o in mine if o['texture_set'].removeprefix('F3').removesuffix('B') in sets or o['texture_set'].removeprefix('F3') in sets]
+        if not got: continue
+        wide = {'gauge': 1.15, 'handle': .65, 'table': 1.75, 'bottles': .3}.get(g, 0)
+        for o in mine:
+            o.hide_render = o not in got; s = 1 if o['prop'].endswith(('B', 'Raw')) else -1; o.location.x = s * wide * STUD
+        ex = [slab((40, 40, .1), (0, 0, (0 if floor is None else floor) - (.05 if g != 'gauge' and g != 'handle' else 6))), slab((40, .1, 30), (0, 3.2 if g in ('table', 'bottles') else .05, 5))] if g != 'panel' else [slab((40, 40, .1), (0, 0, -5.75))]
+        for name, a, b, ang in shots:
+            a, b = Vector(a), Vector(b); d = (a - b).length; side = 1 if a.y < b.y else -1
+            for o, off, e in ((warm, (-.75 * d, -.55 * d * side, .85 * d), 2.6), (cool, (.95 * d, -.7 * d * side, .5 * d), .9)): o.location = (b + Vector(off)) * STUD; o.rotation_euler = (-Vector(off)).to_track_quat('-Z', 'Y').to_euler(); o.data.energy = e * d * d; o.data.size = .06 * d
+            cam.location = a * STUD; cam.rotation_euler = (b - a).to_track_quat('-Z', 'Y').to_euler(); cam.data.angle = math.radians(ang); sc.render.filepath = os.path.join(PREV, 'paint_%s_%s.png' % (g, name)); bpy.ops.render.render(write_still=True); log('look', g, name)
+        for o in ex: bpy.data.objects.remove(o)
+
+
 def dry(ps, SP, path):
     """Nothing is baked or rendered: do all surfaces build, triangles, an FBX in studs for shape.py and inside_out.py."""
     global SURFMAT, MATNB, LAYOUTS
@@ -323,6 +360,8 @@ def dry(ps, SP, path):
         for o in got: nm = o.name; o.name = nm + '_metres'; c = o.copy(); c.name = nm; c.data = o.data.copy(); SCN.collection.objects.link(c); c.data.transform(Matrix.Scale(S, 4)); clones.append(c)
     json.dump(dict(kit=KIT, meshes=meshes, texture_sets={}, density={}), open(path, 'w'), indent=2); set_mode(clones, 'OBJECT')
     bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, KIT + '.fbx'), use_selection=True, object_types={'MESH'}, apply_unit_scale=True, axis_forward='-Z', axis_up='Y', mesh_smooth_type='OFF', use_tspace=False, bake_anim=False)
+    for c in clones: bpy.data.objects.remove(c)
+    if '--look' in ARGS: look_works(520 if QUICK else 900)
 
 
 def main_paint():
