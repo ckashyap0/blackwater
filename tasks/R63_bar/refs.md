@@ -56,5 +56,5 @@ Found 23 December 2026. A line counts only if I looked at the photo itself.
 
 ### Sizes and gaps
 - 1 stud is 28 cm. The bottle at 22.8 x 9.5 cm is .81 x .34 studs. The Budenberg gauge at 20 cm is .71 studs. The plan's gauge case of 1.6 x 1.1 studs is 45 x 31 cm, so larger than life on purpose, to be read from a distance.
-- **Not found:** a photo of a board with sampling taps, and a pedestal with an OPEN/SHUT scale. The tap board is put together from the tap, the crates and the laboratory wall. For the pedestal's height and the tap's size I found no measured example, so both follow the plan (3.4 studs is 95 cm, about hip height).
+- **No direct photo exists that I could find** (searched twice, 23 December) of a board with sampling taps, or of a pedestal with an OPEN/SHUT scale. The lead decided: build both from the documented parts. The tap board is put together from the tap, the crates and the laboratory wall. For the pedestal's height and the tap's size I found no measured example, so both follow the plan (3.4 studs is 95 cm, about hip height).
 - The years marked "in the museum by" are the first part of the museum number, not the year it was made.
