@@ -198,3 +198,13 @@ Steps for motion:
 - **Mistake in the first version, fixed:** two narrow 12 degree beams (at least one by the south tank) were opened to 100 degrees as if they were hall lamps. They now stay as they are.
 - Checked by numbers in Play (`tools/studio/r61/step_check.luau`): 42 lamps change as listed, all go back when the light is off.
 - **Next, once someone has clicked into Studio's 3D view (about 3 minutes):** take the turn, start Play, `bash tools/studio/r61/round.sh v2`. It stops at once if nothing draws, otherwise it makes `tasks/r61_pictures/hall_three.jpg` (old, first version, new) and prints the average colour of each. Check signs, Marty and the blackout, tune if needed, send it to the lead.
+
+## Darker version SEEN in Play (motion, 24 December, 3:55 PM). Game v1963, light off, not published
+- **Picture for Chinmay:** `tasks/r61_pictures/hall_three.jpg` (old, first version, new; torch off, HUD hidden).
+- Two rounds. After the first, the stairs were still the brightest thing in view and the mezzanine had lost about 80 % of its light. Changed: hall lamps 1.8 (was 1.55), stairs .6 and south tank 1.4 (both were .95). `F3HallLook` is 8,931 characters in git and Studio.
+- Average picture brightness (red channel), first version to new: entrance 45 to 23, south end 78 to 33, mezzanine 14 to 4, black water 9 to 4. **So it is about half as bright or less, more than the third that was asked for;** part of that is the yellow being gone. To the eye the hall still reads.
+- Looked at: BYPASS HATCH and FILTER 4 signs as readable as in the first version, Marty (still copy) clear at the far end, black water wall clear, blackout as dark as before, yellow gone.
+- Weak spots: the mezzanine deck under your feet is almost black without the torch, and the south tank's repeated paint still shows a little.
+- Not tested: frame cost of this version (same lamps, reach and cone as the measured one), a real chase, two players, a phone, the published game.
+- The save jumped from v1929 to v1963: the versions between are not from motion.
+- Next: Chinmay's yes or no on the picture. Then step 5.

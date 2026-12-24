@@ -24,17 +24,14 @@ local LOOK = {
 	-- the high bays hang 41 studs up and were set to reach 46, so almost no light got to the floor. Brightness is
 	-- times the saved lamp; the middle one is the hall's main pool
 	Main = { At = Vector3.new(0, -250.9, -167.5), Brightness = 2.4, Range = 85 },
-	Bays = { Brightness = 1.55, Range = 75 },
+	Bays = { Brightness = 1.8, Range = 75 },
 	-- the bays over the entrance stairs and round the south tank sit lowest: both looked flooded with light
 	Low = {
-		Brightness = 0.95,
-		At = {
-			Vector3.new(0, 0, -92),
-			Vector3.new(90, 0, -91),
-			Vector3.new(-90, 0, -91),
-			Vector3.new(-38, 0, -185),
-			Vector3.new(-38, 0, -232),
-		},
+		{ X = 0, Z = -92, Brightness = 0.6 },
+		{ X = 90, Z = -91, Brightness = 0.6 },
+		{ X = -90, Z = -91, Brightness = 0.6 },
+		{ X = -38, Z = -185, Brightness = 1.4 },
+		{ X = -38, Z = -232, Brightness = 1.4 },
 	},
 	BayColor = Color3.fromRGB(232, 212, 180), -- plain warm white; the saved lamps are yellow-orange (215, 172, 91)
 	WorkColor = Color3.fromRGB(255, 226, 190),
@@ -109,9 +106,9 @@ function M.new(
 				if parent.Name == 'HBLight' and light.Range >= 42 and light.Angle > 30 then -- not the narrow beams
 					local bay = if (at - LOOK.Main.At).Magnitude < 2 then LOOK.Main else LOOK.Bays
 					wide, gain = math.max(light.Range, bay.Range), bay.Brightness
-					for _, low in LOOK.Low.At do
+					for _, low in LOOK.Low do
 						if math.abs(at.X - low.X) < 2 and math.abs(at.Z - low.Z) < 2 then
-							gain = LOOK.Low.Brightness
+							gain = low.Brightness
 						end
 					end
 				elseif parent.Name == 'LampLight' then
