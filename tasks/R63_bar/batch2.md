@@ -1,32 +1,25 @@
 # Batch 2, D4: the black water film. Offline part (23 December 2026)
 
-Nothing is in Studio. The first picture (commit d397d89) went back for three fixes. [batch2_first_look.jpg](batch2_first_look.jpg) is now try 2, and **try 2 failed gate 4**. No upload and no merge of the film scripts to main before Chinmay has approved the new picture.
+**Three tries are used up. Try 3 failed gate 4 too, so the bar says stop.** Nothing is in Studio and nothing is merged to main. [batch2_first_look.jpg](batch2_first_look.jpg) is try 3 (commit 53ad6b6). Chinmay decides what happens next.
 
-## Try 2: baked 23 December, `bar.py` 47 of 47, critic: FAIL
-| Fault in try 1 | Change |
-|---|---|
-| The front reads as an animal hide | Five bulges of different size, three uneven threads off the middle of three of them. The head is 12.8 long and its tail sinks into the body |
-| Regular steps along the sides | FilmA, B and C are cut from one line that wanders for 12 studs. Same line and same paint on both sides of a cut. No piece is turned round any more |
-| Straight band in the stain | The stain has its own map (`F3BlackWater_StainOverlay`). Two ends fade across their overlap, so together they are about one layer. The dull look starts while the head still covers the piece |
+## Try 3: `bar.py` 47 of 47, film checks 5 of 5, critic: FAIL
+What changed since try 2:
+- The edge is painted from an exact distance picture. In try 2 it came from the corners of the coarse mesh, which cut the threads away and left straight facets.
+- All normals point straight up and the shine comes from the normal map alone, so no triangle shows.
+- The front is one broad mass and one winding rivulet, with loose drops. Streams side by side read as fingers, a bare spot read as an eye (both seen in outlines or quick renders and dropped).
+- FilmA, B and C differ in width and in where they bulge. The box of each piece is even left and right, because Roblox places a part by the middle of its box.
+- The stain has a darker ragged edge and an uneven middle.
+- Script: `COVER` 5.9, `AIM` 7.75, `STAIN_ALPHA` .2. The checks use sizes measured on the painted outline.
 
-Film checks: 5 of 5 pass in memory in Edit (`python tools/studio/r60b2/film_checks.py`), with sizes measured on the new outline. Not checked: Play, two players, a phone, frame rate.
-
-## Next steps (after Monday 28 December, 4 PM, or when the lead says go)
-Try 3 is the last one the bar allows. Do all of this in the kit script, look at the outline with the see-through rim taken off, and only then bake.
-1. **Threads: my mistake.** They are .16 to .20 stud from centre to edge and the see-through rim takes that much, so they are drawn but cannot be seen. Make them .30 or more, or let the rim fade over less where the layer is narrow. Add a check that measures the visible outline, not the drawn one.
-2. **Front:** the bulges shrink the same way. Make them rounder and higher, with creases that also show in the surface, and avoid two equal bulges with a notch between them.
-3. **Body:** it reads as a flat black hole wherever no lamp is reflected. Stronger slow swells in the normal map, and a soft sheen over more of the surface.
-4. **Sides:** more difference in width and length between A, B and C. The critic judged the beat from the separate pieces and from the close-up, where the pool, body and head follow each other in three steps.
-5. **Rim:** the brown band is even all round. Break it up, and drop it in places.
-6. **Stain:** hold the ragged outline and a visible tide line, so that it reads as a mark and not as a shadow.
-7. **Pale flecks:** the dull "skin" islands. Take them out or make them much weaker.
-8. Bake `bash art/hq/looks/black_water.sh F3BlackWater`, run `bar.py`, a new critic, then the picture.
+Not checked: Play, Roblox light, two players, a phone, frame rate. The loose drops are part of the front piece, so they slide along with it. Nobody has seen that move.
 
 ## Gate 4
 | Try | Grade | Faults |
 |---|---|---|
 | 1 | No critic was run. The lead and Chinmay sent it back | The three above |
 | 2 | **FAIL** (one critic, five Blender pictures, 23 December). First guess: a dark animal or leather limb lying on the floor | See below |
+| 3, rough render | "What is this?" asked twice, to two fresh critics | "A puddle of dark liquid, like oil or black water" and "a spill of thick black oil or sludge on concrete" |
+| 3, full bake | **FAIL** (one critic, five Blender pictures, same wording as in try 2). First guess: "a spill of black oil or tar whose front looks like a reaching claw or a slug-headed limb" | See below |
 
 Try 2, the critic's faults, worst first. In brackets: how far away a player would notice.
 1. Lamp: the front splits into two blunt knuckles with a notch and wrinkled gloss, like a paw or a glove (8 studs)
@@ -43,6 +36,22 @@ Try 2, the critic's faults, worst first. In brackets: how far away a player woul
 The straight band in the stain is not on the critic's list and I do not see it any more.
 
 The six pictures from Play that gate 4 asks for do not exist before the film is in Studio, so this critic judges Blender pictures. Gate 6 has to repeat it in the game.
+
+Try 3, the critic's faults, worst first. In brackets: how far away a player would notice, in studs.
+1. Front: a blunt thumb, a U-shaped notch and one long finger with a swollen tip, like a pincer or a head on a neck. No thin threads (8)
+2. Torch, middle: a flat grey sheet with a thin even bright line round it, like a sticker (8)
+3. Front, upper third: the sides step in ledges at nearly regular distances (3)
+4. Stain: a broad slab with straight sides and a squared end, wider than the liquid (8)
+5. The three body pieces share the same wavy sides and nearly the same width (3)
+6. The big edge pieces (for D3): a row of small, even, pointed teeth (3)
+7. Stain picture: a second faint margin round the front, so one layer shows on another (3)
+8. The loose drops look like beetles or pebbles, one has a white stripe (3)
+
+## If there is another try (floor3's proposal, not agreed with anyone)
+1. Close the notch: one broad, slanting front with low bulges and two or three thin threads of different length. The notch between two arms is what makes the claw.
+2. Judge the middle of the sheet in Roblox light before changing it again. The flat grey under the torch may be Blender's.
+3. Make the stain narrower than the film and round its far end.
+4. Smaller, flatter drops, and rounder tongues on the edge pieces.
 
 ## After Chinmay's yes
 1. Take a Studio turn, read the Floor 3 frame rate in a fresh Studio. Upload the kit to `ReplicatedStorage.Game.Assets.BlackWaterFilm` (FilmA, FilmB, FilmC, FilmHead, FilmPool, StainLook with the stain map).
