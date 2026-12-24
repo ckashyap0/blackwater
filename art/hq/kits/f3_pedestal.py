@@ -51,7 +51,7 @@ def wheel(s):
     p.torus(K, .75, .075, (0, W0, Z0), axis='Y', seg=32, side=11)
     for i in range(5):
         a = TAU * i / 5 + TAU / 4; c, n = math.cos(a), math.sin(a); rings = []
-        for r, w, t, dy in ((.13, .11, .1, .0), (.27, .058, .048, .03), (.61, .05, .042, .012), (.712, .1, .061, 0)):
+        for r, w, t, dy in ((.13, .11, .1, .0), (.28, .056, .046, .03), (.44, .05, .042, .03), (.725, .085, .036, .004)):
             rings.append([(c * r - n * w * math.cos(k), W0 + dy + t * math.sin(k), Z0 + n * r + c * w * math.cos(k)) for k in [TAU * j / 8 for j in range(8)]])
         loft(p, K, rings)
     p.lathe(K, [(.07, -.175), (.12, -.17), (.175, -.12), (.18, .1)], (0, W0, Z0), axis='Y', seg=21)
