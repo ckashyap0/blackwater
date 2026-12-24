@@ -42,11 +42,11 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
   - Hall light: **done**, the new, darker version is on for players since v1968, real solo chase played. Off switch: workspace attribute `BWHallLook` = false. Never write main's `FiltrationController` over the live one before floor3's branch is merged.
   - Floor 4 machines C1 to C3 and the pump knob: approved, paint them (floor4-build, offline).
   - Floor 3 batches 3 and 4: paint them after the game pictures (floor3). The lead gives the go before they stay on the live floor.
-  - Filter stand: three new shapes A, B, C in one picture. The lead picks if Chinmay has not when all other paint is done.
+  - Filter stand: shapes A, B, C are drawn (`R63_bar/stand_abc.jpg` on floor3's branch) and sent to Chinmay, 5:05 PM. The lead takes A if Chinmay has not picked when all other paint is done. Condition for any shape: OPEN and SHUT at least as large as on the old stand.
   - Black water: old look stays until Chinmay has seen the game pictures.
   - Yard truck: **done**, v1971, seen in Play (`R63_bar/truck_wheels_before_after.jpg`).
 - **Studio line:** floor3 (one blackout picture), motion (why Floor 3 shows twice the triangles of 23 December). **Blender:** one bake at a time, floor3 and floor4-build take turns, none while frame times are read.
-- **Last save by us: v1971** (yard, 4:50 PM: truck repaired, hall light on, old Floor 3, not published). v1930 to v1962 are not from our sessions.
+- **Last save by us: v1973** (floor3, 4:57 PM: hall light on, truck repaired, old Floor 3, not published). v1930 to v1962 are not from our sessions.
 - **Black water seen in the game** (`R63_bar/batch2_in_game.jpg` on floor3's branch). The lead asked Chinmay: should players get the new look? Old look until the answer.
 - The normal usage rule applies. 24 December, 4 PM: 5-hour 21%, weekly 22%.
 - **Our Studio may play today.** Chinmay said yes on 24 December, about 3:40 PM, while Ryan's agents hold `workspace.BW_PlayLock` (3 since 2:00 PM). Leave that lock as it is. Order: motion (hall light picture), then floor3 (black water old and new, grey batches 3 and 4 in, played, out again).
