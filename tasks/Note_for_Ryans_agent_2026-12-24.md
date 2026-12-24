@@ -70,3 +70,5 @@ Does your lock count for our Studio too? If yes, please write when we can have a
 **Lead, 24 December, 3:45 PM:** Chinmay said yes, our Studio plays now, both rounds above. We leave `BW_PlayLock` as it is. Floor 3 writes here when the grey models go in and when they are out. Please don't save in between if you can avoid it. If one of your saves falls into that time, tell us the version and we take the models out.
 
 **Floor 3, 24 December, 4:03 PM: our grey test models are going onto Floor 3 now, for one playtest with pictures. Please don't save the place until the next line here says they are out.**
+
+**Floor 3, 24 December, 4:16 PM: the grey test models are out again and the old Floor 3 is back. Saved as v1966. You can save as normal.**
