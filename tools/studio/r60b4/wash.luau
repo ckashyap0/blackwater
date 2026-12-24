@@ -1,17 +1,15 @@
 -- R60 batch 4 grey models on Floor 3 (Edit mode, Studio turn held, batch 3 in first). MODE is set by wash.py: 'in' or 'out'.
 -- in:  tables, panel and lever targets come in. The board and the targets live in batch 3's copy of 04_Interactables, so the originals stay untouched
--- out: everything new goes to BackupR60.B4_Wash.New, the solo checkpoint goes back. Batch 3 goes out afterwards
+-- out: everything new goes to BackupR60.B4_Wash.New. Batch 3 goes out afterwards
 assert(not game:GetService('RunService'):IsRunning(),'edit only')
 local L=workspace.BlackwaterAuthoring.Level3
 local root=assert(game:GetService('ServerStorage'):FindFirstChild('BackupR60'),'no BackupR60')
 local hold=root:FindFirstChild('B4_Wash')
-local cp=L['14_R45'].SoloCheckpoint
 if MODE=='out' then
  assert(hold and hold:GetAttribute('State')=='in','nothing is in')
  local new=hold:FindFirstChild('New') or Instance.new('Folder') new.Name='New' new.Parent=hold new:ClearAllChildren()
  L['19_FilterWash'].Parent=new
  for _,d in L['04_Interactables']:GetChildren() do if d:GetAttribute('BWWashTarget') then d.Parent=new end end
- cp.CFrame=hold:GetAttribute('SoloCheckpointWas')
  hold:SetAttribute('State','out') return 'wash out: tables, panel and targets in '..new:GetFullName()
 end
 assert(root.B3_Stations:GetAttribute('State')=='in','batch 3 has to be in first')
@@ -61,9 +59,10 @@ for _,i in {1,2,3,5,6} do
   local v=Instance.new('ObjectValue') v.Name='OutlineTarget' v.Value=lever[n] v.Parent=t
  end
 end
--- C2: the panel on its legs in front of the stair foot, facing the stair
+-- C2: the panel on its legs beside the stair foot, turned 25 degrees to the stair. Not x 0: there it narrows the way to the hatch (16 studs become 49 from the centre line)
+-- and stands 2 studs in front of the solo checkpoint
 do
- local f=CFrame.new(0,FLOOR+5.7,-116)*CFrame.Angles(0,math.pi,0)
+ local f=CFrame.new(18,FLOOR+5.7,-115)*CFrame.Angles(0,math.pi-math.rad(25),0)
  local m=Instance.new('Model') m.Name='F3FilterPanel' m:SetAttribute('Ref','FilterPanel') m.Parent=world
  m.PrimaryPart=piece('FilterPanel',f,m) piece('FilterPanel_Legs',f,m,'Legs')
  words('FILTERS',1.1,.22,f*at(0,-.183,1.5),m,C(214,205,178))
@@ -74,7 +73,6 @@ do
  solid(Vector3.new(6,3.6,.3),f*at(0,-.05,0),m) for _,s in {-1,1} do solid(Vector3.new(.5,3.9,.6),f*at(s*2.4,.08,-3.75),m) end
  local b=byRef.BedBoard b.CFrame=f*at(0,-.3,0) b.BoardGui:Destroy() b.OutlineTarget.Value=m
 end
-hold:SetAttribute('SoloCheckpointWas',cp.CFrame) cp.CFrame=CFrame.new(0,-292,-108)
 world.Parent=L hold:SetAttribute('State','in')
 local seen={} for _,d in L:GetDescendants() do local r=d:GetAttribute('Ref') if r then seen[r]=(seen[r] or 0)+1 end end
 for _,i in {1,2,3,5,6} do for _,r in {'WashAir','WashLever','WashTable'} do assert(seen[r..i]==1,r..i) end end

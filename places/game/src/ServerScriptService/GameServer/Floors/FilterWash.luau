@@ -186,6 +186,7 @@ function Wash.Land(self: Wash, kind: Kind, n: number, player: any, force: boolea
 		elseif self._black == n then
 			self:_Turn(n)
 			host.set('Wash' .. n, 'Black')
+			self:_Put(n, 5) -- the lever is up again. Nobody opens this one: _End marks it done
 			host.event('Black', n, player)
 			self:_End(n)
 			return true

@@ -601,6 +601,7 @@ function Checks.Run()
    assert(s.go('Wash',n));s.clear(n);assert(s.go('Wash',n));if n==l[1] then s.go('Wheel',n) end
   end
   assert(s.finished==1 and s.state(l[2])=='Black')
+  assert(s.attr['WashStep'..l[2]]==5 and s.w:Kind(l[2])==nil,'the lever of the black filter stays down, or its wheel can be opened')
  end)
  test('The wash: a second hand on the same lever never undoes the first',function()
   local s=wash(1,5);local n=s.w:List()[1]

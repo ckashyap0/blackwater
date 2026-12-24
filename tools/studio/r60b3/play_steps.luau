@@ -35,6 +35,8 @@ run(3) local a,b=tostring(L:GetAttribute('ScopeRef')):match('(%d+),(%d+)') net.L
 root.CFrame=CFrame.new(60,24,-60) local pen0,far=ref.UnitPen.Position,0 local t0=os.clock() local seenDots,ans,nxt=0,nil,nil
 while os.clock()-t0<14 and not nxt do step(task.wait()) far=math.max(far,(ref.UnitPen.Position-pen0).Magnitude) if L:GetAttribute('AnalysedAt') and not ans then ans=os.clock()-t0 for _,d in ref.UnitChart.Chart.Trace:GetChildren() do if d.Visible then seenDots+=1 end end say('  answer on the bar: '..tostring(L:GetAttribute('TaskText'))) end if L:GetAttribute('Stage')=='Beds' then nxt=os.clock()-t0 end end
 say(string.format('  player %d studs away: answer after %.1f s, filters after %.1f s, pen moved %.2f, dots %d of 60, strip %s',(Vector3.new(60,24,-60)-ref.Analyser.Position).Magnitude,ans or -1,nxt or -1,far,seenDots,tostring(ref.UnitChart.Chart.Strip.Visible)))
+-- back on the ground: a fall ends a solo run
+stand(ref.Analyser.Position+Vector3.new(0,.5,-3.6),ref.Analyser.Position)
 -- B4
 for n in tostring(L:GetAttribute('BedOrder')):gmatch('%d') do local side=tonumber(n)>3 and -1 or 1 local w=ref['BedWheelProp'..n].PrimaryPart local b0=w.CFrame local p=ref['BedPointer'..n] local y=p.Position.Y
  press('BedStand'..n,Vector3.new(3.5*side,0,0)) run(1.2) say(string.format('  wheel turned %.0f, moved %.3f, pointer down %.2f',deg(w.CFrame,b0),(w.Position-b0.Position).Magnitude,y-p.Position.Y)) end

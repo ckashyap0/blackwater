@@ -5,6 +5,7 @@ local Sh=game.ReplicatedStorage.Game.Shared local net=game.ReplicatedStorage.Gam
 local GC=pl.PlayerScripts:FindFirstChild('GameClient') or game.StarterPlayer.StarterPlayerScripts.GameClient
 local W=require(Sh.Utilities.F3WorkProps) local V=require(Sh.Utilities.F3WashView) local SP=require(GC.Controllers.SetPieceController)
 local ref={} for _,d in L:GetDescendants() do local r=d:GetAttribute('Ref') if r then ref[r]=d end end
+local STAND=ref.BedStand1.Position.Y-.2 -- the floor plays at another height than in Edit
 local root=pl.Character.HumanoidRootPart local o={} local function say(s) o[#o+1]=s end
 local view,glass=W.new(L),V.new(L) local fake=setmetatable({_machines={}},{__index=SP})
 local bad={} local function guard(n,f,...) local ok,e=pcall(f,...) if not ok and not bad[n] then bad[n]=true say(n..' ERROR '..tostring(e)) end end
@@ -17,7 +18,7 @@ local function lamps() local r={} for n=1,6 do local s='' for k,ch in {Service='
 local clock0=os.clock()
 local function press(r,each)
  local t=ref[r] local id=t:GetAttribute('EHInteractionId') why=nil local side=t.Position.X>0 and -1 or 1
- local p=t.Position+Vector3.new(3.4*side,0,0) root.AssemblyLinearVelocity=Vector3.zero root.CFrame=CFrame.lookAt(Vector3.new(p.X,-289.4,p.Z),Vector3.new(t.Position.X,-289.4,t.Position.Z)) run(.4,each)
+ local p=t.Position+Vector3.new(3.4*side,0,0) root.AssemblyLinearVelocity=Vector3.zero root.CFrame=CFrame.lookAt(Vector3.new(p.X,STAND,p.Z),Vector3.new(t.Position.X,STAND,t.Position.Z)) run(.4,each)
  local label=t:GetAttribute('EHInteractionLabel') local s0=os.clock()
  send('BeginInteraction',{interactionId=id}) local n=0 run(.15,each) local held=pl:GetAttribute('EHInteractionState')=='Holding' local e=os.clock()+5
  while pl:GetAttribute('EHInteractionState')=='Holding' and os.clock()<e do n+=1 if n%20==0 then send('ContinueInteraction',{interactionId=id}) end step(task.wait()) if each then each() end end
@@ -47,7 +48,7 @@ for k,n in set do
  local s0,half=os.clock(),nil
  while workspace:GetServerTimeNow()<(L:GetAttribute('WashClearAt'..n) or 0)+.1 and os.clock()-s0<12 do step(task.wait()) half=half or (not near(water.Color,BROWN) and not near(water.Color,CLEAR)) end
  run(k==1 and .1 or 3)
- say(string.format('  water: in between seen %s, clear %s, float sank %.2f, WASH lever %.0f deg, black in the glass %s, height %.2f of 1.10, foot %.2f above the desk',tostring(half),tostring(near(water.Color,CLEAR)),b.f.Position.Y-float:GetPivot().Position.Y,tilt(wash,b.w),tostring(black.LocalTransparencyModifier==0),black.Size.X,black.Position.Y-black.Size.X/2+292.5-3.2))
+ say(string.format('  water: in between seen %s, clear %s, float sank %.2f, WASH lever %.0f deg, black in the glass %s, height %.2f of 1.10, foot %.2f above the desk',tostring(half),tostring(near(water.Color,CLEAR)),b.f.Position.Y-float:GetPivot().Position.Y,tilt(wash,b.w),tostring(black.LocalTransparencyModifier==0),black.Size.X,black.Position.Y-black.Size.X/2-T.PrimaryPart:GetPivot().Position.Y-3.2))
  press('WashLever'..n) run(.8) say(string.format('  WASH lever back at %.0f',tilt(wash,b.w)))
  if k==1 then press('BedStand'..n) end
  say('  Wash'..n..' = '..tostring(L:GetAttribute('Wash'..n))..', stage '..tostring(L:GetAttribute('Stage')))
