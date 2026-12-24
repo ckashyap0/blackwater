@@ -33,12 +33,15 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
 - **Scripts and texture ids changed on Floor 5, the lift and the yard.** Pull git first, and compare a live script with git before you write it.
 - **After any art or material change**, run `ServerStorage.ArtTools.WarmHolders.Build()` in Edit mode. Ryan's agent asks for this, so new models don't pop in when players join.
 
-## Now (23 December, 10:40 PM)
+## Now (23 December, 11:30 PM)
 
-- **Game saved v1917** (yard), not published. New since v1897: filter bed hall light behind `BWHallLook`, off (v1915, motion), three light towers (v1917, yard). The yard is closed.
-- **Line:** floor3 next, for the black water in the game, once the lead has seen the picture of try 4. Chinmay said yes to a fourth try and the test in the game at about 10:25 PM. Usage override for that job only (lead and floor3).
-- **motion:** hall light a third darker and less yellow (Chinmay's pick), tonight, with a usage override for that job only. Pictures, then floor3 gets the turn.
-- **Floor 4 plan agreed** (Chinmay and Ryan, 10:50 PM): answers at the top of `R56_floor4_action_plan.md`. The build starts after the finish note of Ryan's agent and the weekly reset (Monday 28 December, 4 PM), not before.
+- **Usage was fully reset at 11:15 PM** (Chinmay used the free reset). All overrides are out, the normal rule applies again. Chinmay: "Continue all sessions' work".
+- **Game saved v1919** (motion), not published. Hall light darker and less yellow, still off, nobody has seen it yet.
+- **Studio's 3D view draws 0 frames.** It needs one click inside the view (Chinmay, or the lead once Chinmay allows screen control again). No pictures before that.
+- **Line once it draws:** motion (hall light picture, about 3 minutes), then floor3 (black water in the game, after the lead's go).
+- **floor3:** black water try 4 in the full bake. Then Floor 3 batch 3, starting with reference photos.
+- **floor4-build** (new, `local_816a5ccc-0b58-4d51-ad74-8da2c364e1a7`): the Floor 4 plan is agreed by Chinmay and Ryan. Tonight only: check the plan against Ryan's changes, write scripts that touch no claimed file, reference photos. Nothing on Floor 4 in Studio before the finish note of Ryan's agent.
+- **Blender:** one bake at a time. Look for a running `blender` process first.
 - **Publishing: Chinmay wants it once everything is done** (lead chat, 23 December). The lead does it with Chinmay, no other session publishes. Still open before it:
   1. Black water and hall light decided by Chinmay, and in the saved place.
   2. Ryan's evening round on Floor 4 finished (finish note), and Ryan agrees to the release.
