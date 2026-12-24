@@ -42,7 +42,7 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
   - Hall light: **done**, the new, darker version is on for players since v1968, real solo chase played. Off switch: workspace attribute `BWHallLook` = false. Never write main's `FiltrationController` over the live one before floor3's branch is merged.
   - Floor 4 machines C1 to C3 and the pump knob: approved, paint them (floor4-build, offline).
   - Floor 3 batches 3 and 4: paint them after the game pictures (floor3). The lead gives the go before they stay on the live floor.
-  - Filter stand: shapes A, B, C are drawn (`R63_bar/stand_abc.jpg` on floor3's branch) and sent to Chinmay, 5:05 PM. The lead takes A if Chinmay has not picked when all other paint is done. Condition for any shape: OPEN and SHUT at least as large as on the old stand.
+  - Filter stand: **Chinmay picked shape A** (24 December, about 5:10 PM; `R63_bar/stand_abc.jpg` on floor3's branch). floor3 finishes and paints it with batch 3. OPEN, SHUT and the number plate at least as large as on the old stand.
   - Black water: old look stays until Chinmay has seen the game pictures.
   - Yard truck: **done**, v1971, seen in Play (`R63_bar/truck_wheels_before_after.jpg`).
 - **Studio line:** floor3 (one blackout picture), motion (why Floor 3 shows twice the triangles of 23 December). **Blender:** one bake at a time, floor3 and floor4-build take turns, none while frame times are read.
