@@ -15,7 +15,8 @@ ROOT = HERE.parents[3]
 sys.path.insert(0, str(HERE.parents[1]))
 import studio_bridge as sb
 
-BASE = 'origin/main'  # what Studio must hold before the push
+BASE = 'origin/main'  # what Studio must hold before the push ...
+PREV = '1abdcf6'  # ... or our own first push
 G = 'places/game/src/'
 CL = 'StarterPlayer/StarterPlayerScripts/GameClient/Controllers/'
 FILES = [
@@ -64,9 +65,9 @@ local out={}
         code += "local cur=at:FindFirstChild('%s') local src=[====[\n%s]====]\n" % (path[-1], new)
         code += "assert(H(src)==%d,'text changed on the way') " % h(new)
         if old is None:
-            code += "assert(not cur or cur.Source==src,'exists already: %s')\n" % path[-1]
+            code += "assert(not cur or cur.Source==src or H(cur.Source)==%d,'exists already: %s')\n" % (h(text(PREV, f)), path[-1])
         else:
-            code += "assert(cur and (H(cur.Source)==%d or cur.Source==src),'live differs: %s')\n" % (h(old), path[-1])
+            code += "assert(cur and (H(cur.Source)==%d or H(cur.Source)==%d or cur.Source==src),'live differs: %s')\n" % (h(old), h(text(PREV, f)), path[-1])
         code += "plan[#plan+1]={at=at,cur=cur,src=src,name='%s'} end\n" % path[-1]
     code += '''for _,p in plan do -- nothing is written before every guard has passed
  local s=p.cur

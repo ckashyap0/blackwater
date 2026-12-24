@@ -80,4 +80,4 @@ Try 3, the critic's faults, worst first. In brackets: how far away a player woul
 
 # Breaker panel lamps (approved script fix, on this branch, not in Studio)
 The 12 pilot lamps on the four `F3MCC` panels now go dark with the hall and come back with the last breaker (`FiltrationController`, 2 lines in `_Bind`). Tested in memory in Edit on copies of the real panels: brightest lamp 1 before, .09 in the blackout, back to within .02 after. The breakers and their signs did not change. Not seen in Play.
-**Careful:** git's `FiltrationController` needs `F3HallLook` (motion's), which is not in Studio. Put both in, or only these 2 lines.
+**Corrected 23 December, late:** the rule matched all 15 `F3MCC` cabinets on the floor (45 lamps), not only the four with breakers. It now asks for the `NorthStrip` group. `F3HallLook` is in Studio since v1915, so the whole file goes in.

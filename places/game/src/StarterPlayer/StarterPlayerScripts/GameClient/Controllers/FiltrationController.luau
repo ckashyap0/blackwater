@@ -87,8 +87,8 @@ function Controller:_Bind(m)
   if l:IsA('BasePart') and l.Material==Enum.Material.Neon then table.insert(b.bulbs,{p=l,base=l.Color}) end
  end end
  for _,d in m:GetDescendants() do
-  -- (R60) the pilot lamps on the four breaker panels are fed by the hall too: dark in the blackout, back with the last breaker
-  if d:IsA('BasePart') and d.Material==Enum.Material.Neon and d.Parent.Name=='F3MCC' then table.insert(b.bulbs,{p=d,base=d.Color}) end
+  -- (R60) the pilot lamps on the four breaker panels are fed by the hall too: dark in the blackout, back with the last breaker (the other F3MCC cabinets on the floor stay lit)
+  if d:IsA('BasePart') and d.Material==Enum.Material.Neon and d.Parent.Name=='F3MCC' and d.Parent.Parent.Name=='NorthStrip' then table.insert(b.bulbs,{p=d,base=d.Color}) end
   if d.Name=='BedBubbles' and d:GetAttribute('Bed') then local e=d:FindFirstChildOfClass('ParticleEmitter');if e then b.bubbles[d:GetAttribute('Bed')]=e end end
   if d:IsA('Light') and d:GetAttribute('BW3Flicker') and not d:GetAttribute('BW3Dead') then table.insert(b.flicker,{l=d,base=d.Brightness,next=os.clock()+2+math.random()*10}) end
  end
