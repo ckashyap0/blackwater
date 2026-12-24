@@ -40,11 +40,13 @@ Links only. The pictures belong to their owners, so none is copied into the repo
 
 **Real size.** Measured against their carton, the porcelain blocks are about 3 cm (my estimate). Ours are .6 x .5 stud, 17 x 14 cm, five to six times that, so a letter reads from 6 studs. No photo gives the size of a box. Ours is 168 x 157 x 39 cm, much bigger than the Crayford box looks.
 
-**Where the plan and the photos differ. Decide before the grey model:**
-1. **Back plate.** The plan says cream. Crayford and Ashford Common both show a dark board. My advice: keep cream, because blue and red wires vanish on a dark board in our light. Take the laced bundles and the screws from the photos so it still looks real.
-2. **Cables.** The plan brings conduits in from the top. Crayford has glands on top and a thick cable loop below. My advice: conduits on top as planned, plus one black loop below.
-3. **Not backed by a photo:** the copper earth bar, the row of eight fuses, the brass letter tags, the door louvre and the wiring card. Find one photo with an earth bar and fuses before those parts get modelled.
+**Decided by the lead, 24 December:**
+1. **Back plate:** cream, with the laced wire bundles and the real screws of the photos.
+2. **Cables:** conduits on top, plus one black loop below.
+3. **Fuses and earth bar:** left out, and the wiring card with them. A short search found no photo that shows both. The door louvre has no photo either and is left out too.
+4. **Letter tags:** stay without a photo, because the puzzle needs them.
 
 ## Looked for, not used
 - Bakelite knob with skirt, sold as 3.5 cm across and 2 cm high ([seller's page](https://surplussales.com/items/51-radio-frequency-stuff/1945-rf-amplifiers-afs-afd/130737-bakelite-knob-winged-with-pointer-and-skirt)). Photo not looked at, American seller. It only says that common panel knobs were smaller than the Racal's.
 - Eddystone 844 knob and dial (British): the page opened, its photo did not.
+- Fuse board with an earth bar, 24 December: the [fuse boxes of the Science Museum](https://collection.sciencemuseumgroup.org.uk/search/object_type/fuse-boxes) are wooden and from 1870 to 1930, the [Telac box](https://collection.sciencemuseumgroup.org.uk/objects/co8419459/telac-fuse-box) is from about 1910, and the [Glover fuse boxes](https://collection.sciencemuseumgroup.org.uk/documents/aa110016349) are photographed shut.
