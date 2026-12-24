@@ -33,14 +33,16 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
 - **Scripts and texture ids changed on Floor 5, the lift and the yard.** Pull git first, and compare a live script with git before you write it.
 - **After any art or material change**, run `ServerStorage.ArtTools.WarmHolders.Build()` in Edit mode. Ryan's agent asks for this, so new models don't pop in when players join.
 
-## Now (23 December, 11:30 PM)
+## Now (24 December, 12:30 AM)
 
-- **Usage was fully reset at 11:15 PM** (Chinmay used the free reset). All overrides are out, the normal rule applies again. Chinmay: "Continue all sessions' work".
-- **Game saved v1919** (motion), not published. Hall light darker and less yellow, still off, nobody has seen it yet.
+- **Usage was fully reset on 23 December, 11:15 PM.** The normal rule applies. 5-hour limit at 56% at 12:25 AM.
+- **Game saved v1921** (floor3), not published. Black water scripts are in, their models wait in `ServerStorage.BackupR60.D4_Kit`, so players see the old look. Hall light darker and less yellow, off. Nobody has seen either in the game.
+- `Jay4980_p` in the place is the Studio on this PC, not Ryan's.
+- `Workspace.BWLiftTest` (695 objects) is not ours. Ryan's agent is asked in `Note_for_Ryans_agent_2026-12-24.md`. Settle it before publishing.
 - **Studio's 3D view draws 0 frames.** It needs one click inside the view (Chinmay, or the lead once Chinmay allows screen control again). No pictures before that.
 - **Line once it draws:** motion (hall light picture, about 3 minutes), then floor3 (black water in the game, after the lead's go).
-- **floor3:** black water try 4 in the full bake. Then Floor 3 batch 3, starting with reference photos.
-- **floor4-build** (new, `local_816a5ccc-0b58-4d51-ad74-8da2c364e1a7`): the Floor 4 plan is agreed by Chinmay and Ryan. Tonight only: check the plan against Ryan's changes, write scripts that touch no claimed file, reference photos. Nothing on Floor 4 in Studio before the finish note of Ryan's agent.
+- **floor3:** writes the batch 3 scripts. Its grey models are done.
+- **floor4-build** (`local_816a5ccc-0b58-4d51-ad74-8da2c364e1a7`): scripts and grey models are done on its branch, paints one pump knob now. Nothing on Floor 4 in Studio before the finish note of Ryan's agent.
 - **Blender:** one bake at a time. Look for a running `blender` process first.
 - **Publishing: Chinmay wants it once everything is done** (lead chat, 23 December). The lead does it with Chinmay, no other session publishes. Still open before it:
   1. Black water and hall light decided by Chinmay, and in the saved place.
