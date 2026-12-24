@@ -42,7 +42,7 @@ Put them in together with the models: without the new taps the objective line wo
 - `F3WorkProps` (new, client): tap levers and water, the bottle in the hand, tubes, pen, chart and strip of the lab unit, filter pointers, lamps on the four breaker cabinets. Every part is optional, an old template still loads.
 - `Level3Floor`: the analyser runs alone for 5 s, the answer stays on the bar for 4 s, then the filters start. Bottles leave the hand at RUN SAMPLES and when the floor stops.
 - `Config.Level3`: the new sample lines. `FiltrationController`: calls `F3WorkProps`, which takes over the breaker lamp rule. New: each cabinet's green lamp lights as its breaker is reset, also in the dark, red and amber go out.
-- Checked in a playtest, in memory only (`python tools/studio/r60b2/play_checks.py`): `Level3Checks` 31 of 31. `F3WorkProps` on stand-in parts: 7 of 8. The eighth asked for an empty camera; see the hand-over message for what was in it.
+- Checked in a playtest, in memory only (`python tools/studio/r60b2/play_checks.py`): `Level3Checks` 31 of 31. `F3WorkProps` on stand-in parts: 7 of 8. The eighth asked for an empty camera, but the game keeps its rain and its audio listener there: a fault in the test, no bottle was showing.
 - **Not tested:** the real models, how the bottle sits in the view, two players, phone.
 
 ### What the scripts expect when the models are placed
