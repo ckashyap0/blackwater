@@ -1,17 +1,21 @@
-"""Floor 4 batch 4, hands on the machines (C1 dials, C2 radio, C3 wire box). Gate 2: grey shapes at the right size.
+"""Floor 4 batch 4, hands on the machines (C1 dials, C2 radio, C3 wire box).
 
 Built in STUDS, scaled to metres at the end of each builder. Front is -Y.
   desk pieces   x 0 = middle of the desk, y 0 = face of the gauges, z 0 = desk top (Roblox y -126.95)
   radio knob    its own axis, y 0 = front of the set
   wire box      wall at y 0, floor at z 0, middle of the box at x 0, z 5
   python art/hq/assemble.py art/hq/kits/f4_hands_on.py <out.py>
-  blender -b --factory-startup --python <out.py> -- <folder> --rough
+  blender -b --factory-startup --python <out.py> -- <folder> --rough     grey shapes, sizes, clearances (gate 2)
+  blender -b --factory-startup --python <out.py> -- <folder>             the painted pump knob (gate 3), upright: see upright()
 Photos: tasks/R63_bar/refs_floor4.md
 """
 KIT = 'F4HandsOn'
 LIMIT = {}        # prop -> most triangles (tasks/R63_quality_bar.md)
 AT = {}           # moving mesh -> how it moves, in studs (Blender axes)
 SLOPE = 20        # degrees the knob blocks lean towards the player
+KNOB = Matrix.Translation((0, 0, .355)) @ Matrix.Rotation(math.radians(SLOPE), 4, 'X')      # the shaft of a pump knob, on its block
+SCREWS = [(-.43, -.35), (.43, -.35)]
+SURF_W = {}
 
 
 def mesh(name, limit, cls='hand', kind='floor'):
@@ -63,25 +67,29 @@ def shell(p, key, w, h, zc, r, prof, n=2):
 
 
 # ---------------------------------------------------------------------------- C1 pump dials
+def pointer(a, b, tip, z):
+    """Outline of the grip: a bar with round corners at the back and a blunt point at the front."""
+    right = [(a - .05, -b), (a - .015, -b + .015), (a, -b + .05), (a, .06), (a * .62, tip - .07), (a * .36, tip - .02), (a * .12, tip)]
+    return [(x, y, z) for x, y in right + [(-x, y) for x, y in right[::-1]]]
+
+
 def dial_knob():
     """Cottam 1968: black pointer knob with a white line, on a pale block that lifts it off the desk."""
     p = mesh('DialKnob', 900)
     w, d, lo, hi = 1.1, .9, .19, .52
-    for x in (-w / 2 + .12, w / 2 - .12): stud(p, 'Bolt', .05, .04, (x, -d / 2 + .1, .222), (0, -math.sin(math.radians(SLOPE)), math.cos(math.radians(SLOPE))), 8, .012)
     lean = lambda y: lo + (y + d / 2) / d * (hi - lo)
-    def ring(i, f): return [(x, y, f(y)) for x, y in ((q[0], q[1]) for q in roundrect(w - 2 * i, d - 2 * i, .042, 1))]
-    rs = [ring(0, lambda y: 0), ring(0, lambda y: lean(y) - .042), ring(.042, lean)]
+    up = (0, -math.sin(math.radians(SLOPE)), math.cos(math.radians(SLOPE)))
+    for x, y in SCREWS: stud(p, 'Bolt', .055, .034, (x, y, lean(y) - .002), up, 16, .014)
+    def ring(i, f): return [(q[0], q[1], f(q[1])) for q in roundrect(w - 2 * i, d - 2 * i, max(.08 - i, .035), 3)]
+    loft(p, 'Gasket', [ring(.035, lambda y: 0), ring(.035, lambda y: .024)])          # black strip under the block, as at Cottam
+    rs = [ring(.035, lambda y: .022), ring(0, lambda y: .034), ring(0, lambda y: lean(y) - .042), ring(.042, lean)]
     loft(p, 'Cream', rs); cap(p, 'Cream', rs[-1])
     p.part('_Knob', 'DialKnob1..3: turns about its own axis, one notch = one step of the needle')
-    m = Matrix.Translation((0, 0, (lo + hi) / 2)) @ Matrix.Rotation(math.radians(SLOPE), 4, 'X')
-    with moved(p, m):
-        p.lathe('Black', [(.33, .025), (.365, .025), (.375, .04), (.375, .075), (.355, .1), (.24, .145), (.2, .16), (0, .16)], seg=24)
-        rings = []
-        for z, a, b, tip in ((.14, .115, .2, .30), (.3, .1, .185, .285), (.38, .09, .175, .27), (.4, .07, .155, .25)):      # bar grip, longer towards the line
-            rings.append([(-a + .035, -b, z), (a - .035, -b, z), (a, -b + .035, z), (a, .1, z), (a * .5, tip - .035, z), (a * .2, tip, z), (-a * .2, tip, z), (-a * .5, tip - .035, z), (-a, .1, z), (-a, -b + .035, z)])
-        loft(p, 'Black', rings); cap(p, 'Black', rings[-1])
-        p.box('White', (.035, .3, .012), (0, .09, .403), bevel=0); p.box('White', (.035, .1, .012), (0, .312, .098), rot=(math.radians(-22), 0, 0), bevel=0)
-    ax = m.to_3x3() @ Vector((0, 0, 1)); AT['DialKnob_Knob'] = dict(kind='turn', pivot=list(m.translation), axis=list(ax), **{'from': 0, 'to': 360}, hub=.2, against=['DialKnob'])
+    with moved(p, KNOB):
+        p.lathe('Black', [(.345, .025), (.365, .025), (.375, .035), (.375, .07), (.36, .09), (.25, .135), (.215, .15), (0, .15)], seg=32)
+        rings = [pointer(*q) for q in ((.118, .2, .3, .135), (.1, .186, .286, .3), (.094, .18, .28, .372), (.08, .167, .267, .394), (.06, .147, .247, .402))]
+        loft(p, 'Black', rings); cap(p, 'Black', rings[-1])                            # the white line is in the paint: phenolic()
+    ax = KNOB.to_3x3() @ Vector((0, 0, 1)); AT['DialKnob_Knob'] = dict(kind='turn', pivot=list(KNOB.translation), axis=list(ax), **{'from': 0, 'to': 360}, hub=.2, against=['DialKnob'])
     p.main(); return metres(p)
 
 
@@ -114,10 +122,10 @@ def dial_mark():
 def radio_knob():
     """Racal RA17L and Murphy B40: round, finger notches, skirt, metal screw in the middle.
     A hollow cap: the old knob baked into BW5_RadioSetBody (radius .28, .27 deep) stays inside it, unseen."""
-    p = mesh('RadioKnob', 500, kind='wall')
+    p = mesh('RadioKnob', 600, kind='wall')
     with moved(p, Matrix.Rotation(math.pi / 2, 4, 'X')):
-        p.lathe('Black', [(.34, .025), (.375, .035), (.375, .06), (.355, .078), (.32, .09)], seg=24)
-        n, wave = 48, lambda i: .0165 * math.cos(TAU * i / 6)          # eight soft finger notches
+        p.lathe('Black', [(.36, .025), (.375, .04), (.375, .065), (.31, .09)], seg=24)
+        n, wave = 80, lambda i: .0165 * math.cos(TAU * i / 10)         # eight soft finger notches, ten sides each
         rings = [[((q + wave(i)) * math.cos(TAU * i / n), (q + wave(i)) * math.sin(TAU * i / n), z) for i in range(n)] for z, q in ((.085, .335), (.305, .326), (.335, .298))]
         loft(p, 'Black', rings); cap(p, 'Black', rings[-1])
         stud(p, 'Bolt', .06, .025, (0, 0, .335), (0, 0, 1), 8)
@@ -201,7 +209,7 @@ def props(): return [dial_knob(), dial_set(), dial_mark(), radio_knob(), wire_bo
 
 
 # ---------------------------------------------------------------------------- gate 2: sizes, grey pictures
-GREY = {'Cream': .62, 'White': .95, 'Black': .035, 'Steel': .4, 'Bolt': .45, 'Green': .2, 'Red': .3, 'Brass': .45, 'BrassTag': .5, 'Porcelain': .85, 'Loom': .55, 'Tie': .12, 'Pipe': .33, 'Cable': .04}
+GREY = {'Gasket': .03, 'Cream': .62, 'White': .95, 'Black': .035, 'Steel': .4, 'Bolt': .45, 'Green': .2, 'Red': .3, 'Brass': .45, 'BrassTag': .5, 'Porcelain': .85, 'Loom': .55, 'Tie': .12, 'Pipe': .33, 'Cable': .04}
 
 
 def grey(name, g, rgb=None):
@@ -307,10 +315,161 @@ def pictures(objs):
         sc.render.filepath = os.path.join(PREV, n + '.png'); bpy.ops.render.render(write_still=True)
 
 
+# ---------------------------------------------------------------------------- gate 3: the painted pump knob
+CREAM = (.552, .491, .352)       # (196,186,160), the works' own cream. The primer under it is its oxide red (118,38,30), dulled
+
+
+def upright(p):
+    """The knob's shaft becomes the model's own up axis and its middle the origin. Roblox turns a part about its own axes, so a
+    knob baked at a slant would wobble. In Studio the whole set is tilted back by SLOPE and set down at the shaft."""
+    m = Matrix.Translation(KNOB.translation * STUD) @ KNOB.to_3x3().to_4x4(); m.invert()
+    for b in p.parts.values(): bmesh.ops.transform(b, matrix=m, verts=b.verts)
+    return p
+
+
+def studs(nb):
+    """Object position in studs, plus the distance from the shaft."""
+    x, y, z = (nb.mul(q, 1 / STUD) for q in nb.xyz()); return x, y, z, nb.math('SQRT', nb.add(nb.mul(x, x), nb.mul(y, y)))
+
+
+def near(nb, v, c, w, soft):
+    """1 where |v - c| < w."""
+    return nb.smooth(nb.math('ABSOLUTE', nb.sub(v, c)), w + soft, w)
+
+
+def spot(nb, x, y, at, rad, rough=0.0, seed=1.0, scale=60):
+    dx, dy = nb.sub(x, at[0]), nb.sub(y, at[1]); q = nb.math('SQRT', nb.add(nb.mul(dx, dx), nb.mul(dy, dy)))
+    if rough: q = nb.add(q, nb.mul(nb.sub(nb.noise(scale, 5, .65, seed=seed), .5), rough))
+    return nb.smooth(q, rad, rad * .8)
+
+
+def phenolic(nb, seed=0.0):
+    """Black moulded knob. White filled line, fingers have polished the grip, dust sits where the grip meets the skirt."""
+    x, y, z, rad = studs(nb); up = nb.nrm()[2]; n = nb.noise(45, 5, .6, seed=seed + 4.7); big = nb.noise(9, 4, .6, seed=seed + 1.3)
+    col = nb.mixc(n, (.011, .0105, .0102), (.024, .022, .02)); rr = nb.add(.4, nb.mul(n, .16)); h = nb.mul(n, .012)
+    grip = nb.smooth(z, .15, .2)
+    hold = nb.mul(grip, nb.smooth(big, .35, .6)); rr = nb.mixf(hold, rr, .2)                                    # finger grease
+    e = nb.edge(.004, .03, .3); wear = nb.mul(e, nb.smooth(nb.noise(28, 6, .7, seed=seed + 8.1), .42, .58))
+    col = nb.mixc(nb.mul(wear, .75), col, (.075, .058, .044)); rr = nb.mixf(wear, rr, .5)                        # the brown filler shows on rubbed edges
+    scr = nb.mul(nb.smooth(nb.noise(16, 3, .5, stretch=(1, 14, 1), seed=seed + 2.9), .66, .7), nb.mul(grip, nb.smooth(up, .8, .95)))
+    col = nb.mixc(nb.mul(scr, .5), col, (.05, .045, .04))
+    line = nb.mul(near(nb, x, 0, .0165, .004), nb.mul(nb.smooth(y, -.06, -.05), nb.smooth(up, -.4, -.2)))
+    gone = nb.mul(nb.smooth(nb.noise(38, 6, .7, seed=seed + 6.2), .6, .66), nb.smooth(y, .02, .16))              # the filling has come out where the thumb pushes
+    white = nb.mixc(nb.smooth(nb.noise(24, 5, .65, seed=seed + 3.3), .4, .75), (.66, .62, .5), (.36, .3, .2))
+    keep = nb.mul(line, nb.sub(1.0, nb.mul(gone, .85))); col = nb.mixc(keep, col, white); rr = nb.mixf(keep, rr, .62); h = nb.add(h, nb.mul(line, nb.mixf(gone, -.05, -.22)))
+    chip = spot(nb, x, y, (-.305, -.235), .05, .05, seed + 5.5)
+    col = nb.mixc(chip, col, (.062, .046, .034)); rr = nb.mixf(chip, rr, .85); h = nb.add(h, nb.mul(chip, -.35))  # knocked with a spanner
+    ao = nb.sub(1.0, nb.ao(.028)); dust = nb.mul(nb.smooth(nb.add(ao, nb.mul(nb.sub(nb.noise(30, 5, .65, seed=seed + 7.7), .5), .6)), .2, .62), nb.smooth(up, .35, .8))
+    col = nb.mixc(nb.mul(dust, .8), col, (.17, .145, .108)); rr = nb.mixf(dust, rr, .92)
+    return col, rr, 0.0, h
+
+
+def block_paint(nb, seed=0.0):
+    """Cream enamel over red primer. Six engraved ticks, one for every notch of the knob."""
+    x, y, z, rad = studs(nb); up = nb.smooth(nb.nrm()[2], .85, .95)
+    fine = nb.noise(70, 5, .65, seed=seed + 1.7); n = nb.noise(7, 6, .6, seed=seed + .4)
+    col = nb.mixc(n, [c * .74 for c in CREAM], CREAM); col = nb.mixc(nb.smooth(fine, .45, .8, 0, .3), col, [c * .6 for c in CREAM])
+    rr = nb.add(.36, nb.mul(fine, .16)); met = 0.0; h = nb.mul(nb.noise(120, 3, .5, seed=seed + 2.2), .02)
+    # chipped where things get knocked: along the edges of the top, most at the front, right of the middle, where the hand rests
+    edge = lambda v, at: nb.smooth(nb.math('SQRT', nb.add(nb.math('POWER', nb.sub(v, at), 2), nb.math('POWER', nb.add(z, .015), 2))), .085, .01)
+    side = nb.math('MAXIMUM', edge(nb.math('ABSOLUTE', x), .53), edge(y, .405)); front = edge(y, -.465)
+    wear = nb.add(nb.noise(30, 7, .6, seed=seed + 7.7, dist=.25), nb.add(nb.mul(side, .11), nb.mul(front, nb.add(.13, nb.mul(near(nb, x, .12, .14, .22), .12)))))
+    prim, bare = nb.smooth(wear, .69, .705), nb.smooth(wear, .73, .755)
+    col = nb.mixc(prim, col, nb.mixc(nb.noise(50, 4, .6, seed=seed + 4.2), (.085, .017, .012), (.15, .032, .021))); col = nb.mixc(bare, col, (.36, .35, .33)); rr = nb.mixf(prim, rr, .68); rr = nb.mixf(bare, rr, .34); met = nb.mul(bare, .85)
+    h = nb.add(h, nb.add(nb.mul(prim, -.12), nb.mul(bare, -.05)))
+    # ticks: engraved and filled with black
+    ticks = None
+    for k in range(6):
+        a = k * TAU / 6; along = nb.add(nb.mul(x, math.sin(a)), nb.mul(y, math.cos(a))); across = nb.add(nb.mul(x, math.cos(a)), nb.mul(y, -math.sin(a)))
+        t = nb.mul(near(nb, across, 0, .0085, .003), nb.mul(nb.smooth(along, .383, .387), nb.smooth(along, .437 if k % 3 == 0 else .472, .433 if k % 3 == 0 else .468)))
+        ticks = t if ticks is None else nb.math('MAXIMUM', ticks, t)
+    ticks = nb.mul(ticks, up); col = nb.mixc(nb.mul(ticks, .93), col, (.012, .011, .01)); rr = nb.mixf(ticks, rr, .7); met = nb.mul(met, nb.sub(1.0, ticks)); h = nb.add(h, nb.mul(ticks, -.2))
+    # a greasy ring where the cloth never gets under the skirt, broken up
+    rim = nb.mul(up, nb.smooth(nb.add(rad, nb.mul(nb.sub(nb.noise(22, 6, .7, seed=seed + 3.9), .5), .09)), .425, .37))
+    col = nb.mixc(nb.mul(rim, .72), col, (.075, .058, .036)); rr = nb.mixf(rim, rr, .55)
+    # the old steel screw weeps rust, downhill and over the edge
+    sx, sy = -.43, -.372; run = nb.mul(nb.smooth(nb.add(nb.math('ABSOLUTE', nb.sub(x, sx)), nb.mul(nb.sub(nb.noise(20, 5, .6, stretch=(1, .25, .25), seed=seed + 5.1), .5), .09)), .05, .012), nb.smooth(y, sy, sy - .03))
+    rust = nb.math('MAXIMUM', spot(nb, x, y, (sx, sy), .078, .05, seed + 9.4), nb.mul(run, nb.smooth(z, -.33, -.08))); rust = nb.mul(rust, .85)
+    col = nb.mixc(rust, col, nb.mixc(nb.noise(30, 4, .6, seed=seed + 1.9), (.20, .075, .028), (.33, .15, .055))); rr = nb.mixf(rust, rr, .86); met = nb.mul(met, nb.sub(1.0, rust))
+    # the screwdriver slipped when the other one was replaced
+    u, v = nb.add(nb.mul(x, .95), nb.mul(y, -.31)), nb.add(nb.mul(x, .31), nb.mul(y, .95)); c, q = .43 * .95 + .372 * .31, .43 * .31 - .372 * .95
+    slip = nb.mul(up, nb.mul(near(nb, v, q + .012, .0035, .003), nb.mul(nb.smooth(u, c - .19, c - .15), nb.smooth(u, c - .04, c - .05))))
+    col = nb.mixc(nb.mul(slip, .9), col, (.34, .32, .28)); rr = nb.mixf(slip, rr, .4); met = nb.math('MAXIMUM', met, nb.mul(slip, .7)); h = nb.add(h, nb.mul(slip, -.12))
+    # brown film where hands have been, and dirt along the foot
+    film = nb.mul(nb.smooth(nb.noise(10, 6, .65, seed=seed + 8.8), .42, .72), nb.smooth(y, .1, -.35)); col = nb.mixc(nb.mul(film, .42), col, (.16, .115, .062)); rr = nb.add(rr, nb.mul(film, -.06))
+    low = nb.sub(1.0, nb.ao(.05)); foot = nb.smooth(nb.add(low, nb.mul(nb.sub(nb.noise(18, 6, .65, seed=seed + 6.6), .5), .7)), .3, .8); foot = nb.mul(foot, nb.sub(1.0, up))
+    col = nb.mixc(nb.mul(foot, .8), col, (.06, .05, .036)); rr = nb.mixf(foot, rr, .88)
+    return col, rr, met, h
+
+
+def two_screws(nb, seed=0.0):
+    """Left: the old steel screw. Right: a brass one somebody put in later. Slots point different ways."""
+    x, y, z, rad = studs(nb); left = nb.smooth(x, .01, -.01); n = nb.noise(60, 5, .65, seed=seed + 2.1)
+    col = nb.mixc(left, nb.mixc(n, (.30, .21, .085), (.19, .125, .05)), nb.mixc(nb.smooth(n, .38, .56), (.20, .19, .18), (.17, .062, .022)))
+    rr = nb.mixf(left, nb.add(.24, nb.mul(n, .2)), nb.add(.55, nb.mul(n, .3))); met = nb.mixf(left, .95, .45); slot = None
+    for sx, a in ((-.43, .5), (.43, -1.1)):
+        dx, dy = nb.sub(x, sx), nb.sub(y, -.372); t = nb.mul(near(nb, nb.add(nb.mul(dx, -math.sin(a)), nb.mul(dy, math.cos(a))), 0, .0075, .0025), near(nb, x, sx, .06, .01))
+        slot = t if slot is None else nb.math('MAXIMUM', slot, t)
+    slot = nb.mul(slot, nb.smooth(nb.nrm()[2], .8, .95))
+    return nb.mixc(slot, col, (.016, .013, .01)), nb.mixf(slot, rr, .9), nb.mul(met, nb.sub(1.0, slot)), nb.add(nb.mul(n, .02), nb.mul(slot, -.5))
+
+
+def look(objs, views, res=900):
+    """The baked model on a stand-in of the desk and gauge, dim, with one warm lamp and a torch. Perspective like the game (70 degrees)."""
+    sc = SCN; sc.render.engine = 'CYCLES'; sc.cycles.samples = 24; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4; sc.render.resolution_x = sc.render.resolution_y = res; sc.view_settings.view_transform = 'AgX'
+    w = sc.world = bpy.data.worlds.new('w'); w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (.05, .06, .07, 1); bg.inputs[1].default_value = .5
+    def plain(name, rgb, rough, metal=0.0):
+        nb = NB(name); n = nb.noise(6, 7, .65); f = nb.noise(70, 4, .6, seed=3); c = nb.mixc(n, [q * .7 for q in rgb], rgb)
+        sh = nb.n('ShaderNodeBsdfPrincipled', Base__Color=nb.mixc(nb.smooth(f, .5, .8, 0, .3), c, [q * .5 for q in rgb]), Roughness=nb.add(rough, nb.mul(f, .2)), Metallic=metal); nb.n('ShaderNodeOutputMaterial', None, Surface=sh); return nb.mat
+    desk, face, dark = plain('desk', (.07, .085, .078), .42), plain('face', (.62, .59, .48), .5), plain('dark', (.02, .02, .02), .4)
+    def slab(size, at, m, rot=(0, 0, 0), bevel=0.0):
+        me = bpy.data.meshes.new('s'); b = bmesh.new(); bmesh.ops.create_cube(b, size=1); bmesh.ops.scale(b, vec=Vector(size) * STUD, verts=b.verts)
+        if bevel: bmesh.ops.bevel(b, geom=b.edges[:], offset=bevel * STUD, segments=2, affect='EDGES')
+        b.to_mesh(me); b.free(); me.materials.append(m); o = bpy.data.objects.new('s', me); o.location = Vector(at) * STUD; o.rotation_euler = rot; sc.collection.objects.link(o); return o
+    def disc(q, t, at, m):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=q * STUD, depth=t * STUD, location=Vector(at) * STUD, rotation=(math.pi / 2, 0, 0)); o = bpy.context.object; o.data.materials.append(m); return o
+    slab((14, 3.4, .3), (0, -.9, -.15), desk, bevel=.04); slab((14, .5, 3.2), (0, .33, 1.4), desk); slab((14, .1, 4), (0, -2.4, -2.3), desk); slab((40, 40, .1), (0, 0, -4.3), plain('floor', (.09, .095, .09), .7)); slab((40, .2, 20), (0, 3, 4), plain('wall', (.15, .165, .15), .8))
+    disc(.92, .12, (0, .03, .98), dark); disc(.84, .1, (0, -.02, .98), face)
+    for k in range(11):
+        g = math.radians(-120 + k * 24); slab((.03, .02, .14), (.7 * math.sin(g), -.075, .98 + .7 * math.cos(g)), dark, (0, g, 0))
+    g = math.radians(-120 + 58 * 2.4); slab((.045, .02, .66), (.33 * math.sin(g), -.1, .98 + .33 * math.cos(g)), dark, (0, g, 0)); disc(.07, .1, (0, -.1, .98), dark)
+    base = Matrix.Translation(Vector((0, -.58, 0)) * STUD) @ Matrix.Translation(KNOB.translation * STUD) @ KNOB.to_3x3().to_4x4()
+    knobs = []
+    for o in objs:
+        o.matrix_world = base; o.hide_render = False
+        if o.name.endswith('_Knob'): knobs.append(o)
+    cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = .01
+    def lamp(name, kind, at, to, rgb, size=.3):
+        d = bpy.data.lights.new(name, kind); d.color = rgb; o = bpy.data.objects.new(name, d); o.location = Vector(at) * STUD; o.rotation_euler = (Vector(to) - Vector(at)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(o)
+        if kind == 'AREA': d.size = size
+        return o
+    warm = lamp('warm', 'AREA', (-3.2, -2.6, 5.6), (0, -.6, .3), (1, .78, .52), .5); cool = lamp('cool', 'AREA', (5, -5, 5), (0, -.6, .3), (.6, .78, 1), 1.2); torch = lamp('torch', 'SPOT', (0, 0, 0), (0, 0, 0), (.95, .97, 1)); torch.data.spot_size = math.radians(48); torch.data.spot_blend = .7; torch.data.shadow_soft_size = .02
+    mid = Vector((0, -.6, .4))
+    for name, at, to, lens, notch, light in views:
+        at, to = Vector(at), Vector(to); cam.data.angle = math.radians(lens); cam.location = at * STUD; cam.rotation_euler = (to - at).to_track_quat('-Z', 'Y').to_euler()
+        for o in knobs: o.matrix_world = base @ Matrix.Rotation(math.radians(-60 * notch), 4, 'Z')
+        on = light == 'torch'; warm.data.energy = 1.2 if on else 17; cool.data.energy = .8 if on else 5; bg.inputs[1].default_value = .12 if on else .5
+        hand = at + Vector((.5, 0, -.35)); torch.location = hand * STUD; torch.rotation_euler = (to - hand).to_track_quat('-Z', 'Y').to_euler(); torch.data.energy = (3.2 * ((mid - at).length ** 2) * STUD ** 2 * 6) if on else 0
+        sc.render.filepath = os.path.join(PREV, name + '.png'); bpy.ops.render.render(write_still=True); log('look', name)
+
+
+VIEWS = [('knob_1stud', (.55, -1.5, 1.2), (0, -.6, .38), 60, 1, 'lamp'), ('knob_3studs', (.9, -3.0, 2.0), (0, -.45, .5), 45, 1, 'lamp'), ('knob_8studs', (1.6, -7.6, 3.2), (0, -.4, .5), 45, 1, 'lamp'),
+         ('knob_stand', (0, -2.7, 2.7), (0, -.4, .45), 70, 0, 'lamp'), ('knob_torch', (.3, -2.3, 1.9), (0, -.55, .42), 50, 2, 'torch'), ('knob_side', (-1.45, -1.55, .75), (0, -.6, .34), 50, 5, 'lamp')]
+
+
+def painted():
+    kit, p = 'F4DialKnob', upright(dial_knob()); p.texture_set = kit
+    run_kit(kit, [p], {'Black': (phenolic, {}), 'Cream': (block_paint, {}), 'Bolt': (two_screws, {}), 'Gasket': (rubber, {})}, resolutions={kit: (2048, 1024)})
+    path = os.path.join(OUT, 'manifest.json'); man = json.load(open(path))
+    for m in man['meshes']:
+        if m['name'] == 'DialKnob_Knob': m['moves'] = dict(kind='turn', pivot=[0, 0, 0], axis=[0, 1, 0], **{'from': 0, 'to': 360}, hub=.2, against=['DialKnob'])
+    man['tilt_back_degrees'] = SLOPE; man['shaft_above_desk_studs'] = round(KNOB.translation.z, 4); json.dump(man, open(path, 'w'), indent=2)
+    if '--look' in ARGS: look([o for o in SCN.objects if o.name in ('DialKnob', 'DialKnob_Knob')], VIEWS, 512 if QUICK else 860)
+
+
 def main():
-    ps = props()
-    if '--rough' in ARGS: rough(ps)
-    else: raise SystemExit('paint comes after gate 2')
+    if '--rough' in ARGS: rough(props())
+    else: painted()
 
 
 if not os.environ.get('BW_NOMAIN'):

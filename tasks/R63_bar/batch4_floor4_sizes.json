@@ -15,27 +15,27 @@
    0.45,
    0.505
   ],
-  "tris": 114,
+  "tris": 298,
   "limit": 900,
-  "all_tris": 518
+  "all_tris": 838
  },
  "DialKnob_Knob": {
   "size_studs": [
    0.75,
    0.717,
-   0.568
+   0.564
   ],
   "low": [
    -0.375,
-   -0.378,
+   -0.376,
    0.254
   ],
   "high": [
    0.375,
-   0.339,
-   0.821
+   0.34,
+   0.817
   ],
-  "tris": 404,
+  "tris": 540,
   "moves": {
    "kind": "turn",
    "pivot": [
@@ -151,7 +151,7 @@
    -0.025,
    0.375
   ],
-  "tris": 464,
+  "tris": 576,
   "moves": {
    "kind": "turn",
    "pivot": [
@@ -170,7 +170,7 @@
    "against": []
   },
   "limit": 500,
-  "all_tris": 464
+  "all_tris": 576
  },
  "WireBoxBody": {
   "size_studs": [

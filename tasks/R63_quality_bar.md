@@ -60,7 +60,7 @@ This covers every model, script, sound, light, word and movement added by `R60_f
 
 **Four copies or more (M10):** `PedestalBody`, `PedestalWheel`, `PedestalScale`, `GaugeCase`, `BreakerHandle`, `WashTableBody`, `WashTableTop`, `HideLocker`, `DuctSection`, `FilmEdge`
 
-**Has to move (M12):** `SamplePointTaps`, `PedestalWheel`, `PedestalScale`, `BreakerHandle`, `WashTableTop`, `BypassWheel`, `HeaderLever`, `FanStarterControls`, `FanRotor`
+**Has to move (M12):** `SamplePointTaps`, `PedestalWheel`, `PedestalScale`, `BreakerHandle`, `WashTableTop`, `BypassWheel`, `HeaderLever`, `FanStarterControls`, `FanRotor`, `DialKnob`, `DialSet`, `RadioKnob`
 
 **Judged by eye for M2 and M3 (cloth):** `WorkJacket`
 
@@ -117,6 +117,18 @@ This covers every model, script, sound, light, word and movement added by `R60_f
 | LightTowerFrame | machine | 11,000 | no | R55 | Tyres with tread, ring hitch, four screw jacks, leaf springs |
 | LightTowerMast | machine | 5,000 | yes | R55 | Lattice, a hand winch with its cable |
 | LightTowerHead | large | 5,500 | yes | R55 | Two more lattice sections, four tipped lamp cases on a crosshead |
+
+## Floor 4, hands on the machines (R64)
+Three copies of DialKnob and DialMark, one of the rest.
+| Prop | Class | Most triangles | Colour test | Plan | Fails without |
+|---|---|---|---|---|---|
+| DialKnob | hand | 900 | no | C1 | Block leaning to the player, skirt, grip with a white line, two screws |
+| DialSet | hand | 900 | no | C1 | Ball on a collar, fork with a pin, slot, four screws |
+| DialMark | hand | 60 | no | C1 | Point towards the scale |
+| RadioKnob | hand | 500 | no | C2 | Finger notches, metal screw, white line, covers the old knob |
+| WireBoxBody | machine | 3,735 | no | C3 | Folded lip, cream plate on screws, laced wires, terminal strip, conduits to the ceiling, cable loop |
+| WireBoxDoor | machine | 920 | no | C3 | Two hinges, catch, stiffening ribs |
+| WireBoxTerminals | hand | 1,345 | no | C3 | Porcelain blocks with brass screws, a tag on two screws beside each |
 
 ## Repainted, not rebuilt (E1)
 These keep their shape and get new surfaces. **The class, triangle limit and gate 3 apply to them like to any new model.**
