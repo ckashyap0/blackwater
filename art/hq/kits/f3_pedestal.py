@@ -30,11 +30,13 @@ def body(s):
         p.lathe(B, [(.12, .158), (.112, .181), (0, .183)], (x, y, 0), seg=18 if FINE else 12)
         hexa(p, B, .078, .085, (x, y, .18), (0, 0, 1), i * .7 + .2)
     p.lathe(C, [(.62, .15), (.59, .23), (.45, .33), (.355, .65), (.31, 2.2), (.35, 2.44), (.485, 2.6), (.492, 2.675), (.438, 2.765)], seg=36 if FINE else 28)
-    for a in (45, 135, 225, 315):
-        q = math.radians(a); old = set(p.bm().verts); p.box(C, (.4, .09, .5), (math.cos(q) * .49, math.sin(q) * .49, .37), rot=(0, 0, q), bevel=.02, seg=1)
-        for v in p.bm().verts:                                                       # a gusset: the top slopes down to the toe
-            if v not in old and v.co.z < .3: t = -math.sin(q) * v.co.x + math.cos(q) * v.co.y; v.co.x += -math.sin(q) * t * .9; v.co.y += math.cos(q) * t * .9      # thicker at the root, as cast
-            if v not in old: v.co.z -= max(0, v.co.z - .2) * .85 * max(0, min(1, (math.hypot(v.co.x, v.co.y) - .36) / .32))
+    flare = lambda r: next(z0 + (z1 - z0) * (r - r0) / (r1 - r0) for (r0, z0), (r1, z1) in (((0, .65), (.355, .65)), ((.355, .65), (.45, .33)), ((.45, .33), (.59, .23)), ((.59, .23), (.62, .15)), ((.62, .15), (9, .15))) if r <= r1)
+    for a in (45, 135, 225, 315):                                                    # webs cast in one piece with the flare: rounded top, a fillet at the root, the toe runs out into the plate
+        q = math.radians(a); c, n = math.cos(q), math.sin(q); rings = []
+        for r0, top in ((.32, .74), (.4, .66), (.47, .55), (.54, .42), (.61, .295), (.69, .15)):
+            low = flare(r0) - .012; top = max(top, low + .012); high = top - low; f = .045 + min(.04, high * .35); w = .045
+            rings.append([(c * r0 + n * t, n * r0 - c * t, (flare(math.hypot(r0, t)) - .014 if z == 0 else low + z)) for t, z in ((f, 0), (w + .012, min(.05, high * .3)), (w, high * .72), (w * .55, high), (-w * .55, high), (-w, high * .72), (-w - .012, min(.05, high * .3)), (-f, 0))])
+        loft(p, C, [k[::-1] for k in rings])                                         # this order faces outward: Roblox draws one side only
     p.box(C, (1.0, .92, 1.0), (0, 0, 3.24), bevel=.12, seg=2)
     p.lathe(C, [(.07, -.3), (.17, -.3), (.2, -.27), (.21, -.13), (.4, -.12), (.42, -.09), (.42, .0)], (0, -.45, Z0), axis='Y', seg=22)
     for i in range(6): a = TAU * i / 6 + .3; p.lathe(B, [(.046, 0), (.026, -.03), (0, -.032)][::-1], (.31 * math.cos(a), -.574, Z0 + .31 * math.sin(a)), axis='Y', seg=6)
@@ -53,10 +55,10 @@ def wheel(s):
     p.torus(K, .75, .075, (0, W0, Z0), axis='Y', seg=44 if FINE else 32, side=11)
     for i in range(5):
         a = TAU * i / 5 + TAU / 4; c, n = math.cos(a), math.sin(a); rings = []
-        for r, w, t, dy in (((.13, .125, .11, .0), (.21, .075, .062, .02), (.34, .052, .043, .03), (.55, .054, .04, .02), (.655, .072, .038, .008), (.725, .118, .034, .002)) if FINE else ((.13, .11, .1, .0), (.28, .056, .046, .03), (.44, .05, .042, .03), (.725, .085, .036, .004))):
-            rings.append([(c * r - n * w * math.cos(k), W0 + dy + t * math.sin(k), Z0 + n * r + c * w * math.cos(k)) for k in [TAU * j / 8 for j in range(8)]])
-        loft(p, K, rings)
-    p.lathe(K, [(.07, -.175), (.12, -.17), (.175, -.12), (.18, .1)], (0, W0, Z0), axis='Y', seg=21)
+        for r, w, t, dy in (((.13, .125, .11, .0), (.22, .072, .062, .02), (.37, .054, .047, .03), (.61, .062, .048, .014), (.725, .094, .056, .002)) if FINE else ((.13, .11, .1, .0), (.28, .056, .046, .03), (.44, .05, .042, .03), (.725, .085, .036, .004))):
+            rings.append([(c * r - n * w * math.cos(k), W0 + dy + t * math.sin(k), Z0 + n * r + c * w * math.cos(k)) for k in [TAU * j / (10 if FINE else 8) for j in range(10 if FINE else 8)]])
+        loft(p, K, [k[::-1] for k in rings])                                         # as above
+    p.lathe(K, [(.07, -.178), (.11, -.175), (.152, -.155), (.174, -.115), (.18, .1)], (0, W0, Z0), axis='Y', seg=21)
     hexa(p, 'Steel' + s, .085, .07, (0, W0 - .165, Z0), (0, -1, 0), .4)
     return metres(p)
 
@@ -125,10 +127,8 @@ def broken(nb, col, rr, met, h, d, seed, primer=(.17, .05, .032), deep=.55, clea
     return col, rr, met, h
 
 
-FOOT = {'': [((-.3, -.75, .13), (.22, .05, .07), 1.0), ((.18, -.77, .15), (.09, .04, .05), 1.0), ((.74, -.66, .12), (.06, .1, .1), .9), ((-.75, .3, .15), (.05, .14, .05), 1.0),      # boots at the front edge, a trolley on the corner
-             ((-.4, -.4, .53), (.09, .09, .05), .9), ((.42, -.42, .5), (.05, .05, .08), 1.0)],  # toe caps on the ribs; nothing knocks the gearbox
-        'B': [((.35, -.75, .12), (.26, .05, .08), 1.0), ((-.12, -.76, .15), (.06, .04, .05), 1.0), ((-.74, -.7, .13), (.07, .08, .09), .9), ((.75, .1, .15), (.05, .2, .05), 1.0),
-              ((.42, -.4, .53), (.11, .08, .06), .9), ((-.36, -.44, .32), (.05, .06, .1), 1.0)]}
+FOOT = {'': [((-.3, -.75, .13), (.22, .05, .07), 1.0), ((.18, -.77, .15), (.09, .04, .05), 1.0), ((.74, -.66, .12), (.06, .1, .1), .9), ((-.75, .3, .15), (.05, .14, .05), 1.0)],
+        'B': [((.35, -.75, .12), (.26, .05, .08), 1.0), ((-.12, -.76, .15), (.06, .04, .05), 1.0), ((-.74, -.7, .13), (.07, .08, .09), .9), ((.75, .1, .15), (.05, .2, .05), 1.0)]}
 
 
 def cast(nb, s='', seed=0.0):
@@ -167,7 +167,7 @@ def cast(nb, s='', seed=0.0):
         bx, by = bx + ox, by + oy; q = nb.math('SQRT', nb.add(nb.mul(nb.sub(x, bx), nb.sub(x, bx)), nb.mul(nb.sub(y, by), nb.sub(y, by)))); weep = most(nb, weep, nb.mul(nb.mul(nb.smooth(nb.add(q, nb.mul(rough, .13)), wide + .06, wide - .05), nb.smooth(z, .3, .2)), amt))
     sx, end = (.17, 2.86) if s else (-.25, 2.9); drip = nb.mul(fr, nb.mul(near(nb, nb.add(gx, nb.mul(nb.sub(fine, .5), .03)), sx, .012, .03), nb.mul(nb.smooth(z, end, 3.12), nb.smooth(z, 3.2, 3.14))))
     weep = nb.mul(most(nb, weep, nb.mul(drip, .8)), nb.add(.45, nb.mul(fine, .6))); col = nb.mixc(weep, col, nb.mixc(fine, (.055, .021, .01), (.16, .066, .026))); rr = nb.mixf(weep, rr, .88)
-    col, rr, met, h = broken(nb, col, rr, met, h, nb.add(d, nb.mul(oil, 2.0)), seed)
+    col, rr, met, h = broken(nb, col, rr, met, h, nb.add(d, nb.add(nb.mul(oil, 2.0), nb.mul(nb.mul(nb.smooth(z, .185, .21), nb.smooth(z, .85, .8)), 2.0))), seed)      # nothing reaches the paint between the ribs
     return col, rr, met, h
 
 
@@ -190,7 +190,7 @@ def rim(nb, s='', seed=0.0):
     soft = nb.add(touch, nb.add(nb.mul(nb.sub(nb.noise(11, 5, .62, seed=seed + 9.0), .5), .95), nb.mul(nb.sub(nb.noise(60, 5, .65, seed=seed + 12.0), .5), .5)))
     thin, under, palm = nb.smooth(soft, .25, .6), nb.smooth(soft, .575, .6), nb.smooth(nb.add(soft, nb.mul(nb.sub(cells(nb, 70, seed + 3.0), .5), .1)), .6, .66)      # the red goes dark and thin, then the undercoat shows, then steel the palms keep clean
     col = nb.mixc(nb.mul(thin, .55), col, (.075, .014, .01)); rr = nb.mixf(thin, rr, .26); col = nb.mixc(nb.mul(under, .92), col, (.04, .018, .013))
-    col = nb.mixc(palm, col, nb.mixc(nb.noise(12, 5, .6, stretch=(1, .3, 1), seed=seed + 14.0), (.115, .1, .084), (.215, .195, .165))); rr = nb.mixf(palm, rr, nb.add(.33, nb.mul(big, .16))); met = nb.mixf(palm, met, .85); h = nb.mixf(under, h, -.3)
+    col = nb.mixc(palm, col, nb.mixc(nb.smooth(soft, .64, .84), (.045, .031, .024), nb.mixc(nb.noise(12, 5, .6, stretch=(1, .3, 1), seed=seed + 14.0), (.115, .1, .084), (.215, .195, .165)))); rr = nb.mixf(palm, rr, nb.add(.33, nb.mul(big, .16))); met = nb.mixf(nb.smooth(soft, .66, .78), met, .85); rr = nb.mixf(nb.mul(under, nb.sub(1.0, palm)), rr, .68); h = nb.mixf(nb.smooth(soft, .555, .63), h, -.16)
     film = nb.mul(outer, nb.mul(nb.smooth(big, .35, .7), .5)); col = nb.mixc(film, col, (.035, .024, .015))                               # hand dirt on the paint that is left
     ao = nb.ao(.03); hub = nb.mul(nb.smooth(nb.add(r, nb.mul(nb.sub(fine, .5), .16)), .24, .12), .8); g = most(nb, hub, nb.mul(nb.smooth(nb.sub(1.0, ao), .35, .85), .6))
     col = nb.mixc(g, col, (.018, .014, .01)); rr = nb.mixf(g, rr, nb.add(.3, nb.mul(fine, .35))); met = nb.mul(met, nb.sub(1.0, g))
