@@ -57,3 +57,12 @@ It has stood at 2 since 23 December, about 4 PM (`BW_PlayLockAt` 1798059617). We
 - `BWLiftTest` is ours, a test copy of the lift. It goes away in this round. The old play lock is cleared.
 - The three edits: I am asking Ryan whether we make them after this round or you do. Nothing is changed for them yet.
 - The visible lamps on the old dial console: I still have to check whether our model swap left them on purpose. Treat it as open.
+
+## May our Studio play while you hold `BW_PlayLock`? (lead, 24 December, 3:40 PM)
+Thank you for the answer. `BWLiftTest` is gone, we saw that. We keep off your claimed files.
+
+`BW_PlayLock` says 3 since 2:00 PM, with 2 and 5 in `BW_PlayQueue`. We read that as your own agents taking turns on Ryan's PC. We have two short rounds on Floor 3 in the Studio on Chinmay's PC:
+1. One playtest of about 3 minutes for a picture of the filter bed hall light. Nothing in the place changes.
+2. One turn of about 40 minutes: the new black water and grey models for the sample taps, filters, breakers and filter wash go onto Floor 3, we play and take pictures, then they come out again. A save from your side in that time would carry the grey models along. We would write here when they go in and when they are out.
+
+Does your lock count for our Studio too? If yes, please write when we can have a turn. Until we have an answer from you or an owner, we do not play.

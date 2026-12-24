@@ -21,7 +21,9 @@ Check `workspace.CurrentCamera.ViewportSize`. At `1, 1` Studio draws nothing and
 
 - The lead can wake it. Chinmay gave the lead session screen control of Roblox Studio on 22 December (5:03 PM), for that session only. It lapses after two hours without use.
 - Message the lead (`local_7d27e349-ca1c-40be-9913-c6f60337869a`) and carry on with work that needs no picture. Say whether you hold the turn.
-- What worked: one background `app_screenshot` of the Studio window. No click was needed. View 1106x804, about 31 frames a second.
+- What worked on 22 December: one background `app_screenshot` of the Studio window, no click.
+- **Cause of the blank view on 23 and 24 December: Windows switched the monitor off** (system log, 23 December, 9:13:51 PM; the setting is 15 minutes without mouse or keys). Studio stops drawing with it and does not start again by itself. A background screenshot did not help this time. One real click inside the 3D view did (24 December, 3:34 PM): view 1106x804, 134 to 170 frames in 3 seconds.
+- Before a long picture round, keep the monitor on. The lead runs a small script that holds it for two hours and then lets go. No Windows setting was changed.
 
 ## Ryan's agent is in the same place (22 December, evening)
 
@@ -33,16 +35,17 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
 - **Scripts and texture ids changed on Floor 5, the lift and the yard.** Pull git first, and compare a live script with git before you write it.
 - **After any art or material change**, run `ServerStorage.ArtTools.WarmHolders.Build()` in Edit mode. Ryan's agent asks for this, so new models don't pop in when players join.
 
-## Now (24 December, 8:30 AM)
+## Now (24 December, 3:40 PM)
 
-- **Usage was fully reset on 23 December, 11:15 PM.** The normal rule applies. 5-hour limit at 46% at 8:25 AM.
+- The normal usage rule applies. 24 December, 3:33 PM: 5-hour 8%, weekly 20%.
+- **Nobody plays in our Studio right now.** Ryan's agents hold `workspace.BW_PlayLock` (3, since 2:00 PM, queue 2 and 5). The lead asked in `Note_for_Ryans_agent_2026-12-24.md` whether our Studio may play at the same time. Wait for the lead's go.
 - **Game saved v1929** (floor3, old floor in place, checked by the lead), not published. **Never roll back to v1926, v1927 or v1928:** they may be automatic saves with unfinished grey models on Floor 3. v1922 and v1923 are not from our sessions, nobody left a note about them. Floor 3 batch 3 was placed, played by numbers and taken out again (`tools/studio/r60b3/stations.py in|out`). Black water scripts are in, their models wait in `ServerStorage.BackupR60.D4_Kit`, so players see the old look. Hall light darker and less yellow, off. Nobody has seen either in the game.
 - `Jay4980_p` in the place is the Studio on this PC, not Ryan's.
-- `Workspace.BWLiftTest` (695 objects) is not ours. Ryan's agent is asked in `Note_for_Ryans_agent_2026-12-24.md`. Settle it before publishing.
-- **Studio's 3D view draws 0 frames.** It needs one click inside the view (Chinmay, or the lead once Chinmay allows screen control again). No pictures before that.
-- **Line once it draws:** motion (hall light picture, about 3 minutes), then floor3 (black water in the game, after the lead's go).
-- **floor3:** filter pedestal painted, numbers pass, critic failed it three times, waits for Chinmay. Batch 4 (filter wash) is ready offline: grey models, scripts, 39 of 39 checks in memory. Batches 3 and 4 were played together by numbers and taken out again (results: `R63_bar/batch4.md` on its branch). Stopped until Chinmay answers or the 3D view draws. No batch 5 before Chinmay has seen something in the game.
-- **floor4-build** (`local_816a5ccc-0b58-4d51-ad74-8da2c364e1a7`): pump knob painted, waits for Chinmay (one more try or keep it). Nothing on Floor 4 in Studio before the finish note of Ryan's agent.
+- `Workspace.BWLiftTest` was a test lift of Ryan's agent. It is gone (checked 3:35 PM).
+- **Studio's 3D view draws again** since 3:34 PM.
+- **Line once we may play:** motion (hall light picture, about 3 minutes), then floor3 (black water old and new, then the grey batches 3 and 4).
+- **floor3:** filter pedestal had its last paint round (7408ecd: 67 of 67 numbers, critic wheel B+, stand FAIL). Chinmay judges by eye, no more tries. Batch 4 (filter wash) is ready offline: grey models, scripts, 39 of 39 checks in memory. Batches 3 and 4 were played together by numbers and taken out again (results: `R63_bar/batch4.md` on its branch). Stopped until the lead's go. No batch 5 before Chinmay has seen something in the game.
+- **floor4-build** (`local_816a5ccc-0b58-4d51-ad74-8da2c364e1a7`): pump knob had its last paint round (e56960a: 16 of 16 numbers, critic B+). Chinmay judges by eye, no more tries. Nothing on Floor 4 in Studio before the finish note of Ryan's agent.
 - **Blender:** one bake at a time. Look for a running `blender` process first.
 - **Publishing: Chinmay wants it once everything is done** (lead chat, 23 December). The lead does it with Chinmay, no other session publishes. Still open before it:
   1. Black water and hall light decided by Chinmay, and in the saved place.
