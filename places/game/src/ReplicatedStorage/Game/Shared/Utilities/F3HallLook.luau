@@ -23,15 +23,25 @@ local LOOK = {
 	Shafts = 1.35,
 	-- the high bays hang 41 studs up and were set to reach 46, so almost no light got to the floor. Brightness is
 	-- times the saved lamp; the middle one is the hall's main pool
-	Main = { At = Vector3.new(0, -250.9, -167.5), Brightness = 6.4, Range = 85 },
-	Bays = { Brightness = 4.1, Range = 75 },
+	Main = { At = Vector3.new(0, -250.9, -167.5), Brightness = 5, Range = 85 },
+	Bays = { Brightness = 3.2, Range = 75 },
+	Cone = 100, -- degrees, only on bays that cast no shadow: the pipe rack blocks the others over the entrance
 	Work = 1.45, -- the warm lamps on stands
 }
 
 type LampEntry = { l: Light, base: number, look: number? }
 type EmitterEntry = { e: ParticleEmitter, rate: number, hall: boolean }
 type BeamEntry = { b: Beam, base: number, look: number? }
-type Lamp = { light: SpotLight, base: number, range: number, wide: number, gain: number, entry: LampEntry? }
+type Lamp = {
+	light: SpotLight,
+	base: number,
+	range: number,
+	wide: number,
+	cone: number,
+	bay: boolean,
+	gain: number,
+	entry: LampEntry?,
+}
 type Saved = {
 	exposure: number,
 	ambient: Color3,
@@ -93,6 +103,8 @@ function M.new(
 						base = light.Brightness,
 						range = light.Range,
 						wide = wide,
+						cone = light.Angle,
+						bay = wide > light.Range,
 						gain = gain,
 						entry = entries[light],
 					})
@@ -162,6 +174,10 @@ local function room(state: State, u: number, moteScale: number)
 			lamp.light.Brightness = lamp.base * gain
 		end
 		lamp.light.Range = if weak then lamp.range else math.lerp(lamp.range, lamp.wide, u)
+		if lamp.bay then
+			local open = not weak and not lamp.light.Shadows
+			lamp.light.Angle = if open then math.lerp(lamp.cone, math.max(lamp.cone, LOOK.Cone), u) else lamp.cone
+		end
 	end
 	for _, beam in state.beams do
 		beam.look = math.lerp(1, LOOK.Shafts, u)
