@@ -9,7 +9,8 @@ Everything the painter works with is in studs. Heights are millimetres.
 """
 D_ = lambda *c: tuple((q / 255 / 12.92 if q / 255 <= .04045 else ((q / 255 + .055) / 1.055) ** 2.4) for q in c)       # a screen colour, 0 to 255, for the painter
 GREEN, OXIDE, DARK, MARK = D_(86, 104, 92), D_(118, 38, 30), D_(56, 57, 56), D_(46, 96, 60)      # the works' own colours. MARK is the green of the old window, a little deeper
-STREAK = ((.15, .06, .022), (.29, .13, .055))                                                     # rust water, thick and thin
+STREAK = ((.13, .055, .022), (.25, .115, .05))                                                    # rust water, thick and thin
+SCALE = ((.075, .034, .018), (.17, .078, .036))                                                   # rust that sits on steel, darker
 
 
 # ---- the same idea for everything painted after the knob. The critic: no even bright outline, no crumbs, rust below the chip, scratches short and straight.
@@ -87,6 +88,12 @@ def most(nb, *m):
     return q
 
 
+def bloom(nb, x, y, at, rad, seed=1.0, scale=40):
+    """Rust that has crept out from under a screw: strong at the head, ragged, and gone without an edge."""
+    d = dist(nb, nb.sub(x, at[0]), nb.sub(y, at[1])); rag = nb.mul(nb.sub(nb.noise(scale, 7, .72, seed=seed), .5), rad * 1.9); fade = nb.smooth(nb.add(d, rag), rad * 1.25, rad * .3)
+    return nb.mul(fade, nb.mixf(nb.smooth(nb.noise(scale * 2.2, 5, .68, seed=seed + 5), .36, .6), .35, 1.0))
+
+
 def drip(nb, u, v, at, wide, long, seed, amt=1.0):
     """Dirty water that ran down from one point: u across, v up."""
     line = nb.n('ShaderNodeCombineXYZ', 0, X=nb.mul(v, STUD), Y=seed, Z=0.0); wob = nb.mul(nb.sub(nb.noise(7, 4, .6, vec=line, seed=seed), .5), wide * 1.6); ragged = nb.mul(nb.sub(nb.noise(40, 4, .6, seed=seed + 1), .5), wide)
@@ -104,6 +111,12 @@ def enamel_base(nb, base, seed, gloss=.4, size=7):
 def slotted(nb, d, across, r, n, dark=.9):
     """A slot over a screw head: d = distance from its middle, across = distance from the slot's own line."""
     return nb.mul(nb.mul(near(nb, across, 0, r * .13, r * .05), nb.smooth(d, r * 1.02, r * .96)), dark)
+
+
+def gather(nb, e, seed, wide=.5, size=2.4):
+    """Dirt along an edge, e = distance to it. A thin line nearly everywhere, a broad smear only here and there."""
+    big, n = nb.noise(size, 4, .6, seed=seed), nb.noise(size * 5, 8, .72, seed=seed + 3); reach = nb.mixf(nb.smooth(big, .44, .64), .07, wide)
+    return nb.mul(nb.smooth(nb.math('DIVIDE', nb.add(e, nb.mul(nb.sub(n, .5), .22)), reach), 1.0, 0.0), nb.mixf(nb.smooth(n, .36, .62), .5, 1.0))
 
 
 def film(nb, s, m, rgb, rough):
@@ -135,7 +148,7 @@ def block_paint2(nb, no):
     ticks = nb.mul(nb.mul(ticks, up), nb.mul(nb.sub(1.0, got[0]), nb.smooth(nb.noise(60, 5, .65, seed=seed + 5.7), .3, .42))); col, rr, met, h = s
     col = nb.mixc(nb.mul(ticks, .92), col, (.012, .011, .01)); rr = nb.mixf(ticks, rr, .7); h = nb.add(h, nb.mul(ticks, -.2)); s = (col, rr, met, h)
     for sd in k['rusty']:                                # a steel screw that weeps, downhill and over the edge
-        halo = spot(nb, x, y, (sd * SX, SY), .072, .06, seed + 9.4, 90); below = nb.add(y, nb.mul(z, .8)); run = most(nb, drip(nb, x, below, (sd * SX - .008, SY), .03, .5, seed + 5, .8), drip(nb, x, below, (sd * SX + .026, SY), .013, .26, seed + 7, .55))
+        halo = bloom(nb, x, y, (sd * SX, SY), .095, seed + 9.4, 60); below = nb.add(y, nb.mul(z, .8)); run = most(nb, drip(nb, x, below, (sd * SX - .008, SY), .03, .5, seed + 5, .8), drip(nb, x, below, (sd * SX + .026, SY), .013, .26, seed + 7, .55))
         rust = nb.mul(most(nb, halo, run), nb.mixf(nb.smooth(warp, .35, .65), .55, 1.0)); s = film(nb, s, rust, nb.mixc(nb.noise(34, 5, .65, seed=seed + 1.9), *STREAK), .86)
     core, burr, deep = [nb.mul(m, up) for m in lay(nb, scratch_masks(*k['slip'], 80 + no), k['slip'][0], x, y)]; col, rr, met, h = s
     col = nb.mixc(nb.mul(core, .8), col, nb.mixc(deep, (.13, .1, .07), (.05, .038, .028))); rr = nb.mixf(core, rr, .8); h = nb.add(h, nb.mul(core, -.4)); s = (col, rr, met, h)
@@ -179,7 +192,7 @@ def plate_paint(nb):
     col = nb.mixc(nb.mul(m, .92), col, (.013, .012, .011)); rr = nb.mixf(m, rr, .7); h = nb.add(h, nb.mul(m, -.15))
     slip = ((.03, .19, -.40, -.27), [((.151, -.342), (.122, -.333), (.092, -.324), .0055, 1.0)]); core, burr, deep = [nb.mul(q, up) for q in lay(nb, scratch_masks(*slip, 61), slip[0], x, y)]
     col = nb.mixc(nb.mul(core, .8), col, nb.mixc(deep, (.13, .1, .07), (.05, .038, .028))); h = nb.add(h, nb.mul(core, -.4)); s = (col, rr, met, h)
-    for i, (sx, sy) in enumerate(((-.19, .35), (-.19, -.35), (.19, .35))): s = film(nb, s, nb.mul(spot(nb, x, y, (sx, sy), (.062, .05, .046)[i], .05, 3.1 + i, 90), (.85, .5, .35)[i]), nb.mixc(nb.noise(34, 5, .65, seed=1.9), *STREAK), .86)
+    for i, (sx, sy) in enumerate(((-.19, .35), (-.19, -.35), (.19, .35))): s = film(nb, s, nb.mul(bloom(nb, x, y, (sx, sy), (.085, .07, .06)[i], 3.1 + i, 60), (.9, .6, .45)[i]), nb.mixc(nb.noise(34, 5, .65, seed=1.9), *STREAK), .86)
     return s
 
 
@@ -198,7 +211,7 @@ def steel_paint(nb):
     held = nb.mul(nb.smooth(z, .5, .66), nb.smooth(nb.noise(12, 5, .6, seed=8.2), .35, .6)); col = nb.mixc(nb.mul(held, .5), col, (.36, .345, .32)); rr = nb.mixf(held, rr, .26)                 # fingers under the ball
     bright = nb.mul(nb.edge(.004, .02, .2), nb.smooth(fine, .35, .6)); col = nb.mixc(nb.mul(bright, .7), col, (.42, .405, .38)); rr = nb.mixf(bright, rr, .3)
     s = (col, rr, met, nb.add(nb.mul(fine, .03), nb.mul(nb.mul(ring, arm), .03)))
-    rust = nb.mul(nb.smooth(nb.noise(46, 7, .7, seed=5.5), .53, .66), nb.smooth(nb.add(z, nb.mul(nb.sub(n, .5), .5)), .56, .2)); collar = nb.mul(nb.smooth(z, .655, .69), nb.smooth(z, .715, .7)); s = film(nb, s, most(nb, nb.mul(rust, .85), nb.mul(collar, nb.smooth(fine, .35, .6))), nb.mixc(fine, *STREAK), .88)
+    rust = nb.mul(nb.smooth(nb.noise(46, 7, .7, seed=5.5), .53, .66), nb.smooth(nb.add(z, nb.mul(nb.sub(n, .5), .5)), .56, .2)); collar = nb.mul(nb.smooth(z, .655, .69), nb.smooth(z, .715, .7)); s = film(nb, s, most(nb, nb.mul(rust, .85), nb.mul(collar, nb.smooth(fine, .35, .6))), nb.mixc(fine, *SCALE), .88)
     q = dist(nb, y, nb.sub(z, .19)); oil = nb.mul(nb.smooth(nb.add(q, nb.mul(nb.sub(n, .5), .1)), .14, .08), .8); s = film(nb, s, oil, (.032, .025, .016), .32)
     low = nb.smooth(nb.add(z, nb.mul(nb.sub(n, .5), .08)), .11, .05); return film(nb, s, nb.mul(low, .8), (.045, .034, .023), .7)
 
@@ -209,7 +222,7 @@ HEADS = [(-.19, -.35, .5), (.19, -.35, -.8), (-.19, .35, 1.9), (.19, .35, 1.1)]
 def lever_screws(nb):
     """Four slotted screws in the plate, one of them brass, and the two riveted ends of the pin."""
     x, y, z = pos(nb); n = nb.noise(60, 5, .65, seed=2.1); nx = nb.math('ABSOLUTE', nb.nrm()[0]); pin = nb.smooth(absd(nb, y), .2, .18); brass = nb.mul(nb.smooth(x, 0, .01), nb.smooth(y, -.2, -.21))
-    col = nb.mixc(nb.smooth(n, .42, .62), (.23, .22, .205), (.15, .062, .026)); col = nb.mixc(brass, col, nb.mixc(n, (.31, .215, .085), (.19, .125, .05))); rr = nb.mixf(brass, nb.add(.5, nb.mul(n, .3)), .32); met = nb.mixf(brass, .5, .9); slot = 0.0
+    col = nb.mixc(nb.smooth(n, .42, .62), (.21, .2, .185), (.105, .052, .028)); col = nb.mixc(brass, col, nb.mixc(n, (.31, .215, .085), (.19, .125, .05))); rr = nb.mixf(brass, nb.add(.5, nb.mul(n, .3)), .32); met = nb.mixf(brass, .5, .9); slot = 0.0
     for sx, sy, a in HEADS: dx, dy = nb.sub(x, sx), nb.sub(y, sy); slot = most(nb, slot, slotted(nb, dist(nb, dx, dy), nb.add(nb.mul(dx, -math.sin(a)), nb.mul(dy, math.cos(a))), .035, n))
     slot = nb.mul(slot, nb.smooth(nb.nrm()[2], .6, .8)); q = dist(nb, y, nb.sub(z, .19)); end = nb.mul(nb.mul(pin, nb.smooth(nx, .7, .9)), near(nb, q, .024, .003, .003))      # the ring a riveting hammer leaves
     col = nb.mixc(pin, col, nb.mixc(nb.smooth(n, .4, .62), (.33, .315, .29), (.13, .1, .07))); dark = most(nb, slot, nb.mul(end, .8)); col = nb.mixc(dark, col, (.018, .012, .009)); rr = nb.mixf(dark, rr, .9); met = nb.mul(met, nb.sub(1.0, dark))
@@ -227,7 +240,7 @@ def ball_paint(nb):
     neck = nb.smooth(nb.add(z, nb.mul(nb.sub(nb.noise(24, 6, .7, seed=3.9), .5), .1)), .8, .745); s = film(nb, s, nb.mul(neck, .8), (.06, .042, .03), .9); col, rr, met, h = s
     for i, (at, r) in enumerate((((.085, -.112, .905), .02), ((-.128, -.062, .84), .013), ((.03, -.09, .985), .009))):
         q = nb.add(dist(nb, *[nb.sub(p, c) for p, c in zip((x, y, z), at)]), nb.mul(nb.sub(nb.noise(120, 4, .6, seed=5.5 + i), .5), r * 1.1)); m = nb.smooth(q, r, r * .72)
-        col = nb.mixc(m, col, nb.mixc(fine, (.16, .05, .036), (.24, .085, .06))); rr = nb.mixf(m, rr, .85); h = nb.add(h, nb.mul(m, -.35))
+        col = nb.mixc(m, col, nb.mixc(fine, (.125, .032, .024), (.2, .06, .044))); rr = nb.mixf(m, rr, .85); h = nb.add(h, nb.mul(m, -.35))
     return col, rr, met, h
 
 
@@ -274,7 +287,7 @@ def cabinet_green(nb):
     col, rr, h = enamel_base(nb, GREEN, 3.7, .42, 2.6); sun = nb.noise(1.1, 5, .6, seed=9.2); col = nb.mixc(nb.mul(nb.smooth(sun, .4, .7), nb.mul(out, .4)), col, [min(1, q * 1.32) for q in GREEN]); s = (col, rr, 0.0, h)
     wet = nb.smooth(nb.noise(4.5, 7, .7, stretch=(1, 1, .1), seed=4.8), .5, .74); s = film(nb, s, nb.mul(wet, .3), (.05, .055, .042), .6)
     s = film(nb, s, nb.mul(inn, .38), (.034, .042, .034), .55); wob = nb.mul(nb.sub(nb.noise(5, 7, .68, seed=7.1), .5), .5)
-    corner = nb.mul(inn, most(nb, nb.smooth(nb.add(y, wob), -.42, -.12), nb.mul(nb.smooth(nb.add(c, wob), -H / 2 + .5, -H / 2 + .1), .8))); s = film(nb, s, nb.mul(corner, .7), (.05, .044, .032), .9)
+    corner = nb.mul(inn, most(nb, gather(nb, nb.sub(PLATE, y), 5.1, .7), gather(nb, nb.add(c, H / 2 - .05), 6.3, .6))); s = film(nb, s, nb.mul(corner, .7), (.05, .044, .032), .9)
     dust = nb.mul(nb.smooth(nz, .5, .9), nb.smooth(nb.noise(6, 7, .68, seed=2.8), .25, .5)); s = film(nb, s, nb.mul(dust, .75), (.17, .15, .115), .94)
     grime = nb.mul(nb.mul(near(nb, y, -D, .02, .03), nb.smooth(nb.noise(3.2, 6, .66, seed=6.4), .46, .66)), nb.smooth(x, -2.6, -2.9)); s = film(nb, s, nb.mul(grime, .5), (.05, .045, .03), .4)
     flat = {'low': (x, nb.sub(nb.sub(z, ZC - H / 2), nb.add(y, D))), 'right': (nb.add(nb.sub(x, W / 2), nb.add(y, D)), z), 'left': (nb.sub(nb.add(x, W / 2), nb.add(y, D)), z), 'top': (x, nb.add(nb.sub(z, ZC + H / 2), nb.add(y, D)))}
@@ -283,7 +296,7 @@ def cabinet_green(nb):
     s = strip(nb, places(nb, tiles, flat, 500), s, GREEN, 3.7, .6, out)
     rot = nb.mul(nb.mul(out, nb.smooth(nb.add(nb.add(c, H / 2), nb.mul(nb.sub(nb.noise(8, 8, .72, seed=11.4), .5), .5)), .1, -.06)), nb.smooth(absd(nb, c), 2.95, 2.9)); s = film(nb, s, nb.mul(rot, .8), nb.mixc(nb.noise(24, 5, .65, seed=1.9), (.07, .034, .02), (.19, .085, .04)), .92)       # water stands on the lower edge
     for i, (sx, sz) in enumerate(((-1, 1), (1, 1), (-1, -1), (1, -1))):          # the four fixing bolts
-        at = (sx * 2.5, ZC + sz * (H / 2 + .24)); halo = spot(nb, x, z, at, .13, .1, 6.5 + i, 30); run = drip(nb, x, z, (at[0] + .02 * sx, at[1]), .05, (.5, .32, .4, .22)[i], 31 + i, .75); s = film(nb, s, nb.mul(nb.mul(most(nb, halo, run), nb.smooth(absd(nb, c), 2.78, 2.8)), .85), nb.mixc(nb.noise(24, 5, .65, seed=1.9), *STREAK), .88)
+        at = (sx * 2.5, ZC + sz * (H / 2 + .24)); halo = bloom(nb, x, z, at, .19, 6.5 + i, 22); run = drip(nb, x, z, (at[0] + .02 * sx, at[1]), .05, (.5, .32, .4, .22)[i], 31 + i, .75); s = film(nb, s, nb.mul(nb.mul(most(nb, halo, run), nb.smooth(absd(nb, c), 2.78, 2.8)), .85), nb.mixc(nb.noise(24, 5, .65, seed=1.9), *STREAK), .88)
     return s
 
 
@@ -296,10 +309,10 @@ def back_plate(nb):
     x, y, z = pos(nb); c = nb.sub(z, ZC); s = enamel_base(nb, CREAM, 6.9, .44, 2.8); s = (s[0], s[1], 0.0, s[2]); wob = nb.mul(nb.sub(nb.noise(4.2, 8, .7, seed=3.6), .5), .9); fine = nb.noise(26, 6, .66, seed=5.2)
     gx, gz, gw, gh = GHOST; inside = nb.math('MAXIMUM', nb.sub(absd(nb, x, gx), gw / 2), nb.sub(absd(nb, c, gz), gh / 2)); inside = nb.add(inside, nb.mul(nb.sub(fine, .5), .035)); clean = nb.smooth(inside, .012, -.012)
     age = nb.mul(nb.smooth(nb.noise(2.2, 7, .66, seed=8.3), .25, .7), nb.sub(1.0, nb.mul(clean, .9))); s = film(nb, s, nb.mul(age, .5), (.27, .205, .12), .6)       # yellowed, except where the part sat
-    edge = nb.math('MINIMUM', nb.sub(2.85, absd(nb, x)), nb.sub(2.65, absd(nb, c))); dirt = nb.smooth(nb.add(edge, wob), .55, -.1); s = film(nb, s, nb.mul(dirt, .62), (.085, .066, .042), .88)
-    line = nb.mul(near(nb, inside, .012, .008, .02), nb.smooth(nb.noise(7, 5, .65, seed=2.7), .3, .6)); s = film(nb, s, nb.mul(line, .7), (.075, .058, .038), .9); fell = nb.mul(nb.smooth(nb.add(c, nb.mul(wob, .8)), -2.0, -2.7), .7); s = film(nb, s, fell, (.13, .112, .083), .94)
+    edge = nb.math('MINIMUM', nb.sub(2.85, absd(nb, x)), nb.sub(2.65, absd(nb, c))); dirt = gather(nb, edge, 3.6, .8); s = film(nb, s, nb.mul(dirt, .7), (.085, .066, .042), .88)
+    line = nb.mul(near(nb, inside, .012, .006, .022), nb.smooth(nb.noise(6, 6, .7, seed=2.7), .44, .62)); s = film(nb, s, nb.mul(line, .6), (.075, .058, .038), .9); fell = nb.mul(nb.smooth(nb.add(c, nb.mul(wob, .8)), -2.0, -2.7), .7); s = film(nb, s, fell, (.13, .112, .083), .94)
     for i, (sx, sz, long) in enumerate(((-1, 1, .0), (1, 1, .0), (-1, -1, .75), (1, -1, .3))):
-        at = (gx + sx * (gw / 2 - .12), gz + sz * (gh / 2 - .12)); m = spot(nb, x, c, at, .085, .07, 4.4 + i, 40)
+        at = (gx + sx * (gw / 2 - .12), gz + sz * (gh / 2 - .12)); m = bloom(nb, x, c, at, .12, 4.4 + i, 30)
         if long: m = most(nb, m, drip(nb, x, c, at, .04, long, 41 + i, .8))
         s = film(nb, s, nb.mul(m, .8), nb.mixc(fine, *STREAK), .88); hole = nb.smooth(dist(nb, nb.sub(x, at[0]), nb.sub(c, at[1])), .036, .03); s = film(nb, s, hole, (.004, .0035, .003), .95); s = (*s[:3], nb.add(s[3], nb.mul(hole, -.9)))
     for i, (dx, long, amt) in enumerate(((-1.45, 1.3, .7), (-1.22, .55, .5), (.98, .7, .55))): s = film(nb, s, drip(nb, x, c, (dx, 2.2), .055, long, 51 + i, amt), nb.mixc(fine, *STREAK), .85)
@@ -376,32 +389,33 @@ def door_green(nb):
     """The door stands open, so the player sees its inside: spot welds along the ribs with a little rust under some, a brushed repair in a green that does not quite match, dust on the ribs."""
     u, t, z = door_local(nb); nz = nb.nrm()[2]; inn = nb.smooth(t, -.1, -.09); out = nb.sub(1.0, inn); col, rr, h = enamel_base(nb, GREEN, 8.8, .42, 2.6); sun = nb.noise(1.0, 5, .6, seed=1.9); col = nb.mixc(nb.mul(nb.smooth(sun, .4, .7), .32), col, [min(1, q * 1.3) for q in GREEN]); s = (col, rr, 0.0, h); fine = nb.noise(26, 6, .66, seed=5.2)
     wet = nb.smooth(nb.noise(4.2, 7, .7, stretch=(1, 1, .1), seed=2.8), .48, .74); s = film(nb, s, nb.mul(wet, .34), (.046, .05, .038), .6)
-    e = nb.math('MINIMUM', nb.math('MINIMUM', nb.sub(u, .23), nb.sub(5.77, u)), nb.math('MINIMUM', nb.sub(z, 2.43), nb.sub(7.57, z))); rim = nb.mul(nb.mul(inn, nb.smooth(t, -.03, -.04)), nb.smooth(nb.add(e, nb.mul(nb.sub(nb.noise(5, 8, .7, seed=3.6), .5), .7)), .32, -.08)); s = film(nb, s, nb.mul(rim, .62), (.048, .042, .03), .9)
-    tx, tz, tw, th = TOUCH; stroke = nb.noise(5, 5, .6, stretch=(1, 1, 14), seed=6.6); far = nb.math('MAXIMUM', nb.sub(nb.add(absd(nb, u, tx), nb.mul(nb.sub(stroke, .5), .5)), tw / 2), nb.sub(nb.add(absd(nb, z, tz), nb.mul(nb.sub(fine, .5), .06)), th / 2)); new = nb.mul(inn, nb.smooth(far, .02, -.02)); col, rr, met, h = s
-    col = nb.mixc(nb.mul(new, .8), col, nb.mixc(stroke, [q * k for q, k in zip(GREEN, (.72, .92, .8))], [q * k for q, k in zip(GREEN, (1.0, 1.2, 1.02))])); rr = nb.mixf(new, rr, nb.add(.3, nb.mul(stroke, .2))); h = nb.add(h, nb.mul(new, nb.mul(stroke, .35))); s = (col, rr, met, h)
+    e = nb.math('MINIMUM', nb.math('MINIMUM', nb.sub(u, .23), nb.sub(5.77, u)), nb.math('MINIMUM', nb.sub(z, 2.43), nb.sub(7.57, z))); rim = nb.mul(nb.mul(inn, nb.smooth(t, -.03, -.04)), gather(nb, e, 3.6, .6)); s = film(nb, s, nb.mul(rim, .7), (.048, .042, .03), .9)
+    tx, tz, tw, th = TOUCH; du, dz = nb.sub(u, tx), nb.add(nb.sub(z, tz), nb.mul(nb.sub(u, tx), .09)); lay_ = nb.n('ShaderNodeCombineXYZ', 0, X=nb.mul(du, .035), Y=0.0, Z=nb.mul(dz, 1.0)); stroke = nb.noise(9, 5, .62, vec=lay_, seed=6.6); lane = nb.noise(2.3, 2, .5, vec=lay_, seed=1.6)
+    far = nb.math('MAXIMUM', nb.sub(nb.add(nb.math('ABSOLUTE', nb.add(du, nb.mul(nb.sub(lane, .5), 1.7))), nb.mul(nb.sub(stroke, .5), 1.5)), tw / 2), nb.sub(nb.add(nb.math('ABSOLUTE', dz), nb.mul(nb.sub(nb.noise(1.8, 4, .6, seed=9.1), .5), .7)), th / 2)); new = nb.mul(inn, nb.smooth(far, .03, -.03)); col, rr, met, h = s
+    col = nb.mixc(nb.mul(new, nb.mixf(nb.smooth(stroke, .4, .6), .55, .85)), col, nb.mixc(stroke, [q * k for q, k in zip(GREEN, (.78, .92, .84))], [q * k for q, k in zip(GREEN, (.95, 1.1, 1.0))])); rr = nb.mixf(new, rr, nb.add(.3, nb.mul(stroke, .2))); h = nb.add(h, nb.mul(new, nb.mul(stroke, .1))); s = (col, rr, met, h)
     flat = {'free': (nb.add(nb.sub(u, 5.97), nb.add(t, .18)), z), 'low': (u, nb.sub(nb.sub(z, 2.23), nb.add(t, .18))), 'ifree': (nb.sub(nb.sub(u, 5.97), t), z), 'ilow': (u, nb.add(nb.sub(z, 2.23), t)), 'face': (u, z)}
     a = places(nb, [('free', (-.75, .35, 4.0, 6.0), [(-.03, 5.15, .09, .42, .04), (-.38, 4.72, .12, .09, .3)], 2.4), ('low', (.6, 2.8, -.5, .7), [(1.6, .03, .55, .09, .04)], 2.6), ('low', (4.2, 5.9, -.5, .7), [(5.35, .05, .3, .14, -.2)], 2.6)], flat, 560); s = strip(nb, a, s, GREEN, 8.8, .6, nb.smooth(t, -.01, -.03))
     b = places(nb, [('ifree', (-.5, .3, 5.7, 7.1), [(.0, 6.6, .07, .3, .05)], 2.4), ('ifree', (-.5, .3, 2.9, 4.2), [(.01, 3.75, .06, .2, -.1)], 2.2), ('ilow', (2.6, 4.6, -.4, .7), [(3.7, .06, .45, .08, -.03)], 2.6), ('face', (.7, 1.9, 3.4, 4.5), [(1.3, 4.15, .16, .1, .5)], 2.0)], flat, 580); s = strip(nb, b, s, GREEN, 9.8, .6, inn)
     for i, zc in enumerate((ZC - 1.3, ZC + 1.3)):               # five spot welds on each rib
         q = nb.mul(nb.sub(u, .9), 1 / 1.05); cell = nb.math('ROUND', q); du = nb.mul(nb.sub(q, cell), 1.05); d = dist(nb, du, nb.sub(z, zc)); some = nb.n('ShaderNodeTexWhiteNoise', 'Value', Vector=nb.n('ShaderNodeCombineXYZ', 0, X=cell, Y=i + 2.0, Z=0.0)); weld = nb.mul(inn, nb.smooth(d, .055, .035)); ring = nb.mul(inn, near(nb, d, .052, .008, .012))
-        s = (*s[:3], nb.add(s[3], nb.mul(weld, -.4))); s = film(nb, s, nb.mul(ring, .5), (.04, .034, .025), .8); down = nb.sub(zc, z); long = nb.add(.12, nb.mul(some, .8)); run = nb.mul(nb.mul(nb.smooth(nb.add(nb.math('ABSOLUTE', du), nb.mul(nb.sub(fine, .5), .04)), .045, .005), nb.smooth(down, long, .0)), nb.mul(nb.smooth(down, -.02, .02), nb.smooth(some, .5, .62))); s = film(nb, s, nb.mul(nb.mul(run, inn), .7), nb.mixc(fine, *STREAK), .86)
+        s = (*s[:3], nb.add(s[3], nb.mul(weld, -.4))); s = film(nb, s, nb.mul(ring, .5), (.04, .034, .025), .8); down = nb.sub(zc, z); long = nb.mul(nb.mul(some, some), 1.1); sway = nb.mul(nb.sub(nb.noise(7, 4, .6, vec=nb.n('ShaderNodeCombineXYZ', 0, X=nb.mul(down, STUD), Y=cell, Z=i + 1.0), seed=2.2), .5), .13); run = nb.mul(nb.mul(nb.smooth(nb.add(nb.math('ABSOLUTE', nb.add(du, sway)), nb.mul(nb.sub(fine, .5), .05)), nb.add(.02, nb.mul(some, .035)), .004), nb.smooth(nb.add(down, nb.mul(nb.sub(fine, .5), .3)), long, .0)), nb.mul(nb.smooth(down, -.02, .02), nb.smooth(some, .6, .72))); s = film(nb, s, nb.mul(nb.mul(run, inn), .7), nb.mixc(fine, *STREAK), .86)
     dust = nb.mul(nb.smooth(nz, .5, .9), .8); s = film(nb, s, dust, (.17, .15, .115), .94); hand = nb.mul(nb.mul(nb.smooth(dist(nb, nb.sub(u, 5.75), nb.mul(nb.sub(z, 5.0), .55)), .75, .1), nb.smooth(fine, .38, .6)), .5); return film(nb, s, hand, (.04, .037, .026), .36)
 
 
 def door_steel(nb):
     """Hinges and catch: dark steel, oil and rust at the joints, bright where the catch strikes."""
     u, t, z = door_local(nb); n, fine = nb.noise(14, 6, .68, seed=2.6), nb.noise(70, 5, .65, seed=4.9); grip = nb.smooth(u, 3, 3.1); rub = nb.mul(nb.edge(.004, .02, .2), nb.smooth(fine, .38, .58)); col = nb.mixc(nb.smooth(n, .38, .66), (.17, .165, .155), (.085, .07, .055)); col = nb.mixc(nb.mul(rub, .8), col, (.38, .365, .34)); s = (col, nb.mixf(rub, nb.add(.42, nb.mul(n, .25)), .3), nb.mixf(rub, .55, .8), nb.mul(fine, .04))
-    knuckle = nb.math('PINGPONG', nb.add(nb.sub(nb.math('ABSOLUTE', nb.sub(z, ZC)), 1.9), .11), .11); seam = nb.mul(nb.smooth(knuckle, .03, .0), nb.sub(1.0, grip)); s = film(nb, s, nb.mul(seam, .7), (.03, .022, .014), .4); return film(nb, s, nb.mul(nb.smooth(nb.noise(22, 7, .7, seed=6.1), .54, .68), nb.mixf(grip, .85, .5)), nb.mixc(fine, *STREAK), .88)
+    knuckle = nb.math('PINGPONG', nb.add(nb.sub(nb.math('ABSOLUTE', nb.sub(z, ZC)), 1.9), .11), .11); seam = nb.mul(nb.smooth(knuckle, .03, .0), nb.sub(1.0, grip)); s = film(nb, s, nb.mul(seam, .7), (.03, .022, .014), .4); return film(nb, s, nb.mul(nb.smooth(nb.noise(22, 7, .7, seed=6.1), .54, .68), nb.mixf(grip, .85, .5)), nb.mixc(fine, *SCALE), .88)
 
 
 def porcelain_paint(nb):
     """White glazed blocks: fine brown cracks in the glaze, dirt where they meet the plate, two corners knocked off, one black from its arc."""
     x, y, z = pos(nb); c = nb.sub(z, ZC); n, fine = nb.noise(5, 5, .6, seed=3.4), nb.noise(60, 5, .65, seed=1.5); col = nb.mixc(n, (.6, .58, .5), (.74, .72, .64)); rr = nb.add(.13, nb.mul(fine, .1))
-    v = nb.n('ShaderNodeTexVoronoi', 'Distance', _feature='DISTANCE_TO_EDGE', Vector=nb.co(), Scale=70, Randomness=1.0); craze = nb.mul(nb.smooth(v, .05, .015), nb.smooth(nb.noise(7, 4, .6, seed=8.4), .48, .66)); s = film(nb, (col, rr, 0.0, nb.mul(fine, .015)), nb.mul(craze, .5), (.2, .14, .08), .5)
+    v = nb.n('ShaderNodeTexVoronoi', 'Distance', _feature='DISTANCE_TO_EDGE', Vector=nb.co(), Scale=70, Randomness=1.0); craze = nb.mul(nb.smooth(v, .05, .015), nb.smooth(nb.noise(7, 4, .6, seed=8.4), .48, .66)); s = film(nb, (col, rr, 0.0, nb.mul(fine, .015)), nb.mul(craze, .38), (.2, .14, .08), .5)
     back = nb.smooth(nb.add(y, nb.mul(nb.sub(nb.noise(18, 7, .7, seed=6.7), .5), .16)), -.31, -.2); s = film(nb, s, nb.mul(back, .7), (.1, .08, .052), .85); s = film(nb, s, nb.mul(nb.smooth(nb.nrm()[2], .6, .9), .55), (.2, .175, .13), .92)
     for sx in (-1, 1):
         for dz in (-.12, .12):          # green and brown under the brass
-            q = dist(nb, nb.sub(x, sx * (BX + .1)), nb.sub(nb.math('PINGPONG', nb.add(nb.sub(c, .55 + dz), 11.0), .55), 0)); s = film(nb, s, nb.mul(nb.mul(nb.smooth(nb.add(q, nb.mul(nb.sub(fine, .5), .05)), .095, .06), nb.smooth(nb.nrm()[1], -.8, -.95)), .6), (.12, .1, .06), .7)
+            q = dist(nb, nb.sub(x, sx * (BX + .1)), nb.sub(nb.math('PINGPONG', nb.add(nb.sub(c, .55 + dz), 11.0), .55), 0)); s = film(nb, s, nb.mul(nb.mul(nb.smooth(nb.add(q, nb.mul(nb.sub(fine, .5), .09)), .115, .05), nb.smooth(nb.nrm()[1], -.8, -.95)), .6), (.12, .1, .06), .7)
     flat = {'fl': (x, nb.sub(c, nb.add(y, .54)))}; tiles = [('fl', (-2.62, -2.2, .1, .62), [(-2.45, .33, .07, .04, .3)], 1), ('fl', (2.0, 2.5, -2.2, -1.65), [(2.38, -1.89, .05, .035, -.5)], 1), ('fl', (-2.3, -1.85, -1.1, -.55), [(-1.98, -.79, .06, .03, -.4)], 1)]
     chip = places(nb, tiles, flat, 600); col, rr, met, h = s; bis = nb.mixc(fine, (.36, .3, .21), (.5, .43, .32)); col = nb.mixc(chip[0], col, bis); rr = nb.mixf(chip[0], rr, .9); h = nb.add(h, nb.mul(chip[2], -.6)); s = (col, rr, met, h)       # no rust: under the glaze is only clay
     dx, dz = nb.sub(x, ARC[0] + .16), nb.sub(c, ARC[1] + .04); soot = nb.smooth(nb.add(dist(nb, dx, dz), nb.mul(nb.sub(nb.noise(12, 7, .7, seed=9.9), .5), .3)), .4, .02); return film(nb, s, nb.mul(soot, .92), (.012, .01, .009), .95)
@@ -419,7 +433,7 @@ def tag_paint(nb):
     """Brass tags. The script writes the letters, so the middle stays plain. A cut line round the edge, brown at the rim, wiped in the middle."""
     x, y, z = pos(nb); c = nb.sub(z, ZC); dx = nb.sub(nb.math('ABSOLUTE', x), BX); row = nb.math('ROUND', nb.mul(nb.sub(c, .46 + .55), 1 / 1.1)); dz = nb.sub(c, nb.add(nb.mul(row, 1.1), .46 + .55)); e = nb.math('MINIMUM', nb.sub(.25, nb.math('ABSOLUTE', dx)), nb.sub(.18, nb.math('ABSOLUTE', dz))); n, fine = nb.noise(12, 7, .68, seed=4.1), nb.noise(80, 5, .65, seed=7.3)
     grain_ = nb.noise(60, 4, .6, stretch=(.04, 1, 1), seed=2.2); col = nb.mixc(n, (.44, .32, .145), (.33, .235, .1)); col = nb.mixc(nb.smooth(grain_, .45, .7, 0, .35), col, (.26, .18, .08)); s = (col, nb.add(.34, nb.mul(n, .2)), .55, nb.mul(grain_, .03)); s = film(nb, s, nb.mul(nb.smooth(nb.add(e, nb.mul(nb.sub(n, .5), .14)), .075, -.01), .75), (.09, .064, .032), .75); cut = near(nb, e, .026, .0032, .003); s = film(nb, s, nb.mul(cut, .75), (.03, .022, .013), .85)
-    s = (*s[:3], nb.add(s[3], nb.mul(cut, -.25))); q = dist(nb, nb.sub(nb.math('ABSOLUTE', dx), .2), dz); return film(nb, s, nb.mul(nb.smooth(nb.add(q, nb.mul(nb.sub(fine, .5), .04)), .06, .025), .7), (.075, .11, .078), .85)
+    s = (*s[:3], nb.add(s[3], nb.mul(cut, -.25))); q = dist(nb, nb.sub(nb.math('ABSOLUTE', dx), .2), dz); return film(nb, s, nb.mul(nb.smooth(nb.add(q, nb.mul(nb.sub(fine, .5), .09)), .075, .02), .6), (.075, .11, .078), .85)
 
 
 def tag_screws(nb): return hex_paint(nb)
