@@ -223,3 +223,28 @@ Steps for motion:
 - Those are far more triangles than on 23 December (.87 M at the mezzanine). Not from the light, cause not looked into. The view directions and the stage differ, so compare the same spot before drawing a conclusion.
 - Not tested: two players, a phone, the published game, a player who runs away from him.
 - Tools: `chase.py`, `eyes.luau`, `power.luau`, `water.luau`, `contact.py`.
+
+## Why Floor 3 shows twice the triangles of 23 December (motion, 24 December, 5:16 PM). Read only, nothing saved
+**Short answer:** Studio is drawing what walls hide. That fits every number below. What switched the hiding off is NOT found.
+
+Same eight spots, directions, stage Arrival, `BWForceTier` 1, hall light off, same Studio process as the 23 December evening reading (started 23 December 1:54 PM). Millions of triangles, seen + shadow, then draw calls seen.
+
+| Spot | 23 Dec, 7:31 PM | 24 Dec, about 5:03 PM |
+|---|---|---|
+| Hall from the mezzanine | .87 + 1.33, 439 | 1.66 + 1.45, 1343 |
+| Mezzanine, west corner | 1.10 + 1.12, 524 | 1.82 + 1.06, 1516 |
+| Hall floor, south end | .53 + 1.30, 295 | 1.36 + 1.18, 1181 |
+| Just inside the door | 1.00 + .02, 474 | 1.23 + .05, 692 |
+| Dosing room | .18 + 2.27, 138 | .76 + 2.14, 597 |
+| Lab | .39 + .03, 251 | 1.39 + .05, 883 |
+| Landing | .41 + 1.47, 373 | 1.76 + 1.49, 1059 |
+| Bypass chamber | .03 + 1.01, 27 | .62 + 1.04, 837 |
+
+- **Wall test** (`wall_test.luau`, Floor 5 landing): a solid 300 x 300 stud wall 6 studs in front of the camera changed nothing: 1.35 M before, 1.35 M behind it. So hidden things are drawn. There is no such test from 23 December, so that hiding worked then is an inference: the closed bypass chamber showed only .03 M and 27 draw calls, now .62 M and 837.
+- Closed rooms grew most, shadows hardly changed. That also points at hidden things, not at new or heavier models.
+- **Ruled out:** the hall light (off here), the graphics tier (forced), an old floor or the yard still loaded (only Level3, the lift and the preload copies were there). The preload copies (`BW_Warm_*`) cost nothing in the lab and the bypass chamber. Their reading at the mezzanine is not usable: the floor was still loading.
+- Floor 5 is up as well (landing .10 to 1.32 M), but Ryan's agents changed that floor since, so it proves little.
+- Not known: whether players' own Roblox does this too, and whether a Studio restart cures it. Studio had been open 27 hours. Its log shows no graphics reset in the lines searched.
+- **Bar line P3 cannot be judged in this state.** Do not compare today's absolute numbers with 23 December. Old and new models can still be compared with each other in one playtest, for what they add with nothing hidden.
+- **Next check, about 10 minutes:** restart Studio, run `wall_test.luau`, read the eight spots again. Numbers back near 23 December: it was this Studio run. Still high: something in the place changed, look there next.
+- A first test that took groups of Floor 3 out and put them back broke the floor on that playtest's screen; its numbers were thrown away and the script deleted.
