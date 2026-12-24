@@ -354,7 +354,7 @@ def plan(name, line, rim_step, ring_step, core_step):
 
 
 STEPS = {'FilmA': (.24, .42, .66), 'FilmB': (.24, .42, .66), 'FilmC': (.24, .42, .66),
-         'FilmHead': ((.12, .34, .50), .74, 1.3), 'FilmPool': (.13, .56, .90), 'FilmEdge': (.165, .52, 1.1), 'FilmEdgeB': (.165, .52, 1.1)}
+         'FilmHead': ((.07, .34, .34), .74, 1.3), 'FilmPool': (.13, .56, .90), 'FilmEdge': (.165, .52, 1.1), 'FilmEdgeB': (.165, .52, 1.1)}
 
 
 def field(name, step=.03):
@@ -387,9 +387,11 @@ def field(name, step=.03):
     else:
         slow = speckle(83, 1.7)(X, Y)
     bead = 1 - (1 - np.clip(d / np.clip(.34 + .17 * slow, .14, .70), 0, 1)) ** 2
-    g = np.exp(-(np.arange(-4, 5) / 1.8) ** 2)
-    for axis in (0, 1):                                          # no crease where two shoulders meet on the middle of a thread
-        bead = np.apply_along_axis(lambda v: np.convolve(np.pad(v, 4, 'edge'), g / g.sum(), 'valid'), axis, bead)
+    soft, g = bead, np.exp(-(np.arange(-15, 16) / 6.5) ** 2)
+    for axis in (0, 1):                                          # no crease where two shoulders meet on the middle of a stream
+        soft = np.apply_along_axis(lambda v: np.convolve(np.pad(v, 15, 'edge'), g / g.sum(), 'valid'), axis, soft)
+    t = np.clip((d - .03) / .20, 0, 1)
+    bead = bead + (soft - bead) * t * t * (3 - 2 * t)
     return a, b, np.stack([d, bead, d * 0, d * 0 + 1], -1)
 
 
@@ -559,7 +561,7 @@ def stain_map():
     had = set(bpy.data.objects)
     bpy.ops.import_scene.fbx(filepath=os.path.join(OUT, KIT + '.fbx'), use_image_search=False)
     keep, deep, blot = np.ones((h, w), np.float32), np.ones((h, w), np.float32), np.zeros((h, w), np.float32)
-    streak = speckle(73, .5)
+    fine = speckle(73, .17)
     big, small = speckle(71, 1.6), speckle(72, .45)
     for o in [o for o in bpy.data.objects if o not in had and o.type == 'MESH']:
         name = next((n for n in BODY if n in o.name), None)
@@ -589,7 +591,7 @@ def stain_map():
             s = 4 * k + 4 + OVER - at[hit]
             deep[box][hit] = np.minimum(side(1, s) - x, side(-1, s) + x)
             m = np.clip((s - ROUND + 2) / (2 - OVER), 0, 1)      # like the paint: the end of the line melts into its start
-            blot[box][hit] = sum(w_ * (big(x, q_) + .5 * small(x, q_) + .7 * streak(x, q_ * .18)) for w_, q_ in ((1 - m, s), (m, s - ROUND)))
+            blot[box][hit] = sum(w_ * (big(x, q_) + .5 * small(x, q_) + .25 * fine(x, q_)) for w_, q_ in ((1 - m, s), (m, s - ROUND)))
     # it dries from the edge in: a thin dark line stays along the ragged edge, a second fainter one inside it, the middle is uneven
     d = deep + .05 * blot
     line = np.exp(-((d - .10) / .045) ** 2) + .45 * np.exp(-((d - .42 - .10 * blot) / .05) ** 2)
