@@ -181,3 +181,13 @@ No Blender, surfaces with their colours (checked on a picture), view 1106 x 804,
 - **Not tested:** a real chase, two players, a phone (weak devices keep the old lamp reach and cone), the published game. Film grain and dark edges are not in it.
 - Switch: workspace attribute `BWHallLook` = true, Studio only, off in the saved place. Undo: `ServerStorage.BackupR61`, and delete `F3HallLook`. No second room before Chinmay's yes.
 - Trap: jumping to a floor right after boot leaves `EHCinematic` on (the wake-up scene) and the look then waits. Run `clear_cut.luau` twice, a few seconds apart.
+
+## Chinmay's pick, 23 December, 10:35 PM: darker and less yellow (written by the lead)
+Chinmay answered "Your pick" to "about a third dimmer and less yellow (my pick), keep it as it is, or drop it?". **Not started:** weekly usage is 90%, and the usage override of tonight covers the black water only.
+
+Steps for motion:
+1. In `F3HallLook`, turn the hall lamps, the middle lamp and the stand lamps down by about a third, and pull their colour from yellow-orange toward a plain warm white. Keep the reach, so the floor stays lit.
+2. Bring the south end tank and the entrance stairs down the most. They look flooded with light, and the tank's paint repeats.
+3. Keep as they are: the blackout, readable signs, Marty visible at the far end.
+4. Take the same views again as `hall_before_after.jpg` (old, first version, new version), send the picture to the lead, and stop. Players still don't get the light until Chinmay has seen that picture.
+5. When Chinmay approves it: on for players, not only in Studio, then a real chase on Floor 3 with it on. No second room without a new yes.
