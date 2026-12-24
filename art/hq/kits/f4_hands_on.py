@@ -350,6 +350,9 @@ def spot(nb, x, y, at, rad, rough=0.0, seed=1.0, scale=60):
     return nb.smooth(q, rad, rad * .8)
 
 
+NICK = NICK_A = (-.305, -.235)       # where the skirt was knocked. The other two knobs put theirs elsewhere (f4_hands_paint.py)
+
+
 def phenolic(nb, seed=0.0):
     """Black moulded knob. White filled line, fingers have polished the grip, dust sits where the grip meets the skirt."""
     x, y, z, rad = studs(nb); up = nb.nrm()[2]; n = nb.noise(45, 5, .6, seed=seed + 4.7); big = nb.noise(9, 4, .6, seed=seed + 1.3)
@@ -365,7 +368,7 @@ def phenolic(nb, seed=0.0):
     gone = nb.mul(nb.smooth(nb.noise(34, 6, .68, seed=seed + 6.2), .5, .68), nb.smooth(y, .04, .22))              # the filling has come out where the thumb pushes
     white = nb.mixc(nb.smooth(nb.noise(24, 5, .65, seed=seed + 3.3), .4, .75), (.6, .56, .44), (.27, .22, .14))
     keep = nb.mul(line, nb.sub(1.0, nb.mul(gone, .6))); col = nb.mixc(keep, col, white); rr = nb.mixf(keep, rr, .62); h = nb.add(h, nb.mul(line, nb.mixf(gone, -.05, -.1)))
-    chip = spot(nb, x, y, (-.305, -.235), .045, .05, seed + 5.5)
+    chip = spot(nb, x, y, NICK, .045, .05, seed + 5.5)
     col = nb.mixc(chip, col, (.02, .0185, .017)); rr = nb.mixf(chip, rr, .85); h = nb.add(h, nb.mul(chip, -.4))  # knocked with a spanner: moulded black all through
     gx = nb.math('MAXIMUM', nb.sub(nb.math('ABSOLUTE', x), nb.sub(.116, nb.mul(nb.math('MAXIMUM', nb.sub(y, .08), 0), .33))), 0); gy = nb.math('MAXIMUM', nb.sub(nb.math('ABSOLUTE', nb.sub(y, .052)), .25), 0)
     off = nb.math('SQRT', nb.add(nb.mul(gx, gx), nb.mul(gy, gy)))                                                 # distance from the grip, measured: baked shade would come out as speckle
