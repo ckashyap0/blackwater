@@ -324,7 +324,7 @@ SHOTS = {'point': (('Board', 'Taps'), 0, [('front', (.9, -5.6, 5.0), (0, -.3, 3.
 
 def look_works(res):
     """Straight from the surfaces, before any bake, in the hall's light: one warm lamp from the left, a little cold light from the right."""
-    live(); sc = SCN; sc.render.engine = 'CYCLES'; sc.cycles.samples = 20 if QUICK else 64; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.view_settings.view_transform = 'AgX'
+    live(); sc = SCN; sc.render.engine = 'CYCLES'; sc.cycles.samples = 8 if QUICK else 64; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 3 if QUICK else 5; sc.view_settings.view_transform = 'AgX'
     w = sc.world = bpy.data.worlds.new('w'); w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (.05, .06, .07, 1); bg.inputs[1].default_value = .6
     m = bpy.data.materials.new('room'); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.1, .115, .095, 1); m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .6
     for nb in MATNB.values():
