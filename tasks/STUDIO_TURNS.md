@@ -33,15 +33,15 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
 - **Scripts and texture ids changed on Floor 5, the lift and the yard.** Pull git first, and compare a live script with git before you write it.
 - **After any art or material change**, run `ServerStorage.ArtTools.WarmHolders.Build()` in Edit mode. Ryan's agent asks for this, so new models don't pop in when players join.
 
-## Now (24 December, 8:05 AM)
+## Now (24 December, 8:30 AM)
 
-- **Usage was fully reset on 23 December, 11:15 PM.** The normal rule applies. 5-hour limit at 41% at 8 AM.
-- **Game saved v1925** (floor3, storage changes only), not published. v1922 and v1923 are not from our sessions, nobody left a note about them. Floor 3 batch 3 was placed, played by numbers and taken out again (`tools/studio/r60b3/stations.py in|out`). Black water scripts are in, their models wait in `ServerStorage.BackupR60.D4_Kit`, so players see the old look. Hall light darker and less yellow, off. Nobody has seen either in the game.
+- **Usage was fully reset on 23 December, 11:15 PM.** The normal rule applies. 5-hour limit at 46% at 8:25 AM.
+- **Game saved v1929** (floor3, old floor in place, checked by the lead), not published. **Never roll back to v1926, v1927 or v1928:** they may be automatic saves with unfinished grey models on Floor 3. v1922 and v1923 are not from our sessions, nobody left a note about them. Floor 3 batch 3 was placed, played by numbers and taken out again (`tools/studio/r60b3/stations.py in|out`). Black water scripts are in, their models wait in `ServerStorage.BackupR60.D4_Kit`, so players see the old look. Hall light darker and less yellow, off. Nobody has seen either in the game.
 - `Jay4980_p` in the place is the Studio on this PC, not Ryan's.
 - `Workspace.BWLiftTest` (695 objects) is not ours. Ryan's agent is asked in `Note_for_Ryans_agent_2026-12-24.md`. Settle it before publishing.
 - **Studio's 3D view draws 0 frames.** It needs one click inside the view (Chinmay, or the lead once Chinmay allows screen control again). No pictures before that.
 - **Line once it draws:** motion (hall light picture, about 3 minutes), then floor3 (black water in the game, after the lead's go).
-- **floor3:** filter pedestal painted, numbers pass, critic failed it three times, waits for Chinmay. Batch 4 (filter wash) is ready offline: grey models, scripts, 39 of 39 checks in memory. Next it places batches 3 and 4 in grey, plays them by numbers and takes them out again. No batch 5 before Chinmay has seen something in the game.
+- **floor3:** filter pedestal painted, numbers pass, critic failed it three times, waits for Chinmay. Batch 4 (filter wash) is ready offline: grey models, scripts, 39 of 39 checks in memory. Batches 3 and 4 were played together by numbers and taken out again (results: `R63_bar/batch4.md` on its branch). Stopped until Chinmay answers or the 3D view draws. No batch 5 before Chinmay has seen something in the game.
 - **floor4-build** (`local_816a5ccc-0b58-4d51-ad74-8da2c364e1a7`): pump knob painted, waits for Chinmay (one more try or keep it). Nothing on Floor 4 in Studio before the finish note of Ryan's agent.
 - **Blender:** one bake at a time. Look for a running `blender` process first.
 - **Publishing: Chinmay wants it once everything is done** (lead chat, 23 December). The lead does it with Chinmay, no other session publishes. Still open before it:
