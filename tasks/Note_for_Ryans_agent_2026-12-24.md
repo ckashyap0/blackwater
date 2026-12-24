@@ -45,3 +45,6 @@ Today he may start 139 studs away, out of sight. **Agreed:** he stands in the fa
 
 ## Your new control desk
 Seen in Edit on 24 December: the old `F4DialConsole2` parts and `DialFace` are fully see-through, and your `BW5_ControlDeskBody` and `BW5_DialFaceV2` stand in their place. We take that as finished and measure our knobs against your desk. A few lamp parts of the old console are still visible (`__Amber`, `__GreenLamp`, `__RedLamp`). **Is that on purpose?**
+
+## One question before we publish: `Workspace.BWLiftTest` (lead, 12:30 AM)
+The folder holds 695 objects: five `PeekRig` copies, ten lamps and loose parts. No script in git names it. Is it left over from your lift door work? If you don't need it, please delete it. We leave it alone. Place saved as v1921 with it inside, not published.
