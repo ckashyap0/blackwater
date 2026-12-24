@@ -149,7 +149,7 @@ def ped_wheel():
         a = TAU * i / 5 + TAU / 4; c, s = math.cos(a), math.sin(a); rings = []
         for r, w, t, dy in ((.12, .085, .06, .0), (.32, .055, .045, .05), (.52, .05, .04, .04), (.69, .1, .05, 0)):
             rings.append([(c * r - s * w * math.cos(k), y + dy + t * math.sin(k), z + s * r + c * w * math.cos(k)) for k in [TAU * j / 6 for j in range(6)]])
-        loft(p, 'Wheel', rings)
+        loft(p, 'Wheel', [k[::-1] for k in rings])                              # this order faces outward (M14)
     p.lathe('Wheel', [(0, -.17), (.1, -.17), (.17, -.12), (.18, .1), (0, .1)], (0, y, z), axis='Y', rot=(0, 0, 0), seg=16)
     p.cyl('Steel', .08, .08, (0, y - .19, z), axis='Y', seg=6, bevel=.01)
     AT['PedestalWheel'] = ((0, y, z), 'Y'); return metres(p)
@@ -192,8 +192,8 @@ def breaker_handle():
     rings = []
     for t, w, d in ((-.05, .1, .07), (.25, .075, .06), (.55, .09, .075), (.8, .1, .08), (.88, .06, .05)):
         rings.append([(w * math.cos(k), -.24 - .1 * min(1, max(0, t) / .4) + d * math.sin(k), -t) for k in [TAU * j / 8 for j in range(8)]])
-    loft(p, 'Black', rings); b = p.bm()
-    f = b.faces.new([b.verts.new(Vector(v)) for v in rings[-1]]); p._finish_faces([f], 'Black')
+    loft(p, 'Black', [k[::-1] for k in rings]); b = p.bm()
+    f = b.faces.new([b.verts.new(Vector(v)) for v in rings[-1][::-1]]); p._finish_faces([f], 'Black')
     AT['BreakerHandle_Grip'] = ((0, 0, 0), 'Y'); p.main(); return metres(p)
 
 
@@ -231,7 +231,7 @@ def comp_unit():
     shift(plate_y(p, 'Black', roundrect(w - .1, .62, .05, 2), yf + .02, yf + .08), x0, z0 + 1.38)
     frame_at(p, 'Black', .98, .92, [(0, 0), (0, -.05), (.07, -.05), (.07, .3)], x0, yf + .06, z0 + .64)
     for s in (-1, 1): dial(p, x0 + s * .5, yf + .02, z0 + 1.4, .24)
-    p.lathe('Black', [(0, -.2), (.09, -.19), (.11, -.05), (.14, 0), (0, 0)][::-1], (x0, yf + .02, z0 + 1.42), axis='Y', seg=12)
+    p.lathe('Black', [(0, -.2), (.09, -.19), (.11, -.05), (.14, 0), (0, 0)], (x0, yf + .02, z0 + 1.42), axis='Y', seg=12)
     p.box('Steel', (.78, .22, .05), (x0, yf + .3, z0 + .27), bevel=.01, seg=1); p.box('Steel', (.78, .2, .03), (x0, yf + .3, z0 + .82), bevel=.008, seg=1)
     # recorder, its bed leaning to the reader
     rx, rw = .95, 1.02

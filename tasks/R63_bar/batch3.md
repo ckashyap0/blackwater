@@ -89,7 +89,7 @@ Put it in again or take it out (Edit, Studio turn): `python tools/studio/r60b3/s
 - `F3WorkProps` turns parts about their pivot, not their middle.
 
 ## Filter pedestal, painted, 24 December, 7:30 AM
-Picture: `batch3_pedestal.jpg` (Blender light, floor and wall are stand-ins). **Numbers: 57 of 57 pass. Picture critic: FAIL, three tries used. No more painting before Chinmay has looked.** Not in Studio.
+Picture: `batch3_pedestal.jpg` (Blender light, floor and wall are stand-ins). **Numbers: 67 of 67 pass (ten new ones for M14). Picture critic: FAIL, three tries used. No more painting before Chinmay has looked.** Not in Studio.
 
 Files: `art/hq/kits/f3_pedestal.py`, delivery `Downloads/BlackWaterModels/BW3/f3_pedestal/try4` (the same export the critic saw). Triangles: stand 2,384, wheel 1,566, scale 364. The lead raised the limits to 2,400 and 1,600 on 24 December.
 
@@ -111,7 +111,7 @@ Files: `art/hq/kits/f3_pedestal.py`, delivery `Downloads/BlackWaterModels/BW3/f3
 9. The same fine grain on every casting. (1 to 3)
 Missing: grease at the stem and shaft, hand dirt on the hub and spokes. Lettering: the project uses Arimo for in-world text, so another face needs a yes.
 
-**Found on the way:** the wheel's spokes were inside out in every version before this one. Blender draws both sides, Roblox draws one, so they would have looked hollow. `bar.py` does not test for it. `art/hq/inside_out.py` does, for these two meshes only (names are in the script): no surface with `vol -` may appear. The Floor 4 models have not had this test.
+**Found on the way:** the wheel's spokes were inside out in every version before this one. Blender draws both sides, Roblox draws one, so they would have looked hollow. `bar.py` now tests for it (M14). The list of all our exports is in `inside_out.md`. The grey wheel, breaker handle and comparator had the same fault: fixed in the kit, new export `BW3/f3_work_at_hand_rough2`, old one still in Studio storage.
 
 **Breaker handle:** left at 2.5 studs. Nothing is free at 3 to 3.5: the cabinet's own name plate sits at 3.5 and is not ours, the lamps at 5.2. A shorter handle plate (about 1.1) could go to about 2.8. Judge it in the first picture from the game.
 

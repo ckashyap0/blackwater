@@ -65,7 +65,7 @@ def hits(bvh, p, d, eps, limit=64):
     return n
 
 
-def check(v, t, keep):
+def check(v, t):
     a, b, c = v[t].transpose(1, 0, 2)
     n = np.cross(b - a, c - a)
     area = np.linalg.norm(n, axis=1) / 2
@@ -73,12 +73,12 @@ def check(v, t, keep):
     mid = (a + b + c) / 3
     piece = shells(t, len(v))[t[:, 0]]
     patch = patches(t)
-    whole = tree(v, t[keep]) if keep.any() else None
-    bad, pieces, worst = 0, 0, (0, None)
+    whole = tree(v, t)
+    bad, pieces, worst, seen = 0, 0, (0, None), []
     ids = np.unique(piece)
     for k in ids:
         f = np.flatnonzero((piece == k) & (area > SPECK))
-        if len(f) < 4 or whole is None:
+        if len(f) < 4:
             continue
         size = np.ptp(v[t[f]].reshape(-1, 3), axis=0).max()
         eps = max(1e-5, size * 1e-4)
@@ -97,22 +97,21 @@ def check(v, t, keep):
                 wrong += f[m & (side < 0)].tolist()
         shown, w = 0, None
         for x in wrong:
-            if not keep[x]:
-                continue
             q = mathutils.Vector(-n[x]).to_track_quat('Z', 'Y')
             p = mathutils.Vector(mid[x]) - mathutils.Vector(n[x]) * eps
             if sum(whole.ray_cast(p, (q @ mathutils.Vector(s)).normalized())[0] is None for s in SKY) >= OPEN:
                 shown += 1
+                seen.append(int(x))
                 w = x if w is None or area[x] > area[w] else w
         if shown:
             bad, pieces = bad + shown, pieces + 1
             if shown > worst[0]:
                 worst = shown, np.round(mid[w], 2)
-    return bad, int(keep.sum()), pieces, len(ids), worst[1]
+    return bad, len(t), pieces, len(ids), worst[1], seen
 
 
 def main(path):
-    folder, man = path if path.is_dir() else path.parent, {}
+    man = {}
     if path.is_dir():
         man = json.loads((path / 'manifest.json').read_text(encoding='utf-8'))
         path = path / (man['kit'] + '.fbx')
@@ -122,11 +121,10 @@ def main(path):
     scale = 100 if not man and max([max(o.dimensions) for o in obs] or [1]) < .3 else 1
     print('FILE', path)
     for o in sorted(obs, key=lambda o: o.name):
-        f = folder / '_work' / (o.name + '_hidden.npy') if man else None
-        v, t, keep = load(o, np.load(f) if f and f.is_file() else [], scale)
+        v, t, _ = load(o, [], scale)                                         # faces marked hidden are in the file and block the view too
         if o.matrix_world.determinant() < 0:
             t = t[:, ::-1]
-        bad, n, pieces, of, at = check(v, t, keep)
+        bad, n, pieces, of, at, _ = check(v, t)
         print('INS %s bad %d of %d pieces %d of %d at %s' % (o.name.replace(' ', '_'), bad, n, pieces, of, '-' if at is None else ','.join('%g' % x for x in at)))
 
 
