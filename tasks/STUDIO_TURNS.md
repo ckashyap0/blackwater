@@ -6,6 +6,7 @@ One Roblox Studio runs on Chinmay's PC and several agents share it. Read this be
 
 `python tools/studio/turn.py` (`status`, `join`, `take`, `wait`, `renew`, `release`). Its help text explains each one.
 
+- **Always run the copy in the main folder:** `python C:/Users/chinm/blackwater/tools/studio/turn.py status`. The tool keeps its list beside itself, so the copy in a worktree has its own list and says "free" while someone plays (found 24 December).
 - **You need the turn for:** a playtest, any change to the place, a save, moving the camera, a capture.
 - **You don't need it for:** reading instances or scripts in Edit mode with `execute_luau`, or anything outside Studio.
 - **To wait:** run `wait NAME "what for" 50` in the background. It ends when your turn starts, and that wakes you.
@@ -45,7 +46,8 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
   - Black water: old look stays until Chinmay has seen the game pictures.
   - Yard truck: Truck_HubFront, Truck_HubRear and Truck_Chassis get their inside-out faces turned (yard).
 - **Studio line:** floor3 (playing), motion, yard. **Blender:** one bake at a time, floor3 and floor4-build take turns, none while frame times are read.
-- **Last save by us: v1963** (motion, light off, not published). v1930 to v1962 are not from our sessions.
+- **Last save by us: v1966** (floor3, 4:16 PM, old Floor 3, grey models out again, not published). v1930 to v1962 are not from our sessions.
+- **Black water seen in the game** (`R63_bar/batch2_in_game.jpg` on floor3's branch). The lead asked Chinmay: should players get the new look? Old look until the answer.
 - The normal usage rule applies. 24 December, 4 PM: 5-hour 21%, weekly 22%.
 - **Our Studio may play today.** Chinmay said yes on 24 December, about 3:40 PM, while Ryan's agents hold `workspace.BW_PlayLock` (3 since 2:00 PM). Leave that lock as it is. Order: motion (hall light picture), then floor3 (black water old and new, grey batches 3 and 4 in, played, out again).
 - **Game saved v1929** (floor3, old floor in place, checked by the lead), not published. **Never roll back to v1926, v1927 or v1928:** they may be automatic saves with unfinished grey models on Floor 3. v1922 and v1923 are not from our sessions, nobody left a note about them. Floor 3 batch 3 was placed, played by numbers and taken out again (`tools/studio/r60b3/stations.py in|out`). Black water scripts are in, their models wait in `ServerStorage.BackupR60.D4_Kit`, so players see the old look. Hall light darker and less yellow, off. Nobody has seen either in the game.
