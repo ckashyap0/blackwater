@@ -14,7 +14,7 @@ Build again: `python art/hq/assemble.py art/hq/kits/f4_hands_on.py <out.py>`, th
 | DialKnob (block) with DialKnob_Knob | block 1.10 x .90 x .52, knob .75 across, .38 high | 886 | 900 |
 | DialSet (plate, fork) with DialSet_Arm | plate .50 x .84, 1.02 high with the lever | 864 | 900 |
 | DialMark | .10 x .03 x .30 | 16 | 60 |
-| RadioKnob | .75 across, .34 deep | 576 | 500, **600 asked for** (`batch4_knob.md`) |
+| RadioKnob | .75 across, .34 deep | 576 | 600 |
 | WireBoxBody | box 6.0 x 1.4 x 5.6, conduits up to 16.0 above the floor | 3732 | 3735 |
 | WireBoxDoor | 5.94 x 5.54, open 110 degrees | 918 | 920 |
 | WireBoxTerminals | 8 blocks .60 x .34 x .50, 8 tags .50 x .36 | 1344 | 1345 |
@@ -46,7 +46,7 @@ Our scripts turn a part about its own middle and its own X, Y or Z.
 | DialKnob | hand | 900 | no | C1 | block leaning to the player, skirt, grip with a white line, two screws |
 | DialSet | hand | 900 | no | C1 | ball on a collar, fork with a pin, slot, four screws |
 | DialMark | hand | 60 | no | C1 | point towards the scale |
-| RadioKnob | hand | 500 | no | C2 | finger notches, metal screw, white line, covers the old knob |
+| RadioKnob | hand | 600 | no | C2 | finger notches, metal screw, white line, covers the old knob |
 | WireBoxBody | machine | 3735 | no | C3 | folded lip, cream plate on screws, laced wires, terminal strip, conduits to the ceiling, cable loop |
 | WireBoxDoor | machine | 920 | no | C3 | two hinges, catch, stiffening ribs |
 | WireBoxTerminals | hand | 1345 | no | C3 | porcelain blocks with brass screws, a tag on two screws beside each |
