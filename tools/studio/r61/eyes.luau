@@ -13,6 +13,7 @@ R:BindToRenderStep('BWEyes',Enum.RenderPriority.Camera.Value+1,function()
 	local look=workspace:GetAttribute('BWLookAt')
 	if head and not P:GetAttribute('EHCinematic') and not P:GetAttribute('EHHiding') then
 		local at=(st=='Telegraph' or st=='Drop' or st=='Hunt' or st=='Search') and mp and mp+Vector3.new(0,2.5,0) or look
+		at=workspace:GetAttribute('BWForceLook') or at -- hiding: face the closet first
 		if at and (at-cam.CFrame.Position).Magnitude>3 then cam.CFrame=CFrame.lookAt(cam.CFrame.Position,at) end
 	end
 	local sum=0 for _,l in bays do if l.Enabled then sum+=l.Brightness end end

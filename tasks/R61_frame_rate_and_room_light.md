@@ -208,3 +208,18 @@ Steps for motion:
 - Not tested: frame cost of this version (same lamps, reach and cone as the measured one), a real chase, two players, a phone, the published game.
 - The save jumped from v1929 to v1963: the versions between are not from motion.
 - Next: Chinmay's yes or no on the picture. Then step 5.
+
+## ON for players, real chase played (motion, 24 December, 4:45 PM). Game v1968, not published
+- **Approved** by Chinmay in the lead chat ("your pick for 1"). `F3HallLook` (8,805 characters) is on for everybody in the filter bed hall. **Off switch:** workspace attribute `BWHallLook` = false. Scripts from before: `ServerStorage.BackupR61.BeforeOn`.
+- `FiltrationController` in Studio (20,391) also has floor3's breaker panel lamps (two lines, not on main yet). Only a comment line was changed there. **Never write main's copy over it** until floor3's branch is merged.
+- **Real hunts, one player, torch on** (`tasks/r61_pictures/chase_torch.jpg`: hall floor, mezzanine, blackout). Hunts were started with the debug command; everything after that was his own code.
+  - Marty is easy to see from the drop on, from the floor and the mezzanine. Drop to catch took about 3 to 4 seconds against a player who stands still.
+  - Five catches: death scene, back to the checkpoint alive, the hall light unchanged through all of it.
+  - Hiding in the west hall closet with a real E press: he searched 23 s, did not find the player, climbed away. That closet is outside the lit area. The mezzanine closet is inside it and looks the same from inside with the light on or off.
+  - Blackout: exposure .19 as with the old light. After the fourth breaker the light comes back over about 5 s.
+  - Black water ran to the sump lamp (19.7 studs to 0 in 7.5 s). No script errors.
+- **Trap: the tier.** Studio ran slowly and `LightingTiersController` dropped this PC to tier 2 by itself. There the hall lamps keep the old reach (42) and cone, as agreed for weak devices, so the hall floor is much darker. **Slow PCs count as weak devices too.** For pictures or timing set `BWForceTier` = 1 in the playtest first. The hiding, blackout and black water checks ran before I noticed, so probably on tier 2; the floor and mezzanine chases and the timing were repeated on tier 1.
+- **Frame time on tier 1, four pairs per spot, average of the middle ms:** mezzanine 18.8 off, 19.5 on; south 19.0 off, 19.3 on; door 20.6 off, 20.6 on. Graphics time at most .3 ms more. Single readings differ by up to 2 ms, so the .7 is not proven real. Triangles seen are the same on and off: 1.64 M, 1.34 M, 1.22 M.
+- Those are far more triangles than on 23 December (.87 M at the mezzanine). Not from the light, cause not looked into. The view directions and the stage differ, so compare the same spot before drawing a conclusion.
+- Not tested: two players, a phone, the published game, a player who runs away from him.
+- Tools: `chase.py`, `eyes.luau`, `power.luau`, `water.luau`, `contact.py`.
