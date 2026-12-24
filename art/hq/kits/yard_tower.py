@@ -188,27 +188,40 @@ def core(nb):
 
 def tower_specs():
     d = lamp_specs(); t = dict(rough=.42, rust=.6)
-    return {'OldYellow': (paint, dict(base=(.41, .27, .035), chips=0, rust=0, grime=0)), 'OldGrey': (paint, dict(base=(.13, .14, .145), chips=0, rust=0, grime=0)), Y: (shellpaint, dict(base=(.42, .275, .04), h=3.0, rust=.7, chalk=.45, joints=False)), D: (outdoor, dict(base=(.095, .10, .098), rough=.5, rust=.6, foot_y=.3, foot_h=1.4)), G: (outdoor, dict(base=(.23, .24, .235), rough=.42, rust=.5, foot_y=.0, foot_h=2.6, zinc=True)),
+    return {Y: (shellpaint, dict(base=(.42, .275, .04), h=3.0, rust=.7, chalk=.45, joints=False)), D: (outdoor, dict(base=(.095, .10, .098), rough=.5, rust=.6, foot_y=.3, foot_h=1.4)), G: (outdoor, dict(base=(.23, .24, .235), rough=.42, rust=.5, foot_y=.0, foot_h=2.6, zinc=True)),
             B: d['LampBolt'], R: (tyre_at, {}), 'TowerCore': (core, {}), 'TowerCase': (outdoor, dict(base=(.20, .21, .20), rust=.4, foot_y=-9.0, foot_h=.5, **{'rough': .5})), 'TowerRust': (outdoor, dict(base=(.17, .085, .045), rough=.8, rust=.95, foot_y=3.6, foot_h=1.2)),
             'TowerDial': (outdoor, dict(base=(.46, .44, .37), rough=.35, rust=.15, foot_y=-9.0, foot_h=.5, streaks=.3)), 'TowerRed': (fluted, dict(base=(.40, .022, .014), ribs=.003))}
 
 
-TW_SHOTS = [('front', (-8, 4.6, -11), (0, 2.6, -.6), 42), ('rear', (8, 5, 10), (0, 2.2, .4), 40), ('panel', (1.6, 3.2, -5.2), (.3, 2.5, -1.4), 44), ('whole', (-13, 7.5, -27), (-4.6, 9.4, -1), 42), ('pair', (-9, 5, -15), (-4.6, 2.6, -.5), 46), ('head', (-4.5, 15.6, -8.0), (0, 17.6, -2), 40)]
+TW_SHOTS = [('front', (-8, 4.6, -11), (0, 2.6, -.6), 42), ('rear', (8, 5, 10), (0, 2.2, .4), 40), ('panel', (1.6, 3.2, -5.2), (.3, 2.5, -1.4), 44), ('whole', (-15, 6.5, -24), (-4.5, 9.2, -1), 27), ('pair', (-9.5, 5, -15), (-4.6, 2.2, -.8), 29), ('head', (-4.5, 15.6, -8.0), (0, 17.6, -2), 40)]
 
 
 def old():
-    """The plain blocks these replace, at their measured sizes. For the comparison picture only."""
-    p = Car('OldTower', 'floor', texture_set='TowerMast', density_class='large'); p.bx('OldYellow', (-1.6, .7, -3), (1.6, 3.1, 3), .001, 1); p.bx('OldGrey', (-.2, 3.1, MZ-.2), (.2, 17.1, MZ+.2), .001, 1); p.bx('OldGrey', (-2.2, 17.25, MZ-.15), (2.2, 17.55, MZ+.15), .001, 1)
-    for s in (-1, 1): p.bx(R, (s*1.7-.3, 0, -.15), (s*1.7+.3, 1.6, 1.45), .001, 1)
-    for x in LAMPS: p.bx('OldGrey', (x-.45, 17.55, MZ-.2), (x+.45, 18.45, MZ+.2), .001, 1)
-    p.views = [(-38, 6)]; return p
+    """For the comparison picture only: the plain blocks these replace, at their measured sizes, 9 studs to the side.
+    Both towers get the same glowing Lens blocks, because those stay in the game."""
+    def block(c, size, col, rot=0, glow=0):
+        x, y, z = (q/2 for q in size); t = math.radians(rot); cs, sn = math.cos(t), math.sin(t); v = []
+        for i in (-x, x):
+            for j in (-y, y):
+                for k in (-z, z): v.append(V(c[0]+i, c[1]+j*cs+k*sn, c[2]-j*sn+k*cs))
+        me = bpy.data.meshes.new('PlainOld'); me.from_pydata(v, [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+        o = bpy.data.objects.new('PlainOld', me); SCN.collection.objects.link(o)
+        m = bpy.data.materials.new('PlainOld'); n = m.node_tree.nodes['Principled BSDF']; n.inputs['Base Color'].default_value = (*col, 1); n.inputs['Roughness'].default_value = .6
+        if glow: n.inputs['Emission Color'].default_value = (1, .86, .62, 1); n.inputs['Emission Strength'].default_value = glow
+        me.materials.append(m)
+    X, yel, grey, black = -9, (.41, .28, .031), (.13, .14, .145), (.02, .02, .02)
+    block((X, 1.9, 0), (3.2, 2.4, 6), yel); block((X, 10.1, MZ), (.4, 14, .4), grey); block((X, 17.4, MZ), (4.4, .3, .3), grey)
+    for e in (-1, 1): p = [(X+e*1.7+q*.3, .8+.8*math.sin(t), .65+.8*math.cos(t)) for q in (-1, 1) for t in np.linspace(0, TAU, 25)[:-1]]; me = bpy.data.meshes.new('PlainOld'); me.from_pydata([V(*q) for q in p], [], [tuple(range(24)), tuple(range(24, 48))]+[(i, (i+1) % 24, 24+(i+1) % 24, 24+i) for i in range(24)]); o = bpy.data.objects.new('PlainOld', me); SCN.collection.objects.link(o); m = bpy.data.materials.new('PlainOld'); m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*black, 1); me.materials.append(m)
+    for x in LAMPS:
+        block((X+x, 18, MZ), (.9, .9, .4), grey, 20)
+        for q in (X, 0): block((q+x, 17.93, MZ-.2), (.8, .8, .1), (1, .86, .62), 20, 6)
 
 
 def tower_main():
     props = [body(), frame(), mast(), head()]
-    if '--clay' in ARGS or '--assembled' in ARGS: props.append(old())
+    if '--assembled' in ARGS: old()
     if '--shape' in ARGS: return run_kit('YardTower', props, tower_specs())
-    if '--clay' in ARGS or '--assembled' in ARGS: return stage(props, {q.name: [Matrix.Translation(V(-9 if q.name == 'OldTower' else 0, 0, 0))] for q in props}, TW_SHOTS, '--clay' in ARGS)
+    if '--clay' in ARGS or '--assembled' in ARGS: return stage(props, {q.name: [Matrix.Identity(4)] for q in props}, TW_SHOTS, '--clay' in ARGS)
     return run_kit('YardTower', props, tower_specs(), resolutions={k: (1024, 512) if '--draft' in ARGS else (4096, 2048) for k in ('TowerBody', 'TowerFrame', 'TowerMast')})
 
 
