@@ -17,9 +17,12 @@ Rules from the lead (Chinmay: "Good for the decided ones and your pick for 1. Pl
 
 How to run: `python art/hq/assemble.py art/hq/kits/f3_works_paint.py <out.py>`, then `BW_NOMAIN=1 BW_PAINT=Board,Taps blender -b --factory-startup --python <out.py> -- <folder> [--dry] [--look] [--quick]`.
 
-## Asked, no answer yet
-- Lead: bar table row `FilterPanelBack`, machine, 900 triangles, colour yes (it has 786).
-- Lead: black water in front of the breakers puts the torch out. Keep it?
+## Answers from the lead (24 December, after 5 PM)
+- `FilterPanelBack` is in the bar table (900, legs counted there). Look along the edge at 3 studs by torch: no gap, no flicker.
+- Black water at the breakers stays as it is. No work on the stain before Chinmay answers.
+- The dark lamps picture is taken before the first reset (0/4), as asked.
+- Next Studio round: whole lab strip sentence with "washing" readable; outline without grate and crate; bottles never cover the prompt; panel edge; P3 again, three readings each, Studio quiet and no bake running.
+- floor4-build's bakes start by themselves about 5 minutes after Play stops and wait while another Blender runs. Look for `blender.exe` first; take it when free.
 
 ## Good to know
 - `stations.py` now knows motion's changed line in the live FiltrationController, so "out" gives it back.

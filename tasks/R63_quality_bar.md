@@ -85,6 +85,7 @@ This covers every model, script, sound, light, word and movement added by `R60_f
 | ComparatorCabinet | machine | 1,500 | yes | C1 | Steel door with hinges and a catch, chemical drips down the front |
 | ComparatorUnit | hand | 4,500 | yes | C1 | Two tubes before lit milk glass, two dials with marks, chart paper with a pen. No screen |
 | FilterPanel | hand | 5,000 | yes | C2 | Raised lines and symbols for the six filters, lamps with bezels, engraved plates |
+| FilterPanelBack | machine | 900 | yes | C2 | Back and legs of the lamp panel, plain, no words or lamps. No gap or flicker where it meets the front (seen along the edge at 3 studs, by torch). Agreed by the lead on 24 Dec 2026; FilterPanel's 5,000 stays for the front alone |
 | WashTableBody | machine | 2,400 | yes | C3 | Cast desk with a drip edge, three pipes that reach floor and wall, water marks |
 | WashTableTop | hand | 3,200 | yes | C3 | Two levers in slotted plates, a gauge, a sight glass with brass ends and a white float. Limit was 2,600 until 24 Dec 2026: raised by the lead, a player's face is at the gauge and the glass |
 | BypassMain | machine | 8,000 | yes | D1 | Rivet rows, flanges with every bolt, saddles, wall collars, a lit port with a thick rim. Three lengths, a 2048 set each |
