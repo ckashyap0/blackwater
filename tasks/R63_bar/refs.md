@@ -15,7 +15,7 @@ Found 23 December 2026. No photo of black liquid running into a floor drain insi
 
 **Real size.** None of the photos gives a measure. Film width comes from the plan: 3.4 to 4.8 studs is 95 to 134 cm. The thickness, .12 stud or 3.4 cm, is about ten times a real oil film. That is on purpose: a true one would read as a flat stain from standing height.
 
-## Batch 3: work at hand (B1, B3, B4, B5, C1). Gate 1 in progress
+## Batch 3: work at hand (B1, B3, B4, B5, C1)
 Found 23 December 2026. A line counts only if I looked at the photo itself.
 
 ### C1, the lab comparator (`F3Comparator`)
@@ -23,12 +23,17 @@ Found 23 December 2026. A line counts only if I looked at the photo itself.
 |---|---|---|---|
 | 1 | [Lovibond Model 1000 comparator with lighting cabinet](https://collection.sciencemuseumgroup.org.uk/objects/co429980/lovibond-model-1000-colour-comparator-with-lighting-cabinet-and-colour-disc) (British, Tintometer Ltd, Science Museum 1971-365) | in the museum by 1971 | **The unit.** A plain box, deeper than wide, pale grey-green sheet metal with a black front. A black knurled eyepiece sticks out of the front. No size given |
 | 2 | [Chart recorder type 2007, Vitatron UK](https://collection.sciencemuseumgroup.org.uk/objects/co421690/chart-recorder-type-2007-by-vitatron-uk-ltd-also-marked-mse-fison) (Science Museum) | catalogued 1970 to 1996 | **The recorder.** Flat bed, sage green case, black side panels, small black knobs with yellow caps, paper roll at the front, pen carriage across the back. 14 x 39 x 35 cm |
+| 3 | [Portable colorimeter](https://collection.sciencemuseumgroup.org.uk/objects/co146374/portable-colorimeter) (from the University of Sheffield, Science Museum 1984-274) | in the museum by 1984 | **The front face:** grey hammered metal, sloping front, one meter window at the top, one big black pointer knob, a row of small knobs under it |
+| 4 | [Chemical laboratory, water examination department](https://archive.thameswater.co.uk/archive/glass-plate-negatives/series-3/1029857-water-examination-laboratory-chemical-laboratory) (British, Metropolitan Water Board) | 1 March 1961 | **Where it stands:** black polished bench top on dark wooden cupboards with bar handles, chequered floor, dark instrument boxes against a plain wall |
 
 ### B4, the filter pedestal (`F3FilterPedestal`)
 | # | Photo | Year | What I take from it |
 |---|---|---|---|
 | 1 | [Primary filter house, Kempton Park](https://archive.thameswater.co.uk/archive/heritage-days-out/kempton-steam-museum/1152628-interior-of-primary-filter-house-at-kempton) (British, Thames Water) | 5 September 1938, on the plate | **Upright handwheels** along the filter gallery at rail height, facing the walkway. Dark glazed tiles to waist height, white above |
 | 2 | [Filter house, Sandfields, Lichfield](https://historicengland.org.uk/images-books/photos/item/BL28641/006) (British, Historic England BL28641/006) | September 1926 | **How the gear repeats:** the same set of pipes, rods and handwheels at every filter, both sides of a chequered walkway |
+| 3 | [Paterson filter house, Barn Elms](https://archive.thameswater.co.uk/archive/glass-plate-negatives/series-2/1192389-barn-elms-paterson-filters-filter-house-interior-from-east-end) (British, Metropolitan Water Board) | 20 November 1923 | **The wheel on its spindle:** a flat wheel on a bare upright rod at each filter, a second wheel upright on the wall edge, thin rims, curved spokes |
+| 4 | [Primary filters, Kempton Park, inlet gear](https://archive.thameswater.co.uk/archive/heritage-days-out/kempton-steam-museum/1193146-kempton-park-primary-filters-interior-showing-inlet-gear-in-detail) (British) | 13 November 1930 | **The place around it:** low glazed brick kerb with round corners, small wheel on the kerb, long lever arm, flanged pipe above |
+| 5 | [Chlorination room, Wilmington](https://archive.thameswater.co.uk/archive/glass-plate-negatives/series-3-part-2/1202120-wilmington-pumping-station-chlorination-room) (British) | 1964 | **A floor-standing cast body of our time:** tapered, light enamel, small dark plate, gauge at the side, on a tiled plinth |
 
 ### B5, the gauges and the breaker panel (gauge case, `BreakerHandle<i>`, label strips)
 | # | Photo | Year | What I take from it |
@@ -37,11 +42,19 @@ Found 23 December 2026. A line counts only if I looked at the photo itself.
 | 2 | [Budenberg gauge with HI and LO contacts](https://collection.sciencemuseumgroup.org.uk/objects/co9017/budenberg-received-pressure-gauge-with-hi-and-lo-trip-contracts) (British, from ICI, 1980-739) | in the museum by 1980 | **How it sits on a wall:** a grey back flange wider than the dial, with screw holes, and two extra pointers for the limits. 20 x 18 x 9 cm |
 | 3 | [Electric switchgear, Mather and Platt, Manchester](https://collection.sciencemuseumgroup.org.uk/objects/co8406781/electric-switchgear) (British, Y1988.121) | 1936 | **The cabinet:** blue-green paint, framed doors on outside hinges, a round meter on top. 133 x 61 x 75 cm |
 | 4 | [Ironclad switchfuse, Bill Switchgear](https://collection.sciencemuseumgroup.org.uk/objects/co36230/ironclad-switchfuse-by-bill-switchgear) (British, 1985-893) | 1920 to 1950 | **The case:** cast iron with rounded corners, lugs for the wall screws, raised maker's name. 20.5 x 13.5 x 8.5 cm |
-
-The lever handle itself is not in any of these four.
+| 5 | [Pump control gear, Surbiton](https://archive.thameswater.co.uk/archive/glass-plate-negatives/series-3-part-2/1205960-surbiton-pumping-station-pump-unit-control-gear) (British, Metropolitan Water Board) | 1973 | **Best match for the date.** Light grey cubicles, square black-framed meters with rounded corners, big black pistol-grip switches, black label strips with white letters under each |
+| 6 | [Control panel, Walton](https://archive.thameswater.co.uk/archive/glass-plate-negatives/series-3-part-2/1202013-walton-pumping-station-control-panel-for-units-no1-2-8-9) (British) | 11 February 1964 | **How gauges are laid out:** round and square meters in straight rows on one light panel, a label under each group, dark plinth |
+| 7 | [Stud motor starter](https://collection.sciencemuseumgroup.org.uk/objects/co35042/stud-motor-starter-1900-1950) (made in Chelmsford, 1959-211) | 1900 to 1950 | **The lever:** flat copper arm turning on a round boss over a black front plate, case on four lugs. 28 x 28.2 x 22.8 cm |
 
 ### B1 and B3, sample bottle and tap board (`F3SampleBottle`, `F3SamplePoint`)
 | # | Photo | Year | What I take from it |
 |---|---|---|---|
 | 1 | [Laboratory reagent bottle](https://collection.sciencemuseumgroup.org.uk/objects/co8617266/laboratory-reagent-bottle-inscribed-with-a-love-heart) (Science Museum 2019-68, maker unknown) | 1930 to 1960 | **The bottle:** clear glass, straight sides, round shoulder, short neck with a lip, flat round stopper. 22.8 cm tall, 9.5 cm wide |
 | 2 | [Brass lever tap, Crabb's patent](https://collection.sciencemuseumgroup.org.uk/objects/co52410/crabbs-brass-patent-hot-water-tap) (British, given by Hayward Tyler, 1925-769) | in the museum by 1925 | **The tap:** round body, short downturned spout, lever with a swollen end, threaded tail with a hexagon. No size given |
+| 3 | [Bacteriological laboratory, water examination department](https://archive.thameswater.co.uk/archive/glass-plate-negatives/series-3/1029965-water-examination-laboratory-bacteriological-laboratory) (British, Metropolitan Water Board) | 1 March 1961 | **The crates:** open crates of bent wire, low sides, about a dozen stoppered bottles standing in rows, on a dark wooden table. White tiles to shoulder height behind |
+| 4 | [Shop round, clear glass](https://collection.sciencemuseumgroup.org.uk/objects/co112532/bottle-clear-glass) (Science Museum A632774) | 1850 to 1900 | Second bottle for size: 21.5 cm tall, 8.2 cm wide, neck 4.3 cm |
+
+### Sizes and gaps
+- 1 stud is 28 cm. The bottle at 22.8 x 9.5 cm is .81 x .34 studs. The Budenberg gauge at 20 cm is .71 studs. The plan's gauge case of 1.6 x 1.1 studs is 45 x 31 cm, so larger than life on purpose, to be read from a distance.
+- **Not found:** a photo of a board with sampling taps, and a pedestal with an OPEN/SHUT scale. The tap board is put together from the tap, the crates and the laboratory wall. For the pedestal's height and the tap's size I found no measured example, so both follow the plan (3.4 studs is 95 cm, about hip height).
+- The years marked "in the museum by" are the first part of the museum number, not the year it was made.
