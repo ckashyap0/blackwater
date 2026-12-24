@@ -29,3 +29,19 @@ Found 23 December 2026. A line counts only if I looked at the photo itself.
 |---|---|---|---|
 | 1 | [Primary filter house, Kempton Park](https://archive.thameswater.co.uk/archive/heritage-days-out/kempton-steam-museum/1152628-interior-of-primary-filter-house-at-kempton) (British, Thames Water) | 5 September 1938, on the plate | **Upright handwheels** along the filter gallery at rail height, facing the walkway. Dark glazed tiles to waist height, white above |
 | 2 | [Filter house, Sandfields, Lichfield](https://historicengland.org.uk/images-books/photos/item/BL28641/006) (British, Historic England BL28641/006) | September 1926 | **How the gear repeats:** the same set of pipes, rods and handwheels at every filter, both sides of a chequered walkway |
+
+### B5, the gauges and the breaker panel (gauge case, `BreakerHandle<i>`, label strips)
+| # | Photo | Year | What I take from it |
+|---|---|---|---|
+| 1 | [Budenberg gauge, 200 lb per sq inch](https://collection.sciencemuseumgroup.org.uk/objects/co51673/budenberg-pressure-gauge) (British, Science Museum 1938-57) | in the museum by 1938 | **The dial:** white face, black figures set round the curve, thin black needle, brown-gold brass rim. Museum section, so the inside shows |
+| 2 | [Budenberg gauge with HI and LO contacts](https://collection.sciencemuseumgroup.org.uk/objects/co9017/budenberg-received-pressure-gauge-with-hi-and-lo-trip-contracts) (British, from ICI, 1980-739) | in the museum by 1980 | **How it sits on a wall:** a grey back flange wider than the dial, with screw holes, and two extra pointers for the limits. 20 x 18 x 9 cm |
+| 3 | [Electric switchgear, Mather and Platt, Manchester](https://collection.sciencemuseumgroup.org.uk/objects/co8406781/electric-switchgear) (British, Y1988.121) | 1936 | **The cabinet:** blue-green paint, framed doors on outside hinges, a round meter on top. 133 x 61 x 75 cm |
+| 4 | [Ironclad switchfuse, Bill Switchgear](https://collection.sciencemuseumgroup.org.uk/objects/co36230/ironclad-switchfuse-by-bill-switchgear) (British, 1985-893) | 1920 to 1950 | **The case:** cast iron with rounded corners, lugs for the wall screws, raised maker's name. 20.5 x 13.5 x 8.5 cm |
+
+The lever handle itself is not in any of these four.
+
+### B1 and B3, sample bottle and tap board (`F3SampleBottle`, `F3SamplePoint`)
+| # | Photo | Year | What I take from it |
+|---|---|---|---|
+| 1 | [Laboratory reagent bottle](https://collection.sciencemuseumgroup.org.uk/objects/co8617266/laboratory-reagent-bottle-inscribed-with-a-love-heart) (Science Museum 2019-68, maker unknown) | 1930 to 1960 | **The bottle:** clear glass, straight sides, round shoulder, short neck with a lip, flat round stopper. 22.8 cm tall, 9.5 cm wide |
+| 2 | [Brass lever tap, Crabb's patent](https://collection.sciencemuseumgroup.org.uk/objects/co52410/crabbs-brass-patent-hot-water-tap) (British, given by Hayward Tyler, 1925-769) | in the museum by 1925 | **The tap:** round body, short downturned spout, lever with a swollen end, threaded tail with a hexagon. No size given |
