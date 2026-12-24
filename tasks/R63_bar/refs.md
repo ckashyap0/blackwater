@@ -68,3 +68,24 @@ Found 23 December 2026. A line counts only if I looked at the photo itself.
 
 Ours: 8.6 x 4.3 studs, 4.0 to the canopy roof. [UNCLEAR] no photo found of a whole light tower from 1974 or earlier.
 Purpose: lights the yard when the mains lamps fail. Owner: the works' night gang. Age: about 15 years outdoors, chalked paint, mud to the hubs, rust on the jack feet and exhaust.
+
+## Batch 4: the filter hall's job (C2, C3)
+Found 24 December 2026. A line counts only if I looked at the photo itself.
+
+### C3, the wash table (`F3WashTable`: WashTableBody, WashTableTop)
+| # | Photo | Year | What I take from it |
+|---|---|---|---|
+| 1 | [Filter operating table, water softening plant, Ann Arbor](https://aadl.org/N012_1330_003) (American, Ann Arbor District Library) | June 1938 | **The whole thing.** One waist-high table per filter, right at the rail of its own basin. Dark slab that sticks out over a pale body, dark plinth, row of controls along the front, dial in a round case standing at the back edge, pipes and valve rods running down inside into the floor |
+| 2 | [Filter chamber control table 23, R.C. Harris works, Toronto](https://www.geekygirlengineer.com/2016/05/30/r-c-harris-water-treatment-plant/) (Canadian, works of the 1930s) | photo 2016 | **The levers.** Short flat black arms, each on its own rounded cast plate in pale green with raised words, all in one row, filter number on a small plate at the back. The lamps and the screen on it are later or not ours: leave them out |
+| 3 | [A gauge in the water filters, Walton on Thames](https://historicengland.org.uk/images-books/photos/item/BL29398) (British, Historic England BL29398) | December 1927 to January 1928 | **The upright glass.** A narrow glass gauge in a metal frame, fixed upright beside a pipe at the edge of a filter tank, with thin pipes top and bottom |
+| 4 | [Air blower and recorder, Thornton filters, Bradford](https://historicengland.org.uk/images-books/photos/item/BL28610/005) (British, Historic England BL28610/005) | 1926 | **The gauge.** Round white dial in a deep dark case on a thin pipe that comes up from below. Also proof that a British filter plant had an air blower |
+
+**No photo backs:** the works green of the body (it is this game's own colour), the drip edge, the white float with its marked line, a pale enamel plate behind the glass, and a table with only two levers (real ones have four or more). No British photo of an operating table turned up in five searches: the shape is American, the parts are British.
+
+### C2, the lamp panel (`F3FilterPanel`: FilterPanel)
+| # | Photo | Year | What I take from it |
+|---|---|---|---|
+| 1 | [New control panel, Waltham Abbey pumping station](https://archive.thameswater.co.uk/archive/glass-plate-negatives/series-3-part-2/1203124-waltham-abbey-pumping-station-new-control-panel) (British, Metropolitan Water Board) | 1967, on the plate | **The face.** Plain pale sheet steel with a narrow frame, thin dark lines that join the parts as the pipes do, small printed names above each part, small round lamps and knobs in rows. This is the look for a works of 1974 |
+| 2 | [Signal panel, R.C. Harris works, Toronto](https://www.geekygirlengineer.com/2016/05/30/r-c-harris-water-treatment-plant/) (Canadian) | photo 2016 | **Numbers that light up**, one round glass per machine in a brass ring, laid out in rows, read from across a hall |
+
+**No photo backs:** three lamps per filter, their words, and the six filters drawn as basins.
