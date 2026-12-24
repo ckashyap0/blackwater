@@ -153,11 +153,11 @@ function Controller:_Life(on,sub)
 		task.spawn(function()
 			local wait=1.8-(os.clock()-(self._lifeAt or 0));if wait>0 then task.wait(wait) end
 			local t0=os.clock()
-			while os.clock()-t0<1.4 and not self._lifeOn do
+			while os.clock()-t0<1.15 and not self._lifeOn do
 				local t=os.clock()-t0
-				local w=math.clamp(t/.4,0,1);w=w*w*(3-2*w)
+				local w=math.clamp(t/.25,0,1);w=w*w*(3-2*w)
 				c.Title.TextTransparency=w;c.Sub.TextTransparency=w;c.Line.BackgroundTransparency=w
-				local u=math.clamp((t-.4)/1,0,1);u=u*u*(3-2*u);b.BackgroundTransparency=u
+				local u=math.clamp((t-.25)/.9,0,1);u=u*u*(3-2*u);b.BackgroundTransparency=u
 				RunService.RenderStepped:Wait()
 			end
 			if not self._lifeOn then b.BackgroundTransparency=1;g.Enabled=false end
