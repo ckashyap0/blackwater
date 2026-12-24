@@ -2,11 +2,12 @@
 
 Round R56, 23 December 2026. Answers `R56_floor4_audit.md` (finding IDs F4-01 to F4-58). Written for a builder who has read nothing else.
 **Agreed on 23 December 2026, 10:50 PM.** Chinmay answered Q1 to Q8 in the lead chat and wrote "Ryan agrees". Nothing in this plan has been built.
+**Checked against the live game on 23 December 2026, 11:50 PM** (session floor4-build, R64). The table "Checked against the live game" says what changed for each item. Where an item was rewritten it says "Rewritten 23 December".
 
 **Before the first batch:**
-1. Wait for the finish note of Ryan's agent (`Ryan_Dec22_floor4_night.md`, claim "evening: Ryan's agents are in Floor 4 again").
-2. Wait for the weekly usage reset (Monday 28 December, 4 PM).
-3. Check the plan against what Ryan's agent changed on 23 December, after this was written: the chase (A1, A2, D1 to D5), the scares, the talk boxes, Floor 4 lights and the texture lists (F1). Where they differ, the live game wins and the item gets rewritten first.
+1. Wait for the finish note of Ryan's agent (`Ryan_Dec22_floor4_night.md`, claim "evening: Ryan's agents are in Floor 4 again"). Nothing changes in Studio on Floor 4 before that.
+2. The usage was reset on 23 December, 11:15 PM, and Chinmay asked to go on. Offline work runs now (`tasks/R64_floor4_build.md`).
+3. Done on 23 December, 11:50 PM: the check against the live game, below. Repeat it for the files Ryan's agent still has open, once the finish note is there.
 
 ## Decisions of the owners (23 December 2026)
 In quotes: Chinmay's own words. The items below already follow these answers.
@@ -23,6 +24,34 @@ In quotes: Chinmay's own words. The items below already follow these answers.
 | Q8 | May the 17 old `BW28` parts be hidden, and the five inside the old upload terminal go into the backup with it? | **Yes** (Chinmay). Only these 17 parts, hidden and never deleted. Every other `BW28` part stays untouched | F4, C4 |
 
 Settled, not a question: the teammate revive (Chinmay, 22 December), and plain holds for breakers (Ryan, 22 November).
+
+## Checked against the live game (23 December 2026, 11:50 PM)
+Read in Edit mode, nothing changed. 34 live scripts differ from git at that moment; Floor 4 is ahead of git in both `MartyFloor4` files, `F4ScareSync`, `MartyF4Scares`, `MartyLiftBang`, `F4TaskDread`, `F4Ambience`, `ElevatorService`, `LightingTiersController` and `AssetWarmupController`. `Level4Floor`, `Config.Level4`, `ControlRoomController`, `ObjectiveController`, `ElevatorPolicy`, `ReviveService`, `InteractionService`, `StepHold` and `MartyTalk` are the same in both. In `Cinematics` and `Cinematic` git is ahead (Floor 1 dawn sky): change single lines there, never write the whole file.
+
+| Item | Verdict | Why |
+|---|---|---|
+| F1 | **Rewritten** | The colour maps are there now. What is missing is Roblox's own build of 27 of 264 packs, 14 of them walls, floors and ceilings |
+| A1 | **Rewritten** | Same idea. The spot is called `ChaseSpawn_West`, the chase has its own 20 Hz clock and speeds up from standing. Waits for Ryan's agent (`MartyFloor4`) |
+| A2, A3, A4, A5, A6, A8, A9, A14 | Right | Scripts, parts and places are as the plan says |
+| A7 | **Rewritten** | The button now has Ref `RebootCap`, and the button you see is a new model with a press animation |
+| A10 | Right | The named colliders, straps, cones, tower, barrier and clock are where the plan says. The seven `Nov26.Paper` colliders were not counted again |
+| A11 | Right | Tests for the staged chase start wait for A1 |
+| A12 | **Rewritten** | The purchase runs through the server answer `NeedPurchase`, so the rule belongs there |
+| A13 | **Rewritten** | Two more readers of `EHL4Task`: the server's `F4ScareSync` and three more places in `MartyF4Scares`. Waits for Ryan's agent, the server half does not |
+| B1, B2, B3, B4 | Right | Free places and talk sets are unchanged |
+| C1, C2, C3 | **Rewritten in one point** | Ryan's new job scare plays inside an open job window. Without the windows it would only be left at the upload. See "The job scare" at the top of batch 4 |
+| C4, C5 | Right | `Floor4Security` now draws pictures on idle monitors. It leaves a screen alone that has its own text, so C4 keeps its text on the screen |
+| C6 | **Rewritten** | Scares are planned by the server now, with fixed gaps |
+| D1, D2, D3 | Right | The core peek of `F4ScareSync` asks for a restart that runs for 6 s and stands under 80%. Both still work with stops |
+| D4 | **Rewritten** | `F4ScareSync` draws the scares of a run for the whole crew, no longer each screen for itself |
+| D5 | **Rewritten in one point** | Ryan's agent changes which lamps on this floor may cast shadows |
+| E1 to E5 | Right | All five plant models and every named object stand where the plan says |
+| F2 | Right | 171 lights and 52 with shadows today (was 175 and 52) |
+| F3 | **Rewritten in one row** | `BulkheadRed` is gone. The four `EmergencyLight` models have its place |
+| F4 | Right | All 17 parts are there and visible |
+| F5, F6 | Right | |
+
+**New since the plan, good to know:** the lift doors on Floor 4 wait up to 20 s until every player's textures are loaded (`FloorReadyGate`), so a new model has to be in the texture lists before a test says anything about loading. After every import run `ServerStorage.ArtTools.WarmHolders.Build()` in Edit mode. Push buttons have one shared press look (`ButtonPress`, tag `BWPressCap`): C1, C4 and D1 use it for buttons and never make their own.
 
 ## Read this first
 - **Where things are.** Models: `Workspace.BlackwaterAuthoring.Level4`, written `L4.` below. Positions are authored coordinates. In play the floor stands 150 studs higher (y -130 becomes 20), so scripts use offsets from a part, never world numbers. The floor is y -130, ceilings about y -114.
@@ -55,6 +84,7 @@ After batch 2 stop and run the escape test (A1). Build nothing else until it pas
 # Batch 1: surfaces draw
 
 ### F1. Repair the surfaces and textures that do not load
+- **Rewritten 23 December.** All 1,238 SurfaceAppearances have a colour map now and one has no normal map (it was 191 without colour). `python tools/studio/r55/pack_built.py Level4` says 237 of 264 packs are built on Roblox's side. Not built: the surfaces HallFloor, PaintedSoffit, WallTile, QuarryTile, Block, OfficePaper, CastConcrete, VinylTile, FibreCeiling, LinoBrown, RaisedFloor, DadoTile, BoardPaint, SprayedSoffit, BluePanel (prefix `BW4N_`), `BW4_PaintedBlockCream`, `BW4_BoardConcrete`, `BW5_P_PaintGrey`, and the props `BW5_CorePlatformR`, `BW5_ShelvingA`, `BW5_Notebook`, `BW5_HeaderR`, `BW5_ControlDeskBody`, `BW5_S08_RustDeck`. No pack at all: `BW5_TimecardTray`, `Gantry_Hoist`, `BW5_MaintenanceCart`. Ryan's agent has the texture lists this evening, so start from its finish note. A fresh upload did not cure this in the yard: try one surface first and count again after an hour. The steps below stay for what is still blank after that.
 - **Solves** F4-42 (M3, L4). **Priority** 1. **Size** medium, mostly offline. **Backup** `BackupR56.B1_Surfaces`.
 - **Walls and floors:** the ten `MaterialService` variants CastConcrete, BoardPaint, DadoNavy, VinylTile, RaisedFloor, BluePanel, QuarryTile, TanPlaster, HallFloor, DadoBrown (prefix `BW4N_`). Upload each colour map and normal map again as new images. Set `ColorMapContent` and `NormalMapContent`. Keep `StudsPerTile`, `BaseMaterial` and the names, so no part changes.
 - **Props:** 191 SurfaceAppearances whose colour is None and whose normal map failed. Group them by source file, upload each map once, put a new SurfaceAppearance on every user of that map.
@@ -68,7 +98,8 @@ Backup `BackupR56.B2_Scripts` (Level4Floor, both MartyFloor4, Config.Level4, Cin
 - **Solves** F4-02, F4-41 (H1, G3). **Priority** 1. **Size** medium. **Scripts:** `Level4Floor:_RebootDone`, server `MartyFloor4:FinalChase`, `Config.Cinematics.Level4.CoreRestart`, `Config.Level4`.
 - **Now:** `_ChaseSpawn` looks for an unseen spot and may choose one 139 studs away.
 - **New:**
-  1. New settings: `Chase={Spawn='West',StageAt=7.2,CutShot=1.4,Slots={{-4.5,-154.2},{-1.5,-154.2},{1.5,-154.2},{4.5,-154.2}}}`. `West` is `L4.MartyF4.ChaseSpawns.West` at (-34,-130,-177). A sight test on 23 December showed it in view, head to knee, from all four slots.
+  **Rewritten 23 December:** the spot's name is `ChaseSpawn_West`. The chase now runs 20 times a second on its own clock (`MartyFloor4:Prepare`), he speeds up from standing at 15 studs a second squared, and he never stops while a route is worked out. A start time in the future still holds him. `PowerBack` sets his state to `Done` before the cut, so `StageFinal` has to start from `Done`. `MartyFloor4` belongs to Ryan's agent until its finish note.
+  1. New settings: `Chase={Spawn='ChaseSpawn_West',StageAt=7.2,CutShot=1.4,Slots={{-4.5,-154.2},{-1.5,-154.2},{1.5,-154.2},{4.5,-154.2}}}`. It is `L4.MartyF4.ChaseSpawns.ChaseSpawn_West` at (-34,-130,-177). A sight test on 23 December showed it in view, head to knee, from all four slots.
   2. Two invisible parts in `L4.12_Cameras`: `CamCoreD` at (6,-124.5,-156) and `CamCoreD2` at (3,-124.8,-157.5), both looking at (-34,-125,-177), with matching `Ref`s, Anchored, CanCollide and CanQuery false.
   3. Fourth shot on `CoreRestart`: `{from='CamCoreD',to='CamCoreD2',dur=1.4,ease='Sine',fov={38,33}}`. Add the grade key `{t=8.8,sat=-.1,con=.3,bri=-.04,tint={206,218,222},bloom=.15}`. Set `CoreCutSeconds` from 8.1 to 9.5.
   4. At `Cinematic.LEAD+7.4` seconds, the moment shot 4 begins and the camera looks away from the door, the server moves every Alive player to a slot, in order of `UserId`, facing +Z (the door). Set y with a downward ray, as `SetCheckpoint` does. Slots as offsets from `RebootZone` (0,-127,-179.1): z +24.9. Downed players stay where they are.
@@ -76,7 +107,7 @@ Backup `BackupR56.B2_Scripts` (Level4Floor, both MartyFloor4, Config.Level4, Cin
   6. `FinalChase` never calls `_ChaseSpawn`. If `StageFinal` ran it sets `finalChase=true`, `ChaseAt` and `SetCheckpoint` only. Otherwise it uses the same spot.
   7. After a revive into this chase: put the player on slot 2 and Marty back on the spawn with 2 s of hold.
 - **Edge cases:** nobody Alive: skip staging, let the run end as now. A player leaves during the cut: their slot stays empty. A player in a vent when 100% lands is moved like the others and `EHInVent` is cleared.
-- **Why this distance:** the gap is 37 to 45 studs. Worked out from his speeds (9.5 rising to 14.25), over 150 studs at a 39 stud gap: a player who sprints survives 3 s of hesitation, one who only walks survives 1 s, one who stands 4 s is caught. This is arithmetic. The test below decides.
+- **Why this distance:** the gap is 37 to 45 studs. Worked out from his speeds (9.5 rising to 14.25), over 150 studs at a 39 stud gap: a player who sprints survives 3 s of hesitation, one who only walks survives 1 s, one who stands 4 s is caught. This is arithmetic from before the new start from standing, which gives the crew a little more. The test below decides.
 - **Accept (20 runs at real speed with keys, collision drawn):** ten through the Control Room, five by each corridor. Sprinting at once: 20 of 20 reach the lift. Standing still: caught every time. Walking at once: 8 of 10 or better. He appears at the corner in 20 of 20. Failing on speed: change `CHASE_HOLD` first, in steps of .3, not his speed. (R4)
 
 ### A2. The chase objective shows "..." and nothing else
@@ -119,7 +150,7 @@ Backup `BackupR56.B2_Scripts` (Level4Floor, both MartyFloor4, Config.Level4, Cin
 - **Accept:** picture from the `breaker` view: order screen readable, no text over it.
 
 ### A7. The restart button can be found
-- **Solves** F4-06 (G2, L5). **Size** small. Add under `L4.Interactables.RebootConsole`: invisible part `RebootLampSource` (.4 cube, no collision) at (0,-122.6,-180.2) with a SpotLight down (Face Bottom): Brightness 2.2, Range 9, Angle 60, colour (255,244,224), Shadows off, Enabled false. The client lights it with `BlackoutAt`, 1.5 s after the red lamps, and turns it off when the restart starts. New `Ref` target for the outline: `RebootCap` (the round button) in place of `RebootButton`. The prompt stays on `RebootButton`.
+- **Solves** F4-06 (G2, L5). **Size** small. Add under `L4.Interactables.RebootConsole`: invisible part `RebootLampSource` (.4 cube, no collision) at (0,-122.6,-180.2) with a SpotLight down (Face Bottom): Brightness 2.2, Range 9, Angle 60, colour (255,244,224), Shadows off, Enabled false. The client lights it with `BlackoutAt`, 1.5 s after the red lamps, and turns it off when the restart starts. The outline goes on `RebootCap` in place of `RebootButton`. (Rewritten 23 December: `RebootConsole.Button` has that Ref already. It is hidden, and the button you see is `Dressing.CoreRoom.CoreSurrounds.BW5_RebootButtonBaseR` with the tag `BWPressCap`. Keep its tag and attributes. The outline is drawn from a stand-in, so the hidden one works: check that both sit in the same place.) The prompt stays on `RebootButton`.
 - **Accept:** `dark_core_console` view: a white pool on the button, a round outline, both seen from the core door.
 
 ### A8. Breakers can be told apart without colour
@@ -139,11 +170,11 @@ Backup `BackupR56.B2_Scripts` (Level4Floor, both MartyFloor4, Config.Level4, Cin
 - **Accept:** all pass twice in a row.
 
 ### A12. The lift and the revive say what is going on
-- **Solves** F4-38 to F4-41. **Size** small. When `ElevatorPolicy` answers `RescueRequired`, everyone in the cabin sees "<name> is down. Help them, or wait <n> s" (n from the down timer, once a second). A player going down for the first time on this floor sees the present text plus "Next time he catches you, it is over". Down timer, revive hold and `DOWN_AWAY` (7 s) stay. Paid offer: `ReviveService` hides the purchase button while the floor is Level4 and `Config.Level4.PaidReviveHere` is false (new, default false per Q6). Owned lives and tokens still work.
+- **Solves** F4-38 to F4-41. **Size** small. When `ElevatorPolicy` answers `RescueRequired`, everyone in the cabin sees "<name> is down. Help them, or wait <n> s" (n from the down timer, once a second). A player going down for the first time on this floor sees the present text plus "Next time he catches you, it is over". Down timer, revive hold and `DOWN_AWAY` (7 s) stay. Paid offer (rewritten 23 December): the server decides. On Level4, while `Config.Level4.PaidReviveHere` is false (new, default false per Q6), `ReviveService` answers `NotForSaleHere` in place of `NeedPurchase`, and marks the player with `EHNoPurchase=true` while the offer is open, so `ReviveOfferController` shows no price and no buy button to someone without a life. Owned lives, tokens and the gamepass still work. The live `ReviveOfferController` is ahead of git (shorter fades): start from the live one.
 - **Accept:** two real players: one goes down in the core room, the other in the lift reads the line; the timer ends and the lift leaves. A rescue by a friend who stays within 30 studs works in 3 of 5 tries. If not, raise `DOWN_AWAY` on this floor to 10.
 
 ### A13. Scares listen to working hands, not to windows
-- **Solves** F4-57. **Size** small. **Do this before batch 4.** New player attribute `EHL4Working=<job id>`, set by the server when a hold on any interaction of a Floor 4 job starts, and cleared 6 s after the last hold ends, on finish, at 20 studs, or when the player is not Alive. Upload sets it while its window is open. Replace the reads of `EHL4Task` in `F4Ambience:132`, `F4TaskDread:332`, `MartyF4Scares:603`, client `MartyFloor4:1054` and `:1062` with it. `MartyWhisper.Task('L4:'..id)` moves from the window's opening to the attribute's first change to that id. `EHL4Task` stays for the Upload window only. "Never at the breakers" (Ryan, 29 November) stays: `behind` returns for `Breakers`.
+- **Solves** F4-57. **Size** small. **Do this before batch 4.** New player attribute `EHL4Working=<job id>`, set by the server when a hold on any interaction of a Floor 4 job starts, and cleared 6 s after the last hold ends, on finish, at 20 studs, or when the player is not Alive. Upload sets it while its window is open. Replace the reads of `EHL4Task` with it (rewritten 23 December, line numbers of the live scripts): `F4Ambience:132`, `F4TaskDread:335`, `MartyF4Scares:738`, client `MartyFloor4:1110` and `:1118`. The job scare has six more readers (`MartyF4Scares:1182, 1188, 1212, 1258`, `F4ScareSync:534, 560`): see "The job scare" in batch 4. The attribute itself is written in `Level4Floor` and can go in first. `MartyWhisper.Task('L4:'..id)` moves from the window's opening to the attribute's first change to that id. `EHL4Task` stays for the Upload window only. "Never at the breakers" (Ryan, 29 November) stays: `behind` returns for `Breakers`.
 - **Accept:** hold on a dial for 2 s: the room thins (`F4TaskDread.Build()` rises) and the behind-you scare can start. At the breakers it cannot.
 
 ### A14. Old settings
@@ -191,6 +222,12 @@ Backup `BackupR56.B3_Reason`.
 **Q2, how the lead reads "a similar interface true to the setting":** a player who knows the old windows knows the machine at once. Keep the same picture on the machine's own face: three round gauges side by side with a green mark, one frequency strip with a moving needle, wires from left to right with letters A to D, in the same order and colours. Build it from plant hardware of the time (enamel, bakelite, brass tags, lamps). No panel that hangs in the air and no modern screen. Right and wrong stay as clear as in the windows: a lamp or a sound at the machine. Take one picture of each old window before its code goes, and put it beside the new machine for Chinmay.
 Backup `BackupR56.B4_Machines` with the full `L4.Interactables`. Needs A13 first. **Engine for all three:** `StepHold`, registered as on Floor 3 (`Level3Floor.luau:524`): a plain hold whose `complete` calls `sh:Land(player)`, with `sh:_Spin(); sh:Refresh()` after registration and a refresh 12 times a second while the stage is Jobs. `BW4Task` windows for Dials, Radio and Wires, their `_OnTask` branches and their client code go. Hold number .3 for every step (.8 s real). `lineOfSightModel` = the machine.
 
+**The job scare (new, 23 December).** Ryan asked for one jump scare during the jobs: "have him jumpscare at least once while doing the tasks", not at the breakers, once, and only for the player who does the task. `F4ScareSync` draws Upload, Wires, Dials or Radio, and `MartyF4Scares` plays it when that player's window has been open for 1.2 s and is half done. C1 to C3 take three of the four windows away, so the scare has to move with the jobs. That is part of this batch, not a later repair:
+- "In the middle of it" becomes: this player has landed two steps of that job, and the last hold ended less than 4 s ago or is still running. The server knows both, so `F4ScareSync` reads `EHL4Working` and a new attribute `EHL4Steps` (steps this player landed on this job).
+- `PLAY.job` needs no window then. It hides the window only for Upload.
+- The scare never starts during a hold on a wire end or a needle that is still moving, and the hold is not cancelled by it.
+- Both files are Ryan's agent's. Ask it to make these edits, or to say we may, before the first window goes. No window goes before this works.
+
 ### C1. Pump dials: three knobs and a SET lever
 - **Solves** F4-09, F4-11, F4-16. **Size** medium.
 - **Model, on `L4.Interactables.MainControlDesk`** (body stays): `DialKnob1..3`, black bakelite skirted knob, diameter .75, height .4, white pointer line, 700 triangles, own mesh, pivot at its axis. On sloped cream blocks (1.1 by .35 by .9, 20 degrees towards the player) at x 3.6, 0 and -3.6, z -100.5, base on the desk top at y -126.95. Knob 1 is on the player's right, as `DialNeedle1` is. The keyboard stays at z -99.8, in front of the middle block. The invisible `NoStand_MainControlDesk` above the desk stays. `DialSetLever`: red ball lever 1.0 high on a .8 by .5 plate at (5.5,-126.95,-100.4), Refs `DialSet`, `LeverRef`, throw 60 degrees. `DialMark1..3`: green pointer, .10 by .30 by .03, on each gauge rim, moved by the client with the needle's own `PivotFrame`.
@@ -226,7 +263,7 @@ Backup `BackupR56.B4_Machines` with the full `L4.Interactables`. Needs A13 first
 - **Accept:** device emulation 844 by 390 and 667 by 375, then one real phone: all five jobs without a second try. (R4)
 
 ### C6. A mistake has a price
-- **Solves** F4-14, X17 of `consistency.md`. **Size** small. One function `Level4Floor:_Slip(player,part)` for a wrong breaker, a wrong SET and a wrong post: the lights of that room drop out for 1.2 s (client, attribute `SlipAt` and `SlipRoom`), the machine's own bang at .6, and `_marty:Attention(player)`: the second slip of a crew brings the next queued scare of `MartyF4Scares` forward to 6 to 10 s later. Never a catch, never a chase, never at the breakers while a lever is held. The breaker toast becomes "Wrong breaker. They all tripped."
+- **Solves** F4-14, X17 of `consistency.md`. **Size** small. One function `Level4Floor:_Slip(player,part)` for a wrong breaker, a wrong SET and a wrong post: the lights of that room drop out for 1.2 s (client, attribute `SlipAt` and `SlipRoom`), the machine's own bang at .6, and `_marty:Attention(player)`: the second slip of a crew brings the next planned scare forward. (Rewritten 23 December: `F4ScareSync` plans them now. It gets one function, `Hurry(player)`, that sets `nextAt` to 6 to 10 s from now. Its own rules stay: 30 s between two scares, the strong one only after three jobs, nothing between the blackout and the restart. The edit is Ryan's agent's or needs its yes.) Never a catch, never a chase, never at the breakers while a lever is held. The breaker toast becomes "Wrong breaker. They all tripped."
 - **Accept:** three slips in a row cause one scare, not three. No light stays off.
 
 # Batch 5: the climax
@@ -265,14 +302,20 @@ Backup `BackupR56.B5_Core`.
 - **Accept:** heard at all three wheels over the hiss.
 
 ### D4. "Stay in the control room"
-- **Solves** F4-30 to F4-32 (L8). **Size** medium. In `MartyF4Scares`:
+- **Rewritten 23 December, read this first.** The server module `F4ScareSync` now draws one set of scares for the crew, stamps the start time, and every screen plays the same one. So:
+  - The first-visit set belongs in its `draw()`. The branch `first` is there already: a crew with somebody who has not seen the head in the door gets it for certain. Add for that case: `plan.open='cross'` with `openKind='walk'`, `plan.behind='turn'`, `plan.core='stand'`, and no draw of `fake` or `dark`.
+  - `'stand'` is a new kind of core scare: the figure of point 2 below. It is armed at `BlackoutAt`, and not after the restart begins as `'lean'` is. The whole crew sees the same figure at the same time.
+  - His own limit stays: three or four sightings a run. Door, crossing, behind you (or the job scare) and this figure make four.
+  - `CORE_PEEK` and `memory()` in `MartyF4Scares` are only the way back when the server module is missing. Leave them.
+  - **Ask Ryan's agent before building:** on 4 December Ryan took him out of the red halls ("make it so he doesn't stand there in the red hallways"). This item puts him in one hall, once, on a first visit. Both owners agreed to the plan, but nobody pointed at that older wish.
+- **Solves** F4-30 to F4-32 (L8). **Size** medium. As planned on 22 December, in `MartyF4Scares`:
   1. `CORE_PEEK` .5 stays for a returning player. When this client's `memory()` table is empty, `peek_HallBDoor` always plays. The rule is per player and per client, as every peek is today, so no remote is needed.
   2. In that case he does not lean out. He stands in Hall B at (-9,-130,-131) facing the door, whole and still, 7.5 studs tall against the 8 stud frame, eyes lit (`MartyGlow`), shown when the player comes within 30 studs of the control room's south door. Each player sees their own copy. He holds until he has been in view for 1.2 s, then the lamp above him dips for .3 s and he is gone. Timeout 20 s after the blackout. Never closer than 8 studs to a player.
   3. First-visit set, not drawn: the head in the server doorway, the full crossing (`crossing`, walking version), the whole `behind` version, the standing figure above. The draw starts on the second visit.
 - **Accept:** ten first visits (clear the memory between runs): all four seen in at least 8. A returning player still gets different draws in 3 of 3 runs.
 
 ### D5. A red phase with depth
-- **Solves** F4-46, F4-08, F4-45 in part (L5). **Size** small. `L4.MartyF4.EmergencyLamps` (12): Range 34 to 20, Brightness 1.6 to 2.6, `Shadows` true only on the four nearest the route (north spine, control room south door, spine south, core door). Two new lamps of the same model at (0,-116.6,-64) and (0,-116.6,-128). Every third lamp in Halls A and B is dead. Outside the lamps the floor falls to the dark level of Floor 3. The core room's white pool (A7) is the only white light.
+- **Solves** F4-46, F4-08, F4-45 in part (L5). **Size** small. `L4.MartyF4.EmergencyLamps` (12): Range 34 to 20, Brightness 1.6 to 2.6, `Shadows` true only on the four nearest the route (north spine, control room south door, spine south, core door). Two new lamps of the same model at (0,-116.6,-64) and (0,-116.6,-128). (Added 23 December: `LightingTiersController` now decides for this floor which lamps may cast shadows and keeps that choice fixed. Read it after the finish note, and set these four through it, not beside it.) Every third lamp in Halls A and B is dead. Outside the lamps the floor falls to the dark level of Floor 3. The core room's white pool (A7) is the only white light.
 - **Accept:** the nine `dark2` views again: each shows a lit pool, a dark gap and a second pool, and no wall of one hue across the frame. Marty at D4's spot reads as Marty, not as a teammate, to four of five people shown the picture. (R1)
 
 # Batch 6: rooms
@@ -307,7 +350,7 @@ Backup `BackupR56.B6_Rooms`.
 Backup `BackupR56.B7_Light`.
 
 ### F2. Light that leads
-- **Solves** F4-45, F4-55 (L5, M8). **Size** medium. **Rule:** one SpotLight or SurfaceLight straight down per fitting. Delete the PointLight twin inside each `CagedFluorescent` (58 fittings). Shadows only on fittings within 24 studs of a room's centre of interest: at most 2 per room, 24 on the floor. Target 95 lights, 24 with shadows (now 175 and 52).
+- **Solves** F4-45, F4-55 (L5, M8). **Size** medium. **Rule:** one SpotLight or SurfaceLight straight down per fitting. Delete the PointLight twin inside each `CagedFluorescent` (58 fittings). Shadows only on fittings within 24 studs of a room's centre of interest: at most 2 per room, 24 on the floor. Target 95 lights, 24 with shadows (175 and 52 when this was written, 171 and 52 on 23 December).
 - Brightness of the new down light, in place of the old pair: Halls A and B, tubes at x -80, -48, -16, 16, 48 and 80: 1.2; the tubes at -64, -32, 0, 32 and 64: .15, every second one of them dead. West corridor: z -80 .6, z -96 .15, z -112 .8. East corridor: z -80 .8, z -96 .15, z -112 .6. Control Room: over the desk 1.4, the rest .5. Range 20, Angle 110, colours as they are. The old PointLights read .22 to .43 and the SurfaceLights about 1.
 - **Accept:** from every spot on the walk one brighter place is in view. 18 room pictures beside ref_4 and ref_5. Frame rate on the test PC not lower than before, and measured on a phone.
 
@@ -318,7 +361,7 @@ Backup `BackupR56.B7_Light`.
 |---|---|
 | `F4Bottle` (2, on the break table) | Glass milk bottle (.9 high, a third full) and an orange squash bottle with a paper label |
 | `F4DiskCabinet2` (6) | A disk pack drive as in a 1970s machine room: 3.1 by 4.3 by 3.2 stays, a smoked lid with the pack visible, a front panel with four buttons and READY lamp, a drawer line |
-| `BulkheadRed` (4) | Domed ribbed red glass lens in a cast ring with a wire guard, bulb behind it. No flat neon disc |
+| `EmergencyLight` (4, in `LightingGroups.AccentLights`; they replaced `BulkheadRed` on 23 December. Take a picture first, leave them if they pass) | Domed ribbed red glass lens in a cast ring with a wire guard, bulb behind it. No flat neon disc |
 | `CableReel` (2) | Spokes, a hub with a bearing, cable wound in visible turns, a lighter grey |
 | Vent louvres (10 mouths) | One mesh each: frame .3 wide, five angled blades, four screws, dark behind. The route inner blocks bake into one mesh per route: 280 block parts become 15 meshes |
 | `F4BunkBed` | A striped mattress, one rolled, and a grey blanket |
