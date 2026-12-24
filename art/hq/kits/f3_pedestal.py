@@ -28,30 +28,33 @@ def body(s):
     for i, (x, y) in enumerate(((-.58, -.58), (.58, -.58), (.58, .58), (-.58, .58))):
         p.lathe(B, [(.12, .158), (.112, .181), (0, .183)], (x, y, 0), seg=12)
         hexa(p, B, .078, .085, (x, y, .18), (0, 0, 1), i * .7 + .2)
-    p.lathe(C, [(.62, .15), (.59, .23), (.46, .32), (.38, .5), (.34, 1.1), (.31, 2.2), (.36, 2.46), (.5, 2.58), (.52, 2.72), (.36, 2.78)], seg=28)
+    p.lathe(C, [(.62, .15), (.59, .23), (.45, .33), (.355, .65), (.31, 2.2), (.36, 2.46), (.5, 2.58), (.52, 2.72), (.36, 2.78)], seg=28)
     for a in (45, 135, 225, 315):
-        q = math.radians(a); p.box(C, (.34, .09, .42), (math.cos(q) * .5, math.sin(q) * .5, .34), rot=(0, 0, q), bevel=.02, seg=1)
+        q = math.radians(a); old = set(p.bm().verts); p.box(C, (.4, .09, .5), (math.cos(q) * .49, math.sin(q) * .49, .37), rot=(0, 0, q), bevel=.02, seg=1)
+        for v in p.bm().verts:                                                       # a gusset: the top slopes down to the toe
+            if v not in old: v.co.z -= max(0, v.co.z - .2) * .85 * max(0, min(1, (math.hypot(v.co.x, v.co.y) - .36) / .32))
     p.box(C, (1.0, .92, 1.0), (0, 0, 3.24), bevel=.12, seg=2)
     p.lathe(C, [(.07, -.3), (.17, -.3), (.2, -.27), (.21, -.13), (.4, -.12), (.42, -.09), (.42, .0)], (0, -.45, Z0), axis='Y', seg=22)
-    for i in range(6):
-        a = TAU * i / 6 + .3; hexa(p, B, .04, .045, (.31 * math.cos(a), -.578, Z0 + .31 * math.sin(a)), (0, -1, 0), i * 1.1)
+    for i in range(6): a = TAU * i / 6 + .3; p.lathe(B, [(.042, 0), (.035, -.042), (0, -.042)][::-1], (.31 * math.cos(a), -.574, Z0 + .31 * math.sin(a)), axis='Y', seg=6)
     p.cyl('Steel' + s, .075, .3, (0, -.86, Z0), axis='Y', seg=12, bevel=0, caps=False)
     p.lathe(C, [(.32, 3.72), (.29, 3.87), (.17, 3.9), (.15, 3.99), (.06, 4.0)], seg=22)
-    for x in (-.515, .515): p.box(C, (.06, .5, .5), (x, 0, 3.24), bevel=.02, seg=1)
+    for x in (-.515, .515):
+        p.box(C, (.06, .56, .56), (x, 0, 3.24), bevel=.02, seg=1); q = Vector((0, 0, 1)).rotation_difference(Vector((x, 0, 0))).to_matrix().to_4x4()
+        for i, (y, z) in enumerate(((-.22, -.22), (.22, -.22), (.22, .22), (-.22, .22))): p.lathe(B, [(.034, 0), (.028, .032), (0, .032)], (math.copysign(.543, x), y, 3.24 + z), rot=q @ Matrix.Rotation(i * .9, 4, 'Z'), seg=6)
     p.box(C, (.3, .08, 1.6), (.32, .19, 4.4), bevel=.02, seg=1); p.box(C, (.76, .3, .09), (.24, .06, 5.19), bevel=.025, seg=1)
-    p.box(C, (.6, .1, .24), (0, -.29, 1.9), bevel=.02, seg=1)                        # the pad cast for the number plate
+    p.box(C, (.72, .28, .34), (0, -.2, 1.9), bevel=.035, seg=1)                        # the pad cast for the number plate
     return metres(p)
 
 
 def wheel(s):
     p = piece('PedestalWheel', 1100, 'hand', s); K = 'Wheel' + s
-    p.torus(K, .75, .075, (0, W0, Z0), axis='Y', seg=30, side=11)
+    p.torus(K, .75, .075, (0, W0, Z0), axis='Y', seg=32, side=11)
     for i in range(5):
         a = TAU * i / 5 + TAU / 4; c, n = math.cos(a), math.sin(a); rings = []
-        for r, w, t, dy in ((.12, .085, .06, .0), (.32, .055, .045, .05), (.56, .052, .042, .03), (.735, .088, .05, 0)):
+        for r, w, t, dy in ((.13, .11, .1, .0), (.27, .058, .048, .03), (.58, .05, .042, .02), (.735, .078, .054, 0)):
             rings.append([(c * r - n * w * math.cos(k), W0 + dy + t * math.sin(k), Z0 + n * r + c * w * math.cos(k)) for k in [TAU * j / 8 for j in range(8)]])
         loft(p, K, rings)
-    p.lathe(K, [(0, -.17), (.1, -.17), (.165, -.13), (.18, .08), (.16, .1), (0, .1)], (0, W0, Z0), axis='Y', seg=21)
+    p.lathe(K, [(.07, -.175), (.12, -.17), (.175, -.12), (.18, .1)], (0, W0, Z0), axis='Y', seg=21)
     hexa(p, 'Steel' + s, .085, .07, (0, W0 - .165, Z0), (0, -1, 0), .4)
     return metres(p)
 
@@ -63,9 +66,9 @@ def scale(s):
     p = piece('PedestalScale', 400, 'hand', s); F, R = 'Scale' + s, 'Brass' + s
     def screw(x, y, z): p.lathe('Screw' + s, [(0, -.018), (.026, -.013), (.032, .004)], (x, y, z), axis='Y', seg=8)
     p.box(F, (.62, .05, 1.06), (.4, .12, 4.55), bevel=.014, seg=1, design=sheet)
-    for z in (4.09, 5.01): screw(.65, .095, z)
-    p.box('Plate' + s, (.66, .04, .28), (0, -.36, 1.9), bevel=.012, seg=1)
-    for x in (-.28, .28): screw(x, -.38, 1.9)
+    for z in (4.085, 5.043): screw(.4, .095, z)
+    p.box('Plate' + s, (.62, .04, .25), (0, -.36, 1.9), bevel=.012, seg=1)
+    for x in (-.268, .268): screw(x, -.38, 1.9)
     p.part('_Pointer', 'slides .6 studs with the brass spindle, OPEN at the top')
     p.lathe(R, [(.06, 3.5), (.056, 4.86), (0, 4.872)], seg=12)
     p.lathe(R, [(.06, 4.66), (.105, 4.672), (.105, 4.768), (.06, 4.78)], seg=12)
@@ -123,11 +126,11 @@ def broken(nb, col, rr, met, h, d, seed, primer=(.17, .05, .032), deep=.32, clea
 FOOT = {'': [((-.3, -.75, .13), (.22, .05, .07), 1.0), ((.18, -.77, .15), (.09, .04, .05), 1.0), ((.74, -.66, .12), (.06, .1, .1), .9), ((-.75, .3, .15), (.05, .14, .05), 1.0),      # boots at the front edge, a trolley on the corner
              ((-.4, -.4, .53), (.09, .09, .05), .9), ((.42, -.42, .5), (.05, .05, .08), 1.0),                                                                        # toe caps on the ribs
              ((.5, -.4, 2.86), (.07, .09, .1), .9), ((-.47, -.42, 3.6), (.05, .07, .1), 1.0), ((.32, -.47, 2.84), (.12, .05, .045), 1.0),                             # spanner and bucket on the gearbox
-             ((.29, -.52, 3.17), (.055, .05, .05), 1.0), ((.4, 0, 4.9), (.08, .05, .16), 1.0), ((.56, -.09, 5.21), (.07, .035, .035), 1.0), ((-.13, -.34, 1.2), (.075, .1, .07), 1.0), ((-.05, -.36, 1.02), (.035, .08, .05), 1.0)],
+             ((.29, -.52, 3.17), (.055, .05, .05), 1.0)],
         'B': [((.35, -.75, .12), (.26, .05, .08), 1.0), ((-.12, -.76, .15), (.06, .04, .05), 1.0), ((-.74, -.7, .13), (.07, .08, .09), .9), ((.75, .1, .15), (.05, .2, .05), 1.0),
               ((.42, -.4, .53), (.11, .08, .06), .9), ((-.36, -.44, .32), (.05, .06, .1), 1.0),
               ((-.5, -.41, 2.84), (.09, .09, .07), .9), ((.48, -.42, 3.45), (.045, .07, .13), 1.0), ((-.1, -.47, 2.8), (.1, .06, .05), 1.0),
-              ((-.33, -.53, 3.5), (.05, .05, .06), 1.0), ((.4, 0, 4.2), (.08, .05, .12), 1.0), ((-.12, -.08, 5.2), (.08, .06, .06), .9), ((.15, -.3, 1.4), (.05, .1, .08), 1.0), ((.2, -.33, .82), (.06, .1, .045), 1.0)]}
+              ((-.33, -.53, 3.5), (.05, .05, .06), 1.0)]}
 
 
 def cast(nb, s='', seed=0.0):
@@ -139,7 +142,7 @@ def cast(nb, s='', seed=0.0):
     line = nb.mul(near(nb, nb.add(x, nb.mul(nb.sub(wave, .5), .012)), 0, .006, .014), nb.mul(nb.smooth(nb.noise(7, 3, .5, seed=seed + 8.0), .44, .6), nb.mul(nb.smooth(z, .3, .4), nb.smooth(z, 3.68, 3.6)))); h = nb.add(h, nb.mul(line, .7))
     d, rough = field(nb, pos, FOOT[s], seed)
     e = nb.edge(.0042, .02, .2)                                                                 # hard edges near the floor and on the box lose paint first
-    low = nb.smooth(z, .75, .1); d = least(nb, d, nb.sub(nb.add(1.62, nb.mul(rough, .95)), nb.mul(e, nb.add(.34, nb.mul(low, .22)))))
+    low = nb.smooth(z, .75, .1); d = least(nb, d, nb.sub(nb.add(1.95, nb.mul(rough, .95)), nb.mul(e, nb.add(.5, nb.mul(low, .38)))))
     col, rr, met, h = broken(nb, col, rr, 0.0, h, d, seed)
     # old water stood on this floor: a pale line at half a stud, brown below it
     wob = nb.mul(nb.sub(nb.noise(5, 5, .6, seed=seed + 4.4), .5), .1); lv = nb.add(z, wob); tide = nb.mul(near(nb, lv, .56, .006, .018), nb.smooth(fine, .35, .6)); wet = nb.mul(nb.smooth(lv, .57, .53), nb.sub(1.0, up))
@@ -154,14 +157,14 @@ def cast(nb, s='', seed=0.0):
     col = nb.mixc(nb.mul(oil, .86), col, nb.mixc(fine, (.012, .01, .008), (.035, .026, .015))); rr = nb.mixf(oil, rr, nb.add(.2, nb.mul(fine, .22))); h = nb.add(h, nb.mul(oil, .18)); met = nb.mul(met, nb.sub(1.0, oil))
     # rust weeps from the foot bolts and from under the cover, downhill
     weep = 0.0
-    for bx, by in ((-.58, -.58), (.58, -.58), (.58, .58), (-.58, .58)):
-        q = nb.math('SQRT', nb.add(nb.mul(nb.sub(x, bx), nb.sub(x, bx)), nb.mul(nb.sub(y, by), nb.sub(y, by)))); weep = most(nb, weep, nb.mul(nb.smooth(nb.add(q, nb.mul(rough, .05)), .23, .12), nb.smooth(z, .3, .2)))
+    for bx, by, wide, ox, oy, amt in (((-.58, -.58, .17, .05, -.03, .8), (.58, -.58, .1, 0, 0, .45), (.58, .58, .2, .04, .05, .9), (-.58, .58, .13, -.03, 0, .6)) if not s else ((-.58, -.58, .1, 0, -.02, .5), (.58, -.58, .19, .03, -.06, .85), (.58, .58, .12, 0, 0, .5), (-.58, .58, .17, -.05, .03, .8))):
+        bx, by = bx + ox, by + oy; q = nb.math('SQRT', nb.add(nb.mul(nb.sub(x, bx), nb.sub(x, bx)), nb.mul(nb.sub(y, by), nb.sub(y, by)))); weep = most(nb, weep, nb.mul(nb.mul(nb.smooth(nb.add(q, nb.mul(rough, .13)), wide + .06, wide - .05), nb.smooth(z, .3, .2)), amt))
     sx, end = (.17, 2.86) if s else (-.25, 2.9); drip = nb.mul(fr, nb.mul(near(nb, nb.add(gx, nb.mul(nb.sub(fine, .5), .03)), sx, .012, .03), nb.mul(nb.smooth(z, end, 3.12), nb.smooth(z, 3.2, 3.14))))
-    weep = nb.mul(most(nb, weep, nb.mul(drip, .8)), nb.add(.45, nb.mul(fine, .6))); col = nb.mixc(weep, col, nb.mixc(fine, (.1, .035, .014), (.24, .1, .036))); rr = nb.mixf(weep, rr, .88)
+    weep = nb.mul(most(nb, weep, nb.mul(drip, .8)), nb.add(.45, nb.mul(fine, .6))); col = nb.mixc(weep, col, nb.mixc(fine, (.055, .021, .01), (.16, .066, .026))); rr = nb.mixf(weep, rr, .88)
     return col, rr, met, h
 
 
-GRIP = {'': (152, 28), 'B': (118, 334)}          # degrees round the rim where two hands take it
+GRIP = {'': ((158, .86, .8), (34, .55, 1.0)), 'B': ((112, .6, 1.0), (330, .84, .85))}          # degrees round the rim where two hands take it
 
 
 def rim(nb, s='', seed=0.0):
@@ -169,14 +172,18 @@ def rim(nb, s='', seed=0.0):
     big, fine = nb.noise(6, 6, .6, seed=seed), nb.noise(75, 5, .62, seed=seed + 1.2); sand = nb.noise(170, 3, .5, seed=seed + 2.0)
     col = nb.mixc(big, [c * .66 for c in RED], [c * 1.1 for c in RED]); col = nb.mixc(nb.smooth(fine, .45, .8, 0, .4), col, [c * .5 for c in RED]); rr = nb.add(.34, nb.mul(fine, .22)); h = nb.add(nb.mul(sand, .1), nb.mul(nb.noise(30, 4, .5, seed=seed + 4.0), .3))
     outer = nb.smooth(r, .64, .7); hold = .0
-    for a in GRIP[s]:
-        q = math.radians(a); hold = most(nb, hold, nb.smooth(nb.mul(nb.add(nb.mul(x, math.cos(q)), nb.mul(dz, math.sin(q))), inv), .72, .97))
-    face = nb.add(.45, nb.mul(nb.smooth(n[1], .5, -.6), .55)); touch = nb.mul(outer, nb.mul(face, nb.add(.3, nb.mul(hold, .7))))      # the whole rim passes through the hands, two places most
+    for a, lo, amt in GRIP[s]:
+        q = math.radians(a); hold = most(nb, hold, nb.mul(nb.smooth(nb.mul(nb.add(nb.mul(x, math.cos(q)), nb.mul(dz, math.sin(q))), inv), lo, .97), amt))
+    out = nb.mul(nb.add(nb.mul(n[0], x), nb.mul(n[2], dz)), inv); crown = nb.smooth(nb.add(nb.mul(n[1], -.72), nb.mul(out, .62)), -.12, 1.0)      # palms rub the front and outside of the tube, never its back
+    touch = nb.mul(outer, nb.mul(crown, nb.add(.34, nb.mul(hold, .66))))
     d, rough = field(nb, pos, [((.05, W0 - .04, Z0 - .82), (.09, .06, .04), .8), ((.36 if s else -.3, W0 - .02, Z0 + .2), (.05, .06, .04), 1.0), ((.13, W0 - .12, Z0 - .1), (.05, .07, .05), 1.0)], seed)
-    d = least(nb, d, nb.add(nb.sub(1.75, nb.mul(touch, 1.05)), nb.mul(rough, .55)))
+    d = least(nb, d, nb.add(nb.sub(1.9, nb.mul(touch, .78)), nb.mul(rough, .72)))
     col, rr, met, h = broken(nb, col, rr, 0.0, h, d, seed, primer=(.2, .16, .1), deep=.22, clean=.1)      # grey-buff undercoat below red
     # rubbed iron where the palms go: no edge, it only gets brighter and smoother
-    palm = nb.mul(nb.smooth(nb.add(touch, nb.mul(nb.sub(nb.noise(16, 5, .6, seed=seed + 9.0), .5), .5)), .72, 1.0), nb.smooth(d, .98, .6)); col = nb.mixc(nb.mul(palm, .85), col, nb.mixc(fine, (.11, .1, .09), (.27, .25, .22))); rr = nb.mixf(palm, rr, nb.add(.24, nb.mul(fine, .22))); met = nb.mixf(palm, met, .85)
+    soft = nb.add(touch, nb.add(nb.mul(nb.sub(nb.noise(11, 5, .62, seed=seed + 9.0), .5), .95), nb.mul(nb.sub(nb.noise(60, 5, .65, seed=seed + 12.0), .5), .5)))
+    thin, under, palm = nb.smooth(soft, .3, .62), nb.smooth(soft, .6, .66), nb.smooth(soft, .64, .82)      # the red goes dark and thin, then the undercoat shows, then steel the palms keep clean
+    col = nb.mixc(nb.mul(thin, .55), col, (.075, .014, .01)); rr = nb.mixf(thin, rr, .26); col = nb.mixc(nb.mul(under, .8), col, (.085, .066, .045))
+    col = nb.mixc(palm, col, nb.mixc(nb.noise(12, 5, .6, stretch=(1, .3, 1), seed=seed + 14.0), (.17, .152, .13), (.31, .285, .25))); rr = nb.mixf(palm, rr, nb.add(.31, nb.mul(fine, .14))); met = nb.mixf(palm, met, .9); h = nb.mixf(palm, h, -.08)
     film = nb.mul(outer, nb.mul(nb.smooth(big, .4, .7), .35)); col = nb.mixc(film, col, (.035, .024, .015))                               # hand dirt on the paint that is left
     ao = nb.ao(.03); hub = nb.mul(nb.smooth(nb.add(r, nb.mul(nb.sub(fine, .5), .16)), .24, .12), .8); g = most(nb, hub, nb.mul(nb.smooth(nb.sub(1.0, ao), .35, .85), .6))
     col = nb.mixc(g, col, (.018, .014, .01)); rr = nb.mixf(g, rr, nb.add(.3, nb.mul(fine, .35))); met = nb.mul(met, nb.sub(1.0, g))
@@ -189,8 +196,8 @@ SURF_W = {}
 def ink_map():
     """OPEN and SHUT with five marks between them, engraved and filled. White = ink."""
     if 'm' not in INK:
-        W, H = 744, 1272; px = lambda u: u * 1200; row = lambda z: H - px(z - 4.02); items = [('OPEN', px(.462), row(4.96), px(.082)), ('SHUT', px(.462), row(4.36), px(.082))]
-        m = sans_mask(W, H, items)[..., ] ; m = np.array(m, float)
+        W, H = 744, 1272; px = lambda u: u * 1200; row = lambda z: H - px(z - 4.02); items = [('OPEN', px(.462), row(4.96), px(.082)), ('SHUT', px(.462), row(4.36), px(.09))]
+        m = sans_mask(W, H, items)[...] ; m = np.array(m, float)
         for k in range(5):
             z = 4.36 + k * .15; a = int(row(z)); long = k in (0, 4); m[a - 6:a + 6, int(px(.262)):int(px(.262 + (.05 if not long else .062)))] = 1
         for z0, z1 in ((4.36, 4.96),): m[int(row(z1)) - 6:int(row(z0)) + 6, int(px(.252)):int(px(.262))] = 1
@@ -201,13 +208,13 @@ def ink_map():
 def enamel_plate(nb, s='', seed=0.0, scale=True):
     x, y, z = pos = studs(nb); n = nb.nrm(); fr = nb.smooth(n[1], -.8, -.95); fine = nb.noise(80, 5, .6, seed=seed + 1.0); big = nb.noise(8, 6, .62, seed=seed)
     col = nb.mixc(big, [c * .7 for c in CREAM], CREAM); col = nb.mixc(nb.smooth(fine, .5, .8, 0, .3), col, [c * .55 for c in CREAM]); rr = nb.add(.26, nb.mul(fine, .18)); h = nb.mul(nb.noise(60, 3, .5, seed=seed + 2.0), .06)
-    if scale: marks = [((.69, .1, 4.06 if s else 5.04), (.06, .06, .05), .9), ((.12, .1, 4.8 if s else 4.16), (.04, .05, .07), 1.0), ((.65, .1, 5.01 if s else 4.09), (.052, .05, .048), .7)]
-    else: marks = [((-.32 if s else .31, -.38, 1.8), (.05, .05, .045), .9), ((.28 if s else -.28, -.38, 1.9), (.05, .05, .046), .7), ((.05 if s else -.1, -.38, 2.04), (.09, .05, .022), 1.0)]
+    if scale: marks = [((.7, .1, 4.04), (.07, .06, .05), .9)] if s else [((.1, .1, 4.05), (.045, .06, .075), .9)]      # a spanner slipped at a lower corner
+    else: marks = [((-.31 if s else .3, -.38, 1.79), (.05, .05, .04), .9)]
     if scale:
-        m = nb.mul(nb.xyz(nb.img(ink_map()))[0], fr); worn = nb.smooth(nb.noise(45, 5, .65, seed=seed + 7.0), .3, .42); col = nb.mixc(nb.mul(m, nb.add(.55, nb.mul(worn, .4))), col, (.016, .015, .014)); rr = nb.mixf(m, rr, .7); h = nb.add(h, nb.mul(m, -.45))
-    d, rough = field(nb, pos, marks, seed); d = least(nb, d, nb.sub(nb.add(1.7, nb.mul(rough, .9)), nb.mul(nb.edge(.003, .02, .2), .42)))
+        m = nb.mul(nb.xyz(nb.img(ink_map()))[0], fr); worn = nb.smooth(nb.noise(45, 5, .65, seed=seed + 7.0), .36, .56); col = nb.mixc(nb.mul(m, nb.add(.55, nb.mul(worn, .4))), col, (.016, .015, .014)); rr = nb.mixf(m, rr, .7); h = nb.add(h, nb.mul(m, -.45))
+    d, rough = field(nb, pos, marks, seed); d = least(nb, d, nb.sub(nb.add(2.3, nb.mul(rough, .9)), nb.mul(nb.edge(.003, .02, .2), .7)))
     col, rr, met, h = broken(nb, col, rr, 0.0, h, d, seed, primer=(.03, .035, .05), deep=.3)                      # vitreous enamel: blue-black ground coat under the cream
-    screws = ((.65, 4.09), (.65, 5.01)) if scale else ((-.28, 1.9), (.28, 1.9)); weep = 0.0
+    screws = ((.4, 4.085), (.4, 5.043)) if scale else ((-.268, 1.9), (.268, 1.9)); weep = 0.0
     for sx, sz in screws:
         wx = nb.add(nb.sub(x, sx), nb.mul(nb.sub(nb.noise(20, 4, .5, seed=seed + sz), .5), .05)); below = nb.sub(sz, z)
         weep = most(nb, weep, nb.mul(nb.smooth(nb.math('ABSOLUTE', wx), .034, .008), nb.mul(nb.smooth(below, -.01, .02), nb.smooth(nb.add(below, nb.mul(nb.sub(fine, .5), .1)), .2, .03))))
@@ -238,7 +245,7 @@ def steel(nb, s='', seed=0.0):
     return nb.mixc(g, nb.mixc(ring, (.13, .12, .11), (.33, .31, .28)), (.016, .013, .01)), nb.mixf(g, nb.add(.26, nb.mul(fine, .2)), .4), nb.mixf(g, .9, .3), nb.mul(fine, .1)
 
 
-SLOTS = {'': [(.65, 4.09, .4), (.65, 5.01, 1.9), (-.28, 1.9, 1.2), (.28, 1.9, -.3), (.165, 4.72, .9)], 'B': [(.65, 4.09, 2.4), (.65, 5.01, .1), (-.28, 1.9, -.7), (.28, 1.9, .8), (.165, 4.72, 1.7)]}
+SLOTS = {'': [(.4, 4.085, .4), (.4, 5.043, 1.9), (-.268, 1.9, 1.2), (.268, 1.9, -.3), (.165, 4.72, .9)], 'B': [(.4, 4.085, 2.4), (.4, 5.043, .1), (-.268, 1.9, -.7), (.268, 1.9, .8), (.165, 4.72, 1.7)]}
 SPECS = {}
 for _s, _q in (('', 0.0), ('B', 31.7)):
     SPECS.update({'Cast' + _s: (cast, dict(s=_s, seed=_q)), 'Wheel' + _s: (rim, dict(s=_s, seed=_q)), 'Scale' + _s: (enamel_plate, dict(s=_s, seed=_q)), 'Plate' + _s: (enamel_plate, dict(s=_s, seed=_q + 5, scale=False)),
@@ -268,7 +275,9 @@ def look(objs, views, res):
         if kind == 'AREA': d.size = size
         return o
     warm = lamp('AREA', (-4.5, -4.5, 9.5), (0, 0, 2.5), (1, .78, .52), .5); cool = lamp('AREA', (9, -8, 8), (2, 0, 2.5), (.6, .78, 1), 1.5); torch = lamp('SPOT', (0, 0, 0), (0, 0, 1), (.95, .97, 1)); torch.data.spot_size = math.radians(52); torch.data.spot_blend = .8; torch.data.shadow_soft_size = .01
+    pick = ARGS[ARGS.index('--views') + 1].split(',') if '--views' in ARGS else None
     for name, at, to, lens, light in views:
+        if pick and name not in pick: continue
         at, to = Vector(at), Vector(to); cam.data.angle = math.radians(lens); cam.location = at * STUD; cam.rotation_euler = (to - at).to_track_quat('-Z', 'Y').to_euler(); on = light == 'torch'
         warm.data.energy = 5 if on else 95; cool.data.energy = 2 if on else 32; bg.inputs[1].default_value = .12 if on else .5; hand = at + Vector((.5, 0, -.4)); torch.location = hand * STUD; torch.rotation_euler = (to - hand).to_track_quat('-Z', 'Y').to_euler(); torch.data.energy = 60 * ((to - at).length * STUD) ** 2 if on else 0
         sc.render.filepath = os.path.join(PREV, name + '.png'); bpy.ops.render.render(write_still=True); log('look', name)
