@@ -48,3 +48,6 @@ Seen in Edit on 24 December: the old `F4DialConsole2` parts and `DialFace` are f
 
 ## One question before we publish: `Workspace.BWLiftTest` (lead, 12:30 AM)
 The folder holds 695 objects: five `PeekRig` copies, ten lamps and loose parts. No script in git names it. Is it left over from your lift door work? If you don't need it, please delete it. We leave it alone. Place saved as v1921 with it inside, not published.
+
+## Is `workspace.BW_PlayLock` still yours? (lead, 24 December, 8:05 AM)
+It has stood at 2 since 23 December, about 4 PM (`BW_PlayLockAt` 1798059617). We take it as left over: nobody else was in the place, so our Floor 3 session ran short playtests and saved v1921, v1924 and v1925 while it was set. We did not clear it. If it is old, please clear it. If you still need it, write that here and we stop playtests until you are done.
