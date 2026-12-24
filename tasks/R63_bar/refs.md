@@ -14,3 +14,18 @@ Found 23 December 2026. No photo of black liquid running into a floor drain insi
 | 5 | [Filter house, Taf Fechan, Merthyr Tydfil](https://historicengland.org.uk/images-books/photos/item/BL29041/005) (Historic England BL29041/005) | 1927 | **The floor, worn.** Concrete walkway in slabs, patchy sheen along the middle where people walk |
 
 **Real size.** None of the photos gives a measure. Film width comes from the plan: 3.4 to 4.8 studs is 95 to 134 cm. The thickness, .12 stud or 3.4 cm, is about ten times a real oil film. That is on purpose: a true one would read as a flat stain from standing height.
+
+## Batch 3: work at hand (B1, B3, B4, B5, C1). Gate 1 in progress
+Found 23 December 2026. A line counts only if I looked at the photo itself.
+
+### C1, the lab comparator (`F3Comparator`)
+| # | Photo | Year | What I take from it |
+|---|---|---|---|
+| 1 | [Lovibond Model 1000 comparator with lighting cabinet](https://collection.sciencemuseumgroup.org.uk/objects/co429980/lovibond-model-1000-colour-comparator-with-lighting-cabinet-and-colour-disc) (British, Tintometer Ltd, Science Museum 1971-365) | in the museum by 1971 | **The unit.** A plain box, deeper than wide, pale grey-green sheet metal with a black front. A black knurled eyepiece sticks out of the front. No size given |
+| 2 | [Chart recorder type 2007, Vitatron UK](https://collection.sciencemuseumgroup.org.uk/objects/co421690/chart-recorder-type-2007-by-vitatron-uk-ltd-also-marked-mse-fison) (Science Museum) | catalogued 1970 to 1996 | **The recorder.** Flat bed, sage green case, black side panels, small black knobs with yellow caps, paper roll at the front, pen carriage across the back. 14 x 39 x 35 cm |
+
+### B4, the filter pedestal (`F3FilterPedestal`)
+| # | Photo | Year | What I take from it |
+|---|---|---|---|
+| 1 | [Primary filter house, Kempton Park](https://archive.thameswater.co.uk/archive/heritage-days-out/kempton-steam-museum/1152628-interior-of-primary-filter-house-at-kempton) (British, Thames Water) | 5 September 1938, on the plate | **Upright handwheels** along the filter gallery at rail height, facing the walkway. Dark glazed tiles to waist height, white above |
+| 2 | [Filter house, Sandfields, Lichfield](https://historicengland.org.uk/images-books/photos/item/BL28641/006) (British, Historic England BL28641/006) | September 1926 | **How the gear repeats:** the same set of pipes, rods and handwheels at every filter, both sides of a chequered walkway |
