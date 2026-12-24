@@ -1,18 +1,21 @@
 """Turns the inside-out faces of the service truck: the axle housing, the lip of both hub rims and their back plates.
+The back plate's edge moves .06 studs out to the rim: turned but too small it left a slit you could see the street through.
 The rim barrel stays as it is: it is one sheet, seen from the inside, so turning it would open a hole in the wheel.
 
   blender -b --factory-startup --python-exit-code 1 --python tools/studio/r55/truck_turn.py
 
 Reads YARD/truck/YardTruck.fbx, writes YARD/truck_turn: YardTruck.fbx (all meshes) and TruckTurn.fbx (the three to upload).
-Shape, texture layout, names and materials stay the same; the script checks every triangle of the new file against the old one.
+Everything else stays the same; the script checks every triangle of the new file against the old one.
 """
 import os
 
 import bpy
 import numpy as np
+from mathutils import Vector
 
 Y = r"C:\Users\chinm\Downloads\BlackWaterModels\YARD"
 OUT = Y + r"\truck_turn"
+PLATE = .815                                                                   # radius of the back plate, .74 before
 THREE = ("Truck_HubFront", "Truck_HubRear", "Truck_Chassis")
 
 
@@ -99,6 +102,12 @@ for k in THREE:
         for l in m.polygons[i].loop_indices:
             ns[l] = new[i][m.loops[l].vertex_index]
     m.normals_split_custom_set(ns)
+    if "Hub" in k:                                                           # studs in Roblox axes: x along the axle, file axes scaled by the object
+        v, back = studs(obs[k]), obs[k].matrix_world.inverted()
+        for i in np.flatnonzero((v[:, 0] < -.305) & (abs(np.hypot(v[:, 1], v[:, 2]) - .74) < .006)):
+            x, y, z = v[i] * [1, PLATE / .74, PLATE / .74]
+            m.vertices[i].co = back @ Vector((-x, z, y))
+        m.update()
 write("YardTruck.fbx", obs.values())
 write("TruckTurn.fbx", [obs[k] for k in THREE])
 for f in ("YardTruck.fbx", "TruckTurn.fbx"):
@@ -107,9 +116,10 @@ for f in ("YardTruck.fbx", "TruckTurn.fbx"):
     for k, o in got.items():
         (a, fa, area), (b, fb, _) = old[k], corners(o)
         assert a.shape == b.shape, k + " has another number of triangles"
+        moved = abs(a[:, :, :3] - b[:, :, :3]).max((1, 2)) > 1e-4
         big = area > 1e-6
         back = (fa * fb).sum(1) < 0
         want = np.where(back[:, None, None], -1, 1) * a[:, :, 5:]
         off = np.degrees(np.arccos(np.clip((want * b[:, :, 5:]).sum(2), -1, 1)))[big]
-        print(f, k, "triangles", len(a), "turned", int((back & big).sum()), "of", turned.get(k, 0), "| place off %.5f studs, texture off %.6f, normal off %.2f deg"
+        print(f, k, "triangles", len(a), "moved", int(moved.sum()), "turned", int((back & big).sum()), "of", turned.get(k, 0), "| place off %.5f studs, texture off %.6f, normal off %.2f deg"
               % (abs(a[:, :, :3] - b[:, :, :3]).max(), abs(a[:, :, 3:5] - b[:, :, 3:5]).max(), off.max()), [s.name for s in o.data.materials])

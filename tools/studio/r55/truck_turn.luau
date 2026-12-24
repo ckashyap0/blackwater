@@ -21,7 +21,8 @@ if DRY then
 	return table.concat(out, '\n')
 end
 assert(raw, 'package missing')
-local backup = Instance.new('Folder')
+-- a second run (a better version of the same meshes) keeps the first backup, which holds the originals
+local backup = SS.BackupR55:FindFirstChild('TruckTurn') or Instance.new('Folder')
 backup.Name = 'TruckTurn'
 for _, old in todo do
 	local new = assert(raw:FindFirstChild(old.Name, true), 'mesh missing ' .. old.Name):Clone() -- never edit the package itself
@@ -70,10 +71,10 @@ for _, old in todo do
 	for _, t in old:GetTags() do
 		new:AddTag(t)
 	end
-	new:SetAttribute('R55Turned', old.MeshId)
+	new:SetAttribute('R55Turned', old:GetAttribute('R55Turned') or old.MeshId)
 	local parent = old.Parent
 	old:SetAttribute('BackupOf', old:GetFullName())
-	old.Parent = backup
+	old.Parent = if old:GetAttribute('R55Turned') then nil else backup
 	new.Parent = parent
 	out[#out + 1] = 'DONE '
 		.. new:GetFullName()
