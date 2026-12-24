@@ -184,7 +184,7 @@ Backup `BackupR60.B3_Stations` (`L3.04_Interactables`, `L3.07_StepGauges`, the p
 
 ### B4. Filter stands that face the player
 - **Solves** F3-31 (G3, M1). **Priority** 1. **Size** medium. **Place** `L3.06_Props.Hall.BedStand1` to `6`, `BedWheel1` to `6`, targets `BedStand1` to `6` and `F4Wheel`.
-- **Model `F3FilterPedestal`:** cast pedestal 3.4 high with a square foot and four bolts, a gearbox on top, a rising brass spindle, a scale from OPEN to SHUT with a pointer, one plate `FILTER 1` to `6`. Wheel 1.65 across on the side towards the player, oxide red, worn bright at the grip. Separate Models inside it: `Body`, `Wheel`, `Pointer` (Ref `BedPointer<i>`). **Keep the Refs that scripts and checks use:** the wheels are `BedWheelProp1`, `2`, `3`, `5`, `6` and `F4WheelProp`, and each target's `SpinRef` names its wheel. Repoint the outline link of each target to the new wheel (`tools/studio/r59/outlines.lua` shows how they were set). `FiltrationController` moves `BedPointer<i>` from the target's `EHWorkProgress`, because the controller turns only one part per target. At most 3,500 triangles.
+- **Model `F3FilterPedestal`:** cast pedestal with a square foot and four bolts, the wheel's centre 3.4 studs up (the scale above it reaches 5.2), a gearbox on top, a rising brass spindle, a scale from OPEN to SHUT with a pointer, one plate `FILTER 1` to `6`. Wheel 1.65 across on the side towards the player, oxide red, worn bright at the grip. Separate Models inside it: `Body`, `Wheel`, `Pointer` (Ref `BedPointer<i>`). **Keep the Refs that scripts and checks use:** the wheels are `BedWheelProp1`, `2`, `3`, `5`, `6` and `F4WheelProp`, and each target's `SpinRef` names its wheel. Repoint the outline link of each target to the new wheel (`tools/studio/r59/outlines.lua` shows how they were set). `FiltrationController` moves `BedPointer<i>` from the target's `EHWorkProgress`, because the controller turns only one part per target. At most 3,500 triangles.
 - **Place it** at the old post's spot, turned so the wheel points to the middle aisle: wheel centre at |x| 66.6, y -289.1, z unchanged. Move targets and `F4Wheel` by the same step. The gauge of Filter 4 goes with B5.
 - **Filter 4:** the film `Reach4` must still cover the wheel. Its path ends at (66.4,-110.6), 2.2 studs from the wheel now and .6 from the new place, inside `Config.Light.Cover` (3). No change to the reach.
 - **Bypass stand:** see D1.
@@ -198,7 +198,7 @@ Backup `BackupR60.B3_Stations` (`L3.04_Interactables`, `L3.07_StepGauges`, the p
 |---|---|---|
 | `GaugeDosing` | Round-cornered cast case 1.6 x 1.1 on the pump's own pipe | On the front of feed pipe B, centre (-91,-277.1,-64.1), facing +z to the player at the valve. (Lead, 23 December: the first place, x -97.6, hung 1.7 studs off the end of the skid with nothing to hold it. This one is clear, and 0.6 studs from Marty's tag on feed pipe A) |
 | `GaugeFan` | Part of the new starter (E3) | Upper third of its door |
-| `GaugeF4` | Case 1.6 x 1.1 on the pedestal's shoulder | Above Filter 4's wheel, y -287.6 |
+| `GaugeF4` | Case 1.6 x 1.1 on the pedestal's shoulder | Beside the OPEN/SHUT scale, 1.4 studs to the side on its own arm from the gearbox, y -287.6 (lead, 24 December: the scale stands above the wheel) |
 | `GaugeBreaker1` to `4` | Label strip 1.8 x .5 above the handle, not over the windows | On each cabinet's own door |
 | `GaugeHeader` | Part of the new console (D2) | Its sloping desk |
 | `GaugeWheel` | Case 1.6 x 1.1 on the main (D1) | Left of the wheel at eye height |

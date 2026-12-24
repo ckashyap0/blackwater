@@ -142,7 +142,11 @@ function Checks.Run()
   local okA,whyA=use(defs,'BW3Analyse');assert(not okA and whyA=='NeedWindow' and not f._analyse,'the analyser ran without the scope window')
   local sr=win._scope;assert(type(m:GetAttribute('ScopeRef'))=='string' and type(m:GetAttribute('DoseLog'))=='string','window answers not published')
   assert(not win:Check('Scope',{sr[1],sr[2]%9+1}) and not win:Check('Scope',sr[1]) and win:Check('Scope',{sr[1],sr[2]}),'scope check')
-  win:_Finish('Scope',P);assert(f._analyse,'a matched scope did not start the analyser');f._analyse.progress=100;f:_Step(.2);assert(f._stage=='Beds')
+  win:_Finish('Scope',P);assert(f._analyse,'a matched scope did not start the analyser');assert(m:GetAttribute('SamplesInUnit')==true,'the bottles are not in the unit')
+  -- (R60 C1) nobody is near it (the fixture has no crew): it runs, answers, and only then the filters start
+  for _=1,26 do f:_Step(.2) end;assert(m:GetAttribute('AnalysedAt') and f._stage=='Samples' and f._analyse,'no answer after five seconds')
+  assert(m:GetAttribute('TaskText')==Config.Text.Analysed and not enabled.BW3Analyse,'the answer is not on the bar, or the prompt came back')
+  for _=1,21 do f:_Step(.2) end;assert(f._stage=='Beds' and not f._analyse)
   local order=f._order;assert(#order==5 and not table.find(order,4))
   local ok,why=use(defs,'BW3Bed'..order[2]);assert(not ok and why=='WrongBed','out-of-order bed was accepted')
   -- (Dec 11 tasks) a wrong stand opens every filter again
@@ -533,6 +537,21 @@ function Checks.Run()
   end,debug.traceback)
   kit:Destroy();assert(ok,err)
  end)
+ -- (R60 batch 3) the props on the client: a bare floor with stand-in parts
+ test('A reset breaker shows green in the dark, and only its own cabinet',function()
+  local W=require(game.ReplicatedStorage.Game.Shared.Utilities.F3WorkProps)
+  local red,green=Color3.new(.9,.2,.1),Color3.new(.2,.9,.3)
+  assert(W.LampColour({base=red,green=false},false,1)==red and W.LampColour({base=green,green=true},false,1)==green,'lamps changed before the blackout')
+  assert(W.LampColour({base=green,green=true},false,.05).G<.12 and W.LampColour({base=red,green=false},false,.05).R<.12,'a lamp burns in the blackout')
+  assert(W.LampColour({base=green,green=true},true,.05)==green and W.LampColour({base=red,green=false},true,1).R<.05,'a reset cabinet is not green')
+  local v=W.new(template());local n,per=#v._lamps,{};for _,l in v._lamps do per[l.breaker]=(per[l.breaker] or 0)+1 end
+  assert(n==12 and per[1]==3 and per[2]==3 and per[3]==3 and per[4]==3,'expected 3 lamps on each breaker cabinet, found '..n);v:Destroy()
+ end)
+ test('A bottle leaves the hand when the samples go in, or when the floor stops',function()fixture(function(f,defs,m)
+  local seen=0;f._ClearBottles=function()seen+=1 end
+  f:_SamplesIn();assert(seen==1 and m:GetAttribute('SamplesInUnit')==true)
+  f:Stop();assert(seen==2,'a bottle stays in the hand after the floor')
+ end)end)
  return {results=results}
 end
 return Checks

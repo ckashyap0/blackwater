@@ -124,6 +124,13 @@ function Floor:_Noise(pos,amount)if self._marty and pos then pcall(self._marty.N
 -- (R45 playtest) the sample taps in use (Config.Level3.Samples.Taps); the pump house tap is scenery now
 local TAPS=Config.Samples.Taps
 local NEED=#TAPS
+-- (R60 C1) the bottles leave every hand and stand in the lab unit
+function Floor:_SamplesIn()
+ self:_ClearBottles();self.Model:SetAttribute('SamplesInUnit',true)
+end
+function Floor:_ClearBottles()
+ for _,p in game:GetService('Players'):GetPlayers()do if p:GetAttribute('EHL3Samples')~=nil then p:SetAttribute('EHL3Samples',nil) end end
+end
 ------------------------------------------------------------------ stages
 function Floor:_SetStage(stage)
  if self._stage==stage then return end
@@ -180,6 +187,7 @@ function Floor:_Publish()
   if self._tapCount<NEED then
    text=string.format(Config.Text.Samples,self._tapCount,NEED)
    for _,i in TAPS do if not self._taps[i] then table.insert(targets,'SampleTap'..i) end end
+  elseif self._analyse and self._analyse.answer then text=Config.Text.Analysed;targets={'Analyser'}
   elseif self._analyse then text=string.format(Config.Text.Analysing,math.floor(self._analyse.progress));targets={'Analyser'}
   else text=Config.Text.SamplesLab;targets={'Analyser'} end
  elseif st=='Beds' then
@@ -616,13 +624,15 @@ function Floor:Prepare(context)
    end)
    m:SetAttribute('LureOn_DosingLure2',self:_Now());self:_Publish();return true,'On'
   end)
- -- 2 samples: the taps in TAPS (hold), then the analyser (stay near it while it runs)
+ -- 2 samples: the taps in TAPS (hold), then the analyser (it runs by itself)
  for _,i in TAPS do
   job('BW3Tap'..i,'SampleTap'..i,'TAKE SAMPLE',{holdDuration=Config.Holds.Sample},
    function()if not at('Samples') or self._taps[i] then return false,'Unavailable' end;return true end,
    function(player)
     self._taps[i]=player.UserId;self._tapCount+=1
     m:SetAttribute('Tap'..i..'At',self:_Now())
+    -- (R60 B1) the bottle this player carries: 1 raw, 2 filtered, 3 both. Only a picture: the samples count for the crew
+    if typeof(player)=='Instance' then player:SetAttribute('EHL3Samples',bit32.bor(player:GetAttribute('EHL3Samples') or 0,i)) end
     self:_Noise(pos('SampleTap'..i),.25)
     self:_Publish();return true,'Taken'
    end)
@@ -630,7 +640,12 @@ function Floor:Prepare(context)
  job('BW3Analyse','Analyser','RUN SAMPLES',{holdDuration=Config.Holds.Analyse},
   function()if not at('Samples') or self._analyse then return false,'Unavailable' end;if self._tapCount<NEED then return false,'NeedSamples' end;return true end,
   function(player)
-   if self._windows and not self._windows:Passed('Scope') then return self._windows:Open(player,'Scope') end -- (Dec 14 f3windows) match the trace first
+   if self._windows and not self._windows:Passed('Scope') then -- (Dec 14 f3windows) match the trace first
+    local ok,why=self._windows:Open(player,'Scope')
+    if ok then self:_SamplesIn() end -- (R60 C1) the bottles stand in the unit from the first press
+    return ok,why
+   end
+   self:_SamplesIn()
    self._analyse={progress=0,started=os.clock()};m:SetAttribute('AnalyseStartedAt',self:_Now())
    self:_Publish();return true,'Started'
   end)
@@ -699,7 +714,7 @@ function Floor:Prepare(context)
  -- 4b power (Floor 4's breakers): the Filter 4 overflow trips the hall; four levers on the cabinets, in the dark
  -- (R60 A1) any order: the dark, the walk and the hall's black water are the job, not a number to find
  for i=1,4 do
-  stepJob('BW3Breaker'..i,'Breaker'..i,'Power',{steps=1,gaugeRef='GaugeBreaker'..i,noTrack=true,title='BREAKER '..i,firstLabel='RESET BREAKER',hold=Config.Holds.Breaker,
+  stepJob('BW3Breaker'..i,'Breaker'..i,'Power',{steps=1,gaugeRef='GaugeBreaker'..i,noTrack=true,title='BREAKER '..i,firstLabel='RESET BREAKER',spin=true,hold=Config.Holds.Breaker,
    read=function(j)if j.finished then return nil,'ON',GREEN end;return nil,'OFF',RED end,
    done=function()
     self._breakers[i]=true;self._breakerCount+=1;m:SetAttribute('Breaker'..i..'At',self:_Now())
@@ -841,19 +856,20 @@ function Floor:_Step(dt)
  elseif self._water then self._water:Step(dt) end
  self:_TrackWork()
  self:_DosingStep();self:_F4Step();self:_HatchStep();self:_ChamberStep();self:_PayoffStep();self:_HideStep();self:_FinishStep(dt)
- -- the analyser runs while someone stands close to it
+ -- (R60 C1) the analyser runs by itself: Seconds of drawing, then its answer on the strip and the bar for Answer s.
+ -- _analyse stays set until the stage changes, or the prompt would come back during the answer
  local a=self._analyse
  if a and self._stage=='Samples' then
-  local t=Ref(m,'Analyser');local near=false
-  if t then for _,p in self:_Crew()do local r=rootOf(p);if r and (r.Position-t.Position).Magnitude<Config.Analyse.Range then near=true break end end end
-  local before=math.floor(a.progress)
-  if near then a.progress=math.min(100,a.progress+dt*100/Config.Analyse.Seconds) end
-  m:SetAttribute('AnalyseProgress',a.progress)
-  if a.progress>=100 then
-   self._analyse=nil;self._analysed=true
-   local r=nil -- (Dec 13) no radio line for the analyser result
-   self:_Next()
-  elseif math.floor(a.progress)~=before then self:_Publish() end
+  if a.answer then
+   a.answer+=dt
+   if a.answer>=Config.Analyse.Answer then self._analysed=true;self:_Next();self._analyse=nil end
+  else
+   local before=math.floor(a.progress)
+   a.progress=math.min(100,a.progress+dt*100/Config.Analyse.Seconds)
+   m:SetAttribute('AnalyseProgress',a.progress)
+   if a.progress>=100 then a.answer=0;m:SetAttribute('AnalysedAt',self:_Now());self:_Publish()
+   elseif math.floor(a.progress)~=before then self:_Publish() end
+  end
  end
  -- the header (StepHold strokes, Floor:_Pressure): a solo player's header latches. Wheel turns and pump noise
  -- are counted by the StepHold jobs since Dec 11.
@@ -888,7 +904,7 @@ function Floor:Stop()
  if self._water then pcall(function()self._water:Stop()end) end
  if self._npc and self._npcParent and not self._npc.Parent then self._npc.Parent=self._npcParent end
  for _,p in Players:GetPlayers()do for _,a in {'EHL3InChamber','EHMartyTalkedL3A','EHL3Toast'} do p:SetAttribute(a,nil) end end
- self._state='Stopped';self.Model:SetAttribute('TaskActive',false);self._scope:Destroy()
+ self._state='Stopped';self:_ClearBottles();self.Model:SetAttribute('TaskActive',false);self._scope:Destroy()
 end
 function Floor:Destroy()self:Stop()end
 -- STUDIO ONLY (ElevatorService's ElevatorDebug BindableFunction: "L3:<cmd>")
@@ -905,7 +921,7 @@ function Floor:Debug(cmd)
   if past('Arrival') then local b=Ref(self.Model,'L3TalkBarrier');if b then b.CanCollide=false end;self._metAt=self._metAt or os.clock() end
   if past('Dosing') and self._water then local r=self:_ReachIn('Dosing');if r then self._water:SetRest(r.id,0) end end
   if past('Vent') then self.Model:SetAttribute('ExtractFanAt',self:_Now());self.Model:SetAttribute('FumesActive',false) end
-  if past('Samples') then self._tapCount=NEED;for _,i in TAPS do self._taps[i]=self._taps[i] or 0 end;self._analysed=true end
+  if past('Samples') then self._tapCount=NEED;for _,i in TAPS do self._taps[i]=self._taps[i] or 0 end;self._analysed=true;self._analyse=nil;self:_SamplesIn() end
   if past('Beds') then for _,i in self._order do self._beds[i]=true end;self._bedIdx=#self._order+1 end
   if past('Filter4') and self._water then local r=self:_ReachIn('Filter4');if r then self._water:SetRest(r.id,0) end end
   if past('Power') then for i=1,4 do self._breakers[i]=true end;self._breakerCount=4 end

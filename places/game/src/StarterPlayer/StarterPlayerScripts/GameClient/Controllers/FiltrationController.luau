@@ -23,6 +23,7 @@ local AuthoredGui=require(Shared.Utilities.AuthoredGui)
 local Refs=require(Shared.Utilities.FloorRefs)
 local Config=require(Shared.Config.Level3)
 local HallLook=require(Shared.Utilities.F3HallLook) -- (R61) sample light for the filter bed hall, off unless BWHallLook is set in Studio
+local WorkProps=require(Shared.Utilities.F3WorkProps)
 local okRL,RadioLine=pcall(require,Shared.Utilities.RadioLine)
 local Controller={};Controller.__index=Controller
 function Controller.new(player,gui)return setmetatable({Name='FiltrationController',Dependencies={},_player=player,_gui=gui},Controller)end
@@ -45,6 +46,7 @@ function Controller:_Floor()
  local f=self._floor
  if f and f.Parent and f:GetAttribute('EncounterId')=='Level3' then return f end
  clearPowered(self._bound);self._floor=nil;self._bound=nil
+ if self._work then self._work:Destroy();self._work=nil end
  local rt=workspace:FindFirstChild('Runtime');local env=rt and rt:FindFirstChild('DescentEnvironment')
  if env then for _,m in env:GetChildren() do if m:GetAttribute('EncounterId')=='Level3' then self._floor=m;self:_Bind(m);return m end end end
  return nil
@@ -87,8 +89,6 @@ function Controller:_Bind(m)
   if l:IsA('BasePart') and l.Material==Enum.Material.Neon then table.insert(b.bulbs,{p=l,base=l.Color}) end
  end end
  for _,d in m:GetDescendants() do
-  -- (R60) the pilot lamps on the four breaker panels are fed by the hall too: dark in the blackout, back with the last breaker (the other F3MCC cabinets on the floor stay lit)
-  if d:IsA('BasePart') and d.Material==Enum.Material.Neon and d.Parent.Name=='F3MCC' and d.Parent.Parent.Name=='NorthStrip' then table.insert(b.bulbs,{p=d,base=d.Color}) end
   if d.Name=='BedBubbles' and d:GetAttribute('Bed') then local e=d:FindFirstChildOfClass('ParticleEmitter');if e then b.bubbles[d:GetAttribute('Bed')]=e end end
   if d:IsA('Light') and d:GetAttribute('BW3Flicker') and not d:GetAttribute('BW3Dead') then table.insert(b.flicker,{l=d,base=d.Brightness,next=os.clock()+2+math.random()*10}) end
  end
@@ -102,6 +102,9 @@ function Controller:_Bind(m)
  for _,entry in b.flicker do b.powered[entry.l]=entry end
  if self._hallLook then HallLook.Restore(self._hallLook) end
  self._hallLook=HallLook.new(m,self:_Offset(m),b.powered,b.beams,b.emitters)
+ -- (R60 batch 3) sample taps and bottles, the lab unit, filter pointers, the lamps on the breaker cabinets
+ if self._work then self._work:Destroy() end
+ self._work=WorkProps.new(m)
  self._bound=b
 end
 function Controller:_Toast(text)
@@ -286,9 +289,10 @@ function Controller:Start()
   local floor=self:_Floor();local b=self._bound
   local cam=workspace.CurrentCamera;local eye=cam and cam.CFrame.Position or Vector3.zero
   if floor and b then
-   local ok,err=pcall(function()self:_Fog(floor,b,dt,eye);self:_Fan(floor,b,dt);self:_Board(floor,b);self:_Beds(floor,b);HallLook.Step(self._hallLook,self._player,eye,dt,b.power,self._fog,b.thin,Config.Fumes.HallThin)end)
+   local ok,err=pcall(function()self:_Fog(floor,b,dt,eye);self:_Fan(floor,b,dt);self:_Board(floor,b);self:_Beds(floor,b);self._work:Step(self._player,dt,b.power);HallLook.Step(self._hallLook,self._player,eye,dt,b.power,self._fog,b.thin,Config.Fumes.HallThin)end)
    if not ok and not self._warned then self._warned=true;warn('[ElevatorHorror] Level 3 client: '..tostring(err)) end
   elseif self._fogBase then
+   if self._work then self._work:Destroy();self._work=nil end
    self:_RestoreLighting()
   end
  end))
@@ -302,6 +306,7 @@ function Controller:_RestoreLighting()
 end
 function Controller:Destroy()
  clearPowered(self._bound)
+ if self._work then self._work:Destroy();self._work=nil end
  if self._fogBase then self:_RestoreLighting() end
  if self._scope then self._scope:Destroy() end
 end

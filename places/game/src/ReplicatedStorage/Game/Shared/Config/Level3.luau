@@ -24,9 +24,10 @@ return Freeze({
 		DosingFilm='Black water on the valve. Flip the work lamp switch on the wall',
 		Dosing='Shut the valve in the dosing room',
 		DosingGo='Shut the valve while the lamp holds it',
-		Samples='Fill both sample taps: chemical store, pump room (%d/%d)',
-		SamplesLab='Take the samples to the lab analyser',
-		Analysing='Stay at the analyser (%d%%)',
+		Samples='The water has gone bad. Take a sample at the raw water and filtered water taps (%d/%d)',
+		SamplesLab='Take the samples up to the lab',
+		Analysing='The analyser is running (%d%%)',
+		Analysed='Same water as 4 March 1974. The filters need washing', -- (R60 C1) the printed strip on the recorder says the same
 		Beds='Shut filter %d next. The order is on the board (%d/5)',
 		Filter4='Filter 4 is overflowing. Shut its wheel',
 		Filter4Film='Black water on the wheel. Switch on the sump lamp',
@@ -77,7 +78,7 @@ return Freeze({
 	-- InteractionService job modes: Crank turns, Pump strokes
 	Work={DosingValve=2,F4Wheel=4,FanPrime=14,BypassWheel=3,Header=20,Breaker=1.2},
 	Header={WheelNeeds=60,Decay=1.1,PumpGap={min=.32,max=1.25}},
-	Analyse={Seconds=14,Range=16},
+	Analyse={Seconds=5,Answer=4}, -- (R60 C1) nobody has to stand there; the answer stays on the bar for Answer s
 	-- (R45 playtest) taps in use: hall west (1) and hall east (2). Tap 3 in the pump house was a long detour.
 	Samples={Taps={1,2}},
 	Beds={Running={1,2,3,5,6}},
