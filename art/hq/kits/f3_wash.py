@@ -75,14 +75,14 @@ def table_body():
 
 
 LEVER = {'_Air': -.28, '_Wash': .28}
-ROUND = 1.0       # 1.0 keeps the limit; --round asks for more sides on glass, gauge and levers
+ROUND = 1.5       # more sides on glass, gauge and levers: 3,200 triangles agreed on 24 December
 
 
 def sides(n): return int(round(n * ROUND / 2)) * 2
 
 
 def table_top():
-    p = mesh('WashTableTop', 2600); t = 3.2
+    p = mesh('WashTableTop', 3200); t = 3.2
     for x in LEVER.values():
         # slotted plate: two cheeks on a rounded cast base, the arm swings between them
         for s in (-1, 1): p.box('Enamel', (.2, .62, .07), (x + s * .15, -.3, t + .035), bevel=.02, seg=1)
@@ -218,8 +218,6 @@ def rough(ps):
 
 
 def main():
-    global ROUND
-    if '--round' in ARGS: ROUND = 1.5; LIMIT.clear()
     ps = props()
     if '--rough' in ARGS: rough(ps)
     else: raise SystemExit('paint comes after gate 2')

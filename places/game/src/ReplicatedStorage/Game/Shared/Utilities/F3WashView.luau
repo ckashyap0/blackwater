@@ -19,7 +19,7 @@ local LAMPS = {
 local UNLIT = 0.16 -- share of the colour an unlit lens keeps
 local BROWN, CLEAR = Color3.fromRGB(84, 62, 36), Color3.fromRGB(158, 176, 174)
 local AIR_SECONDS, RISE_SECONDS = 3, 2.5
-local LEVER, FLOAT_TRAVEL, NEEDLE = math.rad(75), 0.7, math.rad(130)
+local LEVER, FLOAT_TRAVEL, NEEDLE = math.rad(75), 0.7, math.rad(260) -- the needle's whole sweep
 
 type Moving = { part: BasePart, base: CFrame }
 type Table = {
@@ -155,7 +155,7 @@ function View._Table(self: View, t: Table, now: number, dt: number, calm: boolea
 	if t.needle then
 		local shake = if blowing and not calm then math.sin(now * 31) * 0.04 else 0
 		local load = if blowing then 0.8 elseif step == 4 then 0.55 else 0.12
-		t.needle.part:PivotTo(t.needle.base * CFrame.Angles(0, 0, NEEDLE * (0.5 - load) + shake))
+		t.needle.part:PivotTo(t.needle.base * CFrame.Angles(0, 0, NEEDLE * (load - 0.5) + shake))
 	end
 	if t.float then
 		t.float.part:PivotTo(t.float.base * CFrame.new(0, -FLOAT_TRAVEL * (if step == 4 then clear else 0), 0))

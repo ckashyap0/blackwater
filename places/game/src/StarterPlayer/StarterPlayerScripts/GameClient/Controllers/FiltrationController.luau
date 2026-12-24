@@ -9,7 +9,7 @@
 --    with EHReduceMotion/EHReduceFlashing); hall dust beams dim with the hall power; sparks when the power goes.
 --  * FAN: the kept extract fan's ROTOR spins about its own shaft (the blade mesh's LookVector: out of the wall). The
 --    old client turned the ExtractFan part about its local Z, which lies in the wall plane - the wrong axis.
---  * BED BOARD: the authored SurfaceGui on BedBoard shows this run's order (BedOrder) and dims the shut ones.
+--  * LAMP PANEL and WASH TABLES: Utilities.F3WashView draws them from Wash<n>, WashStep<n> and the times beside them.
 --  * BEDS: a shut bed's water sinks a little (Bed<n>ShutAt).
 --  * TOAST: EHL3Toast in the authored FiltrationHud (Toast).
 --  * MARTY: Utilities.MartyF3Client draws him from the floor attributes.
