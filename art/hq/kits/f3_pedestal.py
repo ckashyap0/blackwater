@@ -10,6 +10,7 @@ What the years did: boots took the paint off the foot, hands took it off the rim
 KIT = 'F3Pedestal'
 GREEN, CREAM, RED = (.093, .138, .107), (.55, .49, .35), (.18, .024, .016)      # works green, cream, oxide red (linear)
 W0, Z0 = -1.05, 3.4         # the wheel's middle
+FINE = '--old-limits' not in ARGS      # rounder parts: wheel 1,600 and body 2,400 triangles, asked from the lead 24 December
 
 
 def piece(name, limit, cls, s):
@@ -23,21 +24,22 @@ def hexa(p, key, r, h, at, to, a=0.0):
 
 
 def body(s):
-    p = piece('PedestalBody', 2000, 'machine', s); C, B = 'Cast' + s, 'Bolt' + s
+    p = piece('PedestalBody', 2400 if FINE else 2000, 'machine', s); C, B = 'Cast' + s, 'Bolt' + s
     p.box(C, (1.5, 1.5, .16), (0, 0, .08), bevel=.035, seg=1)
     for i, (x, y) in enumerate(((-.58, -.58), (.58, -.58), (.58, .58), (-.58, .58))):
-        p.lathe(B, [(.12, .158), (.112, .181), (0, .183)], (x, y, 0), seg=12)
+        p.lathe(B, [(.12, .158), (.112, .181), (0, .183)], (x, y, 0), seg=18 if FINE else 12)
         hexa(p, B, .078, .085, (x, y, .18), (0, 0, 1), i * .7 + .2)
-    p.lathe(C, [(.62, .15), (.59, .23), (.45, .33), (.355, .65), (.31, 2.2), (.35, 2.44), (.485, 2.6), (.492, 2.675), (.438, 2.765)], seg=28)
+    p.lathe(C, [(.62, .15), (.59, .23), (.45, .33), (.355, .65), (.31, 2.2), (.35, 2.44), (.485, 2.6), (.492, 2.675), (.438, 2.765)], seg=36 if FINE else 28)
     for a in (45, 135, 225, 315):
         q = math.radians(a); old = set(p.bm().verts); p.box(C, (.4, .09, .5), (math.cos(q) * .49, math.sin(q) * .49, .37), rot=(0, 0, q), bevel=.02, seg=1)
         for v in p.bm().verts:                                                       # a gusset: the top slopes down to the toe
+            if v not in old and v.co.z < .3: t = -math.sin(q) * v.co.x + math.cos(q) * v.co.y; v.co.x += -math.sin(q) * t * .9; v.co.y += math.cos(q) * t * .9      # thicker at the root, as cast
             if v not in old: v.co.z -= max(0, v.co.z - .2) * .85 * max(0, min(1, (math.hypot(v.co.x, v.co.y) - .36) / .32))
     p.box(C, (1.0, .92, 1.0), (0, 0, 3.24), bevel=.12, seg=2)
     p.lathe(C, [(.07, -.3), (.17, -.3), (.2, -.27), (.21, -.13), (.4, -.12), (.42, -.09), (.42, .0)], (0, -.45, Z0), axis='Y', seg=22)
     for i in range(6): a = TAU * i / 6 + .3; p.lathe(B, [(.046, 0), (.026, -.03), (0, -.032)][::-1], (.31 * math.cos(a), -.574, Z0 + .31 * math.sin(a)), axis='Y', seg=6)
     p.cyl('Steel' + s, .075, .3, (0, -.86, Z0), axis='Y', seg=12, bevel=0, caps=False)
-    p.lathe(C, [(.32, 3.72), (.29, 3.87), (.17, 3.9), (.15, 3.99), (.06, 4.0)], seg=22)
+    p.lathe(C, [(.32, 3.72), (.29, 3.87), (.17, 3.9), (.15, 3.99), (.06, 4.0)], seg=30 if FINE else 22)
     for x in (-.515, .515):
         p.box(C, (.06, .56, .56), (x, 0, 3.24), bevel=.02, seg=1); q = Vector((0, 0, 1)).rotation_difference(Vector((x, 0, 0))).to_matrix().to_4x4()
         for i, (y, z) in enumerate(((-.22, -.22), (.22, -.22), (.22, .22), (-.22, .22))): p.lathe(B, [(.038, 0), (.021, .025), (0, .027)], (math.copysign(.543, x), y, 3.24 + z), rot=q @ Matrix.Rotation(i * .9, 4, 'Z'), seg=6)
@@ -47,11 +49,11 @@ def body(s):
 
 
 def wheel(s):
-    p = piece('PedestalWheel', 1100, 'hand', s); K = 'Wheel' + s
-    p.torus(K, .75, .075, (0, W0, Z0), axis='Y', seg=32, side=11)
+    p = piece('PedestalWheel', 1600 if FINE else 1100, 'hand', s); K = 'Wheel' + s
+    p.torus(K, .75, .075, (0, W0, Z0), axis='Y', seg=44 if FINE else 32, side=11)
     for i in range(5):
         a = TAU * i / 5 + TAU / 4; c, n = math.cos(a), math.sin(a); rings = []
-        for r, w, t, dy in ((.13, .11, .1, .0), (.28, .056, .046, .03), (.44, .05, .042, .03), (.725, .085, .036, .004)):
+        for r, w, t, dy in (((.13, .125, .11, .0), (.21, .075, .062, .02), (.34, .052, .043, .03), (.55, .054, .04, .02), (.655, .072, .038, .008), (.725, .118, .034, .002)) if FINE else ((.13, .11, .1, .0), (.28, .056, .046, .03), (.44, .05, .042, .03), (.725, .085, .036, .004))):
             rings.append([(c * r - n * w * math.cos(k), W0 + dy + t * math.sin(k), Z0 + n * r + c * w * math.cos(k)) for k in [TAU * j / 8 for j in range(8)]])
         loft(p, K, rings)
     p.lathe(K, [(.07, -.175), (.12, -.17), (.175, -.12), (.18, .1)], (0, W0, Z0), axis='Y', seg=21)
@@ -109,14 +111,14 @@ def field(nb, pos, marks, seed):
     return d, rough
 
 
-def broken(nb, col, rr, met, h, d, seed, primer=(.17, .05, .032), deep=.32, clean=0.0):
+def broken(nb, col, rr, met, h, d, seed, primer=(.17, .05, .032), deep=.55, clean=0.0):
     """Paint broken away where d < 1: a step at the edge, a primer rim from nothing to wide, rusted iron with a few rubbed high spots."""
     gone = nb.smooth(d, 1.03, .985); u = nb.noise(26, 5, .62, seed=seed + 21.0); v = nb.noise(110, 4, .6, seed=seed + 5.2)
     iron = nb.mul(gone, nb.smooth(nb.add(d, nb.add(nb.mul(nb.sub(u, .52), 1.9), nb.mul(nb.sub(cells(nb, 150, seed + 9.0), .5), .22))), .93, .87))
     rust = nb.mixc(nb.smooth(u, .3, .7), (.026, .013, .009), (.115, .046, .019)); rust = nb.mixc(nb.smooth(v, .52, .7, 0, .6), rust, (.028, .015, .011))
     rub = nb.mul(nb.smooth(nb.add(nb.mul(nb.sub(1.0, d), .55), nb.mul(nb.sub(v, .5), .9)), .34, .5), nb.add(.35, clean)); rust = nb.mixc(rub, rust, (.2, .185, .165))
     edge = nb.mul(gone, nb.smooth(d, .9, 1.0))
-    col = nb.mixc(gone, col, nb.mixc(v, [c * .6 for c in primer], primer)); col = nb.mixc(iron, col, rust); col = nb.mixc(nb.mul(edge, nb.mul(u, .9)), col, (.018, .012, .01))
+    col = nb.mixc(gone, col, nb.mixc(v, [c * .6 for c in primer], primer)); col = nb.mixc(iron, col, rust); col = nb.mixc(nb.mul(edge, nb.add(.35, nb.mul(u, .9))), col, (.012, .008, .007))
     lip = nb.mul(nb.smooth(d, 1.2, 1.03), nb.sub(1.0, gone))                                  # the coat lifts a little, dirt sits against it
     rr = nb.mixf(gone, rr, .78); rr = nb.mixf(iron, rr, nb.mixf(rub, nb.add(.78, nb.mul(v, .16)), .42)); met = nb.mixf(gone, met, nb.mul(nb.mul(iron, rub), .75))
     h = nb.add(nb.mul(h, nb.sub(1.0, nb.mul(gone, .5))), nb.add(nb.mul(lip, .1), nb.add(nb.mul(gone, -deep), nb.mul(iron, nb.add(-.14, nb.mul(nb.sub(v, .5), .28))))))
@@ -128,39 +130,46 @@ FOOT = {'': [((-.3, -.75, .13), (.22, .05, .07), 1.0), ((.18, -.77, .15), (.09, 
              ((.5, -.4, 2.86), (.07, .09, .1), .9), ((-.47, -.42, 3.6), (.05, .07, .1), 1.0), ((.32, -.47, 2.84), (.12, .05, .045), 1.0),                             # spanner and bucket on the gearbox
              ((.29, -.52, 3.17), (.055, .05, .05), 1.0)],
         'B': [((.35, -.75, .12), (.26, .05, .08), 1.0), ((-.12, -.76, .15), (.06, .04, .05), 1.0), ((-.74, -.7, .13), (.07, .08, .09), .9), ((.75, .1, .15), (.05, .2, .05), 1.0),
-              ((.42, -.4, .53), (.11, .08, .06), .9), ((-.36, -.44, .32), (.05, .06, .1), 1.0),
-              ((-.5, -.41, 2.84), (.09, .09, .07), .9), ((.48, -.42, 3.45), (.045, .07, .13), 1.0), ((-.1, -.47, 2.8), (.1, .06, .05), 1.0),
-              ((-.33, -.53, 3.5), (.05, .05, .06), 1.0)]}
+              ((.42, -.4, .53), (.11, .08, .06), .9), ((-.36, -.44, .32), (.05, .06, .1), 1.0)]}
 
 
 def cast(nb, s='', seed=0.0):
     x, y, z = pos = studs(nb); n = nb.nrm(); up = nb.smooth(n[2], .55, .9); fr = nb.smooth(n[1], -.2, -.75)
     big, fine, sand = nb.noise(3.2, 6, .6, seed=seed), nb.noise(60, 5, .62, seed=seed + 1.7), nb.noise(150, 3, .55, seed=seed + 2.2); wave = nb.noise(24, 4, .55, seed=seed + 6.0)
     col = nb.mixc(big, [c * .72 for c in GREEN], [c * 1.12 for c in GREEN]); col = nb.mixc(nb.smooth(fine, .42, .78, 0, .35), col, [c * .6 for c in GREEN])
-    rr = nb.add(.38, nb.add(nb.mul(fine, .2), nb.mul(big, .12))); h = nb.add(nb.mul(sand, .16), nb.mul(wave, .5))                      # brushed gloss over a sand casting
+    rr = nb.add(.38, nb.add(nb.mul(fine, .2), nb.mul(big, .12))); h = nb.add(nb.mul(sand, .34), nb.mul(wave, .75))                      # brushed gloss over a sand casting
+    brush = nb.noise(30, 4, .6, stretch=(1, 1, .06), seed=seed + 13.0); h = nb.add(h, nb.mul(brush, .22)); col = nb.mixc(nb.smooth(brush, .5, .75, 0, .3), col, [c * .62 for c in GREEN])
+    sag = nb.smooth(nb.noise(13, 5, .6, stretch=(1, 1, .16), seed=seed + 15.0), .6, .7); h = nb.add(h, nb.mul(sag, .35))                       # the coat ran a little when it was put on
+    # a repair: somebody touched up one side with a newer, bluer green and stopped where the tin ran out
+    px, pz, pw, ph = (.3, 1.15, .42, .42) if s else (-.34, 3.5, .36, .34); wavy = nb.mul(nb.sub(brush, .5), .5)
+    new = nb.mul(nb.smooth(nb.add(nb.math('ABSOLUTE', nb.sub(x, px)), nb.mul(wavy, .3)), pw, pw - .04), nb.smooth(nb.add(nb.math('ABSOLUTE', nb.sub(z, pz)), nb.mul(wavy, .6)), ph, ph - .05)); new = nb.mul(new, nb.smooth(n[1], .2, -.1))
+    col = nb.mixc(nb.mul(new, .8), col, nb.mixc(brush, (.075, .13, .118), (.105, .17, .15))); rr = nb.mixf(new, rr, nb.add(.3, nb.mul(brush, .14))); h = nb.add(h, nb.mul(new, .22))
+    # damp runs down the wall of it for years: brown streaks, more under every ledge
+    streak = nb.mul(nb.smooth(nb.noise(14, 7, .7, stretch=(1, 1, .07), seed=seed + 17.0), .47, .7), nb.sub(1.0, up)); col = nb.mixc(nb.mul(streak, .5), col, (.05, .042, .026)); rr = nb.add(rr, nb.mul(streak, .18))
     # the casting line down the middle of the front and back, filed flat in places
-    line = nb.mul(near(nb, nb.add(x, nb.mul(nb.sub(wave, .5), .012)), 0, .006, .014), nb.mul(nb.smooth(nb.noise(7, 3, .5, seed=seed + 8.0), .44, .6), nb.mul(nb.smooth(z, .3, .4), nb.smooth(z, 3.68, 3.6)))); h = nb.add(h, nb.mul(line, .7))
+    line = nb.mul(near(nb, nb.add(x, nb.mul(nb.sub(wave, .5), .05)), .012, .003, .022), nb.mul(nb.smooth(nb.noise(11, 4, .6, seed=seed + 8.0), .5, .66), nb.mul(nb.smooth(z, .3, .4), nb.smooth(z, 3.68, 3.6)))); h = nb.add(h, nb.mul(line, .4))
     d, rough = field(nb, pos, FOOT[s], seed)
     e = nb.edge(.0042, .02, .2)                                                                 # hard edges near the floor and on the box lose paint first
     low = nb.smooth(z, .75, .1); d = least(nb, d, nb.sub(nb.add(1.95, nb.mul(rough, .95)), nb.mul(e, nb.add(.5, nb.mul(low, .38)))))
-    col, rr, met, h = broken(nb, col, rr, 0.0, h, d, seed)
+    met = 0.0
     # old water stood on this floor: a pale line at half a stud, brown below it
-    wob = nb.mul(nb.sub(nb.noise(5, 5, .6, seed=seed + 4.4), .5), .1); lv = nb.add(z, wob); tide = nb.mul(near(nb, lv, .56, .006, .018), nb.smooth(fine, .35, .6)); wet = nb.mul(nb.smooth(lv, .57, .53), nb.sub(1.0, up))
-    col = nb.mixc(nb.mul(wet, nb.add(.25, nb.mul(big, .35))), col, (.085, .06, .035)); rr = nb.mixf(wet, rr, .74); col = nb.mixc(nb.mul(tide, .55), col, (.28, .25, .19))
+    wob = nb.mul(nb.sub(nb.noise(5, 5, .6, seed=seed + 4.4), .5), .1); lv = nb.add(z, wob); wet = nb.mul(nb.smooth(nb.add(lv, nb.mul(nb.sub(fine, .5), .3)), .85, .3), nb.sub(1.0, up))
+    col = nb.mixc(nb.mul(wet, nb.add(.25, nb.mul(big, .35))), col, (.085, .06, .035)); rr = nb.mixf(wet, rr, .74)
     # dust and grit on the flat tops, thick in the corners
     ao = nb.ao(.05); dust = nb.mul(up, nb.smooth(nb.add(nb.noise(13, 7, .68, seed=seed + 3.3), nb.mul(nb.sub(1.0, ao), .9)), .42, .8)); col = nb.mixc(nb.mul(dust, .72), col, (.12, .105, .075)); rr = nb.mixf(dust, rr, .92)
     grime = nb.mul(nb.smooth(nb.add(nb.sub(1.0, ao), nb.mul(nb.sub(fine, .5), .3)), .28, .75), .8); col = nb.mixc(grime, col, (.035, .03, .022)); rr = nb.mixf(grime, rr, .84)
     # grease from the gland: down the gearbox, over the lip, a thin tongue on the column
     gx = nb.add(x, nb.mul(nb.sub(nb.noise(9, 4, .55, stretch=(.4, .4, 1), seed=seed + 5.5), .5), .16)); side = .05 if s else -.04
-    run = nb.mul(fr, nb.mul(nb.smooth(nb.math('ABSOLUTE', nb.sub(gx, side)), nb.mixf(nb.smooth(z, 1.95, 3.3), .012, .15), nb.mixf(nb.smooth(z, 1.95, 3.3), .004, .07)), nb.mul(nb.smooth(z, 2.02, 2.4), nb.smooth(z, 3.42, 3.3))))
-    seat = nb.mul(fr, nb.smooth(nb.add(nb.math('SQRT', nb.add(nb.mul(x, x), nb.mul(nb.sub(z, Z0), nb.sub(z, Z0)))), nb.mul(nb.sub(fine, .5), .12)), .24, .17)); oil = most(nb, run, seat)
-    col = nb.mixc(nb.mul(oil, .86), col, nb.mixc(fine, (.012, .01, .008), (.035, .026, .015))); rr = nb.mixf(oil, rr, nb.add(.2, nb.mul(fine, .22))); h = nb.add(h, nb.mul(oil, .18)); met = nb.mul(met, nb.sub(1.0, oil))
+    run = nb.mul(fr, nb.mul(nb.smooth(nb.math('ABSOLUTE', nb.sub(gx, side)), nb.mixf(nb.smooth(z, 1.95, 3.3), .03, .21), nb.mixf(nb.smooth(z, 1.95, 3.3), .008, .1)), nb.mul(nb.smooth(z, 2.02, 2.4), nb.smooth(z, 3.42, 3.3))))
+    seat = nb.mul(fr, nb.smooth(nb.add(nb.math('SQRT', nb.add(nb.mul(x, x), nb.mul(nb.sub(z, Z0), nb.sub(z, Z0)))), nb.mul(nb.sub(fine, .5), .12)), .3, .2)); oil = most(nb, run, seat)
+    col = nb.mixc(nb.mul(oil, .86), col, nb.mixc(fine, (.012, .01, .008), (.035, .026, .015))); rr = nb.mixf(oil, rr, nb.add(.2, nb.mul(fine, .22))); h = nb.add(h, nb.mul(oil, .35)); met = nb.mul(met, nb.sub(1.0, oil))
     # rust weeps from the foot bolts and from under the cover, downhill
     weep = 0.0
     for bx, by, wide, ox, oy, amt in (((-.58, -.58, .17, .05, -.03, .8), (.58, -.58, .1, 0, 0, .45), (.58, .58, .2, .04, .05, .9), (-.58, .58, .13, -.03, 0, .6)) if not s else ((-.58, -.58, .1, 0, -.02, .5), (.58, -.58, .19, .03, -.06, .85), (.58, .58, .12, 0, 0, .5), (-.58, .58, .17, -.05, .03, .8))):
         bx, by = bx + ox, by + oy; q = nb.math('SQRT', nb.add(nb.mul(nb.sub(x, bx), nb.sub(x, bx)), nb.mul(nb.sub(y, by), nb.sub(y, by)))); weep = most(nb, weep, nb.mul(nb.mul(nb.smooth(nb.add(q, nb.mul(rough, .13)), wide + .06, wide - .05), nb.smooth(z, .3, .2)), amt))
     sx, end = (.17, 2.86) if s else (-.25, 2.9); drip = nb.mul(fr, nb.mul(near(nb, nb.add(gx, nb.mul(nb.sub(fine, .5), .03)), sx, .012, .03), nb.mul(nb.smooth(z, end, 3.12), nb.smooth(z, 3.2, 3.14))))
     weep = nb.mul(most(nb, weep, nb.mul(drip, .8)), nb.add(.45, nb.mul(fine, .6))); col = nb.mixc(weep, col, nb.mixc(fine, (.055, .021, .01), (.16, .066, .026))); rr = nb.mixf(weep, rr, .88)
+    col, rr, met, h = broken(nb, col, rr, met, h, nb.add(d, nb.mul(oil, 2.0)), seed)
     return col, rr, met, h
 
 
@@ -181,12 +190,13 @@ def rim(nb, s='', seed=0.0):
     col, rr, met, h = broken(nb, col, rr, 0.0, h, d, seed, primer=(.2, .16, .1), deep=.22, clean=.1)      # grey-buff undercoat below red
     # rubbed iron where the palms go: no edge, it only gets brighter and smoother
     soft = nb.add(touch, nb.add(nb.mul(nb.sub(nb.noise(11, 5, .62, seed=seed + 9.0), .5), .95), nb.mul(nb.sub(nb.noise(60, 5, .65, seed=seed + 12.0), .5), .5)))
-    thin, under, palm = nb.smooth(soft, .3, .62), nb.smooth(soft, .6, .66), nb.smooth(soft, .64, .82)      # the red goes dark and thin, then the undercoat shows, then steel the palms keep clean
-    col = nb.mixc(nb.mul(thin, .55), col, (.075, .014, .01)); rr = nb.mixf(thin, rr, .26); col = nb.mixc(nb.mul(under, .8), col, (.085, .066, .045))
-    col = nb.mixc(palm, col, nb.mixc(nb.noise(12, 5, .6, stretch=(1, .3, 1), seed=seed + 14.0), (.17, .152, .13), (.31, .285, .25))); rr = nb.mixf(palm, rr, nb.add(.31, nb.mul(fine, .14))); met = nb.mixf(palm, met, .9); h = nb.mixf(palm, h, -.08)
-    film = nb.mul(outer, nb.mul(nb.smooth(big, .4, .7), .35)); col = nb.mixc(film, col, (.035, .024, .015))                               # hand dirt on the paint that is left
+    thin, under, palm = nb.smooth(soft, .25, .6), nb.smooth(soft, .575, .6), nb.smooth(nb.add(soft, nb.mul(nb.sub(cells(nb, 70, seed + 3.0), .5), .1)), .6, .66)      # the red goes dark and thin, then the undercoat shows, then steel the palms keep clean
+    col = nb.mixc(nb.mul(thin, .55), col, (.075, .014, .01)); rr = nb.mixf(thin, rr, .26); col = nb.mixc(nb.mul(under, .92), col, (.04, .018, .013))
+    col = nb.mixc(palm, col, nb.mixc(nb.noise(12, 5, .6, stretch=(1, .3, 1), seed=seed + 14.0), (.115, .1, .084), (.215, .195, .165))); rr = nb.mixf(palm, rr, nb.add(.33, nb.mul(big, .16))); met = nb.mixf(palm, met, .85); h = nb.mixf(under, h, -.3)
+    film = nb.mul(outer, nb.mul(nb.smooth(big, .35, .7), .5)); col = nb.mixc(film, col, (.035, .024, .015))                               # hand dirt on the paint that is left
     ao = nb.ao(.03); hub = nb.mul(nb.smooth(nb.add(r, nb.mul(nb.sub(fine, .5), .16)), .24, .12), .8); g = most(nb, hub, nb.mul(nb.smooth(nb.sub(1.0, ao), .35, .85), .6))
     col = nb.mixc(g, col, (.018, .014, .01)); rr = nb.mixf(g, rr, nb.add(.3, nb.mul(fine, .35))); met = nb.mul(met, nb.sub(1.0, g))
+    hands = nb.mul(nb.sub(1.0, outer), nb.smooth(nb.noise(9, 6, .65, seed=seed + 16.0), .42, .68)); col = nb.mixc(nb.mul(hands, .6), col, (.03, .018, .012)); rr = nb.mixf(hands, rr, .5)      # greasy gloves on the spokes
     dust = nb.mul(nb.smooth(n[2], .5, .95), nb.mul(nb.sub(1.0, outer), nb.smooth(big, .35, .65))); col = nb.mixc(nb.mul(dust, .35), col, (.12, .1, .075)); rr = nb.mixf(dust, rr, .9)
     return col, rr, met, h
 
@@ -208,10 +218,10 @@ def ink_map():
 def enamel_plate(nb, s='', seed=0.0, scale=True):
     x, y, z = pos = studs(nb); n = nb.nrm(); fr = nb.smooth(n[1], -.8, -.95); fine = nb.noise(80, 5, .6, seed=seed + 1.0); big = nb.noise(8, 6, .62, seed=seed)
     col = nb.mixc(big, [c * .7 for c in CREAM], CREAM); col = nb.mixc(nb.smooth(fine, .5, .8, 0, .3), col, [c * .55 for c in CREAM]); rr = nb.add(.26, nb.mul(fine, .18)); h = nb.mul(nb.noise(60, 3, .5, seed=seed + 2.0), .06)
-    if scale: marks = [((.7, .1, 4.04), (.07, .06, .05), .9)] if s else [((.1, .1, 4.05), (.045, .06, .075), .9)]      # a spanner slipped at a lower corner
+    if scale: marks = [((.4, .1, 4.085), (.05, .05, .046), .5)] if s else [((.4, .1, 5.043), (.048, .05, .045), .5)]      # the enamel cracked under one screw
     else: marks = [((-.31 if s else .3, -.38, 1.79), (.05, .05, .04), .9)]
     if scale:
-        m = nb.mul(nb.xyz(nb.img(ink_map()))[0], fr); worn = nb.smooth(nb.noise(45, 5, .65, seed=seed + 7.0), .36, .56); col = nb.mixc(nb.mul(m, nb.add(.55, nb.mul(worn, .4))), col, (.016, .015, .014)); rr = nb.mixf(m, rr, .7); h = nb.add(h, nb.mul(m, -.45))
+        m = nb.mul(nb.xyz(nb.img(ink_map()))[0], fr); worn = nb.smooth(nb.noise(14, 5, .65, seed=seed + 7.0), .34, .5); col = nb.mixc(nb.mul(m, nb.add(.55, nb.mul(worn, .4))), col, (.016, .015, .014)); rr = nb.mixf(m, rr, .7); h = nb.add(h, nb.mul(m, -.45))
     d, rough = field(nb, pos, marks, seed); d = least(nb, d, nb.sub(nb.add(2.3, nb.mul(rough, .9)), nb.mul(nb.edge(.003, .02, .2), .7)))
     col, rr, met, h = broken(nb, col, rr, 0.0, h, d, seed, primer=(.03, .035, .05), deep=.3)                      # vitreous enamel: blue-black ground coat under the cream
     screws = ((.4, 4.085), (.4, 5.043)) if scale else ((-.268, 1.9), (.268, 1.9)); weep = 0.0
@@ -219,20 +229,28 @@ def enamel_plate(nb, s='', seed=0.0, scale=True):
         wx = nb.add(nb.sub(x, sx), nb.mul(nb.sub(nb.noise(20, 4, .5, seed=seed + sz), .5), .05)); below = nb.sub(sz, z)
         weep = most(nb, weep, nb.mul(nb.smooth(nb.math('ABSOLUTE', wx), .034, .008), nb.mul(nb.smooth(below, -.01, .02), nb.smooth(nb.add(below, nb.mul(nb.sub(fine, .5), .1)), .2, .03))))
     weep = nb.mul(nb.mul(weep, fr), .75); col = nb.mixc(weep, col, (.23, .095, .035)); rr = nb.mixf(weep, rr, .85)
-    film = nb.mul(nb.smooth(nb.noise(5, 7, .68, stretch=(1, 1, .3), seed=seed + 4.0), .45, .72), .42); col = nb.mixc(film, col, (.15, .115, .065)); rr = nb.add(rr, nb.mul(film, .3))
+    film = nb.mul(nb.smooth(nb.noise(5, 7, .68, stretch=(1, 1, .16), seed=seed + 4.0), .4, .66), .7); col = nb.mixc(film, col, (.15, .115, .065)); rr = nb.add(rr, nb.mul(film, .3))
+    if scale:      # yellowed from the edges in, wiped only where people read it
+        rimd = most(nb, nb.smooth(nb.math('ABSOLUTE', nb.sub(x, .4)), .17, .31), nb.smooth(nb.math('ABSOLUTE', nb.sub(z, 4.55)), .4, .53)); old = nb.mul(nb.smooth(nb.add(rimd, nb.mul(nb.sub(nb.noise(16, 6, .66, seed=seed + 18.0), .5), 1.3)), .35, 1.1), .75)
+        col = nb.mixc(old, col, (.12, .078, .034)); rr = nb.mixf(old, rr, .62)
     g = nb.mul(nb.smooth(nb.sub(1.0, nb.ao(.02)), .25, .7), .7); col = nb.mixc(g, col, (.03, .025, .018)); return col, nb.mixf(g, rr, .85), met, h
 
 
 def brass(nb, s='', seed=0.0):
     x, y, z = studs(nb); fine, big = nb.noise(90, 5, .6, seed=seed), nb.noise(12, 6, .65, seed=seed + 3.0); ring = nb.noise(60, 4, .6, stretch=(.05, .05, 1), seed=seed + 5.0); old = nb.smooth(big, .38, .66)
     col = nb.mixc(ring, (.42, .27, .085), (.6, .42, .16)); col = nb.mixc(nb.mul(old, .8), col, nb.mixc(fine, (.1, .06, .024), (.2, .125, .045))); g = nb.mul(nb.smooth(nb.sub(1.0, nb.ao(.02)), .2, .65), .85)
-    low = nb.mul(nb.smooth(nb.add(z, nb.mul(nb.sub(big, .5), .3)), 4.3, 4.02), .8); g = most(nb, g, low); col = nb.mixc(g, col, (.02, .016, .01))      # grease the spindle carries up
-    return col, nb.mixf(g, nb.add(nb.mixf(old, .24, .5), nb.mul(ring, .1)), .42), nb.mixf(g, .92, .2), nb.add(nb.mul(ring, .06), nb.mul(fine, .03))
+    rad = nb.math('SQRT', nb.add(nb.mul(x, x), nb.mul(y, y))); turn = nb.math('ARCTAN2', y, x); th = nb.mul(nb.math('SINE', nb.add(nb.mul(z, TAU / .042), turn)), nb.smooth(rad, .066, .062)); root = nb.mul(nb.smooth(th, -.1, -.9), .75)      # a rising stem is threaded
+    low = nb.mul(nb.smooth(nb.add(z, nb.mul(nb.sub(big, .5), .3)), 4.3, 4.02), .8); g = most(nb, most(nb, g, low), root); col = nb.mixc(g, col, (.02, .016, .01))      # grease the spindle carries up
+    return col, nb.mixf(g, nb.add(nb.mixf(old, .24, .5), nb.mul(ring, .1)), .42), nb.mixf(g, .92, .2), nb.add(nb.mul(ring, .06), nb.mul(th, .55))
 
 
 def bolts(nb, s='', seed=0.0, slot=None):
     fine, big = nb.noise(85, 5, .64, seed=seed), nb.noise(22, 5, .6, seed=seed + 2.0); e = nb.mul(nb.edge(.004, .02, .22), nb.smooth(big, .4, .6)); g = nb.smooth(nb.sub(1.0, nb.ao(.02)), .25, .7)
     col = nb.mixc(fine, (.035, .016, .01), (.15, .06, .024)); col = nb.mixc(nb.smooth(big, .5, .68, 0, .7), col, [c * .7 for c in GREEN]); col = nb.mixc(e, col, (.24, .225, .2)); rr = nb.mixf(e, nb.add(.6, nb.mul(fine, .3)), .36); met = nb.mul(e, .85); h = nb.mul(fine, .25)
+    if not slot:
+        x, y, z = studs(nb); qx, qy = nb.smooth(x, -.02, .02), nb.smooth(y, -.02, .02); foot = nb.smooth(z, .5, .4); a1 = nb.mul(foot, nb.mul(qx, nb.sub(1.0, qy)) if not s else nb.mul(nb.sub(1.0, qx), nb.sub(1.0, qy))); a2 = nb.mul(foot, nb.mul(nb.sub(1.0, qx), qy) if not s else nb.mul(qx, nb.sub(1.0, qy)))
+        kept = nb.mul(a1, nb.smooth(nb.add(big, nb.mul(nb.edge(.004, .02, .22), -.35)), .3, .36)); col = nb.mixc(kept, col, nb.mixc(fine, [c * .6 for c in GREEN], GREEN)); rr = nb.mixf(kept, rr, .45)      # one still has its paint
+        zinc = nb.mul(a2, .9); col = nb.mixc(zinc, col, nb.mixc(big, (.09, .088, .08), (.2, .198, .185))); rr = nb.mixf(zinc, rr, .5); met = nb.mixf(zinc, met, .7)      # one was replaced
     if slot:
         x, y, z = studs(nb); cut = 0.0
         for cx, cz, a in slot: cut = most(nb, cut, nb.mul(near(nb, nb.add(nb.mul(nb.sub(x, cx), -math.sin(a)), nb.mul(nb.sub(z, cz), math.cos(a))), 0, .0055, .003), nb.mul(near(nb, x, cx, .04, .01), near(nb, z, cz, .04, .01))))
