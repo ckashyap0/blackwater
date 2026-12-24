@@ -88,3 +88,14 @@ The lead said go for a look in the game (Chinmay agreed to that test). No fifth 
 # Breaker panel lamps (approved script fix, on this branch, not in Studio)
 The 12 pilot lamps on the four `F3MCC` panels now go dark with the hall and come back with the last breaker (`FiltrationController`, 2 lines in `_Bind`). Tested in memory in Edit on copies of the real panels: brightest lamp 1 before, .09 in the blackout, back to within .02 after. The breakers and their signs did not change. Not seen in Play.
 **Corrected 23 December, late:** the rule matched all 15 `F3MCC` cabinets on the floor (45 lamps), not only the four with breakers. It now asks for the `NorthStrip` group. `F3HallLook` is in Studio since v1915, so the whole file goes in.
+
+## Seen in the game, 24 December (Game v1966, kit back in storage)
+
+Picture, old beside new from the same moment: [batch2_in_game.jpg](batch2_in_game.jpg).
+
+- Works: uneven wet edge, bright rim by the lamp, loose drops, front moves without a jump or a gap.
+- Stain: hardly visible. It lies only where the body was (16 studs), the front leaves none, and on the dark, patchy concrete nobody will notice it.
+- Body is pure black except the rim. In the blackout hall the torch shows an edge and one glint; the old water shows a brown disc there.
+- From straight above, beside the dosing skid, one step shows where two pieces overlap.
+- Cost: too small to read (6 visible pieces of about 200 triangles each, 64 pieces in all). Frame time varies 18 to 27 ms from run to run with and without it.
+- Not judged: a phone, two players, the critic on these pictures.

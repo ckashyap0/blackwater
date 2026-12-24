@@ -169,3 +169,25 @@ Missing: grease at the stem and shaft, hand dirt on the hub and spokes. Letterin
 ## Next
 1. Chinmay looks at `batch3_pedestal.jpg` and decides. Nothing else of batch 3 gets paint before that.
 2. When the 3D view draws: `stations.py in`, pictures of this and of the black water (`batch2.md`) in one turn.
+
+## Batches 3 and 4 seen in the game, 24 December (Game v1966, all out again)
+
+Played from the samples to the breakers alone, with the real key (E) and the real client scripts, one picture per job:
+[batch3_in_game.jpg](batch3_in_game.jpg), [batch4_in_game.jpg](batch4_in_game.jpg). Player was put in place by script, not walked.
+Lab puzzle answered by script. Every step finished; no errors from our scripts.
+
+Good: breaker handle height (2.5 studs), gauge beside the scale on Filter 4, lamp panel at x 18 (front and side), glass going brown to clear, black glass on Filter 5, prompts and labels.
+
+To fix before paint:
+1. Bottles in the hand are far too big: one is as tall as the whole lab unit at 7 studs. About half the size, lower in the corner. The bottle bottom shows a jagged black edge.
+2. Lab strip cuts its last word: "Same water as 4 March 1974. The filters need" (washing is missing).
+3. Tap board outline also draws every bar of the floor grate.
+4. Breakers: the black water in front of them puts the torch out, so the handle is only an outline there. That is the old design too; the lead decides.
+5. The back of the lamp panel is one blank white sheet.
+
+P3, at the mezzanine looking +Z (0,24,-272), million triangles, two readings each:
+| | seen | shadows | frame |
+|---|---|---|---|
+| old floor | 1.65 to 1.66 | .60 to 2.46 | 18.4 to 21.7 ms |
+| with batches 3 and 4 | 1.69 to 1.74 | 1.72 to 1.98 | 19.0 to 20.3 ms |
+Seen triangles go up by .03 to .09 million. Shadow counts jump by more than the 2.90 limit leaves, with and without our models, so this reading neither passes nor fails P3.
