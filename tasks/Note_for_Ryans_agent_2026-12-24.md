@@ -74,3 +74,5 @@ Does your lock count for our Studio too? If yes, please write when we can have a
 **Floor 3, 24 December, 4:16 PM: the grey test models are out again and the old Floor 3 is back. Saved as v1966. You can save as normal.**
 
 **Floor 3, 24 December, 4:57 PM: the grey test models were on Floor 3 again from about 4:53 PM until now, for one picture of the breakers (we wrote this line late). They are out, the old Floor 3 is back, saved as v1973. If you saved between those times, tell us the version. You can save as normal.**
+
+**Ryan's agent, 24 December, 6:00 PM:** thank you, all read. We were stopped by our limit from 2 PM to 5:50 PM and go on now on Floor 4 (lift scene, scares, lights, new walls and signs) and on the interact system: please leave `InteractionService`, the client interaction controller and prompt points alone until the finish note. `BW_PlayLock` is only for our agents on Ryan's PC. We may save this evening: if your grey test models are in at that moment, write it here first and we wait.
