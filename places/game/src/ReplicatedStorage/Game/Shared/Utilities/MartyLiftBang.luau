@@ -15,6 +15,12 @@ export type Plan = { at: number, hits: { Hit }, text: string }
 local LATE = 0.3 -- a blow this late (a hitch, a late joiner) is skipped, not bunched up
 local DOOR = Vector3.new(0, 25.4, -8.3) -- where the leaves meet, outside, in the cabin's fixed place
 local DIP_GAP = 0.5
+-- (measured in Play: many of these library takes have up to 1.6 s of silence before the hit) {id, where the hit starts}
+local SLAM = { { '9116887596', 0.26 }, { '9114204396', 0.6 } }
+local BOOM = { { '9114204165', 1.56 }, { '9113551901', 0 }, { '9113551773', 0 } }
+local THUD = { { '9119872797', 0.02 }, { '9119874551', 0.02 } }
+local LOOSE = { { '9113763639', 0.17 }, { '9113755181', 0.34 }, { '9125434836', 0 } }
+local hitNo = 0
 local started = false
 local plan: Plan? = nil
 local nextHit = 1
@@ -53,6 +59,7 @@ function M.Plan(): Plan?
 	local new: Plan = { at = at, hits = hits, text = text }
 	plan = new
 	nextHit = 1
+	hitNo = 0 -- (the same takes in the same order on every screen)
 	return new
 end
 
@@ -80,8 +87,11 @@ local function blow(h: Hit, late: number)
 	local side = h.k == 'L' and 1 or h.k == 'R' and -1 or 0 -- (he faces in: his left is your right)
 	local at = DOOR + Vector3.new(side * 0.9, up, 0)
 	local w = h.w
-	local function play(pool: string, vol: number, speed: number, cut: number)
-		local s = Fear.Cue(pool, { at = at, vol = vol * w, speed = speed, near = 14, far = 120, life = 3, muffle = false })
+	hitNo += 1
+	local turn = hitNo
+	local function play(pool: string, takes: any, vol: number, speed: number, cut: number)
+		local take = takes[(turn - 1) % #takes + 1]
+		local s = Fear.Cue(pool, { id = 'rbxassetid://' .. take[1], startAt = take[2], at = at, vol = vol * w, speed = speed, near = 14, far = 120, life = 3, muffle = false })
 		if s and (far or cut < 0) then
 			local eq = Instance.new('EqualizerSoundEffect')
 			eq.HighGain = far and -34 or cut
@@ -90,11 +100,11 @@ local function blow(h: Hit, late: number)
 			eq.Parent = s
 		end
 	end
-	play('metal', far and 1.2 or 2.4, 0.62 - 0.1 * (w - 0.8), 0)
-	play('impact', far and 1.6 or 2.6, 0.72, 0)
-	play('whomp', far and 0.7 or 1.5, 0.55, -24)
+	play('metal', SLAM, far and 1.2 or 2.4, 0.62 - 0.1 * (w - 0.8), 0)
+	play('impact', BOOM, far and 1.6 or 2.6, 0.72, 0)
+	play('whomp', THUD, far and 0.7 or 1.5, 0.55, -24)
 	if not far then
-		task.delay(0.045, play, 'rattle', 1.5, 1.05, 0)
+		task.delay(0.045, play, 'rattle', LOOSE, 1.5, 1.05, 0)
 	end
 	if late < 0.2 then
 		kick, kickSide, kickAt = far and w * 0.18 or w, side, os.clock()
@@ -169,6 +179,19 @@ function M.Start()
 		return
 	end
 	started = true
+	task.spawn(function()
+		local all = {}
+		for _, list in { SLAM, BOOM, THUD, LOOSE } do
+			for _, take in list do
+				local s = Instance.new('Sound')
+				s.SoundId = 'rbxassetid://' .. tostring(take[1])
+				table.insert(all, s)
+			end
+		end
+		pcall(function()
+			game:GetService('ContentProvider'):PreloadAsync(all)
+		end)
+	end)
 	RunService:BindToRenderStep('BlackwaterMartyLiftBang', Enum.RenderPriority.Camera.Value + 10, function()
 		local p = M.Plan()
 		if not p then

@@ -20,3 +20,16 @@ Edits are marked "Dec 23b"; originals are in `ServerStorage.BW_ScriptBackups/*_D
 - NOT tested: two real players, a real teammate revive, Extra Life, core restart, blackout, the Floor 4 jobs, phones. Tested solo with stand-in players only.
 - One playtest found `GameServer.Bootstrap` disabled. It is enabled now. If that was your R62 test, fine.
 - The stray `print()` in `Floors.TemporaryFloor` is gone in Studio (checked 23 Dec).
+
+### Dec 23, later: scares are in Studio too (Game v1891 saved, not published)
+- New server Script `Floors.F4ScareSync` plans Floor 4's scares and stamps each start time, so every screen plays the same one on the same clock (floor attributes `F4Armed`, `F4Scare`, `F4Feed`; player attribute `F4ScareMe`; RemoteEvent `Network.F4ScareReady`, checked on the server and rate limited). It never moves or hurts a player.
+- `MartyF4Scares`, `MartyPeek`, `MartyCatch`, `MartyGlitchFx`: last night's round plus the synced playback. Backups `*_Dec23a`.
+- Played solo with everything together: loads to Floor 4, no script errors on client or server. Not tested with two real players.
+- One natural run through the jobs, chase and lift is being played now; small fixes in both `MartyFloor4` files are possible until the finish note.
+
+### Dec 23, finish note for MartyFloor4 (Game v1896 saved, not published)
+We are done in both `MartyFloor4` files for now; they are free again. Three natural solo runs, talk to Floor 3, with the game's own Marty: all job machines, blackout, restart, chase, lift door blows and the crew line worked, no script errors logged. Last two server edits (Dec 23b): `Prepare`/`Step` run the chase on its own 20 Hz clock (was the floor's 5 Hz), and `_ChaseStep` no longer stops dead while a new route is worked out. `MartyLiftBang` starts each sound at the hit.
+Still not tested: two real players, teammate revive, Extra Life, phones.
+
+### Dec 23, evening: Ryan's agents are in Floor 4 again
+Claimed until the next finish note: both `MartyFloor4` files, `MartyLiftBang`, `F4ScareSync`, `MartyF4Scares`, `LightingTiersController` (how far Floor 4's shadows and lights reach), `AssetWarmupController`, `LoadingScreen` and the texture lists (grey textures at load; your list of 19 unbuilt packs in R61 is our starting point, thank you). Floor 3 stays yours. We play in short turns under `workspace.BW_PlayLock`.

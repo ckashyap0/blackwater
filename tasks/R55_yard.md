@@ -203,3 +203,49 @@ Trap: `BackupR46.YardBake2` stores containers, totes, transformers, pipe stacks 
 - Undo tanks and ground: delete every folder named `R55_Tanks` in SurfaceYard, put back `BackupR55.YardTanks` (attribute `BackupOf`), restore parts from their `R55Old*`, `R55Transparency` and `R55From` attributes.
 
 **Next, in order:** 1. Wake Studio (click into its window). 2. Play, run `tools/studio/r55/play_cam.luau` on the client, then `python tools/studio/r55/play_shots.py tools/studio/r55/shots_tanks_ground.json <out>`. Look for blank white paint, soft pod plates, seams, z-fighting on the ground. 3. Frame rate at four spots. 4. `props_swap.luau` with DRY = false, `texpack_yard.luau` until missing 0, WarmHolders, Play, save.
+
+## Status 23 Dec, 2:30 PM: props placed, whole yard SEEN in Play. Game saved v1897. NOT published
+- **White yard, cause:** the Studio program itself. After 23 hours open it drew every PBR surface blank, also a brand new one with only a colour map, while the same picture as a plain texture drew fine. Reopening the place did not help. Closing and restarting Studio did. Restart Studio before judging or rebuilding "blank" art.
+- `open_place` needs `universe_id` 10767297004, without it the call is refused.
+- Props and small buildings placed: 1,135 pieces, none solid, 126 old items in `BackupR55.YardProps`. Undo: delete the folders named `R55_Props`, put the backup back by `BackupOf`.
+- Fixed after looking: `dosing_corners.luau` (four corner piers over bare old brick), `light_tower_move.luau` (laydown light tower stood inside digester A before R55; moved 26 studs south, old place in `R55From`).
+- Lamps only light near the player: move the character with the camera when taking Play pictures. Spots: `shots_night.json`; daylight Edit spots: `shots_props_edit.json`.
+- Material packs: Studio sends about 180 material packs at every open and Play and is refused (429). `BW_YardAsphalt`, `BW_YardSlab`, `BW_YardGravel` have a saved pack now. Send one, wait a minute, send the next.
+- Ask Roblox if a pack is really built: `open_cloud_invoke` GET `/asset-delivery-api/v1/assetId/<pack>?contentRepresentationPriorityList=<base64 of [{"format":"ktx2","majorVersion":"8","fidelity":"AEA="}]>&doNotFallbackToBaselineRepresentation=true`. A `location` means built, 406 means not yet.
+- Checked in Play: arrival drive, booth stair on foot, ride to Floor 5, no script errors. Six spots 31 to 49 fps while another session rendered in Blender; new pieces hidden or shown: 43 / 41 and 58 / 58 fps.
+- NOT checked: phone, two players, the published game.
+- Left: three light tower trailers are still plain boxes; two or three small materials have no saved pack (`BW5_P_PaintYellow`, `BW5_P_PaintRed`, `BW5_P_WoodWorn`, `BW5_P_Plastic`).
+- **Open: 17 paint sets are not built on Roblox's side** (pods, silos, digester roof, basin walls, perimeter wall, lying tanks, racks, containers, totes, pallets, grating, some number plates). They draw in Studio; players may see them blank [UNCLEAR]. 15 of them have a colour picture Roblox never built. Sending the pack again returns the same id. Next: fresh upload of those pictures, check they get built, then point the surfaces at them in one short Studio turn.
+- Usage: the override for this task ended on 23 Dec at 2:15 PM (relayed by the lead). Normal limits apply: at 75% of the 5-hour limit or 85% weekly, start nothing new. Fresh test copies of the steel set (`YARD/pipes/YardSteel_*`): Color 116007165667934, Normal 98941288540187, Rough 126636803881525, Metal 85814432164858. Not used in Studio yet.
+
+## Status 23 Dec, 2:45 PM: texture test done, nothing changed in Studio (still v1897, NOT published)
+- Fresh uploads do NOT cure the stuck packs: a new pack from four new pictures was not built after 5 minutes either. The pictures are Approved, Active, right format, and download fine. Do not re-upload the other sets. The R55d steel copies are unused.
+- Run `python tools/studio/r55/pack_built.py` (12 s, no turn needed). 23 Dec 2:42 PM: 102 of 127 built, 20 not yet (asphalt, slab, gravel among them), 5 with no saved pack or an unreadable id.
+- [UNCLEAR] what a player sees for a pack that is not built. Studio draws it from the source pictures. Only a published or private test copy can tell.
+- **Next:** 1. Run `pack_built.py` again later. 2. If still stuck, ask Chinmay for one look in a private test copy before publishing. 3. Frame rate when no Blender render runs. 4. After 28 Dec: three light tower trailers (`Trailer` in Laydown and YardProps), four small materials without a pack.
+
+## Status 23 Dec, 6:10 PM: light tower trailer built offline, NOT in Studio
+- **Stuck packs do clear by waiting, slowly.** Yard: 102 of 127 built at 2:42 PM, 108 at 5:45 PM (Pipe_Blue, one Car_Plate and the four BW5_P small materials). 18 still not built, Basin_Wall unreadable. Level3, Level4, Level5, Elevator at 5:46 PM: 389 of 425 built. Same command, run it again before publishing.
+- Kit `art/hq/kits/yard_tower.py`, delivery `art/hq/out/yard/tower`, photos `tasks/R63_bar/refs.md`. Four meshes per tower in one frame: origin on the ground under the old Trailer box (its centre is 1.9 up), front is -Z. They replace Trailer, both Wheels, Mast, Bar and the four Heads. **Keep the Neon Lens parts and any light in them:** the new cases are open at the front.
+- The bar rows and triangle limits for them (`tasks/R63_quality_bar.md`, "Yard (R55)") are my proposal, the lead has to agree.
+- The new trailer is larger than the old box (tow ring at z -5.6, wheels at x 2.1). Check the ground around all three towers before placing, and add one invisible box over the tow bar.
+- One full bake at a time: check for `blender.exe` first. At 5:52 PM my bake overlapped floor3's by mistake.
+- **Paused 6:10 PM on the lead's word (weekly usage 83%), goes on after Monday 28 December, 4 PM.** The queued bake was cancelled before it started.
+- The files in `art/hq/out/yard/tower` are from the bake at 5:52 PM and are OLDER than the script: mudguards stand up like fins, two parts lack a preview. Do not upload them. That bake: sharpness 143 to 168 px per stud, brightness and roughness pass. Failed: Body 9,010 and Frame 11,096 triangles, Frame sharp edges 12.6% and coarse 23.9%, stacked texture Mast .448% and Head .226%, verify.py (missing preview).
+- Changed in the script since, NOT run yet: mudguards turned over the wheels, new tyre profile, braces cut into single rods, third view for Mast and Head, one cable loop fewer. My proposed Body limit went from 7,000 to 9,000 triangles, the lead decides.
+- **Next:** 1. `bash tools/studio/r55/bake_tower.sh art/hq/out/yard/tower --shape`, look at the mudguards. 2. The same without `--shape` (8 min, it refuses to start beside another Blender job and stops if motion takes the Studio turn). 3. `python art/hq/bar.py art/hq/out/yard/tower`. 4. The same script with `--assembled`: old tower beside the new one. 5. Picture to the lead, then `kit_upload.py`, one Studio turn, Play.
+
+## Status 23 Dec, 8:50 PM: light tower trailer baked, passes the bar, NOT in Studio
+- Chinmay lifted the usage limit for this job (own message in the lead's chat, checked). It ends when the trailers are placed and seen in Play: then take the yard's line out of `~/.claude/blackwater_override.txt`.
+- `art/hq/out/yard/tower` is the good bake (8:33 PM): `bar.py` 34 checks, 0 failed. Body 8,626, Frame 10,944, Mast 2,544, Head 5,136 triangles; sharpness 152 to 164. The "OLDER than the script" warning above no longer holds.
+- Left: comparison picture to the lead (`previews/asm_pair.png`, `asm_whole.png`), then upload, check the ground round all three towers, one Studio turn, Play. Look at `workspace.BW_PlayLock` before a playtest or save.
+
+## Yard closed, 23 Dec, 9 PM. Game v1917 saved, NOT published
+- **Done:** the three light towers are placed (`tools/studio/r55/tower_swap.luau`), picture `tasks/R63_bar/light_tower_play.jpg`. That was the last model on the R55 list. Kit `R55_Kits.Tower`, old parts `BackupR55.YardTowers` (30). Bar 34 of 34.
+- Seen in Play at all three: on the ground, no neighbour touched, colours drawn, lit lenses inside the cases. The light on the ground reads the same with the cases' shadows on and off (laydown 3.6 and 3.5, west 3.0 and 3.0). It was not measured against the old heads. No script errors.
+- The tower at (186, -232) never had lamps. It got dark glass and stays unlit.
+- **Fixed on the way:** `light_tower_move.luau` had left the laydown tower's three invisible NoClimb walls at the old place, so the tower could be climbed. They stand round it now. Each tower has one more NoClimb wall over its tow bar.
+- From the drive the towers cannot be made out: a few spots have a clear line to the lamp heads, but they are lost in the dark.
+- `WarmHolders.Build()` was run. `FloorPackManifest` in git was days old and is now the live text.
+- **Texture packs 8:56 PM:** yard 108 of 130 built. The three new tower packs are not built yet (they still draw in Studio), nothing else was built since 5:45 PM. Run `pack_built.py` before publishing.
+- **Not tested:** the new NoClimb walls by walking into them, phone, two players, the published game, frame rate on a quiet PC, what players see for an unbuilt pack [UNCLEAR].

@@ -41,6 +41,7 @@ Not part of this: the walk, run and crouch animations, Marty's idle movement and
 
 
 # Baseline, 23 December 2026, 1:06 to 1:38 PM (motion)
+**Lead, 2:40 PM: repeat this before batch 2.** Studio had been open for about 23 hours. At 1:54 PM the yard session restarted it, because it drew every textured surface blank by then. Nobody knows whether it already did so during these readings. Triangles and draw calls should hold. Do not trust milliseconds and texture memory until the 8 Floor 3 spots are read again in a fresh Studio, with no Blender running (about 4 minutes, see "Repeat this test").
 
 Place: Game v1876 as it was open in Studio (whether anyone had unsaved edits was not checked), not published. Studio playtest on Chinmay's PC, 3D view 1106 x 804, graphics quality **Automatic**, one player. Nothing was changed or saved. No Blender bake was running. Average CPU load during the readings: Floor 3 81%, Floor 5 81%, Floor 4 75%, yard 86% (peaks 100%), 1.5 to 2.5 GB free.
 
@@ -119,6 +120,81 @@ Single frames of .4 to .9 s while the floor loads. This is one run.
 Cuts to try, none made: small parts and clutter on Floor 4 stop casting shadows; the same in the dosing room and on the landing on Floor 3; shorter range on the shadow lamps there. Each needs a before and after in one playtest, and an owner's yes.
 
 ## Textures that failed to load
-The console repeated "No asset content representation found" for these ids: 90768218700477, 71920344165348, 82924509463226, 110044653069733, 86386503007109, 138148779571755, 132708530293258, 136601859694124, 71297164417291, 80985761782760. Which parts use them was not checked. Their memory is missing from the totals, so texture memory may rise once they are fixed.
+The console repeated "No asset content representation found" for these ids: 90768218700477, 71920344165348, 82924509463226, 110044653069733, 86386503007109, 138148779571755, 132708530293258, 136601859694124, 71297164417291, 80985761782760. Six are saved texture packs (lead, 2:40 PM): Floor 3 `F3LureSwitch_Lever` 80985761782760 and `F3PumpTag` 71297164417291; Floor 4 `BW5_UPSCabinet` 90768218700477, `BW5_PAHorn` 138148779571755, `BW5_PenCup` 82924509463226, `BW5_CorePlatformR` 136601859694124. No prop on Floors 2 to 5, the lift or the yard uses the other four as a map or a pack. It looks like the fault the yard has on 17 paint sets (`tasks/R55_yard.md`, end), but a fresh upload did not cure it there (yard, 2:42 PM). Packs read from the saved format: 168 of 238 MaterialVariants have none, and one lift paint set (`DoorL_Trim`). Their memory is missing from the totals, so texture memory may rise once they are fixed.
 
 Part 2 (hall light) is not started. Its scripts are in git (f85a43c), not in Studio.
+
+## Texture packs Roblox has not built (lead, 23 December, 2:50 PM, read only)
+`python tools/studio/r55/pack_built.py Level3 Level4 Level5 Elevator` asks Roblox about every paint set and used material of those floors. Without names it does the yard (102 of 127 built there).
+- **Not built, 19:** `BW4N_Block`, `BW4N_HallFloor`, `BW4N_LinoBrown`, `BW4N_PaintedSoffit`, `BW4N_QuarryTile`, `BW4N_WallTile`, `BW5_ControlDeskBody`, `BW5_CorePlatformR`, `BW5_HeaderR`, `BW5_Notebook`, `BW5_PAHorn`, `BW5_P_PaintGrey`, `BW5_PenCup`, `BW5_ShelvingA`, `BW5_SteelDesk`, `BW5_UPSCabinet`, `BW5_Wear_BW5_P_PaintGrey_204`, `F3LureSwitch_Lever`, `F3PumpTag`.
+- **No saved pack, 62 materials**, most of them older: `BW2_ChlorTile`, `BW3_BedWater`, `BW3_BundYellow`, `BW3_FerricStain`, `BW3_TankTile`, `BW3_TideConcrete`, `BW4N_BluePanel`, `BW4N_BoardPaint`, `BW4N_CastConcrete`, `BW4N_DadoNavy`, `BW4N_DadoTile`, `BW4N_FibreCeiling`, `BW4N_OfficePaper`, `BW4N_RaisedFloor`, `BW4N_SprayedSoffit`, `BW4N_TanPlaster`, `BW4N_VinylTile`, `BW4_BoardConcrete`, `BW4_CheckerLino`, `BW4_EpoxyConcrete`, `BW4_PaintedBlock`, `BW4_PaintedBlockCream`, `BW4_PaintedPlaster`, `BW4_RaisedFloor`, `BW4_VCTTile`, `BW5H_BoardConcrete`, `BW5H_CeilingConcrete`, `BW5H_FloorConcrete`, `BW5H_FloorTile`, `BW5_MaintenanceCart`, `BW5_P_Brass`, `BW5_P_Cardboard`, `BW5_P_HeavyRust`, `BW5_P_PaintCream`, `BW5_P_PaintGreen`, `BW5_P_PaintRed`, `BW5_P_PaintYellow`, `BW5_P_Plastic`, `BW5_P_Rubber`, `BW5_P_WoodWorn`, `BW5_S01b_PeelPlasterCream`, `BW5_S03_BrickMildew`, `BW5_S04_ConcreteRebar`, `BW5_S04b_CeilingConcrete`, `BW5_S05_CinderMildew`, `BW5_S06_GrimyGrate`, `BW5_S07_OilConcrete`, `BW5_S08_RustDeck`, `BW5_TimecardTray`, `BW5_Wear_BW5_P_Brass_168`, `BW5_Wear_BW5_P_PaintRed_168`, `BW5_Wear_BW5_P_Rubber_79`, `BW5_Wear_BW_GalvanizedSheet_105`, `BW5_Wear_BW_RustWorn_112`, `BW5_Wear_BW_RustWorn_158`, `BW5_Wear_BW_ScratchedSteel_82`, `BW_FloorMaze`, `BW_Galvanised`, `BW_SteelPanelWorn`, `DoorL_Trim`, `Gantry_Hoist`, `Term4_Steel`.
+- One lift door (`DoorL_Leaf`) gave no clear answer.
+- [UNCLEAR] what a player sees for either group. Studio draws both from the source pictures.
+- A plain copy of the Game does not start outside Studio: `PlaceConfig.Resolve` accepts only our two place ids, and `SessionService` wants a teleport from the Lobby. The cheap test is a small private place with one of each of these props and materials and no game scripts, opened on a PC and a phone. A full private copy (Lobby and Game with their own ids) can come later, for the phone and two players. Both need Chinmay's yes, because they publish something.
+
+## Repeat of the Floor 3 baseline: NOT DONE (motion, 23 December, 5:46 PM)
+- Studio was restarted at 1:54 PM. No Blender was running and nobody was in a playtest. Floor 3 loaded, but the view does not draw: 0 frames in 3 s, `ViewportSize` 1 x 1 in Play, and the picture failed. Nothing was measured, so there are no new numbers beside the old ones. Playtest stopped, turn released, nothing changed.
+- **The 1:06 to 1:38 PM numbers are in doubt until this is repeated.** Studio had been open about 23 hours and drew textured surfaces blank by 1:40 PM (found by the lead). That hits milliseconds and texture memory. Triangles and draw calls are probably less affected, but were not checked again.
+- To repeat once the view draws: `transfer3.luau` (Client), `arrived3.luau` (Server), a picture to check the colours, then `go.sh f3_read.luau`.
+
+## Part 2: stopped at the script comparison (same time)
+- **Ryan's agent is changing `LightingTiersController`.** The live file has 22,219 characters, git 18,762. Its new lines are dated "Dec 23 e5, Ryan": on Floor 4 each lamp's shadow is decided once, not by distance. The lead's order was to stop if Ryan changes one of these files.
+- The hall look does not edit that file. It needs only the new `F3HallLook` and hooks in `FiltrationController`. It does change bloom, which the tiers script switches on and off.
+- `AtmosphereController`, `RuntimeLighting` and `MobilePerf` are the same in Studio and git. `FiltrationController` in git is the live text (with floor3's longer toast line) plus the hall hooks. Nothing of the hall look is in Studio.
+
+## Paused until Monday 28 December, 4 PM (weekly usage reset; the lead restarts motion)
+Next, in this order:
+1. Repeat the 8 Floor 3 spots once the view draws and no Blender bake runs (steps above), old and new side by side.
+2. The lead's answer on the hall look while Ryan's lighting work is open. If yes: compare the live scripts again, put `F3HallLook` and `FiltrationController` in Studio, take the three before and after pictures with the blackout and black water cases, measure with the switch on, then stop for Chinmay.
+
+## Hall look: offline part finished (motion, 23 December, evening)
+The lead said yes to going on, without editing `LightingTiersController`, `AssetWarmupController` or `LoadingScreen`.
+- Compared with live Studio (reads only): `AtmosphereController` is identical. `FiltrationController` in git is the live text plus the hall hooks, 8 places, nothing else.
+- **No change to `LightingTiersController` is needed.** It writes only lamp shadows, the bloom's on/off, the moon and particle rates. The look writes the bloom's strength, size and threshold, and never its on/off. Particle rates go through `MobilePerf`, as before. `AtmosphereController` writes these settings only at the surface and on the way down.
+- Switch `BWHallLook` is off by default and works in Studio only. Selene 0 errors, StyLua clean. The code has **never run**: not in Studio, no picture, no cost measured. Film grain and dark edges are not in it.
+- Next, when the view draws: check `workspace.BW_PlayLock`, repeat the 8 spots, then push `F3HallLook` (new) and `FiltrationController` (live must still be 19,525 characters), backup in `ServerStorage.BackupR61`, pictures from three spots in normal light, blackout and black water, measure on and off in the same playtest, save.
+
+## Floor 3 repeated in a fresh Studio (motion, 23 December, 7:31 to 7:35 PM)
+No Blender, surfaces with their colours (checked on a picture), view 1106 x 804, stage Arrival, hall light off. Middle ms / slowest 1 % ms of the second reading. Triangles are what you see + shadows, in millions.
+
+| Spot | Old ms | New ms | New triangles | New draw calls (seen + shadow) |
+|---|---|---|---|---|
+| Hall from the mezzanine | 17.4 / 23 | 19.3 / 26 | .87 + 1.33 | 439 + 671 |
+| Mezzanine, west corner | 18.1 / 27 | 17.8 / 21 | 1.10 + 1.12 | 524 + 583 |
+| Hall floor, south end | 17.2 / 43 | 19.5 / 26 | .53 + 1.30 | 295 + 662 |
+| Just inside the door | 18.4 / 28 | 18.2 / 25 | 1.00 + .02 | 474 + 12 |
+| Dosing room | 20.7 / 34 | 19.5 / 28 | .18 + 2.27 | 138 + 925 |
+| Lab | 18.4 / 25 | 18.2 / 25 | .39 + .03 | 251 + 15 |
+| Landing | 21.1 / 30 | 18.8 / 23 | .41 + 1.47 | 373 + 898 |
+| Bypass chamber | 16.6 / 21 | 16.8 / 20 | .03 + 1.01 | 27 + 567 |
+
+- Triangles and draw calls repeat closely, so the old ones stand. Texture memory was 348 MB, not 570: use the new figure.
+- Milliseconds still move by about 2 ms between readings of the same spot. This PC's processor was at or near 100 % for part of the run (`tasks/r61_load_f3b.csv`). They cannot settle a .3 ms limit.
+
+## Hall look in Studio: waiting for Chinmay (motion, 23 December, 8:13 PM). Game v1915, not published
+- **Picture:** `tasks/r61_pictures/hall_before_after.jpg` (entrance with Marty, south end, mezzanine, black water, blackout). More: `sheet_normal.jpg`, `sheet_cases.jpg`. All with the torch off and the HUD hidden.
+- **Cost, final version, on and off in turns four times each in the same playtest (middle ms):** mezzanine 16.71 off, 16.62 on; south end 16.61 off, 16.60 on; door 17.14 off, 17.33 on. At most .2 ms, which is inside the noise. Two spots sit at the 60 fps cap; there the processor and graphics times did not rise either. Same triangles and draw calls.
+- **An earlier on/off reading (7:36 PM) was worthless:** the light never came on. The script compared the player with the authored height, but floors play 300 studs higher. Fixed. The first version was also far too weak: the hall lamps hang 41 studs up and were set to reach 46.
+- **What it does now:** hall lamps x3.2 with reach 75 (middle lamp x5, reach 85), cone 100 degrees on lamps without shadows, stand lamps x1.45, a cooler and slightly brighter base light, a little more glow. All values are at the top of `F3HallLook`.
+- **Looked at:** every sign and job seen before is still seen, most of them more clearly. Marty is easy to see where he was almost invisible (a copy placed for the picture, not a real chase). Black water by the wheel is easier to see. The blackout is as dark as before, with the job outlines.
+- **For Chinmay to weigh:** the hall is much brighter, so less frightening. One number per lamp group turns it down. The big tank shows its repeated paint more (already on the quality bar's list).
+- **Not tested:** a real chase, two players, a phone (weak devices keep the old lamp reach and cone), the published game. Film grain and dark edges are not in it.
+- Switch: workspace attribute `BWHallLook` = true, Studio only, off in the saved place. Undo: `ServerStorage.BackupR61`, and delete `F3HallLook`. No second room before Chinmay's yes.
+- Trap: jumping to a floor right after boot leaves `EHCinematic` on (the wake-up scene) and the look then waits. Run `clear_cut.luau` twice, a few seconds apart.
+
+## Chinmay's pick, 23 December, 10:35 PM: darker and less yellow (written by the lead)
+Chinmay answered "Your pick" to "about a third dimmer and less yellow (my pick), keep it as it is, or drop it?". **Not started:** weekly usage is 90%, and the usage override of tonight covers the black water only.
+
+Steps for motion:
+1. In `F3HallLook`, turn the hall lamps, the middle lamp and the stand lamps down by about a third, and pull their colour from yellow-orange toward a plain warm white. Keep the reach, so the floor stays lit.
+2. Bring the south end tank and the entrance stairs down the most. They look flooded with light, and the tank's paint repeats.
+3. Keep as they are: the blackout, readable signs, Marty visible at the far end.
+4. Take the same views again as `hall_before_after.jpg` (old, first version, new version), send the picture to the lead, and stop. Players still don't get the light until Chinmay has seen that picture.
+5. When Chinmay approves it: on for players, not only in Studio, then a real chase on Floor 3 with it on. No second room without a new yes.
+
+## Darker, less yellow: written, NOT SEEN (motion, 23 December, late evening). Game v1919, light off, not published
+- Steps 1 and 2 are in `F3HallLook` (git and Studio, 8,910 characters). **Step 4 is open: Studio's 3D view draws 0 frames (1 x 1), also after a fresh Play, so there is no picture.** Nobody can say yet if it looks right.
+- Values, times the saved lamp: hall lamps 1.55 (was 3.2), middle lamp 2.4 (was 5), stand lamps .9 (was 1.45), entrance stairs and south tank lamps .95 (was 3.2). Colour from 215, 172, 91 to 232, 212, 180; stand lamps 255, 226, 190. Reach and cone unchanged. The factors fall by more than a third because the whiter colour is itself brighter; the "about a third" must be judged on the picture.
+- **Mistake in the first version, fixed:** two narrow 12 degree beams (at least one by the south tank) were opened to 100 degrees as if they were hall lamps. They now stay as they are.
+- Checked by numbers in Play (`tools/studio/r61/step_check.luau`): 42 lamps change as listed, all go back when the light is off.
+- **Next, once someone has clicked into Studio's 3D view (about 3 minutes):** take the turn, start Play, `bash tools/studio/r61/round.sh v2`. It stops at once if nothing draws, otherwise it makes `tasks/r61_pictures/hall_three.jpg` (old, first version, new) and prints the average colour of each. Check signs, Marty and the blackout, tune if needed, send it to the lead.

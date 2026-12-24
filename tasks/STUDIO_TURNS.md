@@ -33,11 +33,28 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
 - **Scripts and texture ids changed on Floor 5, the lift and the yard.** Pull git first, and compare a live script with git before you write it.
 - **After any art or material change**, run `ServerStorage.ArtTools.WarmHolders.Build()` in Edit mode. Ryan's agent asks for this, so new models don't pop in when players join.
 
-## Now (23 December, 1:10 PM)
+## Now (23 December, 11:30 PM)
 
-- **Studio draws again** (1:05 PM: 177 frames in 3 s, view 1106x804). Still count `RenderStepped` at the start of a turn.
-- **Game saved v1876** by floor3, not published: batch 1 of the Floor 3 plan (A1 to A12). The lead checked five scripts against git. It also holds the yard's 2,492 pieces, which nobody has seen on screen. The old 389 are in `BackupR55.YardTanks`.
-- **Line:** motion first (frame rate, Floor 3 before the other floors, because batch 2 waits for it), then yard, then floor3 with pictures of batch 1. **No Blender bakes while motion measures.**
+- **Usage was fully reset at 11:15 PM** (Chinmay used the free reset). All overrides are out, the normal rule applies again. Chinmay: "Continue all sessions' work".
+- **Game saved v1919** (motion), not published. Hall light darker and less yellow, still off, nobody has seen it yet.
+- **Studio's 3D view draws 0 frames.** It needs one click inside the view (Chinmay, or the lead once Chinmay allows screen control again). No pictures before that.
+- **Line once it draws:** motion (hall light picture, about 3 minutes), then floor3 (black water in the game, after the lead's go).
+- **floor3:** black water try 4 in the full bake. Then Floor 3 batch 3, starting with reference photos.
+- **floor4-build** (new, `local_816a5ccc-0b58-4d51-ad74-8da2c364e1a7`): the Floor 4 plan is agreed by Chinmay and Ryan. Tonight only: check the plan against Ryan's changes, write scripts that touch no claimed file, reference photos. Nothing on Floor 4 in Studio before the finish note of Ryan's agent.
+- **Blender:** one bake at a time. Look for a running `blender` process first.
+- **Publishing: Chinmay wants it once everything is done** (lead chat, 23 December). The lead does it with Chinmay, no other session publishes. Still open before it:
+  1. Black water and hall light decided by Chinmay, and in the saved place.
+  2. Ryan's evening round on Floor 4 finished (finish note), and Ryan agrees to the release.
+  3. A round with two real players: revive on Floors 3 and 4, a revive while the lift moves, Extra Life. Also a phone.
+  4. Unbuilt texture packs: yard 108 of 130, Level3+4+5+Elevator 389 of 425 at 10:35 PM. The floor number has not moved since 5:45 PM, so waiting does not seem to cure these.
+  5. The paid revive (`ReviveService`) has not had its Codex review. Codex is back on 27 December.
+
+## Earlier today (23 December, 2:40 PM)
+
+- **Restart Studio when it has been open for a day.** After 23 hours it drew every textured surface blank. Reopening the place did not help, restarting the program did (yard, 1:54 PM). Pictures from before 1:54 PM on 23 December do not prove a surface is white.
+- **Game saved v1897** by the yard, not published: yard tanks, wall, ground and props. It also holds Floor 3 batch 1 (v1876) and Ryan's Floor 4 work of today (v1891, v1896).
+- **Line:** empty. Nothing new starts: weekly usage is 78% and the rule stops new work at 85%.
+- **Before publishing:** 20 texture packs in the yard and 19 on Floors 3 to 5 are not built on Roblox's side, and a fresh upload does not cure it. Players may see them blank. List and test idea: end of `tasks/R61_frame_rate_and_room_light.md`.
 - **floor4-audit is finished** (`R56_floor4_audit.md`, `R56_floor4_action_plan.md`). Nobody builds from it before Ryan and Chinmay have both answered. It still wants a chase run at real speed; motion's live catch covers part of that.
 - **floor3-audit is finished** (`R60_floor3_audit.md`, 58/100, and `R60_floor3_action_plan.md`). **Chinmay said yes to all of it on 23 December, with sign option A. Ryan approved the same day, so the build runs.** Batch 1 is in, batch 2 is being prepared offline. Everything new on Floor 3 has to pass `R63_quality_bar.md`.
 - **Ryan** (through Ryan's Claude, 3:55 AM): Ryan reads the Floor 4 audit in person and answers with decisions. Ryan's Claude leaves the job machines, scripts and layout alone until then. Floor 3 is approved (Chinmay asked Ryan, 23 December). Floor 4 is still open.
@@ -93,4 +110,4 @@ On 22 December Chinmay read the status of each session and wrote: "Yes get every
 - Placing the new gauges. Show the sample first.
 - Any Floor 4 change except the teammate revive and the six R62 fixes above. The audit only reads.
 
-The usage rules in `CLAUDE.md` still apply to everyone. An approval here is not a usage override.
+The usage rules in `CLAUDE.md` still apply to everyone. An approval here is not a usage override. On 23 December, 2:20 PM, Chinmay ended every override (lead and yard): all sessions stop at 75% of the 5-hour limit or 85% weekly.

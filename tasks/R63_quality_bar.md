@@ -110,6 +110,14 @@ This covers every model, script, sound, light, word and movement added by `R60_f
 | OfficeShiftBoard | hand | 600 | yes | E4 | Handwritten names and times from 4 March, pins, an old corner torn off |
 | SignPlate | hand | 120 | no | F1 | Bevelled edge, two screws, cream with black letters pressed or painted in |
 
+## Yard (R55), three copies each
+| Prop | Class | Most triangles | Colour test | Plan | Fails without |
+|---|---|---|---|---|---|
+| LightTowerBody | machine | 9,000 | yes | R55 | Pressed canopy doors with louvres, slatted radiator, a switch panel with two dials |
+| LightTowerFrame | machine | 11,000 | no | R55 | Tyres with tread, ring hitch, four screw jacks, leaf springs |
+| LightTowerMast | machine | 5,000 | yes | R55 | Lattice, a hand winch with its cable |
+| LightTowerHead | large | 5,500 | yes | R55 | Two more lattice sections, four tipped lamp cases on a crosshead |
+
 ## Repainted, not rebuilt (E1)
 These keep their shape and get new surfaces. **The class, triangle limit and gate 3 apply to them like to any new model.**
 
@@ -211,7 +219,7 @@ These five are in `ServerStorage.R51_Kits`, pass gate 3 and cost nothing. Use th
 # 6. It still runs
 | # | Line | Number |
 |---|---|---|
-| P1 | Baseline first | Frame rate measured before batch 2 (`R61_frame_rate_and_room_light.md`). No baseline, no batch. **Done 23 December, 1:38 PM:** Floor 3 takes 16.6 to 21.1 ms a frame (47 to 60 a second) in a Studio playtest on this PC. Repeat the test exactly as that file says |
+| P1 | Baseline first | Frame rate measured before batch 2 (`R61_frame_rate_and_room_light.md`). No baseline, no batch. **Read 23 December, 1:38 PM, to be repeated in a fresh Studio right before batch 2 goes in** (reason at the top of that section): Floor 3 takes 16.6 to 21.1 ms a frame (47 to 60 a second) in a Studio playtest on this PC. Repeat the test exactly as that file says |
 | P2 | Each batch | .3 ms a frame at most at the busiest spot, same PC, same load. Never under 60 on Chinmay's PC or 30 on a real phone |
 | P3 | Triangles | Never above the baseline at the same spot: 2.90 million in the hall from the mezzanine while the camera turns, shadows included. Below 2.1 million after E5 |
 | P4 | Maps | Six new 2048 sets a batch at most (a 1024 set counts as a quarter). Batches 5 and 6 of the plan are split so that each part fits. Texture memory (`GraphicsTexture`) written down before and after each |

@@ -414,14 +414,14 @@ local function gather(point,len)
 end
 function GFX.Appear(rig,opts)
 	opts=opts or {}
-	local self=setmetatable({rig=rig,opts=opts,t=0,done=false,len=math.max(opts.len or APPEAR_LEN,GATHER+.2)},Come)
+	local self=setmetatable({rig=rig,opts=opts,t=0,done=false,gather=opts.gather or GATHER,unfold=opts.unfold or UNFOLD,len=math.max(opts.len or APPEAR_LEN,(opts.gather or GATHER)+.15)},Come)
 	self.setAlpha=opts.setAlpha or defaultAlpha(rig)
 	self.setAlpha(0)
 	capture(self,rig)
 	local was=rig.model:FindFirstChild('MartyShape');if was then was:Destroy() end
 	self.hl=shadowHl(rig.model);self.hl.Enabled=false
-	self.smoke=gather(self.point,GATHER)
-	lampDip(self.point,.5,.25,.5,GATHER)
+	self.smoke=gather(self.point,self.gather)
+	lampDip(self.point,.5,.25,.5,self.gather)
 	if not opts.quiet then Fear.Cue('suck',{at=self.point,vol=.3,speed=.8,exact=true,near=5,far=40,life=1.2,fadeAfter=.45,fadeTime=.3}) end
 	return autoRun(self,opts)
 end
@@ -429,12 +429,12 @@ function Come:Step(dt)
 	if self.done then return true end
 	self.t+=dt
 	local t=self.t
-	if t<GATHER then self.setAlpha(0);return false end
+	if t<self.gather then self.setAlpha(0);return false end
 	local e=self.smoke:FindFirstChildOfClass('ParticleEmitter');if e then e.Enabled=false end
 	self.hl.Enabled=true
 	self.setAlpha(1) -- (never see-through: a black shape from its first frame)
-	if t<GATHER+UNFOLD then pull(self,LUMP*(1-(t-GATHER)/UNFOLD)*.92) elseif not self.whole then self.whole=true;for n,x in self.T0 do self.rig.bones[n].Transform=x end end
-	local k=self.opts.stay and 0 or smooth((t-GATHER-UNFOLD)/(self.len-GATHER-UNFOLD))
+	if t<self.gather+self.unfold then pull(self,LUMP*(1-(t-self.gather)/self.unfold)*.92) elseif not self.whole then self.whole=true;for n,x in self.T0 do self.rig.bones[n].Transform=x end end
+	local k=self.opts.stay and 0 or smooth((t-self.gather-self.unfold)/(self.len-self.gather-self.unfold))
 	self.hl.FillTransparency=k;self.hl.OutlineTransparency=k
 	if t>=self.len then self:Finish();return true end
 	return false

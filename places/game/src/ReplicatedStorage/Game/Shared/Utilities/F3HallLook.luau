@@ -16,21 +16,47 @@ local CENTRE, HALF, EDGE = Vector3.new(0, -273, -180), Vector3.new(117, 28, 102)
 local LOOK = {
 	Exposure = 0.42,
 	Specular = 0.45,
-	Ambient = Color3.fromRGB(21, 25, 31), -- cooler and darker between the lamps
+	Ambient = Color3.fromRGB(30, 36, 44), -- cooler between the lamps, not darker: signs must stay readable
 	Contrast = 0.17,
 	Bloom = { Intensity = 0.2, Size = 32, Threshold = 1.5 },
 	Motes = 2.2, -- times the authored dust rate (the device tier still scales it)
 	Shafts = 1.35,
-	-- the high bays: the middle one is the hall's main pool, the rest fall back a little
-	Main = { At = Vector3.new(0, -250.9, -167.5), Brightness = 2.4, Range = 54 },
-	Bays = { Brightness = 0.9, Range = 46 },
-	Work = 1.45, -- the warm lamps on stands
+	-- the high bays hang 41 studs up and were set to reach 46, so almost no light got to the floor. Brightness is
+	-- times the saved lamp; the middle one is the hall's main pool
+	Main = { At = Vector3.new(0, -250.9, -167.5), Brightness = 2.4, Range = 85 },
+	Bays = { Brightness = 1.55, Range = 75 },
+	-- the bays over the entrance stairs and round the south tank sit lowest: both looked flooded with light
+	Low = {
+		Brightness = 0.95,
+		At = {
+			Vector3.new(0, 0, -92),
+			Vector3.new(90, 0, -91),
+			Vector3.new(-90, 0, -91),
+			Vector3.new(-38, 0, -185),
+			Vector3.new(-38, 0, -232),
+		},
+	},
+	BayColor = Color3.fromRGB(232, 212, 180), -- plain warm white; the saved lamps are yellow-orange (215, 172, 91)
+	WorkColor = Color3.fromRGB(255, 226, 190),
+	Cone = 100, -- degrees, only on bays that cast no shadow: the pipe rack blocks the others over the entrance
+	Work = 0.9, -- the warm lamps on stands
 }
 
 type LampEntry = { l: Light, base: number, look: number? }
 type EmitterEntry = { e: ParticleEmitter, rate: number, hall: boolean }
 type BeamEntry = { b: Beam, base: number, look: number? }
-type Lamp = { light: SpotLight, base: number, range: number, wide: number, gain: number, entry: LampEntry? }
+type Lamp = {
+	light: SpotLight,
+	base: number,
+	range: number,
+	wide: number,
+	cone: number,
+	bay: boolean,
+	color: Color3,
+	tint: Color3,
+	gain: number,
+	entry: LampEntry?,
+}
 type Saved = {
 	exposure: number,
 	ambient: Color3,
@@ -39,6 +65,7 @@ type Saved = {
 	bloom: { Intensity: number, Size: number, Threshold: number },
 }
 export type State = {
+	offset: Vector3, -- the floor plays higher than it is authored
 	k: number,
 	shown: number,
 	lamps: { Lamp },
@@ -79,9 +106,14 @@ function M.new(
 			local at = parent.Position - offset
 			if outside(at) == 0 then
 				local wide, gain: number? = light.Range, nil
-				if parent.Name == 'HBLight' and light.Range >= 42 then
+				if parent.Name == 'HBLight' and light.Range >= 42 and light.Angle > 30 then -- not the narrow beams
 					local bay = if (at - LOOK.Main.At).Magnitude < 2 then LOOK.Main else LOOK.Bays
 					wide, gain = math.max(light.Range, bay.Range), bay.Brightness
+					for _, low in LOOK.Low.At do
+						if math.abs(at.X - low.X) < 2 and math.abs(at.Z - low.Z) < 2 then
+							gain = LOOK.Low.Brightness
+						end
+					end
 				elseif parent.Name == 'LampLight' then
 					gain = LOOK.Work
 				end
@@ -91,6 +123,10 @@ function M.new(
 						base = light.Brightness,
 						range = light.Range,
 						wide = wide,
+						cone = light.Angle,
+						bay = wide > light.Range,
+						color = light.Color,
+						tint = if wide > light.Range then LOOK.BayColor else LOOK.WorkColor,
 						gain = gain,
 						entry = entries[light],
 					})
@@ -104,7 +140,7 @@ function M.new(
 			table.insert(motes, entry)
 		end
 	end
-	return { k = 0, shown = 0, lamps = lamps, beams = beams, motes = motes, thin = 1, saved = nil }
+	return { offset = offset, k = 0, shown = 0, lamps = lamps, beams = beams, motes = motes, thin = 1, saved = nil }
 end
 
 local function bloomEffect(): BloomEffect?
@@ -160,6 +196,11 @@ local function room(state: State, u: number, moteScale: number)
 			lamp.light.Brightness = lamp.base * gain
 		end
 		lamp.light.Range = if weak then lamp.range else math.lerp(lamp.range, lamp.wide, u)
+		lamp.light.Color = lamp.color:Lerp(lamp.tint, u)
+		if lamp.bay then
+			local open = not weak and not lamp.light.Shadows
+			lamp.light.Angle = if open then math.lerp(lamp.cone, math.max(lamp.cone, LOOK.Cone), u) else lamp.cone
+		end
 	end
 	for _, beam in state.beams do
 		beam.look = math.lerp(1, LOOK.Shafts, u)
@@ -188,7 +229,7 @@ function M.Step(
 	if player:GetAttribute('EHCinematic') then
 		return -- a cut may borrow Lighting and put it back: leave it alone until the cut ends
 	end
-	local want = if on then smooth(1 - outside(eye) / EDGE) else 0
+	local want = if on then smooth(1 - outside(eye - state.offset) / EDGE) else 0
 	state.k += (want - state.k) * (1 - math.exp(-dt * 2.2))
 	if math.abs(want - state.k) < 0.002 then
 		state.k = want

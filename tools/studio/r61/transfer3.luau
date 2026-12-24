@@ -1,0 +1,1 @@
+task.spawn(function() game:GetService('TextChatService').TextChannels.RBXGeneral:SendAsync('/floor transfer 3') end) task.wait(3) return tostring(game.Players.LocalPlayer:GetAttribute('EHAdminReply'))

@@ -132,6 +132,29 @@ function M:Prepare(context)
 	self.context = context
 	local m = self.model
 	m:SetAttribute('MartyState', 'Hidden')
+	-- (Dec 23b) the floor steps 5 times a second: at a run that is 3 studs a step, too coarse for corners and for catching
+	-- up. In the chase he steps 20 times a second on his own clock (same conditions as Level4Floor:_Step)
+	local acc = 0
+	self.ownClock = true
+	self.floor._scope:Add(game:GetService('RunService').Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc < 0.05 then
+			return
+		end
+		local step = math.min(acc, 0.2)
+		acc = 0
+		local st, fs = self.state, self.floor._state
+		if
+			(st == 'Chase' or st == 'ChaseAway' or st == 'Kill' or st == 'Vanish')
+			and (fs == 'Active' or fs == 'Completed')
+			and not (context.IsSuspended and context.IsSuspended())
+		then
+			local ok, err = pcall(self._ChaseStep, self, step)
+			if not ok then
+				warn('[ElevatorHorror] Level 4 Marty: ' .. tostring(err))
+			end
+		end
+	end))
 	-- the remote every client reports its beam / sight on
 	local net = game.ReplicatedStorage.Game:FindFirstChild('Network')
 	if net then
@@ -1574,7 +1597,7 @@ function M:_ChaseStep(dt)
 		elseif
 			self.hunt
 			and os.clock() - self.hunt.t < SIGHT_MEMORY
-			and flat(self.hunt.pos - self.pos).Magnitude > 3
+			and flat(self.hunt.pos - self.pos).Magnitude > 9 -- (Dec 23b: was 3; he plans on before he gets there, no stop)
 		then
 			for _, c in prey do
 				if c.p == self.hunt.p then
@@ -1687,7 +1710,15 @@ function M:_ChaseStep(dt)
 			if face.Magnitude > 0.3 then
 				yaw += math.clamp(wrap(math.atan2(-face.X, -face.Z) - yaw), -6 * dt, 6 * dt)
 			end
-			self:_Publish(self.pos, yaw, 0)
+			-- (still running while the next route is worked out: he slows, he does not stop dead)
+			local pace = math.max(0, (self.pace or 0) - 12 * dt)
+			local pos = self.pos + Vector3.new(-math.sin(yaw), 0, -math.cos(yaw)) * pace * dt
+			self.repath = 0
+			if nearLift(pos) or not walkLine(self.pos, pos + (pos - self.pos) * 4, 1.6) then
+				pos, pace = self.pos, 0
+			end
+			self:_Publish(pos, yaw, pace)
+			self.pace = pace
 			self:_Set('Chase')
 			return
 		end
@@ -1716,6 +1747,9 @@ end
 function M:Step(dt)
 	local st = self.state
 	if st == 'Chase' or st == 'ChaseAway' or st == 'Kill' or st == 'Vanish' then
+		if self.ownClock then
+			return
+		end
 		return self:_ChaseStep(dt)
 	end
 	if st == 'Idle' or st == 'Done' or st == 'Grab' then
