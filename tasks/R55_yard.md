@@ -239,3 +239,13 @@ Trap: `BackupR46.YardBake2` stores containers, totes, transformers, pipe stacks 
 - Chinmay lifted the usage limit for this job (own message in the lead's chat, checked). It ends when the trailers are placed and seen in Play: then take the yard's line out of `~/.claude/blackwater_override.txt`.
 - `art/hq/out/yard/tower` is the good bake (8:33 PM): `bar.py` 34 checks, 0 failed. Body 8,626, Frame 10,944, Mast 2,544, Head 5,136 triangles; sharpness 152 to 164. The "OLDER than the script" warning above no longer holds.
 - Left: comparison picture to the lead (`previews/asm_pair.png`, `asm_whole.png`), then upload, check the ground round all three towers, one Studio turn, Play. Look at `workspace.BW_PlayLock` before a playtest or save.
+
+## Yard closed, 23 Dec, 9 PM. Game v1917 saved, NOT published
+- **Done:** the three light towers are placed (`tools/studio/r55/tower_swap.luau`), picture `tasks/R63_bar/light_tower_play.jpg`. That was the last model on the R55 list. Kit `R55_Kits.Tower`, old parts `BackupR55.YardTowers` (30). Bar 34 of 34.
+- Seen in Play at all three: on the ground, no neighbour touched, colours drawn, lit lenses inside the cases. The light on the ground reads the same with the cases' shadows on and off (laydown 3.6 and 3.5, west 3.0 and 3.0). It was not measured against the old heads. No script errors.
+- The tower at (186, -232) never had lamps. It got dark glass and stays unlit.
+- **Fixed on the way:** `light_tower_move.luau` had left the laydown tower's three invisible NoClimb walls at the old place, so the tower could be climbed. They stand round it now. Each tower has one more NoClimb wall over its tow bar.
+- From the drive the towers cannot be made out: a few spots have a clear line to the lamp heads, but they are lost in the dark.
+- `WarmHolders.Build()` was run. `FloorPackManifest` in git was days old and is now the live text.
+- **Texture packs 8:56 PM:** yard 108 of 130 built. The three new tower packs are not built yet (they still draw in Studio), nothing else was built since 5:45 PM. Run `pack_built.py` before publishing.
+- **Not tested:** the new NoClimb walls by walking into them, phone, two players, the published game, frame rate on a quiet PC, what players see for an unbuilt pack [UNCLEAR].
