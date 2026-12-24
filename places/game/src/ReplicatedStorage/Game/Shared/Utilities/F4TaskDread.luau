@@ -23,15 +23,15 @@
 --         9112840450 Old Ice Machine 1 (fridge)                9112852465 Rain Drizzle, indoors (water in the pipes)
 --         9120526794 / 9120526768 Drips into Tin 5 / 4 (leaks) 9112893331 Drips in Bathroom 2 (sink)
 --  events 9120880314 Wood Grab 17 (the game's concrete footstep)   9116765714 / 9116764860 Pole Hit with Wrench 11 / 4 (pipes)
---         9116887315 / 9116891580 / 9116891845 Metal Tank Impact 10 / 1 / 4 (duct, tank)
+--         9125667687 File Cabinet Body Impact (duct)  9113523963 Body Impact (steps overhead)  9114225758 Echoing Metal Bang 5 (far tank)
 --         9117916062 / 9117907519 Prison Door 1 / 3, very distant closes    9117909821 Prison Door 3 (latch)
 --         9120829478 Rickety Chair  9120806410 Chair, sit down  9113704608 Cane Chair  9114513106 Folding Chair
 --         9114493393 / 9114493656 Floor Creaks 2 / 8          9126003226 Steel Lockers 2
 --         9119197054 Books Slide  9114061295 / 9114061433 Desk Drawer 4 / 6   9117373365 Blanket Pull (cloth)
---         9113677992 Camera Motor Wind (tape motor)           9125666234 Metal Creak Twisting Stress 3
+--         9113677992 Camera Motor Wind (tape motor)           9116878304 Metal Stress 9
 --         9114212934 Button Click 14 (relay, clock tick)      9113586909 Breathing Tone (a breath inside the fan)
 --         9120519525 Water Drip   9114533169 the floor's clunk   9116275998 Electrical arc
---         9113603652 water in a pipe    9125685549 metal scrape
+--         9113603652 water in a pipe    9116822056 Metal Lid Scrape (Dec 23 e1: no drum-like tanks, no grit)
 local ENABLED=true          -- false = Floor 4 sounds exactly as before Dec 22 (F4Ambience reads this too)
 local EVENTS_ON=true        -- false = room beds only
 local BED_GAIN=1            -- all room beds
@@ -119,10 +119,10 @@ local EMITTERS={
 	{'leak','Halls','water',V(36,-129,-130),TIN4,.06,.82,-7},
 }
 ------------------------------------------------------------------ the events
-local STEP,WR1,WR2,TANK10,TANK1,TANK4=9120880314,9116765714,9116764860,9116887315,9116891580,9116891845
+local STEP,WR1,WR2,TANK10,TANK1,TANK4=9120880314,9116765714,9116764860,9125667687,9113523963,9114225758
 local DOOR1,DOOR3,LATCH,CHAIR,SIT,CANE,FOLD=9117916062,9117907519,9117909821,9120829478,9120806410,9113704608,9114513106
 local FL2,FL8,LOCK2,SLIDE,DRAW4,DRAW6,CLOTH=9114493393,9114493656,9126003226,9119197054,9114061295,9114061433,9117373365
-local MOTOR,STRESS,CLICK,BREATH,DRIP1,CLUNK,ARC,PIPEW,SCRAPE=9113677992,9125666234,9114212934,9113586909,9120519525,9114533169,9116275998,9113603652,9125685549
+local MOTOR,STRESS,CLICK,BREATH,DRIP1,CLUNK,ARC,PIPEW,SCRAPE=9113677992,9116878304,9114212934,9113586909,9120519525,9114533169,9116275998,9113603652,9116822056
 -- a note is {time, id, volume, speed, how far along the path 0..1}
 local function rep(n,gap,id,vol,speed,wander)
 	local out={};local t=0
@@ -273,12 +273,15 @@ local function goodSpot(cam,w)
 	if m<MIN_DIST or m>MAX_DIST then return false end
 	return d.Unit:Dot(cam.LookVector)<.25 or blocked(cam.Position,w)
 end
+-- (Dec 23 e1) measured: where the hit starts, and a level trim, for takes that open with silence or sit too low or high
+local START={[TANK1]=.06,[TANK4]=.28,[SCRAPE]=.12,[STRESS]=.14,[CLUNK]=.9}
+local TRIM={[TANK10]=2,[TANK1]=.3,[TANK4]=1.4,[SCRAPE]=2.2,[STRESS]=2,[CLUNK]=3}
 local LONG={[CLUNK]=2.2,[BREATH]=5,[PIPEW]=4} -- s: long library takes are faded out after this
 local function voice(w,id,vol,speed)
 	local cam=workspace.CurrentCamera;if not S or not cam then return end
 	local d=(w-cam.CFrame.Position).Magnitude;local wall=blocked(cam.CFrame.Position,w)
 	local a=Instance.new('Attachment');a.Name='Event';a.Parent=S.base;a.WorldPosition=w
-	local s=Instance.new('Sound');s.SoundId=sid(id);s.Volume=vol*EVENT_GAIN;s.PlaybackSpeed=Pitch.Get(speed)
+	local s=Instance.new('Sound');s.SoundId=sid(id);s.Volume=vol*EVENT_GAIN*(TRIM[id] or 1);s.TimePosition=START[id] or 0;s.PlaybackSpeed=Pitch.Get(speed)
 	s.RollOffMode=Enum.RollOffMode.InverseTapered;s.RollOffMinDistance=9;s.RollOffMaxDistance=110;s.SoundGroup=group
 	-- far away and round corners a sound is narrow and dull
 	local eq=Instance.new('EqualizerSoundEffect');eq.HighGain=-math.min(26,3+d*.22+(wall and 7 or 0));eq.MidGain=wall and -3 or 0;eq.LowGain=1;eq.Parent=s
