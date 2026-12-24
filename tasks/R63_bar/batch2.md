@@ -1,12 +1,25 @@
 # Batch 2, D4: the black water film. Offline part (23 December 2026)
 
-**Try 4 is running** (Chinmay's yes: lead chat, 23 December, 10:29 PM). Nothing is in Studio and nothing is merged to main. [batch2_first_look.jpg](batch2_first_look.jpg) is still try 3 until the full bake of try 4 is in.
+**Try 4 failed the picture critic (23 December, 11:35 PM). Stopped.** Nothing is in Studio and nothing is merged to main. No fifth try and no Studio test without Chinmay. Picture: [batch2_first_look.jpg](batch2_first_look.jpg) (now try 4).
 
-## Try 4: where it stands
-- Drawn and pushed. Front: one slanting sheet, nothing sticks out of it. Stain narrower than the film, without the second line. Drops smaller and flatter. FilmA, B, C differ more. The flat grey middle and the edge pieces for D3 are untouched on purpose.
-- The lead asked for two or three thin threads. All versions tried read as a body part: two at the tip as pincers, at the corners as horns, one at the tip as a snout or tail, one at the side as a fin. So there are none.
-- Two fresh critics on quick renders of earlier versions: "a spill of thick black oil or tar creeping across the floor" and "a thick spill of black oil or tar creeping across concrete". They also named a leaf, a ray, a whale (the thread as tail or fin). Neither named a claw or paw. The last version has not been seen by a critic yet.
-- Next: `bash art/hq/looks/black_water.sh F3BlackWater`, `bar.py`, film checks, full critic with the wording of try 3, sheet to batch2_first_look.jpg, message the lead. Studio only after the lead's go.
+## Try 4: `bar.py` 47 of 47, film checks 5 of 5, critic: FAIL
+- Front: one slanting sheet, nothing sticks out of it. Stain narrower than the film, without the second line. Drops smaller and flatter. FilmA, B, C differ more. The flat grey middle and the edge pieces for D3 are untouched on purpose.
+- The lead asked for two or three thin threads. All versions tried read as a body part (pincers, horns, a snout or tail, a fin), so there are none. The critic now counts that as a fault (8).
+- Two fresh critics on quick renders of earlier versions said "a spill of thick black oil or tar creeping across the floor" and "a thick spill of black oil or tar creeping across concrete".
+
+The critic's first guess on the full bake: "a flat spill of black oil on concrete, with a blunt slug-like head at the leading end." Faults, worst first. In brackets: how far away a player would notice, in studs.
+1. Torch, left end, and stain picture: a rounded snout, a pinched neck and two glints, like a slug or seal head (8)
+2. Torch, centre: a flat grey translucent sheet, like smoked plastic (8). Left for Roblox light on purpose
+3. Stain: a crisp pale map-shaped decal, not the trail of this much wider body (8)
+4. Front, upper third: the sides step in and out in near-mirrored notches (8)
+5. The middle pieces share the same pinch-and-bulge sides (3)
+6. Torch, upper centre: the edge of one piece lies visibly over another (3). **Checked, true:** the head's end shows on the body piece under it
+7. A broken whitish rim, like a sticker border (3)
+8. No threads or distinct bulges, only one smooth tongue (8)
+9. Fine rings in the shine (1). **Checked, true.** Probably steps from the 8-bit normal map, not proven
+10. The drops look like placed pebbles (1)
+
+Against try 3: the claw, the notch and the second margin round the front are gone. The stain is no longer too wide, but now reads as too narrow.
 
 ## Try 3: `bar.py` 47 of 47, film checks 5 of 5, critic: FAIL
 What changed since try 2:
@@ -26,6 +39,7 @@ Not checked: Play, Roblox light, two players, a phone, frame rate. The loose dro
 | 2 | **FAIL** (one critic, five Blender pictures, 23 December). First guess: a dark animal or leather limb lying on the floor | See below |
 | 3, rough render | "What is this?" asked twice, to two fresh critics | "A puddle of dark liquid, like oil or black water" and "a spill of thick black oil or sludge on concrete" |
 | 3, full bake | **FAIL** (one critic, five Blender pictures, same wording as in try 2). First guess: "a spill of black oil or tar whose front looks like a reaching claw or a slug-headed limb" | See below |
+| 4, full bake | **FAIL** (one critic, five Blender pictures, same wording) | At the top |
 
 Try 2, the critic's faults, worst first. In brackets: how far away a player would notice.
 1. Lamp: the front splits into two blunt knuckles with a notch and wrinkled gloss, like a paw or a glove (8 studs)
@@ -53,7 +67,7 @@ Try 3, the critic's faults, worst first. In brackets: how far away a player woul
 7. Stain picture: a second faint margin round the front, so one layer shows on another (3)
 8. The loose drops look like beetles or pebbles, one has a white stripe (3)
 
-## If there is another try (floor3's proposal, not agreed with anyone)
+## Proposal after try 3 (all four were done in try 4)
 1. Close the notch: one broad, slanting front with low bulges and two or three thin threads of different length. The notch between two arms is what makes the claw.
 2. Judge the middle of the sheet in Roblox light before changing it again. The flat grey under the torch may be Blender's.
 3. Make the stain narrower than the film and round its far end.
