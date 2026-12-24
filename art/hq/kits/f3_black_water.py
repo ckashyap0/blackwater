@@ -153,20 +153,20 @@ def body(k, grow=0):
     return np.vstack([np.stack([side(1, s) + grow, y], 1), np.stack([-side(-1, s) - grow, y], 1)[::-1]])
 
 
-# the front is one broad sheet that ends in a slanting line with low bulges (front_line). Out of it run thin threads of very
-# different length, each thinner towards its end, never two alike at the corners: those read as horns. Two arms with a notch between them read as a claw (tries 1 to 3),
-# one thread as the foremost point reads as a snout or a tail: the sheet itself leads
+# the front is one broad sheet that ends in a slanting line with low bulges (front_line). Nothing sticks out of it. Tried and
+# dropped: two arms with a notch (claw), a thread at the tip (snout, tail), two threads (horns, pincer), one at the side (fin)
 def front_line(x):
     return -4.72 - .74 * x + .10 * (x - .3) ** 2 + .17 * np.sin(2.1 * x + 1.2) + .07 * np.sin(4.6 * x + 2.0)
 
 
 # each point: x, y, half width
-STREAMS = (((1.05, -4.4, .95), (1.22, -5.45, .72)),
-           ((-1.95, -1.0, .42), (-2.36, -1.85, .24), (-2.42, -2.45, .17), (-2.50, -2.72, .15)),
+STREAMS = (((.90, -4.2, 1.10), (1.12, -5.22, .92)),
+           ((-.10, -3.9, .90), (.36, -4.98, .80)),
+           ((-1.30, -2.2, .80), (-1.20, -2.95, .70)),
            ((1.90, 1.9, .85), (2.04, .7, .55)),
            ((-1.70, -.1, .9), (-2.04, .6, .58)))
-# a thin loose streak and a few small flat drops. x, y, half width, half length
-DROPS = ((-.62, -5.16, .12, .46), (-.86, -5.92, .12, .10), (2.48, -5.30, .10, .16), (-1.62, -4.32, .17, .12))
+# a few small flat drops. x, y, half width, half length
+DROPS = ((-1.36, -4.72, .20, .15), (-1.08, -5.20, .11, .12), (2.50, -5.34, .13, .16), (-2.20, -3.92, .15, .12))
 TAIL = 6.4                           # back end of the head
 SINK = 2.3                           # over this length the tail narrows and sinks, so nothing of it shows on the body
 
