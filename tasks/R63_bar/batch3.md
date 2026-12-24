@@ -88,8 +88,55 @@ Put it in again or take it out (Edit, Studio turn): `python tools/studio/r60b3/s
 - Tap target 4.3 studs up instead of 3.8, so it sits on the lever. The SAMPLE TAP boards hang at y -283.7, above the feed pipe.
 - `F3WorkProps` turns parts about their pivot, not their middle.
 
-## Filter pedestal, painted, 24 December, 7:30 AM
-Picture: `batch3_pedestal.jpg` (Blender light, floor and wall are stand-ins). **Numbers: 67 of 67 pass (ten new ones for M14). Picture critic: FAIL, three tries used. No more painting before Chinmay has looked.** Not in Studio.
+## Filter pedestal, last paint round, 24 December, 12:30 PM
+Picture: `batch3_pedestal.jpg`, old above, new below (Blender light, floor and wall are stand-ins). **Numbers: 67 of 67 pass, M14 included. Picture critic, one look: wheel and scale B+ (was FAIL), stand FAIL.** This was the last round. Chinmay judges by eye. Not in Studio.
+
+Delivery: `Downloads/BlackWaterModels/BW3/f3_pedestal/try5`, not uploaded. Triangles as before: stand 2,384 of 2,400, wheel 1,566 of 1,600, scale 364 of 400.
+
+| Asked | Done | Critic now |
+|---|---|---|
+| Hard edge of the rim wear | It fades through dark red and small worn grains, and is less shiny by torch | Edge gone, but "soft airbrushed band", chalky by torch (3 studs) |
+| Ribs look stuck on | New shape: taller, wider at the root, running into the column and the plate | Still "stuck onto the column", with slits (3 studs and 1 stud) |
+| Base rust like a decal | The big patch is gone. Thin dark chips on the edge, brown stain round them | "like stickers", but only from 1 stud (was 3) |
+| No grease on thread and hub | Dark grease in the thread, on the hub and along the spoke roots | Sees old grease on the stem, calls the gold between it "random" (1 stud) |
+
+**The critic's answer, word for word** (it saw seven pictures and the same questions as last time, nothing about what was changed)
+
+> **Object:** a manual valve pedestal (handwheel floor stand with a rising stem and position scale) for a filter gate or valve.
+> **Building:** a water treatment works, in the filter gallery.
+> **Year:** about 1950s (a design used from the 1920s to 1970s).
+>
+> **Grades**
+> - **Wheel and scale: B+**
+> - **Stand: FAIL**
+>
+> **Faults, worst first**
+> 1. **Foot ribs** (foot, centre; also side and 3studs, bottom): thin, flat, knife-pointed blades stuck onto the column, not thick cast webs. Seen at 3 studs.
+> 2. **Rib joints** (foot, centre): dark slits and hard overlaps where the ribs pass through the flared collar, with no fillet. 1 stud.
+> 3. **Stand surface** (side and 3studs, whole column): even, mottled green with almost no edge wear, drips or grease below the gearbox. It reads like textured plastic. 3 studs.
+> 4. **Repeated wear** (8studs, both units): matching bolt rust and wheel dark patches make them look like copies. 8 studs, mildly.
+> 5. **Wheel rim outline** (wheel_1stud, right and left edges): straight segments and corners on a round rim. 1 stud.
+> 6. **Rim wear** (wheel_1stud, top and right; torch, left): a soft airbrushed band, grey-brown in lamp light and chalky in torchlight. It doesn't read clearly as polished metal. 3 studs.
+> 7. **Spoke ends** (wheel_1stud, lower left, bottom and right): spokes poke into the rim with bright slivers at the seams. 1 stud.
+> 8. **Foot chips** (foot, front edge): flat brown blotches with no paint step, like stickers. 1 stud.
+> 9. **Scale marks** (scale_1stud, centre): ragged, fuzzy tick lines and a modern computer-style font. 1 stud.
+> 10. **Top screw halo** (scale_1stud, top of plate): a scalloped brown ring that looks pasted on. 1 stud.
+> 11. **Stem thread** (scale_1stud, left): soft ridges with painted gold streaks, not a cut thread. 1 stud.
+> 12. **Name plate lug** (side, centre): a plain box pushed into the round column. 3 studs.
+>
+> **Wear causes**
+> - **Rim:** hands.
+> - **Stem:** the nut running on it, plus old grease, though the gold streaks are random.
+> - **Foot edge chips:** boots and mop buckets.
+> - **Base and bolt rust:** floor water.
+> - **Plate edge browning:** age and damp.
+>
+> **No clear cause**
+> - **One bright orange bolt** beside grey and green ones. Water would not pick out one so sharply.
+> - **Halo round the top screw only:** the bottom screw has almost none.
+
+## Filter pedestal, first painting, 24 December, 7:30 AM (replaced by the round above)
+**Numbers: 67 of 67 pass (ten new ones for M14). Picture critic: FAIL, three tries used.** Not in Studio.
 
 Files: `art/hq/kits/f3_pedestal.py`, delivery `Downloads/BlackWaterModels/BW3/f3_pedestal/try4` (the same export the critic saw). Triangles: stand 2,384, wheel 1,566, scale 364. The lead raised the limits to 2,400 and 1,600 on 24 December.
 

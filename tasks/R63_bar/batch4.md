@@ -19,7 +19,7 @@ Build: `python art/hq/assemble.py art/hq/kits/f3_wash.py <out.py>`, then Blender
 
 ## Decided on 24 December
 - **Table top 3,200 triangles** (was 2,600), the whole table 5,600. Lead's yes, in the bar table.
-- **Panel on its legs, at (18, -286.8, -115), turned 25 degrees to the stair.** The lead asked for x 0, z -114 to -122, with conditions that spot does not meet. Reasons and numbers are in plan item C2. The lead still has to confirm x 18.
+- **Panel on its legs, at (18, -286.8, -115), turned 25 degrees to the stair.** The lead asked for x 0, z -114 to -122, with conditions that spot does not meet. Reasons and numbers are in plan item C2. **Confirmed by the lead on 24 December.**
 
 ## Where the plan does not fit
 - Tables at x +-66 leave a 3.3 stud pipe to trip over. Built for x +-67.65, in line with the pedestals; all six spots are clear there.
