@@ -129,7 +129,8 @@ function M.Start()
   elseif not jobs then hammer.on=false end
   if not jobs then nextBang=nil
   else
-   local busy=plr:GetAttribute('EHL4Task')~=nil
+   -- (R64, A13) hands on a job, not a window on the screen: Dials, Radio and Wires lose their windows. Not at the breakers, as before
+   local job=plr:GetAttribute('EHL4Working');local busy=job~=nil and job~='Breakers'
    nextBang=nextBang or os.clock()+(busy and 16 or 28)+math.random()*14 -- (Nov 30 b: less often, more impact)
    if DREAD and (Dread.Sounding() or Dread.Silenced()) then nextBang=math.max(nextBang,os.clock()+2.5) end
    if os.clock()>=nextBang then

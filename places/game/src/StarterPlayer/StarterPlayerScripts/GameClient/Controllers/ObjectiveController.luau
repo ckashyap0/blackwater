@@ -7,6 +7,8 @@ local Refs=require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs)
 local Reveal=require(game.ReplicatedStorage.Game.Shared.Utilities.HudReveal)
 local Level5=require(game.ReplicatedStorage.Game.Shared.Config.Level5)
 local Level4=require(game.ReplicatedStorage.Game.Shared.Config.Level4)
+local Rooms=require(game.ReplicatedStorage.Game.Shared.Utilities.F4Rooms)
+local Index=require(game.ReplicatedStorage.Game.Shared.Utilities.F4Index)
 local Sources=require(game.ReplicatedStorage.Game.Shared.Utilities.ObjectiveSources)
 -- The optional line under the main task while either spill is still on the floor
 local MOP_LINE='Clean the Puddles (Optional)'
@@ -380,7 +382,37 @@ end
 function Controller:_HideOutlines()
  for obj in self._marks do self:_Unmark(obj) end
 end
+-- (R64, A5) Floor 4, the jobs: outline what is in this room; with nothing here, only the nearest job. Five levers are
+-- one job, so they come and go together.
+function Controller:_JobsHere(floor,targets)
+ local root=self._player.Character and self._player.Character:FindFirstChild('HumanoidRootPart')
+ if not root or #targets<2 then return targets end
+ local room=Rooms.RoomAt(floor,root.Position);local here,best,bestD={},nil,math.huge
+ for _,t in targets do
+  if room and Rooms.RoomAt(floor,t.Position)==room then table.insert(here,t) end
+  local d=(t.Position-root.Position).Magnitude;if d<bestD then best,bestD=t,d end
+ end
+ if #here>0 then return here end
+ local function lever(t)return string.match(t:GetAttribute('Ref') or t.Name,'^BreakerHit%d$')~=nil end
+ if not lever(best) then return {best} end
+ local bank={};for _,t in targets do if lever(t) then table.insert(bank,t) end end
+ return bank
+end
+-- (R64, A6) Floor 4: you are reading a screen or a gauge (within 7 studs, faced within 35 degrees)
+local READ_STUDS,READ_COS=7,math.cos(math.rad(35))
+function Controller:_Reading()
+ local runtime=workspace:FindFirstChild('Runtime');local env=runtime and runtime:FindFirstChild('DescentEnvironment');local floor
+ for _,m in env and env:GetChildren() or {} do if m:GetAttribute('EncounterId')=='Level4' then floor=m;break end end
+ local cam=workspace.CurrentCamera;if not floor or not cam then return false end
+ local eye,look=cam.CFrame.Position,cam.CFrame.LookVector
+ for p in Index.Of(floor).Screens do
+  local to=p.Position-eye;local d=to.Magnitude
+  if d<READ_STUDS and d>.1 and to.Unit:Dot(look)>READ_COS then return true end
+ end
+ return false
+end
 function Controller:_Update()
+ self._reading=self:_Reading()
  local runtime=workspace:FindFirstChild('Runtime');local env=runtime and runtime:FindFirstChild('DescentEnvironment');local floor
  if env then for _,m in env:GetChildren()do local e=m:GetAttribute('EncounterId');if (e=='Level5' or e=='Level4' or e=='Level3' or e=='Level2' or e=='Level1') and m:GetAttribute('TaskActive')then floor=m;break end end end
  local src=(not floor) and Sources.Current(self._player) or nil -- (no floor task: a registered source, e.g. the surface keycard)
@@ -411,6 +443,7 @@ function Controller:_Update()
  local targets={}
  for _,name in names do local part=Refs.Find(floor,name) or (env.Elevator and Refs.Find(env.Elevator,name));if part then table.insert(targets,part)end end
  if src then targets=src.targets or {} end
+ if not src and floor:GetAttribute('EncounterId')=='Level4' and floor:GetAttribute('Stage')=='Jobs' then targets=self:_JobsHere(floor,targets) end
  local stage=floor:GetAttribute('TaskIndex')
  if floor:GetAttribute('EncounterId')~='Level5' then stage=nil end -- (the stage tweaks below are Level 5's)
  if stage==2 then
@@ -566,6 +599,10 @@ function Controller:_FadeStep()
  self._cutK+=((away and 0 or 1)-self._cutK)*math.min(1,dt*(away and 9 or 4))
  local ck=self._cutK*self._cutK*(3-2*self._cutK)
  a*=ck
+ -- (R64, A6) nothing lies over a screen while you read it
+ self._readK=self._readK or 1;local readTo=self._reading and 0 or 1
+ if self._readK~=readTo then local s=dt/.2;self._readK=readTo>self._readK and math.min(1,self._readK+s) or math.max(0,self._readK-s) end
+ a*=self._readK*self._readK*(3-2*self._readK)
  local function inK(key) local t=self[key];if not t then return 1 end;local u=math.clamp((os.clock()-t)/.45,0,1);if u>=1 then self[key]=nil end;return u*u*(3-2*u) end
  local k,ks=inK('_textIn'),inK('_sideIn')
  for _,f in self._fadeParts do

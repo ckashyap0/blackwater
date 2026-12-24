@@ -93,6 +93,10 @@ M.Sets = {
 	L42 = {
 		{who = 'him', text = "Lift's right there. Go on."},
 	},
+	-- (R64, C2) Level 4: the radio is on his channel (Level4Floor:_RadioFound). In this box, never as a subtitle
+	R4 = {
+		{who = 'him', text = "There you are. In Monitoring, by the radio. Stay where I can hear you."},
+	},
 	-- (Nov 13) your own line once the main gate has shut behind you: he was standing just inside it a moment ago
 	Gone = {
 		{who = 'you', text = "Wow, he's already gone. That's weird."},

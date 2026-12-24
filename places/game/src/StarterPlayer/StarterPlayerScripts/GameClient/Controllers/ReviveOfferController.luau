@@ -209,8 +209,11 @@ function Controller:_Render(dt)
 	if secs then secs.Visible=left~=math.huge and left>0;if secs.Visible then secs.Text=math.ceil(left).." s" end end
 	local n=p:GetAttribute(LIFE and LIFE.Attr or "EHLifeTokens") or 0
 	local over=p:GetAttribute("EHContext")=="Results" or left<=0
-	self._revive.Visible=not over -- (Nov 30: every token is a life - no once-per-run limit)
-	if over then self._timer.Visible=false end
+	-- (R64) a floor that sells no way back shows no price and no button to someone without a life (EHNoPurchase, set by
+	-- ReviveService, which decides either way)
+	local offered=not over and (n>0 or p:GetAttribute("EHNoPurchase")~=true)
+	self._revive.Visible=offered -- (Nov 30: every token is a life - no once-per-run limit)
+	if not offered then self._timer.Visible=false;if secs then secs.Visible=false end end
 	if not self._busy then
 		local price=self:_Price()
 		self._caption.Text=n>0 and ("x"..n) or (price and ("R$ "..price) or "")

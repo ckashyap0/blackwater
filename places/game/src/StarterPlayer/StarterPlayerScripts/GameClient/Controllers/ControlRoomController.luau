@@ -21,6 +21,8 @@ local SND={
 }
 local AuthoredGui=require(game.ReplicatedStorage.Game.Shared.Utilities.AuthoredGui)
 local HudScale=require(game.ReplicatedStorage.Game.Shared.Utilities.HudScale)
+local Hands=require(game.ReplicatedStorage.Game.Shared.Utilities.F4Hands) -- (R64) the machines worked by hand, slips, the restart lamp
+local Marks=require(game.ReplicatedStorage.Game.Shared.Utilities.F4Marks)
 local JobWindow=require(game.ReplicatedStorage.Game.Shared.Utilities.JobWindow) -- (Dec 14 f3windows) the shared job window
 -- Every on-screen piece of this floor is authored in StarterGui (ControlRoomHud: job list, restart
 -- bar, toast, radio subtitle; ControlRoomTasks: the job window and its four job panels) in the
@@ -48,6 +50,7 @@ local function label(parent,text,props)
 end
 function Controller:Init(deps)
  self._input=deps.InputController;self._scope=Scope.new()
+ self._hands=Hands.new(self._player);self._scope:Add(function()self._hands:Destroy() end)
  local hud=AuthoredGui.Get(self._gui,'ControlRoomHud');self._hud=hud
  self._list=hud:WaitForChild('JobList');self._restart=hud:WaitForChild('RestartBar')
  self._toast=hud:WaitForChild('Toast');self._sub=hud:WaitForChild('RadioSubtitle')
@@ -57,11 +60,13 @@ function Controller:Init(deps)
  end
  self._listA,self._barA=0,0
  local head=self._list:WaitForChild('Header')
- self._listCount=head:WaitForChild('Count');self._listFill=self._list:WaitForChild('Progress'):WaitForChild('Fill')
+ head:WaitForChild('Count').Visible=false;self._listFill=self._list:WaitForChild('Progress'):WaitForChild('Fill')
  self._rows={}
  local rows=self._list:WaitForChild('Rows')
  for _,j in Config.Jobs do
   local r=rows:WaitForChild('Row_'..j.id)
+  -- (R64, A6) the words come from Config.Level4.Jobs, so the list, the prompt and the board never disagree
+  local rn,rr=r:FindFirstChild('Name'),r:FindFirstChild('Room');if rn then rn.Text=j.name end;if rr then rr.Text=string.upper(j.room) end
   self._rows[j.id]={row=r,check=r.Box.Check,name=r:FindFirstChild('Name'),strike=r.Strike,done=false}
  end
  self._tasks=AuthoredGui.Get(self._gui,'ControlRoomTasks');self._tasks.Enabled=false
@@ -264,7 +269,7 @@ function Controller:_Mimic(f,s,now,state)
  s.order.Text=table.concat(parts,'  >  ') -- (Nov 16, Ryan: just the order, no other text: e.g. 5 > 4 > 1 > 3 > 2, each number green once flipped)
  if state.rebooted then s.status.Text='CORE ONLINE  //  ALL PUMPS NOMINAL'
  elseif state.rebootP then s.status.Text=string.format('CORE RESTART %d%%  //  STAY WITH THE CORE',math.floor(state.rebootP))
- else s.status.Text=string.format('JOBS DONE %d/5  //  CORE OFFLINE',state.doneCount) end
+ else s.status.Text='CORE OFFLINE' end -- (R64, A6) the objective bar is the one place that counts the jobs
 end
 function Controller:_OrderScreen(f,s,now,state)
  -- authored in the breaker bank's screen (Bg > Title, Status, Cell1..5 > Num, Strip, Ring)
@@ -284,6 +289,10 @@ function Controller:_OrderScreen(f,s,now,state)
    c.BackgroundColor3=bc and bc[2] or Color3.fromRGB(60,60,60)
    c.BackgroundTransparency=done and .72 or 0
    -- (Nov 22 b, Ryan) just the colour, then the next one: no words on the swatches (Num is hidden in the GUI)
+   -- (R64, A8) the breaker's own mark, so the order can be read without seeing the colours
+   local sign=c:FindFirstChild('Sign')
+   if i and (not sign or sign:GetAttribute('Breaker')~=i) then if sign then sign:Destroy() end;sign=Marks.Draw(c,i,UDim2.fromScale(.5,.5),.5) end
+   if sign then Marks.Fade(sign,done and .6 or 0) end
    local mk=c:FindFirstChild('Mark');if mk then mk.Visible=cur and not tripped end
   end
  end
@@ -338,7 +347,7 @@ function Controller:_Living(dt)
   Lighting.FogStart+=(goal[1]-Lighting.FogStart)*k;Lighting.FogEnd+=(goal[2]-Lighting.FogEnd)*k
   if not f and math.abs(Lighting.FogEnd-goal[2])<.5 then Lighting.FogStart=goal[1];Lighting.FogEnd=goal[2];self._fog=nil end
  end
- if not f then self._listA=0;self._barA=0;self._list.Visible=false;self._restart.Visible=false;return end
+ if not f then self._hands:Step(nil,dt);self._listA=0;self._barA=0;self._list.Visible=false;self._restart.Visible=false;return end
  local now=os.clock();local cam=self:_Cam()
  local state=self:_State(floor);self._st=state
  -- LEDs (only near ones, only when they change) - (Nov 21 d) not while the power is out: the blackout owns them
@@ -409,10 +418,12 @@ function Controller:_Living(dt)
  end
  -- dial needles: restless until the dials are set, then they settle on their marks
  local targets={};for n in string.gmatch(floor:GetAttribute('DialTargets') or '','%d+')do table.insert(targets,tonumber(n)) end
+ local byHand=floor:GetAttribute('MachineDials')==true and Hands.Numbers(floor:GetAttribute('DialNow')) or {}
  for i,n in f.needles do
-  if state.done.Dials and targets[i] then n.goal=-120+targets[i]*2.4
+  if byHand[i] then n.goal=self._hands:NeedleAngle(n.pivot,byHand[i])+(state.done.Dials and 0 or 2*math.sin(now*7.3+i*2.1)) -- (R64, C1) where the knob has put it, with a small tremble
+  elseif state.done.Dials and targets[i] then n.goal=-120+targets[i]*2.4
   else n.t=(n.t or 0)-dt;if n.t<=0 then n.t=.4+math.random();n.goal=(math.random()-.5)*220 end end
-  n.angle+=(n.goal-n.angle)*(1-math.exp(-dt*(state.done.Dials and 4 or 2.5)))
+  n.angle+=(n.goal-n.angle)*(1-math.exp(-dt*(state.done.Dials and 4 or byHand[i] and 9 or 2.5)))
   if n.p.Parent then n.p.CFrame=n.pivot*CFrame.Angles(0,0,math.rad(-n.angle))*CFrame.new(0,n.p.Size.Y*.4,0) end
  end
  -- radio calls
@@ -421,6 +432,7 @@ function Controller:_Living(dt)
  -- lights flicker
  local fl=floor:GetAttribute('FlickerAt')
  if fl and fl~=self._lastFlicker then self._lastFlicker=fl;if workspace:GetServerTimeNow()-fl<5 then self:_Flicker(floor) end end
+ local okH,errH=pcall(self._hands.Step,self._hands,floor,dt);if not okH and not self._handsWarned then self._handsWarned=true;warn('[ElevatorHorror] Level 4 hands: '..tostring(errH)) end
  -- HUD: job list / restart bar
  self:_Hud(floor,state,dt)
 end
@@ -514,9 +526,7 @@ function Controller:_RadioCall(f,floor)
  end
  -- a quiet copy on this screen so the words always come with sound
  self:_Sound('static',nil,.12,1)
- -- subtitle (switched off for now: Config.Level4.ShowRadioSubtitles; the box and typing code
- -- below stay as scaffolding for the improved version)
- if Config.ShowRadioSubtitles~=true then return end
+ -- subtitle
  local sub=self._sub;local who_=sub:FindFirstChild('Who');local line=sub:FindFirstChild('Text')
  sub.Visible=true;sub.GroupTransparency=1
  TweenService:Create(sub,EASE,{GroupTransparency=0}):Play()
@@ -570,7 +580,6 @@ function Controller:_Hud(floor,state,dt)
  self._list.Visible=self._listA>0
  self._list.GroupTransparency=1-self._listA
  self:_Layout()
- self._listCount.Text=state.doneCount..' / '..#Config.Jobs
  self._listFill.Size=self._listFill.Size:Lerp(UDim2.fromScale(state.doneCount/#Config.Jobs,1),k)
  for id,r in self._rows do
   local done=state.done[id]==true
@@ -597,7 +606,7 @@ function Controller:_Hud(floor,state,dt)
   self._restart.Percent.Text=string.format('%d%%',math.floor(state.rebootP))
   local col=state.rebootNear and WHITE or WRED
   fill.BackgroundColor3=col
-  self._restart.Hint.Text=state.rebootNear and 'Stay close to the core' or 'Get back to the core - it stops without you'
+  self._restart.Hint.Text=state.rebootNear and 'Stay in the core room' or 'Get back to the core - it stops without you'
   self._restart.Hint.TextColor3=state.rebootNear and MUTED or WRED
  end
 end
@@ -629,7 +638,6 @@ function Controller:_OpenWindow(id)
  self._jw:Open(id,{
   build=build and function(w,body)return build(self,w,body) end,
   first=function(body)return ({Upload=body.Upload.Run,Wires=body.Wires.L1,Dials=body.Dials.Dial1.Gauge,Radio=body.Radio.HoldButton})[id] end,
-  opened=function()require(game.ReplicatedStorage.Game.Shared.Utilities.MartyWhisper).Task('L4:'..id) end, -- (Dec 5) his whisper, once per job
  })
 end
 function Controller:_CloseWindow(cancel,instant)self._jw:Close(cancel,instant) end

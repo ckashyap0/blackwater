@@ -11,7 +11,8 @@
 -- You come back where you fell - or at the area's CHECKPOINT if it has one (a floor model's ReviveCheckpoint CFrame,
 -- e.g. Floor 4's core room once the final chase has started) - with a few seconds' protection.
 -- Network.ReviveOffer (RemoteFunction):
---   Invoke('Revive') -> ok, reason ('NeedPurchase': nothing to pay with)
+--   Invoke('Revive') -> ok, reason ('NeedPurchase': nothing to pay with; 'NotForSaleHere': the same, on a floor that sells
+--     none, player attribute EHNoPurchase)
 --   Invoke('Leave', playAgain) -> true: out of the run, back to the lobby (playAgain: straight into a new lift)
 --   Invoke('Decline') -> true (kept for old clients)
 local Players = game:GetService('Players')
@@ -22,6 +23,13 @@ local SurvivalConfig = require(Shared.Config.SurvivalConfig)
 local TokenConfig = require(Shared.Config.TokenConfig)
 -- (Dec 4 c) where you stand back up is decided by Floors.ReviveSpot (modular: any floor, checkpoints, waits for Marty)
 local ReviveSpot = require(game.ServerScriptService.GameServer.Floors.ReviveSpot)
+local Level4 = require(Shared.Config.Level4)
+-- (R64, both owners) Floor 4 sells no way back until its chase has passed its test (Config.Level4.PaidReviveHere). A
+-- token, life or gamepass the player already owns still works there: only the offer to buy one is gone.
+local function soldHere()
+	local floor = ReviveSpot.Floor()
+	return not (floor and floor:GetAttribute('EncounterId') == 'Level4' and Level4.PaidReviveHere ~= true)
+end
 local TRAVEL = { Transit = true, PreparingFloor = true } -- (R54) nobody can be stood up in these phases
 local TRAVEL_WAIT = 90 -- longest a paid revive waits for the next floor before it is given back
 local Service = {}
@@ -212,7 +220,10 @@ function Service:_Revive(p, kind)
 	end
 	if not paid then
 		self._busy[p] = nil
-		return false, kind == 'Pass' and 'PassUnavailable' or 'NeedPurchase'
+		if kind == 'Pass' then
+			return false, 'PassUnavailable'
+		end
+		return false, soldHere() and 'NeedPurchase' or 'NotForSaleHere'
 	end
 	-- (Dec 4 c) wait in black (the client covers the screen on EHReviveHold) until the spot where you fell - or the
 	-- nearest checkpoint - is far enough from Marty, then stand up there
@@ -474,6 +485,7 @@ function Service:Start()
 			caughtAt[p] = p:GetAttribute('EHMartyKillAt') or caughtAt[p]
 		end))
 		self._scope:Add(p:GetAttributeChangedSignal('EHDeadAt'):Connect(function()
+			p:SetAttribute('EHNoPurchase', if p:GetAttribute('EHDeadAt') ~= nil and not soldHere() then true else nil)
 			if p:GetAttribute('EHDeadAt') ~= nil then
 				local s = self._spot[p]
 				if not (s and s.grab and os.clock() - s.t < 20) then

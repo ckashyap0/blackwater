@@ -332,7 +332,8 @@ local function deadStop()
 end
 ------------------------------------------------------------------ which job is open on this screen
 local function jobOpen(floor,root,now)
-	local id=player:GetAttribute('EHL4Task');if id then return EVENTS[id] and id or nil end
+	-- (R64, A13) the job this player has a hand on (set by the server), window or not; the breakers keep their own rule below
+	local id=player:GetAttribute('EHL4Working');if id and id~='Breakers' then return EVENTS[id] and id or nil end
 	-- the breakers have no window: from the first lever you hold until the bank is done or you walk off
 	if string.find(floor:GetAttribute('JobsDone') or '','Breakers',1,true) then return nil end
 	local act=player:GetAttribute('EHActiveInteraction')

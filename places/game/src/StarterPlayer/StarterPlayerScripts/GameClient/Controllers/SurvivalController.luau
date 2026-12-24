@@ -6,6 +6,7 @@ local TweenService=game:GetService("TweenService")
 local Shared=game.ReplicatedStorage.Game.Shared
 local Scope=require(Shared.Utilities.CleanupScope)
 local Spectator=require(Shared.Utilities.SpectatorPolicy)
+local Level4=require(Shared.Config.Level4)
 local Controller={};Controller.__index=Controller
 function Controller.new(player,gui)
 	return setmetatable({Name="SurvivalController",Dependencies={"InputController","CameraController"},_player=player,_gui=gui,_ids={}},Controller)
@@ -63,6 +64,18 @@ function Controller:_CrewSize()
 	local n=0;for _,o in Players:GetPlayers() do if o:GetAttribute("EHRunId")==run then n+=1 end end
 	return n
 end
+function Controller:_OnLevel4()
+	local runtime=workspace:FindFirstChild("Runtime");local environment=runtime and runtime:FindFirstChild("DescentEnvironment")
+	for _,floor in environment and environment:GetChildren() or {} do if floor:GetAttribute("EncounterId")=="Level4" then return true end end
+	return false
+end
+-- (R64, A12) you stand in the lift and it waits for someone who is down (EHL4LiftWait: their user id, set by Level4Floor)
+function Controller:_LiftWait(now)
+	local id=self._player:GetAttribute("EHL4LiftWait");local who=type(id)=="number" and Players:GetPlayerByUserId(id)
+	local deadline=who and who:GetAttribute("EHDownedDeadline")
+	if type(deadline)~="number" or deadline<=now then return nil end
+	return string.format(Level4.Text.LiftDown,who.DisplayName,math.ceil(deadline-now))
+end
 function Controller:_Render()
 	local p=self._player;local context=self._input:GetContext();local now=workspace:GetServerTimeNow()
 	local dead=context=="Dead";local downed=context=="Downed"
@@ -91,8 +104,12 @@ function Controller:_Render()
 		if #self._ids>1 then text..="\n"..self._input:GetPrompt("SpectatePrevious").."  ·  "..self._input:GetPrompt("SpectateNext") end
 	elseif downed then
 		text="You're down! "..math.max(0,math.ceil((p:GetAttribute("EHDownedDeadline") or now)-now)).."s for a teammate to revive you"
+		-- (R64, A12) Floor 4: the second catch on a floor is final (SurvivalModel), so the first one says it
+		if self:_OnLevel4() then text..="\nNext time he catches you, it is over" end
 	elseif (p:GetAttribute("EHProtectionUntil") or 0)>now and context~="Results" then
 		text="Getting back up..."
+	else
+		text=self:_LiftWait(now) or ""
 	end
 	if p:GetAttribute("EHAwaitingReconnect") and self:_CrewSize()>1 then text="Waiting for a teammate to reconnect…" end
 	-- (Nov 26) who you are watching, for the death screen's SPECTATING bar (which replaces this line while it is up)
