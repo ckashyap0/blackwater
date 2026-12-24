@@ -73,7 +73,14 @@ Try 3, the critic's faults, worst first. In brackets: how far away a player woul
 3. Make the stain narrower than the film and round its far end.
 4. Smaller, flatter drops, and rounder tongues on the edge pieces.
 
-## After Chinmay's yes
+## In Studio since v1921 (23 December, 11:40 PM): scripts in, kit in storage, old look showing
+The lead said go for a look in the game (Chinmay agreed to that test). No fifth try in Blender.
+- `BlackWaterFilm`, `BlackWaterController`, `Level3Checks` and `FiltrationController` are in. Old copies: `ServerStorage.BackupR60.D4_Scripts`.
+- The kit is built and waits in `BackupR60.D4_Kit`. `python tools/studio/r60b2/install_film.py on` shows the new look, `off` brings the old one back.
+- Checked: film checks 5 of 5 in Edit, and one playtest to Floor 3 in which the floor loaded and no film part appeared. **Not seen:** the client draws 0 frames, so neither look could run on screen.
+- **Left, once the 3D view draws:** frame rate before and after, the pictures (torch from the side, torch from above, work lamp, stain, moving front, old and new from the same spot), a close look at the piece edges and the rings in the shine, the critic on those pictures, then `off`, save, message the lead.
+
+## The first plan for this (steps 1 and 2 are done)
 1. Take a Studio turn, read the Floor 3 frame rate in a fresh Studio. Upload the kit to `ReplicatedStorage.Game.Assets.BlackWaterFilm` (FilmA, FilmB, FilmC, FilmHead, FilmPool, StainLook with the stain map).
 2. Put in `BlackWaterFilm`, `BlackWaterController`, `Level3Checks`.
 3. Run all five reaches in Play. Look at the bends and the stain, read the frame rate again.

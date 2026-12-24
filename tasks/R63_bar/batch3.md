@@ -1,0 +1,47 @@
+# Batch 3, work at hand: where it stands (23 December, late)
+
+**Gate 1 (photos):** done, `refs.md`. No direct photo of a tap board or an OPEN/SHUT pedestal exists that I could find, both are built from documented parts (lead's decision).
+**Gate 2 (rough):** grey shapes at the right size are done, picture `batch3_rough.jpg`, numbers `batch3_sizes.json`. **Not done:** placed and played in the game. That needs the job scripts (B1, B4, C1) and a Studio turn.
+Nothing of batch 3 is in Studio, nothing is painted.
+
+Build again: `python art/hq/assemble.py art/hq/kits/f3_work_at_hand.py <out.py>`, then Blender with `-- <folder> --rough` (about 3 minutes, one Blender at a time).
+
+## Sizes (studs, wide x deep x high)
+| Part | Size | Triangles of the limit |
+|---|---|---|
+| SamplePointBoard | 3.60 x 1.29 x 7.92 | 1824 of 2400 |
+| SamplePointTaps | 2.16 x 0.94 x 0.83 | 1560 of 1600 |
+| SamplePointTaps_Lever | 0.16 x 0.68 x 0.23 | part of the row above, moves: Z |
+| PlateRaw | 1.90 x 0.05 x 0.36 | 44 of 60 |
+| SampleBottleClear | 0.34 x 0.35 x 0.81 | 728 of 900 |
+| SampleBottleRaw | 0.34 x 0.35 x 0.81 | 824 of 900 |
+| PedestalBody | 1.50 x 1.95 x 5.24 | 1586 of 2000 |
+| PedestalWheel | 1.65 x 0.33 x 1.64 | 824 of 1100 |
+| PedestalScale | 0.62 x 0.07 x 1.06 | 388 of 400 |
+| PedestalScale_Pointer | 0.43 x 0.20 x 1.10 | part of the row above, moves: slide Z, 4.36 (shut) to 4.96 (open) |
+| PlateFilter | 0.66 x 0.05 x 0.30 | 44 of 60 |
+| GaugeCase | 1.92 x 0.41 x 1.43 | 648 of 900 |
+| BreakerHandle | 0.72 x 0.15 x 1.50 | 622 of 700 |
+| BreakerHandle_Grip | 0.29 x 0.30 x 1.03 | part of the row above, moves: Y |
+| ComparatorCabinet | 3.10 x 1.89 x 3.00 | 1052 of 1500 |
+| ComparatorUnit | 2.91 x 1.38 x 1.75 | 2102 of 4500 |
+| ComparatorUnit_Milk | 0.80 x 0.03 x 0.80 | part of the row above, moves: no |
+| ComparatorUnit_Tubes | 0.60 x 0.20 x 0.66 | part of the row above, moves: no |
+| ComparatorUnit_Pen | 0.10 x 0.14 x 0.13 | part of the row above, moves: no |
+| ComparatorUnit_Chart | 0.72 x 0.72 x 0.57 | part of the row above, moves: no |
+
+The grey figure in the pictures is 5.2 studs tall. Fronts face -Y in Blender (-Z in Roblox). Floor pieces start at z 0, wall pieces have the wall at y 0.
+
+## Checked against the real floor (read only)
+- Both new tap places are empty: 3.8 wide, 7.6 high, 1.35 deep, on the wall at z -80.5, floor at y -292.5.
+- Filters 1 and 4: only the old stand and the invisible job parts are in the way. The other four stands are not measured yet.
+- Lab: only the old analyser and its job part are in the way, and the back of the measured box touches the north wall. Take the wall's exact place when placing. The hiding closet beside it stays clear.
+
+## Two places where the plan does not fit the model
+1. `GaugeF4` is planned at y -287.6 above Filter 4's wheel. The OPEN/SHUT scale stands there now. Proposal: put the gauge beside the scale, 1.4 studs to the side, on its own short arm from the gearbox.
+2. The plan's pedestal is 3.4 high with the wheel's centre also at 3.4. So 3.4 is the wheel's height here, and the scale stands above it, up to 5.2 studs.
+
+## Next
+1. Scripts for B1, B3, B4, B5 and C1 on this branch.
+2. Place the grey models in one Studio turn, play every step, take pictures.
+3. Paint one model (the pedestal), run `bar.py` and the critic, then one picture to Chinmay before the rest.
