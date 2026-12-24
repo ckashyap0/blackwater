@@ -1,6 +1,12 @@
 # Batch 2, D4: the black water film. Offline part (23 December 2026)
 
-**Three tries are used up. Try 3 failed gate 4 too, so the bar says stop.** Nothing is in Studio and nothing is merged to main. [batch2_first_look.jpg](batch2_first_look.jpg) is try 3 (commit 53ad6b6). Chinmay decides what happens next.
+**Try 4 is running** (Chinmay's yes: lead chat, 23 December, 10:29 PM). Nothing is in Studio and nothing is merged to main. [batch2_first_look.jpg](batch2_first_look.jpg) is still try 3 until the full bake of try 4 is in.
+
+## Try 4: where it stands
+- Drawn and pushed. Front: one slanting sheet, nothing sticks out of it. Stain narrower than the film, without the second line. Drops smaller and flatter. FilmA, B, C differ more. The flat grey middle and the edge pieces for D3 are untouched on purpose.
+- The lead asked for two or three thin threads. All versions tried read as a body part: two at the tip as pincers, at the corners as horns, one at the tip as a snout or tail, one at the side as a fin. So there are none.
+- Two fresh critics on quick renders of earlier versions: "a spill of thick black oil or tar creeping across the floor" and "a thick spill of black oil or tar creeping across concrete". They also named a leaf, a ray, a whale (the thread as tail or fin). Neither named a claw or paw. The last version has not been seen by a critic yet.
+- Next: `bash art/hq/looks/black_water.sh F3BlackWater`, `bar.py`, film checks, full critic with the wording of try 3, sheet to batch2_first_look.jpg, message the lead. Studio only after the lead's go.
 
 ## Try 3: `bar.py` 47 of 47, film checks 5 of 5, critic: FAIL
 What changed since try 2:
