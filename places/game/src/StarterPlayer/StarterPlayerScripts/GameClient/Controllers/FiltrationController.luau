@@ -24,6 +24,7 @@ local Refs=require(Shared.Utilities.FloorRefs)
 local Config=require(Shared.Config.Level3)
 local HallLook=require(Shared.Utilities.F3HallLook) -- (R61) sample light for the filter bed hall, off unless BWHallLook is set in Studio
 local WorkProps=require(Shared.Utilities.F3WorkProps)
+local WashView=require(Shared.Utilities.F3WashView)
 local okRL,RadioLine=pcall(require,Shared.Utilities.RadioLine)
 local Controller={};Controller.__index=Controller
 function Controller.new(player,gui)return setmetatable({Name='FiltrationController',Dependencies={},_player=player,_gui=gui},Controller)end
@@ -46,7 +47,7 @@ function Controller:_Floor()
  local f=self._floor
  if f and f.Parent and f:GetAttribute('EncounterId')=='Level3' then return f end
  clearPowered(self._bound);self._floor=nil;self._bound=nil
- if self._work then self._work:Destroy();self._work=nil end
+ if self._work then self._work:Destroy();self._work=nil end;if self._wash then self._wash:Destroy();self._wash=nil end
  local rt=workspace:FindFirstChild('Runtime');local env=rt and rt:FindFirstChild('DescentEnvironment')
  if env then for _,m in env:GetChildren() do if m:GetAttribute('EncounterId')=='Level3' then self._floor=m;self:_Bind(m);return m end end end
  return nil
@@ -77,7 +78,6 @@ function Controller:_Bind(m)
  b.beams={};if fog then for _,d in fog:GetDescendants() do if d:IsA('Beam') then table.insert(b.beams,{b=d,base=d.Brightness}) end end end
  local shell=m:FindFirstChild('01_Shell');local beds=shell and shell:FindFirstChild('Beds')
  if beds then for i=1,6 do local bf=beds:FindFirstChild('Bed'..i);local w=bf and bf:FindFirstChild('Water');if w then b.bedWater[i]={part=w,base=w.CFrame} end end end
- b.board=Refs.Find(m,'BedBoard')
  -- (Dec 5 b) air-scour bubbles on each running bed, and the old lamps that flicker (BW3Flicker attribute on the light)
  b.bubbles={};b.flicker={};b.hall={}
  -- hall lights that go out with the hall power (Power job)
@@ -105,6 +105,9 @@ function Controller:_Bind(m)
  -- (R60 batch 3) sample taps and bottles, the lab unit, filter pointers, the lamps on the breaker cabinets
  if self._work then self._work:Destroy() end
  self._work=WorkProps.new(m)
+ -- (R60 C2, C3) the lamp panel and the wash tables
+ if self._wash then self._wash:Destroy() end
+ self._wash=WashView.new(m)
  self._bound=b
 end
 function Controller:_Toast(text)
@@ -194,21 +197,6 @@ function Controller:_Fan(floor,b,dt)
  end
  b.fanSound.Volume=.55*spin;b.fanSound.PlaybackSpeed=.6+.9*spin
 end
-function Controller:_Board(floor,b)
- local board=b.board;if not board then return end
- local g=board:FindFirstChildOfClass('SurfaceGui');local list=g and g:FindFirstChild('List',true)
- if not list then return end
- local order=floor:GetAttribute('BedOrder') or ''
- local shut=floor:GetAttribute('BedsShut') or 0
- local key=order..'|'..shut
- if b.boardKey==key then return end;b.boardKey=key
- local i=0
- for n in string.gmatch(order,'%d+') do
-  i+=1
-  local row=list:FindFirstChild('Row'..i)
-  if row then row.Text=string.format('%d.  FILTER %s',i,n);row.TextTransparency=(i<=shut) and .7 or 0 end
- end
-end
 function Controller:_Beds(floor,b)
  for i,w in b.bedWater do
   if floor:GetAttribute('Bed'..i..'ShutAt') and not w.sunk then w.sunk=true;TweenService:Create(w.part,TweenInfo.new(8,Enum.EasingStyle.Sine),{CFrame=w.base*CFrame.new(0,-.6,0)}):Play()
@@ -289,10 +277,11 @@ function Controller:Start()
   local floor=self:_Floor();local b=self._bound
   local cam=workspace.CurrentCamera;local eye=cam and cam.CFrame.Position or Vector3.zero
   if floor and b then
-   local ok,err=pcall(function()self:_Fog(floor,b,dt,eye);self:_Fan(floor,b,dt);self:_Board(floor,b);self:_Beds(floor,b);self._work:Step(self._player,dt,b.power);HallLook.Step(self._hallLook,self._player,eye,dt,b.power,self._fog,b.thin,Config.Fumes.HallThin)end)
+   local ok,err=pcall(function()self:_Fog(floor,b,dt,eye);self:_Fan(floor,b,dt);self:_Beds(floor,b);self._wash:Step(dt,b.power or 1,self._player:GetAttribute('EHReduceMotion')==true or self._player:GetAttribute('EHReduceFlashing')==true);self._work:Step(self._player,dt,b.power);HallLook.Step(self._hallLook,self._player,eye,dt,b.power,self._fog,b.thin,Config.Fumes.HallThin)end)
    if not ok and not self._warned then self._warned=true;warn('[ElevatorHorror] Level 3 client: '..tostring(err)) end
   elseif self._fogBase then
    if self._work then self._work:Destroy();self._work=nil end
+   if self._wash then self._wash:Destroy();self._wash=nil end
    self:_RestoreLighting()
   end
  end))
@@ -306,7 +295,7 @@ function Controller:_RestoreLighting()
 end
 function Controller:Destroy()
  clearPowered(self._bound)
- if self._work then self._work:Destroy();self._work=nil end
+ if self._work then self._work:Destroy();self._work=nil end;if self._wash then self._wash:Destroy();self._wash=nil end
  if self._fogBase then self:_RestoreLighting() end
  if self._scope then self._scope:Destroy() end
 end

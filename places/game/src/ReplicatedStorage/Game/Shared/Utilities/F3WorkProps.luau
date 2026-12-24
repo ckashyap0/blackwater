@@ -185,6 +185,8 @@ local function torch(): (boolean, Vector3)
 	return best < math.huge, at
 end
 
+Props.Torch = torch -- (R60 C3) F3WashView: the black in the glass leans to it
+
 function Props._Taps(self: View, dt: number)
 	for _, tap in self._taps do
 		local open = false

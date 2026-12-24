@@ -28,7 +28,14 @@ return Freeze({
 		SamplesLab='Take the samples up to the lab',
 		Analysing='The analyser is running (%d%%)',
 		Analysed='Same water as 4 March 1974. The filters need washing', -- (R60 C1) the printed strip on the recorder says the same
-		Beds='Shut filter %d next. The order is on the board (%d/5)',
+		Beds='The filters are clogged. Wash the ones with a red lamp (%d/%d)', -- (R60 C3)
+		BedsLeft='Finish the other filters',
+		WashAir='Filter %d: blow air through the sand',
+		WashStart='Filter %d: start the wash',
+		WashStop='Filter %d: light the glass, stop the wash when it runs clear',
+		WashOpen='Filter %d: open the wheel again',
+		WashBlack='Filter %d: that is not dirt. Shut it',
+		WashEarly='Still dirty. Wash it again',
 		Filter4='Filter 4 is overflowing. Shut its wheel',
 		Filter4Film='Black water on the wheel. Switch on the sump lamp',
 		Filter4Go='Shut the wheel while the lamp holds it',
@@ -44,7 +51,6 @@ return Freeze({
 		Lift='Take the lift down',
 		BypassOpen='Bypass is open. Climb out',
 		Power='The hall has lost power. Reset the four breakers at motor control (%d/4)',
-		WrongBed='Not that one! Every filter opened again. Check the board.',
 		-- (Dec 11 tasks) StepHold jobs: prompt labels and what a refused step says (toast)
 		ValveTurn='TURN VALVE (%d/%d)',ValveWait='WAIT FOR THE NEEDLE',
 		ValveKick='It kicked back. Wait for the needle to drop before the next turn.',
@@ -81,7 +87,8 @@ return Freeze({
 	Analyse={Seconds=5,Answer=4}, -- (R60 C1) nobody has to stand there; the answer stays on the bar for Answer s
 	-- (R45 playtest) taps in use: hall west (1) and hall east (2). Tap 3 in the pump house was a long detour.
 	Samples={Taps={1,2}},
-	Beds={Running={1,2,3,5,6}},
+	-- (R60 C3) the filter wash. Hold is the script's part, the service adds .5 s: felt 2.5, 3 and .8
+	Wash={Count={2,2,3,4},Clear={5,8},Grace=.25,Hold={Wheel=2,Air=2.5,Wash=.3},HoldExtra=.5},
 	-- the floor's own fog (FiltrationController): dark and long so the lit beds read across the hall
 	-- (Dec 11 vfx) closer, cooler fog; a floor grade and wetter specular applied by FiltrationController while on the floor
 	-- (brief asked 12/140; 140 hid the hall dust beams past ~60 studs, and the owner wants them seen from far away)
@@ -164,7 +171,6 @@ return Freeze({
 		StepPump={{fx='Sound',ref='HeaderPump',sound='rbxassetid://9119630180',volume=.6,speed=.9,life=2}},
 		HeaderRelief={{fx='Burst',ref='HeaderPump',kind='Steam',seconds=1.2},{fx='Sound',ref='HeaderPump',sound='rbxassetid://9119380766',volume=1,speed=.8,life=3}},
 		StepWheel={{fx='Sound',ref='BypassWheel',sound='rbxassetid://9116799448',volume=.7,speed=.9,life=2}},
-		BedWrong={{fx='Sound',ref='BedBoard',sound='rbxassetid://9114533169',volume=1,speed=.5,life=3},{fx='Shake',ref='BedBoard',amp=.15,seconds=.4}},
 	},
 	-- (Dec 11 sound pass) every id here is ProSoundEffects/APMOfficial-licensed. heart = PSE Synth Whomps 8 (was an
 	-- unknown uploader), crackle = PSE Quick Electrical Bursts 52, bulb = PSE Light Bulb Buzz 1 (was empty). Room tones:

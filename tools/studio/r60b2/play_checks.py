@@ -3,8 +3,8 @@
 import pathlib, subprocess, sys, tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[3]; SRC = ROOT / 'places/game/src'
 SH, SV = 'ReplicatedStorage/Game/Shared/', 'ServerScriptService/GameServer/'
-NEW = {'Shared': [SH + 'Config/Level3.luau', SH + 'Utilities/F3WorkProps.luau', SH + 'Utilities/BlackWaterFilm.luau'],
-       'Server': [SV + 'Floors/Level3Floor.luau', SV + 'Development/Level3Checks.luau']}
+NEW = {'Shared': [SH + 'Config/Level3.luau', SH + 'Utilities/F3WorkProps.luau', SH + 'Utilities/F3WashView.luau', SH + 'Utilities/BlackWaterFilm.luau'],
+       'Server': [SV + 'Floors/FilterWash.luau', SV + 'Floors/Level3Floor.luau', SV + 'Development/Level3Checks.luau']}
 code = '''local box=Instance.new('Folder') box.Name='BWMem'
 local sh=game.ReplicatedStorage.Game.Shared:Clone() sh.Parent=box
 local sv=Instance.new('Folder') sv.Name='GameServer' sv.Parent=box

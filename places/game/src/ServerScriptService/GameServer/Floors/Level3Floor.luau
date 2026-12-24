@@ -32,6 +32,7 @@ local BlackWater=require(script.Parent.BlackWaterReach)
 -- (Dec 11 tasks) Dosing, Vent, Beds, Filter 4, Power and Bypass are StepHold jobs: short holds judged against the
 -- prop's in-world gauge (Level3.07_StepGauges; the dead HeaderScreen is scenery); a refused step kicks back with noise (Config.Step)
 local StepHold=require(script.Parent.StepHold)
+local FilterWash=require(script.Parent.FilterWash) -- (R60 C3) the filter hall's job
 local Level3Windows=require(script.Parent.Level3Windows) -- (Dec 14 f3windows) the pop-up window jobs (Dose, Scope); hooks marked (Dec 14 f3windows)
 local CUT={Arrival=5.7,Filter4=4.7,FanStart=4.3,Payoff=6.2} -- shot seconds + fades (Config.Cinematics.Level3)
 local Players=game:GetService('Players')
@@ -44,6 +45,9 @@ local function inside(zone,pos)
  local l=zone.CFrame:PointToObjectSpace(pos);local h=zone.Size/2
  return math.abs(l.X)<=h.X and math.abs(l.Y)<=h.Y and math.abs(l.Z)<=h.Z
 end
+-- (R60 C3) the three targets of each filter's wash: Ref and interaction id, both with the filter's number
+local WASH_REF={Wheel='BedStand',Air='WashAir',Wash='WashLever'}
+local WASH_ID={Wheel='BW3Bed',Air='BW3WashAir',Wash='BW3WashLever'}
 local Floor={};Floor.__index=Floor
 -- (Dec 6) crawlable vents work exactly as on Levels 5 and 4 (Ventilation routes 31-33: covers, screws, climb)
 local Level5Floor=require(script.Parent.Level5Floor)
@@ -52,7 +56,7 @@ Floor._DropCover=Level5Floor._DropCover
 
 function Floor.new(model,number)
  return setmetatable({Model=model,Number=number,_state='Inactive',_stage='Arrival',_scope=Scope.new(),_rng=Random.new(),
-  _taps={},_tapCount=0,_beds={},_bedIdx=1,_queue=setmetatable({},{__mode='k'}),_said={},_turns=0,
+  _taps={},_tapCount=0,_queue=setmetatable({},{__mode='k'}),_said={},_turns=0,
   _breakers={},_breakerCount=0,_inChamber={},_lastMove=setmetatable({},{__mode='k'})},Floor)
 end
 function Floor:_Now()return workspace:GetServerTimeNow() end
@@ -163,6 +167,7 @@ function Floor:_SetStage(stage)
  end
  if tape[stage] then task.delay(1.2,function()if self._state=='Active' then self:_Tape(tape[stage]) end end) end
  -- (R60 A6) the floor stays Active until the payoff cut is over (_FinishStep); (A8) Marty is done for good
+ if stage=='Beds' then self._wash:Start() end -- (R60 C3)
  if stage=='Lift' then self._liftFor=0;if self._marty then pcall(self._marty.Retire,self._marty) end end
  self:_Publish()
 end
@@ -191,8 +196,7 @@ function Floor:_Publish()
   elseif self._analyse then text=string.format(Config.Text.Analysing,math.floor(self._analyse.progress));targets={'Analyser'}
   else text=Config.Text.SamplesLab;targets={'Analyser'} end
  elseif st=='Beds' then
-  text=string.format(Config.Text.Beds,self._order[self._bedIdx] or 0,self._bedIdx-1) -- (Dec 12 QA) names the next filter
-  local nxt=self._order[self._bedIdx];if nxt then targets={'BedBoard','BedStand'..nxt} end -- (R59) the wheel too: the line already names it
+  text=self._wash:Text(Config.Text);targets=self._wash:Targets() -- (R60 C3)
  elseif st=='Filter4' then
   -- (Dec 11) like the dosing room: once the overflow has covered the wheel, the objective stays on the sump lamp
   if self:_F4Covered() then self._f4FilmSeen=true end
@@ -226,7 +230,7 @@ function Floor:_Publish()
   enable('BW3DosingLamp',live and st=='Dosing' and self:_DosingLampReady())
   for _,i in TAPS do enable('BW3Tap'..i,live and st=='Samples' and not self._taps[i]) end
   enable('BW3Analyse',live and st=='Samples' and self._tapCount>=NEED and not self._analyse)
-  for i=1,6 do if i~=4 then enable('BW3Bed'..i,live and st=='Beds' and not self._beds[i]) end end
+  for i=1,6 do if i~=4 then for kind,id in WASH_ID do enable(id..i,live and st=='Beds' and self._wash:Can(kind,i)) end end end
   enable('BW3F4Wheel',live and st=='Filter4' and not self:_F4Covered()) -- (Dec 11) no E prompt under the film
   enable('BW3SumpLamp',live and st=='Filter4' and not self:_LureLit('SumpLure'))
   enable('BW3HatchLamp',live and st=='Bypass' and self._hatchOn==true and not self._bypassOpen and not self:_LureLit('HatchLure')) -- (Dec 12 QA) crews of 3+ only (Dec 13 multiplayer: latched when the film comes up, so the lamp stays if the crew shrinks)
@@ -246,7 +250,7 @@ function Floor:_Publish()
  m:SetAttribute('TaskTargets',table.concat(targets,','));m:SetAttribute('TaskTarget',targets[1] or '')
  m:SetAttribute('TaskCount',#STAGES);m:SetAttribute('TaskIndex',self:_StageIndex())
  m:SetAttribute('TaskActive',self._state=='Active' or self._state=='Completed');m:SetAttribute('Stage',st)
- m:SetAttribute('SamplesTaken',self._tapCount);m:SetAttribute('BedsShut',self._bedIdx-1);m:SetAttribute('WheelTurns',self._turns)
+ m:SetAttribute('SamplesTaken',self._tapCount);m:SetAttribute('BedsShut',(self._wash:Counts()));m:SetAttribute('WheelTurns',self._turns)
  m:SetAttribute('TaskRevision',(m:GetAttribute('TaskRevision') or 0)+1)
 end
 ------------------------------------------------------------------ the bypass key and header
@@ -362,18 +366,20 @@ function Floor:_HatchStep()
  local covered=self:_HatchCovered()
  if covered~=self._wasHatchCovered then self._wasHatchCovered=covered;self:_Publish() end
 end
--- (Dec 11 tasks) a wrong filter: the lever is pulled, the stand clanks loud enough to bring Marty and every filter
--- opens again (the board un-dims, the levers swing back)
-function Floor:_WrongBed(player,i)
- local m=self.Model
- self._beds={};self._bedIdx=1
- for _,k in Config.Beds.Running do
-  m:SetAttribute('Bed'..k..'ShutAt',nil)
-  local j=self._stepJobs and self._stepJobs['BW3Bed'..k];if j then j:Reset() end
- end
- local st=Ref(m,'BedStand'..i)
- self:_Toast(player,Config.Text.WrongBed);m:SetAttribute('WrongBedAt',self:_Now());self:_Beat('BedWrong');self:_Noise(st and st.Position,1)
- self:_Publish()
+-- (R60 C3) the prompts and the prop positions of the filter wash follow its state (Floors.FilterWash)
+function Floor:_WashProps()
+ for i=1,6 do if i~=4 then
+  local step=self.Model:GetAttribute('WashStep'..i) or 0;local open=self.Model:GetAttribute('Bed'..i..'ShutAt')==nil
+  for kind,ref in WASH_REF do
+   local t=Ref(self.Model,ref..i)
+   if t then
+    t:SetAttribute('EHInteractionLabel',self._wash:Label(kind,i))
+    -- wheel: 1 = shut. AIR falls back when the blow is over. WASH stays down while the water runs
+    local down=if kind=='Wheel' then not open elseif kind=='Wash' then step==4 else false
+    t:SetAttribute('EHWork',1);t:SetAttribute('EHWorkProgress',down and 1 or 0)
+   end
+  end
+ end end
 end
 local HUNTING={Telegraph=true,Drop=true,Hunt=true,Search=true}
 function Floor:HideAllowed()
@@ -528,10 +534,19 @@ function Floor:Prepare(context)
  assert(not self._context,'Already prepared');self._context=context
  local m=self.Model;local W=Config.Work
  m:SetAttribute('Stage','Arrival');m:SetAttribute('ExtractFanAt',nil);m:SetAttribute('FumesActive',true);m:SetAttribute('HallPower',1)
- -- this run's filter order (Filter 4 is out of service: it overflows later)
- self._order=table.clone(Config.Beds.Running)
- for i=#self._order,2,-1 do local j=self._rng:NextInteger(1,i);self._order[i],self._order[j]=self._order[j],self._order[i] end
- m:SetAttribute('BedOrder',table.concat(self._order,','))
+ -- (R60 C3) which filters need washing is drawn when the stage starts, by the size of the crew
+ self._wash=FilterWash.new({
+  now=function()return self:_Now() end,
+  alive=function()return #self:_Crew() end,
+  set=function(name,value)m:SetAttribute(name,value) end,
+  changed=function()self:_WashProps();self:_Publish() end,
+  finish=function()if self._stage=='Beds' then self:_Next() end end,
+  event=function(name,i,player)
+   local st=Ref(m,'BedStand'..i)
+   if name=='Shut' or name=='Open' then self:_Noise(st and st.Position,.35)
+   elseif name=='Early' then self:_Toast(player,Config.Text.WashEarly) end
+  end,
+ },Config.Wash,self._rng)
  -- (R45) black water: the reaches, the lure lamps (the near dosing work lamp starts lit)
  self._water=BlackWater.new(m);self._water:Prepare(context)
  self._water.OnLureOut=function(lamp)self:_LureOut(lamp)end
@@ -649,21 +664,18 @@ function Floor:Prepare(context)
    self._analyse={progress=0,started=os.clock()};m:SetAttribute('AnalyseStartedAt',self:_Now())
    self:_Publish();return true,'Started'
   end)
- -- 3 beds: a lever pull per running stand, in the board's order. A wrong stand opens every filter again (_WrongBed).
+ -- 3 filters (R60 C3): shut the wheel, blow air, wash until the glass is clear, stop, open the wheel. Any order, any number
+ -- of players; Floors.FilterWash decides who may do what. Filter 4 is not washed: it is the one that floods.
  for i=1,6 do
   if i~=4 then
-   stepJob('BW3Bed'..i,'BedStand'..i,'Beds',{steps=1,spin=true,firstLabel='SHUT FILTER',
-    check=function(j,phase)if phase=='land' and self._order[self._bedIdx]~=i then return 'WrongBed' end end,
-    kick=function(j,player)self:_WrongBed(player,i);return 0 end,
-    done=function()
-     self:_Noise(pos('BedStand'..i),.35)
-     self._beds[i]=true;self._bedIdx+=1;m:SetAttribute('Bed'..i..'ShutAt',self:_Now())
-     if self._bedIdx>#self._order then self:_Next() else self:_Publish() end
-     return true,'Shut'
-    end},
-    function()if not at('Beds') or self._beds[i] then return false,'Unavailable' end;return true end)
+   for kind,ref in WASH_REF do
+    job(WASH_ID[kind]..i,ref..i,self._wash:Label(kind,i),{holdDuration=Config.Wash.Hold[kind]},
+     function()return at('Beds') and self._wash:Can(kind,i),'Unavailable' end,
+     function(player)if self._wash:Land(kind,i,player) then return true,'Done' end;return false,'Unavailable' end)
+   end
   end
  end
+ self:_WashProps() -- (after RegisterInteraction, which sets the target's label)
  -- 4 filter 4: heaves between the overflow surges (a heave started in a surge, or still going when one hits, clangs back)
  local F4=S.Filter4
  local function surgeAt(now)local c=(now-(self._f4T0 or now))%F4.Period;return c>=F4.Surge[1] and c<F4.Surge[2],c end
@@ -855,6 +867,7 @@ function Floor:_Step(dt)
   if not self._waterStopped then self._waterStopped=true;pcall(function()self._water:Stop()end) end
  elseif self._water then self._water:Step(dt) end
  self:_TrackWork()
+ if self._stage=='Beds' then self._wash:Step() end
  self:_DosingStep();self:_F4Step();self:_HatchStep();self:_ChamberStep();self:_PayoffStep();self:_HideStep();self:_FinishStep(dt)
  -- (R60 C1) the analyser runs by itself: Seconds of drawing, then its answer on the strip and the bar for Answer s.
  -- _analyse stays set until the stage changes, or the prompt would come back during the answer
@@ -922,7 +935,7 @@ function Floor:Debug(cmd)
   if past('Dosing') and self._water then local r=self:_ReachIn('Dosing');if r then self._water:SetRest(r.id,0) end end
   if past('Vent') then self.Model:SetAttribute('ExtractFanAt',self:_Now());self.Model:SetAttribute('FumesActive',false) end
   if past('Samples') then self._tapCount=NEED;for _,i in TAPS do self._taps[i]=self._taps[i] or 0 end;self._analysed=true;self._analyse=nil;self:_SamplesIn() end
-  if past('Beds') then for _,i in self._order do self._beds[i]=true end;self._bedIdx=#self._order+1 end
+  if past('Beds') then self._wash:Skip() end
   if past('Filter4') and self._water then local r=self:_ReachIn('Filter4');if r then self._water:SetRest(r.id,0) end end
   if past('Power') then for i=1,4 do self._breakers[i]=true end;self._breakerCount=4 end
   self:_SetStage(v);return 'Stage '..v
@@ -935,12 +948,13 @@ function Floor:Debug(cmd)
   local sh=self._stepJobs and self._stepJobs[v]
   if v=='BW3Header' then self._latched=true;self:_Publish();return 'Latched' end
   if sh then return tostring((sh:Finish(p))) end
+  for kind,id in WASH_ID do local n=tonumber(string.match(v,'^'..id..'(%d)$'));if n then return tostring(self._wash:Land(kind,n,p,true)) end end
   return table.concat({tostring((self._jobs[v].complete(p)))},' ')
- elseif cmd=='Order' then return table.concat(self._order,',')
+ elseif cmd=='Order' then return table.concat(self._wash:List(),',')
  elseif cmd=='Open' then self:_OpenBypass();return 'Open'
  elseif cmd=='Payoff' then self._greyDoneAt=self._greyDoneAt or os.clock();self:_Payoff();return 'Payoff'
  elseif cmd=='State' then
-  return string.format('stage=%s taps=%d beds=%d/%d turns=%d pressure=%.0f latched=%s marty=%s',self._stage,self._tapCount,self._bedIdx-1,#self._order,self._turns,
+  return string.format('stage=%s taps=%d beds=%d/%d turns=%d pressure=%.0f latched=%s marty=%s',self._stage,self._tapCount,(self._wash:Counts()),select(2,self._wash:Counts()),self._turns,
    self._stage=='Bypass' and self:_Pressure() or 0,tostring(self._latched),self._marty and self._marty:Describe() or '-')
  end
  return 'Unknown'

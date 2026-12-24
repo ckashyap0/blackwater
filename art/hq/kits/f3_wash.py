@@ -57,11 +57,11 @@ def table_body():
         for z in (.36, 1.64, 2.92): p.cyl('Bolt', .04, .04, (x, -.555, z), axis='Y', seg=6, bevel=0)
     # slab with a drip edge: a lip hangs below, set back from the face
     p.box('Bench', (2.6, 1.4, .13), (0, 0, 3.135), bevel=.03, seg=2)
-    p.box('Bench', (2.48, 1.28, .05), (0, 0, 3.05), bevel=.0)
+    p.box('Bench', (2.48, 1.28, .05), (0, 0, 3.05), bevel=.015, seg=1)
     # two pipes from the levers down into the floor, one from the glass through the back into the basin wall
     for x in (-.5, .5):
         p.cyl('Pipe', .13, 2.76, (x, -.02, 1.64), seg=14, bevel=0)
-        p.cyl('Pipe', .27, .08, (x, -.02, .3), seg=14, bevel=0)      # its bolts would sit behind the frame, nobody sees them
+        p.cyl('Pipe', .27, .08, (x, -.02, .3), seg=14, bevel=.015)      # its bolts would sit behind the frame, nobody sees them
         for z in (1.72, 1.8): p.cyl('Pipe', .26, .07, (x, -.02, z), seg=14, bevel=.01)
         p.lathe('Brass', [(.13, 2.3), (.2, 2.34), (.2, 2.56), (.13, 2.6)], (x, -.02, 0), seg=6)
     z = 1.0
@@ -131,21 +131,21 @@ LAMPS = (('Service', .28), ('Wash', .74), ('Washing', 1.2))
 
 def filter_panel():
     p = mesh('FilterPanel', 5000, kind='wall'); f = -.14
-    p.box('Cream', (5.86, .12, 3.46), (0, -.08, 0), bevel=.0)
+    p.box('Cream', (5.86, .12, 3.46), (0, -.08, 0), bevel=.012, seg=1)
     rect_frame(p, 'Green', 6.0, 3.6, [(0, 0), (0, -.2), (.02, -.22), (.1, -.22), (.12, -.2), (.12, f + .02)], y0=0, zc=0)
     for x in (-2.94, 0, 2.94):
         for z in (-1.74, 1.74): p.screw('Bolt', (x, -.22, z), (0, -1, 0), r=.035)
     p.box('Dark', (1.3, .04, .34), (0, f - .02, 1.5), bevel=.012, seg=1)                 # FILTERS
     for s in (-1, 1): p.screw('Bolt', (s * .58, f - .04, 1.5), (0, -1, 0), r=.025)
-    p.box('Line', (.07, .03, 2.72), (0, f - .01, -.06), bevel=0)                          # the main between the two rows
-    for i in range(4): p.box('Line', (.5 - .0 * i, .03, .035), (0, f - .012, -1.36 - .075 * i), bevel=0)   # the stair, at the near end
+    p.box('Line', (.07, .03, 2.72), (0, f - .01, -.06), bevel=.008, seg=1)                          # the main between the two rows
+    for i in range(4): p.box('Line', (.5, .03, .035), (0, f - .012, -1.36 - .075 * i), bevel=.008, seg=1)   # the stair, at the near end
     for n, (x, z, s) in CELL.items():
-        frame_at(p, 'Line', 2.5, .7, [(0, .01), (0, -.03), (.045, -.03), (.045, .01)], x, f, z)            # the basin
-        p.box('Line', (.34, .03, .045), (s * .2, f - .012, z), bevel=0)
+        frame_at(p, 'Line', 2.5, .7, [(0, .01), (0, -.02), (.01, -.03), (.035, -.03), (.045, -.02), (.045, .01)], x, f, z)            # the basin
+        p.box('Line', (.34, .03, .045), (s * .2, f - .012, z), bevel=.008, seg=1)
         p.box('Enamel', (.56, .05, .56), (x - .92, f - .02, z), bevel=.014, seg=1)                         # number plate
         for _, dx in LAMPS: p.lathe('Brass', [(.1, -.02), (.125, -.075), (.16, -.06), (.17, 0)], (x - .52 + dx, f, z + .05), axis='Y', seg=14)
     for s in (-1, 1):
-        for _, dx in LAMPS: p.box('Enamel', (.42, .03, .13), (s * 1.62 - .52 + dx, f - .012, 1.36 - .0), bevel=0)    # one word over each column of lamps
+        for _, dx in LAMPS: p.box('Enamel', (.42, .03, .13), (s * 1.62 - .52 + dx, f - .012, 1.36), bevel=.008, seg=1)    # one word over each column of lamps
     for n, (x, z, s) in CELL.items():
         for name, dx in LAMPS:
             p.part('_Lamp_%d_%s' % (n, name), 'lens, lit by the client'); p.lathe('Lens', [(0, -.115), (.06, -.1), (.1, -.055), (.1, -.0)], (x - .52 + dx, f, z + .05), axis='Y', seg=10)

@@ -15,6 +15,10 @@ function Checks.Run()
  local function fixture(fn,withoutPump)
   local m=template():Clone()
   if withoutPump then Refs.Get(m,'DosePump'):Destroy() end
+  -- (R60 C3) until the wash tables stand in the template, the levers are stand-ins at the wheel
+  for i=1,6 do if i~=4 then for _,n in {'WashAir','WashLever'} do if not Refs.Find(m,n..i) then
+   local p=Instance.new('Part');p.Name=n..i;p.Size=Vector3.one;p.Anchored=true;p.CanCollide=false;p.CFrame=Refs.Get(m,'BedStand'..i).CFrame;p:SetAttribute('Ref',n..i);p.Parent=m
+  end end end end
   m.Parent=workspace
   local f=Floor.new(m,3);local defs={};local count=0;local enabled={};local work={}
   f:Prepare({RunId='HorrorFixture',IsSuspended=function()return false end,RegisterInteraction=function(d)defs[d.interactionId]=d end,
@@ -147,13 +151,16 @@ function Checks.Run()
   for _=1,26 do f:_Step(.2) end;assert(m:GetAttribute('AnalysedAt') and f._stage=='Samples' and f._analyse,'no answer after five seconds')
   assert(m:GetAttribute('TaskText')==Config.Text.Analysed and not enabled.BW3Analyse,'the answer is not on the bar, or the prompt came back')
   for _=1,21 do f:_Step(.2) end;assert(f._stage=='Beds' and not f._analyse)
-  local order=f._order;assert(#order==5 and not table.find(order,4))
-  local ok,why=use(defs,'BW3Bed'..order[2]);assert(not ok and why=='WrongBed','out-of-order bed was accepted')
-  -- (Dec 11 tasks) a wrong stand opens every filter again
-  assert(use(defs,'BW3Bed'..order[1]) and f._bedIdx==2)
-  local ok3,why3=use(defs,'BW3Bed'..order[3]);assert(not ok3 and why3=='WrongBed' and f._bedIdx==1 and not f._beds[order[1]],'a wrong filter did not open the others')
-  assert(m:GetAttribute('Bed'..order[1]..'ShutAt')==nil,'a reopened filter still reads shut')
-  for _,i in order do assert(use(defs,'BW3Bed'..i)) end
+  -- (R60 C3) the filter wash through the floor's own jobs; its rules have their own checks below
+  local wash=f._wash;local set=wash:List();assert(#set==2 and set[1]<=3 and set[2]>=5,'no crew: two filters, one on each side')
+  local function doJob(kind,i)f._wash._set[i].at=0;local id=({Wheel='BW3Bed',Air='BW3WashAir',Wash='BW3WashLever'})[kind]..i;assert(enabled[id],'no prompt for '..id);return (use(defs,id)) end
+  assert(not enabled['BW3WashAir'..set[1]] and not (use(defs,'BW3WashAir'..set[1])),'AIR before the wheel is shut')
+  assert(string.find(m:GetAttribute('TaskTargets'),'BedBoard',1,true),'the panel is not outlined at the start')
+  for n,i in set do
+   assert(doJob('Wheel',i) and m:GetAttribute('Wash'..i)=='Washing' and m:GetAttribute('Bed'..i..'ShutAt'));assert(doJob('Air',i) and doJob('Wash',i))
+   f._wash._set[i].clearAt=0;wash:Step();assert(doJob('Wash',i))
+   if n==1 then assert(doJob('Wheel',i) and m:GetAttribute('Wash'..i)=='Service' and m:GetAttribute('Bed'..i..'ShutAt')==nil) else assert(m:GetAttribute('Wash'..i)=='Black') end
+  end
   assert(f._stage=='Filter4')
   -- (R60 A11) HIDE: the two hunt stages, or while a hunt runs
   local function hideAt(stage,state)local s,o=f._stage,m:GetAttribute('MF3State');f._stage=stage;m:SetAttribute('MF3State',state);local a=f:HideAllowed();f._stage=s;m:SetAttribute('MF3State',o);return a end
@@ -553,6 +560,85 @@ function Checks.Run()
   f:_SamplesIn();assert(seen==1 and m:GetAttribute('SamplesInUnit')==true)
   f:Stop();assert(seen==2,'a bottle stays in the hand after the floor')
  end)end)
+ -- (R60 C3) the filter wash on its own: a clock and a crew we set by hand
+ local function wash(crew,seed)
+  local W=require(root.Floors.FilterWash);local s={t=100,crew=crew,attr={},finished=0,events={}}
+  s.w=W.new({now=function()return s.t end,alive=function()return s.crew end,set=function(k,v)s.attr[k]=v end,changed=function()end,
+   finish=function()s.finished+=1 end,event=function(e,n)table.insert(s.events,e..n) end},Config.Wash,Random.new(seed or 1))
+  local HOLD={Wheel=2.5,Air=3,Wash=.8}
+  function s.go(kind,n)s.t+=HOLD[kind];s.w:Step();return s.w:Land(kind,n,nil) end -- one player holds, then it lands
+  function s.clear(n)s.t=math.max(s.t,s.attr['WashClearAt'..n]);s.w:Step() end
+  function s.state(n)return s.attr['Wash'..n] end
+  s.w:Start();return s
+ end
+ test('The wash: 2, 2, 3 or 4 filters, one on each side, never Filter 4',function()
+  for crew,want in {[0]=2,[1]=2,[2]=2,[3]=3,[4]=4,[7]=4} do for seed=1,40 do
+   local s=wash(crew,seed);local l=s.w:List();local left,right=false,false
+   for _,n in l do assert(n~=4);if n<4 then left=true else right=true end;assert(s.state(n)=='Due') end
+   assert(#l==want and left and right,'crew '..crew..' got '..#l)
+  end end
+ end)
+ test('The wash: alone, one filter comes back and the other turns black, whatever the order',function()
+  for seed=1,40 do for flip=1,2 do
+   local s=wash(1,seed);local l=s.w:List();local a,b=l[flip],l[3-flip]
+   for _,n in {a,b} do assert(s.go('Wheel',n) and s.go('Air',n) and s.go('Wash',n));s.clear(n);assert(s.go('Wash',n));if n==a then assert(s.finished==0 and s.go('Wheel',n)) end end
+   assert(s.state(a)=='Service' and s.state(b)=='Black' and s.finished==1 and s.attr['WashTurned'..a]==nil)
+  end end
+ end)
+ test('The wash: two washes in the same second, one turns black and the stage ends once',function()
+  for seed=1,40 do
+   local s=wash(2,seed);local l=s.w:List();local a,b=l[1],l[2]
+   s.t+=2.5;assert(s.w:Land('Wheel',a) and s.w:Land('Wheel',b));s.t+=3;assert(s.w:Land('Air',a) and s.w:Land('Air',b));s.t+=.8;assert(s.w:Land('Wash',a) and s.w:Land('Wash',b))
+   s.clear(a);s.clear(b);assert(s.w:Label('Wash',b)=='SHUT IT' and s.w:Label('Wash',a)=='STOP WASH')
+   s.t+=.8;assert(s.w:Land('Wash',b) and s.finished==0 and s.w:Text(Config.Text)==string.format(Config.Text.WashStop,a))
+   assert(s.w:Land('Wash',a));s.t+=2.5;assert(s.w:Land('Wheel',a) and s.finished==1)
+  end
+ end)
+ test('The wash: stopping early costs one wash, also for the black one',function()
+  local s=wash(1,3);local l=s.w:List()
+  for _,n in l do
+   s.go('Wheel',n);s.go('Air',n);s.go('Wash',n);assert(s.go('Wash',n) and s.attr['WashStep'..n]==3 and s.events[#s.events]=='Early'..n and s.state(n)=='Washing')
+   assert(s.go('Wash',n));s.clear(n);assert(s.go('Wash',n));if n==l[1] then s.go('Wheel',n) end
+  end
+  assert(s.finished==1 and s.state(l[2])=='Black')
+ end)
+ test('The wash: a second hand on the same lever never undoes the first',function()
+  local s=wash(1,5);local n=s.w:List()[1]
+  s.go('Wheel',n);s.go('Air',n);s.go('Wash',n) -- another player began this hold a moment later: it lands on STOP
+  s.t+=.3;assert(not s.w:Land('Wash',n) and s.attr['WashStep'..n]==4,'START by one player landed as STOP for the other')
+  s.clear(n);assert(s.go('Wash',n));s.t+=.1;assert(not s.w:Land('Wheel',n) and s.attr['WashStep'..n]==5)
+ end)
+ test('The wash: whoever leaves at any step, the floor can still be finished',function()
+  for seed=1,25 do for crew=2,4 do for after=0,14 do for left=0,crew-1 do
+   local s=wash(crew,seed);local did,guard=0,0
+   while s.finished==0 do
+    guard+=1;assert(guard<80,string.format('dead end: crew %d to %d after %d',crew,left,after))
+    if did==after then s.crew=left;s.w:Step();if left==0 then s.crew=1 end end
+    local moved=false
+    for _,n in s.w:List() do local k=s.w:Kind(n);if k and s.finished==0 then if s.attr['WashStep'..n]==4 then s.clear(n) end;moved=s.go(k,n) or moved;did+=1;if did>=after then break end end end
+    assert(moved or s.finished==1,'nothing left to do')
+   end
+   local black=0;for n=1,6 do if s.state(n)=='Black' then black+=1 elseif n~=4 then assert(s.state(n)=='Service') end end
+   assert(black==1 and s.finished==1,'black filters: '..black)
+  end end end end
+ end)
+ test('The wash: two players need at most 65 percent of the time of one',function()
+  -- hands and water only, no walking: one player does one thing at a time, two each keep to a filter
+  local solo,pair=0,0
+  for seed=1,60 do
+   local s=wash(1,seed);local t0=s.t;for i,n in s.w:List() do s.go('Wheel',n);s.go('Air',n);s.go('Wash',n);s.clear(n);s.go('Wash',n);if i==1 then s.go('Wheel',n) end end;solo+=s.t-t0
+   local worst=0;local p=wash(2,seed);for i=1,2 do local c=Random.new(seed*7+i):NextNumber(Config.Wash.Clear[1],Config.Wash.Clear[2]);worst=math.max(worst,2.5+3+.8+c+.8+(i==1 and 2.5 or 0)) end;pair+=worst
+  end
+  assert(pair/solo<=.65,string.format('pair needs %.0f%%',100*pair/solo))
+ end)
+ test('The panel: lamps for every state, and Filter 4 blinks only when it overflows',function()
+  local V=require(game.ReplicatedStorage.Game.Shared.Utilities.F3WashView)
+  local function on(...)local l=V.Lamps(...);return (l.Service and 'S' or '')..(l.Wash and 'W' or '')..(l.Washing and 'A' or '') end
+  assert(on('Due',1,'Beds',true,0,false)=='W' and on('Washing',1,'Beds',true,0,false)=='A' and on('Service',1,'Beds',true,0,false)=='S' and on(nil,1,'Dosing',true,0,false)=='S')
+  assert(on('Black',2,'Beds',true,0,false)=='' and on('Service',1,'Power',false,0,false)=='')
+  assert(on(nil,4,'Beds',true,.7,false)=='WA' and on(nil,4,'Filter4',true,.2,false)=='WA' and on(nil,4,'Filter4',true,.7,false)=='' and on(nil,4,'Filter4',true,.7,true)=='WA')
+  assert(V.Clearness(3,nil,0,9)==0 and V.Clearness(4,16,10,10)==0 and V.Clearness(4,16,10,13)==.5 and V.Clearness(4,16,10,20)==1 and V.Clearness(5,16,10,20)==1)
+ end)
  return {results=results}
 end
 return Checks
