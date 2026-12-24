@@ -3,7 +3,7 @@
 -- (Floors.BlackWaterReach) and nothing here changes the rule, the reach or its timing.
 -- The authored Seg boxes stay (invisible): they give the path. Over them this draws, from ReplicatedStorage.Game.Assets.BlackWaterFilm:
 --   FilmA/B/C  one body piece per Seg, shown once the head has gone over it, scaled in from the middle
---   FilmHead   the front: bulges, threads and a tail that sinks into the body. It slides along the path and never fades in
+--   FilmHead   the front: one broad mass, a rivulet, loose drops and a tail that sinks into the body. It slides along the path and never fades in
 --   FilmPool   the wet patch over the drain, while the reach is out at all
 --   StainLook  a SurfaceAppearance: the dull look a piece takes while it dries (gone in STAIN seconds)
 -- Every piece stays parented to the reach and hides with Transparency, because F3Beats.TimeSlip hides the film by
@@ -16,11 +16,11 @@ local BODY = { 'FilmA', 'FilmB', 'FilmC' }
 local OVERLAP = 0.9 -- a Seg is this much longer than its stretch of path
 local PIECE_OVERLAP = 0.6 -- a body piece is this much longer than its stretch. FilmA, B, C are cut from one running line with exactly this overlap
 local TIP = 0.5 -- the fingers reach this far past Head
-local COVER = 5.6 -- a body piece ends in a straight cut. It shows once the head is this far past it, so the cut lies under the wide part of the head
+local COVER = 6.4 -- a body piece ends in a straight cut. It shows once the head is this far past it, so the cut lies under the wide part of the head, behind its bare spot
 local AIM = 7.75 -- the straight head points at the path this far back. 7 to 8.5 covers every bend there is; 5.3 and 10 leave a bare strip
 local FOLLOW = 6 -- how fast the drawn head follows the server's number (as before)
 local GROW, SHRINK, STAIN = 0.6, 0.9, 20
-local STAIN_ALPHA = 0.55 -- transparency of a fresh stain
+local STAIN_ALPHA = 0.4 -- transparency of a fresh stain
 local NARROW = 0.3
 local SWELL, SWELL_SECONDS, REST_SECONDS = 0.15, 0.4, 0.5
 local MOVING = 0.3 -- further than this from the server's number = the head is on the move

@@ -72,7 +72,7 @@ def render(delivery, out, quick):
             nt.links.new(nm.outputs['Normal'], b.inputs['Normal'])
             a = nt.nodes.new('ShaderNodeMath')
             a.operation = 'MULTIPLY'
-            a.inputs[1].default_value = .45 if stain else 1
+            a.inputs[1].default_value = .6 if stain else 1
             nt.links.new(c.outputs['Alpha'], a.inputs[0])
             nt.links.new(a.outputs[0], b.inputs['Alpha'])
             if stain:
@@ -159,7 +159,7 @@ def render(delivery, out, quick):
         """head: studs from the drain. dried: this many pieces behind... the front has drawn back from."""
         made = []
         for i, (x, y, dx, dy) in enumerate(path):
-            wet_here = head >= (i + 1) * 4 + 5.6
+            wet_here = head >= (i + 1) * 4 + 6.4
             if wet_here or i < dried:
                 made.append(lay('Film' + 'ABC'[i % 3], (x, y), (dx, dy), .01 if i % 2 else .0, wet if wet_here else dry,
                                 (1, (SEGS[i][4] - .3) / 4.6, 1)))
