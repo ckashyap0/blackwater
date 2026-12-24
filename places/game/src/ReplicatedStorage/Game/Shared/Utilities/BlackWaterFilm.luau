@@ -20,7 +20,7 @@ local COVER = 5.9 -- a body piece ends in a straight cut. It shows once the head
 local AIM = 7.75 -- the straight head points at the path this far back. 7 to 8.5 leaves no bare strip on any real bend
 local FOLLOW = 6 -- how fast the drawn head follows the server's number (as before)
 local GROW, SHRINK, STAIN = 0.6, 0.9, 20
-local STAIN_ALPHA = 0.4 -- transparency of a fresh stain
+local STAIN_ALPHA = 0.2 -- transparency of a fresh stain
 local NARROW = 0.3
 local SWELL, SWELL_SECONDS, REST_SECONDS = 0.15, 0.4, 0.5
 local MOVING = 0.3 -- further than this from the server's number = the head is on the move

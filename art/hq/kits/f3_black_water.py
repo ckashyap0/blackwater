@@ -156,14 +156,13 @@ def body(k, grow=0):
 # the front. Each point: x, y, half width. A broad slow mass on one side; on the other a rivulet that winds ahead and
 # ends in a puddle of its own. Never several streams side by side: those read as fingers. No bare spot: it read as an eye
 STREAMS = (((-.80, .2, 1.55), (-1.16, -1.5, 1.32), (-.98, -2.6, 1.02), (-1.24, -3.3, .72)),
-           ((1.30, .3, .90), (1.74, -1.2, .52), (1.44, -2.3, .36), (1.02, -3.2, .32), (1.20, -4.2, .34), (1.66, -4.95, .52), (1.48, -5.62, .66)),
-           ((1.60, -5.2, .50), (.98, -5.30, .46)),
+           ((1.30, .3, .90), (1.62, -1.2, .70), (1.34, -2.3, .56), (1.02, -3.2, .52), (1.34, -4.1, .47), (1.20, -4.8, .54), (1.46, -5.4, .50), (1.62, -5.92, .36)),
+           ((1.30, -4.7, .54), (1.02, -5.05, .46)),
            ((.25, -.4, 1.10), (.55, -1.30, .92)),
            ((1.90, 1.9, .85), (2.04, .7, .55)),
            ((-1.70, -.3, .9), (-2.04, .5, .58)))
 # beside it: a small puddle and loose drops. x, y, half width, half length
-DROPS = ((-.62, -4.75, .50, .32), (-.22, -4.92, .26, .20), (2.42, -3.42, .24, .38), (-2.34, -3.05, .20, .25), (-.02, -5.72, .15, .15),
-         (-1.42, -5.02, .10, .10), (2.30, -4.32, .09, .11), (-2.52, -2.42, .09, .09))
+DROPS = ((-.50, -4.62, .46, .30), (-.18, -4.44, .30, .36), (2.42, -3.42, .20, .40), (-2.28, -3.02, .17, .30), (2.24, -4.02, .12, .20), (-.02, -5.72, .13, .17))
 TAIL = 6.4                           # back end of the head
 SINK = 2.3                           # over this length the tail narrows and sinks, so nothing of it shows on the body
 
@@ -188,7 +187,7 @@ def head_shape():
 def pool_shape():
     X, Y = grid(6.4, 6.4)
     a = np.arctan2(Y, X)
-    return X, Y, 2.76 + .13 * waves(31, 2 * np.pi, 2, 5)(a) + .03 * waves(32, 2 * np.pi, 6, 11)(a) - np.hypot(X, Y)
+    return X, Y, 2.74 + .21 * waves(31, 2 * np.pi, 2, 5)(a) + .03 * waves(32, 2 * np.pi, 6, 11)(a) - np.hypot(X, Y)
 
 
 WIDE, DEEP = 12.5, 5.0
@@ -355,7 +354,7 @@ def plan(name, line, rim_step, ring_step, core_step):
 
 
 STEPS = {'FilmA': (.24, .42, .66), 'FilmB': (.24, .42, .66), 'FilmC': (.24, .42, .66),
-         'FilmHead': ((.12, .34, .50), .74, 1.3), 'FilmPool': (.20, .52, .84), 'FilmEdge': (.165, .52, 1.1), 'FilmEdgeB': (.165, .52, 1.1)}
+         'FilmHead': ((.12, .34, .50), .74, 1.3), 'FilmPool': (.13, .56, .90), 'FilmEdge': (.165, .52, 1.1), 'FilmEdgeB': (.165, .52, 1.1)}
 
 
 def field(name, step=.03):
@@ -380,7 +379,14 @@ def field(name, step=.03):
     else:
         far, wet = to_line(Q, line), inside(Q, line)
     d = np.where(wet, far, -far).reshape(X.shape)
-    bead = 1 - (1 - np.clip(d / .30, 0, 1)) ** 2
+    # the shoulder is steep in one place and drawn out in the next. It runs on through the cuts like the outline does
+    if name.startswith('FilmEdge'):
+        slow = waves(83, WIDE, 2, 7)(X)
+    elif name in BODY:
+        slow = waves(83, ROUND, 2, 7)(4 * BODY.index(name) + 2 - Y + .5 * np.abs(X))
+    else:
+        slow = speckle(83, 1.7)(X, Y)
+    bead = 1 - (1 - np.clip(d / np.clip(.34 + .17 * slow, .14, .70), 0, 1)) ** 2
     g = np.exp(-(np.arange(-4, 5) / 1.8) ** 2)
     for axis in (0, 1):                                          # no crease where two shoulders meet on the middle of a thread
         bead = np.apply_along_axis(lambda v: np.convolve(np.pad(v, 4, 'edge'), g / g.sum(), 'valid'), axis, bead)
@@ -509,17 +515,17 @@ def black_water(nb, name, repeat=0, second=False, piece=None):
         wet = nb.mul(wet, nb.smooth(nb.add(end, nb.mul(nb.sub(mid, .5), .4)), .15, 1.1))
     nb.opaque = wet
     calm = nb.smooth(end, SINK, SINK + 1.5) if piece is None and not repeat else 1.0    # no edge where the tail lies on the body
-    # the wet edge: a thin bright line, broken here and there, where the liquid curls down to the floor
-    line = nb.mul(nb.mul(nb.smooth(thin, .035, .07), nb.smooth(thin, .15, .09)), nb.mul(nb.smooth(mid, .34, .52), calm))
-    col = nb.mixc(slow, (.0115, .0110, .0105), (.0250, .0226, .0200))
-    col = nb.mixc(nb.mul(line, .8), col, (.115, .098, .078))
-    rough = nb.add(.16, nb.mul(slow, .16))                       # smooth, but never so sharp that a lamp is one dot in a black hole
+    # the wet edge: a thin bright line, broken in many places, where the liquid curls down to the floor
+    line = nb.mul(nb.mul(nb.smooth(thin, .035, .07), nb.smooth(thin, .15, .09)), nb.mul(nb.smooth(mid, .46, .64), calm))
+    col = nb.mixc(slow, (.0085, .0080, .0076), (.0185, .0165, .0145))
+    col = nb.mixc(nb.mul(line, .55), col, (.115, .098, .078))
+    rough = nb.add(.11, nb.mul(slow, .12))                       # smooth, but never so sharp that a lamp is one dot in a black hole
     if repeat:                                                   # the big front carries silt in long drifts, laid differently on its two pieces
         silt = nb.mul(nb.smooth(nb.add(nb.mul(noise(2.6, 3, 25.4), .8), nb.mul(fine, .1)), .40, .62), nb.smooth(d, .2, .6))
         col = nb.mixc(silt, col, (.048, .039, .028))
         rough = nb.mixf(nb.mul(silt, .5), rough, .34)
     bead = nb.mul(shoulder, calm)
-    height = nb.add(nb.mul(slow, 34.0), nb.mul(bead, 22.0))
+    height = nb.add(nb.add(nb.mul(slow, 46.0), nb.mul(noise(.95, 1, 17.9), 7.0)), nb.mul(bead, 22.0))
     return col, rough, 0.0, height
 
 
@@ -553,6 +559,7 @@ def stain_map():
     had = set(bpy.data.objects)
     bpy.ops.import_scene.fbx(filepath=os.path.join(OUT, KIT + '.fbx'), use_image_search=False)
     keep, deep, blot = np.ones((h, w), np.float32), np.ones((h, w), np.float32), np.zeros((h, w), np.float32)
+    streak = speckle(73, .5)
     big, small = speckle(71, 1.6), speckle(72, .45)
     for o in [o for o in bpy.data.objects if o not in had and o.type == 'MESH']:
         name = next((n for n in BODY if n in o.name), None)
@@ -582,14 +589,14 @@ def stain_map():
             s = 4 * k + 4 + OVER - at[hit]
             deep[box][hit] = np.minimum(side(1, s) - x, side(-1, s) + x)
             m = np.clip((s - ROUND + 2) / (2 - OVER), 0, 1)      # like the paint: the end of the line melts into its start
-            blot[box][hit] = (1 - m) * (big(x, s) + .5 * small(x, s)) + m * (big(x, s - ROUND) + .5 * small(x, s - ROUND))
+            blot[box][hit] = sum(w_ * (big(x, q_) + .5 * small(x, q_) + .7 * streak(x, q_ * .18)) for w_, q_ in ((1 - m, s), (m, s - ROUND)))
     # it dries from the edge in: a thin dark line stays along the ragged edge, a second fainter one inside it, the middle is uneven
     d = deep + .05 * blot
     line = np.exp(-((d - .10) / .045) ** 2) + .45 * np.exp(-((d - .42 - .10 * blot) / .05) ** 2)
-    middle = np.clip(.55 + .32 * blot, .10, .95) * np.clip(d / .08, 0, 1)
-    cover = np.clip(np.maximum(middle, line * np.clip(1.05 + .25 * blot, .5, 1)), 0, 1) * (d > .02)
+    middle = np.clip(.30 + .36 * blot, 0, .80) * np.clip(d / .08, 0, 1)
+    cover = np.clip(np.maximum(middle, line * np.clip(.95 + .30 * blot, .45, 1)), 0, 1) * (d > .02)
     line = np.clip(line, 0, 1)[..., None]
-    tone = np.array([.085, .068, .050], np.float32) * (1 - line) + np.array([.030, .023, .017], np.float32) * line
+    tone = np.array([.085, .068, .050], np.float32) * (1 - line) + np.array([.022, .017, .013], np.float32) * line
     to_bpy(KIT + '_StainOverlay', np.flipud(np.concatenate([tone, (cover * keep)[..., None]], 2)).astype(np.float32), 'sRGB',
            save=os.path.join(OUT, KIT + '_StainOverlay.png'))
     to_bpy(KIT + '_StainRough', np.full((64, 64), .86, np.float32), 'Non-Color', save=os.path.join(OUT, KIT + '_StainRough.png'))

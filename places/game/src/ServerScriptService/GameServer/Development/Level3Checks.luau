@@ -497,7 +497,7 @@ function Checks.Run()
  test('Where it has been a dull stain dries in twenty seconds, and wet film comes back over it',function()film(24,function(v,folder,run)
   run(3,0);local p=folder.Film3
   assert(folder.FilmHead.Transparency==1 and folder.FilmPool.Transparency==1,'the drain is still wet')
-  assert(p.Transparency>.35 and p.Transparency<.6,'no stain: '..p.Transparency);assert(p:FindFirstChild('StainLook'),'the stain still shines')
+  assert(p.Transparency>.15 and p.Transparency<.45,'no stain: '..p.Transparency);assert(p:FindFirstChild('StainLook'),'the stain still shines')
   run(3,24);assert(p.Transparency==0 and not p:FindFirstChild('StainLook'),'it did not get wet again')
   run(24,0);for i=1,6 do assert(folder['Film'..i].Transparency==1,'stain '..i..' is still there') end
   assert(p.Parent==folder and v.Head<.05,'TimeSlip needs every piece in the folder')

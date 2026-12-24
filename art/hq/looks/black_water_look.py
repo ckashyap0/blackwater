@@ -72,7 +72,7 @@ def render(delivery, out, quick):
             nt.links.new(nm.outputs['Normal'], b.inputs['Normal'])
             a = nt.nodes.new('ShaderNodeMath')
             a.operation = 'MULTIPLY'
-            a.inputs[1].default_value = .6 if stain else 1
+            a.inputs[1].default_value = .8 if stain else 1
             nt.links.new(c.outputs['Alpha'], a.inputs[0])
             nt.links.new(a.outputs[0], b.inputs['Alpha'])
             if stain:
