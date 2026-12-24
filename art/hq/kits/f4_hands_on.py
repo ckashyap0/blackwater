@@ -436,18 +436,18 @@ def scratch_masks(box, strokes, seed):
     """Strokes of a slipping screwdriver: [(start, bend, end, width, how hard)]. The hand shakes, the blade skips."""
     u0, u1, v0, v1 = box; rng = np.random.default_rng(seed); v, u = np.meshgrid(np.arange(v0, v1, 1 / PX), np.arange(u0, u1, 1 / PX), indexing='ij'); core, burr = np.zeros(u.shape), np.zeros(u.shape); fine = grain(u.shape, .008, rng)
     for a, b, c, w, hard in strokes:
-        t = np.linspace(0, 1, 90)[:, None]; p = (1 - t) ** 2 * np.array(a) + 2 * t * (1 - t) * np.array(b) + t * t * np.array(c); shake = np.cumsum(rng.standard_normal((90, 2)), 0) * .00045; p = p + shake - t * shake[-1]
+        t = np.linspace(0, 1, 90)[:, None]; p = (1 - t) ** 2 * np.array(a) + 2 * t * (1 - t) * np.array(b) + t * t * np.array(c); shake = np.cumsum(rng.standard_normal((90, 2)), 0) * .00016; p = p + shake - t * shake[-1]
         q = np.interp(np.arange(90), np.arange(0, 100, 10), rng.random(10)); push = hard * step(q, .1, .3) * (.55 + .45 * q) * (1 - t[:, 0] ** 3) * step(t[:, 0], 0, .06)
         for (x, y), f in zip(p, push):
             if f > .03: d = np.hypot(u - x, v - y); core = np.maximum(core, f * step(d, w * (.45 + .6 * f), w * .3)); d = np.hypot(u - x - .0015, v - y - .003); burr = np.maximum(burr, f * step(d, w * (.7 + f), w * .3))
-    core = core * step(fine, .12, .4); return np.dstack([core, burr * (1 - core), core * step(fine, .45, .7)])
+    core = core * step(fine, .05, .3); return np.dstack([core, burr * (1 - core), core * step(fine, .45, .7)])
 
 
 CHIPS = {      # where the paint is off and why. The tile's u, v are made from the position in block_paint()
     'front': ((-.24, .44, -.72, -.33), [(.05, -.462, .125, .040, .06), (.215, -.492, .105, .078, -.12)]),        # the heel of the hand, on the front lip
     'corner': ((-.13, .24, -.92, -.56), [(.055, -.722, .07, .072, .3)]),                                        # the corner by the aisle, bumped
     'left': ((-.27, .03, -.68, -.44), [(-.125, -.553, .078, .043, -.1)])}                                        # a tool put down against the left edge
-SLIP = ((.17, .40, -.43, -.23), [((.366, -.312), (.312, -.262), (.236, -.334), .0042, 1.0), ((.352, -.346), (.33, -.352), (.284, -.379), .003, .6)])      # the screwdriver jumped out of the slot, twice
+SLIP = ((.17, .40, -.43, -.23), [((.358, -.316), (.300, -.283), (.246, -.297), .0044, 1.0), ((.346, -.345), (.318, -.349), (.286, -.371), .0034, .75)])      # the screwdriver jumped out of the slot, twice
 
 
 def lay(nb, masks, box, u, v):
@@ -477,7 +477,7 @@ def block_paint(nb, seed=0.0):
     steelc = nb.mixc(nb.mul(crest, .55), nb.mixc(old, (.05, .028, .018), (.15, .075, .038)), (.24, .215, .185))       # brown all over, rubbed back to dull steel on the very edge
     col = nb.mixc(steel, col, steelc); rr = nb.mixf(steel, rr, nb.mixf(crest, .9, .48)); met = nb.mul(nb.mul(steel, crest), .45)
     col = nb.mixc(nb.mul(grime, .75), col, (.02, .013, .01)); rr = nb.mixf(grime, rr, .92)                             # dirt in the corner under the step
-    h = nb.add(h, nb.add(nb.add(nb.mul(enamel, -1.2), nb.mul(steel, -.45)), nb.add(nb.mul(lift, .25), nb.mul(crack, -.3))))       # millimetres
+    h = nb.add(h, nb.add(nb.add(nb.mul(enamel, -1.05), nb.mul(steel, -.45)), nb.add(nb.mul(lift, .09), nb.mul(crack, -.3))))       # millimetres
     # ticks: engraved and filled with black
     ticks = None
     for k in range(6):
@@ -498,7 +498,7 @@ def block_paint(nb, seed=0.0):
     col = nb.mixc(rust, col, nb.mixc(nb.noise(34, 5, .65, seed=seed + 1.9), (.16, .055, .02), (.31, .14, .052))); rr = nb.mixf(rust, rr, .86); met = nb.mul(met, nb.sub(1.0, rust))
     # the screwdriver slipped when the other one was replaced: old scratches, so dirt sits in them
     core, burr, deep = lay(nb, scratch_masks(*SLIP, 57 + int(seed * 100)), SLIP[0], x, y); core, burr, deep = (nb.mul(m, up) for m in (core, burr, deep))
-    col = nb.mixc(nb.mul(burr, .55), col, [min(1, c * 1.15) for c in CREAM]); col = nb.mixc(nb.mul(core, .85), col, nb.mixc(deep, (.13, .085, .05), (.055, .035, .024))); rr = nb.mixf(core, rr, .8); h = nb.add(h, nb.add(nb.mul(core, -.5), nb.mul(burr, .12)))
+    col = nb.mixc(nb.mul(burr, .8), col, [min(1, c * 1.15) for c in CREAM]); col = nb.mixc(nb.mul(core, .85), col, nb.mixc(deep, (.15, .118, .078), (.05, .038, .028))); rr = nb.mixf(core, rr, .8); h = nb.add(h, nb.add(nb.mul(core, -.5), nb.mul(burr, .12)))
     # brown film where hands have been, and dirt along the foot
     film = nb.mul(nb.smooth(nb.noise(10, 6, .65, seed=seed + 8.8), .42, .72), nb.smooth(y, .1, -.35)); col = nb.mixc(nb.mul(film, .42), col, (.16, .115, .062)); rr = nb.add(rr, nb.mul(film, -.06))
     over = nb.add(nb.add(nb.mul(z, math.cos(math.radians(SLOPE))), nb.mul(y, math.sin(math.radians(SLOPE)))), KNOB.translation.z)      # height above the desk
