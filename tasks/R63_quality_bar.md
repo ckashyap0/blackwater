@@ -54,6 +54,7 @@ This covers every model, script, sound, light, word and movement added by `R60_f
 | M11 | It stands somewhere | Gap .05 stud at most, overlap .1 at most (`PropCheck`). Feet, bolts or brackets show how it is fixed. Pipes and cables end in a machine, a wall sleeve or a capped flange |
 | M12 | Moving parts are right | Its own model, pivot on the hinge or shaft, stops at a real end stop, clears everything by .02 stud over the whole travel. The manifest says how it moves (`moves`, explained at the top of `art/hq/shape.py`), and the script turns it through 25 positions |
 | M13 | Nobody gets stuck | Box collision. 5 studs of free path beside it. A walk past it from both sides, no snag |
+| M14 | Nothing is inside out | Every surface faces outward. Blender draws both sides and hides the mistake, Roblox draws one, so the part looks hollow. The script (`art/hq/inside_out.py`) allows no visible face the wrong way round. Flat sheets have no inside: look at those in the game. Added 24 December 2026, after a wheel with inside-out spokes passed 57 checks |
 
 ## Every new model, its class and its limit
 `bar.py` reads this table. The name is the `Prop` name in the kit. Parts a hand touches are props of their own, so they get the hand class. Need a model that is not here? Add its row first, and the lead agrees to it.

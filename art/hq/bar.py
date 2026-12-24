@@ -94,7 +94,7 @@ def check(folder, rows, only=None):
         jobs = []
     else:
         jobs = [('verify.py', ['--python-exit-code', '1', '--python', str(HERE / 'verify.py'), '--', str(folder)])]
-    twins, moving, cloth = listed('M10'), listed('M12'), listed('cloth')
+    twins, moving, cloth, sheet = listed('M10'), listed('M12'), listed('cloth'), listed('M14')
     for prop in sorted(set(tris) & twins):
         other = [m['texture_set'] for m in man['meshes'] if m['prop'] == prop + 'B']
         same = True
@@ -107,6 +107,7 @@ def check(folder, rows, only=None):
     fbx = folder / (man['kit'] + '.fbx')
     jobs.append(('overlap', ['--python-exit-code', '1', '--python', str(HERE / 'uv_overlap.py'), '--', str(fbx)]))
     jobs.append(('shape', ['--python-exit-code', '1', '--python', str(HERE / 'shape.py'), '--', str(folder)]))
+    jobs.append(('inside', ['--python-exit-code', '1', '--python', str(HERE / 'inside_out.py'), '--', str(folder)]))
     run = [(k, subprocess.Popen([BLENDER, '-b', '--factory-startup', *a], stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True)) for k, a in jobs]
     for key, p in run:
@@ -133,6 +134,14 @@ def check(folder, rows, only=None):
             for name, gap, at in gaps:
                 if name in names:
                     add(float(gap) >= GAP, name, 'moving gap %s studs at %.0f, at least %.2f' % (gap, float(at) if at != 'None' else 0, GAP))
+            continue
+        if key == 'inside':
+            add(p.returncode == 0, folder.name, 'inside_out.py ran')
+            found = re.findall(r'^INS (\S+) bad (\d+) of (\d+) pieces (\d+) of \d+ at (\S+)', text, re.M)
+            add({x[0] for x in found} >= set(names), folder.name, 'facing read for %d of %d meshes' % (len({x[0] for x in found} & set(names)), len(names)))
+            for name, bad, of, pieces, at in found:
+                if name in names and names[name] not in sheet:
+                    add(int(bad) == 0, name, 'faces outward' if bad == '0' else 'inside out: %s of %s faces in %s pieces, one at %s' % (bad, of, pieces, at))
             continue
         found = re.findall(r'^OVL (\S+)\s+used \S+ overlap ([\d.]+)%', text, re.M)
         add(len(found) == len(man['meshes']), folder.name, 'overlap read for %d of %d meshes' % (len(found), len(man['meshes'])))
