@@ -221,7 +221,8 @@ Backup `BackupR60.B3_Stations` (`L3.04_Interactables`, `L3.07_StepGauges`, the p
 Backup `BackupR60.B4_Wash`.
 
 ### C2. A lamp panel instead of the order board
-- **Solves** F3-02, F3-10 (G2). **Priority** 1. **Size** medium. **Place** `L3.06_Props.Hall.BedBoard`, Ref `BedBoard`, at (-25,-286.8,-80.7).
+- **Solves** F3-02, F3-10 (G2). **Priority** 1. **Size** medium. **Place** beside the stair foot, on its own legs: (18,-286.8,-115), turned 25 degrees to the stair. The part with Ref `BedBoard` (now in `04_Interactables`) moves there too.
+- **Why not the old spot** (-25,-286.8,-80.7), 24 December: the stair hides it, and it is behind you as you come down. **Why not x 0, z -114 to -122:** the solo checkpoint is at (0,-114), 2 studs in front of the board, a work lamp stands at x 4.2 to 7, and from the centre line Marty's way to the hatch grows from 16 to 49 studs. At x 18 the five measured routes from the stair foot stay as long as without the panel, 6 studs are free on both sides, and all six filters can be read from the top of the stair to the last step.
 - **Model `F3FilterPanel`:** cream steel panel 6 x 3.6 with a line drawing of the six filters in two rows, as they lie in the hall. Each has a plate with its number and three small lamps: green `IN SERVICE`, red `WASH`, amber `WASHING`. One title plate `FILTERS`. Separate lamp parts named `Lamp_<n>_<Service|Wash|Washing>`.
 - **Script:** the client sets the lamps from the attributes `Wash<n>` (`Service`, `Due`, `Washing`, `Black`). Filter 4 shows amber and red together until its stage, then blinks at 1 Hz (steady with Reduce Motion).
 - **Remove** the attribute `BedOrder`, the board code in `FiltrationController` (line 195) and variant c of `F3Beats/Numbers`, which adds a line to the old board.
