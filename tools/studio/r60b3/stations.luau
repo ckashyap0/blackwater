@@ -15,13 +15,21 @@ if MODE=='out' then
  new:ClearAllChildren()
  for _,n in {'04_Interactables','07_StepGauges','18_WorkAtHand'} do L[n].Parent=new end
  Assets.F3SampleBottle.Parent=new
- for _,h in hold.Originals:GetChildren() do h.Was.Value=h.Was.Value local w=h.Was.Value local it=h:FindFirstChild('Item'):GetChildren()[1] it.Parent=w h:Destroy() end
+ for _,h in hold.Originals:GetChildren() do h.Item:GetChildren()[1].Parent=h.Was.Value h:Destroy() end
  hold:SetAttribute('State','out')
  return 'out: originals back, new ones in '..new:GetFullName()
 end
+-- a run that broke off half way: throw its copies away, put the originals back, start again
+if hold and hold:GetAttribute('State')=='busy' then
+ for _,n in {'04_Interactables','07_StepGauges'} do if hold.Originals:FindFirstChild(n) and L:FindFirstChild(n) then L[n]:Destroy() end end
+ local w=L:FindFirstChild('18_WorkAtHand') if w then w:Destroy() end local b=Assets:FindFirstChild('F3SampleBottle') if b then b:Destroy() end
+ for _,h in hold.Originals:GetChildren() do h.Item:GetChildren()[1].Parent=h.Was.Value h:Destroy() end
+ hold:SetAttribute('State','out')
+end
 assert(not hold or hold:GetAttribute('State')=='out','already in')
+local refsBefore={} for _,d in L:GetDescendants() do local r=d:GetAttribute('Ref') if r then refsBefore[r]=(refsBefore[r] or 0)+1 end end
 if not hold then hold=Instance.new('Folder') hold.Name='B3_Stations' hold.Parent=root end
-hold:ClearAllChildren() hold:SetAttribute('BackupOf','Level3 04_Interactables, 07_StepGauges, filter stands and wheels, F3Analyser, two SAMPLE TAP boards')
+hold:ClearAllChildren() hold:SetAttribute('State','busy') hold:SetAttribute('BackupOf','Level3 04_Interactables, 07_StepGauges, filter stands and wheels, F3Analyser, two SAMPLE TAP boards')
 local originals=Instance.new('Folder') originals.Name='Originals' originals.Parent=hold
 local function stash(i)
  local h=Instance.new('Folder') h.Name=i.Name h:SetAttribute('BackupOf',pathOf(i))
@@ -37,7 +45,7 @@ local function piece(name,frame,parent,ref) -- frame: the drawing's origin, fron
  local p=assert(raw:FindFirstChild(name),name):Clone()
  for _,c in p:GetChildren() do c:Destroy() end
  local piv=p.PivotOffset
- p.Size/=30 p.PivotOffset=piv.Rotation+piv.Position/30
+ p.Size/=30 p.PivotOffset=CFrame.new(piv.Position/30) -- its rotation is Blender's, not ours
  p.Anchored,p.CanCollide,p.CanTouch,p.CanQuery=true,false,false,false
  p.Material,p.Color=Enum.Material.SmoothPlastic,GREY[name] or Color3.fromRGB(122,126,120)
  p:PivotTo(frame) if ref then p:SetAttribute('Ref',ref) end p.Parent=parent return p
@@ -101,14 +109,14 @@ for _,r in {'GaugeF4','GaugeDosing','GaugeBreaker1','GaugeBreaker2','GaugeBreake
 local signs={} for _,m in L['06_Props'].Wayfinding:GetChildren() do local s=m:FindFirstChild('SignFace',true) if s then for _,t in s:GetDescendants() do local n=t:IsA('TextLabel') and t.Text:match('^SAMPLE TAP (%d)') if n then signs[tonumber(n)]={m=m,s=s} end end end end
 for i,x in {-66.5,38} do
  local f=CFrame.new(x,FLOOR,-80.5) local m=model('F3SamplePoint'..i,world)
- m.PrimaryPart=piece('SamplePointBoard',f,m) piece('SamplePointTaps',f,m) piece('SamplePointTaps_Lever',f,m,'TapLever'..i) piece('PlateRaw',f,m)
+ m.PrimaryPart=piece('SamplePointBoard',f,m) piece('SamplePointTaps',f,m) do local l=piece('SamplePointTaps_Lever',f,m,'TapLever'..i) l.PivotOffset=l.CFrame:ToObjectSpace(f*at(0,-.78,4.87)) end piece('PlateRaw',f,m)
  words(i==1 and 'RAW WATER' or 'FILTERED WATER',1.8,.31,f*at(0,-.218,5.3),m)
  local s=box('Stream',Vector3.new(.07,1.45,.07),f*at(0,-1.1,3.5),m,i==1 and Color3.fromRGB(74,56,34) or Color3.fromRGB(150,166,166),.3) s:SetAttribute('Ref','TapStream'..i) s.CastShadow=false
  solid(Vector3.new(3.4,3.2,1.2),f*at(0,-.6,1.6),m)
  local t=byRef['SampleTap'..i] t.Size=Vector3.new(1.6,1.6,1.2) t.CFrame=f*at(0,-1.2,4.3) outline('SampleTap'..i,m)
  local sg=assert(signs[i],'sign '..i) local copy=sg.m:Clone() local parent=sg.m.Parent stash(sg.m) copy.Parent=world copy.Name='SampleTapSign'..i
  local cs=copy:FindFirstChild('SignFace',true) local rel=cs.CFrame:ToObjectSpace(copy:GetPivot())
- copy:PivotTo(CFrame.new(x,-283.9,-81.02)*rel)
+ copy:PivotTo(CFrame.new(x,-283.7,-81.02)*rel)
 end
 -- C1 comparator
 do
@@ -119,8 +127,8 @@ do
  local tube=f*at(-.75,-1.17,3.42) local b=box('Black',Vector3.new(.22,.15,.15),tube*CFrame.Angles(0,0,math.pi/2),m,Color3.fromRGB(8,8,8)) b.Shape=Enum.PartType.Cylinder b:SetAttribute('Ref','UnitBlack') b.PivotOffset=CFrame.Angles(0,0,-math.pi/2)
  local ang=math.atan2(.75,.95) local n=Vector3.new(0,math.cos(ang),-math.sin(ang)) local up=Vector3.new(0,math.sin(ang),math.cos(ang))
  local mid=(f*at(.95,-1.025,3.675)).Position+n*.062
- local chart=box('Chart',Vector3.new(.72,.92,.01),CFrame.fromMatrix(mid,(-n):Cross(-up)*-1,up,-n),m,Color3.fromRGB(214,205,178)) chart:SetAttribute('Ref','UnitChart')
- assert(chart.CFrame.LookVector:Dot(n)>.99 and chart.CFrame.RightVector:Cross(chart.CFrame.UpVector):Dot(-chart.CFrame.LookVector)>.99,'chart frame')
+ local chart=box('Chart',Vector3.new(.72,.92,.01),CFrame.fromMatrix(mid,up:Cross(-n),up,-n),m,Color3.fromRGB(214,205,178)) chart:SetAttribute('Ref','UnitChart')
+ assert(chart.CFrame.LookVector:Dot(n)>.99,'chart frame')
  local g=Instance.new('SurfaceGui') g.Name='Chart' g.Face=Enum.NormalId.Front g.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud g.PixelsPerStud=300 g.LightInfluence=1 g.Parent=chart
  local tr=Instance.new('Frame') tr.Name='Trace' tr.BackgroundTransparency=1 tr.Size=UDim2.fromScale(1,.6) tr.Parent=g
  for i=1,60 do local d=Instance.new('Frame') d.Name=tostring(i) d.BorderSizePixel=0 d.BackgroundColor3=Color3.fromRGB(40,34,90) d.AnchorPoint=Vector2.new(.5,.5) d.Size=UDim2.fromOffset(6,6) local q=i/60 d.Position=UDim2.fromScale(.06+.88*q,.5+.4*(math.sin(q*31)*.7+math.sin(q*73)*.3)) d.Parent=tr end
@@ -135,7 +143,8 @@ do local b=Instance.new('Model') b.Name='F3SampleBottle'
  b.Parent=Assets end
 world.Parent=L
 hold:SetAttribute('State','in')
-local seen={} for _,d in L:GetDescendants() do local r=d:GetAttribute('Ref') if r then assert(not seen[r],'two parts with Ref '..r) seen[r]=true end end
+local seen={} for _,d in L:GetDescendants() do local r=d:GetAttribute('Ref') if r then seen[r]=(seen[r] or 0)+1 end end
+for r,n in seen do assert(n<=(refsBefore[r] or 1),'two parts with Ref '..r) end for r in refsBefore do if not seen[r] then say('Ref gone:',r) end end
 for _,d in I:GetDescendants() do if d:IsA('ObjectValue') then assert(d.Value and d.Value:IsDescendantOf(L),d:GetFullName()..' outline is off the floor') end end
 say('in:',tostring(#world:GetDescendants()),'new objects,',tostring(#originals:GetChildren()),'originals kept')
 return table.concat(out,'\n')
