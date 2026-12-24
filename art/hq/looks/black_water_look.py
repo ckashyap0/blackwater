@@ -159,7 +159,7 @@ def render(delivery, out, quick):
         """head: studs from the drain. dried: this many pieces behind... the front has drawn back from."""
         made = []
         for i, (x, y, dx, dy) in enumerate(path):
-            wet_here = head >= (i + 1) * 4 + 6.4
+            wet_here = head >= (i + 1) * 4 + 5.9
             if wet_here or i < dried:
                 made.append(lay('Film' + 'ABC'[i % 3], (x, y), (dx, dy), .01 if i % 2 else .0, wet if wet_here else dry,
                                 (1, (SEGS[i][4] - .3) / 4.6, 1)))

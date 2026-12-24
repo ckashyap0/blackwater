@@ -172,7 +172,7 @@ def head_shape():
     back = np.clip((Y - (TAIL - SINK)) / SINK, 0, 1)
     wide = 2.36 + .07 * np.sin(Y * 1.15 + .6) + .04 * np.sin(Y * 2.7) + np.where(X > 0, .05 * np.sin(Y * 1.9 + 2), .06 * np.sin(Y * .8))
     F = np.maximum(np.abs(X) - wide * (1 - .62 * back ** 1.6), Y - TAIL)
-    F = -soft_min(-F, Y - .6 + .5 * np.sin(X * 1.3 + 1), .8)      # the sheet ends in an uneven line, the streams go on from it
+    F = -soft_min(-F, Y + .55 + .5 * np.sin(X * 1.3 + 1), .8)      # the sheet ends in an uneven line, the streams go on from it
     for path in STREAMS:
         G = np.full_like(X, 9.0)
         for a, b in zip(path, path[1:]):

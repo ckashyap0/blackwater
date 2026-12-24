@@ -470,7 +470,7 @@ function Checks.Run()
    local h=folder.FilmHead;assert(h.Transparency==0,'the head is gone')
    assert(math.abs(front(h)-(v.Head+.5))<.05,'the head is not at the front')
    local back=-h.Position.Z-h.Size.Z/2;local reach=3 -- the pool
-   for i=1,6 do local p=folder['Film'..i];if p.Transparency<1 then assert(front(p)<=front(h)-6.4,'the cut end of piece '..i..' shows in the bare spot of the front');reach=math.max(reach,front(p)) end end
+   for i=1,6 do local p=folder['Film'..i];if p.Transparency<1 then assert(front(p)<=front(h)-5.9,'the cut end of piece '..i..' shows in the bare spot of the front');reach=math.max(reach,front(p)) end end
    assert(back<reach-.3,string.format('a gap of %.2f behind the head at %.1f',back-reach,v.Head))
   end
   run(1.5,24);for i=1,4 do local p=folder['Film'..i];assert(p.Transparency==0 and math.abs(p.Size.X-4)<.01,'piece '..i..' is not whole') end
@@ -513,16 +513,16 @@ function Checks.Run()
     local folder=authored:Clone();local segs,cum,total={},{},0
     while folder:FindFirstChild('Seg'..(#segs+1)) do local g=folder['Seg'..(#segs+1)];total+=g.Size.Z-.9;table.insert(segs,g);table.insert(cum,total) end
     local v=Film.new(folder,segs,cum,kit,0);seen+=1
-    -- solid = where a piece hides the floor for certain: inside its fading rim, and for the head only the sheet behind the bare spot (measured on the painted outline: from 6.4 behind the tip it is 2.0 to its narrowest side, the tail thins out over the last 2)
+    -- solid = where a piece hides the floor for certain: inside its fading rim, and for the head only the sheet behind the bare spot (measured on the painted outline: from 5.6 behind the tip it is 2.0 to its narrowest side, the tail thins out over the last 1.4)
     local function solid(p,at,wide,front,back)
      local l=p.CFrame:PointToObjectSpace(at);return p.Transparency==0 and math.abs(l.X)<=wide and l.Z>=-p.Size.Z/2+front and l.Z<=p.Size.Z/2-back end
     local s=0
     while s<total do
      s=math.min(total,s+.1);v.Head=s;v:Step(1/60,s,true);for _=1,45 do v:Step(1/60,s,true) end
-     -- the last piece shown ends 6.0 behind the head at the least: from there back nothing may be bare
-     for d=0,s-6.0,.1 do for _,x in {-1.1,0,1.1} do
+     -- the last piece shown ends 5.6 behind the head at the least: from there back nothing may be bare
+     for d=0,s-5.6,.1 do for _,x in {-1.1,0,1.1} do
       local at=(v:_At(d)*CFrame.new(x,0,0)).Position
-      local hid=solid(folder.FilmPool,at,2.2,.5,.5) or solid(folder.FilmHead,at,1.7,6.4*folder.FilmHead.Size.Z/12.8,2*folder.FilmHead.Size.Z/12.8)
+      local hid=solid(folder.FilmPool,at,2.2,.5,.5) or solid(folder.FilmHead,at,1.7,5.6*folder.FilmHead.Size.Z/12.8,1.4*folder.FilmHead.Size.Z/12.8)
       for i=1,#segs do hid=hid or solid(folder['Film'..i],at,1.3,.12,.12) end
       assert(hid,string.format('%s: bare floor %.1f from the drain, %.1f to the side, head at %.1f',authored.Name,d,x,s))
      end end
