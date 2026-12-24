@@ -181,13 +181,13 @@ function Hands:_Dials(floor: Instance, dt: number)
 				dt
 			)
 		end
-		-- the green pointer on the rim, where this needle has to end
+		-- the green pointer on the white face, where this needle has to end: its wide end just past the needle's tip
 		local mark, needle = self._index:Find('DialMark' .. k), self._index:Find('DialNeedle' .. k)
 		local pivot = needle and needle:GetAttribute('PivotFrame')
 		if mark and targets[k] and typeof(pivot) == 'CFrame' and mark:GetAttribute('Placed') ~= targets[k] then
 			mark.CFrame = pivot
 				* CFrame.Angles(0, 0, -math.rad(self:NeedleAngle(pivot, targets[k])))
-				* CFrame.new(0, needle.Size.Y * 1.02, 0)
+				* CFrame.new(0, needle.Size.Y + 0.04 - mark.Size.Y / 2, 0)
 			mark:SetAttribute('Placed', targets[k])
 		end
 	end

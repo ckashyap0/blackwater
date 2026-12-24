@@ -8,7 +8,7 @@ Sets: lever (DialSet, DialMark), knob2, knob3 (DialKnob with other paint), radio
 Everything the painter works with is in studs. Heights are millimetres.
 """
 D_ = lambda *c: tuple((q / 255 / 12.92 if q / 255 <= .04045 else ((q / 255 + .055) / 1.055) ** 2.4) for q in c)       # a screen colour, 0 to 255, for the painter
-GREEN, OXIDE, DARK, MARK = D_(86, 104, 92), D_(118, 38, 30), D_(56, 57, 56), D_(46, 96, 60)      # the works' own colours. MARK is the green of the old window, a little deeper
+GREEN, OXIDE, DARK, MARK = D_(86, 104, 92), D_(118, 38, 30), D_(56, 57, 56), D_(74, 142, 90)     # the works' own colours. MARK is the works' green, lighter and cleaner: the player looks for it by torch
 STREAK = ((.13, .055, .022), (.25, .115, .05))                                                    # rust water, thick and thin
 SCALE = ((.075, .034, .018), (.17, .078, .036))                                                   # rust that sits on steel, darker
 
@@ -493,7 +493,7 @@ def fetch(folder):
 
 class Stage:
     def __init__(self, res):
-        sc = SCN; sc.render.engine = 'CYCLES'; sc.cycles.samples = 28; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4; sc.render.resolution_x = sc.render.resolution_y = res; sc.view_settings.view_transform = 'AgX'; w = sc.world = bpy.data.worlds.new('w'); w.use_nodes = True
+        sc = SCN; sc.render.engine = 'CYCLES'; sc.cycles.samples = int(ARGS[ARGS.index('--samples') + 1]) if '--samples' in ARGS else 28; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4; sc.render.resolution_x = sc.render.resolution_y = res; sc.view_settings.view_transform = 'AgX'; w = sc.world = bpy.data.worlds.new('w'); w.use_nodes = True
         self.bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); self.bg.inputs[0].default_value = (.05, .06, .07, 1); self.cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(self.cam); sc.camera = self.cam; self.cam.data.clip_start = .01; self.m, self.lights = {}, {}
         for name, kind, rgb, size in (('warm', 'AREA', (1, .78, .52), .5), ('cool', 'AREA', (.6, .78, 1), 1.2), ('torch', 'SPOT', (.95, .97, 1), 0)):
             d = bpy.data.lights.new(name, kind); d.color = rgb; o = bpy.data.objects.new(name, d); sc.collection.objects.link(o); self.lights[name] = o
@@ -524,7 +524,7 @@ T3 = lambda *v: Matrix.Translation(Vector(v) * STUD)
 LX, LY = 5.5, -.88
 SPOTS = {      # view: (scene, camera, looks at, angle, light)
     'lever_1stud': ('desk', (LX + .5, LY - 1.55, 1.35), (LX, LY + .02, .47), 50, 'lamp'), 'lever_3studs': ('desk', (LX - .9, LY - 3.0, 2.0), (LX, LY + .05, .5), 42, 'lamp'), 'lever_8studs': ('desk', (LX - 1.6, LY - 7.6, 3.2), (LX - .3, LY, .5), 45, 'lamp'), 'lever_stand': ('desk', (LX - .1, LY - 2.6, 2.9), (LX - .2, LY, .3), 70, 'lamp'),
-    'lever_torch': ('desk', (LX - .5, LY - 2.2, 1.7), (LX, LY, .45), 46, 'torch'), 'lever_side': ('desk', (LX - 1.6, LY - .9, .6), (LX, LY, .42), 46, 'lamp'), 'lever_plate': ('desk', (LX + .05, LY - .95, 1.15), (LX, LY - .1, .08), 46, 'lamp'), 'mark_near': ('desk', (3.1, -1.7, 1.5), (3.75, 0, 1.25), 46, 'lamp'),
+    'lever_torch': ('desk', (LX - .5, LY - 2.2, 1.7), (LX, LY, .45), 46, 'torch'), 'lever_side': ('desk', (LX - 1.6, LY - .9, .6), (LX, LY, .42), 46, 'lamp'), 'lever_plate': ('desk', (LX + .05, LY - .95, 1.15), (LX, LY - .1, .08), 46, 'lamp'), 'mark_6studs': ('desk', (3.0, -6.0, 2.7), (3.3, 0, 1.0), 60, 'torch'), 'mark_near': ('desk', (3.1, -1.7, 1.5), (3.75, 0, 1.25), 46, 'lamp'),
     'knob2_1stud': ('desk', (.55, -1.5, 1.2), (0, -.6, .38), 60, 'lamp'), 'knob2_3studs': ('desk', (.9, -3.0, 2.0), (0, -.45, .5), 45, 'lamp'), 'knob2_8studs': ('desk', (1.6, -7.6, 3.2), (0, -.4, .5), 45, 'lamp'), 'knob2_stand': ('desk', (0, -2.7, 2.7), (0, -.4, .45), 70, 'lamp'), 'knob2_torch': ('desk', (.3, -2.3, 1.9), (0, -.55, .42), 50, 'torch'), 'knob2_side': ('desk', (-1.45, -1.55, .75), (0, -.6, .34), 50, 'lamp'),
     'knob3_1stud': ('desk', (-3.05, -1.5, 1.2), (-3.6, -.6, .38), 60, 'lamp'), 'knob3_3studs': ('desk', (-2.7, -3.0, 2.0), (-3.6, -.45, .5), 45, 'lamp'), 'knob3_8studs': ('desk', (-2.0, -7.6, 3.2), (-3.6, -.4, .5), 45, 'lamp'), 'knob3_stand': ('desk', (-3.6, -2.7, 2.7), (-3.6, -.4, .45), 70, 'lamp'), 'knob3_torch': ('desk', (-3.3, -2.3, 1.9), (-3.6, -.55, .42), 50, 'torch'), 'knob3_side': ('desk', (-5.05, -1.55, .75), (-3.6, -.6, .34), 50, 'lamp'),
     'desk_all': ('desk', (.9, -6.0, 2.9), (.9, -.4, .55), 78, 'lamp'), 'desk_knobs': ('desk', (0, -4.4, 2.4), (0, -.4, .5), 84, 'lamp'),
@@ -542,8 +542,8 @@ def dress(st, scene, root):
         for no, x, now, goal in ((1, 3.6, 42, 58), (2, 0, 26, 74), (3, -3.6, 10, 42)):
             st.disc(.92, .12, (x, .03, .98), dark); st.disc(.84, .1, (x, -.02, .98), face); st.disc(.07, .1, (x, -.1, .98), dark)
             for k in range(11): g = math.radians(-120 + k * 24); st.slab((.03, .02, .14), (x + .7 * math.sin(g), -.075, .98 + .7 * math.cos(g)), dark, (0, g, 0))
-            g = math.radians(-120 + now * 2.4); st.slab((.045, .02, .66), (x + .33 * math.sin(g), -.1, .98 + .33 * math.cos(g)), dark, (0, g, 0))
-            if lever: g = math.radians(-120 + goal * 2.4); st.put(lever, 'DialMark', T3(x + .8 * math.sin(g), -.085, .98 + .8 * math.cos(g)) @ Matrix.Rotation(g, 4, 'Y'))
+            g = math.radians(-120 + now * 2.4); st.slab((.045, .02, .78), (x + .39 * math.sin(g), -.105, .98 + .39 * math.cos(g)), dark, (0, g, 0))
+            if lever: g = math.radians(-120 + goal * 2.4); st.put(lever, 'DialMark', T3(x + .674 * math.sin(g), -.062, .98 + .674 * math.cos(g)) @ Matrix.Rotation(g, 4, 'Y'))
             if have('knob%d' % no):
                 k = d('knob%d' % no); M = T3(x, -.58, 0) @ Matrix.Translation(KNOB.translation * STUD) @ KNOB.to_3x3().to_4x4(); st.put(k, 'DialKnob', M); st.put(k, 'DialKnob_Knob', M @ Matrix.Rotation(math.radians(-60 * ((now - 10) // 16)), 4, 'Z'))
         if lever: st.put(lever, 'DialSet', T3(LX, LY, 0)); st.put(lever, 'DialSet_Arm', T3(LX, LY, .19) @ Matrix.Rotation(math.radians(-22), 4, 'X') @ T3(0, 0, -.19))
