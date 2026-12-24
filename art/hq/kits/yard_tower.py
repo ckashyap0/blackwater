@@ -37,15 +37,15 @@ def nut(p, c, n, r=.05): flat(p.lathe_dir(B, np.array(c, float), np.array(n, flo
 
 def wheel_at(p, s):
     q = [(.64, .0), (.82, -.01), (.98, .01)]+[(WR-.1+.1*math.sin(t), .13-.1*math.cos(t)) for t in np.linspace(.35, math.pi/2, 5)]
-    back = [q[0], q[2], q[3], q[5], q[7]]                                                # the inner wall is hardly seen: fewer rings
+    back = [q[0]]+q[2:]                                                # the inner wall is hardly seen: fewer rings
     prof = q+[e for g in (.18, .3) for e in ((WR, g-.014), (WR-.028, g-.012), (WR-.028, g+.012), (WR, g+.014))]+[(c, .48-h) for c, h in reversed(back)]
-    p.disc_x(R, (s*1.62, WR, AX), prof, s, 36)
+    p.disc_x(R, (s*1.62, WR, AX), prof, s, 32)
     p.disc_x(Y, (s*1.62, WR, AX), [(.69, .45), (.665, .468), (.64, .46), (.6, .41), (.56, .3), (.55, .14), (.57, .09), (.62, .03)], s, 32)
     p.disc_x(Y, (s*1.62, WR, AX), [(.56, .2), (.46, .27), (.34, .29), (.3, .265), (.23, .265), (.2, .285), (.195, .34), (.175, .38), (.13, .4), (0, .41)], s, 32)
     for i in range(5): a = TAU*i/5; nut(p, (s*1.905, WR+.38*math.sin(a), AX+.38*math.cos(a)), (s, 0, 0), .055)
     # mudguard: a rolled sheet on three stays
     arc = [(s*1.86, WR+1.3*math.sin(a), AX+1.3*math.cos(a)) for a in np.linspace(.12, math.pi-.12, 19)]
-    p.strip(Y, arc, [(-.013, -.27), (-.013, .25), (-.05, .28), (-.04, .3), (.013, .27), (.013, -.27)], (s, 0, 0), caps=True)
+    p.strip(Y, arc, [(.013, .27), (.013, -.25), (-.028, -.305), (-.045, -.285), (-.013, -.24), (-.013, .27)], (s, 0, 0), caps=True)
     for a in (.35, 1.57, 2.8): p.bx(D, (min(s*1.5, s*1.8), WR+1.24*math.sin(a)-.03, AX+1.24*math.cos(a)-.05), (max(s*1.5, s*1.8), WR+1.24*math.sin(a)+.03, AX+1.24*math.cos(a)+.05), .012, 1)
 
 
@@ -125,7 +125,8 @@ def lattice(p, w, y0, y1, r):
     for x, z in c: p.rod(G, [(x, y0, MZ+z), (x, y1, MZ+z)], r, 8)
     for k in range(4):
         a, b = c[k], c[(k+1) % 4]; [p.rod(G, [((a, b)[j % 2][0], y0+h*j, MZ+(a, b)[j % 2][1]) for j in (i, i+1)], .020, 4) for i in range(n)]
-        for y in (y0+.02, y1-.02): m = max(abs(a[0]), abs(a[1])); p.bx(G, (min(a[0], b[0])-r, y-.05, MZ+min(a[1], b[1])-r), (max(a[0], b[0])+r, y+.05, MZ+max(a[1], b[1])+r), .012, 1)
+    for y in (y0+.02, y1-.02):                                                            # collar: one hollow rounded ring
+        o, i = w+2*r+.02, w-2*r-.02; loft(p, G, [[(a, y+e, MZ+b) for a, b in roundrect(q, q, .03, 2)] for q, e in ((i, -.05), (o-.024, -.05), (o, -.038), (o, .038), (o-.024, .05), (i, .05), (i, -.05))], (False, False))
 
 
 def case(p, x):
