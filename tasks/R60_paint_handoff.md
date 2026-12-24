@@ -24,6 +24,14 @@ How to run: `python art/hq/assemble.py art/hq/kits/f3_works_paint.py <out.py>`, 
 - Next Studio round: whole lab strip sentence with "washing" readable; outline without grate and crate; bottles never cover the prompt; panel edge; P3 again, three readings each, Studio quiet and no bake running.
 - floor4-build's bakes start by themselves about 5 minutes after Play stops and wait while another Blender runs. Look for `blender.exe` first; take it when free.
 
+## Stand A is picked (Chinmay, 24 December, told by the lead)
+- It goes in with the other paint of batch 3, no longer last. First fix its sharp and coarse edges (M2, M3). Kit: `art/hq/kits/f3_stands_abc.py`.
+- OPEN, SHUT, the scale marks and the FILTER number plate: at least as large as on the old stand.
+- Keep: fluted column, curved red spokes with the steel rim, brass arch, dark green. Wear must not hide the fluting.
+- Limits: body 3,000, wheel 1,600, scale 400.
+- Next Studio round: does the dark green read against the dark hall at 8 studs by torch? If not, lighten the green a little, no extra lamp.
+- `breakers_dark.jpg` is accepted, that point is closed.
+
 ## Good to know
 - `stations.py` now knows motion's changed line in the live FiltrationController, so "out" gives it back.
 - `wash.py in` writes scripts from HEAD: don't commit between "in" and "out".
