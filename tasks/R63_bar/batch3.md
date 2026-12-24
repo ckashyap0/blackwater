@@ -88,6 +88,37 @@ Put it in again or take it out (Edit, Studio turn): `python tools/studio/r60b3/s
 - Tap target 4.3 studs up instead of 3.8, so it sits on the lever. The SAMPLE TAP boards hang at y -283.7, above the feed pipe.
 - `F3WorkProps` turns parts about their pivot, not their middle.
 
+## Filter pedestal, painted, 24 December, 7:30 AM
+Picture: `batch3_pedestal.jpg` (Blender light, floor and wall are stand-ins). **Numbers: 57 of 57 pass. Picture critic: FAIL, three tries used. No more painting before Chinmay has looked.** Not in Studio.
+
+Files: `art/hq/kits/f3_pedestal.py`, delivery `Downloads/BlackWaterModels/BW3/f3_pedestal/try4` (the same export the critic saw). Triangles: stand 2,384, wheel 1,566, scale 364. The lead raised the limits to 2,400 and 1,600 on 24 December.
+
+| Look | Wheel and scale | Stand | Worst faults |
+|---|---|---|---|
+| 1 | FAIL | FAIL | 13: screw over the N in OPEN, rim wear like lichen, wear without a cause |
+| 2 | FAIL | FAIL | 13: rim wear looks applied, pale ring and straight line on the column, corners on round parts |
+| 3 | FAIL | FAIL | 9, below |
+
+**Open faults from look 3, worst first** (studs = how far away a player notices)
+1. Worn part of the rim is one long band with a hard edge; it should fade in and out around the grip. By torch it looks like chrome. (3, faintly 8)
+2. Foot ribs still look stuck on, with dark slits beside them. (3)
+3. Rust on the front edge of the base looks like a decal. (3)
+4. Corners on the rim, the spoke ends and the collars under the stem. (1 to 3)
+5. Stem thread too even and too shiny, no grease in it. (1 to 3)
+6. Scale plate: modern lettering, no numbers on the marks, looks like card. (1)
+7. The pad for the number plate is a plain block on a round column. (3)
+8. The top cap stops just above the stem and does not guide it. (3)
+9. The same fine grain on every casting. (1 to 3)
+Missing: grease at the stem and shaft, hand dirt on the hub and spokes. Lettering: the project uses Arimo for in-world text, so another face needs a yes.
+
+**Found on the way:** the wheel's spokes were inside out in every version before this one. Blender draws both sides, Roblox draws one, so they would have looked hollow. `bar.py` does not test for it. `art/hq/inside_out.py` does, for these two meshes only (names are in the script): no surface with `vol -` may appear. The Floor 4 models have not had this test.
+
+**Breaker handle:** left at 2.5 studs. Nothing is free at 3 to 3.5: the cabinet's own name plate sits at 3.5 and is not ours, the lamps at 5.2. A shorter handle plate (about 1.1) could go to about 2.8. Judge it in the first picture from the game.
+
+**Scripts compared:** 17 Floor 3 scripts in Studio match commit c81dd50 exactly, so saves v1922 and v1923 changed none of ours.
+
+**When it is placed:** the number plate is now part of `PedestalScale` (mesh `PlateFilter` is gone, `stations.luau` must follow), and there is a second paint, the `B` meshes: three pedestals of each. Then measure P3 at the mezzanine spot (2.90 million, shadows included); if over, shadows off on small parts first.
+
 ## Next
-1. Paint the pedestal (`bar.py`, critic), one picture to Chinmay before the rest.
+1. Chinmay looks at `batch3_pedestal.jpg` and decides. Nothing else of batch 3 gets paint before that.
 2. When the 3D view draws: `stations.py in`, pictures of this and of the black water (`batch2.md`) in one turn.
