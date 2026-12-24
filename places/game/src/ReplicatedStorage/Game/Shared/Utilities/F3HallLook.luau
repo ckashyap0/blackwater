@@ -16,14 +16,15 @@ local CENTRE, HALF, EDGE = Vector3.new(0, -273, -180), Vector3.new(117, 28, 102)
 local LOOK = {
 	Exposure = 0.42,
 	Specular = 0.45,
-	Ambient = Color3.fromRGB(21, 25, 31), -- cooler and darker between the lamps
+	Ambient = Color3.fromRGB(30, 36, 44), -- cooler between the lamps, not darker: signs must stay readable
 	Contrast = 0.17,
 	Bloom = { Intensity = 0.2, Size = 32, Threshold = 1.5 },
 	Motes = 2.2, -- times the authored dust rate (the device tier still scales it)
 	Shafts = 1.35,
-	-- the high bays: the middle one is the hall's main pool, the rest fall back a little
-	Main = { At = Vector3.new(0, -250.9, -167.5), Brightness = 2.4, Range = 54 },
-	Bays = { Brightness = 0.9, Range = 46 },
+	-- the high bays hang 41 studs up and were set to reach 46, so almost no light got to the floor. Brightness is
+	-- times the saved lamp; the middle one is the hall's main pool
+	Main = { At = Vector3.new(0, -250.9, -167.5), Brightness = 6.4, Range = 85 },
+	Bays = { Brightness = 4.1, Range = 75 },
 	Work = 1.45, -- the warm lamps on stands
 }
 
