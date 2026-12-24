@@ -22,9 +22,9 @@ Build again: `python art/hq/assemble.py art/hq/kits/f4_hands_on.py <out.py>`, th
 The whole wire box is 5,994 of the planned 6,000.
 
 ## Checked
-- **`art/hq/shape.py`:** no part is over the limits for hard edges (2%) and round sides (6%). Worst: DialSet 1.3% and 4.3%, WireBoxBody 1.0% and 4.6%.
+- **`art/hq/shape.py`:** no part is over the limits for hard edges (2%) and round sides (6%). Closest to the limit: DialMark with 1.96% hard edges, WireBoxBody with 4.6% on round sides.
 - **Moving parts:** the pump knob clears its block by .024 over a full turn, the lever clears its plate and fork by .026 over 60 degrees (at least .02 needed).
-- **Room (read only, in Edit):** nothing stands where the box, its open door and the cable loop go. The desk top is flat and empty at y -126.94 under all three blocks and the lever.
+- **Room (read only, in Edit):** apart from the old wire box, which this one replaces, nothing stands where the box, its open door and the cable loop go. The desk top is flat and empty at y -126.94 under all three blocks and the lever.
 - **Not run:** the rest of `bar.py`. It measures paint and maps, and there are none yet.
 
 ## Where the plan did not fit, and what I did
