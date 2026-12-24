@@ -9,7 +9,8 @@ Plan: `R56_floor4_action_plan.md`. Branch `claude/floor4-build-284879`. **Nothin
 | 2. Scripts of batch 2 and the code of C1 to C3 | Written, linted, reviewed (`e1036d4`, `f2f4bb3`), on the branch only |
 | 3. Reference photos and sizes for C1 to C3 | Done: `R63_bar/refs_floor4.md` |
 | 4. Note for Ryan's agent with the three edits it is asked for | On `main` (`ba1b787`): `Note_for_Ryans_agent_2026-12-24.md`. No answer yet |
-| 5. Grey models for C1 to C3 | Done: `R63_bar/batch4_floor4.md`. Not placed, not played, not painted |
+| 5. Grey models for C1 to C3 | Done: `R63_bar/batch4_floor4.md`. Not placed, not played |
+| 6. Pump knob painted | `R63_bar/batch4_knob.md`: numbers pass, picture critic does not (B+, B+, FAIL). Waits for the lead and Chinmay |
 
 ## Ready
 - **Batch 2 scripts:** A2 to A9 and A11 to A14, as far as no file of Ryan's agent is needed.
@@ -44,7 +45,7 @@ The old desk parts (`F4DialConsole2`, `DialFace`) are see-through because Ryan's
 ## Next steps, in order
 1. After the finish note and the Studio turn: back up, make the A7 and A8 parts, push batch 2, run `Level4Checks` twice in Play, then a solo run.
 2. Take one picture of each old window (Dials, Radio, Wires) before its code goes, for Chinmay to compare.
-3. Batch 4: paint one model (proposal: the pump knob with its block), run the bar and the critic, then a picture to Chinmay before the rest. Place and play the grey models in the Studio turn.
+3. Batch 4: Chinmay looks at the painted pump knob. Nothing else gets painted before that. In the Studio turn: a picture of each old window first, then the grey models beside them.
 
 ## Checked
 - On a copy of the floor in memory, 23 December: 16 of 19 checks in `Level4Checks` pass. The other three fail for known reasons: the A7 and A8 parts are missing, the second keycard spot carries a room name that is not in the room list, and Hall B is too narrow (A10).

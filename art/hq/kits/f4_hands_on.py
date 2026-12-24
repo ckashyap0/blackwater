@@ -14,7 +14,8 @@ LIMIT = {}        # prop -> most triangles (tasks/R63_quality_bar.md)
 AT = {}           # moving mesh -> how it moves, in studs (Blender axes)
 SLOPE = 20        # degrees the knob blocks lean towards the player
 KNOB = Matrix.Translation((0, 0, .355)) @ Matrix.Rotation(math.radians(SLOPE), 4, 'X')      # the shaft of a pump knob, on its block
-SCREWS = [(-.43, -.35), (.43, -.35)]
+SCREWS = [(-.4, -.32), (.4, -.32)]
+SX, SY = .4, -.341          # the same two, seen along the shaft: what the paint works with
 SURF_W = {}
 
 
@@ -83,16 +84,17 @@ def dial_knob():
     w, d, lo, hi = 1.1, .9, .19, .52
     lean = lambda y: lo + (y + d / 2) / d * (hi - lo)
     up = (0, -math.sin(math.radians(SLOPE)), math.cos(math.radians(SLOPE)))
-    for x, y in SCREWS: stud(p, 'Bolt', .055, .034, (x, y, lean(y) - .002), up, 16, .014)
+    for x, y in SCREWS: stud(p, 'Bolt', .05, .032, (x, y, lean(y) - .002), up, 20, .013)
     def ring(i, f): return [(q[0], q[1], f(q[1])) for q in roundrect(w - 2 * i, d - 2 * i, max(.085 - i, .043), 5)]
     rs = [ring(0, lambda y: 0), ring(0, lambda y: lean(y) - .042), ring(.042, lean)]
     loft(p, 'Cream', rs); cap(p, 'Cream', rs[-1])
     p.part('_Knob', 'DialKnob1..3: turns about its own axis, one notch = one step of the needle')
     with moved(p, KNOB):
-        p.lathe('Black', [(.365, .025), (.375, .035), (.375, .07), (.36, .09), (.24, .14)], seg=48)
-        cap(p, 'Black', [(.24 * math.cos(TAU * k / 48), .24 * math.sin(TAU * k / 48), .14) for k in range(48)])
-        grip = outline([(-.098, -.182, .045, 3), (.098, -.182, .045, 3), (.098, .08, .14, 2), (.03, .285, .024, 2), (-.03, .285, .024, 2), (-.098, .08, .14, 2)])
-        rings = [[(q.x - d.x * i, q.y - d.y * i, z) for q, d in grip] for i, z in ((-.018, .088), (0, .367), (.01, .392), (.035, .402))]
+        p.lathe('Black', [(.365, .025), (.375, .035), (.375, .07), (.36, .09), (.24, .14)], seg=44)
+        cap(p, 'Black', [(.24 * math.cos(TAU * k / 44), .24 * math.sin(TAU * k / 44), .14) for k in range(44)])
+        grip = outline([(-.098, -.182, .045, 3), (.098, -.182, .045, 3), (.098, .08, .14, 2), (.047, .285, .038, 2), (-.047, .285, .038, 2), (-.098, .08, .14, 2)])
+        # the tip is wider than twice the rounded edge (.035), or the top would cross itself there
+        rings = [[(q.x - d.x * i, q.y - d.y * i, z) for q, d in grip] for i, z in ((-.052, .09), (-.018, .158), (0, .367), (.01, .392), (.035, .402))]
         loft(p, 'Black', rings); cap(p, 'Black', rings[-1])                            # the white line is in the paint: phenolic()
     ax = KNOB.to_3x3() @ Vector((0, 0, 1)); AT['DialKnob_Knob'] = dict(kind='turn', pivot=list(KNOB.translation), axis=list(ax), **{'from': 0, 'to': 360}, hub=.2, against=['DialKnob'])
     p.main(); return metres(p)
@@ -359,16 +361,16 @@ def phenolic(nb, seed=0.0):
     x, y, z, rad = studs(nb); up = nb.nrm()[2]; n = nb.noise(45, 5, .6, seed=seed + 4.7); big = nb.noise(9, 4, .6, seed=seed + 1.3)
     col = nb.mixc(n, (.011, .0105, .0102), (.024, .022, .02)); rr = nb.add(.4, nb.mul(n, .16)); h = nb.mul(n, .012)
     grip = nb.smooth(z, .15, .2)
-    hold = nb.mul(grip, nb.smooth(big, .38, .62)); rr = nb.mixf(hold, rr, .19)                                   # finger grease on the sides
+    hold = nb.mul(grip, nb.smooth(big, .38, .62)); rr = nb.mixf(hold, rr, .17); col = nb.mixc(nb.mul(hold, .6), col, (.036, .032, .028))                                   # finger grease on the sides
     film = nb.mul(nb.mul(grip, nb.smooth(z, .33, .16)), nb.smooth(nb.noise(18, 6, .65, seed=seed + 9.1), .35, .7)); col = nb.mixc(nb.mul(film, .55), col, (.075, .062, .045)); rr = nb.mixf(film, rr, .75)      # what the fingers push down
-    rub = nb.mul(nb.mul(nb.edge(.011, .008, .16), nb.smooth(z, .3, .36)), nb.smooth(nb.noise(13, 5, .6, seed=seed + 8.1), .3, .55))
+    rub = nb.mul(nb.mul(nb.edge(.011, .008, .16), nb.smooth(z, .14, .38)), nb.smooth(nb.noise(13, 5, .6, seed=seed + 8.1), .3, .55))
     col = nb.mixc(nb.mul(rub, .8), col, (.082, .072, .062)); rr = nb.mixf(rub, rr, .46)                          # the top edge is rubbed dull and grey
-    for sd, turn, amt in ((2.9, (1, 9, 1), .5), (5.3, (7, 1.2, 1), .35)):                                       # rings and tools have scratched the top and the skirt
-        scr = nb.mul(nb.smooth(nb.noise(15, 3, .5, stretch=turn, seed=seed + sd), .655, .685), nb.smooth(up, .75, .9)); col = nb.mixc(nb.mul(scr, amt), col, (.075, .068, .06)); rr = nb.mixf(scr, rr, .55); h = nb.add(h, nb.mul(scr, -.03))
+    arcs = nb.n('ShaderNodeCombineXYZ', 0, X=nb.mul(rad, 1.0), Y=0.0, Z=0.0); ring = nb.noise(150, 2, .5, vec=arcs, seed=seed + 2.9); part = nb.smooth(nb.noise(5, 3, .5, seed=seed + 5.3), .48, .66)
+    scr = nb.mul(nb.mul(nb.smooth(ring, .56, .66), part), nb.mul(nb.smooth(up, .7, .9), nb.smooth(z, .16, .13))); col = nb.mixc(nb.mul(scr, .3), col, (.06, .054, .047)); rr = nb.add(rr, nb.mul(scr, .08))      # faint rubs that follow the turn
     line = nb.mul(near(nb, x, 0, .0165, .004), nb.mul(nb.smooth(y, -.06, -.05), nb.smooth(up, -.4, -.2)))
-    gone = nb.mul(nb.smooth(nb.add(nb.noise(34, 6, .68, seed=seed + 6.2), nb.mul(near(nb, z, .385, .03, .03), .1)), .57, .62), nb.smooth(y, .06, .2))              # the filling has come out where the thumb pushes
+    gone = nb.mul(nb.smooth(nb.noise(34, 6, .68, seed=seed + 6.2), .5, .68), nb.smooth(y, .04, .22))              # the filling has come out where the thumb pushes
     white = nb.mixc(nb.smooth(nb.noise(24, 5, .65, seed=seed + 3.3), .4, .75), (.6, .56, .44), (.27, .22, .14))
-    keep = nb.mul(line, nb.sub(1.0, nb.mul(gone, .85))); col = nb.mixc(keep, col, white); rr = nb.mixf(keep, rr, .62); h = nb.add(h, nb.mul(line, nb.mixf(gone, -.05, -.22)))
+    keep = nb.mul(line, nb.sub(1.0, nb.mul(gone, .6))); col = nb.mixc(keep, col, white); rr = nb.mixf(keep, rr, .62); h = nb.add(h, nb.mul(line, nb.mixf(gone, -.05, -.1)))
     chip = spot(nb, x, y, (-.305, -.235), .045, .05, seed + 5.5)
     col = nb.mixc(chip, col, (.02, .0185, .017)); rr = nb.mixf(chip, rr, .85); h = nb.add(h, nb.mul(chip, -.4))  # knocked with a spanner: moulded black all through
     gx = nb.math('MAXIMUM', nb.sub(nb.math('ABSOLUTE', x), nb.sub(.116, nb.mul(nb.math('MAXIMUM', nb.sub(y, .08), 0), .33))), 0); gy = nb.math('MAXIMUM', nb.sub(nb.math('ABSOLUTE', nb.sub(y, .052)), .25), 0)
@@ -386,9 +388,9 @@ def block_paint(nb, seed=0.0):
     rr = nb.add(.36, nb.mul(fine, .16)); met = 0.0; h = nb.mul(nb.noise(120, 3, .5, seed=seed + 2.2), .02)
     # chips placed by hand, each with a cause. (where, size, raggedness, how much of it is down to the steel, 0 = primer only)
     pos = (x, y, z); warp = (nb.noise(22, 3, .5, seed=seed + 7.7), nb.noise(75, 5, .62, seed=seed + 3.4)); patch = nb.noise(40, 4, .6, seed=seed + 11.3)
-    CHIPS = [((.06, -.455, -.01), (.135, .034, .05), 1.5, .9), ((.2, -.47, -.02), (.12, .05, .07), 1.7, .84), ((-.165, -.45, -.004), (.02, .011, .014), 2.6, .0),      # the heel of the hand, front lip
+    CHIPS = [((.06, -.455, -.01), (.135, .034, .05), 1.5, .9), ((.2, -.47, -.02), (.12, .05, .07), 1.7, .84),       # the heel of the hand, front lip
              ((.515, -.44, -.04), (.06, .075, .07), 1.5, .72), ((.47, -.476, -.19), (.022, .03, .034), 1.6, .0),                                                    # the corner by the aisle, bumped
-             ((-.535, -.12, -.02), (.04, .075, .028), 1.8, .5), ((-.54, .02, -.05), (.02, .016, .02), 1.4, .0),                                                   # a tool put down against the left edge
+             ((-.535, -.12, -.02), (.04, .075, .028), 1.8, .85),                                                  # a tool put down against the left edge
              ((-.3, -.46, -.24), (.05, .05, .03), 1.8, .3)]                                                                                                       # a kick from something slid along the desk
     prim = bare = rimd = lite = 0.0
     for at, size, ragged, steel in CHIPS:
@@ -396,10 +398,11 @@ def block_paint(nb, seed=0.0):
         prim = nb.math('MAXIMUM', prim, m); rimd = nb.math('MAXIMUM', rimd, nb.mul(m, nb.smooth(d, .8, .98))); lite = nb.math('MAXIMUM', lite, nb.smooth(d, 1.22, 1.04))
         if steel: bare = nb.math('MAXIMUM', bare, nb.smooth(nb.add(blob(nb, pos, [c + w * k for c, w, k in zip(at, size, (.28, .2, -.3))], size, ragged, warp), nb.mul(nb.sub(patch, .5), 1.3)), steel + .04, steel - .02))
     bare = nb.mul(bare, prim); lite = nb.mul(lite, nb.sub(1.0, prim))
-    col = nb.mixc(nb.mul(lite, .35), col, (.62, .56, .42)); h = nb.add(h, nb.mul(lite, .05))                                                                       # the enamel lifts a little round a chip
+    h = nb.add(h, nb.mul(lite, .03))                                                                       # the enamel lifts a little round a chip
     col = nb.mixc(prim, col, nb.mixc(patch, (.075, .02, .014), (.14, .04, .027))); col = nb.mixc(nb.mul(rimd, .6), col, (.03, .016, .011)); rr = nb.mixf(prim, rr, .74)      # primer, dark under the broken edge
-    st = nb.noise(9, 6, .6, stretch=(.35, 1, 1), seed=seed + 6.1); steelc = nb.mixc(nb.smooth(st, .35, .65), (.23, .215, .19), (.42, .41, .385)); steelc = nb.mixc(nb.smooth(warp[1], .54, .66, 0, .75), steelc, (.13, .062, .03))
-    col = nb.mixc(bare, col, steelc); rr = nb.mixf(bare, rr, nb.add(.26, nb.mul(st, .3))); met = nb.mul(bare, .8); h = nb.add(h, nb.add(nb.mul(prim, -.34), nb.mul(bare, -.12)))
+    st = nb.noise(9, 7, .68, stretch=(.3, 1.6, 1), seed=seed + 6.1); bloom = nb.smooth(nb.add(nb.noise(20, 6, .65, seed=seed + 12.4), nb.mul(rimd, .12)), .5, .66)
+    steelc = nb.mixc(nb.smooth(st, .3, .7), (.13, .12, .105), (.33, .315, .285)); steelc = nb.mixc(nb.mul(bloom, .85), steelc, nb.mixc(warp[1], (.085, .038, .018), (.2, .088, .036)))      # handled steel: long scratches, brown bloom creeping in from the edge
+    col = nb.mixc(bare, col, steelc); rr = nb.mixf(bare, rr, nb.mixf(bloom, nb.add(.36, nb.mul(st, .3)), .85)); met = nb.mul(bare, nb.mixf(bloom, .65, .15)); h = nb.add(h, nb.add(nb.mul(prim, -.2), nb.mul(bare, -.07)))
     # ticks: engraved and filled with black
     ticks = None
     for k in range(6):
@@ -411,19 +414,23 @@ def block_paint(nb, seed=0.0):
     rim = nb.mul(up, nb.smooth(nb.add(rad, nb.mul(nb.sub(nb.noise(22, 6, .7, seed=seed + 3.9), .5), .09)), .425, .37))
     col = nb.mixc(nb.mul(rim, .72), col, (.075, .058, .036)); rr = nb.mixf(rim, rr, .55)
     # the old steel screw weeps rust, downhill and over the edge, in two thin runs of different length
-    sx, sy = -.43, -.372; wob = nb.mul(nb.sub(nb.noise(16, 5, .6, stretch=(.6, .45, .45), seed=seed + 5.1), .5), .1); fray = nb.mul(nb.sub(warp[1], .5), .045); below = nb.smooth(y, sy, sy - .02); runs = 0.0
-    for off, wide, end, amt in ((.012, .017, -.3, .95), (-.03, .007, -.075, .6)):
-        runs = nb.math('MAXIMUM', runs, nb.mul(nb.mul(nb.smooth(nb.add(nb.math('ABSOLUTE', nb.sub(nb.add(x, wob), sx + off)), fray), wide + .006, wide - .004), below), nb.mul(nb.smooth(z, end, end + .13), amt)))
-    halo = spot(nb, x, y, (sx, sy), .074, .06, seed + 9.4, 90); rust = nb.mul(nb.math('MAXIMUM', halo, runs), nb.mixf(warp[1], .7, 1.0))
+    sx, sy = -SX, SY; wob = nb.mul(nb.sub(nb.noise(16, 5, .6, stretch=(.6, .45, .45), seed=seed + 5.1), .5), .1); fray = nb.mul(nb.sub(warp[1], .5), .045); below = nb.smooth(y, sy, sy - .02); runs = 0.0
+    down = nb.sub(sy, nb.add(y, nb.mul(z, .8)))                                                                 # how far the water has run
+    for off, wide, end, amt in ((.012, .026, .62, .8), (-.026, .011, .3, .5)):
+        fade = nb.smooth(nb.add(down, nb.mul(nb.sub(nb.noise(24, 5, .6, seed=seed + 3.3), .5), .3)), end, .02); thin = nb.mul(wide, nb.mixf(fade, .35, 1.0))
+        runs = nb.math('MAXIMUM', runs, nb.mul(nb.mul(nb.smooth(nb.add(nb.math('ABSOLUTE', nb.sub(nb.add(x, wob), sx + off)), fray), nb.mul(thin, 1.5), nb.mul(thin, .1)), below), nb.mul(fade, amt)))
+    halo = spot(nb, x, y, (sx, sy), .074, .06, seed + 9.4, 90); rust = nb.mul(nb.math('MAXIMUM', halo, runs), nb.mixf(nb.smooth(warp[1], .35, .65), .55, 1.0))
     col = nb.mixc(rust, col, nb.mixc(nb.noise(34, 5, .65, seed=seed + 1.9), (.16, .055, .02), (.31, .14, .052))); rr = nb.mixf(rust, rr, .86); met = nb.mul(met, nb.sub(1.0, rust))
     # the screwdriver slipped when the other one was replaced
-    u, v = nb.add(nb.mul(x, .95), nb.mul(y, -.31)), nb.add(nb.mul(x, .31), nb.mul(y, .95)); c, q = .43 * .95 + .372 * .31, .43 * .31 - .372 * .95
+    u, v = nb.add(nb.mul(x, .95), nb.mul(y, -.31)), nb.add(nb.mul(x, .31), nb.mul(y, .95)); c, q = SX * .95 - SY * .31, SX * .31 + SY * .95
     slip = nb.mul(up, nb.mul(near(nb, v, q + .012, .0035, .003), nb.mul(nb.smooth(u, c - .19, c - .15), nb.smooth(u, c - .04, c - .05))))
     col = nb.mixc(nb.mul(slip, .9), col, (.34, .32, .28)); rr = nb.mixf(slip, rr, .4); met = nb.math('MAXIMUM', met, nb.mul(slip, .7)); h = nb.add(h, nb.mul(slip, -.12))
     # brown film where hands have been, and dirt along the foot
     film = nb.mul(nb.smooth(nb.noise(10, 6, .65, seed=seed + 8.8), .42, .72), nb.smooth(y, .1, -.35)); col = nb.mixc(nb.mul(film, .42), col, (.16, .115, .062)); rr = nb.add(rr, nb.mul(film, -.06))
     over = nb.add(nb.add(nb.mul(z, math.cos(math.radians(SLOPE))), nb.mul(y, math.sin(math.radians(SLOPE)))), KNOB.translation.z)      # height above the desk
-    foot = nb.mul(nb.smooth(nb.add(over, nb.mul(nb.sub(nb.noise(12, 6, .65, seed=seed + 6.6), .5), .12)), .085, .0), nb.sub(1.0, up))
+    foot = nb.mul(nb.smooth(nb.add(over, nb.mul(nb.sub(nb.noise(16, 9, .74, seed=seed + 6.6), .5), .2)), .11, -.05), nb.sub(1.0, up))
+    peel = nb.noise(210, 2, .5, seed=seed + 13.2); h = nb.add(h, nb.mul(peel, .05)); rr = nb.add(rr, nb.mul(nb.sub(peel, .5), .12))      # sprayed enamel: orange peel
+    drip = nb.mul(nb.smooth(nb.noise(11, 7, .7, stretch=(1, 1, .16), seed=seed + 14.8), .52, .72), nb.sub(1.0, up)); col = nb.mixc(nb.mul(drip, .34), col, (.2, .15, .09)); rr = nb.add(rr, nb.mul(drip, .1))      # wiped down with a wet rag
     col = nb.mixc(nb.mul(foot, .8), col, (.06, .05, .036)); rr = nb.mixf(foot, rr, .88)
     return col, rr, met, h
 
@@ -433,8 +440,8 @@ def two_screws(nb, seed=0.0):
     x, y, z, rad = studs(nb); left = nb.smooth(x, .01, -.01); n = nb.noise(60, 5, .65, seed=seed + 2.1)
     col = nb.mixc(left, nb.mixc(n, (.30, .21, .085), (.19, .125, .05)), nb.mixc(nb.smooth(n, .38, .56), (.20, .19, .18), (.17, .062, .022)))
     rr = nb.mixf(left, nb.add(.24, nb.mul(n, .2)), nb.add(.55, nb.mul(n, .3))); met = nb.mixf(left, .95, .45); slot = None
-    for sx, a in ((-.43, .5), (.43, -1.1)):
-        dx, dy = nb.sub(x, sx), nb.sub(y, -.372); t = nb.mul(near(nb, nb.add(nb.mul(dx, -math.sin(a)), nb.mul(dy, math.cos(a))), 0, .0075, .0025), near(nb, x, sx, .07, .01))
+    for sx, a in ((-SX, .5), (SX, -1.1)):
+        dx, dy = nb.sub(x, sx), nb.sub(y, SY); t = nb.mul(near(nb, nb.add(nb.mul(dx, -math.sin(a)), nb.mul(dy, math.cos(a))), 0, .0075, .0025), near(nb, x, sx, .07, .01))
         slot = t if slot is None else nb.math('MAXIMUM', slot, t)
     slot = nb.mul(slot, nb.smooth(nb.nrm()[2], .25, .45))      # through the rounded edge too
     return nb.mixc(slot, col, nb.mixc(left, (.02, .016, .011), (.034, .016, .009))), nb.mixf(slot, rr, .9), nb.mul(met, nb.sub(1.0, slot)), nb.add(nb.mul(n, .02), nb.mul(slot, -.5))

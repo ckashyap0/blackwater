@@ -11,10 +11,10 @@ Build again: `python art/hq/assemble.py art/hq/kits/f4_hands_on.py <out.py>`, th
 ## Sizes (studs, wide x deep x high)
 | Part | Size | Triangles | Limit |
 |---|---|---|---|
-| DialKnob (block) with DialKnob_Knob | block 1.10 x .90 x .51, knob .75 across, .39 high | 518 | 900 (block 200, knob 700 as planned) |
+| DialKnob (block) with DialKnob_Knob | block 1.10 x .90 x .52, knob .75 across, .38 high | 886 | 900 |
 | DialSet (plate, fork) with DialSet_Arm | plate .50 x .84, 1.02 high with the lever | 864 | 900 |
 | DialMark | .10 x .03 x .30 | 16 | 60 |
-| RadioKnob | .75 across, .34 deep | 464 | 500 |
+| RadioKnob | .75 across, .34 deep | 576 | 500, **600 asked for** (`batch4_knob.md`) |
 | WireBoxBody | box 6.0 x 1.4 x 5.6, conduits up to 16.0 above the floor | 3732 | 3735 |
 | WireBoxDoor | 5.94 x 5.54, open 110 degrees | 918 | 920 |
 | WireBoxTerminals | 8 blocks .60 x .34 x .50, 8 tags .50 x .36 | 1344 | 1345 |
@@ -36,11 +36,11 @@ The whole wire box is 5,994 of the planned 6,000.
 
 ## Must be right before placing
 Our scripts turn a part about its own middle and its own X, Y or Z.
-- **Pump knob:** export it upright and tilt it 20 degrees in Studio. Baked at a slant, as in the grey file, it would wobble.
+- **Pump knob:** the painted model is upright. Tilt it back by 20 degrees in Studio (`batch4_knob.md`).
 - **Radio knob:** attribute `SpinAxis='Z'`.
 - **Lever arm:** put it in a model named by the Ref `DialSetArm`, with an invisible block on the hinge as `PrimaryPart`. Without it the lever swings round its waist.
 
-## Rows for the table in `R63_quality_bar.md` (for the lead to agree)
+## Rows for the table in `R63_quality_bar.md` (agreed by the lead, in the table since 24 December)
 | Prop | Class | Most triangles | Colour test | Plan | Fails without |
 |---|---|---|---|---|---|
 | DialKnob | hand | 900 | no | C1 | block leaning to the player, skirt, grip with a white line, two screws |
@@ -52,6 +52,5 @@ Our scripts turn a part about its own middle and its own X, Y or Z.
 | WireBoxTerminals | hand | 1345 | no | C3 | porcelain blocks with brass screws, a tag on two screws beside each |
 
 ## Next
-1. The lead looks at the picture.
-2. Paint one model and run `bar.py` and the picture critic. My proposal: the pump knob with its block, because it is small and shows black plastic, cream paint and screws at once. Then one picture to Chinmay, before the rest.
-3. Place and play the grey models in the Studio turn.
+1. The painted pump knob: `batch4_knob.md`. The numbers pass, the critic does not. Chinmay sees it before anything else is painted.
+2. In the Studio turn: first a picture of each old window (Dials, Radio, Wires), then the grey models placed beside them.
