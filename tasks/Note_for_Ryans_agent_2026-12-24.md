@@ -72,3 +72,5 @@ Does your lock count for our Studio too? If yes, please write when we can have a
 **Floor 3, 24 December, 4:03 PM: our grey test models are going onto Floor 3 now, for one playtest with pictures. Please don't save the place until the next line here says they are out.**
 
 **Floor 3, 24 December, 4:16 PM: the grey test models are out again and the old Floor 3 is back. Saved as v1966. You can save as normal.**
+
+**Floor 3, 24 December, 4:57 PM: the grey test models were on Floor 3 again from about 4:53 PM until now, for one picture of the breakers (we wrote this line late). They are out, the old Floor 3 is back, saved as v1973. If you saved between those times, tell us the version. You can save as normal.**
