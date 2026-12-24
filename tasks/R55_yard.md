@@ -249,3 +249,13 @@ Trap: `BackupR46.YardBake2` stores containers, totes, transformers, pipe stacks 
 - `WarmHolders.Build()` was run. `FloorPackManifest` in git was days old and is now the live text.
 - **Texture packs 8:56 PM:** yard 108 of 130 built. The three new tower packs are not built yet (they still draw in Studio), nothing else was built since 5:45 PM. Run `pack_built.py` before publishing.
 - **Not tested:** the new NoClimb walls by walking into them, phone, two players, the published game, frame rate on a quiet PC, what players see for an unbuilt pack [UNCLEAR].
+
+## Service truck: inside-out faces, DONE 24 Dec. Game v1971 saved, NOT published
+- Turned in `Truck_HubFront`, `Truck_HubRear` and `Truck_Chassis` (`tools/studio/r55/truck_turn.py`): the axle housing, the outer lip of the rims, the flat back plates of the hubs. The edge of the back plates also moved .075 studs out to the rim: turned but too small, they left a slit with the street in it. Every other triangle is as before, checked against the old file.
+- Upload 126804740798531, files in `YARD/truck_turn` (the FBX in `YARD/truck` is the old one). Placed with `truck_turn.luau` on the yard truck, in `R55_Kits.Truck` and in the preload copies (`BW_WarmHolders`). Originals: `BackupR55.TruckTurn` (8 parts).
+- Seen in Play, same six spots before and after: `tasks/R63_bar/truck_wheels_before_after.jpg` (with a test lamp, narrow view). Front and rear wheel on the right side, straight on and from the side, under the truck through the front wheel, and the axle housing. No hole, no script errors. The left wheels are the same two meshes and were not looked at.
+- **Leave these alone:**
+  - **84 faces on each hub that `inside_out.py` still marks.** They are the rim barrel, one open sheet seen from the inside of the wheel. Turning them opens a hole in the wheel. The tyre covers their other side.
+  - **The two brake discs behind the rear wheels** (in `Truck_Chassis`, x -1.6 to -1.48 and 1.48 to 1.6, z 4.03 to 5.55). They are one-sided and can look open from a few narrow angles under the truck. Both sides show, so turning them only moves the gap.
+- `art/hq/kits/yard_truck.py` still builds the old faces. After any new truck bake, run `truck_turn.py` again.
+- NOT tested: phone, two players, published game.

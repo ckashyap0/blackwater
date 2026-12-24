@@ -6,6 +6,7 @@ One Roblox Studio runs on Chinmay's PC and several agents share it. Read this be
 
 `python tools/studio/turn.py` (`status`, `join`, `take`, `wait`, `renew`, `release`). Its help text explains each one.
 
+- **Always run the copy in the main folder:** `python C:/Users/chinm/blackwater/tools/studio/turn.py status`. The tool keeps its list beside itself, so the copy in a worktree has its own list and says "free" while someone plays (found 24 December).
 - **You need the turn for:** a playtest, any change to the place, a save, moving the camera, a capture.
 - **You don't need it for:** reading instances or scripts in Edit mode with `execute_luau`, or anything outside Studio.
 - **To wait:** run `wait NAME "what for" 50` in the background. It ends when your turn starts, and that wakes you.
@@ -21,7 +22,9 @@ Check `workspace.CurrentCamera.ViewportSize`. At `1, 1` Studio draws nothing and
 
 - The lead can wake it. Chinmay gave the lead session screen control of Roblox Studio on 22 December (5:03 PM), for that session only. It lapses after two hours without use.
 - Message the lead (`local_7d27e349-ca1c-40be-9913-c6f60337869a`) and carry on with work that needs no picture. Say whether you hold the turn.
-- What worked: one background `app_screenshot` of the Studio window. No click was needed. View 1106x804, about 31 frames a second.
+- What worked on 22 December: one background `app_screenshot` of the Studio window, no click.
+- **Cause of the blank view on 23 and 24 December: Windows switched the monitor off** (system log, 23 December, 9:13:51 PM; the setting is 15 minutes without mouse or keys). Studio stops drawing with it and does not start again by itself. A background screenshot did not help this time. One real click inside the 3D view did (24 December, 3:34 PM): view 1106x804, 134 to 170 frames in 3 seconds.
+- Before a long picture round, keep the monitor on. The lead runs a small script that holds it for two hours and then lets go. No Windows setting was changed.
 
 ## Ryan's agent is in the same place (22 December, evening)
 
@@ -33,23 +36,34 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
 - **Scripts and texture ids changed on Floor 5, the lift and the yard.** Pull git first, and compare a live script with git before you write it.
 - **After any art or material change**, run `ServerStorage.ArtTools.WarmHolders.Build()` in Edit mode. Ryan's agent asks for this, so new models don't pop in when players join.
 
-## Now (24 December, 12:30 AM)
+## Now (24 December, 4:05 PM)
 
-- **Usage was fully reset on 23 December, 11:15 PM.** The normal rule applies. 5-hour limit at 56% at 12:25 AM.
-- **Game saved v1921** (floor3), not published. Black water scripts are in, their models wait in `ServerStorage.BackupR60.D4_Kit`, so players see the old look. Hall light darker and less yellow, off. Nobody has seen either in the game.
+- **Chinmay's answers, 24 December, about 3:58 PM**, after seeing all pictures in the lead chat: "Good for the decided ones and your pick for 1. Please finish the rest".
+  - Hall light: **done**, the new, darker version is on for players since v1968, real solo chase played. Off switch: workspace attribute `BWHallLook` = false. Never write main's `FiltrationController` over the live one before floor3's branch is merged.
+  - Floor 4 machines C1 to C3 and the pump knob: approved, paint them (floor4-build, offline).
+  - Floor 3 batches 3 and 4: paint them after the game pictures (floor3). The lead gives the go before they stay on the live floor.
+  - Filter stand: three new shapes A, B, C in one picture. The lead picks if Chinmay has not when all other paint is done.
+  - Black water: old look stays until Chinmay has seen the game pictures.
+  - Yard truck: **done**, v1971, seen in Play (`R63_bar/truck_wheels_before_after.jpg`).
+- **Studio line:** floor3 (one blackout picture), motion (why Floor 3 shows twice the triangles of 23 December). **Blender:** one bake at a time, floor3 and floor4-build take turns, none while frame times are read.
+- **Last save by us: v1971** (yard, 4:50 PM: truck repaired, hall light on, old Floor 3, not published). v1930 to v1962 are not from our sessions.
+- **Black water seen in the game** (`R63_bar/batch2_in_game.jpg` on floor3's branch). The lead asked Chinmay: should players get the new look? Old look until the answer.
+- The normal usage rule applies. 24 December, 4 PM: 5-hour 21%, weekly 22%.
+- **Our Studio may play today.** Chinmay said yes on 24 December, about 3:40 PM, while Ryan's agents hold `workspace.BW_PlayLock` (3 since 2:00 PM). Leave that lock as it is. Order: motion (hall light picture), then floor3 (black water old and new, grey batches 3 and 4 in, played, out again).
+- **Game saved v1929** (floor3, old floor in place, checked by the lead), not published. **Never roll back to v1926, v1927 or v1928:** they may be automatic saves with unfinished grey models on Floor 3. v1922 and v1923 are not from our sessions, nobody left a note about them. Floor 3 batch 3 was placed, played by numbers and taken out again (`tools/studio/r60b3/stations.py in|out`). Black water scripts are in, their models wait in `ServerStorage.BackupR60.D4_Kit`, so players see the old look. Hall light darker and less yellow, off. Nobody has seen either in the game.
 - `Jay4980_p` in the place is the Studio on this PC, not Ryan's.
-- `Workspace.BWLiftTest` (695 objects) is not ours. Ryan's agent is asked in `Note_for_Ryans_agent_2026-12-24.md`. Settle it before publishing.
-- **Studio's 3D view draws 0 frames.** It needs one click inside the view (Chinmay, or the lead once Chinmay allows screen control again). No pictures before that.
-- **Line once it draws:** motion (hall light picture, about 3 minutes), then floor3 (black water in the game, after the lead's go).
-- **floor3:** writes the batch 3 scripts. Its grey models are done.
-- **floor4-build** (`local_816a5ccc-0b58-4d51-ad74-8da2c364e1a7`): scripts and grey models are done on its branch, paints one pump knob now. Nothing on Floor 4 in Studio before the finish note of Ryan's agent.
+- `Workspace.BWLiftTest` was a test lift of Ryan's agent. It is gone (checked 3:35 PM).
+- **Studio's 3D view draws again** since 3:34 PM.
+- **floor3:** filter pedestal had its last paint round (7408ecd: 67 of 67 numbers, critic wheel B+, stand FAIL). **Chinmay wants the stand "more visually appealing" (24 December):** new design, three shapes A, B, C in one picture first, Chinmay picks, then paint. Batch 4 (filter wash) is ready offline: grey models, scripts, 39 of 39 checks in memory. Batches 3 and 4 were played together by numbers and taken out again (results: `R63_bar/batch4.md` on its branch).  No batch 5 before Chinmay has seen something in the game.
+- **floor4-build** (`local_816a5ccc-0b58-4d51-ad74-8da2c364e1a7`): pump knob had its last paint round (e56960a: 16 of 16 numbers, critic B+). Chinmay saw it and asked for a change on the stand only, so the knob stays as it is. Nothing on Floor 4 in Studio before the finish note of Ryan's agent.
 - **Blender:** one bake at a time. Look for a running `blender` process first.
 - **Publishing: Chinmay wants it once everything is done** (lead chat, 23 December). The lead does it with Chinmay, no other session publishes. Still open before it:
-  1. Black water and hall light decided by Chinmay, and in the saved place.
+  1. Black water decided by Chinmay, and in the saved place. (Hall light: done, on since v1968.)
   2. Ryan's evening round on Floor 4 finished (finish note), and Ryan agrees to the release.
   3. A round with two real players: revive on Floors 3 and 4, a revive while the lift moves, Extra Life. Also a phone.
   4. Unbuilt texture packs: yard 108 of 130, Level3+4+5+Elevator 389 of 425 at 10:35 PM. The floor number has not moved since 5:45 PM, so waiting does not seem to cure these.
   5. The paid revive (`ReviveService`) has not had its Codex review. Codex is back on 27 December.
+  6. Done, v1971: the yard truck's three inside-out meshes are repaired. Floor 2's 17 wait with that floor, and its hard hat must not be placed as it is.
 
 ## Earlier today (23 December, 2:40 PM)
 

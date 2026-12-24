@@ -9,10 +9,16 @@ OLD, NEW, G = 'c81dd50', '9fe62fa', 'places/game/src/'  # NEW is pinned: later c
 FILES = ['ReplicatedStorage/Game/Shared/Config/Level3', 'ReplicatedStorage/Game/Shared/Utilities/F3WorkProps', 'ServerScriptService/GameServer/Floors/Level3Floor',
          'StarterPlayer/StarterPlayerScripts/GameClient/Controllers/FiltrationController', 'ServerScriptService/GameServer/Development/Level3Checks']
 
+HALL = ('-- (R61) sample light for the filter bed hall, off unless BWHallLook is set in Studio', '-- (R61) light of the filter bed hall, off when the workspace attribute BWHallLook is false')
+
 
 def text(ref, f):
     r = subprocess.run(['git', 'show', '%s:%s%s.luau' % (ref, G, f)], capture_output=True, cwd=ROOT)
-    return r.stdout.decode('utf-8').replace('\r\n', '\n') if r.returncode == 0 else None
+    s = r.stdout.decode('utf-8').replace('\r\n', '\n') if r.returncode == 0 else None
+    if ref == OLD and f.endswith('FiltrationController'):  # motion changed this one line in Studio on 24 December (R61): going out must give it back
+        s = s.replace(*HALL)
+        assert HALL[1] in s
+    return s
 
 
 def h(s):
