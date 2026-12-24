@@ -66,3 +66,12 @@ The bottle attribute `EHL3Samples` is 1 for raw, 2 for filtered, 3 for both (the
 1. Scripts: done, see above.
 2. Place the grey models in one Studio turn, play every step, take pictures.
 3. Paint one model (the pedestal), run `bar.py` and the critic, then one picture to Chinmay before the rest.
+
+## Paused 24 December, about 00:45 AM (usage). Start here after the reset
+Lead's decision: place and play the grey models first, paint the pedestal after that. One Studio turn:
+1. Check `turn.py status`, `get_studio_state`, `BW_PlayLock` and whether the 3D view draws. Pull main, compare each live script with git.
+2. Backup to `ServerStorage.BackupR60.B3_Stations` (`L3.04_Interactables`, `L3.07_StepGauges`, the old props) and the old scripts.
+3. Put the scripts and grey models in together. The FBX is `art/hq/out/F3WorkAtHand/F3WorkAtHand_rough.fbx` (not in git, rebuild it with the command at the top). Names: the table above.
+4. Play every step, check positions and jobs by numbers.
+5. View draws: take pictures of this and of the black water (`batch2.md`) in the same turn. View does not draw: take the grey models AND their scripts out again before saving, so the saved game keeps the old props.
+6. Write the measurements here, AgentNote, give the turn back, message the lead. Do not publish.
