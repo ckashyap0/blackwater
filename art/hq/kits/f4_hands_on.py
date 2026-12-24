@@ -350,12 +350,6 @@ def spot(nb, x, y, at, rad, rough=0.0, seed=1.0, scale=60):
     return nb.smooth(q, rad, rad * .8)
 
 
-def blob(nb, pos, at, size, ragged, warp):
-    """Distance field of one mark placed by hand: 0 in the middle, 1 on its edge. warp = (coarse, fine) noises shared by all marks."""
-    q = [nb.mul(nb.sub(v, c), 1 / w) for v, c, w in zip(pos, at, size)]; d = nb.math('SQRT', nb.add(nb.add(nb.mul(q[0], q[0]), nb.mul(q[1], q[1])), nb.mul(q[2], q[2])))
-    return nb.add(d, nb.add(nb.mul(nb.sub(warp[0], .5), ragged), nb.mul(nb.sub(warp[1], .5), ragged * .6)))
-
-
 def phenolic(nb, seed=0.0):
     """Black moulded knob. White filled line, fingers have polished the grip, dust sits where the grip meets the skirt."""
     x, y, z, rad = studs(nb); up = nb.nrm()[2]; n = nb.noise(45, 5, .6, seed=seed + 4.7); big = nb.noise(9, 4, .6, seed=seed + 1.3)
@@ -380,36 +374,117 @@ def phenolic(nb, seed=0.0):
     return col, rr, 0.0, h
 
 
+# ---- chips and scratches drawn as small masks (numpy only), then laid over the edge like a decal and baked with the rest.
+# Noise in the shader could not do it: a chip needs flakes with corners, a step of an even width and shelves that come and go.
+PX = 1000          # mask pixels per stud, the bake has about 800
+
+
+def grain(shape, size, rng, soft=1.6):
+    """Cloudy noise from 0 to 1. size = the largest lumps, in studs."""
+    fy, fx = np.meshgrid(np.fft.fftfreq(shape[0]), np.fft.fftfreq(shape[1]), indexing='ij'); f = np.hypot(fx, fy) * PX; f[0, 0] = 1
+    amp = 1 / np.maximum(f, 1 / size) ** soft; amp[0, 0] = 0; g = np.fft.ifft2(np.fft.fft2(rng.standard_normal(shape)) * amp).real
+    return np.clip(.5 + g / (5 * g.std()), 0, 1)
+
+
+def blur(a, px):
+    fy, fx = np.meshgrid(np.fft.fftfreq(a.shape[0]), np.fft.fftfreq(a.shape[1]), indexing='ij')
+    return np.fft.ifft2(np.fft.fft2(a) * np.exp(-2 * (math.pi * px) ** 2 * (fx * fx + fy * fy))).real
+
+
+def step(a, lo, hi): t = np.clip((a - lo) / (hi - lo), 0, 1); return t * t * (3 - 2 * t)
+
+
+def flakes(u, v, size, rng):
+    """Cells with straight, cornered sides, the way old enamel breaks. Gives the middle of each point's cell, a random number for it and the distance to the crack."""
+    gu, gv = u / size, v / size; iu, iv = np.floor(gu).astype(int), np.floor(gv).astype(int); iu0, iv0 = iu.min() - 2, iv.min() - 2
+    j = rng.random((iu.max() - iu0 + 3, iv.max() - iv0 + 3, 3)); d1 = np.full(u.shape, 9.); d2 = d1.copy(); cu, cv, cr = np.zeros(u.shape), np.zeros(u.shape), np.zeros(u.shape)
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1):
+            q = j[iu + a - iu0, iv + b - iv0]; pu, pv = iu + a + q[..., 0], iv + b + q[..., 1]; d = np.hypot(pu - gu, pv - gv); m = d < d1
+            d2 = np.where(m, d1, np.minimum(d2, d)); d1 = np.where(m, d, d1); cu, cv, cr = np.where(m, pu, cu), np.where(m, pv, cv), np.where(m, q[..., 2], cr)
+    return cu * size, cv * size, cr, (d2 - d1) * size
+
+
+def chip_masks(box, blobs, seed):
+    """One damaged place, seen flat: u along the edge, v up over it. blobs = [(u, v, half width, half height, turn)] say roughly where the paint is gone."""
+    u0, u1, v0, v1 = box; rng = np.random.default_rng(seed); v, u = np.meshgrid(np.arange(v0, v1, 1 / PX), np.arange(u0, u1, 1 / PX), indexing='ij'); sh = u.shape
+    def far(a, b):
+        out = np.full(a.shape, 9.)
+        for x, y, w, h, t in blobs:
+            c, s = math.cos(t), math.sin(t); p, q = (a - x) * c + (b - y) * s, (b - y) * c - (a - x) * s; out = np.minimum(out, np.hypot(p / w, q / h))
+        return out
+    lump, fine = grain(sh, .09, rng), grain(sh, .012, rng); uu, vv = u + (grain(sh, .04, rng, 2.6) - .5) * .03, v + (grain(sh, .04, rng, 2.6) - .5) * .03
+    big, small = flakes(uu, vv, .042, rng), flakes(uu, vv, .017, rng); rough = (lump - .5) * 1.1
+    gone = (far(big[0], big[1]) + rough + (big[2] - .5) * .3 < .86) | (far(small[0], small[1]) + rough + (small[2] - .5) * .45 < .93); gone = (gone & (blur(gone * 1., 9) > .33)) | (blur(gone * 1., 6) > .62)      # no crumbs, no pinholes
+    keep = gone & (blur(gone * 1., 16) > .9)
+    for _ in range(120): keep = gone & (blur(keep * 1., 1.5) > .12)                                                  # only what hangs together: loose round dots look drawn
+    gone = keep
+    soft = blur(gone * 1., 3.4); enamel = step(soft + (fine - .5) * .25, .2, .8)                                 # the step: the paint is as thick as four old coats
+    shelf = grain(sh, .06, rng); deep = far(small[0], small[1]) + rough * .7 + (small[2] - .5) * .5 + (fine - .5) * .5 < .42 + 1.1 * step(shelf, .36, .62)      # the primer stays as a wide shelf in one place and not at all in the next
+    steel = step(blur((deep & (soft > .86)) * 1., 2.2) + (fine - .5) * .5, .3, .7) * step(soft, .7, .9)
+    lip = step(soft, .06, .3) * step(soft, .72, .42) * (.55 + .45 * step(lump, .35, .6)); foot = step(soft, .5, .8) * step(soft, .995, .88) * step(fine + (shelf - .5) * .8, .25, .6)
+    near_it = far(u, v) + rough; crack = step(big[3], .0042, .0016) * step(near_it, 1.55, 1.05) * (1 - step(soft, .02, .2)) * step(grain(sh, .05, rng), .5, .62)
+    drop = np.zeros(sh); run = grain((sh[0] // 8 + 1, sh[1]), .02, rng); run = np.repeat(run, 8, 0)[:sh[0]]; run = blur(run, 4)
+    for k in range(1, 9): drop = np.maximum(drop, np.roll(blur(gone * 1., 5), -k * 9, 0) * (1 - k / 9) * step(run, .4, .66))      # rust water has crept out from under the edge, downhill
+    stain = np.clip(blur(np.maximum(drop, .55 * blur(gone * 1., 13)), 3), 0, 1) * (1 - enamel)
+    lift = step(near_it, 1.4, 1.0) * (1 - enamel) * step(big[2], .35, .4)
+    for m in (enamel, steel, lip, foot, stain, crack, lift): m *= step(np.minimum(np.minimum(u - u0, u1 - u), np.minimum(v - v0, v1 - v)), 0, .015)
+    return np.dstack([enamel, steel, lip]), np.dstack([foot, stain, crack]), lift
+
+
+def scratch_masks(box, strokes, seed):
+    """Strokes of a slipping screwdriver: [(start, bend, end, width, how hard)]. The hand shakes, the blade skips."""
+    u0, u1, v0, v1 = box; rng = np.random.default_rng(seed); v, u = np.meshgrid(np.arange(v0, v1, 1 / PX), np.arange(u0, u1, 1 / PX), indexing='ij'); core, burr = np.zeros(u.shape), np.zeros(u.shape); fine = grain(u.shape, .008, rng)
+    for a, b, c, w, hard in strokes:
+        t = np.linspace(0, 1, 90)[:, None]; p = (1 - t) ** 2 * np.array(a) + 2 * t * (1 - t) * np.array(b) + t * t * np.array(c); shake = np.cumsum(rng.standard_normal((90, 2)), 0) * .00045; p = p + shake - t * shake[-1]
+        q = np.interp(np.arange(90), np.arange(0, 100, 10), rng.random(10)); push = hard * step(q, .1, .3) * (.55 + .45 * q) * (1 - t[:, 0] ** 3) * step(t[:, 0], 0, .06)
+        for (x, y), f in zip(p, push):
+            if f > .03: d = np.hypot(u - x, v - y); core = np.maximum(core, f * step(d, w * (.45 + .6 * f), w * .3)); d = np.hypot(u - x - .0015, v - y - .003); burr = np.maximum(burr, f * step(d, w * (.7 + f), w * .3))
+    core = core * step(fine, .12, .4); return np.dstack([core, burr * (1 - core), core * step(fine, .45, .7)])
+
+
+CHIPS = {      # where the paint is off and why. The tile's u, v are made from the position in block_paint()
+    'front': ((-.24, .44, -.72, -.33), [(.05, -.462, .125, .040, .06), (.215, -.492, .105, .078, -.12)]),        # the heel of the hand, on the front lip
+    'corner': ((-.13, .24, -.92, -.56), [(.055, -.722, .07, .072, .3)]),                                        # the corner by the aisle, bumped
+    'left': ((-.27, .03, -.68, -.44), [(-.125, -.553, .078, .043, -.1)])}                                        # a tool put down against the left edge
+SLIP = ((.17, .40, -.43, -.23), [((.366, -.312), (.312, -.262), (.236, -.334), .0042, 1.0), ((.352, -.346), (.33, -.352), (.284, -.379), .003, .6)])      # the screwdriver jumped out of the slot, twice
+
+
+def lay(nb, masks, box, u, v):
+    """Put a tile of masks on the surface at u, v. Outside the tile everything is 0."""
+    h, w = masks.shape[:2]; im = bpy.data.images.new('mask', w, h, alpha=False, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
+    im.pixels.foreach_set(np.dstack([masks, np.ones((h, w))]).astype(np.float32).ravel()); im.update(); im.pack()
+    at = nb.n('ShaderNodeCombineXYZ', 0, X=nb.mul(nb.sub(u, box[0]), 1 / (box[1] - box[0])), Y=nb.mul(nb.sub(v, box[2]), 1 / (box[3] - box[2])), Z=0.0)
+    return nb.xyz(nb.n('ShaderNodeTexImage', 'Color', _image=im, _extension='CLIP', _interpolation='Linear', Vector=at))
+
+
 def block_paint(nb, seed=0.0):
     """Cream enamel over red primer. Six engraved ticks, one for every notch of the knob."""
     x, y, z, rad = studs(nb); up = nb.smooth(nb.nrm()[2], .85, .95)
     fine = nb.noise(70, 5, .65, seed=seed + 1.7); n = nb.noise(7, 6, .6, seed=seed + .4)
     col = nb.mixc(n, [c * .74 for c in CREAM], CREAM); col = nb.mixc(nb.smooth(fine, .45, .8, 0, .3), col, [c * .6 for c in CREAM])
     rr = nb.add(.36, nb.mul(fine, .16)); met = 0.0; h = nb.mul(nb.noise(120, 3, .5, seed=seed + 2.2), .02)
-    # chips placed by hand, each with a cause. (where, size, raggedness, how much of it is down to the steel, 0 = primer only)
-    pos = (x, y, z); warp = (nb.noise(22, 3, .5, seed=seed + 7.7), nb.noise(75, 5, .62, seed=seed + 3.4)); patch = nb.noise(40, 4, .6, seed=seed + 11.3)
-    CHIPS = [((.06, -.455, -.01), (.135, .034, .05), 1.5, .9), ((.2, -.47, -.02), (.12, .05, .07), 1.7, .84),       # the heel of the hand, front lip
-             ((.515, -.44, -.04), (.06, .075, .07), 1.5, .72), ((.47, -.476, -.19), (.022, .03, .034), 1.6, .0),                                                    # the corner by the aisle, bumped
-             ((-.535, -.12, -.02), (.04, .075, .028), 1.8, .85),                                                  # a tool put down against the left edge
-             ((-.3, -.46, -.24), (.05, .05, .03), 1.8, .3)]                                                                                                       # a kick from something slid along the desk
-    prim = bare = rimd = lite = 0.0
-    for at, size, ragged, steel in CHIPS:
-        d = blob(nb, pos, at, size, ragged, warp); m = nb.smooth(d, 1.03, .97)
-        prim = nb.math('MAXIMUM', prim, m); rimd = nb.math('MAXIMUM', rimd, nb.mul(m, nb.smooth(d, .8, .98))); lite = nb.math('MAXIMUM', lite, nb.smooth(d, 1.22, 1.04))
-        if steel: bare = nb.math('MAXIMUM', bare, nb.smooth(nb.add(blob(nb, pos, [c + w * k for c, w, k in zip(at, size, (.28, .2, -.3))], size, ragged, warp), nb.mul(nb.sub(patch, .5), 1.3)), steel + .04, steel - .02))
-    bare = nb.mul(bare, prim); lite = nb.mul(lite, nb.sub(1.0, prim))
-    h = nb.add(h, nb.mul(lite, .03))                                                                       # the enamel lifts a little round a chip
-    col = nb.mixc(prim, col, nb.mixc(patch, (.075, .02, .014), (.14, .04, .027))); col = nb.mixc(nb.mul(rimd, .6), col, (.03, .016, .011)); rr = nb.mixf(prim, rr, .74)      # primer, dark under the broken edge
-    st = nb.noise(9, 7, .68, stretch=(.3, 1.6, 1), seed=seed + 6.1); bloom = nb.smooth(nb.add(nb.noise(20, 6, .65, seed=seed + 12.4), nb.mul(rimd, .12)), .5, .66)
-    steelc = nb.mixc(nb.smooth(st, .3, .7), (.13, .12, .105), (.33, .315, .285)); steelc = nb.mixc(nb.mul(bloom, .85), steelc, nb.mixc(warp[1], (.085, .038, .018), (.2, .088, .036)))      # handled steel: long scratches, brown bloom creeping in from the edge
-    col = nb.mixc(bare, col, steelc); rr = nb.mixf(bare, rr, nb.mixf(bloom, nb.add(.36, nb.mul(st, .3)), .85)); met = nb.mul(bare, nb.mixf(bloom, .65, .15)); h = nb.add(h, nb.add(nb.mul(prim, -.2), nb.mul(bare, -.07)))
+    # chips: enamel gone, then primer, then steel. Each tile runs over its edge: v falls on the top towards the edge and goes on falling down the side
+    warp = (nb.noise(22, 3, .5, seed=seed + 7.7), nb.noise(75, 5, .62, seed=seed + 3.4)); patch = nb.noise(40, 4, .6, seed=seed + 11.3); q = math.sqrt(.5)
+    flat = {'front': (x, nb.add(y, z)), 'corner': (nb.mul(nb.add(x, y), q), nb.add(nb.mul(nb.sub(y, x), q), z)), 'left': (y, nb.add(x, z))}; got = [0.0] * 7
+    for i, (k, (box, blobs)) in enumerate(CHIPS.items()):
+        a, b, lift = chip_masks(box, blobs, 50 + i + int(seed * 100)); tiles = [*lay(nb, a, box, *flat[k]), *lay(nb, b, box, *flat[k]), lay(nb, np.dstack([lift] * 3), box, *flat[k])[0]]
+        got = [nb.math('MAXIMUM', g, m) for g, m in zip(got, tiles)]
+    enamel, steel, lip, grime, stain, crack, lift = got; prim = nb.smooth(enamel, .45, .75)
+    col = nb.mixc(nb.mul(stain, .5), col, (.22, .11, .05)); col = nb.mixc(nb.mul(crack, .7), col, (.05, .03, .02)); col = nb.mixc(nb.mul(lip, .75), col, [min(1, c * 1.18) for c in CREAM])      # the broken edge is clean and pale
+    col = nb.mixc(prim, col, nb.mixc(patch, (.075, .02, .014), (.14, .04, .027))); rr = nb.mixf(prim, rr, .78)
+    old = nb.smooth(nb.noise(55, 6, .66, seed=seed + 12.4), .42, .6); top = nb.nrm()[2]; crest = nb.mul(nb.mul(nb.smooth(top, .4, .62), nb.smooth(top, .985, .93)), nb.smooth(nb.noise(48, 5, .6, seed=seed + 6.1), .46, .6))
+    steelc = nb.mixc(nb.mul(crest, .55), nb.mixc(old, (.05, .028, .018), (.15, .075, .038)), (.24, .215, .185))       # brown all over, rubbed back to dull steel on the very edge
+    col = nb.mixc(steel, col, steelc); rr = nb.mixf(steel, rr, nb.mixf(crest, .9, .48)); met = nb.mul(nb.mul(steel, crest), .45)
+    col = nb.mixc(nb.mul(grime, .75), col, (.02, .013, .01)); rr = nb.mixf(grime, rr, .92)                             # dirt in the corner under the step
+    h = nb.add(h, nb.add(nb.add(nb.mul(enamel, -1.2), nb.mul(steel, -.45)), nb.add(nb.mul(lift, .25), nb.mul(crack, -.3))))       # millimetres
     # ticks: engraved and filled with black
     ticks = None
     for k in range(6):
         a = k * TAU / 6; along = nb.add(nb.mul(x, math.sin(a)), nb.mul(y, math.cos(a))); across = nb.add(nb.mul(x, math.cos(a)), nb.mul(y, -math.sin(a)))
         t = nb.mul(near(nb, across, 0, .0085, .003), nb.mul(nb.smooth(along, .383, .387), nb.smooth(along, .437 if k % 3 == 0 else .472, .433 if k % 3 == 0 else .468)))
         ticks = t if ticks is None else nb.math('MAXIMUM', ticks, t)
-    ticks = nb.mul(ticks, up); col = nb.mixc(nb.mul(ticks, .93), col, (.012, .011, .01)); rr = nb.mixf(ticks, rr, .7); met = nb.mul(met, nb.sub(1.0, ticks)); h = nb.add(h, nb.mul(ticks, -.2))
+    ticks = nb.mul(nb.mul(ticks, up), nb.sub(1.0, prim)); col = nb.mixc(nb.mul(ticks, .93), col, (.012, .011, .01)); rr = nb.mixf(ticks, rr, .7); met = nb.mul(met, nb.sub(1.0, ticks)); h = nb.add(h, nb.mul(ticks, -.2))
     # a greasy ring where the cloth never gets under the skirt, broken up
     rim = nb.mul(up, nb.smooth(nb.add(rad, nb.mul(nb.sub(nb.noise(22, 6, .7, seed=seed + 3.9), .5), .09)), .425, .37))
     col = nb.mixc(nb.mul(rim, .72), col, (.075, .058, .036)); rr = nb.mixf(rim, rr, .55)
@@ -421,10 +496,9 @@ def block_paint(nb, seed=0.0):
         runs = nb.math('MAXIMUM', runs, nb.mul(nb.mul(nb.smooth(nb.add(nb.math('ABSOLUTE', nb.sub(nb.add(x, wob), sx + off)), fray), nb.mul(thin, 1.5), nb.mul(thin, .1)), below), nb.mul(fade, amt)))
     halo = spot(nb, x, y, (sx, sy), .074, .06, seed + 9.4, 90); rust = nb.mul(nb.math('MAXIMUM', halo, runs), nb.mixf(nb.smooth(warp[1], .35, .65), .55, 1.0))
     col = nb.mixc(rust, col, nb.mixc(nb.noise(34, 5, .65, seed=seed + 1.9), (.16, .055, .02), (.31, .14, .052))); rr = nb.mixf(rust, rr, .86); met = nb.mul(met, nb.sub(1.0, rust))
-    # the screwdriver slipped when the other one was replaced
-    u, v = nb.add(nb.mul(x, .95), nb.mul(y, -.31)), nb.add(nb.mul(x, .31), nb.mul(y, .95)); c, q = SX * .95 - SY * .31, SX * .31 + SY * .95
-    slip = nb.mul(up, nb.mul(near(nb, v, q + .012, .0035, .003), nb.mul(nb.smooth(u, c - .19, c - .15), nb.smooth(u, c - .04, c - .05))))
-    col = nb.mixc(nb.mul(slip, .9), col, (.34, .32, .28)); rr = nb.mixf(slip, rr, .4); met = nb.math('MAXIMUM', met, nb.mul(slip, .7)); h = nb.add(h, nb.mul(slip, -.12))
+    # the screwdriver slipped when the other one was replaced: old scratches, so dirt sits in them
+    core, burr, deep = lay(nb, scratch_masks(*SLIP, 57 + int(seed * 100)), SLIP[0], x, y); core, burr, deep = (nb.mul(m, up) for m in (core, burr, deep))
+    col = nb.mixc(nb.mul(burr, .55), col, [min(1, c * 1.15) for c in CREAM]); col = nb.mixc(nb.mul(core, .85), col, nb.mixc(deep, (.13, .085, .05), (.055, .035, .024))); rr = nb.mixf(core, rr, .8); h = nb.add(h, nb.add(nb.mul(core, -.5), nb.mul(burr, .12)))
     # brown film where hands have been, and dirt along the foot
     film = nb.mul(nb.smooth(nb.noise(10, 6, .65, seed=seed + 8.8), .42, .72), nb.smooth(y, .1, -.35)); col = nb.mixc(nb.mul(film, .42), col, (.16, .115, .062)); rr = nb.add(rr, nb.mul(film, -.06))
     over = nb.add(nb.add(nb.mul(z, math.cos(math.radians(SLOPE))), nb.mul(y, math.sin(math.radians(SLOPE)))), KNOB.translation.z)      # height above the desk
