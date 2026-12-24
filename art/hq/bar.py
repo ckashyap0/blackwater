@@ -141,6 +141,10 @@ def check(folder, rows, only=None):
             add({x[0] for x in found} >= set(names), folder.name, 'facing read for %d of %d meshes' % (len({x[0] for x in found} & set(names)), len(names)))
             for name, bad, of, pieces, at in found:
                 if name in names and names[name] not in sheet:
+                    ok = next((m['accepted_inside'] for m in meshes if m['name'] == name and m.get('accepted_inside')), None)  # {"faces": 84, "why": "..."}
+                    if ok and 0 < int(bad) <= ok['faces']:
+                        add(True, name, 'accepted, not a fault: %s marked faces, %s' % (bad, ok['why']))
+                        continue
                     add(int(bad) == 0, name, 'faces outward' if bad == '0' else 'inside out: %s of %s faces in %s pieces, one at %s' % (bad, of, pieces, at))
             continue
         found = re.findall(r'^OVL (\S+)\s+used \S+ overlap ([\d.]+)%', text, re.M)

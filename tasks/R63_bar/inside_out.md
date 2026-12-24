@@ -45,3 +45,9 @@ The new grey export is `BW3/f3_work_at_hand_rough2`: 0 of 20 wrong. The painted 
 - Flat sheets have no inside, so the check cannot judge them: look at those in the game.
 - Models without an export on this PC, such as those Ryan's agent placed on Floor 4.
 - Nobody has compared a hit with the model on screen in Studio.
+
+## Open sheets inside another mesh (24 December)
+
+1. The checker cannot judge an open sheet that sits inside another mesh. Judge it by a one-sided picture of the assembled model (backfaces hidden, or Play). Do not turn faces because the checker marked them.
+2. Truck_HubFront and Truck_HubRear: 84 marked faces each are accepted, not open faults. They are the rim barrel, seen from the inside of the wheel; turning it opens a hole. Pictures from Play follow from the yard session.
+3. To accept faces on a mesh, give its entry in manifest.json `"accepted_inside": {"faces": 84, "why": "rim barrel, seen from inside the wheel"}`. bar.py then reports them apart; more marked faces than that still fail.
