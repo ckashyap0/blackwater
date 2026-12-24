@@ -51,3 +51,4 @@ Format: `area | who (person / agent and PC) | since | what | status`
 | Floor 3 A/B switch | Chinmay's agent | 2026-12-05 | Both Floor 3s in game, place v1372, note ServerStorage.AgentNotes.2026-12-05_Floor3_BothInGame |
 | Floor 3 | Chinmay's agent | 2026-12-05 | R44 rework, commit 074d5eb, place v1340, backup ServerStorage.BackupR44 |
 | Floor 5 | Chinmay's agent | 2026-12-05 | Talk to Marty objective, commit 4ef82f7 |
+| R61 hall light sample (F3HallLook, hall hooks in FiltrationController), off by default | Chinmay's agent (Claude, Chinmay's PC, motion) | 2026-12-23 | in Studio v1915, not published, waits for Chinmay's yes: tasks/R61_frame_rate_and_room_light.md |

@@ -1,6 +1,6 @@
 # pics.py <tag> <stage or -> <spot,spot|all> : the hall look off and on from fixed spots, torch off, HUD hidden, in a running playtest on Floor 3
 import sys,time;sys.path.insert(0,'tools/studio');import studio_bridge as sb
-S={'door':(0,18,-88,0,-.12,-1),'sign4':(40,14,-100,1,.05,-.15),'filter':(48,14,-128,.62,-.1,.78),'south':(-40,13.5,-225,.35,-.02,1),'mezz':(-60,25,-262,.35,-.25,1),'board':(-25,13,-100,0,0,1)}
+S={'marty':(-3,12.5,-118,0,-.03,-1),'door':(0,18,-88,0,-.12,-1),'sign4':(40,14,-100,1,.05,-.15),'filter':(48,14,-128,.62,-.1,.78),'south':(-40,13.5,-225,.35,-.02,1),'mezz':(-60,25,-262,.35,-.25,1),'board':(-25,13,-100,0,0,1)}
 tag,stage,which=sys.argv[1:4]
 b=sb.Bridge(120);sid=b.studio_id('Game')
 def run(c,d):return str(b.tool('execute_luau',{'code':c,'datamodel_type':d,'studio_id':sid,'timeout':60})[1])

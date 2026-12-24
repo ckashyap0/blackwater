@@ -153,3 +153,31 @@ The lead said yes to going on, without editing `LightingTiersController`, `Asset
 - **No change to `LightingTiersController` is needed.** It writes only lamp shadows, the bloom's on/off, the moon and particle rates. The look writes the bloom's strength, size and threshold, and never its on/off. Particle rates go through `MobilePerf`, as before. `AtmosphereController` writes these settings only at the surface and on the way down.
 - Switch `BWHallLook` is off by default and works in Studio only. Selene 0 errors, StyLua clean. The code has **never run**: not in Studio, no picture, no cost measured. Film grain and dark edges are not in it.
 - Next, when the view draws: check `workspace.BW_PlayLock`, repeat the 8 spots, then push `F3HallLook` (new) and `FiltrationController` (live must still be 19,525 characters), backup in `ServerStorage.BackupR61`, pictures from three spots in normal light, blackout and black water, measure on and off in the same playtest, save.
+
+## Floor 3 repeated in a fresh Studio (motion, 23 December, 7:31 to 7:35 PM)
+No Blender, surfaces with their colours (checked on a picture), view 1106 x 804, stage Arrival, hall light off. Middle ms / slowest 1 % ms of the second reading. Triangles are what you see + shadows, in millions.
+
+| Spot | Old ms | New ms | New triangles | New draw calls (seen + shadow) |
+|---|---|---|---|---|
+| Hall from the mezzanine | 17.4 / 23 | 19.3 / 26 | .87 + 1.33 | 439 + 671 |
+| Mezzanine, west corner | 18.1 / 27 | 17.8 / 21 | 1.10 + 1.12 | 524 + 583 |
+| Hall floor, south end | 17.2 / 43 | 19.5 / 26 | .53 + 1.30 | 295 + 662 |
+| Just inside the door | 18.4 / 28 | 18.2 / 25 | 1.00 + .02 | 474 + 12 |
+| Dosing room | 20.7 / 34 | 19.5 / 28 | .18 + 2.27 | 138 + 925 |
+| Lab | 18.4 / 25 | 18.2 / 25 | .39 + .03 | 251 + 15 |
+| Landing | 21.1 / 30 | 18.8 / 23 | .41 + 1.47 | 373 + 898 |
+| Bypass chamber | 16.6 / 21 | 16.8 / 20 | .03 + 1.01 | 27 + 567 |
+
+- Triangles and draw calls repeat closely, so the old ones stand. Texture memory was 348 MB, not 570: use the new figure.
+- Milliseconds still move by about 2 ms between readings of the same spot. This PC's processor was at or near 100 % for part of the run (`tasks/r61_load_f3b.csv`). They cannot settle a .3 ms limit.
+
+## Hall look in Studio: waiting for Chinmay (motion, 23 December, 8:13 PM). Game v1915, not published
+- **Picture:** `tasks/r61_pictures/hall_before_after.jpg` (entrance with Marty, south end, mezzanine, black water, blackout). More: `sheet_normal.jpg`, `sheet_cases.jpg`. All with the torch off and the HUD hidden.
+- **Cost, final version, on and off in turns four times each in the same playtest (middle ms):** mezzanine 16.71 off, 16.62 on; south end 16.61 off, 16.60 on; door 17.14 off, 17.33 on. At most .2 ms, which is inside the noise. Two spots sit at the 60 fps cap; there the processor and graphics times did not rise either. Same triangles and draw calls.
+- **An earlier on/off reading (7:36 PM) was worthless:** the light never came on. The script compared the player with the authored height, but floors play 300 studs higher. Fixed. The first version was also far too weak: the hall lamps hang 41 studs up and were set to reach 46.
+- **What it does now:** hall lamps x3.2 with reach 75 (middle lamp x5, reach 85), cone 100 degrees on lamps without shadows, stand lamps x1.45, a cooler and slightly brighter base light, a little more glow. All values are at the top of `F3HallLook`.
+- **Looked at:** every sign and job seen before is still seen, most of them more clearly. Marty is easy to see where he was almost invisible (a copy placed for the picture, not a real chase). Black water by the wheel is easier to see. The blackout is as dark as before, with the job outlines.
+- **For Chinmay to weigh:** the hall is much brighter, so less frightening. One number per lamp group turns it down. The big tank shows its repeated paint more (already on the quality bar's list).
+- **Not tested:** a real chase, two players, a phone (weak devices keep the old lamp reach and cone), the published game. Film grain and dark edges are not in it.
+- Switch: workspace attribute `BWHallLook` = true, Studio only, off in the saved place. Undo: `ServerStorage.BackupR61`, and delete `F3HallLook`. No second room before Chinmay's yes.
+- Trap: jumping to a floor right after boot leaves `EHCinematic` on (the wake-up scene) and the look then waits. Run `clear_cut.luau` twice, a few seconds apart.
