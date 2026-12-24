@@ -32,6 +32,17 @@ How to run: `python art/hq/assemble.py art/hq/kits/f3_works_paint.py <out.py>`, 
 - Next Studio round: does the dark green read against the dark hall at 8 studs by torch? If not, lighten the green a little, no extra lamp.
 - `breakers_dark.jpg` is accepted, that point is closed.
 
+### Stand A, state at 5:45 PM (88% usage, stopped)
+Kit `art/hq/kits/f3_stand.py` (shape, words, paint, two versions). Measure with `bash art/hq/kits/f3_stand_check.sh` (writes to a scratch folder: change `SP` if it is gone; `--look --quick` for pictures). Never rendered yet: the paint has not been looked at.
+- Triangles: body 2,916 of 3,000, wheel 1,464 of 1,600, scale 208 of 400. Nothing inside out. Pointer gap .09, wheel free. Wheel passes M2 and M3.
+- Body still fails: sharp 9.9 of 197 = 5% (at most 2%), coarse 34 of 158 = 22% (at most 6%).
+  - Coarse comes from the flute edges: the flat land has to be more than 1.5 times as wide as the flute's wall. Land .42, wall .16, depth .038 passed on coarse but was sharp (65 degrees); land .40, wall .185, depth .034 is not sharp but coarse. Try land .44, wall .175, depth .034.
+  - Sharp: inner edge of the arch frame (64 degrees, 5.2 studs: raise the inner lip a little less), underside of the capital (77 degrees at z 2.5: add a point), foot nuts, gland start.
+- Words: capitals .1 (old .082), FILTER number size .15 (old .13) on a larger oval plate. The pointer points only at the marks, so it never covers OPEN or SHUT.
+- The maker's name is not in the paint yet (its oval is there, blank).
+- Green is (.032, .068, .05): lighter than in the picture Chinmay saw, so it reads in the dark hall.
+- NOT started: the other open shape checks, and no bake runs.
+
 ## Good to know
 - `stations.py` now knows motion's changed line in the live FiltrationController, so "out" gives it back.
 - `wash.py in` writes scripts from HEAD: don't commit between "in" and "out".

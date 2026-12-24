@@ -339,10 +339,10 @@ def look_works(res):
     for g, (sets, floor, shots) in SHOTS.items():
         got = [o for o in mine if o['texture_set'].removeprefix('F3').removesuffix('B') in sets or o['texture_set'].removeprefix('F3') in sets]
         if not got: continue
-        wide = {'gauge': 1.15, 'handle': .65, 'table': 1.75, 'bottles': .3}.get(g, 0)
+        wide = {'stand': 1.35, 'gauge': 1.15, 'handle': .65, 'table': 1.75, 'bottles': .3}.get(g, 0)
         for o in mine:
             o.hide_render = o not in got; s = 1 if o['prop'].endswith(('B', 'Raw')) else -1; o.location.x = s * wide * STUD
-        ex = [slab((40, 40, .1), (0, 0, (0 if floor is None else floor) - (.05 if g != 'gauge' and g != 'handle' else 6))), slab((40, .1, 30), (0, 3.2 if g in ('table', 'bottles') else .05, 5))] if g != 'panel' else [slab((40, 40, .1), (0, 0, -5.75))]
+        ex = [slab((40, 40, .1), (0, 0, (0 if floor is None else floor) - (.05 if g != 'gauge' and g != 'handle' else 6))), slab((40, .1, 30), (0, 3.2 if g in ('table', 'bottles', 'stand') else .05, 5))] if g != 'panel' else [slab((40, 40, .1), (0, 0, -5.75))]
         for name, a, b, ang in shots:
             a, b = Vector(a), Vector(b); d = (a - b).length; side = 1 if a.y < b.y else -1
             for o, off, e in ((warm, (-.75 * d, -.55 * d * side, .85 * d), 2.6), (cool, (.95 * d, -.7 * d * side, .5 * d), .9)): o.location = (b + Vector(off)) * STUD; o.rotation_euler = (-Vector(off)).to_track_quat('-Z', 'Y').to_euler(); o.data.energy = e * d * d; o.data.size = .06 * d
