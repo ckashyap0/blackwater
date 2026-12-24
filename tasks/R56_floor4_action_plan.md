@@ -1,21 +1,26 @@
 # Floor 4 (Main Control Room): action plan
 
 Round R56, 23 December 2026. Answers `R56_floor4_audit.md` (finding IDs F4-01 to F4-58). Written for a builder who has read nothing else.
-**Do not start before Chinmay and Ryan have both agreed.** Nothing in this plan has been built.
+**Agreed on 23 December 2026, 10:50 PM.** Chinmay answered Q1 to Q8 in the lead chat and wrote "Ryan agrees". Nothing in this plan has been built.
 
-## Decisions for the owners
-The plan is written around the defaults. Changing an answer changes only the items named.
+**Before the first batch:**
+1. Wait for the finish note of Ryan's agent (`Ryan_Dec22_floor4_night.md`, claim "evening: Ryan's agents are in Floor 4 again").
+2. Wait for the weekly usage reset (Monday 28 December, 4 PM).
+3. Check the plan against what Ryan's agent changed on 23 December, after this was written: the chase (A1, A2, D1 to D5), the scares, the talk boxes, Floor 4 lights and the texture lists (F1). Where they differ, the live game wins and the item gets rewritten first.
 
-| # | Question | Default | Items |
+## Decisions of the owners (23 December 2026)
+In quotes: Chinmay's own words. The items below already follow these answers.
+
+| # | Question | Answer | Items |
 |---|---|---|---|
-| Q1 | May the chase objective say "Run to the lift"? Ryan chose "..." on 22 November | Yes | A2 |
-| Q2 | May three jobs leave their windows and move onto the machines? Ryan shaped those windows in November | Yes | C1 to C3 |
-| Q3 | May Marty speak through the Monitoring radio, one line, only here? Calls are off outside Floor 3 since 13 December | Yes | C2 |
-| Q4 | May the plant equipment leave the offices? | Yes | E1, E2 |
-| Q5 | Is one page readable on this floor? Papers became props on 5 December | One page, in Marty's office | E2 |
-| Q6 | Is the paid revive offer hidden on this floor until the chase passes its test? Owned revives keep working | Yes | A12 |
-| Q7 | Does a solo catch still end the run? | Yes, unchanged | none |
-| Q8 | Chinmay only: may the 17 old `BW28` parts be hidden, and the five inside the old upload terminal go into the backup with it? `CLAUDE.md` says never touch `BW28` | Not answered. Without a yes, leave out F4 and keep the five in place in C4 | F4, C4 |
+| Q1 | May the chase objective say "Run to the lift"? | **No.** "Keep ..." | A2 |
+| Q2 | May three jobs leave their windows and move onto the machines? | **Yes**, "but keep a similar interface true to the setting" | C1 to C3 |
+| Q3 | May Marty speak through the Monitoring radio, one line, only here? | **Yes**, "but keep it in the normal dialogue box that we use for hale and marty" | C2 |
+| Q4 | May the plant equipment leave the offices? | **Yes** | E1, E2 |
+| Q5 | Is one page readable on this floor? | **Yes**, "don't make it floating" | E2 |
+| Q6 | Is the paid revive offer hidden on this floor until the chase passes its test? | **Yes.** Owned revives keep working | A12 |
+| Q7 | Does a solo catch still end the run? | **Yes**, unchanged | none |
+| Q8 | May the 17 old `BW28` parts be hidden, and the five inside the old upload terminal go into the backup with it? | **Yes** (Chinmay). Only these 17 parts, hidden and never deleted. Every other `BW28` part stays untouched | F4, C4 |
 
 Settled, not a question: the teammate revive (Chinmay, 22 December), and plain holds for breakers (Ryan, 22 November).
 
@@ -74,9 +79,9 @@ Backup `BackupR56.B2_Scripts` (Level4Floor, both MartyFloor4, Config.Level4, Cin
 - **Why this distance:** the gap is 37 to 45 studs. Worked out from his speeds (9.5 rising to 14.25), over 150 studs at a 39 stud gap: a player who sprints survives 3 s of hesitation, one who only walks survives 1 s, one who stands 4 s is caught. This is arithmetic. The test below decides.
 - **Accept (20 runs at real speed with keys, collision drawn):** ten through the Control Room, five by each corridor. Sprinting at once: 20 of 20 reach the lift. Standing still: caught every time. Walking at once: 8 of 10 or better. He appears at the corner in 20 of 20. Failing on speed: change `CHASE_HOLD` first, in steps of .3, not his speed. (R4)
 
-### A2. The chase objective says where to go
-- **Solves** F4-03. **Size** small. `Config.Level4.Text.Chase='Run to the lift'`. In `_RebootDone`, set `_taskHidden=true` before `CompleteObjective`, so "Get in the lift and go down" never flashes; `_Publish` runs again at `LEAD+CoreCutSeconds+.4` as now.
-- **Accept:** a 10 Hz log of `TaskText` with `TaskActive` true shows only the restart line and then "Run to the lift". If Q1 is no, keep "..." and do the rest.
+### A2. The chase objective shows "..." and nothing else
+- **Solves** F4-03. **Size** small. `Config.Level4.Text.Chase` stays `'...'` (Q1). In `_RebootDone`, set `_taskHidden=true` before `CompleteObjective`, so "Get in the lift and go down" never flashes; `_Publish` runs again at `LEAD+CoreCutSeconds+.4` as now.
+- **Accept:** a 10 Hz log of `TaskText` with `TaskActive` true shows only the restart line and then "...".
 
 ### A3. A job is free the moment its player goes down
 - **Solves** F4-18 (H2). **Size** small. In `Level4Floor:_Step`, the lock loop also releases when `l.player:GetAttribute('EHLifeState')` is set and is not `Alive`. Delete the 120 s limit only for a player who is within range and pressing (no `Cancel` for 120 s stays the limit for Upload).
@@ -183,6 +188,7 @@ Backup `BackupR56.B3_Reason`.
 - **Accept:** each reads from 6 studs in game light.
 
 # Batch 4: hands on the machines
+**Q2, how the lead reads "a similar interface true to the setting":** a player who knows the old windows knows the machine at once. Keep the same picture on the machine's own face: three round gauges side by side with a green mark, one frequency strip with a moving needle, wires from left to right with letters A to D, in the same order and colours. Build it from plant hardware of the time (enamel, bakelite, brass tags, lamps). No panel that hangs in the air and no modern screen. Right and wrong stay as clear as in the windows: a lamp or a sound at the machine. Take one picture of each old window before its code goes, and put it beside the new machine for Chinmay.
 Backup `BackupR56.B4_Machines` with the full `L4.Interactables`. Needs A13 first. **Engine for all three:** `StepHold`, registered as on Floor 3 (`Level3Floor.luau:524`): a plain hold whose `complete` calls `sh:Land(player)`, with `sh:_Spin(); sh:Refresh()` after registration and a refresh 12 times a second while the stage is Jobs. `BW4Task` windows for Dials, Radio and Wires, their `_OnTask` branches and their client code go. Hold number .3 for every step (.8 s real). `lineOfSightModel` = the machine.
 
 ### C1. Pump dials: three knobs and a SET lever
@@ -196,7 +202,7 @@ Backup `BackupR56.B4_Machines` with the full `L4.Interactables`. Needs A13 first
 ### C2. The radio finds Marty
 - **Solves** F4-12. **Size** small. The machine keeps its body. The large knob on the front (left of the window) becomes its own mesh `RadioKnob` (.75 across, 500 triangles) if the body has it baked: cut it out in Blender and keep the hole dark.
 - **Rules:** the six values of `Config.Level4.RadioFrequencies` are the stops, in order. `Prepare` picks `RadioFrequency` as now and sets the new attribute `RadioStop` three stops before it (wrapping round), so the job takes three turns. One hold on the knob (label TUNE RADIO, .3) moves to the next stop and wraps after the last. Client: `TuningWindow` shows one line, 88 92 96 100 104 108, at 20 px, clear of the edge, and a red needle bar at the stop's value, moving over .3 s. Each stop plays for 1.5 s from the set, volume .35, range 30: the existing `static` sound, with a second one on top: stop 1 the hum `9112889082`, 2 the click `9114212934` four times, 3 the arc `9116275998`, 4 the knock `9116765714` twice, 5 the breath `9113586909`, 6 static alone. The right stop finishes the job.
-- **Payoff (Q3):** 1.2 s after the right stop, the server calls `_Radio({text=...,who='Marty',style='creepy'},'Monitoring')`: "There you are. In Monitoring, by the radio. Stay where I can hear you." Radio calls are switched off in `ControlRoomController:420`, which only notes `RadioAt`. Change that line: call `self:_RadioCall(f,floor)` when `RadioSource` is `Monitoring` and the player stands within 30 studs of the set, otherwise only note it, as now. Set `Text` and `RadioSource` nowhere else on this floor. After the voice the static stops dead for 1.5 s. If Q3 is no: no line, the hiss stops and three knocks come from the wall behind.
+- **Payoff (Q3):** 1.2 s after the right stop, Marty says one line: "There you are. In Monitoring, by the radio. Stay where I can hear you." It shows in the normal talk box of Hale and Marty, with his name and picture, not as a radio subtitle and not in the creepy style. Follow `Utilities.CrewLine` (Ryan's agent, 23 December): the server starts it, `TalkPanel` draws the box, it never covers another talk box, a camera cut or a black screen. Only players within 30 studs of the set see it. His voice and the static come from the set. After the line the static stops dead for 1.5 s. The general radio calls stay off, so `ControlRoomController` needs no change for this.
 - **Accept:** the line plays once per run, only near the set, and nobody else's screen shows it past 30 studs.
 
 ### C3. Four real wires
@@ -207,7 +213,7 @@ Backup `BackupR56.B4_Machines` with the full `L4.Interactables`. Needs A13 first
 - **Accept:** solvable in greyscale by the letters. Solo in 15 to 25 s. A second player can finish a half-done box.
 
 ### C4. The upload terminal becomes a 1987 machine
-- **Solves** F4-29, F4-25, F4-17. **Size** medium. **Replaces** `L4.Interactables.UploadTerminal` at (-149.6,-130,-64), facing +X. Keep Refs `UploadTerminal`, `UploadScreen`, attribute `L4Screen=Upload`, `OutlineGroup`. It stays a window job: a terminal is a screen. The old terminal holds five protected `BW28` parts: see Q8 first.
+- **Solves** F4-29, F4-25, F4-17. **Size** medium. **Replaces** `L4.Interactables.UploadTerminal` at (-149.6,-130,-64), facing +X. Keep Refs `UploadTerminal`, `UploadScreen`, attribute `L4Screen=Upload`, `OutlineGroup`. It stays a window job: a terminal is a screen. The old terminal holds five protected `BW28` parts: they go into the backup with it, unchanged (Q8, yes).
 - **Model** `BW5_LogTerminal`: steel desk 4.4 by 2.8 by 2.6 deep (one drawer stack right). On it a deep CRT terminal in one beige housing, 3.0 wide, 2.7 high, 2.6 deep, tapering at the back, curved glass 2.1 by 1.6 set .15 in, a brightness knob; a detached keyboard 2.2 by .2 by .8 with a coiled cable; a tape cartridge drive (1.4 by .5 by 1.4) with a cartridge half in. Everything stays within the desk edge. Yellowed plastic (188,176,142), grime round the keys, a paper label. 5,500 triangles, 1024 set for the terminal at 200 px per stud, 1024 for the desk.
 - **World text:** `BWWA SECNET 4.2 / LOGS WAITING: 9 / READY`, green on black. No key name. The prompt already names the key for the device.
 - **Window text:** file names in 8.3 capitals: ACCESS.LOG, DOORS.LOG, CAM03.REC, STAFF.LST, ROTA.TXT, ALARM.LOG, VOSS_M.REC, PUMPS.LOG, MERCER_B.TXT. "last login Tue 03:12" stays.
@@ -280,7 +286,7 @@ Backup `BackupR56.B6_Rooms`.
 ### E2. Marty's office
 - **Solves** F4-34, F4-28, F4-32. **Size** large. Room (-40,-88), 32 by 32, door in the north wall at x -32. The present `Workstation` at (-32.3,-96) becomes his desk: move its floor centre to (-42,-130,-90) and turn it -90 degrees about Y, so the chair stands on the far side of the desk and faces the door. You walk in on an empty chair turned towards you. The space is free once the tank is gone. The room has an open window to the control room (z -102 to -90): his lamp and coat show through it, which is wanted.
 - **New small models** (1024 atlas, 256 px per stud, 6,000 triangles together): `MartyCoat` on a stand at (-52,-130,-76) (6.2 high, foreman's brown coat, big: shoulders 2.6), `MartyMug` (cream, MARTY hand-painted, dark ring inside), `MartyHat` (white hard hat, scuffed), `RotaBoard` (3.6 by 2.6, west wall, (-55.4,-123.5,-79), facing +X): seven names, all but his struck through in the same pen, `Photo` framed (1.2 by .9), west wall at (-55.4,-123,-84), facing +X: a crew before the works, one tall man in the back row, face scratched, dated 1962.
-- **One page (Q5):** `OfficePage` (.7 by .9 by .02, on the desk top, 256 map) is read in the paper reader that Floor 3 uses. Copy the way of `Floors/F3LogPages.luau`, lines 142 to 150: an interaction of type `Paper`, label READ PAPER, hold .3, whose `complete` calls the same `read(player,n)` steps (it fills the player's `EHLore...` attributes for `LoreController`). No saving, no coins. Text: "Night 3. Mercer asked to go up again. I said after the core. He keeps asking what time it is. It's 3:12. It's always 3:12. M.V."
+- **One page (Q5):** `OfficePage` (.7 by .9 by .02, 256 map) lies flat on the desk top and touches it: gap at most .01 stud, turned a few degrees, no hover, no bobbing, no glow. It is read in the paper reader that Floor 3 uses. Copy the way of `Floors/F3LogPages.luau`, lines 142 to 150: an interaction of type `Paper`, label READ PAPER, hold .3, whose `complete` calls the same `read(player,n)` steps (it fills the player's `EHLore...` attributes for `LoreController`). No saving, no coins. Text: "Night 3. Mercer asked to go up again. I said after the core. He keeps asking what time it is. It's 3:12. It's always 3:12. M.V."
 - **Keycard:** `KeycardSpot4` on his desk, Room attribute "Supervisor's Office". The server draws this spot in half of the runs and one of the other three in the rest. The bar then says "Find the keycard: look in the Supervisor's Office".
 - **Light:** the desk lamp on (B 1.2, range 14, warm), ceiling tube dead. The room is the one warm room on the floor.
 - **Accept:** four of five testers say whose room it is. The page opens and closes on phone and pad.
@@ -322,7 +328,7 @@ Backup `BackupR56.B7_Light`.
 - **Accept:** R1 and R2. Each beside its nearest reference.
 
 ### F4. Old parts inside the machines
-- **Solves** F4-52. **Size** small. **Needs a yes from the Codex side and an owner.** Set Transparency 1 on these 17 parts, with their old value in the attribute `R56WasTransparency`, after a look from six sides. In `L4.Interactables`: `BW28_MainControlDesk__04`, `__05`; `BW28_RadioSet__01` to `__04` and `__ServiceDetail`; `BW28_UploadTerminal__01`, `__02`, `__05`, `__06` and `__ServiceDetail`; `BW28_RebootConsole__01`, `__02`, `__04`, `__05` and `__ServiceDetail`. Nothing is deleted. `BW28_RebootConsole__01` and `__02` stay if the screen loses its back.
+- **Solves** F4-52. **Size** small. **Chinmay said yes on 23 December (Q8), for these 17 parts only.** Set Transparency 1 on these 17 parts, with their old value in the attribute `R56WasTransparency`, after a look from six sides. In `L4.Interactables`: `BW28_MainControlDesk__04`, `__05`; `BW28_RadioSet__01` to `__04` and `__ServiceDetail`; `BW28_UploadTerminal__01`, `__02`, `__05`, `__06` and `__ServiceDetail`; `BW28_RebootConsole__01`, `__02`, `__04`, `__05` and `__ServiceDetail`. Nothing is deleted. `BW28_RebootConsole__01` and `__02` stay if the screen loses its back.
 - **Accept:** six pictures per machine, before and after, show no gap.
 
 ### F5. Sharpness of the large machines
