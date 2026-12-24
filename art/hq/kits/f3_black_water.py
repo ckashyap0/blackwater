@@ -114,8 +114,8 @@ def capsule(X, Y, a, b, ra, rb):
 
 # half width of the body at s = 0, 1, 2 ... 11 studs from the drain, right and left. FilmA is broad, FilmB narrow,
 # FilmC bulges late on one side. All joints (0, 4, 8) are about as wide as the line on average: never a waist
-KNOTS = {1: (2.14, 2.38, 2.42, 2.22, 2.10, 2.14, 2.00, 1.88, 2.02, 2.16, 2.42, 2.40),
-         -1: (2.08, 2.16, 2.40, 2.42, 2.14, 1.88, 1.90, 2.10, 2.26, 2.42, 2.30, 2.06)}
+KNOTS = {1: (2.20, 2.50, 2.60, 2.30, 2.00, 1.84, 2.00, 2.08, 2.10, 2.16, 2.46, 2.62),
+         -1: (2.10, 2.00, 2.32, 2.60, 2.20, 1.98, 1.80, 1.90, 2.06, 2.42, 2.62, 2.36)}
 
 
 def side(which, s):
@@ -126,7 +126,7 @@ def side(which, s):
     t = s - i
     slow = b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
     lean = np.sin(np.pi * (s % 4) / 4) ** 2 * LEAN[which][np.floor(s / 4).astype(int) % 3] if LEAN else 0
-    return slow + .035 * waves(300 + which, ROUND, 5, 13)(s) + lean
+    return slow + .04 * waves(300 + which, ROUND, 3, 8)(s) + lean
 
 
 LEAN = {}
@@ -153,16 +153,19 @@ def body(k, grow=0):
     return np.vstack([np.stack([side(1, s) + grow, y], 1), np.stack([-side(-1, s) - grow, y], 1)[::-1]])
 
 
-# the front. Each point: x, y, half width. A broad slow mass on one side; on the other a rivulet that winds ahead and
-# ends in a puddle of its own. Never several streams side by side: those read as fingers. No bare spot: it read as an eye
-STREAMS = (((-.80, .2, 1.55), (-1.16, -1.5, 1.32), (-.98, -2.6, 1.02), (-1.24, -3.3, .72)),
-           ((1.30, .3, .90), (1.62, -1.2, .70), (1.34, -2.3, .56), (1.02, -3.2, .52), (1.34, -4.1, .47), (1.20, -4.8, .54), (1.46, -5.4, .50), (1.62, -5.92, .36)),
-           ((1.30, -4.7, .54), (1.02, -5.05, .46)),
-           ((.25, -.4, 1.10), (.55, -1.30, .92)),
+# the front is one broad sheet that ends in a slanting line with low bulges (front_line). Out of it run thin threads of very
+# different length, each thinner towards its end. Two arms with a notch between them read as a claw (tries 1 to 3)
+def front_line(x):
+    return -3.95 + .23 * (x - .75) ** 2 + .07 * np.sin(2.6 * x + .4) + .05 * np.sin(5.3 * x + 2.0)
+
+
+# each point: x, y, half width
+STREAMS = (((.62, -3.5, .46), (.86, -4.25, .27), (.70, -4.85, .20), (.98, -5.4, .17), (.92, -5.85, .14), (1.08, -6.18, .11)),
+           ((1.62, -3.3, .30), (1.86, -3.95, .16), (1.80, -4.34, .10)),
            ((1.90, 1.9, .85), (2.04, .7, .55)),
-           ((-1.70, -.3, .9), (-2.04, .5, .58)))
-# beside it: a small puddle and loose drops. x, y, half width, half length
-DROPS = ((-.50, -4.62, .46, .30), (-.18, -4.44, .30, .36), (2.42, -3.42, .20, .40), (-2.28, -3.02, .17, .30), (2.24, -4.02, .12, .20), (-.02, -5.72, .13, .17))
+           ((-1.70, -.1, .9), (-2.04, .6, .58)))
+# a few small flat drops. x, y, half width, half length
+DROPS = ((-.06, -4.72, .18, .12), (-.36, -4.98, .09, .10), (1.62, -5.02, .09, .14), (-2.02, -3.02, .12, .10))
 TAIL = 6.4                           # back end of the head
 SINK = 2.3                           # over this length the tail narrows and sinks, so nothing of it shows on the body
 
@@ -172,7 +175,7 @@ def head_shape():
     back = np.clip((Y - (TAIL - SINK)) / SINK, 0, 1)
     wide = 2.36 + .07 * np.sin(Y * 1.15 + .6) + .04 * np.sin(Y * 2.7) + np.where(X > 0, .05 * np.sin(Y * 1.9 + 2), .06 * np.sin(Y * .8))
     F = np.maximum(np.abs(X) - wide * (1 - .62 * back ** 1.6), Y - TAIL)
-    F = -soft_min(-F, Y + .55 + .5 * np.sin(X * 1.3 + 1), .8)      # the sheet ends in an uneven line, the streams go on from it
+    F = -soft_min(-F, .87 * (Y - front_line(X)), 1.5)             # round shoulders where the front meets the sides
     for path in STREAMS:
         G = np.full_like(X, 9.0)
         for a, b in zip(path, path[1:]):
@@ -392,6 +395,10 @@ def field(name, step=.03):
         soft = np.apply_along_axis(lambda v: np.convolve(np.pad(v, 15, 'edge'), g / g.sum(), 'valid'), axis, soft)
     t = np.clip((d - .03) / .20, 0, 1)
     bead = bead + (soft - bead) * t * t * (3 - 2 * t)
+    if name == 'FilmHead':                                       # a drop is a flat skin of water, not a bead with a stripe of light on it
+        for x, y, p, q in DROPS:
+            near = np.hypot((X + SHIFT[0] - x) / (p + .15), (Y + SHIFT[1] - y) / (q + .15)) < 1
+            bead = np.where(near, .35 * bead, bead)
     return a, b, np.stack([d, bead, d * 0, d * 0 + 1], -1)
 
 
@@ -553,6 +560,20 @@ def main():
         stain_map()
 
 
+# the dried mark is narrower than the film everywhere: half widths at s = 0, 1 ... 11, right and left. It is narrow at the joints, so
+# wherever it stops it stops in a small round end, and narrow in other places too, so the joints do not show
+DRY = {1: (.62, 1.30, 1.72, 1.10, .80, 1.22, .74, 1.05, .55, 1.12, 1.62, 1.30),
+       -1: (.75, 1.05, 1.28, 1.62, .58, .72, 1.12, 1.24, .82, 1.45, .92, .60)}
+
+
+def dry_side(which, s):
+    k, at = np.array(DRY[which]), np.asarray(s, float) % ROUND
+    i = np.floor(at).astype(int)
+    t = at - i
+    t = t * t * (3 - 2 * t)
+    return np.minimum(k[i % 12] * (1 - t) + k[(i + 1) % 12] * t + .07 * waves(500 + which, ROUND, 7, 24)(at), side(which, at) - .25)
+
+
 def stain_map():
     """The dried look: dull grey-brown, no shine. Two stains overlap by .6 stud, so each fades across it: together they are one layer."""
     img = bpy.data.images.load(os.path.join(OUT, KIT + '_Overlay.png'))
@@ -589,12 +610,12 @@ def stain_map():
             keep[box][hit] = np.clip(out[hit] / (2 * OVER), 0, 1)
             x = (u[0] + q[..., 0] * (u[1] - u[0]) + q[..., 1] * (u[2] - u[0]))[hit]
             s = 4 * k + 4 + OVER - at[hit]
-            deep[box][hit] = np.minimum(side(1, s) - x, side(-1, s) + x)
+            deep[box][hit] = np.minimum(dry_side(1, s) - x, dry_side(-1, s) + x)
             m = np.clip((s - ROUND + 2) / (2 - OVER), 0, 1)      # like the paint: the end of the line melts into its start
             blot[box][hit] = sum(w_ * (big(x, q_) + .5 * small(x, q_) + .25 * fine(x, q_)) for w_, q_ in ((1 - m, s), (m, s - ROUND)))
-    # it dries from the edge in: a thin dark line stays along the ragged edge, a second fainter one inside it, the middle is uneven
-    d = deep + .05 * blot
-    line = np.exp(-((d - .10) / .045) ** 2) + .45 * np.exp(-((d - .42 - .10 * blot) / .05) ** 2)
+    # it dries from the edge in: a thin dark line stays along the ragged edge, the middle is uneven
+    d = deep + .10 * blot
+    line = np.exp(-((d - .10) / .045) ** 2)
     middle = np.clip(.30 + .36 * blot, 0, .80) * np.clip(d / .08, 0, 1)
     cover = np.clip(np.maximum(middle, line * np.clip(.95 + .30 * blot, .45, 1)), 0, 1) * (d > .02)
     line = np.clip(line, 0, 1)[..., None]
