@@ -24,6 +24,7 @@ local DARK = Color3.new(0.04, 0.035, 0.03)
 local HOLD_AT = { Vector3.new(0.95, -0.72, -1.7), Vector3.new(0.62, -0.76, -1.62) } -- from the eye: raw, filtered
 local BOTTLES = { 'Raw', 'Clear' }
 
+-- base is the part's pivot, not its middle: a lever turns about its stem
 type Mover = { part: BasePart, base: CFrame, shown: number }
 type Tap = { lever: Mover?, stream: BasePart?, id: string }
 type Pointer = { mover: Mover, target: Instance }
@@ -59,7 +60,7 @@ end
 
 local function mover(floor: Instance, ref: string): Mover?
 	local part = partOf(Refs.Find(floor, ref))
-	return if part then { part = part, base = part.CFrame, shown = 0 } else nil
+	return if part then { part = part, base = part:GetPivot(), shown = 0 } else nil
 end
 
 local function ease(m: Mover, want: number, dt: number, rate: number): number
@@ -198,7 +199,7 @@ function Props._Taps(self: View, dt: number)
 		local lever = tap.lever
 		if lever then
 			local turn = ease(lever, if open then 1 else 0, dt, 9)
-			lever.part.CFrame = lever.base * CFrame.Angles(0, TAP_TURN * turn, 0)
+			lever.part:PivotTo(lever.base * CFrame.Angles(0, TAP_TURN * turn, 0))
 		end
 		if tap.stream then
 			tap.stream.LocalTransparencyModifier = if open then 0 else 1
@@ -275,7 +276,7 @@ function Props._Lab(self: View, lit: boolean, from: Vector3, dt: number)
 		black.part.LocalTransparencyModifier = if inUnit then 0 else 1
 		local side = black.base:PointToObjectSpace(from)
 		local want = if lit and side.Magnitude < LEAN_RANGE then math.sign(side.X) else 0
-		black.part.CFrame = black.base * CFrame.Angles(0, 0, -BLACK_LEAN * ease(black, want, dt, 1.6))
+		black.part:PivotTo(black.base * CFrame.Angles(0, 0, -BLACK_LEAN * ease(black, want, dt, 1.6)))
 	end
 	if self._milk then
 		self._milk.Color = if running or (inUnit and done)
@@ -284,7 +285,7 @@ function Props._Lab(self: View, lit: boolean, from: Vector3, dt: number)
 	end
 	if self._pen then
 		local want = if running then math.sin(p * 31) * 0.7 + math.sin(p * 73) * 0.3 else 0
-		self._pen.part.CFrame = self._pen.base * CFrame.new(ease(self._pen, want, dt, 10) * PEN_TRAVEL, 0, 0)
+		self._pen.part:PivotTo(self._pen.base * CFrame.new(ease(self._pen, want, dt, 10) * PEN_TRAVEL, 0, 0))
 	end
 	local count = #self._dots
 	for i, dot in self._dots do
@@ -313,7 +314,7 @@ function Props.Step(self: View, player: Player, dt: number, power: number)
 	for _, p in self._pointers do
 		local work = p.target:GetAttribute('EHWorkProgress')
 		local down = ease(p.mover, if type(work) == 'number' then math.clamp(work, 0, 1) else 0, dt, 8)
-		p.mover.part.CFrame = p.mover.base * CFrame.new(0, -POINTER_TRAVEL * down, 0)
+		p.mover.part:PivotTo(p.mover.base * CFrame.new(0, -POINTER_TRAVEL * down, 0))
 	end
 	local reset, key = {}, tostring(math.floor(power * 50))
 	for i = 1, 4 do

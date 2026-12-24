@@ -39,7 +39,7 @@ function Checks.Run()
   -- (R45)
   'DosingLure1','DosingLure2','DosingLampSwitch','L3TalkBarrier','ChamberZone','CamPayA','CamPayB','BoothBulb','BoothPuddle','MartyArrival'} -- (Dec 21 R53) MartyArrival is back
   for i=1,6 do table.insert(names,'BedWater'..i) end
-  for i=1,3 do table.insert(names,'SampleTap'..i) end
+  for i=1,2 do table.insert(names,'SampleTap'..i) end -- (R60 B1) the third tap is gone
   for i=1,6 do table.insert(names,'BedStand'..i) end
   for _,n in names do assert(Refs.Find(m,n),'Missing Ref: '..n) end
   local mk=m:FindFirstChild('MartyMarkers');assert(mk and mk:FindFirstChild('Marty'),'no landing Marty')
