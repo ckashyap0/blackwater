@@ -191,3 +191,10 @@ Steps for motion:
 3. Keep as they are: the blackout, readable signs, Marty visible at the far end.
 4. Take the same views again as `hall_before_after.jpg` (old, first version, new version), send the picture to the lead, and stop. Players still don't get the light until Chinmay has seen that picture.
 5. When Chinmay approves it: on for players, not only in Studio, then a real chase on Floor 3 with it on. No second room without a new yes.
+
+## Darker, less yellow: written, NOT SEEN (motion, 23 December, late evening). Game v1919, light off, not published
+- Steps 1 and 2 are in `F3HallLook` (git and Studio, 8,910 characters). **Step 4 is open: Studio's 3D view draws 0 frames (1 x 1), also after a fresh Play, so there is no picture.** Nobody can say yet if it looks right.
+- Values, times the saved lamp: hall lamps 1.55 (was 3.2), middle lamp 2.4 (was 5), stand lamps .9 (was 1.45), entrance stairs and south tank lamps .95 (was 3.2). Colour from 215, 172, 91 to 232, 212, 180; stand lamps 255, 226, 190. Reach and cone unchanged. The factors fall by more than a third because the whiter colour is itself brighter; the "about a third" must be judged on the picture.
+- **Mistake in the first version, fixed:** two narrow 12 degree beams (at least one by the south tank) were opened to 100 degrees as if they were hall lamps. They now stay as they are.
+- Checked by numbers in Play (`tools/studio/r61/step_check.luau`): 42 lamps change as listed, all go back when the light is off.
+- **Next, once someone has clicked into Studio's 3D view (about 3 minutes):** take the turn, start Play, `bash tools/studio/r61/round.sh v2`. It stops at once if nothing draws, otherwise it makes `tasks/r61_pictures/hall_three.jpg` (old, first version, new) and prints the average colour of each. Check signs, Marty and the blackout, tune if needed, send it to the lead.

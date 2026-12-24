@@ -23,10 +23,23 @@ local LOOK = {
 	Shafts = 1.35,
 	-- the high bays hang 41 studs up and were set to reach 46, so almost no light got to the floor. Brightness is
 	-- times the saved lamp; the middle one is the hall's main pool
-	Main = { At = Vector3.new(0, -250.9, -167.5), Brightness = 5, Range = 85 },
-	Bays = { Brightness = 3.2, Range = 75 },
+	Main = { At = Vector3.new(0, -250.9, -167.5), Brightness = 2.4, Range = 85 },
+	Bays = { Brightness = 1.55, Range = 75 },
+	-- the bays over the entrance stairs and round the south tank sit lowest: both looked flooded with light
+	Low = {
+		Brightness = 0.95,
+		At = {
+			Vector3.new(0, 0, -92),
+			Vector3.new(90, 0, -91),
+			Vector3.new(-90, 0, -91),
+			Vector3.new(-38, 0, -185),
+			Vector3.new(-38, 0, -232),
+		},
+	},
+	BayColor = Color3.fromRGB(232, 212, 180), -- plain warm white; the saved lamps are yellow-orange (215, 172, 91)
+	WorkColor = Color3.fromRGB(255, 226, 190),
 	Cone = 100, -- degrees, only on bays that cast no shadow: the pipe rack blocks the others over the entrance
-	Work = 1.45, -- the warm lamps on stands
+	Work = 0.9, -- the warm lamps on stands
 }
 
 type LampEntry = { l: Light, base: number, look: number? }
@@ -39,6 +52,8 @@ type Lamp = {
 	wide: number,
 	cone: number,
 	bay: boolean,
+	color: Color3,
+	tint: Color3,
 	gain: number,
 	entry: LampEntry?,
 }
@@ -91,9 +106,14 @@ function M.new(
 			local at = parent.Position - offset
 			if outside(at) == 0 then
 				local wide, gain: number? = light.Range, nil
-				if parent.Name == 'HBLight' and light.Range >= 42 then
+				if parent.Name == 'HBLight' and light.Range >= 42 and light.Angle > 30 then -- not the narrow beams
 					local bay = if (at - LOOK.Main.At).Magnitude < 2 then LOOK.Main else LOOK.Bays
 					wide, gain = math.max(light.Range, bay.Range), bay.Brightness
+					for _, low in LOOK.Low.At do
+						if math.abs(at.X - low.X) < 2 and math.abs(at.Z - low.Z) < 2 then
+							gain = LOOK.Low.Brightness
+						end
+					end
 				elseif parent.Name == 'LampLight' then
 					gain = LOOK.Work
 				end
@@ -105,6 +125,8 @@ function M.new(
 						wide = wide,
 						cone = light.Angle,
 						bay = wide > light.Range,
+						color = light.Color,
+						tint = if wide > light.Range then LOOK.BayColor else LOOK.WorkColor,
 						gain = gain,
 						entry = entries[light],
 					})
@@ -174,6 +196,7 @@ local function room(state: State, u: number, moteScale: number)
 			lamp.light.Brightness = lamp.base * gain
 		end
 		lamp.light.Range = if weak then lamp.range else math.lerp(lamp.range, lamp.wide, u)
+		lamp.light.Color = lamp.color:Lerp(lamp.tint, u)
 		if lamp.bay then
 			local open = not weak and not lamp.light.Shadows
 			lamp.light.Angle = if open then math.lerp(lamp.cone, math.max(lamp.cone, LOOK.Cone), u) else lamp.cone
