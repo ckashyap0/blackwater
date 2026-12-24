@@ -35,9 +35,18 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
 - **Scripts and texture ids changed on Floor 5, the lift and the yard.** Pull git first, and compare a live script with git before you write it.
 - **After any art or material change**, run `ServerStorage.ArtTools.WarmHolders.Build()` in Edit mode. Ryan's agent asks for this, so new models don't pop in when players join.
 
-## Now (24 December, 3:40 PM)
+## Now (24 December, 4:05 PM)
 
-- The normal usage rule applies. 24 December, 3:33 PM: 5-hour 8%, weekly 20%.
+- **Chinmay's answers, 24 December, about 3:58 PM**, after seeing all pictures in the lead chat: "Good for the decided ones and your pick for 1. Please finish the rest".
+  - Hall light: the new, darker version goes on for players (motion, with a real chase).
+  - Floor 4 machines C1 to C3 and the pump knob: approved, paint them (floor4-build, offline).
+  - Floor 3 batches 3 and 4: paint them after the game pictures (floor3). The lead gives the go before they stay on the live floor.
+  - Filter stand: three new shapes A, B, C in one picture. The lead picks if Chinmay has not when all other paint is done.
+  - Black water: old look stays until Chinmay has seen the game pictures.
+  - Yard truck: Truck_HubFront, Truck_HubRear and Truck_Chassis get their inside-out faces turned (yard).
+- **Studio line:** floor3 (playing), motion, yard. **Blender:** one bake at a time, floor3 and floor4-build take turns, none while frame times are read.
+- **Last save by us: v1963** (motion, light off, not published). v1930 to v1962 are not from our sessions.
+- The normal usage rule applies. 24 December, 4 PM: 5-hour 21%, weekly 22%.
 - **Our Studio may play today.** Chinmay said yes on 24 December, about 3:40 PM, while Ryan's agents hold `workspace.BW_PlayLock` (3 since 2:00 PM). Leave that lock as it is. Order: motion (hall light picture), then floor3 (black water old and new, grey batches 3 and 4 in, played, out again).
 - **Game saved v1929** (floor3, old floor in place, checked by the lead), not published. **Never roll back to v1926, v1927 or v1928:** they may be automatic saves with unfinished grey models on Floor 3. v1922 and v1923 are not from our sessions, nobody left a note about them. Floor 3 batch 3 was placed, played by numbers and taken out again (`tools/studio/r60b3/stations.py in|out`). Black water scripts are in, their models wait in `ServerStorage.BackupR60.D4_Kit`, so players see the old look. Hall light darker and less yellow, off. Nobody has seen either in the game.
 - `Jay4980_p` in the place is the Studio on this PC, not Ryan's.
