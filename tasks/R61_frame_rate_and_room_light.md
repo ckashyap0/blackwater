@@ -146,3 +146,10 @@ Part 2 (hall light) is not started. Its scripts are in git (f85a43c), not in Stu
 Next, in this order:
 1. Repeat the 8 Floor 3 spots once the view draws and no Blender bake runs (steps above), old and new side by side.
 2. The lead's answer on the hall look while Ryan's lighting work is open. If yes: compare the live scripts again, put `F3HallLook` and `FiltrationController` in Studio, take the three before and after pictures with the blackout and black water cases, measure with the switch on, then stop for Chinmay.
+
+## Hall look: offline part finished (motion, 23 December, evening)
+The lead said yes to going on, without editing `LightingTiersController`, `AssetWarmupController` or `LoadingScreen`.
+- Compared with live Studio (reads only): `AtmosphereController` is identical. `FiltrationController` in git is the live text plus the hall hooks, 8 places, nothing else.
+- **No change to `LightingTiersController` is needed.** It writes only lamp shadows, the bloom's on/off, the moon and particle rates. The look writes the bloom's strength, size and threshold, and never its on/off. Particle rates go through `MobilePerf`, as before. `AtmosphereController` writes these settings only at the surface and on the way down.
+- Switch `BWHallLook` is off by default and works in Studio only. Selene 0 errors, StyLua clean. The code has **never run**: not in Studio, no picture, no cost measured. Film grain and dark edges are not in it.
+- Next, when the view draws: check `workspace.BW_PlayLock`, repeat the 8 spots, then push `F3HallLook` (new) and `FiltrationController` (live must still be 19,525 characters), backup in `ServerStorage.BackupR61`, pictures from three spots in normal light, blackout and black water, measure on and off in the same playtest, save.
