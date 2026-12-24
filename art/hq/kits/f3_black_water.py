@@ -4,7 +4,7 @@ Photos: tasks/R63_bar/refs.md (tar seep, molasses on a road, oil stain on concre
 Studs here: x across the flow, y along it, the front is -y (Roblox -Z). Flat side on z 0, .12 high at most.
 FilmA/B/C  4.6 long, one every 4 studs, always in this order and never turned round. All three are cut from one line
            that wanders for 12 studs and then starts again, and so is their paint: outline and paint run on through every cut
-FilmHead   12.8 long: five bulges of different size, three uneven threads, and a tail that sinks into the body behind
+FilmHead   the front: streams of different width and reach that part and meet, loose drops beside it, a tail that sinks into the body
 FilmPool   over the drain. It dips in the middle so the bars of a grating stand just out of it
 FilmEdge, FilmEdgeB   for D3: 12.5 wide, two ragged fronts. The last .8 stud at both ends is the same on both, in
            outline and in paint, so they fit each other in any order. Each has its own maps (M10)
@@ -46,7 +46,7 @@ def grid(w, l):
 
 
 def contour(X, Y, F):
-    """Longest closed line where F = 0 (F > 0 is wet)."""
+    """Closed lines where F = 0 (F > 0 is wet), longest first: the outline, holes in it, loose drops."""
     nxt, H, W = {}, *F.shape
 
     def cut(a, b):
@@ -63,7 +63,7 @@ def contour(X, Y, F):
                 (downs if S[a] else ups).append((min(a, b), max(a, b)))
         for u, d in zip(ups, downs):
             nxt[d] = u                       # wet side stays on one hand all the way round
-    best = []
+    loops = []
     while nxt:
         start = here = next(iter(nxt))
         line = []
@@ -72,9 +72,9 @@ def contour(X, Y, F):
             here = nxt.pop(here)
             if here == start:
                 break
-        if len(line) > len(best):
-            best = line
-    return np.array(best)
+        if len(line) > 12:
+            loops.append(np.array(line))
+    return sorted(loops, key=len, reverse=True)
 
 
 def resample(p, step, closed=True):
@@ -112,31 +112,38 @@ def capsule(X, Y, a, b, ra, rb):
     return np.hypot(X - ax - dx * t, Y - ay - dy * t) - (ra + (rb - ra) * t)
 
 
+# half width of the body at s = 0, 1, 2 ... 11 studs from the drain, right and left. FilmA is broad, FilmB narrow,
+# FilmC bulges late on one side. All joints (0, 4, 8) are about as wide as the line on average: never a waist
+KNOTS = {1: (2.12, 2.46, 2.36, 2.10, 2.12, 2.18, 1.96, 1.86, 2.08, 2.04, 2.34, 2.50),
+         -1: (2.10, 2.06, 2.30, 2.50, 2.14, 1.84, 1.90, 2.16, 2.14, 2.46, 2.16, 1.98)}
+
+
 def side(which, s):
-    """Half width of the body on one side (-1 or 1), s studs from the drain. The seeds were picked by body_fit()."""
-    seed = SIDES[which > 0]
-    return 1.96 + .20 * waves(seed, ROUND, 1, 4)(s) + .055 * waves(seed + 500, ROUND, 5, 13)(s)
+    """Half width of the body on one side (-1 or 1), s studs from the drain. Starts again after ROUND."""
+    s = np.asarray(s, float) % ROUND
+    k, i = np.array(KNOTS[which]), np.floor(s).astype(int)
+    a, b, c, d = (k[(i + n) % 12] for n in (-1, 0, 1, 2))
+    t = s - i
+    slow = b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
+    lean = np.sin(np.pi * (s % 4) / 4) ** 2 * LEAN[which][np.floor(s / 4).astype(int) % 3] if LEAN else 0
+    return slow + .035 * waves(300 + which, ROUND, 5, 13)(s) + lean
 
 
-SIDES = (1289, 169)
-CUTS = np.array([-.3, 0, .3, 3.7, 4, 4.3, 7.7, 8, 8.3])
+LEAN = {}
 
 
-def body_fit(tries=1500):
-    """Seeds whose line does not come back after one piece, and is not pinched or fat at the cuts (the head covers 2.0)."""
-    global SIDES
-    keep, s, good = SIDES, np.arange(0, ROUND, .05), []
-    for seed in range(1, tries):
-        SIDES = (seed, seed)
-        w, at = side(1, s), side(1, CUTS)
-        if w.min() < 1.6 or w.max() > 2.42 or at.max() > 2.02:
-            continue
-        v = w - w.mean()
-        again = max(abs((v * np.roll(v, k)).mean() / (v * v).mean()) for k in (80, 160))
-        joints = side(1, np.array([0, 4, 8]))
-        good.append((again - 2 * joints.std() - 1.5 * v.std() + abs(joints.mean() - w.mean()), seed))
-    SIDES = keep
-    return sorted(good)[:6]
+def even_out():
+    """Roblox puts a part down by the middle of its box, so each piece must reach equally far left and right."""
+    LEAN.update({1: np.zeros(3), -1: np.zeros(3)})
+    for _ in range(40):
+        for k in range(3):
+            q = np.linspace(4 * k - OVER, 4 * k + 4 + OVER, 260)
+            off = side(1, q).max() - side(-1, q).max()
+            LEAN[1][k] -= off * .5
+            LEAN[-1][k] += off * .5
+
+
+even_out()
 
 
 def body(k):
@@ -146,31 +153,34 @@ def body(k):
     return np.vstack([np.stack([side(1, s), y], 1), np.stack([-side(-1, s), y], 1)[::-1]])
 
 
-# where each thread runs: x, y, half width
-THREADS = (((-.62, -3.7, .34), (-.70, -4.55, .20), (-.56, -5.10, .16), (-.62, -5.62, .19)),
-           ((1.42, -2.1, .30), (1.52, -2.86, .17), (1.44, -3.24, .18)),
-           ((.62, -3.3, .26), (.74, -4.02, .16), (.90, -4.40, .16)))
-TIPS = [t[-1][:2] for t in THREADS]
-# the bulges: x, y, half width, half length, lean. The left one has no thread
-LOBES = ((-.62, -2.35, .98, 1.98, .06), (1.36, -1.05, .88, 1.50, -.04), (-1.62, .15, .66, 1.42, .12), (.52, -2.75, .56, .98, -.10),
-         (2.02, .55, .40, 1.0, -.05))
-TAIL = 7.0                           # back end of the head
+# the front. Each point: x, y, half width. A broad slow mass on one side; on the other a rivulet that winds ahead and
+# ends in a puddle of its own. They touch once and leave a bare spot. Never streams side by side: those are fingers
+STREAMS = (((-.80, .2, 1.55), (-1.12, -1.5, 1.36), (-.86, -2.9, 1.10)),
+           ((1.30, .3, .90), (1.78, -1.2, .46), (1.42, -2.3, .33), (1.05, -3.2, .32), (1.22, -4.2, .34), (1.62, -5.0, .50), (1.36, -5.55, .74)),
+           ((1.15, -2.9, .32), (.10, -2.75, .46)),
+           ((1.90, 1.9, .85), (2.16, .7, .60)),
+           ((-1.70, -.3, .9), (-2.16, .5, .62)))
+# beside it: a small puddle and loose drops. x, y, half width, half length
+DROPS = ((-.62, -4.75, .52, .33), (2.42, -3.30, .28, .40), (-2.30, -3.35, .20, .24), (-.05, -5.45, .17, .17))
+TAIL = 6.4                           # back end of the head
 SINK = 2.3                           # over this length the tail narrows and sinks, so nothing of it shows on the body
 
 
 def head_shape():
-    X, Y = grid(6.4, 15)
+    X, Y = grid(7, 14.4)
     back = np.clip((Y - (TAIL - SINK)) / SINK, 0, 1)
-    wide = 2.27 + .07 * np.sin(Y * 1.15 + .6) + .04 * np.sin(Y * 2.7) + np.where(X > 0, .05 * np.sin(Y * 1.9 + 2), .06 * np.sin(Y * .8))
-    front = np.clip(2.2 - Y, 0, 9)                                # the sheet runs to a round point under the bulges
-    F = np.maximum(np.abs(X) - (wide * (1 - .62 * back ** 1.6) - .30 * front ** 1.6), Y - TAIL)
-    for x, y, a, b, lean in LOBES:
-        u, v = (X - x) * math.cos(lean) + (Y - y) * math.sin(lean), (Y - y) * math.cos(lean) - (X - x) * math.sin(lean)
-        F = soft_min(F, (np.sqrt((u / a) ** 2 + (v / b) ** 2 + 1e-9) - 1) * min(a, b), .20)
-    for path in THREADS:
-        for n, (a, b) in enumerate(zip(path, path[1:])):
-            F = soft_min(F, capsule(X, Y, a[:2], b[:2], a[2], b[2]), .08 if n else .24)
-    return X, Y, -F + .03 * speckle(5, 1.5)(X, Y) * np.clip((TAIL - Y) / 1.5 - .3, 0, 1)
+    wide = 2.36 + .07 * np.sin(Y * 1.15 + .6) + .04 * np.sin(Y * 2.7) + np.where(X > 0, .05 * np.sin(Y * 1.9 + 2), .06 * np.sin(Y * .8))
+    F = np.maximum(np.abs(X) - wide * (1 - .62 * back ** 1.6), Y - TAIL)
+    F = -soft_min(-F, Y - .6 + .5 * np.sin(X * 1.3 + 1), .8)      # the sheet ends in an uneven line, the streams go on from it
+    for path in STREAMS:
+        G = np.full_like(X, 9.0)
+        for a, b in zip(path, path[1:]):
+            G = soft_min(G, capsule(X, Y, a[:2], b[:2], a[2], b[2]), .14)
+        F = soft_min(F, G, .34)
+    F = F - .035 * speckle(5, 1.5)(X, Y) * np.clip((TAIL - Y) / 1.5 - .3, 0, 1)
+    for x, y, a, b in DROPS:
+        F = np.minimum(F, (np.hypot((X - x) / a, (Y - y) / b) - 1) * min(a, b))
+    return X, Y, -F
 
 
 def pool_shape():
@@ -205,6 +215,7 @@ def edge_front(x, second=False):
 
 
 BODY = ('FilmA', 'FilmB', 'FilmC')
+SHIFT = np.zeros(2)
 
 
 def outlines():
@@ -212,7 +223,13 @@ def outlines():
     for k, name in enumerate(BODY):
         out[name] = body(k)
     for name, make in (('FilmHead', head_shape), ('FilmPool', pool_shape)):
-        out[name] = contour(*make())
+        loops = contour(*make())
+        if name == 'FilmPool':
+            out[name] = loops[0]
+            continue
+        lo, hi = np.vstack(loops).min(0), np.vstack(loops).max(0)
+        SHIFT[:] = (lo + hi) / 2                                 # the middle of its box, see even_out()
+        out[name] = [q - SHIFT for q in loops]
     x = np.linspace(-WIDE / 2, WIDE / 2, 900)
     for name in ('FilmEdge', 'FilmEdgeB'):
         front = np.stack([x, edge_front(x, name == 'FilmEdgeB')], 1)
@@ -221,7 +238,9 @@ def outlines():
 
 
 def to_line(points, line, closed=True):
-    """Distance from each point to a polyline."""
+    """Distance from each point to a polyline, or to the nearest of several."""
+    if isinstance(line, list):
+        return np.min([to_line(points, q, closed) for q in line], 0)
     a = line
     b = np.roll(line, -1, 0) if closed else line[1:]
     a = a if closed else line[:-1]
@@ -235,6 +254,8 @@ def to_line(points, line, closed=True):
 
 
 def inside(points, line):
+    if isinstance(line, list):                                   # a hole counts as outside, a drop as inside
+        return np.logical_xor.reduce([inside(points, q) for q in line])
     x, y = points.T
     hit = np.zeros(len(points), bool)
     for (x0, y0), (x1, y1) in zip(line, np.roll(line, -1, 0)):
@@ -246,6 +267,7 @@ def inside(points, line):
 def plan(name, line, rim_step, ring_step, core_step):
     """Corner points of one sheet: rim, a ring .4 inside it, a loose grid in the middle. Returns points, rim edges, distance, height."""
     edge = name.startswith('FilmEdge')
+    parts = None
     if edge:
         front = resample(line[:-2], rim_step, False)
         front[0, 1] = front[-1, 1] = edge_front(-WIDE / 2)       # both ends exactly alike
@@ -256,12 +278,14 @@ def plan(name, line, rim_step, ring_step, core_step):
         rim = np.vstack([front, np.stack([np.full(4, WIDE / 2), y], 1), back, np.stack([np.full(4, -WIDE / 2), y[::-1]], 1)])
         wet = front
     else:
-        rim = wet = bend_sample(line, *rim_step) if name == 'FilmHead' else resample(line, rim_step)
-    fine = resample(wet, .05, not edge)
+        parts = [bend_sample(q, *rim_step) for q in line] if name == 'FilmHead' else [resample(line, rim_step)]
+        rim = wet = np.vstack(parts)
+    fine = [resample(q, .05) for q in parts] if parts else resample(wet, .05, False)
+    shape = parts or rim
     pts = [rim]
 
     def add(cand, near, low):
-        cand = cand[inside(cand, rim)]
+        cand = cand[inside(cand, shape)]
         cand = cand[to_line(cand, fine, not edge) >= low]
         if edge:
             cand = cand[np.abs(cand[:, 0]) < WIDE / 2 - .3]
@@ -269,17 +293,21 @@ def plan(name, line, rim_step, ring_step, core_step):
         for c in cand:
             if min(np.linalg.norm(q - c, axis=1).min() for q in pts if len(q)) >= near:
                 pts.append(c[None])
-    if name == 'FilmHead':                                       # a spine down each thread, so it is round and not a flat strip
-        for path in THREADS:
-            add(resample(np.array(path)[1:, :2], .36, False), .3, .22)
-    lines = resample(wet, ring_step, not edge)
-    d = np.roll(lines, -1, 0) - np.roll(lines, 1, 0)
-    if edge:
-        d[0], d[-1] = lines[1] - lines[0], lines[-1] - lines[-2]
-    nrm = np.stack([-d[:, 1], d[:, 0]], 1) / np.linalg.norm(d, axis=1)[:, None]
-    if not inside(lines[len(lines) // 2:][:1] + nrm[len(lines) // 2:][:1] * .05, rim)[0]:
-        nrm = -nrm
-    add(lines + nrm * FADE, ring_step * .62, FADE * .93)
+    if name == 'FilmHead':                                       # a spine down each stream and a middle in each drop: without one the paint takes it all for rim
+        for path in STREAMS:
+            add(resample(np.array(path)[:, :2], .42, False) - SHIFT, .34, .16)
+        add(np.array(DROPS)[:, :2] - SHIFT, .1, .1)
+    for q in parts or [wet]:
+        lines = resample(q, ring_step, not edge)
+        if len(lines) < 5:
+            continue
+        d = np.roll(lines, -1, 0) - np.roll(lines, 1, 0)
+        if edge:
+            d[0], d[-1] = lines[1] - lines[0], lines[-1] - lines[-2]
+        nrm = np.stack([-d[:, 1], d[:, 0]], 1) / np.linalg.norm(d, axis=1)[:, None]
+        if inside(lines + nrm * .05, shape).mean() < .5:
+            nrm = -nrm
+        add(lines + nrm * FADE, ring_step * .62, FADE * .93)
     lo, hi = rim.min(0), rim.max(0)
     gx, gy = np.meshgrid(np.arange(lo[0], hi[0], core_step), np.arange(lo[1], hi[1], core_step * .87))
     gx = gx + (np.arange(gx.shape[0])[:, None] % 2) * core_step / 2
@@ -301,23 +329,21 @@ def plan(name, line, rim_step, ring_step, core_step):
         lift = dist
         ends = 2 + OVER - np.abs(P[:, 1])
     if name == 'FilmHead':
-        ends = line[:, 1].max() - P[:, 1]
+        ends = rim[:, 1].max() - P[:, 1]
     H = HIGH * (1 - (1 - np.clip(lift / 1.5, 0, 1)) ** 2)
-    if name == 'FilmHead':                                       # the threads are narrow: they rise faster and swell at the tip
-        thread = np.clip((-1.0 - P[:, 1]) / 1.2, 0, 1)
-        fast = HIGH * .8 * (1 - (1 - np.clip(lift / .6, 0, 1)) ** 2)
-        H = np.maximum(H, fast * thread)
-        near = np.exp(-(np.linalg.norm(P[:, None] - np.array(TIPS), axis=2).min(1) / .5) ** 2)
-        H = np.maximum(H, HIGH * near * np.clip(lift / .3, 0, 1))
+    if name == 'FilmHead':                                       # the streams are narrow: they rise faster
+        fast = HIGH * .85 * (1 - (1 - np.clip(lift / .5, 0, 1)) ** 2)
+        H = np.maximum(H, fast * np.clip((2.0 - P[:, 1]) / 1.5, 0, 1))
         H = H * np.clip(ends / SINK, .15, 1)
     if name == 'FilmPool':                                       # iron bars at .05 stand out of it here
         dip = np.clip(np.linalg.norm(P / [1.35, 1.1], axis=1), 0, 1.35) / 1.35
         H = np.minimum(H, .03 + .09 * dip ** 2)
-    return P, len(rim), dist, H, ends
+    size = [len(q) for q in parts] if parts else [len(rim)]
+    return P, size, dist, H, ends
 
 
 STEPS = {'FilmA': (.24, .42, .66), 'FilmB': (.24, .42, .66), 'FilmC': (.24, .42, .66),
-         'FilmHead': ((.10, .34, .42), .62, 1.15), 'FilmPool': (.32, .48, .74), 'FilmEdge': (.22, .48, 1.0), 'FilmEdgeB': (.22, .48, 1.0)}
+         'FilmHead': ((.13, .42, .50), .74, 1.3), 'FilmPool': (.32, .48, .74), 'FilmEdge': (.22, .48, 1.0), 'FilmEdgeB': (.22, .48, 1.0)}
 
 
 def picture(path):
@@ -327,17 +353,23 @@ def picture(path):
     d = ImageDraw.Draw(im)
     for (name, line), at in zip(outlines().items(), ((250, 260), (740, 260), (1230, 260), (270, 1010), (850, 780), (700, 1540), (700, 1600))):
         s = k if not name.startswith('FilmEdge') else 90
-        P, n, _, H, _ = plan(name, line, *STEPS[name])
-        rim = P[:n]
-        d.polygon([(at[0] + x * s, at[1] + y * s * (1 if not name.startswith('FilmEdge') else .3)) for x, y in line], fill=(14, 13, 12))
+        P, size, _, H, _ = plan(name, line, *STEPS[name])
+        n = sum(size)
+        rim = P[:size[0]]
+        for q in line if isinstance(line, list) else [line]:
+            bare = isinstance(line, list) and q is not line[0] and inside(q[:1], line[0])[0]
+            d.polygon([(at[0] + x * s, at[1] + y * s * (1 if not name.startswith('FilmEdge') else .3)) for x, y in q], fill=(92, 94, 90) if bare else (14, 13, 12))
         for q, h in zip(P, H):
             c = int(80 + 175 * h / HIGH)
             x, y = at[0] + q[0] * s, at[1] + q[1] * s * (1 if not name.startswith('FilmEdge') else .3)
             d.ellipse((x - 2, y - 2, x + 2, y + 2), fill=(c, c // 2, 40))
-        lo, hi = line.min(0), line.max(0)
-        d.text((at[0] - 60, at[1] + 235 if not name.startswith('FilmEdge') else 1618), '%s %.2f x %.2f, about %d triangles' % (name, *(hi - lo), 2 * len(P) - 2 - n), fill=(255, 255, 255))
+        lo, hi = P[:n].min(0), P[:n].max(0)
+        tri = 2 * len(P) - 2 - n
+        if isinstance(line, list):                               # each drop is a sheet of its own, each hole costs two more
+            tri = sum(2 if inside(q[:1], line[0])[0] else -2 for q in line[1:]) + 2 * len(P) - 2 - n
+        d.text((at[0] - 60, at[1] + 235 if not name.startswith('FilmEdge') else 1618), '%s %.2f x %.2f, about %d triangles' % (name, *(hi - lo), tri), fill=(255, 255, 255))
         long = np.linalg.norm(rim - np.roll(rim, -1, 0), axis=1).max()
-        print('%-9s %.2f x %.2f  rim %d points, longest side %.2f, %d triangles, high %.3f' % (name, *(hi - lo), n, long, 2 * len(P) - 2 - n, H.max()))
+        print('%-9s %.2f x %.2f  rim %d points, longest side %.2f, %d triangles, high %.3f' % (name, *(hi - lo), n, long, tri, H.max()))
     im.save(path)
 
 
@@ -345,9 +377,15 @@ def picture(path):
 def sheet_prop(name, line):
     from mathutils.geometry import delaunay_2d_cdt
     p = Prop(name, 'floor', texture_set=KIT + name[4:] if name.startswith('FilmEdge') else KIT, density_class='machine')
-    P, n, dist, H, ends = plan(name, line, *STEPS[name])
-    edges = [(i, (i + 1) % n) for i in range(n)]
-    co, _, faces, origin, _, _ = delaunay_2d_cdt([Vector(q) for q in P], edges, [], 1, 1e-6)
+    P, size, dist, H, ends = plan(name, line, *STEPS[name])
+    edges, at0 = [], 0
+    for n in size:
+        edges += [(at0 + i, at0 + (i + 1) % n) for i in range(n)]
+        at0 += n
+    co, _, faces, origin, _, _ = delaunay_2d_cdt([Vector(q) for q in P], edges, [], 0, 1e-6)
+    loops = [P[sum(size[:i]):sum(size[:i + 1])] for i in range(len(size))]
+    mid = np.array([np.mean([co[i] for i in f], 0) for f in faces])
+    faces = [f for f, ok in zip(faces, inside(mid, loops)) if ok]
     if len(co) != len(P):
         raise RuntimeError(name + ': the outline crosses itself')
     b, mi, uv = p.bm(), p._mat({'FilmEdge': 'Tide', 'FilmEdgeB': 'TideB'}.get(name, name if name in BODY else 'Film')), p.bm().loops.layers.uv['Design']
@@ -403,34 +441,27 @@ def black_water(nb, repeat=0, second=False, piece=None):
         shift.inputs[1].default_value = (-repeat, 0, 0)
         t = nb.math('DIVIDE', nb.add(nb.xyz(studs)[0], repeat / 2), repeat)
         return nb.mixf(t, a, nb.noise(1 / size, detail, .55, vec=shift.outputs[0], seed=seed))
-    slow, mid, fine = noise(1.7, 2, 3.1), noise(.55, 3, 6.3), noise(.13, 4, 9.7)
-    thin = nb.add(d, nb.add(nb.mul(nb.sub(mid, .5), .22), nb.mul(nb.sub(fine, .5), .05)))
+    slow, mid, fine = noise(2.1, 1, 3.1), noise(.55, 3, 6.3), noise(.13, 4, 9.7)
+    thin = nb.add(d, nb.add(nb.mul(nb.sub(mid, .5), .07), nb.mul(nb.sub(fine, .5), .02)))
     # the mesh rim itself is always clear, whatever the noise says
-    wet = nb.mul(nb.smooth(thin, .07, .16), nb.smooth(d, .0, .06))
+    wet = nb.mul(nb.smooth(thin, .015, .06), nb.smooth(d, .0, .04))
     if piece is not None:                                        # outline and paint are the same on both sides of a cut: a hair of fade hides the edge
         wet = nb.mul(wet, nb.smooth(end, .0, .10))
     elif not repeat:                                             # the head's tail thins out over the body
         wet = nb.mul(wet, nb.smooth(nb.add(end, nb.mul(nb.sub(mid, .5), .4)), .15, 1.1))
     nb.opaque = wet
-    rim = nb.smooth(thin, .30, .10)
-    if piece is None and not repeat:                             # no brown rim where the tail lies on the body
-        rim = nb.mul(rim, nb.smooth(end, SINK, SINK + 1.5))
-    col = nb.mixc(nb.mul(slow, .6), (.0085, .0080, .0075), (.0150, .0125, .0105))
-    col = nb.mixc(nb.mul(rim, .75), col, (.034, .017, .009))
-    rough = nb.add(.10, nb.mul(nb.smooth(mid, .45, .75), .06))
-    dull = nb.smooth(thin, .42, .12)
-    if piece is None and not repeat:
-        dull = nb.mul(dull, nb.smooth(end, SINK, SINK + 1.5))
-    rough = nb.mixf(dull, rough, .5)
-    # skins and specks that ride on it: a few dull islands
-    skin = nb.mul(nb.smooth(noise(.8, 5, 14.2), .62, .70), nb.smooth(d, .5, .9))
-    rough = nb.mixf(nb.mul(skin, .7), rough, .42)
-    col = nb.mixc(nb.mul(skin, .5), col, (.030, .024, .019))
+    calm = nb.smooth(end, SINK, SINK + 1.5) if piece is None and not repeat else 1.0    # no edge where the tail lies on the body
+    # the wet edge: a thin bright line, broken here and there, where the liquid curls down to the floor
+    line = nb.mul(nb.mul(nb.smooth(thin, .035, .07), nb.smooth(thin, .15, .09)), nb.mul(nb.smooth(mid, .34, .52), calm))
+    col = nb.mixc(slow, (.0100, .0096, .0092), (.0190, .0172, .0155))
+    col = nb.mixc(nb.mul(line, .8), col, (.115, .098, .078))
+    rough = nb.add(.16, nb.mul(slow, .16))                       # smooth, but never so sharp that a lamp is one dot in a black hole
     if repeat:                                                   # the big front carries silt in long drifts, laid differently on its two pieces
         silt = nb.mul(nb.smooth(nb.add(nb.mul(noise(2.6, 3, 25.4), .8), nb.mul(fine, .2)), .47, .56), nb.smooth(d, .2, .6))
         col = nb.mixc(silt, col, (.048, .039, .028))
         rough = nb.mixf(nb.mul(silt, .5), rough, .34)
-    height = nb.add(nb.mul(slow, 13.0), nb.add(nb.mul(mid, 2.4), nb.mul(skin, .12)))
+    bead = nb.mul(nb.smooth(d, .0, .30), calm)
+    height = nb.add(nb.mul(slow, 34.0), nb.mul(bead, 22.0))
     return col, rough, 0.0, height
 
 
@@ -453,20 +484,22 @@ def stain_map():
     a = np.array(img.pixels[:], np.float32).reshape(h, w, 4)
     had = set(bpy.data.objects)
     bpy.ops.import_scene.fbx(filepath=os.path.join(OUT, KIT + '.fbx'), use_image_search=False)
-    keep = np.ones((h, w), np.float32)
+    keep, deep, blot = np.ones((h, w), np.float32), np.ones((h, w), np.float32), np.zeros((h, w), np.float32)
+    big, small = speckle(71, 1.6), speckle(72, .45)
     for o in [o for o in bpy.data.objects if o not in had and o.type == 'MESH']:
         name = next((n for n in BODY if n in o.name), None)
         if not name:
             continue
         me = o.data
         co = np.array([o.matrix_world @ v.co for v in me.vertices])
-        y = co[:, 1]
+        y, k = co[:, 1], BODY.index(name)
+        across = co[:, 0] / (y.max() - y.min()) * (4 + 2 * OVER)
         t = (y - y.min()) / (y.max() - y.min()) * (4 + 2 * OVER)
         uv = me.uv_layers.active.data
         me.calc_loop_triangles()
         for tri in me.loop_triangles:
             p = np.array([uv[i].uv for i in tri.loops]) * (w, h)
-            v = np.array([t[i] for i in tri.vertices])
+            v, u = np.array([t[i] for i in tri.vertices]), np.array([across[i] for i in tri.vertices])
             lo, hi = np.floor(p.min(0)).astype(int) - 3, np.ceil(p.max(0)).astype(int) + 4
             lo, hi = np.maximum(lo, 0), np.minimum(hi, (w, h))
             X, Y = np.meshgrid(np.arange(lo[0], hi[0]) + .5, np.arange(lo[1], hi[1]) + .5)
@@ -475,11 +508,21 @@ def stain_map():
             hit = (q[..., 0] > -.02) & (q[..., 1] > -.02) & (q.sum(-1) < 1.02)
             at = v[0] + q[..., 0] * (v[1] - v[0]) + q[..., 1] * (v[2] - v[0])
             out = np.minimum(at, 4 + 2 * OVER - at)
-            part = keep[lo[1]:hi[1], lo[0]:hi[0]]
-            part[hit] = np.clip(out[hit] / (2 * OVER), 0, 1)
-    dark = a[..., :3].mean(-1, keepdims=True)
-    tone = np.array([.150, .122, .092], np.float32) * (1 + 1.1 * (dark - dark[a[..., 3] > .5].mean()) / .1).clip(.75, 1.35)
-    to_bpy(KIT + '_StainOverlay', np.flipud(np.concatenate([tone, (a[..., 3] * keep)[..., None]], 2)).astype(np.float32), 'sRGB',
+            box = np.s_[lo[1]:hi[1], lo[0]:hi[0]]
+            keep[box][hit] = np.clip(out[hit] / (2 * OVER), 0, 1)
+            x = (u[0] + q[..., 0] * (u[1] - u[0]) + q[..., 1] * (u[2] - u[0]))[hit]
+            s = 4 * k + 4 + OVER - at[hit]
+            deep[box][hit] = np.minimum(side(1, s) - x, side(-1, s) + x)
+            m = np.clip((s - ROUND + 2) / (2 - OVER), 0, 1)      # like the paint: the end of the line melts into its start
+            blot[box][hit] = (1 - m) * (big(x, s) + .5 * small(x, s)) + m * (big(x, s - ROUND) + .5 * small(x, s - ROUND))
+    # it dries from the edge in: a thin dark line stays along the ragged edge, a second fainter one inside it, the middle is uneven
+    d = deep + .05 * blot
+    line = np.exp(-((d - .10) / .045) ** 2) + .45 * np.exp(-((d - .42 - .10 * blot) / .05) ** 2)
+    middle = np.clip(.42 + .30 * blot, .06, .85) * np.clip(d / .08, 0, 1)
+    cover = np.clip(np.maximum(middle, line * np.clip(1.05 + .25 * blot, .5, 1)), 0, 1) * (d > .02)
+    line = np.clip(line, 0, 1)[..., None]
+    tone = np.array([.120, .098, .074], np.float32) * (1 - line) + np.array([.030, .023, .017], np.float32) * line
+    to_bpy(KIT + '_StainOverlay', np.flipud(np.concatenate([tone, (cover * keep)[..., None]], 2)).astype(np.float32), 'sRGB',
            save=os.path.join(OUT, KIT + '_StainOverlay.png'))
     to_bpy(KIT + '_StainRough', np.full((64, 64), .86, np.float32), 'Non-Color', save=os.path.join(OUT, KIT + '_StainRough.png'))
 

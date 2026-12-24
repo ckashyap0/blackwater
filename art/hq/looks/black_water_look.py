@@ -204,10 +204,10 @@ def render(delivery, out, quick):
 
     sc.render.engine = 'CYCLES'
     sc.cycles.device = 'CPU'
-    sc.cycles.samples = 24 if quick else 96
+    sc.cycles.samples = 32 if quick else 96
     sc.cycles.use_denoising = True
     sc.cycles.transparent_max_bounces = 12
-    sc.render.resolution_x, sc.render.resolution_y = (480, 320) if quick else (1200, 800)
+    sc.render.resolution_x, sc.render.resolution_y = (960, 640) if quick else (1200, 800)
     sc.view_settings.view_transform = 'AgX'
     sc.world = bpy.data.worlds.new('Dark')
     sc.world.use_nodes = True
