@@ -45,7 +45,11 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
   - Filter stand: **Chinmay picked shape A** (24 December, about 5:10 PM; `R63_bar/stand_abc.jpg` on floor3's branch). floor3 finishes and paints it with batch 3. OPEN, SHUT and the number plate at least as large as on the old stand.
   - Black water: old look stays until Chinmay has seen the game pictures.
   - Yard truck: **done**, v1971, seen in Play (`R63_bar/truck_wheels_before_after.jpg`).
-- **Studio line:** floor3 (one blackout picture), motion (why Floor 3 shows twice the triangles of 23 December). **Blender:** one bake at a time, floor3 and floor4-build take turns, none while frame times are read.
+- **Studio line:** floor3 (one blackout picture), motion (after the reset: Studio restart and the triangle count again). **Blender:** one bake at a time, floor3 and floor4-build take turns, none while frame times are read.
+- **Paused at 79% of the 5-hour limit** (24 December, 5:28 PM). lead, floor3 and floor4-build are on the resume list for 7:20 PM. After the reset the lead does this:
+  1. motion: restart Studio (check that nothing is unsaved first), run `tools/studio/r61/wall_test.luau`, read the eight Floor 3 spots again. Studio draws what walls hide since some time after 23 December, so Floor 3 shows twice the triangles (end of `R61_frame_rate_and_room_light.md`). Bar line P3 is not judged before that.
+  2. floor4-build: the SET lever is accepted by eye. The green dial mark is hard to see where it lies on the black rim: put it on the white face or make it lighter, a player must find it at 6 studs by torch.
+  3. floor3: paints batch 3 with stand A, then batch 4. One bake at a time with floor4-build.
 - **Last save by us: v1973** (floor3, 4:57 PM: hall light on, truck repaired, old Floor 3, not published). v1930 to v1962 are not from our sessions.
 - **Black water seen in the game** (`R63_bar/batch2_in_game.jpg` on floor3's branch). The lead asked Chinmay: should players get the new look? Old look until the answer.
 - The normal usage rule applies. 24 December, 4 PM: 5-hour 21%, weekly 22%.
