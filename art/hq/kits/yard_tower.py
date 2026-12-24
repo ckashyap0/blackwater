@@ -37,9 +37,10 @@ def nut(p, c, n, r=.05): flat(p.lathe_dir(B, np.array(c, float), np.array(n, flo
 
 def wheel_at(p, s):
     q = [(.64, .0), (.82, -.01), (.98, .01)]+[(WR-.1+.1*math.sin(t), .13-.1*math.cos(t)) for t in np.linspace(.35, math.pi/2, 5)]
-    prof = q+[e for g in (.18, .3) for e in ((WR, g-.014), (WR-.028, g-.012), (WR-.028, g+.012), (WR, g+.014))]+[(c, .48-h) for c, h in reversed(q)]
+    back = [q[0], q[2], q[3], q[5], q[7]]                                                # the inner wall is hardly seen: fewer rings
+    prof = q+[e for g in (.18, .3) for e in ((WR, g-.014), (WR-.028, g-.012), (WR-.028, g+.012), (WR, g+.014))]+[(c, .48-h) for c, h in reversed(back)]
     p.disc_x(R, (s*1.62, WR, AX), prof, s, 36)
-    p.disc_x(Y, (s*1.62, WR, AX), [(.69, .45), (.665, .468), (.64, .46), (.6, .41), (.56, .3), (.55, .25), (.55, .14), (.57, .09), (.62, .03)], s, 32)
+    p.disc_x(Y, (s*1.62, WR, AX), [(.69, .45), (.665, .468), (.64, .46), (.6, .41), (.56, .3), (.55, .14), (.57, .09), (.62, .03)], s, 32)
     p.disc_x(Y, (s*1.62, WR, AX), [(.56, .2), (.46, .27), (.34, .29), (.3, .265), (.23, .265), (.2, .285), (.195, .34), (.175, .38), (.13, .4), (0, .41)], s, 32)
     for i in range(5): a = TAU*i/5; nut(p, (s*1.905, WR+.38*math.sin(a), AX+.38*math.cos(a)), (s, 0, 0), .055)
     # mudguard: a rolled sheet on three stays
@@ -52,7 +53,7 @@ def jack(p, x, z):
     """Screw jack: sleeve on the frame, threaded leg, swivel pad, crank."""
     s = 1 if x > 0 else -1; p.bx(D, (min(s*1.0, x), 1.12, z-.09), (max(s*1.0, x), 1.3, z+.09), .02, 1)
     up(p, Y, [(.0, .86), (.12, .86), (.13, .88), (.13, 1.9), (.12, 1.92), (.05, 1.95), (0, 1.95)], at=(x, 0, z), seg=12)
-    prof = [(0, .08)]+[q for i in range(7) for q in ((.05, .1+.11*i), (.07, .155+.11*i))]+[(.05, .87)]; up(p, G, prof, at=(x, 0, z), seg=12)
+    prof = [(0, .08)]+[q for i in range(5) for q in ((.05, .1+.154*i), (.07, .177+.154*i))]+[(.05, .87)]; up(p, G, prof, at=(x, 0, z), seg=12)
     p.bx(G, (x-.24, 0, z-.24), (x+.24, .05, z+.24), .015, 1); up(p, G, [(.13, .04), (.13, .09), (.08, .14), (0, .14)], at=(x, 0, z), seg=12)
     p.rod(G, [(x, 1.93, z), (x, 2.04, z), (x+s*.04, 2.08, z), (x+s*.3, 2.08, z), (x+s*.34, 2.12, z), (x+s*.34, 2.34, z)], .035, 8); up(p, D, [(0, 2.16), (.05, 2.16), (.06, 2.2), (.06, 2.38), (.04, 2.42), (0, 2.42)], at=(x+s*.34, 0, z), seg=10)
 
