@@ -14,7 +14,7 @@ FRAME, SAGE, SAGEDARK, RED, IRON = (.062, .088, .072), (.175, .205, .16), (.045,
 CREAM, GREEN = (.42, .37, .25), (.07, .13, .095)
 
 
-def flat(nb, im, x0, y0, w, h):
+def laid(nb, im, x0, y0, w, h):
     """A drawing laid on a level face, by position in studs."""
     p = studs(nb); v = nb.n('ShaderNodeCombineXYZ', 0, X=nb.mul(nb.sub(p[0], x0), 1 / w), Y=nb.mul(nb.sub(p[1], y0), 1 / h), Z=0.0)
     return nb.xyz(nb.n('ShaderNodeTexImage', 'Color', _image=im, _extension='CLIP', _interpolation='Cubic', Vector=v))[0]
@@ -89,7 +89,7 @@ def tins(nb, seed=0.0, cans=(), drips=()):
 
 def sheet_flat(nb, seed=0.0, ink=None, box=None, rings=()):
     pos = studs(nb); big, fine = nb.noise(9, 6, .65, seed=seed), nb.noise(60, 5, .6, seed=seed + 1); col = nb.mixc(big, (.36, .32, .22), (.52, .47, .34)); col = nb.mixc(nb.smooth(fine, .6, .8, 0, .3), col, (.2, .13, .06))
-    if ink: col = nb.mixc(nb.mul(flat(nb, ink, *box), .85), col, (.03, .032, .045))
+    if ink: col = nb.mixc(nb.mul(laid(nb, ink, *box), .85), col, (.03, .032, .045))
     q = spots(nb, pos, [((.62, -.62, 3.138), (.16, .14, .1), .7), ((.12, -.1, 3.138), (.08, .1, .1), .5)], seed + 3); col = nb.mixc(q, col, (.09, .062, .032)); return col, nb.add(.68, nb.mul(fine, .16)), 0.0, nb.mul(fine, .06)
 
 
@@ -100,10 +100,19 @@ def shadow_board():
     for tx, L in ((2.4, 1.2), (2.05, 1.05), (1.72, .92), (1.42, .8), (1.15, .68)):
         ln((tx, 5.2 - L), (tx, 5.2), .15); [ln((tx - .005, q), (tx + .005, q), .31) for q in (5.2 - L, 5.2)]
     for tx in (.65, .0): ln((tx, 3.72), (tx, 5.05), .16); ln((tx - .22, 5.08), (tx + .29, 5.08), .27)
-    ln((-.58, 4.95), (-2.3, 4.62), .46); ln((-2.38, 4.36), (-2.38, 4.84), .43)
-    for s in (-1, 1):                                                                          # pliers, lying: jaws to the left, two bowed handles
-        ln((1.62, 3.68 + .035 * s), (1.42, 3.66 + .06 * s), .09); ln((1.62, 3.68), (1.88, 3.68 + .11 * s), .075); ln((1.88, 3.68 + .11 * s), (2.28, 3.68 + .1 * s), .075)
-    ln((1.615, 3.68), (1.625, 3.68), .17)
+    def area(pts, grow=0.0):                                                                    # filled outline, optionally a little larger
+        q = np.array([P(*a) for a in pts]); yy, xx = np.mgrid[0:H_, 0:W_]; inside = np.zeros((H_, W_), bool)
+        for (ax, ay), (bx, by) in zip(q, np.roll(q, -1, 0)): inside ^= ((ay > yy) != (by > yy)) & (xx < (bx - ax) * (yy - ay) / (by - ay + 1e-9) + ax)
+        np.maximum(m, inside, out=m); [draw_line(m, a, b, 2 * grow * px + 1) for a, b in zip(q, np.roll(q, -1, 0))]
+    low, tip, back, grip, hole = saw_shape(); area([(-x, z) for x, z in low + back[::-1]], .05); area([(-x, z) for x, z in grip], .04)
+    cx, cz = 1.7, 3.68                                                                          # pliers, lying: jaws to the left, two curved grips to the right
+    for s in (-1, 1):
+        area([(cx + a, cz + b * s) for a, b in ((.03, .0), (.07, .05), (.05, .085), (-.0, .103), (-.05, .103), (-.12, .085), (-.24, .05), (-.29, .042), (-.29, .009), (-.13, .009))])
+        bow = [(.0, -.035), (.07, .03), (.16, .085), (.27, .118), (.39, .122), (.5, .104), (.58, .092), (.64, .1)]; wide = [.09, .085, .07, .07, .08, .085, .08, .07]
+        t = np.linspace(0, 7, 43); fine = [np.convolve(np.pad(np.interp(t, range(8), q), 3, 'edge'), np.ones(7) / 7, 'valid') for q in ([b[0] for b in bow], [b[1] for b in bow], wide)]
+        for i in range(42): ln((cx + fine[0][i], cz + fine[1][i] * s), (cx + fine[0][i + 1], cz + fine[1][i + 1] * s), fine[2][i])
+    yy, xx = np.mgrid[0:H_, 0:W_]; X, Z = xx / px + x0 - cx, (H_ - yy) / px + z0 - cz; bite = np.hypot((X + .115) / .045, Z / .032); rivet = np.abs(np.hypot(X, Z) - .05)
+    m *= np.clip((bite - 1) * 9, 0, 1) * np.clip((rivet - .006) * px, 0, 1)                    # the bite for pipes and the ring of the rivet stay board green
     return picture('BenchShadow', m), (x0, z0, w, hh)
 
 
@@ -173,10 +182,21 @@ def show_bench():
         t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(OUT, T + '_' + kind + '.png')); t.image.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; return t.outputs[0]
     nt.links.new(im('Color', 0), b.inputs['Base Color']); nt.links.new(im('Rough', 1), b.inputs['Roughness']); nt.links.new(im('Metal', 1), b.inputs['Metallic'])
     n = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(im('Normal', 1), n.inputs['Color']); nt.links.new(n.outputs[0], b.inputs['Normal'])
+    g, e, x2 = nt.nodes.new('ShaderNodeNewGeometry'), nt.nodes.new('ShaderNodeEmission'), nt.nodes.new('ShaderNodeMixShader'); e.inputs[0].default_value = (1, 0, 1, 1); e.inputs[1].default_value = 3      # Roblox leaves a hole where a face looks away: magenta here
+    nt.links.new(g.outputs['Backfacing'], x2.inputs[0]); nt.links.new(b.outputs[0], x2.inputs[1]); nt.links.new(e.outputs[0], x2.inputs[2]); nt.links.new(x2.outputs[0], next(q for q in nt.nodes if q.type == 'OUTPUT_MATERIAL').inputs['Surface'])
     for o in [o for o in bpy.data.objects if o not in old and o.type == 'MESH']:
         o.data.transform(Matrix.Scale(STUD, 4) @ o.matrix_world); o.parent = None; o.matrix_world = Matrix(); o.data.materials.clear(); o.data.materials.append(x); objs.append(o)
         if o.name not in SCN.collection.objects: SCN.collection.objects.link(o)
     look_stage(objs, BENCH_SHOTS, 900, 'baked_')
+
+
+def lit():
+    """The bake materials only hold an emission node. For a look they get a real surface (after floor3's f3_works_paint)."""
+    for nb in SURFMAT.values():
+        m = nb.mat_sockets; out = next(n for n in nb.N if n.type == 'OUTPUT_MATERIAL'); b = nb.N.new('ShaderNodeBsdfPrincipled'); k = nb.N.new('ShaderNodeBump'); k.inputs['Distance'].default_value = .01; k.inputs['Strength'].default_value = 1.0
+        nb.Lk.new(m['height'], k.inputs['Height']); nb.Lk.new(k.outputs[0], b.inputs['Normal'])
+        for a, i in (('color', 'Base Color'), ('rough', 'Roughness'), ('metal', 'Metallic')): nb.Lk.new(m[a], b.inputs[i])
+        nb.Lk.new(b.outputs[0], out.inputs['Surface'])
 
 
 def bench_main():
@@ -187,7 +207,7 @@ def bench_main():
     print('TRIS', p.name, sum(sum(len(f.verts) - 2 for f in b.faces) for b in p.parts.values()), flush=True)
     if '--dry' in ARGS or '--look' in ARGS:
         LAYOUTS = {}; SURFMAT = {k: build_surface(k, v) for k, v in SP.items()}; MATNB = {nb.mat.name: nb for nb in SURFMAT.values()}; print('SURFACES', len(SURFMAT), 'build', flush=True)
-        if '--look' in ARGS: look_bench([p])
+        if '--look' in ARGS: lit(); look_bench([p])
         return
     run_kit('HallBench', [p], SP, resolutions={'HallBench': (2048, 2048)})
 

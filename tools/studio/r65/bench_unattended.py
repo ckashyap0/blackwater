@@ -1,4 +1,4 @@
-"""Paints the workbench without anybody watching. python tools/studio/r65/bench_unattended.py <HH:MM hard stop>
+"""Paints the workbench without anybody watching. python tools/studio/r65/bench_unattended.py <HH:MM hard stop> [look,bake,shapes]
 Steps: quick pictures, bake, bar.py, pictures of the baked bench, shapes of rack and lamp.
 One Blender at a time, waits while someone plays, kills its own Blender at the stop time. Log: art/hq/out/inside/bench/unattended.log"""
 import datetime, os, subprocess, sys, time
@@ -33,10 +33,11 @@ def blender(name, script, folder, flags, need, **env):
 
 for k in ('hall_lift_a', 'hall_bench_paint'):
     subprocess.run([sys.executable, 'art/hq/assemble.py', 'art/hq/kits/%s.py' % k, 'art/hq/out/%s.py' % k], check=True, stdout=log, stderr=log)
-blender('look', 'hall_bench_paint', D, ['--look'], 4, BW_NOMAIN='1')
-if blender('bake', 'hall_bench_paint', D, [], 10, BW_NOMAIN='1'):
+WHAT = sys.argv[2].split(',') if len(sys.argv) > 2 else ['look', 'bake', 'shapes']
+if 'look' in WHAT: blender('look', 'hall_bench_paint', D, ['--look'], 4, BW_NOMAIN='1')
+if 'bake' in WHAT and blender('bake', 'hall_bench_paint', D, [], 8, BW_NOMAIN='1'):
     run('bar', [sys.executable, 'art/hq/bar.py', D], 1, free=False)
-    blender('show', 'hall_bench_paint', D, ['--show'], 4, BW_NOMAIN='1')
-if blender('shapes', 'hall_lift_a', O, ['--clay'], 4, BW_SHAPES='1'):
+    blender('show', 'hall_bench_paint', D, ['--show'], 3, BW_NOMAIN='1')
+if 'shapes' in WHAT and blender('shapes', 'hall_lift_a', O, ['--clay'], 4, BW_SHAPES='1'):
     run('edges', [sys.executable, 'tools/studio/r65/shape_fbx.py', O + '/hall_grey.fbx'], 0, free=False)
 say('END')

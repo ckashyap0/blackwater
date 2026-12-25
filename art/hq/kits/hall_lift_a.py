@@ -6,15 +6,61 @@ Studs, car axes: X right, Y up, the side a player looks at is -Z. 28 cm a stud.
 Floor props: origin on the floor. Notice board: origin in the middle of its back. Lamp: origin in the middle of its rim.
 Crane: origin in the middle of the bridge, girders along X, 61.5 long like the old SH_CraneBridge.
 """
-S, W, D, B, R = 'HallSteel', 'HallWood', 'HallDark', 'HallBolt', 'HallPaper'
+HST, W, D, B, R = 'HallSteel', 'HallWood', 'HallDark', 'HallBolt', 'HallPaper'
 # the bench has a surface of its own for every material, its names begin with the grey ones
-WT, WS, WB, WH, SF, SM, SC, DV, DT, DG, DH, BB = [a+b for a, b in ((W, 'Top'), (W, 'Shelf'), (W, 'Board'), (W, 'Handle'), (S, 'Frame'), (S, 'Mug'), (S, 'Tins'), (D, 'Vice'), (D, 'Box'), (D, 'Grip'), (D, 'Iron'), (B, 'Bright'))]
+WT, WS, WB, WH, SF, SM, SC, DV, DT, DG, DH, BB = [a+b for a, b in ((W, 'Top'), (W, 'Shelf'), (W, 'Board'), (W, 'Handle'), (HST, 'Frame'), (HST, 'Mug'), (HST, 'Tins'), (D, 'Vice'), (D, 'Box'), (D, 'Grip'), (D, 'Iron'), (B, 'Bright'))]
 DRUM_R, DRUM_H = 1.045, 1.56                          # 584 x 876 mm
 
 
 # p.strip(surf, path, profile, ref): the profile's FIRST number runs across path and ref, the SECOND along ref
 def up(p, s, prof, at=(0, 0, 0), seg=24): return p.lathe(s, [(r*STUD, y*STUD) for r, y in prof], V(*at), seg=seg)
 def hexnut(p, c, r=.06, s=B): p.disc_z(s, c, [(r, -.01), (r, r*.7), (r*.8, r*.9), (0, r*.9)], -1, 6)
+
+
+def saw_shape():
+    """Outline of the hand saw on the tool board in studs (X, Y): teeth and back of the blade, handle, hole of the handle."""
+    def at(u, v): return .52+u*.9817+v*.1906, 4.97-u*.1906+v*.9817                                             # u along the blade from the toe, v up
+    n, pitch = 20, .086; low = [at(i*pitch, -.2) for i in range(n+1)]; tip = [at((i+.3)*pitch, -.25) for i in range(n)]
+    grip = [at(*q) for q in ((1.56, -.1), (1.7, -.2), (1.78, -.35), (1.97, -.4), (2.1, -.31), (2.05, -.13), (2.05, .07), (2.13, .24), (2.0, .34), (1.82, .29), (1.7, .18), (1.55, .1))]
+    hole = [at(1.88+.085*math.cos(a)-.03*math.sin(a), -.03+.19*math.sin(a)) for a in [math.tau*i/10 for i in range(10)]]
+    return low, tip, [at(0, .03), at(n*pitch, .19)], grip, hole
+
+
+def saw(p):
+    """Blade: one thin sheet, its back lies on the board. Handle: bow with a hole for the hand, edges broken."""
+    low, tip, back, grip, hole = saw_shape(); b = p.bm(); put = lambda o, z: [b.verts.new(V(x, y, z)) for x, y in o]
+    def add(surf, faces):
+        for f in faces: f.normal_update()
+        for f in faces:
+            if f.normal.y > .1: f.normal_flip()                                                                # everything looks into the room
+        p._finish_faces(faces, surf, smooth=False)
+    L, T, K = put(low, .958), put(tip, .958), put(back, .958); f = [b.faces.new((L[i], T[i], L[i+1])) for i in range(len(T))]
+    m = len(L)*2//5; f += [b.faces.new((L[i], L[i+1], K[0] if i < m else K[1])) for i in range(len(T))]+[b.faces.new((L[m], K[1], K[0]))]; add(BB, f)
+    def inward(o, d): c = [sum(q[k] for q in o)/len(o) for k in (0, 1)]; return [(x+(c[0]-x)*d/math.hypot(c[0]-x, c[1]-y), y+(c[1]-y)*d/math.hypot(c[0]-x, c[1]-y)) for x, y in o]
+    G = [put(inward(grip, .022), .905), put(grip, .927), put(grip, 1.0)]; H = [put(inward(hole, -.02), .905), put(hole, .925), put(hole, 1.0)]; sides = []
+    for R, hub in ((G, grip), (H, hole)):
+        n = len(hub)
+        for A, C in zip(R, R[1:]): sides += [b.faces.new((A[i], A[(i+1) % n], C[(i+1) % n], C[i])) for i in range(n)]
+    for f in sides: f.normal_update()
+    for part, hub, sign in ((sides[:24], grip, 1), (sides[24:], hole, -1)):
+        c = V(sum(q[0] for q in hub)/len(hub), sum(q[1] for q in hub)/len(hub), .95)
+        for f in part:
+            if f.normal.dot(f.calc_center_median()-c)*sign < 0: f.normal_flip()
+    p._finish_faces(sides, WH, smooth=False)
+    edge = [b.edges.get((R[i], R[(i+1) % len(R)])) for R in (G[0], H[0]) for i in range(len(R))]; add(WH, [g for g in bmesh.ops.triangle_fill(b, use_beauty=True, edges=edge)['geom'] if isinstance(g, bmesh.types.BMFace)])
+    (x, y), (u, v) = hole[2], ((low[4][0]+low[5][0])/2, low[4][1]-.035)                                         # hangs on one hook, the toe lies on another
+    for hx, hy in ((x, y-.02), (u, v)): p.rod(DH, [(hx, hy, 1.03), (hx, hy, .9), (hx, hy+.05, .88)], .016, 4)
+
+
+def unseen(p):
+    """Takes away what no player can see: backs to the wall, undersides below knee height, bottoms of what stands somewhere."""
+    b = p.bm(); b.normal_update(); gone = []
+    for f in b.faces:
+        c, n = f.calc_center_median()/STUD, f.normal; low = n.z < -.95
+        if n.y > .95 and c.y > .95 or n.y > .95 and abs(c.y-.8) < .003 and 1.5 < c.z < 2.7: gone.append(f)      # against the wall, back of the drawers
+        elif low and any(abs(c.z-h) < .003 for h in (.0, .55, .71, .79, 1.5, 3.09, 3.1)): gone.append(f)         # floor, lower rails, shelf, tins, drawers, vice foot, mug and box
+        elif n.z > .95 and abs(c.z-3.28) < .003 and math.hypot(c.x-2, c.y+.66) < .21: gone.append(f)             # top of the vice foot, inside the body
+    bmesh.ops.delete(b, geom=gone, context='FACES'); return len(gone)
 
 
 def bench():
@@ -47,8 +93,7 @@ def bench():
     for tx in (-.65, .0):                                                                                  # hammers
         p.rod(WH, [(tx, 3.75, .93), (tx, 4.3, .93), (tx, 5.02, .93)], .05, 8); p.bx(DH, (tx-.27, 4.98, .85), (tx+.2, 5.18, 1.01), .03, 1)
         for e in (-.09, .09): p.rod(DH, [(tx+e, 4.94, 1.03), (tx+e, 4.94, .82), (tx+e, 4.99, .8)], .016, 4)
-    p.strip(BB, [(.6, 4.95, .97), (2.3, 4.62, .97)], [(-.19, -.012), (.19, -.012), (.19, .012), (-.19, .012)], (0, 0, 1), caps=True)   # saw
-    p.bx(WH, (2.2, 4.3, .91), (2.55, 4.9, 1.02), .04, 1)
+    saw(p)
     for i in range(6): tx = .75+.28*i; p.rod(BB, [(tx, 3.62, .93), (tx, 4.02, .93)], .02, 5); up(p, DG, [(0, 4.0), (.05, 4.0), (.05, 4.27), (.028, 4.3), (0, 4.3)], at=(tx, 0, .93), seg=8)
     p.bx(WH, (.6, 3.98, .86), (2.35, 4.04, 1.02), .012, 1)
     # on the bench and under it
@@ -58,6 +103,7 @@ def bench():
     for tx, r, h in ((-2.2, .3, .55), (-1.5, .3, .55), (-.7, .36, .75)): up(p, SC, [(0, .79), (r+.012, .79), (r, .82), (r, .76+h), (r+.012, .785+h), (r-.012, .795+h), (r-.024, .76+h), (0, .75+h)], at=(tx, 0, .1), seg=21)
     for e in (-1, 1):
         for y in (3.5, 5.4): hexnut(p, (e*2.64, y, 1.02), .045, BB)
+    print('UNSEEN', unseen(p), 'faces', flush=True)
     return p
 
 
@@ -91,7 +137,7 @@ def board():
 def drum(p, x, y, tap):
     H, r = DRUM_H, DRUM_R; k = r-.028
     half = [(k, .45), (r, .5), (r, .53), (k, .58), (k, 1.45), (r, 1.5), (r, H-.0145), (r-.0145, H), (r-.0355, H), (r-.05, H-.0145), (r-.055, H-.09), (0, H-.09)]
-    p.disc_z(S, (x, y, 0), [(0, .02-H)]+[(a, -h) for a, h in reversed(half[:-2])]+half, -1, 28)     # flat back head: it faces the wall
+    p.disc_z(HST, (x, y, 0), [(0, .02-H)]+[(a, -h) for a, h in reversed(half[:-2])]+half, -1, 28)     # flat back head: it faces the wall
     p.disc_z(B, (x, y-.68, -H+.09), [(.13, -.01), (.13, .042), (.105, .065), (0, .065)], -1, 12); p.disc_z(B, (x+.1, y+.72, -H+.09), [(.07, -.01), (.07, .018), (0, .03)], -1, 12)
     if tap:                                                                                                 # brass tap in the large hole
         q, z = y-.68, -H+.03; p.disc_z(B, (x, q, z), [(.06, 0), (.06, .18), (.1, .205), (.1, .34), (.05, .38), (.05, .505), (.035, .52), (0, .52)], -1, 12)
@@ -121,8 +167,8 @@ def rack():
             for x in xs:                                                                                    # timber saddle, cut to the drum's body
                 saddle(p, x, t-.005, z)
         for x in xs: drum(p, x, c, c == lo)
-    p.bx(S, (-1.99, .0, -2.54), (1.99, .05, -1.51), 0)                                                      # drip tray
-    for a, b in (((-2.0, 0, -2.55), (2.0, .2, -2.5)), ((-2.0, 0, -1.55), (2.0, .2, -1.5)), ((-2.0, 0, -2.52), (-1.95, .2, -1.53)), ((1.95, 0, -2.52), (2.0, .2, -1.53))): p.bx(S, a, b, .012, 1)
+    p.bx(HST, (-1.99, .0, -2.54), (1.99, .05, -1.51), 0)                                                      # drip tray
+    for a, b in (((-2.0, 0, -2.55), (2.0, .2, -2.5)), ((-2.0, 0, -1.55), (2.0, .2, -1.5)), ((-2.0, 0, -2.52), (-1.95, .2, -1.53)), ((1.95, 0, -2.52), (2.0, .2, -1.53))): p.bx(HST, a, b, .012, 1)
     return p
 
 
@@ -130,7 +176,7 @@ def lamp():
     """Enamel bell shade with a tapering neck and a ribbed cast cap, after a Thorlux works lamp of the 1940s (40 cm wide, ours is 45).
     Rim at y 117.5, 15 studs over the floor, seven in the room: stays small. Nothing below the rim, the light sits .05 under it."""
     p = Car('HallHighBay', 'ceiling', texture_set='HallHigh', density_class='large')
-    up(p, S, [(0, .95), (.3, .8), (.65, .4), (.79, .015), (.805, 0), (.82, .015), (.785, .18), (.7, .38), (.55, .6), (.37, .8), (.265, .97), (.215, 1.345)], seg=28)
+    up(p, HST, [(0, .95), (.3, .8), (.65, .4), (.79, .015), (.805, 0), (.82, .015), (.785, .18), (.7, .38), (.55, .6), (.37, .8), (.265, .97), (.215, 1.345)], seg=28)
     up(p, B, [(0, 1.335), (.25, 1.335), (.25, 1.362), (.21, 1.39), (.24, 1.42), (.235, 1.48), (.205, 1.53), (.12, 1.57), (0, 1.58)], seg=21)             # ribbed cap
     p.rod(D, [(0, 1.54, 0), (0, 2.38, 0)], .045, 7); up(p, D, [(0, 2.345), (.14, 2.355), (.18, 2.393), (.18, 2.42), (0, 2.42)], seg=21)
     up(p, R, [(0, .04), (.1, .055), (.19, .16), (.2, .27), (.12, .5), (.085, .7), (.085, .93)], seg=21)                            # bulb, its tip .09 over the light
@@ -140,16 +186,16 @@ def lamp():
 def crane():
     p = Car('HallCrane', 'ceiling', texture_set='HallHigh', density_class='large'); L = 30.2
     for z in (-1.1, 1.1):                                                                                  # two plate girders
-        p.bx(S, (-L, -.8, z-.05), (L, .78, z+.05), .012, 1); p.bx(S, (-L, -.9, z-.27), (L, -.79, z+.27), .03, 1); p.bx(S, (-L, .77, z-.27), (L, .88, z+.27), .03, 1); p.bx(D, (-L+.4, .87, z-.06), (L-.4, 1.0, z+.06), .02, 1)
-        for i in range(15): x = -28+4*i; [p.bx(S, (x-.014, -.6, min(z+e*.05, z+e*.22)), (x+.014, .78, max(z+e*.05, z+e*.22)), 0) for e in (-1, 1)]   # stop short of the lower flange, as on real cranes
+        p.bx(HST, (-L, -.8, z-.05), (L, .78, z+.05), .012, 1); p.bx(HST, (-L, -.9, z-.27), (L, -.79, z+.27), .03, 1); p.bx(HST, (-L, .77, z-.27), (L, .88, z+.27), .03, 1); p.bx(D, (-L+.4, .87, z-.06), (L-.4, 1.0, z+.06), .02, 1)
+        for i in range(15): x = -28+4*i; [p.bx(HST, (x-.014, -.6, min(z+e*.05, z+e*.22)), (x+.014, .78, max(z+e*.05, z+e*.22)), 0) for e in (-1, 1)]   # stop short of the lower flange, as on real cranes
         for x in (-10, 10):                                                                                # bolted joints: a plate under the flange, one on the outer web
-            o = 1 if z > 0 else -1; p.bx(S, (x-.8, -.95, z-.25), (x+.8, -.89, z+.25), .012, 1); p.bx(S, (x-.55, -.7, min(z+o*.045, z+o*.1)), (x+.55, .68, max(z+o*.045, z+o*.1)), .012, 1)
+            o = 1 if z > 0 else -1; p.bx(HST, (x-.8, -.95, z-.25), (x+.8, -.89, z+.25), .012, 1); p.bx(HST, (x-.55, -.7, min(z+o*.045, z+o*.1)), (x+.55, .68, max(z+o*.045, z+o*.1)), .012, 1)
             for i in range(4):
                 for q in (-.15, .15): up(p, B, [(0, -.028), (.05, -.028), (.055, 0)], at=(x-.6+.4*i, -.945, z+q), seg=6)
             for bx in (-.38, .38):
                 for by in (-.52, -.18, .16, .5): p.disc_z(B, (x+bx, by, z+o*.098), [(.055, 0), (.05, .028), (0, .028)], o, 6)
     for s in (-1, 1):                                                                                      # end carriages
-        x = s*30.3; p.bx(S, (x-.38, -.85, -1.95), (x+.38, .15, 1.95), .05)
+        x = s*30.3; p.bx(HST, (x-.38, -.85, -1.95), (x+.38, .15, 1.95), .05)
         for z in (-1.45, 1.45):
             p.disc_x(D, (x-.16, -.72, z), [(0, 0), (.46, 0), (.5, .021), (.5, .049), (.42, .075), (.42, .255), (.5, .281), (.5, .309), (.46, .33), (0, .33)], 1, 21)
             for e in (-1, 1): p.disc_x(B, (x+e*.37, -.6, z), [(.17, 0), (.17, .06), (.13, .09), (0, .09)], e, 21)
@@ -160,11 +206,11 @@ def crane():
         for e in (-1, 1): p.disc_z(D, (X+e*1.1, 1.24, z+.1), [(0, 0), (.25, 0), (.3, .016), (.3, .044), (.24, .065), (.24, .165), (.225, .18), (0, .18)], -1, 21)
     for x in (X-1.4, X+1.4): p.bx(D, (x-.1, 1.2, -1.1), (x+.1, 1.44, 1.1), .025, 1)
     g = [(0, -.92), (.4, -.92), (.42, -.9), (.42, -.875)]+[e for i in range(6) for e in ((.34, -.8+.28*i), (.3, -.66+.28*i))]+[(.42, .875), (.42, .9), (.4, .92), (0, .92)]
-    p.disc_z(S, (X-.3, 1.75, 0), g, -1, 21); p.bx(D, (X-.62, 1.4, -1.2), (X+.05, 2.0, -.96), .04, 1); p.bx(D, (X-.62, 1.4, .96), (X+.05, 2.0, 1.2), .04, 1)
+    p.disc_z(HST, (X-.3, 1.75, 0), g, -1, 21); p.bx(D, (X-.62, 1.4, -1.2), (X+.05, 2.0, -.96), .04, 1); p.bx(D, (X-.62, 1.4, .96), (X+.05, 2.0, 1.2), .04, 1)
     p.disc_z(D, (X+.85, 1.8, -.1), [(0, -.6), (.32, -.6), (.36, -.56), (.36, .52), (.32, .56), (.12, .58), (.12, .78), (.1, .8), (0, .8)], -1, 21); p.bx(D, (X+.6, 1.4, -.5), (X+1.1, 1.55, .5), .025, 1)
-    p.bx(S, (X-.05, 1.42, -1.3), (X+1.15, 2.2, -.9), .055)                                                      # gear case
+    p.bx(HST, (X-.05, 1.42, -1.3), (X+1.15, 2.2, -.9), .055)                                                      # gear case
     for x, z in ((X-.6, -.25), (X-.6, .25), (X, -.25), (X, .25)): p.rod(D, [(x, 1.6, z), (x, -1.62, z)], .028, 6)
-    p.bx(S, (X-.72, -2.2, -.32), (X+.12, -1.55, .32), .055)                                                     # hook block
+    p.bx(HST, (X-.72, -2.2, -.32), (X+.12, -1.55, .32), .055)                                                     # hook block
     for z in (-.25, .25): p.disc_z(D, (X-.3, -1.62, z+.05), [(0, 0), (.36, 0), (.36, .027), (.3, .05), (.36, .073), (.36, .1), (0, .1)], -1, 21)
     p.rod(D, [(X-.3, -2.15, 0), (X-.3, -2.5, 0), (X-.08, -2.68, 0), (X-.03, -2.92, 0), (X-.18, -3.14, 0), (X-.42, -3.14, 0), (X-.57, -2.95, 0), (X-.56, -2.8, 0)], .085, 11)
     # the load is painted in white on the girder web between the stiffeners at x 4 and 8, like at Claymills: no plate
@@ -175,7 +221,7 @@ PLACE = {'HallBench': [(0, 0, 0)], 'HallDrumRack': [(7.6, 0, -.4)], 'HallNoticeB
 SHOTS = [('bench', (-4.4, 6.0, -9.2), (.1, 2.75, 0), 46), ('rack', (3.0, 5.4, -11.2), (7.6, 2.3, -.9), 40), ('saddle', (3.6, 2.2, -5.6), (7.6, 3.1, -.6), 38),
          ('board', (-7.6, 5.0, -3.2), (-6.4, 4.6, 1.1), 46), ('lamp', (-14.6, 2.6, -2.6), (-13, 6.1, 0), 30), ('crab', (10, 44, -10.5), (6, 40, 0), 44),
          ('joint', (-15.5, 34.6, -6.5), (-9.4, 39.6, -.6), 34), ('crane', (-9, 21, -27), (7, 40, 0), 50)]
-TONE = {S: (.42, .43, .42), W: (.34, .27, .19), D: (.13, .135, .14), B: (.3, .3, .29), R: (.62, .6, .53)}                         # grey pictures only
+TONE = {HST: (.42, .43, .42), W: (.34, .27, .19), D: (.13, .135, .14), B: (.3, .3, .29), R: (.62, .6, .53)}                         # grey pictures only
 
 
 def grey_export():
