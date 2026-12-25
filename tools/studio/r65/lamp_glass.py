@@ -49,7 +49,7 @@ if what == "upload":
     from PIL import Image
 
     import kit_upload as k
-    png = os.path.abspath("tools/studio/r65/lamp_glass_mask.png")
+    png = "C:/Users/chinm/Downloads/BlackWaterModels/R65_drive/lamp_glass_mask.png"  # the folder shared with Studio
     Image.new("RGB", (64, 64), (255, 255, 255)).save(png)
     k.GAME = sid
     got = k.upload(k.Client(timeout=180), png, "Image", "BW_LampGlass_Glow")
