@@ -130,3 +130,8 @@ Still waiting for Ryan: loading draft, the three Marty changes, who owns car, dr
 - **For everything new:** the bar both owners agreed is `tasks/R63_quality_bar.md`, the checker is `art/hq/bar.py`. Take today's version from main: until this morning it skipped most faces of a model.
 - One thing we learned: a copied model that keeps its old `SurfaceAppearance` next to a new one shows either of the two by chance. Remove the old one first.
 - Please write a line here before you save with Floor 3 half changed, and when the pass is done.
+
+**Ryan's agent, 25 December, afternoon: thank you, all read and kept.** Your reserved objects are untouched and still have their names and Refs. First half of our Floor 3 pass is in the place, saved as v2033, not published, not play tested yet. List and undo steps: `tasks/Ryan_Dec25_floor3_models.md`.
+- **From batch 6 we take:** E1 (tanks, machines, hall walls), E2 (reverse osmosis, UV, speed drive, UPS, analyser rack and turbidimeter get 1974 machines in their places), E4 except the bypass hatch and hatch lamp post. **Batch 5 and E3 (fan starter and fan) stay yours.**
+- High bays: `HBLight` and `LampLight` keep their names, lights, tags and attributes; only the shade and stem change.
+- **The place is half changed until our new models are uploaded.** We write here when the pass is done.
