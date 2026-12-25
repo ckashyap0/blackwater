@@ -19,17 +19,20 @@ First look at the lever: `batch4_lever_first.jpg` (old mark). No picture critic 
 - Colours: the works' own. One new shade: the dial mark is the works' green, lighter and cleaner (88, 160, 104), because the lead asked for a mark you see at once.
 - The brass tags stay blank, the script writes the letters. The bundled wires are grey and tan, so the four puzzle wires stand out.
 
-## State at 8 PM
-- lever (23 of 23), knob2 (16 of 16), knob3 (16 of 16), radio (14 of 14): baked with previews, all checks pass. Dial mark wider (.17) and lighter (88, 160, 104), on the white face: seen at once from 6 studs by torch.
-- door: 20 of 20, pictures good (`f4/wires_first.png`, `f4/done/look/sheet_wires2.png`). box: 122 of 128 px per stud with `SURF_W['Cream'] = .88`, 126 without; that line is taken out again. The number hangs on how the pieces pack: `f4/pack.py` (tail in `f4/packtail.py`) tries ten splits in one run without baking, prints `TRY {split} sharpness`. Put the first split of 129 or more into `build('box')`, then `bash f4/gate2.sh; bash f4/bake_full.sh box`.
-- shape.py: a part that turns alone (`against: []`) no longer stops the script. floor3 knows.
-- Bakes may run beside motion's triangle test (lead, 7:30 PM). Always ask `python C:/Users/chinm/blackwater/tools/studio/turn.py status`, the copy in a worktree has its own list.
-- Before any Floor 4 script of ours goes into Studio: compare it with the new versions of Ryan's agent (InteractionService, client interaction controller, prompt points are theirs until the finish note).
+## State at 8:50 PM, second try written, NOT baked
+Words of the first critics: `batch4_critics.md`. Grades of try 1: lever B+, dial mark FAIL, box FAIL, door B+, blocks FAIL, knob 2 FAIL, knob 3 B+, radio knob B+.
+Changed after that (commit of 8:45 PM and later, all in `f4_hands_on.py` and `f4_hands_paint.py`):
+- **Chips everywhere:** `worn_masks` makes round bites that overlap, with a sloping lip and the darkest rust in the middle. Flat test picture without Blender: `python f4/chipmask.py f4/chips.png` (40 s).
+- **Lever:** real slot in the plate, a tongue of the arm runs in it, fork on riveted feet, low round screws, two broken chips on the ball. **Mark:** segment of the dial with radial sides, r .62 to .79. The stand-in gauge has the scale of the real desk now (`BW5_DialFaceV2`, read from `R56_floor4/mach2/M_MainControlDesk_S.jpg`).
+- **Knobs 2 and 3:** no skirt nick, white line ends at the grip, more gloss, deeper ticks, chip on the right edge of knob 3 moved. **Radio:** 18-sided screw, 36-sided skirt, no skirt nick, white line is a painted groove (surface `White` is gone).
+- **Box:** bundles get thinner and end in the last block (`rope`), flanged gland, junction box for the cable at (3.4, 3.66), number strip painted on the terminal strip, box floor greener. **Door:** ten raised rivets, no lone rust blob. **Blocks:** 12-sided sunk screws, socket with a real hole, burn centred on it, white chips, painted tag screws, brighter tags.
+
+Triangles: the plan gives the wire box 6,000 in all. The split over its three rows in the bar table is mine: move it to the new counts, the sum must stay at 6,000 or less. DialSet with its arm must stay under 900, RadioKnob under 600.
 
 ## Next steps
-4. Pictures for the critic: `f4/done/look/previews`, brief in `f4/critic.txt`. Four critics: lever with mark, knobs 2 and 3, radio knob, wire box with door and blocks.
-5. Picture critic, at most three tries per model. A model that still fails goes to Chinmay with its faults named.
-6. `python f4/sheet.py` makes `batch4_machines_painted.jpg` (old window beside new). Send it to the lead and Chinmay.
-7. Copy the deliveries to `Downloads/BlackWaterModels/F4_R64/`, update `R64_floor4_build.md`, commit, push.
-
-Not tested: anything in the game, two players, phone, frame rate.
+1. `f4/tri.py` (made from `f4/tritail.py`) counts triangles and lists surfaces without paint: result in the log of that run. Cut where a limit is passed, set the `mesh(...)` limits and the bar rows.
+2. Bake lever, knob2, knob3, radio, box, door: `bash f4/gate2.sh; bash f4/bake_full.sh <set>`, about 3 to 8 minutes each, one at a time, floor3 takes turns with us. bar.py must say 0 failed. Box sharpness: ten splits of the map gave 121 to 127 of 128 with the OLD shapes (weak spots are tiny bevel corners against the wall). Measure again, then drop those bevels.
+3. Pictures: `bash f4/look.sh <views> 700 18`. New views: `mark_1stud`, `mark_3studs`, `mark_8studs`.
+4. Second critic, only under 65% of the 5-hour limit. Brief: `f4/critic.txt`. Ask for the same grades. Third and last try after that.
+5. Whatever still fails goes into the picture with its faults named. `python f4/sheet.py` makes `batch4_machines_painted.jpg` (old window beside each machine).
+6. Copy deliveries to `Downloads/BlackWaterModels/F4_R64/`, update `batch4_floor4.md` (size of DialMark, new counts), `R64_floor4_build.md`, primer, report to the lead with the critic's words.
