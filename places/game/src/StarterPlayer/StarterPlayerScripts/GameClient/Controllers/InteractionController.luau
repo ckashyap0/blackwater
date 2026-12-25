@@ -273,8 +273,12 @@ function Controller:_Focus(action,amount,dt)
  if shown.Parent and shown.Parent:IsA("Model") and (shown:GetAttribute("EHWholeModel") or (shown.Transparency>=.95 and TITLES[shown.Name] and shown.Parent.Name~="Marty")) then mesh=shown.Parent end
  -- (Dec 25) one line round the outer part of it, over its own buttons and levers
  if mesh:IsA("Model") then mesh=OutlineBody.Adornee(mesh) end
+ -- (Dec 25, Ryan: one main outline round the whole task) part of the task: no line of its own. The task's line stays lit
+ -- while you look at it, so there is only ever one
+ local task_=OutlineBody.Task[shown]
+ if task_ then local look=OutlineBody.Look;look.obj=task_;look.k=k;look.at=os.clock() end
  edge.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
- edge.Adornee=mesh;edge.OutlineTransparency=1-.95*k;edge.Enabled=mesh~=shown or shown.Transparency<.95
+ edge.Adornee=mesh;edge.OutlineTransparency=1-.95*k;edge.Enabled=not task_ and (mesh~=shown or shown.Transparency<.95)
  b.Active=touch and on;b.Visible=true
 end
 function Controller:_Render()

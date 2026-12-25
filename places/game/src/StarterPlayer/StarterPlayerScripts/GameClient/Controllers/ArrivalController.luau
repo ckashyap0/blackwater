@@ -620,18 +620,22 @@ function Controller:_Render(dt)
  elseif (self._skipLast or 0)>0 then self._skipLast=math.max(0,self._skipLast-dt/.7);tail=self._skipLast>0;skipAlpha=self._skipLast end
  self:_ShowHud(showing,voteShown or tail)
  if voteShown or tail then
-  -- (Dec 24, R65, Chinmay: 'it says 0/1 and glitches, changes a lot') one steady line. Alone it only ever says Skip.
-  -- With a crew it says how many want to skip, from the first vote on: never a 0, no cross-fade, one change per vote,
-  -- join or leave (the server's two numbers get .12 s to arrive together). While it fades out the words stay.
+  -- (Dec 25, Ryan: 'the skip things previously was fine, add it back, just make sure it doesn't glitch') the vote count is
+  -- back beside the word: 'Skip   0 / 1 voted'. The word never changes and the count has a fixed width, so nothing moves.
+  -- The count changes only when the server's numbers have held for .15 s, is never more than the crew, and never shows
+  -- 0 people. While the button fades out the last count stays.
   if voteShown and not self._skipped and not locked then
-   local votes,crew=cabin:GetAttribute('SkipVotes')or 0,cabin:GetAttribute('SkipCrew')or 0
-   local want=(crew>1 and votes>0) and string.format('%d of %d want to skip',math.min(votes,crew),crew) or 'Skip'
+   local crew=cabin:GetAttribute('SkipCrew') or 0
+   if crew<1 then crew=math.max(1,#game:GetService('Players'):GetPlayers()) end
+   local votes=math.clamp(math.max(cabin:GetAttribute('SkipVotes') or 0,voted and 1 or 0),0,crew)
+   local want=string.format('%d / %d voted',votes,crew)
    if self._skipWant~=want then self._skipWant=want;self._skipWantAt=os.clock() end
-   if not self._skipText or os.clock()-self._skipWantAt>=.12 then self._skipText=want end
+   if not self._skipText or os.clock()-self._skipWantAt>=.15 then self._skipText=want end
   end
-  self._skipText=self._skipText or 'Skip'
-  if self._skipKey.Text~=self._skipText then self._skipKey.Text=self._skipText end
-  self._skipCount.Visible=false
+  if self._skipKey.Text~='Skip' then self._skipKey.Text='Skip' end
+  local count=self._skipText or ''
+  if self._skipCount.Text~=count then self._skipCount.Text=count end
+  if not self._skipCount.Visible then self._skipCount.Visible=true end
   -- once you have voted the whole button rests a little dimmer; one number fades everything, so nothing can flash
   local mine=voted or self._pressedAt~=nil
   self._skipDim+=((mine and .35 or 0)-self._skipDim)*math.min(1,dt*10)

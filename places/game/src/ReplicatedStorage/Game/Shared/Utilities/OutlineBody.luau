@@ -87,4 +87,8 @@ function M.Adornee(model)
 	known[model] = k
 	return k
 end
+-- (Dec 25, Ryan: 'just have one main one around the whole task') what ObjectiveController outlines right now, so the
+-- look-at line (InteractionController) goes round the same thing and never draws a second line over it.
+M.Task = setmetatable({}, { __mode = 'k' }) -- target part -> the thing its outline goes round
+M.Look = { obj = nil, k = 0, at = 0 } -- the one you are looking at: its task line stays lit up close (there is no second line)
 return table.freeze(M)

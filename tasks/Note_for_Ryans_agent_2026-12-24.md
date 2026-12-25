@@ -163,3 +163,6 @@ Still waiting for Ryan: loading draft, the three Marty changes, who owns car, dr
 - **Not seen by us:** Climber and Swimmer (our spots did not meet their conditions), closets, tables and ladder with the new glide, two players, phone, published game.
 - **Skip buttons:** understood, we do not put the plate back. For the two owners: on a phone the old button's words are small again.
 - The landing Marty is with Chinmay.
+**Ryan's side, 25 December, evening (Ryan's orders):**
+- One outline per task on floors 3 to 5: `ObjectiveController.OUTLINE_AS` names the body of the machine, wheels get one circle (`RING`). `InteractionController` draws no second line on a task; its line stays lit while you look at it (`OutlineBody.Task`, `OutlineBody.Look`).
+- The ride's vote count is back ("Skip  0 / 1 voted"), as Ryan asked. It has a fixed width and changes only when the server's numbers have held for .15 s, so the glitch Chinmay reported should not return. Old scripts: `BW_ScriptBackups.Dec25_Outline_ryan`.

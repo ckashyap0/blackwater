@@ -136,14 +136,23 @@ end
 -- some controls are outlined by the box they sit in (one clean rectangle instead of a thin lever,
 -- a slot or three separate buttons)
 -- (the three air-brake buttons each keep their own round outline)
-local OUTLINE_AS={LinkSocket='DisconnectHousing',GateRelease='GateReleaseHousing',ValveWheel='WheelMesh',IsolationValve='WheelMesh',SwitchA='Brk_Housing',SwitchB='Brk_Housing',SwitchC='Brk_Housing',ControlBox='Cab_PanelPlate',WirePanel='BW5_WireBox'} -- (Nov 22 f, Ryan: the wire task's outline is the box, not the wires) -- (the wheel's hit box is invisible: outline the wheel itself)
+-- (Dec 25, Ryan: 'you don't need every single outline, just one main one around the whole task') several controls on one
+-- machine name the same body, so they share ONE line round all of it
+local TANK,LEVERS={'BW5_AirPanelBody'},{'BW5_BreakerCabinet'}
+local BREAKER={'BW5_BreakerBody','Brk_Housing'}
+local OUTLINE_AS={LinkSocket={'BW5_FuseBoxBody','DisconnectHousing'},GateRelease={'BW5_GateReleaseBody','GateReleaseHousing'},ValveWheel={'WheelMesh'},IsolationValve={'WheelMesh'},
+ SwitchA=BREAKER,SwitchB=BREAKER,SwitchC=BREAKER,TankFill=TANK,TankBleed=TANK,TankLock=TANK,ControlBox={'Cab_PanelPlate'},WirePanel={'BW5_WireBox'},
+ BreakerHit1=LEVERS,BreakerHit2=LEVERS,BreakerHit3=LEVERS,BreakerHit4=LEVERS,BreakerHit5=LEVERS,
+ DialDesk={'BW5_ControlDeskBody'},RadioSet={'BW5_RadioSetBody'},UploadTerminal={'BW5_UploadTerminalBody'},RebootButton={'BW28_RebootConsole__05'}}
 local function objectOf(part)
  -- (Nov 21, Ryan: the lift panel's line didn't go round the panel) the lift's ControlBox sits behind the face plate,
  -- so the face plate (the whole visible panel) is outlined instead
  local swap=OUTLINE_AS[part:GetAttribute('Ref') or part.Name]
  if swap and part.Parent then
-  local found=part.Parent:FindFirstChild(swap,true)
-  if found and found:IsA('BasePart') then return found end
+  for _,name in swap do
+   local found=part.Parent:FindFirstChild(name,true)
+   if found and found:IsA('BasePart') and found.Transparency<.95 then return found end
+  end
  end
  return part
 end
@@ -187,7 +196,12 @@ end
 -- (Nov 16, Ryan: the outline on the first Floor 5 task had gone - a Highlight draws nothing round a see-through part, so
 -- the Nov 15 see-through disc showed no line) one very thin ring sitting INSIDE the rim's outer edge (hidden in the rim,
 -- opaque, so the Highlight draws it): reads as a single circle round the outside of the wheel, no spokes or hub
-local RING={WheelMesh={r=.475,w=.01,z=-.1,n=56,circleZ=0}}
+-- a body made of two pieces that belong in the same line
+local WITH={BW28_RebootConsole__05={'BW28_RebootConsole__04'}}
+local RING={WheelMesh={r=.475,w=.01,z=-.1,n=56,circleZ=0},
+ -- (Dec 25) Floor 3's wheels: one circle, not a line round every spoke
+ F3BedWheel__Red={r=.475,w=.01,z=0,n=56,circleZ=0},F3BypassWheel__Red={r=.475,w=.01,z=0,n=56,circleZ=0}}
+local OutlineBody=require(game.ReplicatedStorage.Game.Shared.Utilities.OutlineBody)
 -- (Nov 21, Ryan: 'the wheel outline is good but make it like the other ones - it's a bit far out, not right on the
 -- wheel') the circle now hugs the rim's outer edge in the wheel's own plane and keeps the same on-screen width as
 -- the other outlines (a Highlight line is a fixed few pixels wide, whatever the distance)
@@ -239,6 +253,11 @@ function Controller:_Mark(obj)
  local pairs_={}
  for _,p in require(game.ReplicatedStorage.Game.Shared.Utilities.OutlineBody).Outer(bodyParts(obj)) do -- (Dec 25: the outer part only)
   local c,off=standIn(p,obj)
+  if c then c.Parent=model;table.insert(pairs_,{src=p,copy=c,cf=p.CFrame,off=off}) end
+ end
+ for _,name in WITH[obj.Name] or {} do
+  local p=obj.Parent and obj.Parent:FindFirstChild(name)
+  local c,off;if p and p:IsA('BasePart') then c,off=standIn(p,obj) end
   if c then c.Parent=model;table.insert(pairs_,{src=p,copy=c,cf=p.CFrame,off=off}) end
  end
  if #pairs_==0 then model:Destroy();return end
@@ -324,7 +343,7 @@ function Controller:_DrawOutlines(dt)
    if mk.circle then
     -- the wheel's single circle (always on top): same strength rules as the other outlines
     local strength=mk.alpha
-    if OUTLINE_ALWAYS then local u=math.clamp((dist-FAR_SOFT[1])/(FAR_SOFT[2]-FAR_SOFT[1]),0,1);u=u*u*(3-2*u);strength=mk.alpha*(1-FAR_SOFT[3]*u)*nearFade(groupD[obj] or dist) end
+    if OUTLINE_ALWAYS then local u=math.clamp((dist-FAR_SOFT[1])/(FAR_SOFT[2]-FAR_SOFT[1]),0,1);u=u*u*(3-2*u);strength=mk.alpha*(1-FAR_SOFT[3]*u) end -- (Dec 25: the circle stays up close, the look-at line would trace every spoke)
     local t=1-(1-OUTLINE_T)*strength
     for _,s in mk.circle do if math.abs(s.Transparency-t)>.002 then s.Transparency=t end end
     -- same on-screen width as a Highlight line: studs per screen pixel at this distance, in SurfaceGui pixels
@@ -362,7 +381,9 @@ function Controller:_DrawOutlines(dt)
      -- Highlight's line is a fixed pixel width, so on a small far-off shape it turned into a hard, jagged block.
      -- Past FAR_SOFT studs it eases to a softer, see-through line (never gone), and stays crisp up close.
      local u=math.clamp((dist-FAR_SOFT[1])/(FAR_SOFT[2]-FAR_SOFT[1]),0,1);u=u*u*(3-2*u)
-     strength=mk.alpha*(1-FAR_SOFT[3]*u)*nearFade(groupD[obj] or dist)
+     local look=OutlineBody.Look
+     local lit=(look.obj==obj and os.clock()-look.at<.12) and look.k or 0
+     strength=mk.alpha*(1-FAR_SOFT[3]*u)*math.max(nearFade(groupD[obj] or dist),lit)
     end
     local t=1-(1-OUTLINE_T)*strength
     if math.abs(mk.h.OutlineTransparency-t)>.002 then mk.h.OutlineTransparency=t end
@@ -378,6 +399,7 @@ function Controller:_DrawOutlines(dt)
  end
 end
 function Controller:_HideOutlines()
+ table.clear(OutlineBody.Task)
  for obj in self._marks do self:_Unmark(obj) end
 end
 function Controller:_Update()
@@ -510,6 +532,7 @@ function Controller:_Update()
    table.insert(expanded,best or target)
   else table.insert(expanded,target) end
  end
+ local asked=targets -- (the same order: one entry each)
  targets=expanded
  -- (Nov 21, Ryan) Level 4: the signs that Marty has been here (his timecard on the Records Office desk, his mug still
  -- steaming in the Break Room) are outlined like everything else until you have walked up to them; his gate badge
@@ -529,9 +552,12 @@ function Controller:_Update()
  end
  -- one outline per whole object (several parts of the same object share it)
  local want={}
- for _,target in targets do
-  if target and target:IsA('BasePart') and target.Parent then want[objectOf(target)]=true
-  elseif target and target:IsA('Model') and target.Parent then want[target]=true end
+ table.clear(OutlineBody.Task)
+ for i,target in targets do
+  local obj
+  if target and target:IsA('BasePart') and target.Parent then obj=objectOf(target)
+  elseif target and target:IsA('Model') and target.Parent then obj=OutlineBody.Adornee(target) end -- (its outer part, when one part is most of it)
+  if obj then want[obj]=true;if asked[i] then OutlineBody.Task[asked[i]]=obj end end
  end
  for obj in want do if obj.Parent then self:_Mark(obj) end end
  for obj,mk in self._marks do if not want[obj] or not obj.Parent then self:_Unmark(obj) end end
