@@ -114,7 +114,7 @@ def dial_set():
     p = mesh('DialSet', 900)
     rim = lambda w, h, r, z: [(x, y, z) for x, y in roundrect(w, h, r, 1)]
     loft(p, 'Cream', [rim(.5, .84, .03, 0), rim(.5, .84, .03, .04), rim(.46, .8, .02, .06), rim(.14, .57, .01, .06)])
-    slot = [rim(.15, .58, .012, .058), rim(.15, .58, .012, .07), rim(.108, .538, .008, .07), rim(.108, .538, .008, .006)]; loft(p, 'Black', slot); cap(p, 'Black', slot[-1])      # a real opening, down to the desk
+    slot = [rim(.15, .58, .012, 0), rim(.15, .58, .012, .07), rim(.108, .538, .008, .07), rim(.108, .538, .008, .006)]; loft(p, 'Black', slot); cap(p, 'Black', slot[-1])      # a real opening, down to the desk
     for x in (-.19, .19):
         for y in (-.35, .35): stud(p, 'Bolt', .036, .015, (x, y, .06), (0, 0, 1), 10)
     for x in (-.178, .178): p.box('Steel', (.075, .19, .022), (x, 0, .071), bevel=0, cull=((0, 0, -1),))      # the fork stands on two riveted feet
@@ -124,7 +124,7 @@ def dial_set():
         stud(p, 'Bolt', .05, .035, (x * 1.26, 0, .19), (x, 0, 0), 8, .012)
     p.part('_Arm', 'DialSetArm: swings 60 degrees towards the player')
     p.cyl('Steel', .075, .15, (0, 0, .19), axis='X', seg=12, bevel=0)
-    blade = lambda x: [(x, .168 * math.cos(a), .19 + .168 * math.sin(a)) for a in np.linspace(math.radians(-155), math.radians(-25), 7)] + [(x, 0, .2)]; loft(p, 'Steel', [blade(-.026), blade(.026)]); cap(p, 'Steel', blade(.026)); cap(p, 'Steel', blade(-.026), True)      # its tongue runs in the slot
+    blade = lambda x: [(x, .16 * math.cos(a), .19 + .16 * math.sin(a)) for a in np.linspace(math.radians(-155), math.radians(-25), 7)] + [(x, 0, .2)]; loft(p, 'Steel', [blade(-.026), blade(.026)]); cap(p, 'Steel', blade(.026)); cap(p, 'Steel', blade(-.026), True)      # its tongue runs in the slot
     p.lathe('Steel', [(.05, .24), (.05, .62), (.042, .7), (.075, .705), (.085, .72), (.075, .74), (.05, .745)], seg=10)
     p.lathe('Red', [(.05, .73)] + [(.147 * math.sin(a), .87 - .147 * math.cos(a)) for a in np.linspace(.36, math.pi, 8)[:-1]] + [(0, 1.017)], seg=16)
     AT['DialSet_Arm'] = dict(kind='turn', pivot=[0, 0, .19], axis=[1, 0, 0], **{'from': -30, 'to': 30}, hub=.09, against=['DialSet'])
@@ -134,8 +134,11 @@ def dial_set():
 def dial_mark():
     """A painted tin segment. Its sides are radii of the dial, so a tick is either covered or free, never cut. The point looks at the middle."""
     p = mesh('DialMark', 60); wide = math.radians(7); cz = .705                    # cz = middle of the segment on the dial, r .62 to .79
-    arc = [(r * math.sin(t), r * math.cos(t) - cz) for r, t in [(.62, 0), (.675, wide), (.79, wide), (.79, wide / 3), (.79, -wide / 3), (.79, -wide), (.675, -wide)]]
-    rs = [[(x, y, z) for x, z in arc] for y in (0, -.022)]; rs.append([(x * .93, -.03, z * .95) for x, z in arc]); loft(p, 'Green', rs); cap(p, 'Green', rs[-1])
+    half = [(.623, .018), (.675, wide), (.772, wide), (.79, wide - .024), (.79, wide / 3)]      # point and corners a little blunt
+    arc = [(r * math.sin(t), r * math.cos(t) - cz) for r, t in half + [(r, -t) for r, t in half[::-1]]]
+    pts = [Vector(q) for q in arc]; way = [(pts[(i + 1) % 10] - pts[i]).normalized() for i in range(10)]; out = [Vector((t.y, -t.x)) for t in way]      # an even sloped edge, .009 wide all round
+    inner = [pts[i] - (out[i - 1] + out[i]) * (.009 / (1 + out[i - 1].dot(out[i]))) for i in range(10)]
+    rs = [[(q.x, y, q.y) for q in ring] for ring, y in ((pts, 0), (pts, -.021), (inner, -.03))]; loft(p, 'Green', rs); cap(p, 'Green', rs[-1])
     return metres(p)
 
 
@@ -145,7 +148,7 @@ def radio_knob():
     A hollow cap: the old knob baked into BW5_RadioSetBody (radius .28, .27 deep) stays inside it, unseen."""
     p = mesh('RadioKnob', 600, kind='wall')
     with moved(p, Matrix.Rotation(math.pi / 2, 4, 'X')):
-        p.lathe('Black', [(.365, .025), (.375, .055), (.31, .09)], seg=36)
+        p.lathe('Black', [(.369, .029), (.375, .055), (.31, .09)], seg=36)
         n, wave = 80, lambda i: .0165 * math.cos(TAU * i / 10)         # eight soft finger notches, ten sides each
         rings = [[((q + wave(i)) * math.cos(TAU * i / n), (q + wave(i)) * math.sin(TAU * i / n), z) for i in range(n)] for z, q in ((.085, .335), (.305, .326), (.335, .298))]
         loft(p, 'Black', rings); cap(p, 'Black', rings[-1])
@@ -225,9 +228,9 @@ def terminals():
     for sx in (-1, 1):
         for r in ROWS:
             x, z = sx * BX, ZC + r
-            p.box('Porcelain', (.6, .34, .5), (x, PLATE - .17, z), bevel=.04, seg=1)
+            back = [f for f in p.box('Porcelain', (.6, .38, .5), (x, PLATE - .15, z), bevel=.04, seg=1) if all(v.co.y > PLATE - 1e-5 for v in f.verts)]; bmesh.ops.delete(p.bm(), geom=back, context='FACES')      # flush with the plate, nothing behind it
             for dz in (-.12, .12): stud(p, 'Brass', .058, .012, (x + sx * .1, PLATE - .34, z + dz), (0, -1, 0), 12)
-            at, u = Vector((x - sx * .3, PLATE - .19, z)), Vector((-sx, 0, 0)); ring8 = lambda r, d: [at + u * d + Vector((0, math.cos(TAU * k / 10) * r, -sx * math.sin(TAU * k / 10) * r)) for k in range(10)]
+            at, u = Vector((x - sx * .3, PLATE - .19, z)), Vector((-sx, 0, 0)); ring8 = lambda r, d: [at + u * d + Vector((0, math.cos(TAU * k / 12) * r, -sx * math.sin(TAU * k / 12) * r)) for k in range(12)]
             rs = [ring8(.07, 0), ring8(.066, .04), ring8(.043, .04), ring8(.038, .004)]; loft(p, 'Brass', rs); cap(p, 'Brass', rs[-1])      # the bottom of the hole stands just in front of the porcelain, or white would show in it
             p.box('BrassTag', (.5, .029, .36), (x, PLATE - .0145, z + .46), bevel=0, cull=((0, 1, 0),))
     return metres(p)
