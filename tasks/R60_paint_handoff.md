@@ -11,6 +11,9 @@ Rules from the lead (Chinmay: "Good for the decided ones and your pick for 1. Pl
 - **No critic has run yet** (usage above 65%). Nothing is in Studio, nothing is placed.
 
 **Next:** 1. read `f3_paint_run.txt` and the `bar.txt` files, look at the pictures; 2. fix, bake again what fails; 3. critic (fresh agent, pictures only, at most three tries per model, below 65% usage); 4. one sheet of pictures to the lead, wait for the go; 5. adapt the placing scripts (step 5 of the list below). Then the Studio round with the checks from the lead's answers.
+- Stand A's first baked picture: `R63_bar/stand_a_painted.jpg` (Blender light, before the last change: softer bend at the spoke ends, less dust on the maker's plate). The lead compares it with `stand_abc.jpg`.
+- **Ryan's agent owns InteractionService, the client interaction controller and prompt points until their finish note.** Our scripts change none of those files, but `r60b3/stations.py in` and `r60b4/wash.py in` add job targets in a copy of `04_Interactables`: read their finish note before the Studio round, and write in the note on main before models go in and after they are out.
+- floor4-build's fix in `art/hq/shape.py` (7c73309: skip a moving part with an empty `against`) is not needed by our kits.
 The older lists below are history except step 5 and the lead's answers.
 
 ## Done
