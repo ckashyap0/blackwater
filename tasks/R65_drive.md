@@ -2,6 +2,14 @@
 
 Session "drive", branch `claude/r65-drive-046d65`. Order: `tasks/R65_drive_loading_yard.md`.
 
+## RUNNING NOW, 25 December, from 11:22 AM (drive holds the Studio turn): the lead's last order
+1. No flicker test, no search for the exact level. Write the flicker into `tasks/Note_for_Ryans_agent_2026-12-24.md` on main: level 10, left flood pole nearest the lift hall (x -14, z -70), light gone .17 s when `LightingTiersController` gives it its shadow, seen once (picture `saved/level10_walk/look7.jpg`, 35.76 to 36.02 s).
+2. Six torch pictures of chrome and trim at 3 studs: `cams.py OUT parked tools/studio/r65/stills_close.json` in a playtest after both drives. Send them to the lead, decide nothing. `bar.py` was never run on the car (say so).
+3. Lamp glass glows by itself, warm, colour of its own light (255,168,88), no white disc at level 10. No extra light, no script. ONE lamp first (`StreetLamp_R12` at -7.4, z -270), pictures at 21 and 10 from the ground at 15 and 40 studs; if right, all 21 street lamps of that kind, backup in `ServerStorage.BackupR65`, save. Flood poles (58 lenses, same paint 98170229548371) only if they have the same fault.
+4. A line for Ryan's agent BEFORE the save.
+- **Graphics mode is NOT on Automatic (Level10, saved level 5): run `graphics_auto.py` in Play after the drives, then `graphics_auto.py read` must say Automatic three times.**
+- The lens: MeshPart, Plastic, SurfaceAppearance, no glow map. `LightTower` and `Lamps` use Neon in the light's colour.
+
 ## Last turn, 25 December, 10:33 to 10:51 AM: Game v2016 SAVED (touch plate on the first skip button), NOT published. Studio turn released
 - First skip button on phones: arrival's final numbers (plate 52, text 37). Seen on two simulated phones from the saved place, picture `r65_pictures/skip_first_phone.jpg`. Graphics mode is back on Automatic (read back three times).
 - Films and logs in `Downloads/BlackWaterModels/R65_drive/saved`: `level21`, `level10` (drives, stills), `level10_walk`, `level21_walk2` (as saved), `level21_walk_hoodfree` (hoods without shadow, run time only), `level21_spot` (yard's spot, six visits), `try` (hood test).
