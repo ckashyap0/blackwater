@@ -19,7 +19,7 @@ return Freeze({
 	-- (Dec 20 f3list) objective lines cut down to short shift-sheet wording (old lines: BW_ScriptBackups.Level3_Dec20f3list)
 	-- (R59, Chinmay) sentence case, as on Floors 5 and 4: no place or object names in capitals. Prompt labels keep theirs
 	Text={
-		Arrival='Talk to Marty', -- (Dec 21 R53) the landing talk is back
+		Arrival='Wait for the doors', -- (Dec 25, Ryan) nobody to talk to: the old shift stands there instead (Utilities.F3OldShift)
 		DosingWatch='Black water on the valve. Wait and watch where it goes',
 		DosingFilm='Black water on the valve. Flip the work lamp switch on the wall',
 		Dosing='Shut the valve in the dosing room',
@@ -33,9 +33,9 @@ return Freeze({
 		Filter4Go='Shut the wheel while the lamp holds it',
 		Vent='Fumes are building up. Start the extract fan in the fan room',
 		HatchFilm='Black water at the hatch. Use the hatch lamp',
-		KeyOnHook='The filters are lost. Take the bypass key from the mezzanine',
+		KeyOnHook='The filters are lost. Take the valve key from the upper walkway',
 		-- (Dec 12 QA) a solo player pumps the header first (it latches), so the key trip is not a double-back
-		KeyOnHookSolo='The filters are lost. Pump the header on the mezzanine, then take the key',
+		KeyOnHookSolo='The filters are lost. Pump the header on the upper walkway, then take the key',
 		KeyDown='Take the key down the bypass hatch',
 		KeyDropped='Pick up the key. Take it down the bypass hatch',
 		Wheel='Turn the bypass wheel (%d/3)',
@@ -116,7 +116,14 @@ return Freeze({
 	},
 	-- (R45) the arrival: Marty leaves the landing once the talk is over, nobody can see him and nobody is this close
 	-- (R53) after LeaveNearAfter he also goes with someone near, still only unseen: one idle player must not cancel the roof Marty
-	Arrival={LeaveDistance=25,LeaveAfter=4,LeaveNearAfter=60,OpenAtLine=8},
+	-- (Dec 25, Ryan: 'we need much more scares') the ambient scare director (MartyF3Client): ShowMarty = he may be seen
+	-- outside a chase (on the roof too), MartyMax = beats that show him, Max = beats a floor, Picks of the pool, Quiet after each.
+	-- (Dec 25) the hatch ladder (Floors.Glide): seconds for the whole climb; authored floor heights and the top target's height
+	Ladder={Seconds=2.3,TopFloor=-292.5,BottomFloor=-306.5,TopAt=-291.4},
+	Scares={ShowMarty=true,MartyMax=3,Max=8,Picks=5,Quiet={35,55}},
+	-- (Dec 25, Ryan) Marty=false: he does not stand on the landing. The passage opens ShiftSeconds after the floor starts,
+	-- when the old shift has gone (Utilities.F3OldShift). true = the Dec 21 landing talk again.
+	Arrival={Marty=false,ShiftSeconds=7,LeaveDistance=25,LeaveAfter=4,LeaveNearAfter=60,OpenAtLine=8},
 	-- (R45) the payoff cut plays once the grey face is over and the crew is out of the chamber (or after this long)
 	Payoff={After=8},
 	-- the operator tapes (job briefings). One sentence each, plain and calm, no names of real people.

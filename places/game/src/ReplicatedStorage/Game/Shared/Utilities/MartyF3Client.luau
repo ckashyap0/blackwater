@@ -25,7 +25,9 @@ local REALISM=true
 -- (Dec 21 R53, Chinmay) the ROOF Marty stays unseen until a chase; the landing and booth Marty are the visible supervisor
 -- and are not drawn here. (Dec 14 martymech) On the roof (Overhead) he is not drawn - only a
 -- creak above you now and then; scare beats that show his body are off (martyCap 0). From the telegraph on he is drawn.
-local F3_NO_SIGHT=true
+local SC=Config.Scares or {}
+local F3_NO_SIGHT=SC.ShowMarty~=true -- (Dec 25, Ryan: more scares, let him climb) Config.Level3.Scares
+local okF,Figure=pcall(require,Shared.Utilities.F3Figure)
 local ARMS=Rig.ARMS or {'LeftUpperArm','RightUpperArm'}
 local M={}
 local A=nil
@@ -154,7 +156,7 @@ local function frame(floor,dt)
  if not build() then return end
  S.dt=dt
  local cam=workspace.CurrentCamera;local eye=cam and cam.CFrame.Position or Vector3.zero
- local visible=((st=='Overhead' and not F3_NO_SIGHT) or st=='Telegraph' or st=='Drop' or st=='Hunt' or st=='Search' or st=='Climb' or st=='Kill') and typeof(pos)=='Vector3'
+ local visible=((st=='Overhead' and not F3_NO_SIGHT and not (okF and Figure.Shown>0)) or st=='Telegraph' or st=='Drop' or st=='Hunt' or st=='Search' or st=='Climb' or st=='Kill') and typeof(pos)=='Vector3'
  if not visible then
   if S.shown and S.pos and onScreen(S.pos) then pcall(GFX.ShadowIn,A.model,.25);pcall(GFX.Puff,CFrame.new(S.pos+(S.roof and Vector3.new(0,-2.5,0) or Vector3.new(0,2,0))),1);sound(Config.Sounds.static,atPoint(S.pos),.35,.7,2) end
   if F3_NO_SIGHT and st=='Overhead' and typeof(pos)=='Vector3' and speed>.5 then -- (Dec 14 martymech) unseen on the roof: a creak above you
@@ -1259,21 +1261,21 @@ end
 -- fits the moment, or once a floor decides 'nothing happens' and lets the quiet go on. After any beat: 40-60 s
 -- forced quiet. At most 6 beats a floor, at most 2 that SHOW Marty (1 before the Bypass, so the black screen keeps
 -- its slot). Server-sent beats (reflect, sweep) go through the same budget. Cut beats stay in the file, dormant.
-local POOL={'breathe','late','knock','phones'} -- (R60 A3) no lie: the objective bar is always true; no bed: it shows him, so it never played
+local POOL=F3_NO_SIGHT and {'breathe','late','knock','phones'} or {'breathe','late','knock','phones','bed','dust','fingers'} -- (R60 A3) no lie: the objective bar is always true; no bed: it shows him, so it never played
 local REACT={'closet','mimic'} -- only when the moment offers itself (hiding a while; a crewmate far off)
 local ABSTRACT={'breathe','late','knock'}
 local MARTY={reflect=true,sweep=true,closet=true,bed=true,crawl=true,window=true,table=true,arrival=true,scream=true,peek=true,duct=true,fan=true,dust=true,fingers=true,stairs=true}
-local CUT={peek=true,fingers=true,stairs=true,duct=true,fan=true,dust=true,scream=true,drum=true,rattle=true, -- the brief's cut list
- arrival=true,table=true,crawl=true,window=true} -- not on the keep list
-local MAX_BEATS=6
+local CUT={peek=true,fingers=F3_NO_SIGHT,stairs=true,duct=true,fan=true,dust=F3_NO_SIGHT,scream=true,drum=true,rattle=true, -- the brief's cut list
+ arrival=true,table=true,crawl=true,window=F3_NO_SIGHT} -- not on the keep list
+local MAX_BEATS=SC.Max or 6
 local D={}
 local function dReset(floor)
  D={floor=floor,pick={},used={},count=0,marty=0,menace=0,need=math.random(30,55),quiet=0,nothing=1,rolled=false}
  local bag=table.clone(POOL)
  for i=#bag,2,-1 do local j=math.random(i);bag[i],bag[j]=bag[j],bag[i] end
- for i=1,3 do D.pick[i]=bag[i] end
+ for i=1,math.min(SC.Picks or 3,#bag) do D.pick[i]=bag[i] end
 end
-local function martyCap(floor)if F3_NO_SIGHT then return 0 end;local st=floor:GetAttribute('Stage');return (st=='Bypass' or st=='Lift') and 2 or 1 end
+local function martyCap(floor)if F3_NO_SIGHT then return 0 end;local st=floor:GetAttribute('Stage');return (st=='Bypass' or st=='Lift') and (SC.MartyMax or 2) or math.max((SC.MartyMax or 2)-1,1) end
 local function allowed(floor,id)
  if CUT[id] then return false end
  if MARTY[id] and D.marty>=martyCap(floor) then return false end
@@ -1281,7 +1283,7 @@ local function allowed(floor,id)
 end
 local function beatDone(id)
  D.used[id]=true;D.count+=1;D.rolled=false;D.menace=0;D.need=math.random(30,55)
- D.quiet=os.clock()+math.random(40,60);X.last=os.clock()
+ D.quiet=os.clock()+math.random(SC.Quiet and SC.Quiet[1] or 40,SC.Quiet and SC.Quiet[2] or 60);X.last=os.clock()
 end
 function X.Step(floor)
  if X.running or busy(floor) then return end
@@ -1369,6 +1371,9 @@ function M.Start(getFloor,scope,lookup)
  -- (Dec 11) SHIFT CHANGE, the Floor 3 hook set-piece (its own module; starts on the floor's Beat_LightsDie stamp)
  local okSC,Shift=pcall(require,Shared.Utilities.F3ShiftChange)
  if okSC then pcall(Shift.Start,getFloor,scope) else warn('[ElevatorHorror] F3 shift change: '..tostring(Shift)) end
+ for _,n in {'F3OldShift','GlideMove'} do -- (Dec 25) the arrival scene; hiding and the ladder
+  local okN,mod=pcall(require,Shared.Utilities[n]);if okN then if n=='GlideMove' then pcall(mod.Start,scope) else pcall(mod.Start,getFloor,scope) end else warn('[ElevatorHorror] '..n..': '..tostring(mod)) end
+ end
  local okA,Anom=pcall(require,Shared.Utilities.F3Anomalies);if okA then pcall(Anom.Start,getFloor,scope) else warn('[ElevatorHorror] F3 anomalies: '..tostring(Anom)) end -- (Dec 13 A) hook clock + F3Beats
 end
 return M

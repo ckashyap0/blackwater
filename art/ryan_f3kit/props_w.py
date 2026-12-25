@@ -181,3 +181,48 @@ def BigPumpR(p): pumpset(p,'tpowR','tnavy')
 @prop(tex=1024,seed=127)
 def BackwashPumpR(p):       # 6.4 x 4.1 x 2.4, pump on the +x side
     p.push(0,0,0,ry=180,sc=.56); pumpset(p,'tnavy','tmar'); fl(p,-3.6,5.45,0,.62,'y'); gv(p,-3.6,6.35,0,.58,'y',(0,0,-1)) ; p.pop()
+# ---- batch X (Dec 25 evening): stair sill, valve key, hiding places
+F.update({'canvas':('6d6a55','5e5b48',0,.95,.10,'4a4838',0,.0,None),'grip':('7d2b24','6b231d',0,.62,.30,'4c1a16',0,.0,None)})
+@prop(tex=1024,floor=False,seed=130)
+def StairSillR(p):          # 20 x 1.04 x .55: the landing edge between the hall floor and the top step. origin: top surface, middle; stairs towards -z
+    for a,b in((-10.0,-3.36),(-3.32,3.32),(3.36,10.0)): p.box((a+b)/2,-.28,.02,b-a,.54,1.02,'concT',b=.02)
+    for a,b in((-9.9,-.05),(.05,9.9)): p.box((a+b)/2,-.012,-.36,b-a,.05,.30,'chain',b=0); p.box((a+b)/2,-.10,-.505,b-a,.22,.05,'chain',b=0); [p.box(a+.5+q*(b-a-1)/6,.016,-.36,.09,.012,.09,'bolt',b=0) for q in range(7)]
+@prop(tex=1024,floor=False,seed=131)
+def ValveKeyR(p):           # long T key for the floor valves, lies along z: T bar at -z, square socket at +z. 1.7 x .34 x 3.1
+    p.cyl(0,0,.1,.085,2.6,'steelp','z',14); p.lathe([(.085,-1.18),(.15,-1.14),(.15,-.98),(.085,-.94)],'dsteel',0,0,0,axis='z',n=16,caps=False)
+    p.cyl(0,0,-1.32,.11,.34,'dsteel','z',14); p.cyl(0,0,-1.42,.085,1.62,'steelp','x',14); [p.cyl(s*.56,0,-1.42,.125,.52,'grip','x',16,b=.03) for s in(-1,1)]; [p.lathe([(.125,s*q-.012),(.14,s*q),(.125,s*q+.012)],'grip',0,0,-1.42,axis='x',n=16,caps=False) for s in(-1,1) for q in(.38,.50,.62,.74)]; [p.cyl(s*.835,0,-1.42,.10,.03,'dsteel','x',14) for s in(-1,1)]
+    p.box(0,0,1.42,.32,.32,.42,'dsteel',b=.03); p.box(0,0,1.62,.36,.36,.10,'steelp',b=.02); p.box(0,0,1.672,.20,.20,.02,'dark',b=0); p.lathe([(.085,1.02),(.17,1.10),(.17,1.18),(.12,1.22)],'dsteel',0,0,0,axis='z',n=16,caps=False)
+    p.lathe([(.088,-.30),(.105,-.28),(.105,.28),(.088,.30)],'tmust',0,0,0,axis='z',n=16,caps=False)
+    p.tube([(0,.12,-.62),(.10,.17,-.60),(.24,.10,-.52)],.018,'steelp',6); p.push(.40,.06,-.42,ry=28); p.cyl(0,0,0,.21,.035,'brass','y',22); p.cyl(0,.02,0,.17,.01,'tmar','y',22); p.pop()
+@prop(tex=1024,seed=132)
+def HideLockerBodyR(p):     # 4.5 x 8.32 x 3.4, open front (z -1.5), empty inside. Doors are their own mesh (HideDoorR)
+    p.box(0,.2,0,4.4,.4,3.2,'dsteel',b=.03); p.box(0,8.22,0,4.5,.2,3.4,'tnavy',b=.04); [p.box(s*2.16,4.3,.05,.12,7.8,3.1,'tnavy',b=.02) for s in(-1,1)]; p.box(0,4.3,1.60,4.3,7.8,.08,'tnavy',b=0)
+    [p.box(s*2.05,4.3,-1.46,.20,7.8,.10,'tnavy',b=0) for s in(-1,1)]; p.box(0,8.02,-1.46,4.1,.2,.10,'tnavy',b=0); p.box(0,.48,-1.46,4.1,.16,.10,'tnavy',b=0); p.box(0,.42,0,4.0,.04,2.9,'galv',b=0)
+    p.box(0,7.35,.35,4.1,.08,2.3,'galv',b=0); p.box(0,7.18,1.5,4.0,.5,.10,'dwoodx',b=.02); [p.tube([(x,7.05,1.42),(x,6.9,1.25),(x,6.95,1.08),(x,7.08,1.05)],.035,'galv',6) for x in(-1.4,-.5,.5,1.4)]; p.louvres(0,1.4,1.55,2.4,.8,4,'tnavy')
+    [p.cyl(s*2.05,y,-1.53,.055,.42,'bolt','y',8) for s in(-1,1) for y in(1.4,4.3,7.2)]; [p.box(s*2.23,y,0,.03,.10,2.8,'dsteel',b=0) for s in(-1,1) for y in(2.4,5.9)]
+@prop(tex=1024,seed=133)
+def HideDoorR(p):           # one leaf, 1.96 x 7.4 x .14. origin: hinge line at the floor of the leaf, leaf grows to +x, outside is -z. Five real slits at eye height, the same turned upside down
+    W=1.96;H=7.4; f=.20
+    [p.box(x,H/2,0,f,H,.12,'tnavy',b=.02) for x in(f/2,W-f/2)]; p.box(W/2,H/2,0,W-2*f+.02,1.0,.10,'tnavy',b=0)
+    for s in(-1,1):          # above and below the middle rail, mirrored, so one mesh serves both leaves
+        y=lambda q:H/2+s*q
+        p.box(W/2,y(3.55),0,W-2*f+.02,.30,.12,'tnavy',b=0); p.box(W/2,y(.80),0,W-2*f+.02,.62,.05,'tnavy',b=0); p.box(W/2,y(2.95),0,W-2*f+.02,.92,.05,'tnavy',b=0)
+        for i in range(7): p.box(W/2,y(1.18+i*.205),0,W-2*f+.02,.115,.045,'tnavy',b=0,rx=s*24)
+        p.box(W/2,y(.80),-.035,W-2*f-.24,.40,.03,'tnavy',b=0); p.box(W/2,y(2.95),-.035,W-2*f-.24,.68,.03,'tnavy',b=0)
+    p.box(W-.32,H/2,-.09,.16,.8,.08,'steelp',b=.02); dhandle(p,W-.32,H/2,-.13,.5,vert=True); [p.box(.10,y,-.07,.24,.36,.03,'dsteel',b=0) for y in(1.0,3.9-.2,6.4)]
+@prop(tex=1024,seed=134)
+def HideTarpR(p):           # canvas thrown over the steel table (8 x 4): hangs to .5 off the floor, front has a gap to crawl through. y 4.87 table top
+    import random as rr; g=rr.Random(5); T=4.90
+    def sheet(P,n,m,mat='canvas'):      # P(u,v) -> xyz, double sided
+        v=[];f=[]
+        for j in range(m+1):
+            for i in range(n+1): v.append(P(i/n,j/m))
+        k=len(v); v2=[(a[0],a[1]+.0,a[2]) for a in v]
+        f=[(j*(n+1)+i,j*(n+1)+i+1,(j+1)*(n+1)+i+1,(j+1)*(n+1)+i) for j in range(m) for i in range(n)]; p._add(v,f,mat); p._add(v2,[q[::-1] for q in f],mat)
+    w=lambda t,s:math.sin(t*9+s)*.10+math.sin(t*23+s*2)*.045
+    sheet(lambda u,v:(-4.08+8.16*u,T+.03*math.sin(u*11+v*5)+.02*math.sin(v*17),-2.08+4.16*v),28,14)
+    sheet(lambda u,v:(-4.08+8.16*u,T-v*(4.35+.25*math.sin(u*7)),2.08+v*(.16+w(u*4,1))),30,8)
+    for s in(-1,1): sheet(lambda u,v,s=s:(s*(4.08+v*(.18+w(u*2.4,s+2))),T-v*(4.3+.3*math.sin(u*6+s)),-2.08+4.16*u),18,8)
+    for a,b,q in((-4.08,-1.35,0),(1.55,4.08,3)): sheet(lambda u,v:(a+(b-a)*u+(.22 if q==0 else -.22)*v*v*(1 if (u>.5)==(q==0) else 0),T-v*(4.2+.35*math.sin(u*5+q)),-2.08-v*(.18+w(u*2,q))),14,8)
+    sheet(lambda u,v:(-1.35+2.9*u,T-v*(.55+.25*math.sin(u*math.pi)),-2.08-v*(.10+.05*math.sin(u*9))),12,3)
+    p.tube([(-4.15,T-.5,-2.2),(-4.2,T-.6,0),(-4.15,T-.5,2.2)],.035,'cable',6); [p.lathe([(.05,-.01),(.09,-.01),(.09,.02),(.05,.02)],'brass',x,T-.18,-2.13,axis='z',n=10,caps=False) for x in(-3.8,-2.6,2.7,3.8)]

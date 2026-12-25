@@ -474,7 +474,7 @@ function Service:_Seal()
 	t=mark("CleanupResult",t)
 	-- A fixed five-second descent with the motor running; doors open on arrival with no eye-open fade.
 	-- (Nov 16) the ride down from Level 5 is longer and smooth: Marty's glitch flash plays during it (MartyFlash)
-	local ride=(leaving==5) and 7+LIFT_SCARE_AFTER or 5
+	local ride=(leaving==5) and 7+LIFT_SCARE_AFTER or (leaving==4 and 10 or 5) -- (Dec 25, Ryan) five more seconds down to Floor 3
 	self._travel=ride;self._attempts=0;self._retry=0
 	self._cabin:SetAttribute("TravelFromFloor",leaving)
 	-- (R41) leaving Level 3: three knocks on the cabin roof, a pause, three more (Utilities.KnockSignal)

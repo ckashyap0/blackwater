@@ -539,8 +539,9 @@ function Floor:Prepare(context)
  local mk=m:FindFirstChild('MartyMarkers');self._npc=mk and mk:FindFirstChild('Marty')
  -- (Dec 21 R53, Chinmay) replaces the Dec 14 rule: outside a chase Marty may be seen and heard here as the crew's
  -- supervisor. He briefs them on the landing, then leaves unseen (_NpcStep). The roof Marty waits until he has gone.
+ if self._npc and Config.Arrival.Marty==false then self._npc.Parent=nil;self._npc=nil;self._shiftFirst=true end -- (Dec 25, Ryan) nobody to talk to here
  if self._npc then self._npc:SetAttribute('TalkSets','L3A');self._npc:SetAttribute('NoTurn',false) end
- local barrier=Ref(m,'L3TalkBarrier');if barrier then barrier.CanCollide=self._npc~=nil end
+ local barrier=Ref(m,'L3TalkBarrier');if barrier then barrier.CanCollide=self._npc~=nil or self._shiftFirst==true end
  local HOLD_FOR={Crank=2,Lever=1.5,Pump=2} -- (R45b phone pass: was 3/2/3, plus InteractionService's .5 s)
  local function job(id,refName,label,def,can,done)
   -- (Dec 6, Ryan: 'remove the circle dot thing, just hold') cranks, levers and pumps are plain holds on Floor 3
@@ -740,6 +741,32 @@ function Floor:Prepare(context)
    self:_Next();return true,'Started'
   end},
   function()return at('Vent'),'Unavailable' end)
+ -- (Dec 25, Ryan: 'the ladder physics are horrible') the hatch ladder is one press: Glide carries you down or up it
+ local LG=require(script.Parent.Glide)
+ for _,l in {{'HatchClimbTop','CLIMB DOWN',true},{'HatchClimbBottom','CLIMB UP',false}} do
+  local target=Ref(m,l[1])
+  if target then
+   context.RegisterInteraction({interactionId='BW3'..l[1],target=target,interactionType='Panel',label=l[2],holdDuration=.2,quick=true,requiresLineOfSight=false,allowedRunPhases={FloorActive=true},
+    canUse=function(player)
+     if self._state~='Active' or self:InCut() or LG.Busy(player) or player:GetAttribute('EHHiding') then return false,'Unavailable' end
+     local r=rootOf(player);if not r then return false,'Unavailable' end
+     return (r.Position.Y>target.Position.Y-4 and r.Position.Y<target.Position.Y+7),'Unavailable'
+    end,
+    complete=function(player)
+     local r=rootOf(player);local h=player.Character and player.Character:FindFirstChildOfClass('Humanoid')
+     if not r or not h or h.Health<=0 then return false,'Unavailable' end
+     local top,low=Ref(m,'HatchClimbTop').Position,Ref(m,'HatchClimbBottom').Position
+     local y=h.HipHeight+r.Size.Y/2
+     local fT,fB=Config.Ladder.TopFloor,Config.Ladder.BottomFloor
+     local x,z=top.X,top.Z
+     local function at(yy,zz,back)return CFrame.lookAlong(Vector3.new(x,yy,zz),Vector3.new(0,0,back and -1 or 1)) end
+     local off=top.Y-Config.Ladder.TopAt
+     local down={at(fT+off+y,z,false),at(fB+off+y,z,false),at(fB+off+y,z-1.6,true)}
+     local up={at(fB+off+y,z,false),at(fT+off+y+.6,z,false),at(fT+off+y,z-3.6,true)}
+     return LG.Go(player,{kind='ladder',seconds=Config.Ladder.Seconds,points=l[3] and down or up}),'Climbed'
+    end})
+  end
+ end
  -- 6 the bypass: key item + socket, wheel (crank, needs header pressure), header pump (decays)
  context.RegisterItem(Config.KeyItemId,Config.KeyKind,Refs.Get(m,'BypassKey'),{hold=Config.Holds.Key,label='TAKE KEY',
   canUse=function()return self._stage=='Bypass' and not self:InCut(),'Unavailable' end}) -- (R45b) the key waits on its hook for the bypass job
@@ -832,7 +859,7 @@ function Floor:_Step(dt)
  local m=self.Model
  -- (R45) arrival: the passage opens when a talk with Marty is over (no Marty: after a moment, as before)
  if self._stage=='Arrival' then
-  if self._npc then self:_ArrivalStep() else self:_OpenPassage() end -- (no landing Marty in the template: open at once)
+  if self._npc then self:_ArrivalStep() elseif not self._shiftFirst or os.clock()-self._activeAt>=Config.Arrival.ShiftSeconds then self:_OpenPassage() end -- (no landing Marty in the template: open at once)
  end
  self:_NpcStep()
  -- at Lift the black water is done with them: stop it once (clears torch blocks, haze and film slowdowns)
