@@ -1,5 +1,5 @@
 -- R65 lift room, grey test (gate 2). Runs on the SERVER of a playtest only: nothing here ever reaches the saved place, stopping Play takes it all out.
--- grey_hall.py puts ID, INFO (middle and size of every mesh in car axes, from hall_grey.json) and MODE ('grey' or 'old') in front.
+-- grey_hall.py puts ID, INFO (middle and size of every mesh in car axes, from hall_grey.json) and MODE ('grey' or 'old') and ONLY (one prop name, or '' for all) in front.
 local RS=game:GetService('RunService') assert(RS:IsRunning() and RS:IsServer(),'server of a playtest only')
 local yard=workspace.Runtime:FindFirstChild('SurfaceYard',true) or error('no yard')
 local D=yard:FindFirstChild('MartyMarker_ShaftHall',true):GetPivot().Position-Vector3.new(-17,104.605,-67) -- Play stands lower than Edit
@@ -9,10 +9,12 @@ local V=Vector3.new local function vec(t) return V(t[1],t[2],t[3]) end
 local function ext(p) local r,s=p.CFrame.Rotation,p.Size local a,b,c=r.RightVector*s.X,r.UpVector*s.Y,r.LookVector*s.Z -- size along the world axes
  return V(math.abs(a.X)+math.abs(b.X)+math.abs(c.X),math.abs(a.Y)+math.abs(b.Y)+math.abs(c.Y),math.abs(a.Z)+math.abs(b.Z)+math.abs(c.Z)) end
 local old={} local function hide(i) if i then for _,d in {i,table.unpack(i:GetDescendants())} do if d:IsA('BasePart') then old[#old+1]=d end end else say('MISSING an old part') end end
-for _,n in {'SH_CraneBridge','SH_CraneDark','SH_HighBayBody','SH_HighBayGear','SH_HighBayLens','SH_BenchFrame','SH_BenchTools','SH_BenchWood','SH_Clipboard','SH_Mug','SH_Papers',
- 'SH_Pegboard','SH_ToolboxRed','SH_ToolboxTrim','SH_NoticeCork','SH_NoticeFrame','SH_NoticePapers','SH_Pins'} do hide(kit:FindFirstChild(n)) end
-hide(hall.Dressing:FindFirstChild('F4DrumRack')) hide(hall.Interior:FindFirstChild('CraneCapacity'))
-local new=workspace:FindFirstChild('R65Grey')
+local OLD={HallCrane={'SH_CraneBridge','SH_CraneDark'},HallHighBay={'SH_HighBayBody','SH_HighBayGear','SH_HighBayLens'},HallNoticeBoard={'SH_NoticeCork','SH_NoticeFrame','SH_NoticePapers','SH_Pins'},
+ HallBench={'SH_BenchFrame','SH_BenchTools','SH_BenchWood','SH_Clipboard','SH_Mug','SH_Papers','SH_Pegboard','SH_ToolboxRed','SH_ToolboxTrim'}}
+local function wanted(prop) return ONLY=='' or ONLY==prop end -- ONLY: one model for a first try
+for prop,l in OLD do if wanted(prop) then for _,n in l do hide(kit:FindFirstChild(n)) end end end
+if wanted('HallDrumRack') then hide(hall.Dressing:FindFirstChild('F4DrumRack')) end if wanted('HallCrane') then hide(hall.Interior:FindFirstChild('CraneCapacity')) end
+local new=workspace:FindFirstChild('R65Grey') if new and new:GetAttribute('Only')~=ONLY then new:Destroy() new=nil end
 if not new then
  local raw=game:GetService('InsertService'):LoadAsset(ID)
  local P,n,want={},0,0 for _,p in raw:GetDescendants() do if p:IsA('MeshPart') and INFO[p.Name] then P[p.Name]=p n+=1 end end
@@ -30,8 +32,8 @@ if not new then
  local FL=102.112 local function yaw(x,y,z,d) return CFrame.new(x,y,z)*CFrame.Angles(0,math.rad(d),0) end
  local place={HallBench={yaw(30,FL,-52.0,180)},HallDrumRack={yaw(-23.63,FL,-27,-90)},HallNoticeBoard={yaw(-25.29,108.2,-24,-90)},HallCrane={yaw(6,117.84,-35.4,0)},HallHighBay={}}
  for _,q in {{12,-40},{-12,-40},{28,-30},{28,-50},{-16,-50},{-12,-20},{12,-20}} do table.insert(place.HallHighBay,yaw(q[1],117.5,q[2],0)) end
- new=Instance.new('Folder') new.Name='R65Grey'
- for name,i in INFO do local p=P[name] if p then
+ new=Instance.new('Folder') new.Name='R65Grey' new:SetAttribute('Only',ONLY)
+ for name,i in INFO do local p=P[name] if p and wanted(i.prop) then
   local e,s=ext(p)*k,vec(i.size) if turn%2==1 then e=V(e.Z,e.Y,e.X) end worstSize=math.max(worstSize,(e-s).Magnitude)
   for j,f in place[i.prop] do local c=p:Clone() c:ClearAllChildren() c.TextureID='' c.Size=p.Size*k c.CFrame=CFrame.new(D)*f*CFrame.new(vec(i.mid))*T*p.CFrame.Rotation
    c.Anchored,c.CanCollide,c.CanTouch,c.CanQuery=true,false,false,false c.Material,c.Color=Enum.Material.SmoothPlastic,tone[i.surf] or Color3.new(.5,.5,.5) c.Name=i.prop..j..'_'..i.surf

@@ -1,6 +1,6 @@
 """R65 lift room, grey test (gate 2): the five grey models in a running playtest, in and out. Play started by us, Studio turn held.
   python tools/studio/r65/grey_hall.py upload            FBX to the group (no turn needed, changes nothing in the place)
-  python tools/studio/r65/grey_hall.py grey|old          on the server of the playtest: new models shown, or the old ones again
+  python tools/studio/r65/grey_hall.py grey|old [HallBench]   on the server of the playtest: new models shown, or the old ones again
 Everything lives in Play only. Nothing is written into the place."""
 import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..'))
@@ -22,5 +22,5 @@ else:
     d = json.load(open(IDF))
     vec = lambda v: '{%.5f,%.5f,%.5f}' % tuple(v)
     info = ','.join("['%s']={prop='%s',surf='%s',mid=%s,size=%s}" % (k, v['prop'], v['surf'], vec(v['mid']), vec(v['size'])) for k, v in d['meshes'].items())
-    code = "local ID=%d local MODE='%s' local INFO={%s}\n" % (d['asset'], mode, info) + open(os.path.join(HERE, 'grey_hall.luau'), encoding='utf-8').read()
+    code = "local ID=%d local MODE='%s' local ONLY='%s' local INFO={%s}\n" % (d['asset'], mode, sys.argv[2] if len(sys.argv) > 2 else '', info) + open(os.path.join(HERE, 'grey_hall.luau'), encoding='utf-8').read()
     b = B.Bridge(120); r = b.tool('execute_luau', {'studio_id': b.studio_id('Game'), 'datamodel_type': 'Server', 'code': code}); print(r[1]); b.close()
