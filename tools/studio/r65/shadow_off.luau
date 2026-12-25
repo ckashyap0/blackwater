@@ -1,7 +1,7 @@
 -- Edit. MODE 'list' reads only; 'off' switches CastShadow off and remembers it in attribute R65ShadowWas; 'undo' puts it back.
 -- Needs the Studio turn for 'off' and 'undo'. SETS: which reasons to use (a part counts under the first that fits).
 local MODE='list'
-local SETS={backdrop=true,buried=true,small=true,paper=true,nolamp=false} -- nolamp: refused by the lead, roofs without a shadow let outside lamps in
+local SETS={backdrop=true,buried=true,small=true,paper=true,nolamp=false} -- nolamp: refused by the lead: little gain, and the crew car's headlamps and the torch move while this list knows lamps only where they stand in Edit
 local Y=workspace.BlackwaterAuthoring.SurfaceYard
 if MODE=='undo' then local n=0 for i,d in Y:GetDescendants() do if i%4000==0 then task.wait() end if d:GetAttribute('R65ShadowWas')~=nil then d.CastShadow=d:GetAttribute('R65ShadowWas') d:SetAttribute('R65ShadowWas',nil) n+=1 end end return 'put back '..n end
 local lamps={} for _,d in Y:GetDescendants() do if d:IsA('Light') and d.Shadows then local p=d.Parent local q=p:IsA('Attachment') and p.WorldPosition or p:IsA('BasePart') and p.Position if q then lamps[#lamps+1]={q,d.Range} end end end
