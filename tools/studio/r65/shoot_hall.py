@@ -1,5 +1,5 @@
 """Pictures of the lift room, head house and gatehouse stall in a running playtest. Needs the Studio turn, and Play already started by us.
-python tools/studio/r65/shoot_hall.py <outdir> [room|grey] [level]
+python tools/studio/r65/shoot_hall.py <outdir> [room|grey] [level] [spots]
 room: 23 spots through the building. grey: 17 spots on the five new models, the game's own light only, at graphics level [level].
 A level change writes Studio's SAVED graphics setting: end with level auto and read SavedQualityLevel back in Edit, else set it by hand (Esc, Settings, Graphics Mode).
 Cameras are written in Edit coordinates. The yard stands somewhere else in Play, so the shift is read from SH_BenchWood.
@@ -17,7 +17,7 @@ SHOTS = [("01_door", (0, 107.5, -60), (0, 108, -20)), ("02_west", (-6, 107.5, -3
          ("19_stall", (-4.6, 107.3, -377), (-12, 105.8, -377)), ("20_stall_left", (-6, 107.6, -375.6), (-12, 105.4, -380)), ("21_stall_right", (-6, 107.6, -378.4), (-12, 105.4, -374)),
          ("22_stall_desk", (-8.9, 107.6, -377), (-11.5, 105.2, -377)), ("23_stall_wall", (-9.2, 107.4, -377), (-15.3, 107.2, -377))]
 GREY = [("g01_entrance", (1.5, 108.5, -51), (1.5, 110.5, -10)), ("g02_west", (6, 107.5, -46), (-24, 106, -26)), ("g03_east", (6, 107.5, -30), (30, 106, -51)),
-        ("g04_bench8", (27, 107.4, -44), (30, 105, -52)), ("g05_vice3", (33.6, 107.2, -48.4), (31.4, 105.4, -52)), ("g06_rack8", (-15.4, 107.4, -29), (-23.8, 104.6, -27)),
+        ("g04_bench8", (27, 107.4, -44), (30, 105, -52)), ("g04b_bench_clear", (24.2, 107.4, -49.6), (30, 105, -52)), ("g04c_bench_front", (28.6, 107.4, -48.6), (30.2, 105.2, -52)), ("g04d_bench_low", (32.8, 105.6, -49.4), (30, 105.4, -52)), ("g05_vice3", (33.6, 107.2, -48.4), (31.4, 105.4, -52)), ("g06_rack8", (-15.4, 107.4, -29), (-23.8, 104.6, -27)),
         ("g07_saddle", (-18.6, 104.4, -23.6), (-24, 105.3, -27)), ("g08_board4", (-20.6, 107.5, -22.6), (-25.2, 108.2, -24)), ("g09_lamp", (9.4, 107.4, -43.6), (12, 118.2, -40)),
         ("g10_lamp_near", (10.6, 113.6, -42), (12, 118.0, -40)), ("g11_crane", (-1, 107.4, -49), (12, 118.4, -35.4)), ("g12_joint", (-7.5, 109.5, -40.5), (-4, 117.2, -36)),
         ("p1_drums_far", (1.5, 107.4, -51), (-23.6, 104.8, -27)), ("p2_drums_mid", (1.5, 107.4, -36), (-23.6, 104.8, -27)), ("p3_drums_lift", (1.5, 107.4, -22), (-23.6, 104.8, -27)),  # on the way in: white patches on metal
@@ -30,17 +30,20 @@ local l=a:FindFirstChild('L') or Instance.new('SpotLight') l.Name='L' l.Face=Enu
 game:GetService('RunService'):BindToRenderStep('R65Cam',Enum.RenderPriority.Last.Value+50,function() workspace.CurrentCamera.CFrame=v.Value a.CFrame=v.Value*CFrame.new(0,2,0) end)
 local p=b.Position return string.format('%.3f,%.3f,%.3f',p.X,p.Y,p.Z)"""
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
+only = [q for v in sys.argv[4:] for q in v.split(",")]                                            # fourth word: only these spots, by the start of their names
 grey = len(sys.argv) > 2 and sys.argv[2] == "grey"; level = sys.argv[3] if len(sys.argv) > 3 else None
 b = B.Bridge(timeout=40); sid = b.studio_id("Game")
 def lua(code): return str(b.tool("execute_luau", {"studio_id": sid, "datamodel_type": "Client", "code": code})[1])
 here = lua(SETUP); print("bench in Play:", here, flush=True)
 at = [float(q) for q in here.strip().strip('"').split(",")]; d = [at[i] - BENCH[i] for i in range(3)]
-if level: print(lua("settings().Rendering.QualityLevel=Enum.QualityLevel.%s task.wait(2) return 'level '..tostring(settings().Rendering.AutoFRMLevel)" % ("Automatic" if level == "auto" else "Level%02d" % int(level))))
+if level: print(lua("settings().Rendering.QualityLevel=Enum.QualityLevel.%s task.wait(2) return tostring(settings().Rendering.QualityLevel)" % ("Automatic" if level == "auto" else "Level%02d" % int(level))))
 for name, c, t in (GREY if grey else SHOTS):
+    if only and not any(name.startswith(q) for q in only): continue
     c, t = [c[i] + d[i] for i in range(3)], [t[i] + d[i] for i in range(3)]
     # the lamps only burn near a player, so the character comes along (raycast for the floor first)
     lua(f"""local c=Vector3.new({c[0]},{c[1]},{c[2]}) workspace.R65Cam.Value=CFrame.lookAt(c,Vector3.new({t[0]},{t[1]},{t[2]}))
-local ch=game.Players.LocalPlayer.Character local h=workspace:Raycast(c,Vector3.new(0,-12,0)) if ch and h then ch:PivotTo(CFrame.new(h.Position+Vector3.new(0,3.2,0))) end task.wait(.8) return 'ok'""")
+local ch=game.Players.LocalPlayer.Character local w=c local ez={-12+d[2]} if math.abs(c.X-({d[0]}))<9 and c.Z>ez-3 and c.Z<ez+40 then w=Vector3.new(c.X,c.Y,ez-4) end   -- never inside the lift: a lone player there starts the ride and the yard goes away
+local h=workspace:Raycast(w,Vector3.new(0,-12,0)) if ch and h then ch:PivotTo(CFrame.new(h.Position+Vector3.new(0,3.2,0))) end task.wait(.8) return 'ok'""")
     for tag, on in ((level or "game", "false"),) if grey else (("game", "false"), ("lamp", "true")):
         lua(f"workspace.R65Lamp.L.Enabled={on} task.wait(.25) return 'ok'")
         im = b.tool("screen_capture", {"studio_id": sid, "capture_id": f"{name}_{tag}", "datamodel_type": "Client"}, 30)[2]
