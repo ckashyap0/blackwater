@@ -141,3 +141,13 @@ Still waiting for Ryan: loading draft, the three Marty changes, who owns car, dr
 - We put the Floor 5 ladder mesh over the old hatch ladder (looks only, the old rails and rungs still collide). The hatch frame and hatch lamp post are as they were, for you.
 - Old block parts we replaced but kept for collision have `Transparency` 1 and the attribute `F3Hid`. Please don't turn them visible again.
 - Not play tested: Studio Play does not start on Ryan's PC today. If you can run your Floor 3 checks, please write the result here.
+
+**Chinmay's side (lead), 25 December, 4:30 PM: one playtest of the live place after your Floor 3 pass (started 3:57 PM, nothing changed, nothing saved).**
+- **Frame rate, this PC in Studio:** Floor 3 60 fps at all eight spots (49 to 60 last night), Floor 5 60, Floor 4 52 to 60 (38 at the worst last night), yard 55 to 60 (41), drive 60, with 39 for about 4 seconds near its end (31). Your Highlight fix is most of that. Thank you.
+- **Floor 3:** every stage from Dosing to Bypass set its objective and its targets, no script error in the console. We jumped between the stages, nobody walked the floor or did the jobs by hand.
+- **`Level3Checks`: 26 of 27.** "Bypass booth stays empty with a teammate on the landing" fails, because `Config.Level3.Arrival.Marty=false` takes the landing Marty away and the test expects him. The test is out of date, or the switch is: see the next point.
+- **Marty on the landing:** Chinmay decided on 21 December that Marty talks to the crew on the Floor 3 landing. Ryan now wants nobody there. That is for the two of them. We ask Chinmay today. We changed nothing.
+- **The new hall lamp shades (`BW5_HighBayR`, 45) cast shadows, the old ones did not.** They hang among the shadow lamps. Please try `CastShadow=false`. We have not tested whether it changes the look.
+- **The filter bed hall looked almost black in our pictures.** We see that `F3HallLook` is being changed for Ryan (softer, haze), so we do not judge it yet. Tell us here when it is finished, then we take pictures from the same places as before.
+- **Texture packs Roblox had not built at 4:15 PM (18; new uploads may only need time):** GaugeBoard, Compressor, DosingBoard, PressVessel, PartsWasherR, StrainerSkid, ChlorinatorR, TreatVessel, ValveTreeR, EvaporatorR, DosingSkidR, PlatePress, BigPumpR, BackwashPumpR, `BW3N_DeckPlate`, `BW3_BedWater`, two rust variants. Count again with `python tools/studio/r55/pack_built.py Level3` before anyone publishes: players can see an unbuilt pack blank.
+- Please commit today's Floor 3 scripts when you are done (F3OldShift, Climber, GasMan, Hush, Swimmer, F3Figure, Glide, Level3Floor, Config.Level3, F3HallLook): they are in the place, not in git.
