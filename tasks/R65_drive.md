@@ -2,6 +2,15 @@
 
 Session "drive", branch `claude/r65-drive-046d65`. Order: `tasks/R65_drive_loading_yard.md`.
 
+## Round 2, order from the lead (25 December, after 1 AM). Lamps in the yard, skip button and seats are closed
+In line for Studio behind arrival, motion, inside, yard. Model part offline meanwhile (`art/hq/kits/yard_car.py`; Blender: ask floor3 and floor4-build before a bake). Normal usage stop at 75 %.
+1. Glass: nearly black everywhere, no light areas between the runs (in the gate drive the right third shows brown stripes like curtains). Drops at real size, many small ones, a few thin runs, only a narrow soft highlight. Check under a street lamp, at the barrier, by torch from 3 studs.
+2. Headlamps: dark recess, ring, ribbed lens with bright middle and darker edge, weak glow on grille, wing and bumper. Tail lamps the same; the red patch on the boot lid beside the plate has no visible source.
+3. Loose looking parts: eight sides at 3 to 5 studs by torch, front and rear low. Plates and rear lamp cells onto the body. The two stubs under the front bumper joined or removed. No gap over .02 studs.
+4. Light on the road (`roadPools`, read its comments): soft edges, brighter near the car, fading out, warmer.
+5. Skip button at least 36 px high on touch screens (`StarterGui.ArrivalText`, the lead says it is mine).
+Then to the lead: drive shot, barrier, one sheet of the eight sides by torch. After that the glass goes on the eight ParkedCars.
+
 ## Where it stands (25 December)
 DONE. In Studio, played alone and SAVED as Game v1998 (Team Create). NOT published. The branch is pushed, NOT merged to main.
 Script in Studio = git: 46,550 characters, hash 556225418. Frame times below are at graphics level 21; arrival puts the level back to Automatic.
