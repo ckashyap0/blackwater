@@ -1,0 +1,278 @@
+[
+{
+"id": "t1_front",
+"cam": [
+0,
+3.3,
+-12.6
+],
+"at": [
+0,
+2.0,
+-8
+],
+"torch": true,
+"when": "parked",
+"fov": 70
+},
+{
+"id": "t2_front_right",
+"cam": [
+6.2,
+3.6,
+-11.2
+],
+"at": [
+2.2,
+2.0,
+-7
+],
+"torch": true,
+"when": "parked",
+"fov": 70
+},
+{
+"id": "t3_right",
+"cam": [
+8,
+3.6,
+0
+],
+"at": [
+3,
+2.4,
+0
+],
+"torch": true,
+"when": "parked",
+"fov": 70
+},
+{
+"id": "t4_rear_right",
+"cam": [
+6.2,
+3.6,
+11.2
+],
+"at": [
+2.2,
+2.0,
+7
+],
+"torch": true,
+"when": "parked",
+"fov": 70
+},
+{
+"id": "t5_rear",
+"cam": [
+0,
+3.3,
+12.6
+],
+"at": [
+0,
+2.0,
+8
+],
+"torch": true,
+"when": "parked",
+"fov": 70
+},
+{
+"id": "t6_rear_left",
+"cam": [
+-6.2,
+3.6,
+11.2
+],
+"at": [
+-2.2,
+2.0,
+7
+],
+"torch": true,
+"when": "parked",
+"fov": 70
+},
+{
+"id": "t7_left",
+"cam": [
+-8,
+3.6,
+0
+],
+"at": [
+-3,
+2.4,
+0
+],
+"torch": true,
+"when": "parked",
+"fov": 70
+},
+{
+"id": "t8_front_left",
+"cam": [
+-6.2,
+3.6,
+-11.2
+],
+"at": [
+-2.2,
+2.0,
+-7
+],
+"torch": true,
+"when": "parked",
+"fov": 70
+},
+{
+"id": "t9_front_low",
+"cam": [
+-1.6,
+0.8,
+-11.8
+],
+"at": [
+0,
+1.5,
+-8
+],
+"torch": true,
+"when": "parked",
+"fov": 70
+},
+{
+"id": "t10_rear_low",
+"cam": [
+1.6,
+0.8,
+11.8
+],
+"at": [
+0,
+1.5,
+8
+],
+"torch": true,
+"when": "parked",
+"fov": 70
+},
+{
+"id": "g1_window3",
+"cam": [
+-6.0,
+4.4,
+0.2
+],
+"at": [
+-2.4,
+4.0,
+0.6
+],
+"torch": true,
+"when": "parked",
+"fov": 70
+},
+{
+"id": "g2_screen3",
+"cam": [
+1.2,
+5.0,
+-6.6
+],
+"at": [
+0.4,
+4.2,
+-2.6
+],
+"torch": true,
+"when": "parked",
+"fov": 70
+},
+{
+"id": "l1_head_close",
+"cam": [
+-3.9,
+2.6,
+-10.4
+],
+"at": [
+-2.4,
+2.1,
+-7.7
+],
+"torch": false,
+"when": "parked",
+"fov": 50
+},
+{
+"id": "l2_tail_close",
+"cam": [
+4.6,
+2.7,
+10.6
+],
+"at": [
+2.6,
+2.0,
+7.9
+],
+"torch": false,
+"when": "parked",
+"fov": 50
+},
+{
+"id": "front34",
+"cam": [
+-9,
+4.2,
+-13
+],
+"at": [
+0,
+2.2,
+-2
+]
+},
+{
+"id": "rear34",
+"cam": [
+8,
+4.2,
+13
+],
+"at": [
+0,
+2.2,
+3
+]
+},
+{
+"id": "nose_far",
+"cam": [
+4.5,
+4.6,
+-30
+],
+"at": [
+0,
+2,
+-6
+]
+},
+{
+"id": "road",
+"cam": [
+-14,
+9,
+-6
+],
+"at": [
+0,
+0,
+-24
+]
+}
+]

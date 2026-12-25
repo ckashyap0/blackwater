@@ -3,8 +3,9 @@
   python tools/studio/r65/drive.py OUT [--skip SECONDS] [--gate] [--stills FILE] [--keep]
 --skip    press Space that many seconds after the opening lines appear (default: never)
 --gate    after the first drive, run the gate drive too and record it
---stills  json list of {"id", "cam", "at", "rel"?, "when"?, "fov"?}: cameras (rel = car frame, default yes),
-          taken on foot at the barrier ("stop") and again when the car is parked ("parked")
+--stills  json list of {"id", "cam", "at", "rel"?, "when"?, "fov"?, cameras (rel = car frame, default yes),
+          "torch"?}: taken on foot at the barrier ("stop") and again
+          when the car is parked ("parked"), see cams.py
 --keep    leave Play running
 """
 import json
@@ -14,6 +15,7 @@ import sys
 import time
 
 sys.path.insert(0, "tools/studio")
+import cams  # noqa: E402  (same folder)
 import studio_bridge as sb
 
 a = sys.argv[1:]
@@ -68,31 +70,9 @@ def wait_for(test, n=800, tries=3):
     return r
 
 
-CAM = """local y=workspace.Runtime:FindFirstChild('SurfaceYard',true) local car=y:FindFirstChild('ArrivalCar',true)
-local b=car.PrimaryPart.CFrame local c,l=Vector3.new(%s),Vector3.new(%s) if %s then c,l=b*c,b*l end
-local rs=game:GetService('RunService') pcall(function() rs:UnbindFromRenderStep('R65Cam') end)
-for _,g in game.Players.LocalPlayer.PlayerGui:GetChildren() do if g:IsA('ScreenGui') and g.Enabled then g:SetAttribute('R65Hid',true) g.Enabled=false end end
-rs:BindToRenderStep('R65Cam',Enum.RenderPriority.Last.Value+90,function() workspace.CurrentCamera.CFrame=CFrame.lookAt(c,l) workspace.CurrentCamera.FieldOfView=%s end)
-task.wait(.5) return 'ok'"""
-CAM_OFF = """pcall(function() game:GetService('RunService'):UnbindFromRenderStep('R65Cam') end)
-for _,g in game.Players.LocalPlayer.PlayerGui:GetChildren() do if g:GetAttribute('R65Hid') then g:SetAttribute('R65Hid',nil) g.Enabled=true end end return 'off'"""
-
-
 def stills(tag):
-    f = val("--stills")
-    if not f:
-        return
-    for s in json.load(open(f)):
-        if s.get("when") and s["when"] != tag:
-            continue
-        r = lu(CAM % (",".join(map(str, s["cam"])), ",".join(map(str, s["at"])), "true" if s.get("rel", True) else "false", s.get("fov", 55)))
-        ok, t, im = tool("screen_capture", datamodel_type="Client", capture_id=s["id"])
-        if im:
-            open(os.path.join(out, tag + "_" + s["id"] + ".jpg"), "wb").write(im[0][1])
-        else:
-            note("no picture %s: %s %s" % (s["id"], r[:120], t[:160]))
-    lu(CAM_OFF)
-    note("stills " + tag)
+    if val("--stills"):
+        cams.take(tool, val("--stills"), tag, out, note)
 
 
 note(str(tool("start_stop_play", is_start=True)[1])[:120])
