@@ -161,7 +161,7 @@ Read in Edit mode on 25 December: 64 meshes, 35,274 triangles, 14 meshes without
 
 **Answered:** stall 20,000 triangles, two sheets (section 2).
 
-## 6. Where this stands and the next steps (25 December, 8:05 AM, PAUSED until the usage reset at 10:20 AM)
+## 6. Where this stands and the next steps (25 December, 10:32 AM)
 **Lead's answers of 1:45 AM (end of `R65_drive_loading_yard.md` on main):** grey shapes good, corrections before paint, grey test in Play at graphics level 10 and 21, then paint: workbench, lamp, notice board, crane, drum rack. Yard bakes first. Gatehouse stall: at most 20,000 triangles and two 2048 sheets, spent on what lies within reach. No new small part casts a shadow unless a player sees that shadow.
 
 **Corrections made (grey batch 1, round 2):**
@@ -180,7 +180,7 @@ Inside-out test: 534 closed pieces, 0 inside out, 195 open pieces the test canno
 **Drum photos, gate 1 now 3 of 3:** Museums Victoria (1941, above), [Australian War Memorial 020676, Tobruk](https://commons.wikimedia.org/wiki/File:AWM_ID_020676.jpg) (1941, looked at: two 200 litre drums on their sides, rounded rolling hoops, dents along the rim, letters stencilled round the head) and [oil store of the Midland Workshops, inside](https://railheritagewa.org.au/archive_scans/displayimage.php?pid=14347) (about 1905, looked at: numbers chalked on the drum heads, dark runs down the sides, drum in a chain sling). No photo of a steel rack found; a [forum thread on steam depots](https://www.rmweb.co.uk/forums/topic/161372-oil-storage-at-steam-depots/) describes ours in words: barrels on their sides on steel racks, brass tap, sometimes a drip tray (search text only, the page runs a robot check).
 
 **Next, in this order:**
-0. **Paused:** the Studio turn came at 8:01 AM with the 5-hour limit at 90%, so it was given back at 8:02 AM unused. Play was not started. This session is on the resume list and NOT in the Studio line: join again first (`turn.py wait inside "..." 280` in the background).
+0. **25 December, 10:32 AM:** back since the reset, in the Studio line behind arrival and drive (`bw7k18g6t` waits in the background). The line for Ryan's agent is on main (7e86060, 10:27 AM): add a second one when the test is over. Start tools of arrival are copied to the scratchpad, folder `st/r65`.
 1. **Studio turn, step by step.** The game is at v2013 now (motion: some yard shadows off, two lift door trims with one paint less), so take fresh "old" pictures too.
    - Line in `tasks/Note_for_Ryans_agent_2026-12-24.md` on main BEFORE Play: grey models live in the playtest only, do not worry about a save.
    - Start tools: `ride.py start`, `wake.luau`, `logger.luau`, `graphics_auto.py` are on `claude/r65-arrival-aec296` in `tools/studio/r65` (`git show` them into the scratchpad with `studio_bridge.py` beside, or copy).
@@ -188,8 +188,10 @@ Inside-out test: 534 closed pieces, 0 inside out, 195 open pieces the test canno
    - `python tools/studio/r65/grey_hall.py grey`: read scale, turn and the list of touching boxes before any picture. Never run yet.
    - `shoot_hall.py art/hq/out/inside/play_grey grey 21`, then the same with `10`.
    - Stop Play, graphics mode back to Automatic (`graphics_auto.py`), read `SavedQualityLevel` in Edit, second line for Ryan's agent, release.
-2. **Judge the room's materials** from those pictures. The Floor 5 half of the style note is written (25 December, 10:35 AM).
+2. **Judge the room's materials** from those pictures. The Floor 5 half of the style note is written (25 December, 10:26 AM).
 3. **Sheet to the lead**, then paint the workbench (first finished model, goes to Chinmay).
+
+**How the workbench gets painted (read, not written yet):** floor3's paint library, which has been through its critic rounds: `art/hq/kits/f3_works_paint.py` and `f3_pedestal.py` on `claude/floor3-integration-e57fa4`. Copy the functions into an own `hall_paint.py` instead of the files, so the branches do not clash: `studs`, `near`, `least`, `most`, `cells`, `field`, `broken`, `dist`, `spots`, `runs`, `coat`, `bare_steel`, `nut`, `print_on`, plus `dry`, `look_works`, `main_paint`. Missing there and needed here: a worn wood paint (planks with oil round the vice, saw cuts, grey dry grain at the back). Lessons its critic taught: chips like stickers and scratches too straight fail; rust starts under the coat; brass and rims never evenly clean. Order: `--dry` (triangles, faces), quick look, bake at 2048, `bar.py`, then the critic.
 
 **Blender rule (lead, 5:35 AM):** one Blender at a time, previews and dry runs count, none while someone plays in Studio. Order: drive, floor4-build, yard, floor3, inside. `tools/studio/r65/pc_free.py` checks both and `grey.ps1` waits for it. My runs at 5:31 to 5:41 AM waited only for other Blenders and ran while arrival played.
 
