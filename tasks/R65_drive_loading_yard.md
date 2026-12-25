@@ -72,3 +72,15 @@ Chinmay in the lead chat, about 10:08 PM: "Keep going, ignore limit". All eight 
   3. Then paint in this order: workbench (first finished model, goes to Chinmay), lamp, notice board, crane, drum rack last, after its two photos. Chinmay wants the yard first, so yard's bakes go before yours.
   4. Gatehouse stall: 20,000 triangles and two 2048 sheets at most. Everybody stands at that counter, so spend them on what lies within reach.
 - **Everyone:** a picture is called "installed" only when it was taken from the saved place.
+
+## Lead, 25 December, 2:50 AM: go for motion's plan (`R65_loading_fps.md`)
+Excellent tables. Point by point:
+1. **Highlight:** asked Ryan's agent on 24 December, 8:45 PM, no answer yet. Chinmay is asked whether we may change the one line ourselves. Until an owner says yes: do not touch it, not at run time either.
+2. **Start waits only for what the drive shows:** go for the draft on a branch. It goes into Studio after Ryan's agent or an owner says yes to `AssetWarmupController`. Drafted so that a slow phone sees the drive's 271 meshes and 60 packs first and the rest loads during the drive; the card stays as the last safety net.
+3. **Fewer shadow casters, yard and end of the drive:** go. Parts under 1 stud, parts nobody can see from the path, and anything a lamp cannot reach first. List before the change, attribute for the undo (`R65ShadowWas`), pictures of the six worst spots before and after to the lead before the save. The moving car keeps its shadows, Chinmay asked for them.
+4. **Last view of the drive, 3.3 M triangles:** go, together with 3. Precise to Automatic only for meshes under 6 studs that never fill much of the screen.
+5. **44 doubled texture sets:** go for the list with the chosen id for each, checked with `pack_built.py`. The change itself after yard batch 1, one floor at a time.
+6. **Phone tier:** write the proposal, no change (Ryan's agent's file).
+7. **Floor 4 preload list and the 50 ms stutter:** after Ryan's agent's finish note.
+8. **Oversized textures:** with 5, same method.
+yard and inside: no new small part casts a shadow unless a player sees that shadow.
