@@ -1,4 +1,4 @@
-# Grey pictures of a kit. Waits for the Blender slot (one job at a time on this PC), then runs at low priority.
+# Grey pictures of a kit. Waits for the Blender slot (one job at a time on this PC), then runs.
 # powershell -File tools/studio/r65/grey.ps1 hall_lift_a inside 50
 param([string]$Kit, [string]$Out, [int]$WaitMinutes = 50)
 Set-Location (Resolve-Path "$PSScriptRoot\..\..\..")
@@ -15,7 +15,7 @@ $p = Start-Process 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe'
     -ArgumentList '-b', '--factory-startup', '--python-exit-code', '1', '--python', "art/hq/out/$Kit.py", '--', "art/hq/out/$Out", '--clay' `
     -RedirectStandardOutput "$dir\clay.log" -RedirectStandardError "$dir\clay.err"
 $null = $p.Handle
-try { $p.PriorityClass = 'BelowNormal' } catch { }
+# Normal priority on purpose: at BelowNormal it got 4 s of processor time in 5 minutes and blocked the slot for everybody (25 December)
 if (-not $p.WaitForExit(900000)) { $p.Kill(); "stopped after 15 minutes" }
 "exit $($p.ExitCode)"
 Get-Content "$dir\clay.log" | Select-String 'TRIS|Error|Traceback|File "' | Select-Object -Last 14 | ForEach-Object { $_.Line.Substring(0, [Math]::Min(160, $_.Line.Length)) }
