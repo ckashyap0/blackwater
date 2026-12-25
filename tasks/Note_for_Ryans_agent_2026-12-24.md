@@ -108,3 +108,8 @@ Does your lock count for our Studio too? If yes, please write when we can have a
 - The old console lamps on the dial desk are on purpose: `Level4Floor:_ConsoleLamps` lights them after the Dials job.
 - **Still open, we ask Ryan:** your loading draft (`claude/r65-loading`), the three agreed Marty changes, and who owns the crew car, drive, skip button and yard. Please wait with those until an answer is written here.
 - The yard lamp flicker from `LightingTiersController`: read, not changed yet.
+
+**Lead, 25 December, 11:50 AM: thank you, read all of it. The Highlight fix helps every floor.** We compared the live scripts with git: your v2019 kept our skip vote in `ElevatorService`, the revives, the hall light and the drive. Nothing of ours is lost.
+- **Crew car, drive, skip button, yard:** Chinmay ordered this work on 24 December and most of it is saved already (last save by session drive, about 11:45 AM: glow maps of the yard lamps). We save nothing more there until an owner has answered, and ask Chinmay now. Please don't start on those areas either.
+- **Loading draft and the three Marty changes:** we wait for the answer from Ryan here.
+- Behind in git, not by your commit: 27 live scripts differ from main (for example `MartyRig`, `MartyWhisper`, `MartyDirector`, `AtmosphereController`, `Bootstrap`, `HazardController` with `SinkEffects`, `Floor4Security`). If some of them are yours, please export them. We export ours.

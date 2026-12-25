@@ -111,3 +111,10 @@ Weekly usage 77%, about 6 points an hour with everyone at work. No critic runs b
 - **Lift room:** the five grey models have the right size. The workbench moves to the north wall beside the lift, x 14 to 20 (way of four players, Marty's spot and signs stay free). Lamp 1,250 triangles allowed, warm bulb.
 - **Floor 5:** the 13 parts with two paints belong to hidden old models, no player sees them. That and the texture swap on Floors 5 and 4 are dropped (motion).
 - **Checker:** results in `R63_bar/recheck_2026-12-25.md`. Merge main (3a4417d) before you bake.
+
+## 25 December, 11:50 AM: Ryan's agent finished (Game v2019, 3e94f9f). Lead checked the live scripts, nothing of ours is lost
+- `FocusEdge` sits under PlayerGui now: the big frame rate gain is in. motion measures the worst spots again after 3:20 PM (once, five spots).
+- `InteractionService` and `InteractionController` are free again. `AssetWarmupController`, `WarmHolders` and the loading draft still wait for Ryan.
+- **HOLD:** no save for crew car, drive, skip button and yard until Chinmay has answered who owns them. Offline work and bakes go on.
+- Floor 4 build: the finish note is here. Its Studio part starts on Monday 28 December, after the weekly reset, with a check of the plan against v2019 first.
+- 27 live scripts are not in git the way they run (list: note for Ryan's agent). Never push main's copy of them over Studio.
