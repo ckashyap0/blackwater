@@ -1,7 +1,7 @@
 """R65: which lamp lights the lift hall at a low graphics level and not at a high one.
 In Play, camera still inside the hall: one lamp group on at a time, at each level given. Then, at the last level, a few
 what-ifs (all lamps without shadows, fittings and steel that cast no shadow). Leaves the graphics level at END.
-  python tools/studio/r65/hall_groups.py OUTDIR END LEVEL [LEVEL...]      END: auto or a level number"""
+  python tools/studio/r65/hall_groups.py OUTDIR END LEVEL [LEVEL...]      END: auto, a level number or asis"""
 import io, json, os, sys, time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -59,6 +59,8 @@ def shot(name):
 
 
 def level(lv):
+    if lv == "asis":  # do not touch the setting
+        return
     lua("Client", 'settings().Rendering.QualityLevel=Enum.QualityLevel.%s return 1' % ("Automatic" if lv == "auto" else "Level%02d" % int(lv)))
 
 
