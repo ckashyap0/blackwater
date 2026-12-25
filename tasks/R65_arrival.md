@@ -90,7 +90,7 @@ The lead tells yard and inside about the floor.
 - Likely reason [UNCLEAR]: at low levels Roblox draws lamps roughly and their light spills on walls and ceiling. At high levels only the narrow cones show.
 - Proposed fix, needs an owner (inside or motion): a soft fill without shadows in the hall, judged at level 10 AND 21.
 
-**My mistake, to undo first:** the level test changed Studio's saved graphics setting on this PC from Automatic to 10 (level 21). A script may not set it back. Undo: in a playtest Esc, Settings, Graphics Mode, Automatic. Until then frame times in Studio are measured at the top level.
+**My mistake, to undo (NOT first any more, see section 8):** the level test changed Studio's saved graphics setting on this PC from Automatic to 10 (level 21). A script may not set it back. Undo: in a playtest Esc, Settings, Graphics Mode, Automatic. Until then frame times in Studio are measured at the top level.
 
 **Open**
 1. The setting above. Then never set `Rendering.QualityLevel` in Play without a way back.
@@ -98,3 +98,10 @@ The lead tells yard and inside about the floor.
 3. Side openings, gatehouse, ten times in and out, phone screen size, controller, late join.
 4. In the walk the rain streaks still showed at z -58, inside the front opening, and the character stood still there from 7.8 s on. Not explained. Look at `Utilities.Rain` and at what blocks the way.
 5. code-review skill on the server change (not run, usage). Codex from 27 December.
+
+## 8. Lead's order for after the reset (24 December, evening). Paused until the watchdog wakes this session
+0. Studio's graphics mode stays at the top level until `drive` has recorded again AND released the turn: its "before" run was made at that level. Check `turn.py status` and drive's note first.
+1. Then graphics mode back to Automatic (section 7).
+2. The dark hall walls: arrival fixes them itself. Details at the end of `tasks/R65_drive_loading_yard.md` on main, read them first.
+3. Side doors. 4. Phone size. 5. Code review of the server change.
+Then the rest of "Open" in section 7 (wider floor scan, rain at the front opening, ten times in and out, controller, late join).
