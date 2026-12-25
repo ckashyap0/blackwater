@@ -9,6 +9,16 @@ In line for Studio behind arrival, motion, inside, yard. Model part offline mean
 3. Loose looking parts: eight sides at 3 to 5 studs by torch, front and rear low. Plates and rear lamp cells onto the body. The two stubs under the front bumper joined or removed. No gap over .02 studs.
 4. Light on the road (`roadPools`, read its comments): soft edges, brighter near the car, fading out, warmer.
 5. Skip button at least 36 px high on touch screens (`StarterGui.ArrivalText`, the lead says it is mine).
+Where it stands, 1:35 AM: written, pushed, NOT baked, NOT in Studio, nothing saved since v1998.
+- Model (`yard_car.py`): lens .09 behind its ring in a dark bowl, rear cells in housings, both plates on the body, bumper guards end at the bumper, stays at the bumper ends. `--gaps` counts loose pieces: 2 groups before (both plates), 0 of 180 pieces now. `--front` renders six close-ups.
+- Glow on ring, grille, wing and bumper is an emissive mask (moves with the car, no glint without a source). The red patch on the boot lid came from the tail PointLight hanging behind the car: it moves into the lamp.
+- Glass 4 and `BW_LightPool` are uploaded (`carglass_ids.json`; round 1 ids in Downloads R65_drive/carglass_ids_v3.json). One tile is 4 studs now.
+- Script: soft beam, warm colour, button 48 authored px on touch (36 on the smallest phone). Selene 0 errors.
+Next steps, in this order:
+1. `bash tools/studio/r65/bake_car.sh C:/Users/chinm/Downloads/BlackWaterModels/R65_drive/car2` (floor3 and floor4-build said yes; arrival asked; not while Studio plays or motion measures).
+2. `python tools/studio/kit_upload.py <that folder> R65 Car_Body_Emissive.png`, then `python tools/studio/r65/apply_lamps.py <that folder> --dry`.
+3. With the Studio turn: `apply_drive.py script 1e330b2`, `apply_lamps.py <folder>`, WarmHolders, then `drive.py` with stills, eight sides by torch at 3 to 5 studs, glass under a street lamp, at the barrier and by torch from 3 studs. Tune beam and glow strength there.
+4. Glass on the eight ParkedCars, save, notes, release the turn.
 Then to the lead: drive shot, barrier, one sheet of the eight sides by torch. After that the glass goes on the eight ParkedCars.
 
 ## Where it stands (25 December)
