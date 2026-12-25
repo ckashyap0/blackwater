@@ -32,6 +32,7 @@ local function clearAir(ctx, a, b)
 	return workspace:Spherecast(a + V(0, 1, 0), 2.2, b - a, rp) == nil
 end
 local function start(ctx)
+	ctx._off = ctx._off or F.Offset(ctx.floor) -- (run gets a fresh ctx: found by Chinmay's agent in a playtest)
 	local cam = workspace.CurrentCamera
 	if not cam then return nil end
 	local eye = cam.CFrame.Position

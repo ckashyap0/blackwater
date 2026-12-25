@@ -18,6 +18,7 @@ local FAR = { V(-21, 0, -63), V(-14, 0, -56), V(-7.5, 0, -66), V(0.8, 0, -58), V
 local LINE_Z, GAP = -37.4, 3.3
 local T = { Turn = .7, Dark1 = 2.9, Line = 3.9, Tilt = 4.9, Dark2 = 6.3, Gone = 7.4, Done = 8.6 }
 local FLOOR_Y = -280
+local LIGHT = { 1.5, 1.1 } -- how strong: over the men standing far off, in front of the line
 
 local function dark(t) -- 0 = the room as it is, 1 = black
 	local function hill(a, b) return F.Smooth((t - a) / .45) * (1 - F.Smooth((t - b) / .6)) end
@@ -28,8 +29,22 @@ function M.Play(floor, t0, alive)
 	local men, prints = {}, {}
 	local cc = Instance.new('ColorCorrectionEffect')
 	cc.Name = 'F3OldShift' cc.Parent = Lighting
+	-- (Dec 25, after the first playtest: the men were lost in the dark) one weak cold light over them, and one in front of the
+	-- line, so all seven can be seen; they sink and come back with the picture
+	local lamps = {}
+	local function lamp(x, y, z, b, range, line)
+		local p = Instance.new('Part')
+		p.Name = 'OldShiftLight' p.Anchored = true p.CanCollide = false p.CanQuery = false p.CanTouch = false p.Transparency = 1 p.Size = V(.2, .2, .2)
+		p.Position = V(x, FLOOR_Y + y, z) + off
+		local l = Instance.new('PointLight')
+		l.Color = Color3.fromRGB(196, 214, 222) l.Range = range l.Brightness = 0 l.Shadows = false l.Parent = p
+		p.Parent = workspace
+		table.insert(lamps, { l = l, p = p, b = b, line = line })
+	end
+	for _, x in { -18, 0, 18 } do lamp(x, 10.5, -54, LIGHT[1], 22, false) end
+	for _, x in { -9, 0, 9 } do lamp(x, 7.5, -31, LIGHT[2], 15, true) end
 	local hum
-	local function clean() for _, m in men do m:Destroy() end cc:Destroy() if hum then hum:Destroy() end end
+	local function clean() for _, e in lamps do e.p:Destroy() end for _, m in men do m:Destroy() end cc:Destroy() if hum then hum:Destroy() end end
 	local function snd(key, vol, speed, at)
 		local id = Config.Sounds[key]
 		if not id then return nil end
@@ -58,6 +73,7 @@ function M.Play(floor, t0, alive)
 		cc.Brightness = -.03 - .97 * k
 		cc.TintColor = Color3.fromRGB(128, 134, 140) cc.Contrast = .16
 		cc.Saturation = -.4
+		for _, e in lamps do e.l.Brightness = (e.line == lined and not gone) and e.b * (1 - k) or 0 end
 		if hum then hum.Volume = .35 * F.Smooth(t / 2) * (1 - F.Smooth((t - T.Dark2) / .5)) end
 		if t < T.Line - .1 then
 			-- all together, and too far: the shoulders come a little, the head comes all the way round

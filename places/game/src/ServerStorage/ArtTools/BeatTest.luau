@@ -13,7 +13,7 @@ function M.Run(name,stage,attrs,p,at)
  c.guard=function(f) local d=false local function r() if not d then d=true f() end end return r,function() return d or ended end end
  c.track=function(i) made[#made+1]=i return i end c.part=function(q) local x=Instance.new('Part') x.Anchored=true x.CanCollide=false for k,v in q do x[k]=v end x.Parent=workspace made[#made+1]=x return x end
  c.sound=function() return nil end c.find=function(n) return L:FindFirstChild(n,true) end c.lookingAt=function() return false end
- local B=fresh(Sh.Utilities.F3Beats[name]) c._t=os.clock()-60 local ok,can=pcall(B.canRun,c) local ok2,r=pcall(B.run,c) out='can '..tostring(ok)..' '..tostring(can)..' run '..tostring(ok2)..' '..tostring(r) end
+ local B=fresh(Sh.Utilities.F3Beats[name]) c._t=os.clock()-60 local ok,can=pcall(B.canRun,c) c._off,c._pick,c._beds,c._t=nil,nil,nil,nil local ok2,r=pcall(B.run,c) out='can '..tostring(ok)..' '..tostring(can)..' run '..tostring(ok2)..' '..tostring(r) end
  ended=true for _,m in made do pcall(function() m:Destroy() end) end rig:Destroy() cam.CameraType=Enum.CameraType.Fixed cam.CFrame=cf0
  local n=0 for _,x in workspace:GetChildren() do if x.Name=='MartyF3Figure' or x.Name=='HushDrop' or x.Name=='SwimRing' or x.Name=='F3GasMan' then n+=1 end end
  log:SetAttribute('Log',(log:GetAttribute('Log') or '')..'\n'..name..': '..out..string.format(' %.1fs left %d',os.clock()-t,n))
