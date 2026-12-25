@@ -55,3 +55,10 @@ Chinmay in the lead chat, about 10:08 PM: "Keep going, ignore limit". All eight 
 - **Dark walls and ceiling in the lift hall: arrival fixes them itself**, right after the reset, because it found the cause (lit at graphics level 12 and below, black at 14 and above). It owns `15_ShaftHall.Lamps` until it reports done; inside and yard leave the lamps alone. First find out WHY the high level turns black (lamp shadows, too many shadow lights on one part, fitting blocks its own lamp); a fill light only if that cause cannot be removed. The hall must look the same at levels 3, 10, 14 and 21, and it must cost no measurable frame time. Any other room with the same lamps gets checked too. `LightingTiersController` stays read only.
 - **Studio's graphics mode on this PC stands at level 10 instead of Automatic** (arrival's test). It STAYS there until drive has made its "after" recording and released the turn (its "before" run was made at that level, 10:30 PM). Then arrival puts it back, before anything else. motion measures no frame times before that and writes the level next to every number.
 - **Studio line after the reset:** drive (install and record), arrival (graphics mode, dark walls, side doors), motion, yard, inside.
+
+## Lead, 25 December, 12:40 AM
+- **Which year the yard shows (yard and inside):** today, about 30 years after 1996, never named (vault, `Floors/Floor 3.md`, line 115). Bar line T1 (4 March 1974) is for the floors below. Up here: works from 1962, mended ever since, a few worn things from the 1980s and 1990s (keypad reader, Hale's computer). Nothing that looks newer than about 2000, no printed year.
+- **Textures:** one 2048 sheet per batch, every model with its own area, nothing used twice (meets M6). Pixels per stud of each class still count.
+- **Studio line:** drive, arrival, motion, yard, inside.
+- **Lamps on the head house front:** arrival may change the two in `02_ShaftHeadHouse.Lamps` that shine through the lift hall's roof.
+- **Yard plan:** `R65_yard_plan.md`, order and limits agreed as a draft. Grey shapes of batch 1 may start, paint only after the lead's go.
