@@ -62,6 +62,15 @@ def band(p, key, at, to, prof, seg=8, ends=False):
 TIE = [(.056, -.035), (.075, 0), (.056, .035)]
 
 
+def rope(p, key, pts, rads, seg=8):
+    """A bundle that gets thinner: one ring per point, each with its own radius. Open at both ends."""
+    pts = [Vector(q) for q in pts]; u = Vector((0, 1, 0)); rs = []
+    for i, (c, r) in enumerate(zip(pts, rads)):
+        t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized(); u = (u - t * u.dot(t)).normalized(); v = t.cross(u)
+        rs.append([c + (u * math.cos(TAU * k / seg) + v * math.sin(TAU * k / seg)) * r for k in range(seg)])
+    loft(p, key, rs)
+
+
 def shell(p, key, w, h, zc, r, prof, n=2):
     """Rounded rectangular shell: prof = [(inset, y)], from the back to the front and back in again."""
     loft(p, key, [[(x, y, z + zc) for x, z in roundrect(w - 2 * d, h - 2 * d, max(r - d, .02), n)] for d, y in prof])
@@ -103,25 +112,30 @@ def dial_knob():
 def dial_set():
     """Glover blade switches: ball on a collar, short straight arm, fork at the bottom. Cottam: slot in a screwed plate."""
     p = mesh('DialSet', 900)
-    p.box('Cream', (.5, .84, .06), (0, 0, .03), bevel=.02, seg=1)
+    rim = lambda w, h, r, z: [(x, y, z) for x, y in roundrect(w, h, r, 1)]
+    loft(p, 'Cream', [rim(.5, .84, .03, 0), rim(.5, .84, .03, .04), rim(.46, .8, .02, .06), rim(.14, .57, .01, .06)])
+    slot = [rim(.15, .58, .012, .058), rim(.15, .58, .012, .07), rim(.108, .538, .008, .07), rim(.108, .538, .008, .006)]; loft(p, 'Black', slot); cap(p, 'Black', slot[-1])      # a real opening, down to the desk
     for x in (-.19, .19):
-        for y in (-.35, .35): stud(p, 'Bolt', .035, .025, (x, y, .06), (0, 0, 1), 8)
-    p.box('Black', (.13, .56, .012), (0, 0, .063), bevel=0)
+        for y in (-.35, .35): stud(p, 'Bolt', .036, .015, (x, y, .06), (0, 0, 1), 10)
+    for x in (-.178, .178): p.box('Steel', (.075, .19, .022), (x, 0, .071), bevel=0, cull=((0, 0, -1),))      # the fork stands on two riveted feet
     for x in (-.115, .115):          # the fork
         fork = lambda q, k: [(q, y * k, .055 + (z - .055) * k) for y, z in ((-.13, .055), (.13, .055), (.1, .2), (.05, .27), (-.05, .27), (-.1, .2))]
         rs = [fork(x - .03, .93), fork(x - .018, 1), fork(x + .018, 1), fork(x + .03, .93)]; loft(p, 'Steel', rs); cap(p, 'Steel', rs[-1]); cap(p, 'Steel', rs[0], True)
         stud(p, 'Bolt', .05, .035, (x * 1.26, 0, .19), (x, 0, 0), 8, .012)
     p.part('_Arm', 'DialSetArm: swings 60 degrees towards the player')
-    p.cyl('Steel', .075, .15, (0, 0, .19), axis='X', seg=12, bevel=.012)
-    p.lathe('Steel', [(.05, .24), (.05, .62), (.042, .7), (.075, .705), (.085, .72), (.075, .74), (.05, .745)], seg=12)
-    p.lathe('Red', [(.05, .73)] + [(.147 * math.sin(a), .87 - .147 * math.cos(a)) for a in np.linspace(.36, math.pi, 9)[:-1]] + [(0, 1.017)], seg=16)
+    p.cyl('Steel', .075, .15, (0, 0, .19), axis='X', seg=12, bevel=0)
+    blade = lambda x: [(x, .168 * math.cos(a), .19 + .168 * math.sin(a)) for a in np.linspace(math.radians(-155), math.radians(-25), 7)] + [(x, 0, .2)]; loft(p, 'Steel', [blade(-.026), blade(.026)]); cap(p, 'Steel', blade(.026)); cap(p, 'Steel', blade(-.026), True)      # its tongue runs in the slot
+    p.lathe('Steel', [(.05, .24), (.05, .62), (.042, .7), (.075, .705), (.085, .72), (.075, .74), (.05, .745)], seg=10)
+    p.lathe('Red', [(.05, .73)] + [(.147 * math.sin(a), .87 - .147 * math.cos(a)) for a in np.linspace(.36, math.pi, 8)[:-1]] + [(0, 1.017)], seg=16)
     AT['DialSet_Arm'] = dict(kind='turn', pivot=[0, 0, .19], axis=[1, 0, 0], **{'from': -30, 'to': 30}, hub=.09, against=['DialSet'])
     p.main(); return metres(p)
 
 
 def dial_mark():
-    p = mesh('DialMark', 60)
-    p.sweep('Green', [(0, -.03, 0), (0, 0, 0)], prof=prof_xz_alongY([(-.085, .12), (0, -.15), (.085, .12), (.06, .15), (-.06, .15)]), ref=(0, 0, 1))
+    """A painted tin segment. Its sides are radii of the dial, so a tick is either covered or free, never cut. The point looks at the middle."""
+    p = mesh('DialMark', 60); wide = math.radians(7); cz = .705                    # cz = middle of the segment on the dial, r .62 to .79
+    arc = [(r * math.sin(t), r * math.cos(t) - cz) for r, t in [(.62, 0), (.675, wide), (.79, wide), (.79, wide / 3), (.79, -wide / 3), (.79, -wide), (.675, -wide)]]
+    rs = [[(x, y, z) for x, z in arc] for y in (0, -.022)]; rs.append([(x * .93, -.03, z * .95) for x, z in arc]); loft(p, 'Green', rs); cap(p, 'Green', rs[-1])
     return metres(p)
 
 
@@ -131,12 +145,11 @@ def radio_knob():
     A hollow cap: the old knob baked into BW5_RadioSetBody (radius .28, .27 deep) stays inside it, unseen."""
     p = mesh('RadioKnob', 600, kind='wall')
     with moved(p, Matrix.Rotation(math.pi / 2, 4, 'X')):
-        p.lathe('Black', [(.36, .025), (.375, .04), (.375, .065), (.31, .09)], seg=24)
+        p.lathe('Black', [(.365, .025), (.375, .055), (.31, .09)], seg=36)
         n, wave = 80, lambda i: .0165 * math.cos(TAU * i / 10)         # eight soft finger notches, ten sides each
         rings = [[((q + wave(i)) * math.cos(TAU * i / n), (q + wave(i)) * math.sin(TAU * i / n), z) for i in range(n)] for z, q in ((.085, .335), (.305, .326), (.335, .298))]
         loft(p, 'Black', rings); cap(p, 'Black', rings[-1])
-        stud(p, 'Bolt', .06, .025, (0, 0, .335), (0, 0, 1), 8)
-        p.box('White', (.03, .12, .01), (0, .245, .336), bevel=0)
+        stud(p, 'Bolt', .06, .014, (0, 0, .335), (0, 0, 1), 18)      # the white line is a painted groove
     AT['RadioKnob'] = dict(kind='turn', pivot=[0, 0, 0], axis=[0, 1, 0], **{'from': 0, 'to': 360}, hub=.4, against=[])
     return metres(p)
 
@@ -158,26 +171,32 @@ def wire_body():
             p.box('Green', (.34, .08, .5), (sx * 2.5, -.04, ZC + sz * (H / 2 + .14)), bevel=.02, seg=1); stud(p, 'Bolt', .07, .06, (sx * 2.5, -.08, ZC + sz * (H / 2 + .24)), out, 6)
     # terminal strip across the top, 14 ways
     zs, n, pitch = 7.36, 14, .24; w = n * pitch
-    p.box('Black', (w + .1, .16, .3), (0, PLATE - .08, zs), bevel=.02, seg=1)
+    p.box('Black', (w + .1, .16, .3), (0, PLATE - .08, zs), bevel=.02, seg=1)      # a paper strip with the numbers is painted between the screws
     for i in range(n + 1): p.box('Black', (.025, .1, .3), (-w / 2 + i * pitch, PLATE - .2, zs), bevel=0, cull=((0, 1, 0),))
     for i in range(n):
         for dz in (-.075, .075): stud(p, 'Brass', .045, .027, (-w / 2 + (i + .5) * pitch, PLATE - .16, zs + dz), out, 6)
-    # the laced bundle: along the top, down both walls, a tie every half stud or so, one wire out to each block
+    # the laced bundle: along the top, down both walls, thinner after every block. The last wire is the end of the bundle
     y, xb, zt = PLATE - .14, 2.7, 7.6
     for sx in (-1, 1):
-        p.sweep('Loom', [(0, y, zt), (sx * (xb - .16), y, zt), (sx * (xb - .05), y, zt - .05), (sx * xb, y, zt - .16), (sx * xb, y, ZC + ROWS[-1])], .058, seg=8)
-        for z in np.arange(ZC + ROWS[-1] + .3, zt - .3, .9): band(p, 'Tie', (sx * xb, y, z), (0, 0, 1), TIE)
-        for x in (.6, 1.2, 1.8): band(p, 'Tie', (sx * x, y, zt), (1, 0, 0), TIE)
-        for q in ROWS: p.sweep('Loom', [(sx * xb, y, ZC + q + .16), (sx * (xb - .03), y - .02, ZC + q + .03), (sx * (xb - .12), y - .03, ZC + q), (sx * 2.46, y - .03, ZC + q)], .025, seg=6, caps=False)
-    for i in range(n): p.sweep('Loom', [(-w / 2 + (i + .5) * pitch, y - .02, zt - .03), (-w / 2 + (i + .5) * pitch, y - .04, zs + .1)], .022, seg=6, caps=False)
+        tail = lambda q: [(sx * (xb - .02), y - .01, ZC + q + .24), (sx * (xb - .07), y - .035, ZC + q + .1), (sx * (xb - .14), y - .045, ZC + q + .02), (sx * 2.44, y - .045, ZC + q)]
+        pts = [(0, y, zt), (sx * 1.35, y, zt - .015), (sx * (xb - .16), y, zt), (sx * (xb - .05), y, zt - .05), (sx * xb, y, zt - .16)]; rads = [.066, .068, .066, .066, .066]
+        for i, q in enumerate(ROWS):
+            top = .066 - .011 * i; pts.append((sx * xb, y, ZC + q + .46)); rads.append(top); band(p, 'Tie', pts[-1], (0, 0, 1), [(r * top / .058, d) for r, d in TIE])
+            if i < 3:
+                p.sweep('Loom', [(sx * xb, y, ZC + q + .4)] + tail(q), .031, seg=6, caps=False)
+                pts.append((sx * (xb + .022 * (1, -1, 1)[i]), y - .012, ZC + q - .1)); rads.append(top - .009)
+        rope(p, 'Loom', pts + tail(ROWS[-1]), rads + [.031] * 4)
+        for x in (.75, 1.8): band(p, 'Tie', (sx * x, y, zt - .008), (1, 0, 0), [(r * 1.14, d) for r, d in TIE])
+    for i in range(n): p.sweep('Loom', [(-w / 2 + (i + .5) * pitch, y - .02, zt - .03), (-w / 2 + (i + .5) * pitch, y - .04, zs + .1)], .022, seg=4, caps=False)
     # conduits up to the ceiling, with a strap half way
     for x in (0, .9, 1.8):          # not further left: the emergency light hangs there
         p.cyl('Pipe', .12, 8.1, (x, -.7, 7.95 + 4.05), seg=12, bevel=0, caps=False); stud(p, 'Pipe', .15, .1, (x, -.7, ZC + H / 2), (0, 0, 1), 12, .02); stud(p, 'Pipe', .17, .14, (x, -.7, ZC + H / 2 + .1), (0, 0, 1), 6, .015)
-        p.box('Pipe', (.5, .06, .16), (x, -.03, 10.4), bevel=.015, seg=1); p.box('Pipe', (.1, .55, .12), (x, -.3, 10.4), bevel=.015, seg=1); band(p, 'Pipe', (x, -.7, 10.4), (0, 0, 1), [(.128, -.075), (.148, -.055), (.148, .055), (.128, .075)], 12)
-    # one black cable loop below: gland, loop, clip on the wall, wall sleeve
-    pts = [(1.5, -.7, 2.2), (1.5, -.7, 1.75)] + [(2.45 - .95 * math.cos(a), -.7 + .25 * a / math.pi, 1.75 - .85 * math.sin(a)) for a in np.linspace(.3, math.pi, 9)] + [(3.4, -.42, 2.6), (3.4, -.36, 3.1), (3.4, -.2, 3.3), (3.4, 0, 3.34)]
-    p.sweep('Cable', pts, .1, seg=12, caps=False); stud(p, 'Pipe', .15, .1, (1.5, -.7, ZC - H / 2), (0, 0, -1), 12, .02); stud(p, 'Pipe', .17, .14, (1.5, -.7, ZC - H / 2 - .1), (0, 0, -1), 6, .015)
-    stud(p, 'Pipe', .15, .1, (3.4, 0, 3.34), out, 12, .02); p.box('Pipe', (.36, .5, .1), (3.4, -.25, 2.35), bevel=.02, seg=1)
+        p.box('Pipe', (.5, .06, .16), (x, -.03, 10.4), bevel=.015, seg=1); p.box('Pipe', (.1, .55, .12), (x, -.3, 10.4), bevel=0); band(p, 'Pipe', (x, -.7, 10.4), (0, 0, 1), [(.128, -.075), (.148, -.055), (.148, .055), (.128, .075)], 8)
+    # one black cable: out of a flanged gland under the box, a loop, a clip, up into a round junction box on the wall
+    pts = [(1.5, -.7, 2.2), (1.5, -.7, 1.75)] + [(2.45 - .95 * math.cos(a), -.7 + .25 * a / math.pi, 1.75 - .85 * math.sin(a)) for a in np.linspace(.35, math.pi, 7)] + [(3.4, -.3, 2.35), (3.4, -.2, 2.9), (3.4, -.18, 3.4)]
+    p.sweep('Cable', pts, .1, seg=8, caps=False); stud(p, 'Pipe', .27, .05, (1.5, -.7, ZC - H / 2), (0, 0, -1), 12); stud(p, 'Pipe', .19, .17, (1.5, -.7, ZC - H / 2 - .05), (0, 0, -1), 6, .015)
+    stud(p, 'Pipe', .32, .3, (3.4, 0, 3.66), out, 12, .025); stud(p, 'Pipe', .16, .13, (3.4, -.18, 3.36), (0, 0, -1), 6, .015); p.box('Pipe', (.36, .5, .1), (3.4, -.25, 2.35), bevel=0)
+    for dx in (-.19, .19): stud(p, 'Bolt', .04, .02, (3.4 + dx, -.3, 3.66), out, 6)
     return metres(p)
 
 
@@ -191,6 +210,8 @@ def wire_door():
         rs = [ring(d, y) for d, y in prof]; loft(p, 'Green', rs); cap(p, 'Green', rs[-1])
         inner = [ring(.18, 0), ring(.198, -.018), ring(.2, -.06)]; loft(p, 'Green', inner[::-1]); cap(p, 'Green', inner[-1], True)
         for z in (ZC - 1.3, ZC + 1.3): p.box('Green', (w - .8, .04, .22), (w / 2 + .03, -.04, z), bevel=.012, seg=1)
+        for z in (ZC - 1.3, ZC + 1.3):
+            for i in range(5): at = Vector((.9 + 1.05 * i, -.02, z)); ring8 = lambda r, y: [at + Vector((math.cos(TAU * k / 8) * r, y, -math.sin(TAU * k / 8) * r)) for k in range(8)]; rs = [ring8(.056, 0), ring8(.036, .024)]; loft(p, 'Green', rs); cap(p, 'Green', rs[-1])
         p.box('Steel', (.16, .1, .5), (w - .1, .03, ZC), bevel=.02, seg=1); stud(p, 'Steel', .11, .1, (w - .34, -.18, ZC), (0, -1, 0), 12, .02); p.box('Steel', (.1, .1, .42), (w - .34, -.31, ZC - .1), bevel=.03, seg=1)
     for z in (ZC - 1.9, ZC + 1.9):
         band(p, 'Steel', (x0 - .035, -D - .02, z), (0, 0, 1), [(.043, -.32), (.058, -.305), (.058, -.125), (.043, -.11), (.058, -.095), (.058, .095), (.043, .11), (.058, .125), (.058, .305), (.043, .32)], 8, True)
@@ -205,10 +226,10 @@ def terminals():
         for r in ROWS:
             x, z = sx * BX, ZC + r
             p.box('Porcelain', (.6, .34, .5), (x, PLATE - .17, z), bevel=.04, seg=1)
-            for dz in (-.12, .12): stud(p, 'Brass', .058, .027, (x + sx * .1, PLATE - .34, z + dz), (0, -1, 0), 8)
-            stud(p, 'Brass', .058, .045, (x - sx * .3, PLATE - .19, z), (-sx, 0, 0), 8, .012)
+            for dz in (-.12, .12): stud(p, 'Brass', .058, .012, (x + sx * .1, PLATE - .34, z + dz), (0, -1, 0), 12)
+            at, u = Vector((x - sx * .3, PLATE - .19, z)), Vector((-sx, 0, 0)); ring8 = lambda r, d: [at + u * d + Vector((0, math.cos(TAU * k / 10) * r, -sx * math.sin(TAU * k / 10) * r)) for k in range(10)]
+            rs = [ring8(.07, 0), ring8(.066, .04), ring8(.043, .04), ring8(.038, -.04)]; loft(p, 'Brass', rs); cap(p, 'Brass', rs[-1])
             p.box('BrassTag', (.5, .029, .36), (x, PLATE - .0145, z + .46), bevel=0, cull=((0, 1, 0),))
-            for dx in (-.2, .2): stud(p, 'Bolt', .025, .02, (x + dx, PLATE - .029, z + .46), (0, -1, 0), 6)
     return metres(p)
 
 
@@ -350,6 +371,7 @@ def spot(nb, x, y, at, rad, rough=0.0, seed=1.0, scale=60):
     return nb.smooth(q, rad, rad * .8)
 
 
+LINE_FROM = -9                       # knobs 2 and 3: the white line ends where the grip does
 NICK = NICK_A = (-.305, -.235)       # where the skirt was knocked. The other two knobs put theirs elsewhere (f4_hands_paint.py)
 
 
@@ -365,6 +387,7 @@ def phenolic(nb, seed=0.0):
     arcs = nb.n('ShaderNodeCombineXYZ', 0, X=nb.mul(rad, 1.0), Y=0.0, Z=0.0); ring = nb.noise(150, 2, .5, vec=arcs, seed=seed + 2.9); part = nb.smooth(nb.noise(5, 3, .5, seed=seed + 5.3), .48, .66)
     scr = nb.mul(nb.mul(nb.smooth(ring, .56, .66), part), nb.mul(nb.smooth(up, .7, .9), nb.smooth(z, .16, .13))); col = nb.mixc(nb.mul(scr, .3), col, (.06, .054, .047)); rr = nb.add(rr, nb.mul(scr, .08))      # faint rubs that follow the turn
     line = nb.mul(near(nb, x, 0, .0165, .004), nb.mul(nb.smooth(y, -.06, -.05), nb.smooth(up, -.4, -.2)))
+    if LINE_FROM > -1: line = nb.mul(line, nb.smooth(z, LINE_FROM, LINE_FROM + .02))
     gone = nb.mul(nb.smooth(nb.noise(34, 6, .68, seed=seed + 6.2), .5, .68), nb.smooth(y, .04, .22))              # the filling has come out where the thumb pushes
     white = nb.mixc(nb.smooth(nb.noise(24, 5, .65, seed=seed + 3.3), .4, .75), (.6, .56, .44), (.27, .22, .14))
     keep = nb.mul(line, nb.sub(1.0, nb.mul(gone, .6))); col = nb.mixc(keep, col, white); rr = nb.mixf(keep, rr, .62); h = nb.add(h, nb.mul(line, nb.mixf(gone, -.05, -.1)))
