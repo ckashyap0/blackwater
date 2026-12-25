@@ -55,6 +55,7 @@ Tested with pathfinding in Edit mode (controls passed). Not walked, and jumping 
 ## 3. Plan for the lift room
 
 - **One mesh and one share of a texture sheet per prop**, like the new Floor 4 set. Today one drum rack is 6 meshes with 6 materials.
+- Today the room's props use 21 colour pictures on 62 meshes, plus 15 tiled materials for `ShaftHallKit` and 2 sheets for the walls.
 - Same place, same footprint, same collision as now. New meshes do not collide; old collidable parts stay as invisible colliders. Old parts go to `ServerStorage.BackupR65`.
 - Scale 28 cm a stud. Edges bevelled, own maps, wear with a cause (bar M1 to M11).
 
@@ -94,3 +95,9 @@ Tested with pathfinding in Edit mode (controls passed). Not walked, and jumping 
 2. **The caged plastic tote:** drop it from the lift room and put two more drums or glass carboys there? My advice: yes.
 3. **Triangle limits** in section 3: OK as proposed?
 4. **Gatehouse stall before the head house?** My advice: yes.
+
+## 6. Where this stands and the next steps (24 December, about 9 PM)
+- **Done:** lists, plan, Floor 4 half of the style note (`R65_inside/style_floors_5_4.md`), measurements, script for the grey batch (`art/hq/kits/hall_lift_a.py`: crane, lamp, bench, notice board, drum rack).
+- **Grey picture:** `tools/studio/r65/grey.ps1 hall_lift_a inside` waits for the Blender slot, then renders to `art/hq/out/inside`. NOT run yet, so the shapes are unseen and the triangle counts unknown.
+- **Studio turn:** in the line as `inside`. Start Play, wait until the yard stands, run `python tools/studio/r65/shoot_hall.py art/hq/out/inside/play`, stop Play, release the turn. The script has NOT been run yet. The other buildings still need pictures.
+- **Missing for "done":** pictures in both lists, Floor 5 in the style note (yard shares its pictures), photos for lamp, bench, notice board and drum rack.
