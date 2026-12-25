@@ -36,3 +36,9 @@ My turn came at 9:08 PM and went back unused, `drive` was next. On the resume li
 4. Floor 5: `tools/studio/r61/transfer5.luau` on the Client (chat command), `shots_f5.json`, then `look.py props Level5 <out> BW5_PumpSkid,BW5_LockerBank,BW5_MotorStand,BW5_SteelDesk,BW5_GasCylinders@3`. Floor 4: `transfer4.luau`, `shots_f4.json`, `look.py props Level4 <out> F4DrumRack@3,F4DrumRack@8,F4CableDrum@3,F4CableDrum@8,F4IBC@3,F4IBC@8,F4PartsShelf@3,F4PartsShelf@8,F4Workbench2@3,F4Workbench2@8,F4Lockout@3,F4Lockout@8`. Each also with `--torch`.
 5. Stop Play, set the Edit camera to Fixed, release. Copy to the shared notes folder as floor5_*.jpg and floor4_*.jpg, tell "inside" (local_3446477f-c241-4a72-9591-6e796697eb3c).
 6. List with batches of at most 8, triangle limits, three worst pictures to the lead. Texture plan to propose: one shared set per batch, no part of it used twice on one model, own sets only for what a player handles or reads. Agree the download size with motion (`R65_loading_fps.md`).
+
+## Paused 25 December, 2:16 AM (usage 85%, reset 5:20 AM)
+- The Studio turn came at 2:14 AM and went back unused: nothing started, changed or saved. No pictures yet.
+- Next: read the end of `R65_drive_loading_yard.md` (line: motion, arrival, drive, yard, inside), then `turn.py wait yard`. In the turn: Floors 5 and 4 first ("inside" waits for them), then walk and facades, graphics level noted. `tools/studio/r65/look.py` has never run: check its first picture before the rest.
+- Head house front: pictures only of the state after arrival's lamp change.
+- Without Studio: grey shapes of GateHingeSet, GateTrack, GateSignBoard, GateReader in `art/hq/kits/yard_gate.py`. No Blender while motion measures, no paint before the lead's go.
