@@ -10,13 +10,9 @@ S, W, D, B, R = 'HallSteel', 'HallWood', 'HallDark', 'HallBolt', 'HallPaper'
 DRUM_R, DRUM_H = 1.045, 1.56                          # 584 x 876 mm
 
 
+# p.strip(surf, path, profile, ref): the profile's FIRST number runs across path and ref, the SECOND along ref
 def up(p, s, prof, at=(0, 0, 0), seg=24): return p.lathe(s, [(r*STUD, y*STUD) for r, y in prof], V(*at), seg=seg)
 def hexnut(p, c, r=.06): p.disc_z(B, c, [(r, -.01), (r, r*.7), (r*.8, r*.9), (0, r*.9)], -1, 6)
-
-
-def tilt(p, s, c, size, deg, bevel=.0, seg=1):
-    """Flat thing on a wall, turned by deg in its own plane."""
-    p.box(s, tuple(q*STUD for q in (size[0], size[2], size[1])), V(*c), (0, math.radians(deg), 0), bevel=bevel*STUD, seg=seg)
 
 
 def bench():
@@ -49,7 +45,7 @@ def bench():
     for tx in (-.65, .0):                                                                                  # hammers
         p.rod(W, [(tx, 3.75, .93), (tx, 4.3, .93), (tx, 5.02, .93)], .05, 8); p.bx(D, (tx-.27, 4.98, .85), (tx+.2, 5.18, 1.01), .03, 1)
         for e in (-.09, .09): p.rod(D, [(tx+e, 4.94, 1.03), (tx+e, 4.94, .82), (tx+e, 4.99, .8)], .016, 4)
-    p.strip(B, [(.6, 4.95, .97), (2.3, 4.62, .97)], [(-.012, -.24), (.012, -.24), (.012, .14), (-.012, .14)], (0, 0, 1), caps=True)   # saw
+    p.strip(B, [(.6, 4.95, .97), (2.3, 4.62, .97)], [(-.19, -.012), (.19, -.012), (.19, .012), (-.19, .012)], (0, 0, 1), caps=True)   # saw
     p.bx(W, (2.2, 4.3, .91), (2.55, 4.9, 1.02), .04, 1)
     for i in range(6): tx = .75+.28*i; p.rod(B, [(tx, 3.62, .93), (tx, 4.02, .93)], .02, 5); p.rod(D, [(tx, 4.0, .93), (tx, 4.3, .93)], .05, 7)
     p.bx(W, (.6, 3.98, .86), (2.35, 4.04, 1.02), .012, 1)
@@ -76,7 +72,7 @@ def board():
         cx, cy = x-o*math.cos(a), y+o*math.sin(a)                                                           # middle of the sheet's top line
         pt = lambda d, q: (cx+dx*d, cy+dy*d, z-q)
         path = [pt(-.06, 0), pt(h*.55, 0), pt(h*.8, c*.35), pt(h-.06, c)] if c else [pt(-.06, 0), pt(h-.06, 0)]
-        p.strip(R, path, [(-.003, -w/2), (.003, -w/2), (.003, w/2), (-.003, w/2)], (0, 0, 1), caps=True)
+        p.strip(R, path, [(-w/2, -.003), (w/2, -.003), (w/2, .003), (-w/2, .003)], (0, 0, 1), caps=True)
         p.disc_z(B, (x, y, z), [(.034, -.004), (.03, .05), (0, .062)], -1, 6)
     for x in (-1.6, 1.6): p.disc_z(B, (x, 1.04, -.135), [(0, -.01), (.04, -.01), (.035, .015), (0, .02)], -1, 8)
     return p
@@ -98,7 +94,7 @@ def rack():
     for x in (-2.42, 2.42):
         for z in (-1.0, 1.0): p.bx(D, (x-.09, 0, z-.09), (x+.09, 5.2, z+.09), .022); p.bx(D, (x-.22, 0, z-.22), (x+.22, .06, z+.22), .015, 1)
         for y in (.2, 2.6, 4.9): p.bx(D, (x-.07, y, -.95), (x+.07, y+.16, .95), .02, 1)
-        p.strip(D, [(x, .4, -.9), (x, 2.6, .9)], [(-.02, -.07), (.02, -.07), (.02, .07), (-.02, .07)], (1, 0, 0), caps=True)
+        p.strip(D, [(x, .4, -.9), (x, 2.6, .9)], [(-.07, -.02), (.07, -.02), (.07, .02), (-.07, .02)], (1, 0, 0), caps=True)
     for c, xs in ((lo, (-1.2, 1.2)), (hi, (0,))):
         t = c-DRUM_R
         for z in (-.85, .85):
@@ -152,7 +148,7 @@ def crane():
 
 PLACE = {'HallBench': [(0, 0, 0)], 'HallDrumRack': [(7.6, 0, -.4)], 'HallNoticeBoard': [(-6.4, 4.6, 1.1)], 'HallHighBay': [(-13, 5.4, 0)], 'HallCrane': [(0, 40, 0)]}
 SHOTS = [('bench', (-4.4, 6.0, -9.2), (.1, 2.75, 0), 46), ('rack', (3.0, 5.4, -11.2), (7.6, 2.3, -.9), 40), ('board', (-7.4, 5.0, -4.4), (-6.4, 4.6, 1.1), 40),
-         ('lamp', (-15.2, 4.4, -5.6), (-13, 6.5, 0), 34), ('crab', (10, 44, -10.5), (6, 40, 0), 44), ('crane', (20, 27, -22), (22, 39.5, 0), 58)]
+         ('lamp', (-15.2, 4.4, -5.6), (-13, 6.5, 0), 34), ('crab', (10, 44, -10.5), (6, 40, 0), 44), ('crane', (-9, 21, -27), (7, 40, 0), 50)]
 TONE = {S: (.42, .43, .42), W: (.34, .27, .19), D: (.13, .135, .14), B: (.3, .3, .29), R: (.62, .6, .53)}                         # grey pictures only
 
 
