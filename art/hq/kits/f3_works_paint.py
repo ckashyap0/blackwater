@@ -293,6 +293,7 @@ def cull(p):
     for suf, b in p.parts.items():
         if suf in ('_Glass', '_Water', '_Tubes'): continue
         b.normal_update(); bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 4]); b.faces.index_update()
+        if p.name == 'BreakerHandle': bmesh.ops.dissolve_degenerate(b, dist=.0015 * STUD, edges=b.edges[:]); b.faces.index_update()      # slivers get no room on the texture
         me = bpy.data.meshes.new('cull'); b.to_mesh(me); me.calc_loop_triangles(); o = bpy.data.objects.new('cull', me); o['kind'] = 'wall' if p.kind == 'wall' or p.name.startswith('SamplePoint') and suf != '_Crate' else 'floor'
         gone = occluded_faces([o]).get(o, set()); b.faces.ensure_lookup_table(); dead = [b.faces[i] for i in gone if not (p.name == 'GaugeCase' and p.slots[suf][b.faces[i].material_index] == 'Face')]
         if dead: bmesh.ops.delete(b, geom=dead, context='FACES')
@@ -326,7 +327,13 @@ SHOTS = {'point': (('Board', 'Taps'), 0, [('front', (.9, -5.6, 5.0), (0, -.3, 3.
 
 def look_works(res):
     """Straight from the surfaces, before any bake, in the hall's light: one warm lamp from the left, a little cold light from the right."""
-    live(); sc = SCN; sc.render.engine = 'CYCLES'; sc.cycles.samples = 8 if QUICK else 64; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 3 if QUICK else 5; sc.view_settings.view_transform = 'AgX'
+    live(); sc = SCN; sc.render.engine = 'CYCLES'
+    try:                                                                                    # pictures on the graphics card, the bakes stay where they are
+        c = bpy.context.preferences.addons['cycles'].preferences; c.compute_device_type = 'CUDA'; c.get_devices()
+        for d in c.devices: d.use = d.type == 'CUDA'
+        if any(d.type == 'CUDA' for d in c.devices): sc.cycles.device = 'GPU'
+    except Exception as e: log('no GPU', e)
+    sc.cycles.samples = 8 if QUICK else 48; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 3 if QUICK else 5; sc.view_settings.view_transform = 'AgX'
     w = sc.world = bpy.data.worlds.new('w'); w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (.05, .06, .07, 1); bg.inputs[1].default_value = .6
     m = bpy.data.materials.new('room'); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.1, .115, .095, 1); m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .6
     for nb in MATNB.values():
@@ -389,3 +396,27 @@ def main_paint():
 
 if os.environ.get('BW_PAINT'):
     main_paint()
+
+
+def show_baked():
+    """The finished delivery: real FBX, real maps, same light and places as the look. BW_SHOW=<folder>[;<folder>] ... -- <picture folder>"""
+    global MATNB
+    MATNB = {}
+    for folder in os.environ['BW_SHOW'].split(';'):
+        man = json.load(open(os.path.join(folder, 'manifest.json'))); info = {m['name']: m for m in man['meshes']}; old = set(bpy.data.objects); mats = {}
+        fbx = [f for f in os.listdir(folder) if f.endswith('.fbx')][0]; bpy.ops.import_scene.fbx(filepath=os.path.join(folder, fbx), use_image_search=False)
+        for o in [o for o in bpy.data.objects if o not in old]:
+            if o.type != 'MESH': continue
+            m = info[o.name.split('.')[0]]; T = m['texture_set']; soft = next((a for k, a in (('_Glass', .28), ('_Water', .45), ('_Tubes', .28)) if k in o.name), 1); key = (T, soft)
+            if key not in mats:
+                x = mats[key] = bpy.data.materials.new(T); x.use_nodes = True; nt = x.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Alpha'].default_value = soft
+                def im(kind, data):
+                    t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(folder, T + '_' + kind + '.png')); t.image.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; return t.outputs[0]
+                nt.links.new(im('Color', 0), b.inputs['Base Color']); nt.links.new(im('Rough', 1), b.inputs['Roughness']); nt.links.new(im('Metal', 1), b.inputs['Metallic'])
+                n = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(im('Normal', 1), n.inputs['Color']); nt.links.new(n.outputs[0], b.inputs['Normal'])
+            o.data.transform(Matrix.Scale(STUD, 4) @ o.matrix_world); o.parent = None; o.matrix_world = Matrix(); o.data.materials.clear(); o.data.materials.append(mats[key]); o['prop'] = m['prop']; o['texture_set'] = T
+            if o.name not in SCN.collection.objects: SCN.collection.objects.link(o)
+    look_works(520 if QUICK else 900)
+
+
+if os.environ.get('BW_SHOW') and not os.environ.get('BW_STAND'): show_baked()

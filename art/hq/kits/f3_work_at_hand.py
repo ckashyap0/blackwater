@@ -56,7 +56,7 @@ def sample_board():
     def ring(iw, y_f, y_b, z): return [(-iw / 2, y_f, z), (iw / 2, y_f, z), (iw / 2, y_b, z), (-iw / 2, y_b, z)]
     yf = y0 - d
     loft(p, 'Enamel', [ring(w - .5, yf + .22, y0, z1 - .62), ring(w - .1, yf + .05, y0, z1 - .1), ring(w, yf, y0, z1 - .07), ring(w, yf, y0, z1),
-                       ring(w - .14, yf + .07, y0 - .125, z1), ring(w - .24, yf + .14, y0 - .16, z1 - .44), ring(.3, y0 - .55, y0 - .35, z1 - .5)])
+                       ring(w - .1, yf + .05, y0 - .125, z1 - .002), ring(w - .24, yf + .14, y0 - .16, z1 - .44), ring(.3, y0 - .55, y0 - .35, z1 - .5)])
     b = p.bm()
     for r in (ring(w - .5, yf + .22, y0, z1 - .62), ring(.3, y0 - .55, y0 - .35, z1 - .5)[::-1]):
         f = b.faces.new([b.verts.new(Vector(v)) for v in r][::-1]); p._finish_faces([f], 'Enamel')
@@ -208,9 +208,9 @@ def comp_cabinet():
     p.box('Bench', (3.1, 1.85, .14), (0, -.93, 2.93), bevel=.03)
     for s in (-1, 1):
         x = s * .72; p.box('Green', (1.36, .07, 2.3), (x, -1.7, 1.56), bevel=.03)
-        frame_at(p, 'Green', 1.1, 2.0, [(0, 0), (.04, -.03), (.08, 0)], x, -1.735, 1.56)
+        frame_at(p, 'Green', 1.1, 2.0, [(0, 0), (.026, -.026), (.056, -.026), (.082, 0)], x, -1.735, 1.56)
         for z in (.75, 2.37): p.cyl('Steel', .045, .3, (s * 1.42, -1.71, z), seg=8, bevel=.01)
-    p.sweep('Steel', [(.13, -1.735, 1.5), (.13, -1.86, 1.5), (.13, -1.86, 1.95), (.13, -1.735, 1.95)], .03, seg=6, miter=True)
+    p.sweep('Steel', [(.13, -1.735, 1.5), (.13, -1.86, 1.5), (.13, -1.86, 1.95), (.13, -1.735, 1.95)], .03, seg=9, miter=True)
     p.cyl('Steel', .06, .05, (-.13, -1.75, 1.72), axis='Y', seg=10, bevel=.01)
     return metres(p)
 

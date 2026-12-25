@@ -98,7 +98,7 @@ def stand_wheel():
     p.torus(R, .75, .075, (0, W0, Z0), axis='Y', seg=38, side=11)
     for i in range(5):                                       # one soft S-bow, each section square to the path, so it does not kink
         a = TAU * i / 5 + TAU / 4; rings = []; path = lambda r: (lambda b: (math.cos(b) * r, math.sin(b) * r))(a + .27 * math.sin((r - .13) / .59 * math.pi))
-        for r, w, t, dy in ((.13, .105, .1, .0), (.23, .064, .058, .02), (.34, .052, .046, .03), (.46, .05, .043, .03), (.59, .056, .046, .016), (.72, .088, .056, .002)):
+        for r, w, t, dy in ((.13, .105, .1, .0), (.23, .064, .058, .02), (.34, .052, .046, .03), (.46, .05, .043, .03), (.58, .054, .045, .018), (.655, .066, .049, .009), (.72, .088, .056, .002)):
             (x, z), (x0, z0), (x1, z1) = path(r), path(r - .02), path(r + .02); q = math.hypot(x1 - x0, z1 - z0); c, n = (x1 - x0) / q, (z1 - z0) / q
             rings.append([(x - n * w * math.cos(k), W0 + dy + t * math.sin(k), Z0 + z + c * w * math.cos(k)) for k in [TAU * j / 8 for j in range(8)]])
         loft(p, K, [k[::-1] for k in rings])
@@ -148,12 +148,12 @@ def stand_specs(name, s, q):
     knock = [((.27, -.2, 1.05), (.05, .06, .09), .9), ((-.47, -.42, 3.05), (.07, .06, .06), .9)] if not B else [((-.28, -.2, .95), (.05, .06, .07), .9), ((.45, -.42, 3.5), (.07, .06, .07), .9)]
     grip = ((-.62, .42), (.7, -.1)) if not B else ((.55, .5), (-.68, -.24))
     if name == 'PedestalBody':
-        return {'Cast': (coat, dict(base=SGREEN, seed=q, gloss=.27, wear=.62, rough_cast=.35, streaks=.45, tide=.5 if not B else .62, marks=boots + knock, inks=[(*maker_ink(), (.5, .46, .34), .85)],
+        return {'Cast': (coat, dict(base=SGREEN, seed=q, gloss=.27, wear=.62, rough_cast=.35, dust=.3, streaks=.45, tide=.5 if not B else .62, marks=boots + knock, inks=[(*maker_ink(), (.5, .46, .34), .85)],
                                     grease=[((0, -.44, 3.3), (.3, .14, .3), .9), ((.03 if B else -.04, -.46, 2.95), (.11, .13, .24), .9), ((.05 if B else -.05, -.36, 2.6), (.07, .16, .22), .75)],
                                     rust=[(-.36, 2.86, .5, .03, .8), (.3, 2.74, .34, .025, .7), (0, 1.8, .4, .03, .5)] if not B else [(.38, 2.86, .62, .03, .8), (-.2, 2.74, .3, .025, .6)],
                                     stains=[((.655 * math.cos(a), .655 * math.sin(a), .13), (.15, .15, .06), v) for a, v in zip([TAU * i / 6 + TAU / 12 for i in range(6)], (.6, .9, .5, .85, .7, .5) if not B else (.9, .5, .8, .5, .6, .9))])),
                 'Bolt': (nut, dict(seed=q + 3, base=SGREEN)), 'Steel': (bare_steel, dict(seed=q + 5, rusty=.15)),
-                'Brass': (yellow_metal, dict(seed=q + 4, dull=.7, green=[((-.42, .1, 4.18), (.14, .14, .1), .85), ((.4, -.36, 1.9), (.12, .08, .09), .7)] if not B else [((.44, .1, 4.2), (.12, .14, .12), .85), ((-.38, -.36, 2.1), (.12, .08, .09), .7)]))}
+                'Brass': (yellow_metal, dict(seed=q + 4, dull=.7, green=[((-.42, .1, 4.18), (.14, .14, .1), .55), ((.4, -.36, 1.9), (.12, .08, .09), .7)] if not B else [((.44, .1, 4.2), (.12, .14, .12), .55), ((-.38, -.36, 2.1), (.12, .08, .09), .7)]))}
     if name == 'PedestalWheel':
         hub = [((0, W0 - .05, Z0), (.2, .22, .2), .7)]
         return {'Wheel': (coat, dict(base=RED, seed=q, gloss=.28, wear=.5, rough_cast=.2, primer=(.2, .16, .1), stain=.2, deep=.22, dust=.35, streaks=.25, grease=hub, marks=[((.36 if B else -.3, W0 - .03, Z0 + .22), (.05, .06, .05), .9), ((.1, W0, Z0 - .5), (.05, .06, .06), .8)])),
@@ -175,5 +175,6 @@ if os.environ.get('BW_STAND'):
     SETS['Stand'] = (stand_body, stand_wheel, stand_scale); TWINS += ('Stand',); LIMIT.update(PedestalBody=3000, PedestalWheel=1600, PedestalScale=400); specs_for = stand_specs
     MOVES = {'PedestalWheel': ('turn', (0, W0, Z0), 'Y', 0, 180, .2, ['PedestalBody', 'PedestalScale']), 'PedestalScale_Pointer': ('slide', (0, 0, 0), 'Z', -.36, .24, .14, ['PedestalBody', 'PedestalWheel'])}
     SHOTS = {'stand': (('Stand',), 0, [('8studs', (0, -8.3, 4.7), (0, 0, 2.8), 50), ('near', (-2.7, -3.4, 4.7), (-1.35, -.35, 3.0), 66), ('foot', (2.6, -2.7, 3.2), (1.35, 0, 1.1), 62)])}
-    if '--look' in ARGS: look_words()
-    os.environ['BW_PAINT'] = 'Stand'; main_paint()
+    if '--look' in ARGS or os.environ.get('BW_SHOW'): look_words()
+    if os.environ.get('BW_SHOW'): show_baked()
+    else: os.environ['BW_PAINT'] = 'Stand'; main_paint()
