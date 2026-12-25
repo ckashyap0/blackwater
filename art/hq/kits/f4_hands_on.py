@@ -121,7 +121,7 @@ def dial_set():
 
 def dial_mark():
     p = mesh('DialMark', 60)
-    p.sweep('Green', [(0, -.03, 0), (0, 0, 0)], prof=prof_xz_alongY([(-.05, .135), (0, -.15), (.05, .135), (.035, .15), (-.035, .15)]), ref=(0, 0, 1))
+    p.sweep('Green', [(0, -.03, 0), (0, 0, 0)], prof=prof_xz_alongY([(-.085, .12), (0, -.15), (.085, .12), (.06, .15), (-.06, .15)]), ref=(0, 0, 1))
     return metres(p)
 
 

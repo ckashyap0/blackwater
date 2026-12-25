@@ -8,7 +8,7 @@ Sets: lever (DialSet, DialMark), knob2, knob3 (DialKnob with other paint), radio
 Everything the painter works with is in studs. Heights are millimetres.
 """
 D_ = lambda *c: tuple((q / 255 / 12.92 if q / 255 <= .04045 else ((q / 255 + .055) / 1.055) ** 2.4) for q in c)       # a screen colour, 0 to 255, for the painter
-GREEN, OXIDE, DARK, MARK = D_(86, 104, 92), D_(118, 38, 30), D_(56, 57, 56), D_(74, 142, 90)     # the works' own colours. MARK is the works' green, lighter and cleaner: the player looks for it by torch
+GREEN, OXIDE, DARK, MARK = D_(86, 104, 92), D_(118, 38, 30), D_(56, 57, 56), D_(88, 160, 104)     # the works' own colours. MARK is the works' green, lighter and cleaner: the player looks for it by torch
 STREAK = ((.13, .055, .022), (.25, .115, .05))                                                    # rust water, thick and thin
 SCALE = ((.075, .034, .018), (.17, .078, .036))                                                   # rust that sits on steel, darker
 
@@ -260,9 +260,9 @@ def radio_black(nb):
     s = (col, rr, 0.0, h); pack = nb.mul(nb.mul(grip, nb.smooth(nb.add(ridge, nb.mul(nb.sub(fine, .5), .9)), -.25, -.85)), nb.smooth(f, .33, .16)); s = film(nb, s, nb.mul(pack, .7), (.085, .07, .05), .92)
     rub = nb.mul(nb.mul(nb.edge(.009, .008, .16), nb.smooth(f, .24, .31)), nb.smooth(nb.noise(13, 5, .6, seed=8.1), .3, .55)); s = film(nb, s, nb.mul(rub, .75), (.082, .072, .062), .46); col, rr, met, h = s
     arcs = nb.n('ShaderNodeCombineXYZ', 0, X=nb.mul(rad, STUD), Y=0.0, Z=0.0); turned = nb.smooth(nb.noise(520, 2, .5, vec=arcs, seed=2.9), .5, .66); part = nb.smooth(nb.noise(6, 3, .5, seed=5.3), .4, .62)
-    col = nb.mixc(nb.mul(nb.mul(turned, part), nb.mul(face, .3)), col, (.06, .054, .047)); rr = nb.add(rr, nb.mul(nb.mul(turned, face), .07))
+    col = nb.mixc(nb.mul(nb.mul(turned, part), nb.mul(face, .1)), col, (.06, .054, .047)); rr = nb.add(rr, nb.mul(nb.mul(nb.mul(turned, part), face), .05))
     ring = nb.mul(face, near(nb, rad, .118, .003, .003)); col = nb.mixc(nb.mul(ring, .7), col, (.06, .05, .038)); h = nb.add(h, nb.mul(ring, -.2)); rr = nb.mixf(ring, rr, .85); s = (col, rr, met, h)       # the seat of the screw, turned in, full of dirt
-    dust = nb.mul(nb.smooth(nb.add(nz, nb.mul(nb.sub(nb.noise(12, 6, .66, seed=7.7), .5), .9)), .35, .95), nb.sub(1.0, nb.mul(hold, .8))); foot = nb.mul(nb.smooth(nb.add(f, nb.mul(nb.sub(fine, .5), .05)), .13, .085), nb.smooth(rad, .385, .33)); s = film(nb, s, most(nb, nb.mul(dust, .55), nb.mul(foot, .75)), (.15, .128, .096), .92)
+    dust = nb.mul(nb.smooth(nb.add(nz, nb.mul(nb.sub(nb.noise(12, 6, .66, seed=7.7), .5), .9)), .35, .95), nb.sub(1.0, nb.mul(hold, .8))); foot = nb.mul(nb.smooth(nb.add(f, nb.mul(nb.sub(fine, .5), .05)), .13, .085), nb.smooth(rad, .385, .33)); s = film(nb, s, most(nb, nb.mul(dust, .4), nb.mul(foot, .5)), (.095, .081, .061), .92)
     thumb = nb.mul(face, nb.mul(nb.smooth(nb.add(dist(nb, nb.sub(x, -.13), nb.sub(z, -.14)), nb.mul(nb.sub(big, .5), .12)), .12, .03), .8)); col, rr, met, h = s; rr = nb.mixf(thumb, rr, .2); col = nb.mixc(nb.mul(thumb, .4), col, (.04, .035, .029))
     for i, (at, r) in enumerate((((.225, -.327, -.213), .022), ((-.338, -.052, -.135), .03))):                      # one on a ridge, one on the skirt: the set was carried face down once
         q = nb.add(dist(nb, *[nb.sub(p, c) for p, c in zip((x, y, z), at)]), nb.mul(nb.sub(nb.noise(100, 4, .6, seed=5.5 + i), .5), r)); m = nb.smooth(q, r, r * .75); col = nb.mixc(m, col, (.022, .02, .018)); rr = nb.mixf(m, rr, .88); h = nb.add(h, nb.mul(m, -.4))
@@ -457,6 +457,7 @@ def build(which):
     if which == 'radio':
         kit = 'F4RadioKnob'; return kit, [named(radio_knob(), kit)], {'Black': (radio_black, {}), 'White': (radio_white, {}), 'Bolt': (radio_screw, {})}, {kit: (2048, 1024)}, turn('RadioKnob', [0, 0, 0], [0, 0, 1], 0, 360, .4, [])
     if which == 'box':
+        SURF_W['Cream'] = .88        # the wide flat plate has sharpness to spare, small curved pieces need it
         kit = 'F4WireBox'; return kit, [named(wire_body(), kit)], {'Green': (cabinet_green, {}), 'Cream': (back_plate, {}), 'Bolt': (hex_paint, {}), 'Black': (strip_black, {}), 'Brass': (strip_screws, {}), 'Loom': (loom_paint, {}), 'Tie': (tie_paint, {}), 'Pipe': (pipe_paint, {}), 'Cable': (cable_paint, {})}, {kit: (4096, 2048)}, {}
     if which == 'door':
         kit = 'F4WireDoor'; t = named(terminals(), kit); t.weight = 2.05

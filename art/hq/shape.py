@@ -172,6 +172,7 @@ def main(path):
     for m in man.get('meshes', ()):
         if m.get('moves'):
             how = m['moves']
+            if not how['against']: continue        # turns alone, nothing of its own model to run into
             gap, at = sweep(data[m['name']], [data[k] for k in how['against']], how)
             print('MOV %s gap %.3f at %s' % (m['name'], gap, at))
 
