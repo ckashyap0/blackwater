@@ -50,8 +50,10 @@ def prompt_film(d):
     if not v:
         return None
     pts = [p["pts"] / 90000 for p in json.load(open(os.path.join(d, "skip_video", "pts.json")))]
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", v[0], "-vf", "crop=120:40:500:700,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", v[0], "-fps_mode", "passthrough", "-vf", "crop=120:40:500:700,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
     a = np.frombuffer(raw, np.uint8).reshape(-1, 40, 120).reshape(-1, 4800).max(1).astype(int)
+    if len(a) != len(pts):             # Studio sometimes cuts the file short: 23 of 125 frames in "after"
+        return "NO RESULT, the film is cut off: %d of %d frames" % (len(a), len(pts))
     full = a[len(a) // 3]
     last = max(i for i, x in enumerate(a) if x >= full * .97)
     out = [(round(pts[i] - pts[last], 3), int(a[i])) for i in range(last, min(len(a), last + 30))]

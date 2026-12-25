@@ -105,12 +105,25 @@ for _ in range(60):
 note(r[:200])
 wait_for("local g=pg:FindFirstChild('ArrivalDrive') if g then return 'arrival gui' end")
 if val("--skip") is not None:          # the words: from the first letter to two seconds after the press
+    lu("""local g=Instance.new('ScreenGui') g.Name='R65Clock' g.IgnoreGuiInset=true g.DisplayOrder=9999 local l=Instance.new('TextLabel') l.Name='T'
+l.Size=UDim2.fromOffset(620,26) l.Position=UDim2.fromOffset(6,120) l.BackgroundTransparency=1 l.TextColor3=Color3.new(1,1,0) l.TextSize=20 l.Font=Enum.Font.Code
+l.TextXAlignment=Enum.TextXAlignment.Left l.Parent=g g.Parent=game.Players.LocalPlayer.PlayerGui return 'clock'""")
     video(True, "skip")
     time.sleep(float(val("--skip")))
     r = tool("user_keyboard_input", datamodel_type="Client", actions=[{"action": "keyPress", "key_code": "Space"}])[1]
     note("skip pressed " + str(r)[:160])
     time.sleep(2)
     video(False, "skip")
+    lu("local c=game.Players.LocalPlayer.PlayerGui:FindFirstChild('R65Clock') if c then c:Destroy() end return 'clock gone'")
+elif "--words" in sys.argv:             # nobody presses: film the words until the button's screen is gone
+    lu("""local g=Instance.new('ScreenGui') g.Name='R65Clock' g.IgnoreGuiInset=true g.DisplayOrder=9999 local l=Instance.new('TextLabel') l.Name='T'
+l.Size=UDim2.fromOffset(620,26) l.Position=UDim2.fromOffset(6,120) l.BackgroundTransparency=1 l.TextColor3=Color3.new(1,1,0) l.TextSize=20 l.Font=Enum.Font.Code
+l.TextXAlignment=Enum.TextXAlignment.Left l.Parent=g g.Parent=game.Players.LocalPlayer.PlayerGui return 'clock'""")
+    video(True, "skip")
+    wait_for("if not pg:FindFirstChild('ArrivalSkip') then return 'words over' end")
+    time.sleep(0.5)
+    video(False, "skip")
+    lu("local c=game.Players.LocalPlayer.PlayerGui:FindFirstChild('R65Clock') if c then c:Destroy() end return 'clock gone'")
 # a recording stops by itself after 30 s, so the drive gets its own, from the first light on the picture
 wait_for("local g=pg:FindFirstChild('ArrivalDrive') if not g or g.Black.BackgroundTransparency>.01 then return 'picture up' end")
 video(True, "drive")

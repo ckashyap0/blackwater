@@ -72,11 +72,12 @@ ln = np.sqrt(nx * nx + ny * ny + nz * nz)
 wet = np.clip(h / 1.2, 0, 1)
 # colour: near black; a bead holds the sky upside down, so its lower edge is a touch lighter
 sky = wet * np.clip(low - .5, 0, 1) * 2
-base = np.array([12, 15, 17], np.float32) / 255
-lift = np.array([44, 50, 55], np.float32) / 255
+base = np.array([18, 21, 24], np.float32) / 255
+# (light enough to show under any lamp, not only where a bead mirrors it to the eye: the side windows read as holes)
+lift = np.array([118, 128, 134], np.float32) / 255
 col = base + sky[..., None] * (lift - base)
 film = (np.sin(np.arange(N) / N * 6.283 * 3)[:, None] * np.cos(np.arange(N) / N * 6.283 * 2)[None, :]) * .02
-rough = np.clip(.26 + film, 0, 1) * (1 - wet) + .12 * wet
+rough = np.clip(.38 + film, 0, 1) * (1 - wet) + .16 * wet   # the dry film spreads a lamp into a soft sheen
 
 
 def save(name, rgb):

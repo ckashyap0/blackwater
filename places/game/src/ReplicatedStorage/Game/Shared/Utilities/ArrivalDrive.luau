@@ -255,25 +255,34 @@ local function newScreen(player,name)
  gui.Parent=player:WaitForChild('PlayerGui')
  return gui,black
 end
--- THE SKIP PROMPT (R65, Chinmay: 'the skip button fade-out'). It used to be moved into a second screen to fade there. A
--- CanvasGroup that changes screens stops being drawn: on film the button is gone from one frame to the next while the
--- script still counts its fade (Ryan, Dec 5: 'it just disappears'). Now it lives in its own screen from the start and
--- never moves. The fade goes by the frame, never more than SLOW seconds in one, so a slow frame while the yard is
--- loading can't eat it either. close() is final: nothing brings it back.
+-- THE SKIP PROMPT (R65, Chinmay: 'the skip button fade-out'). It never faded at all (Ryan, Dec 5: 'it just disappears'):
+-- a CanvasGroup on a ScreenGui with ZIndexBehavior Global, which is what Instance.new gives, is drawn at full strength
+-- whatever its GroupTransparency says. So the key plate and the two texts are faded themselves; that works on any screen
+-- and stays sharp on phones. The fade goes by the frame, never more than SLOW seconds in one, so a slow frame while the
+-- yard is loading can't eat it. close() is final: nothing brings it back.
 local SLOW=1/12
 local function skipPrompt(tpl,player,onPress)
  local gui=Instance.new('ScreenGui');gui.Name='ArrivalSkip';gui.IgnoreGuiInset=true;gui.ResetOnSpawn=false;gui.DisplayOrder=61;gui.ScreenInsets=Enum.ScreenInsets.None
- local prompt=tpl.SkipPrompt:Clone();prompt.GroupTransparency=1
+ local prompt=tpl.SkipPrompt:Clone();prompt.GroupTransparency=0
  -- (Nov 13) the SPACE key chip only on a computer; phones, tablets and controllers just read "Skip"
  local pc=game:GetService('UserInputService').PreferredInput==Enum.PreferredInput.KeyboardAndMouse
  prompt.Button.Key.Visible=pc;prompt.Button.Key.Text='SPACE';prompt.Button.Label.Text='Skip'
  prompt.Button.Activated:Connect(onPress)
+ local fades={} -- {part, property, its authored value}
+ for _,d in prompt:GetDescendants()do
+  if d:IsA('TextLabel') then
+   if d.BackgroundTransparency<1 then table.insert(fades,{d,'BackgroundTransparency',d.BackgroundTransparency}) end
+   table.insert(fades,{d,'TextTransparency',d.TextTransparency})
+  end
+ end
+ local function paint(a) for _,f in fades do f[1][f[2]]=1-(1-f[3])*a end end
+ paint(0)
  prompt.Parent=gui;gui.Parent=player:WaitForChild('PlayerGui')
  local k,up,closing=0,false,false
  local c;c=RunService.RenderStepped:Connect(function(dt)
   dt=math.min(dt,SLOW)
   k=math.clamp(k+(up and not closing and dt/.35 or -dt/T.textFade),0,1) -- (out: as long as the line above it)
-  prompt.GroupTransparency=1-smooth(k)
+  paint(smooth(k))
   if closing and k<=0 then c:Disconnect();gui:Destroy() end
  end)
  return {show=function()up=true end,close=function()closing=true end}

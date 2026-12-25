@@ -196,6 +196,18 @@ RS.Heartbeat:Connect(function(dt)
 			pr = s.SkipPrompt
 		end
 	end
+	-- the same clock and the button's own value, written into the film: film time and game time do not agree
+	local clock = pg:FindFirstChild("R65Clock")
+	if clock then
+		local seen = {}
+		for _, s in pg:GetChildren() do
+			local p = s:IsA("ScreenGui") and s.Enabled and s:FindFirstChild("SkipPrompt")
+			if p then
+				seen[#seen + 1] = string.format("%s %.2f", s.Name, p.Button.Label.TextTransparency)
+			end
+		end
+		clock.T.Text = string.format("%.3f  %s", t, #seen > 0 and table.concat(seen, " | ") or "none")
+	end
 	if g or pr then
 		local b = g and g:FindFirstChild("Black")
 		local ln
@@ -211,7 +223,7 @@ RS.Heartbeat:Connect(function(dt)
 			t,
 			dt * 1000,
 			b and string.format("%.2f", b.BackgroundTransparency) or "-",
-			pr and string.format("%.3f", pr.GroupTransparency) or "-",
+			pr and string.format("%.3f", pr.Button.Label.TextTransparency) or "-",
 			pr and string.format("%.1f:%.1f:%.1f", pr.AbsolutePosition.X, pr.AbsolutePosition.Y, pr.AbsoluteSize.X) or "-",
 			pr and pr.Parent.Name or "-",
 			ln and string.format("%s:%.2f", ln.Name, ln.TextTransparency) or "-"
