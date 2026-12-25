@@ -2,32 +2,58 @@
 
 Session "drive", branch `claude/r65-drive-046d65`. Order: `tasks/R65_drive_loading_yard.md`.
 
-## Where it stands (24 December, 10:28 PM): PAUSED at 95 % of the 5-hour limit, on the resume list
-- Studio: NOTHING changed. Game is v1992 (arrival's save). The turn is released.
-- The "before" recording is done and NOT read yet: `Downloads/BlackWaterModels/R65_drive/before` (videos of both drives, 16 stills, `car.txt`, `events.txt`, `ui.txt`, `frames.txt`, `console.txt`). Studio drew at graphics level 21 during it (arrival's test left it there), so the "after" run needs the same level or the frame times do not compare.
-- After the reset: read the recording first (offline, no turn needed), correct the causes below if it says otherwise, then steps 0, 2, 3, 4, 5.
-- Wet black glass is made (`art/hq/kits/wet_glass.py`, seen as a flat picture only) and uploaded, ids in `tools/studio/r65/carglass_ids.json`. `apply_drive.py car` puts it on as a tiling surface.
-- Chinmay lifted the usage limit for this job (his message in the lead chat, 10:08 PM). The lead wants one picture of the parked car and one from the drive before this is called done.
-- Git: the script changes below are written and lint clean, NOT in Studio and NOT played.
+## Where it stands (25 December)
+DONE. In Studio, played alone and SAVED as Game v1998 (Team Create). NOT published. The branch is pushed, NOT merged to main.
+Script in Studio = git: 46,550 characters, hash 556225418. Frame times below are at graphics level 21; arrival puts the level back to Automatic.
 
-## Found by reading (to be proven by the recording)
-| What | Cause | Change on the branch |
+## What was wrong, what proves it, what changed
+| Asked | Cause, seen in the recordings | Now |
 |---|---|---|
-| Lights jump as the car stops | The parked original keeps its 20 headlight beams on at the barrier, so the moving car drives into a second set of its own light. `cullFar` also switched lamps every .3 s in plain view | Beams hide with the original. Lamps are chosen once per shot, at the cut, when the screen is black |
-| A part of the car that stays behind | `CarRoot` had no place of its own, so it and the engine sound stayed at the stop | It moves with the car, and all parts move in one call |
-| Skip button vanishes | The fade ran on the clock (.45 s). A slow frame while the yard loads eats it. It also moved to a second screen | Its own screen from the start, .6 s, never more than 1/12 s of fade in one frame, one way only |
-| Inside of the car | Glass 42 % see-through, seats and lining drawn, up to four invisible crew copies posed every frame | Black glass, seats out, lining plain black (`apply_drive.py car`), crew copies out of the script |
+| Lights jump when the car stops | 57 lamps switched on or off while the picture was up. The parked original also kept its 20 headlight beams on at the barrier while its copy drove into them | 0 lamps switched on or off in view. They are chosen once per shot, at the cut, while the screen is black, and it stays black .3 s after each cut. The original's beams hide with it |
+| Parts not attached | The body parts never drifted: at most .004 stud in 3,852 frames. Only `CarRoot` with the engine sound stayed behind, up to 404 studs. In the dark shots only lamp discs, plates and trim catch light on a black body, so they look loose | `CarRoot` drives along (0.00 studs), all parts move in one call, the car always draws its full detail |
+| Inside visible | Glass 42 % see-through, red seats lit through the windscreen at the barrier | Solid black wet glass, seats out, lining plain black |
+| Skip button fade-out | It never faded. A CanvasGroup under a ScreenGui with ZIndexBehavior Global (the default of `Instance.new`) is drawn at full strength whatever GroupTransparency says. The script counted a smooth fade, the film showed the button gone in one frame | The key plate and the texts are faded themselves: in .3 s, out .55 s, once |
 
-Small gaps found in Blender: front and rear plates sit .04 stud off the body, rear lamp cells .12 stud in front of their recess. The car casts no shadow (it did not before R55 either).
+The first explanation for the button (it "changes screens") was WRONG and stood in the code for an hour. It fell when the game clock was written into the film (`R65Clock` in `drive.py`): film time and game time do not agree by themselves, so never compare them by hand.
 
-## Next steps
-0. `git fetch`, merge main, `apply_drive.py check`: the script in Studio must still be 51889 characters, hash 64509709 (arrival may have worked in between).
-1. Studio turn (`python C:/Users/chinm/blackwater/tools/studio/turn.py wait drive "R65 crew car" 50`), then the "before" recording:
-   `python tools/studio/r65/drive.py <out>/before --gate --stills tools/studio/r65/stills.json`
-2. `python tools/studio/r65/apply_drive.py backup`, then `script`, then `car`, then `check`.
-3. The same recording as "after", then once with `--skip 1`, once at phone size. Numbers to compare: `car.txt` (offset of every part), `events.txt` (lamp switches), `ui.txt` (the prompt frame by frame).
-4. Judge the glass in Play. If it reads as holes: raise the reflectance, or a small wet normal map from Blender.
-5. `ServerStorage.ArtTools.WarmHolders.Build()` in Edit, save, commit, push, release the turn.
+Which car each shot shows: both drives show the driving copy of `ArrivalCar` (the original is hidden), on foot it is `ArrivalCar` itself. `BW_CrewCarTemplate` never appeared.
+
+## Numbers
+| | before | after |
+|---|---|---|
+| Lamps switched on or off in view | 57 | 0 |
+| Shadow switches in view (`LightingTiersController`, not mine) | 22 | 5, all in the highway shot |
+| Largest offset of a car part | .0041 stud | .0041 stud |
+| `CarRoot` left behind by | 403.94 studs | 0.00 |
+| Middle frame in the drives | 17.1 ms | 17.1 ms |
+| Slowest 1 in 100 | 34.8 ms | 29.5 ms |
+| Worst frame | 51.0 ms | 53.7 ms |
+| Script errors | none seen, but that log was cut short | 0 in four runs |
+
+"Before" is the folder `before`, "after" is `quiet`: both never pressed, with the gate drive.
+The run `final` had two long frames in the gate drive (583 and 1,253 ms) while a film was being decoded on this PC. They did not come back in `quiet`.
+At the very start, still behind the loading screen, one frame takes about .5 s, before and after alike.
+Skip button on film: never pressed, out in .55 s; pressed after 2 s, out in .5 s; pressed at once, it never shows.
+
+## Pictures and films
+`Downloads/BlackWaterModels/R65_drive/`: `before`, `before_skip` (old), `quiet`, `final`, `final_skip0`, `final_skip2` (new), `pairs.jpg` (every shot, old beside new), `fadetest.jpg` (the button's fault in seven versions).
+`after`, `skip0` and `clock` are steps in between; the skip film in `after` is cut off by Studio (23 of 125 frames).
+
+## Tools
+- `tools/studio/r65/drive.py OUT [--words | --skip N] [--gate] [--stills FILE] [--keep]` plays and records the arrival.
+- `compare.py`, `pairs.py`, `glass_looks.py` read the recordings. `apply_drive.py backup|script [REV]|car|check` installs.
+- Undo: `ServerStorage.BackupR65` holds `Script_ArrivalDrive`, `Replaced_ArrivalCar`, `Replaced_BW_CrewCarTemplate`.
+
+## NOT tested
+- A real phone, and Studio's phone emulator (it cannot be set from here). Only worked out with `HudScale`: the button stays inside the screen at 844x390, 667x375 and 390x844.
+- Two or more players, a controller, the published game, a slow PC.
+- The walk from the parking place to the lift. The recorder starts the gate drive without Hale's talk, so there was no way through. `SkipIntro` afterwards started the lift ride without errors.
+- "Late loading" as an end of the skip button was not forced; the fade is capped per frame for it.
+- At the parking place it is so dark that the windows are plain black with a few glints. The wet look shows at the barrier and under lamps.
 
 ## Not mine, for the lead
-- The eight `ParkedCars` in 16_Approach have the same 42 % see-through glass: yard owns them.
+- The eight `ParkedCars` in 16_Approach have the same 42 % see-through glass (yard). `MaterialService.R65.BW_CarGlassWet` can go straight on them.
+- `LightingTiersController` turns on the shadows of a few lamps during the highway shot, about 105 studs from the camera.
+- `StarterGui.ArrivalText`, `InteractionHint` (PaperCard) and `PlayerControls` (icons) are Global with CanvasGroups inside: any GroupTransparency fade there does nothing. arrival knows.
+- The skip button is 22 px tall on an 844 x 390 phone (authored size 30 px, scale .75). That is a small target for a thumb.
+- Headlamps draw as flat white discs.
