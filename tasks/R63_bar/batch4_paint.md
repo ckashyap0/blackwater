@@ -30,10 +30,15 @@ Changed after that (commit of 8:45 PM and later, all in `f4_hands_on.py` and `f4
 Triangles, counted at 9:08 PM: DialSet 830 of 900 (with its arm), DialMark 33 of 60, DialKnob 886 of 900, RadioKnob 594 of 600, wire box 5,958 of 6,000 (body 3,424, door 1,014, blocks 1,520; the split over the three rows in the bar table is mine). No surface without paint.
 Box sharpness 131 of 128 in the trial without a bake, split `Pipe` and `Black` 1.04, set in `build('box')`. The hidden bevels were the weak spots.
 
-**Paused at 9:15 PM, usage 80%.** Still running by itself (costs no usage): the bakes of lever (done), knob2, knob3, radio, door, one after another behind floor3. Read the result with `python art/hq/bar.py <f4>/done/<set>` for each. The watchdog or a restart may have cut the row: bake a set again when its `manifest.json` is older than 9:08 PM.
+**Paused at 9:15 PM, usage 80%.** The five queued bakes ended at 9:30 PM. bar.py on them:
+- knob2 16 of 16, knob3 16 of 16.
+- lever 20 of 23. `DialMark`: sharp edges 13.5% (at most 2%). `DialSet_Arm`: moving gap .016 studs at 0 degrees (at least .02). `DialSet`: 16 of 398 faces in one piece inside out, near (.05, .05, -.09).
+- radio 13 of 14. `RadioKnob`: sharp edges 78.9%. The first try passed, so it comes from the new skirt (three rings) or the 18-sided screw without an edge. Only 6 triangles are free.
+- door 19 of 20. `WireBoxTerminals`: the brass socket has 10 sides and needs 12. Eight blocks times 14 triangles = 112 more, 42 are free, so about 70 must go elsewhere in the wire box.
+None of these fixes is made yet. The causes of the lever and radio faults are guesses until looked at.
 
 ## Next steps
-1. Triangle count: done, all inside the limits.
+1. Fix the shapes of lever, mark, radio knob and socket (list above), count again with `f4/tri.py`, bake lever, radio and door again.
 2. Bake the box: `bash f4/gate2.sh; bash f4/bake_full.sh box`. Then bar.py on all six sets: 0 failed.
 3. Pictures: `bash f4/look.sh <views> 700 18`. New views: `mark_1stud`, `mark_3studs`, `mark_8studs`.
 4. Second critic, only under 65% of the 5-hour limit. Brief: `f4/critic.txt`. Ask for the same grades. Third and last try after that.
