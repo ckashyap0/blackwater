@@ -76,7 +76,7 @@ sky = wet * np.clip(low - .5, 0, 1) * 2
 base = np.array([6, 7, 8], np.float32) / 255
 lift = np.array([26, 28, 30], np.float32) / 255
 col = base + sky[..., None] * (lift - base)
-rough = .2 * (1 - wet) + .1 * wet       # one even, smooth surface: a lamp shows as one narrow soft spot
+rough = .09 * (1 - wet) + .06 * wet     # one even, very smooth surface: a lamp shows as one small spot (.2 gave a brown shine over half the screen)
 
 
 def save(name, rgb):

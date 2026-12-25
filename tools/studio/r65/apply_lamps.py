@@ -36,12 +36,14 @@ def aid(f):
     return None if v in (None, "BLACK") else "rbxassetid://" + str(v)
 
 
+# strengths and tints tried in Play at the parking place (25 December); the kit holds the first guess
+GLOW = {"Car_Lights": (12, [1, .66, .32]), "Car_Tail": (4, [1, .1, .06]), "Car_Chrome": (5, [1, .8, .5]), "Car_Trim": (7, [1, .8, .5])}
 rows = []
 for m in man["meshes"]:
     t, rb = man["texture_sets"][m["texture_set"]]["maps"], m.get("roblox") or {}
     rows.append({"name": m["name"], "size": m["size_studs"], "at": m["bbox_centre_from_origin_roblox_studs"], "color": aid(t["Color"]),
                  "normal": aid(t["Normal"]), "rough": aid(t["Rough"]), "metal": aid(t["Metal"]), "mask": aid(rb.get("EmissiveMaskContent")),
-                 "strength": rb.get("EmissiveStrength"), "tint": rb.get("EmissiveTint")})
+                 "strength": GLOW.get(m["name"], (None,))[0], "tint": GLOW.get(m["name"], (None, None))[1]})
 assert len(rows) == 6 and all(r["color"] and r["normal"] and r["rough"] for r in rows), rows
 MAPS = {"Color": glass["CarGlassWet_Color.png"], "Normal": glass["CarGlassWet_Normal.png"], "Rough": glass["CarGlassWet_Roughness.png"]}
 
@@ -79,16 +81,17 @@ for _,r in ROWS do
 end
 raw:Destroy()
 local sa=car:FindFirstChild('Car_Body',true):FindFirstChildOfClass('SurfaceAppearance')
-sa.EmissiveMaskContent=Content.fromUri(MASK);sa.EmissiveStrength=1.2;sa.EmissiveTint=Color3.new(1,.9,.74)
+sa.EmissiveMaskContent=Content.fromUri(MASK);sa.EmissiveStrength=8;sa.EmissiveTint=Color3.new(1,.8,.5)
 local v=game.MaterialService:FindFirstChild('BW_CarGlassWet',true)
 v.ColorMap,v.NormalMap,v.RoughnessMap='rbxassetid://'..MAPS.Color,'rbxassetid://'..MAPS.Normal,'rbxassetid://'..MAPS.Rough
 v.StudsPerTile=4
--- light points: into the lamps, so their glow sits round the lens and leaves no patch of its own on the boot lid
+-- light points: the rear ones sit INSIDE the body, a hand behind the lid: outside it they mirror as a red patch on the lid,
+-- from in there they only reach the bumper top under the lamp
 local rig=car:FindFirstChild('LightRig',true);local inv=(rig:GetAttribute('CarLocal') or CFrame.identity):Inverse()
 for _,a in rig:GetDescendants()do if a:IsA('Attachment') then
  local s=(inv:Inverse()*a.Position).X>=0 and 1 or -1
  if a.Name=='Head' then a.Position=inv*Vector3.new(s*2.42,2.13,-7.98)
- elseif a.Name=='Tail' then a.Position=inv*Vector3.new(s*2.72,2.05,8.02);local l=a:FindFirstChildOfClass('PointLight');if l then l.Range=2.2;l.Brightness=.7 end end
+ elseif a.Name=='Tail' then a.Position=inv*Vector3.new(s*2.72,1.9,7.62);local l=a:FindFirstChildOfClass('PointLight');if l then l.Range=3;l.Brightness=1.2 end end
 end end
 local mod=game.ReplicatedStorage.Game.Shared.Utilities.ArrivalDrive;local m=mod:Clone();m.Name='R65Tmp';m.Parent=mod.Parent
 local ok,e=pcall(function()local n=0;for _ in require(m).RoadPools(car)do n+=1 end;return n end);m:Destroy()

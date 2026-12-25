@@ -2,6 +2,7 @@
 
   python tools/studio/r65/cams.py OUT TAG STILLS.json [--luau FILE]     --luau: client code to run first (to try values)
 "torch": true lights the picture with a copy of the player's own torch (EquipmentController, line 101 on), held right of the camera.
+A number instead of true opens its beam to that many degrees (30 is the real torch): to look a car over in one picture.
 """
 import json
 import os
@@ -12,10 +13,10 @@ local b=car.PrimaryPart.CFrame local c,l=Vector3.new(%s),Vector3.new(%s) if %s t
 local rs=game:GetService('RunService') pcall(function() rs:UnbindFromRenderStep('R65Cam') end)
 local old=workspace:FindFirstChild('R65Torch') if old then old:Destroy() end
 if %s then
- local p=Instance.new('Part') p.Name='R65Torch' p.Size=Vector3.new(.1,.1,.1) p.Transparency=1 p.Anchored=true p.CanCollide=false p.CanQuery=false p.CanTouch=false
+ local A=%s local p=Instance.new('Part') p.Name='R65Torch' p.Size=Vector3.new(.1,.1,.1) p.Transparency=1 p.Anchored=true p.CanCollide=false p.CanQuery=false p.CanTouch=false
  local f=CFrame.lookAt(c,l) local at=f*Vector3.new(.55,-.45,-.4) p.CFrame=CFrame.lookAt(at,l)
  local function s(a,r,br,col,sh) local x=Instance.new('SpotLight') x.Angle=a x.Range=r x.Brightness=br x.Face=Enum.NormalId.Front x.Color=col x.Shadows=sh x.Parent=p end
- s(30,64,2.6,Color3.fromRGB(237,231,196),true) s(48,16,.12,Color3.new(1,1,1),false) s(9,56,.8,Color3.new(1,1,1),false) p.Parent=workspace
+ s(A,64,2.6,Color3.fromRGB(237,231,196),true) s(48,16,.12,Color3.new(1,1,1),false) s(9,56,.8,Color3.new(1,1,1),false) p.Parent=workspace
 end
 for _,g in game.Players.LocalPlayer.PlayerGui:GetChildren() do if g:IsA('ScreenGui') and g.Enabled then g:SetAttribute('R65Hid',true) g.Enabled=false end end
 rs:BindToRenderStep('R65Cam',Enum.RenderPriority.Last.Value+90,function() workspace.CurrentCamera.CFrame=CFrame.lookAt(c,l) workspace.CurrentCamera.FieldOfView=%s end)
@@ -33,7 +34,7 @@ def take(tool, file, tag, out, note=print):
         if s.get("when") and s["when"] != tag:
             continue
         yes = lambda v: "true" if v else "false"
-        r = lu(CAM % (",".join(map(str, s["cam"])), ",".join(map(str, s["at"])), yes(s.get("rel", True)), yes(s.get("torch")), s.get("fov", 55)))
+        r = lu(CAM % (",".join(map(str, s["cam"])), ",".join(map(str, s["at"])), yes(s.get("rel", True)), yes(s.get("torch")), s["torch"] if s.get("torch", True) not in (True, False) else 30, s.get("fov", 55)))
         ok, t, im = tool("screen_capture", datamodel_type="Client", capture_id=s["id"])
         if im:
             open(os.path.join(out, tag + "_" + s["id"] + ".jpg"), "wb").write(im[0][1])

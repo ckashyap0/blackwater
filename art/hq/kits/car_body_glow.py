@@ -26,11 +26,11 @@ cn = np.stack([-cn[:, 0], cn[:, 2], cn[:, 1]], 1)
 cn /= np.maximum(np.linalg.norm(cn, axis=1, keepdims=True), 1e-9)
 mask = np.zeros((N, N), np.float32)
 hit = np.zeros((N, N), bool)
+other = np.zeros((N, N), bool)              # texels of the rest of the body: the glow must not spread into them (roof edge, 25 December)
 smooth = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
 for t in me.loop_triangles:
     v, l = list(t.vertices), list(t.loops)
-    if P[v, 2].min() > -5.6:
-        continue
+    front = P[v, 2].min() <= -5.6
     q = uv[l] * N - .5
     lo, hi = np.floor(q.min(0)).astype(int) - 1, np.ceil(q.max(0)).astype(int) + 2
     lo, hi = np.maximum(lo, 0), np.minimum(hi, N)
@@ -45,6 +45,9 @@ for t in me.loop_triangles:
     inside = (W > -.35 / max(np.ptp(q, 0).max(), 1)).all(-1)
     if not inside.any():
         continue
+    if not front:
+        other[gy[inside], gx[inside]] = True
+        continue
     W = W[inside]
     p, n = W @ P[v], W @ cn[l]
     side = np.sign(p[:, :1])
@@ -55,13 +58,16 @@ for t in me.loop_triangles:
     e = (.25 + .75 * ndl) / (1 + r2 / .2) * smooth((1.9 - r) / 1.4)
     mask[gy[inside], gx[inside]] = np.maximum(mask[gy[inside], gx[inside]], e)
     hit[gy[inside], gx[inside]] = True
+print("GLOW texels used twice", int((hit & other & (mask > .01)).sum()))
+mask[other] = 0
+hit &= ~other
 for _ in range(6):                            # carry the edge of every island outwards
     g = np.where(hit, mask, 0)
     s, k = np.zeros_like(g), np.zeros_like(g)
     for ax, st in ((0, 1), (0, -1), (1, 1), (1, -1)):
         s += np.roll(g, st, ax)
         k += np.roll(hit, st, ax)
-    new = ~hit & (k > 0)
+    new = ~hit & ~other & (k > 0)
     mask[new] = s[new] / k[new]
     hit |= new
 im = bpy.data.images.new("glow", N, N, alpha=False)
