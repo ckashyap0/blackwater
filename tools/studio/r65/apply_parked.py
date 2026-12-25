@@ -1,6 +1,7 @@
 """The crew car's black wet glass on the eight ParkedCars of the approach road (Edit mode, needs the Studio turn; can run twice).
 
-  python tools/studio/r65/apply_parked.py [--dry]
+  python tools/studio/r65/apply_parked.py [--dry | --undo | --undo --dry]
+--undo puts the eight old cars back, each at the place of its twin (then rebuild WarmHolders and save).
 Same steps as apply_drive.py car: solid black glass, seats out (nobody sees them any more), a plain black lining.
 The eight old cars go to ServerStorage.BackupR65.Replaced_ParkedCars first.
 """
@@ -33,6 +34,23 @@ for _,c in cars do
 end
 return ('%%s: %%d cars, glass %%d, seats out %%d, lining %%d'):format(DRY and 'dry' or 'done',#cars,g,s,i)
 """ % ("true" if "--dry" in sys.argv else "false")
+
+UNDO = """
+local DRY=%s
+local f=assert(game.ServerStorage.BackupR65:FindFirstChild('Replaced_ParkedCars'),'no backup');local old=f:GetChildren();assert(#old==8,'backup holds '..#old)
+local now={}
+for _,d in workspace.BlackwaterAuthoring.SurfaceYard['16_Approach'].CarPark:GetDescendants()do if d.Name=='ParkedCar' and d:IsA('Model')then table.insert(now,d)end end
+assert(#now==8,'expected 8 cars, found '..#now)
+local pair={}
+for _,o in old do
+ for _,c in now do if not pair[c] and (c:GetPivot().Position-o:GetPivot().Position).Magnitude<.05 then pair[c]=o;break end end
+end
+local n=0;for _ in pair do n+=1 end;assert(n==8,'only '..n..' cars match their backup, nothing changed')
+if not DRY then for c,o in pair do local k=o:Clone();k.Parent=c.Parent;c:Destroy()end end
+return (DRY and 'dry: ' or 'done: ')..n..' old cars '..(DRY and 'match' or 'back')
+""" % ("true" if "--dry" in sys.argv else "false")
+if "--undo" in sys.argv:
+    CODE = UNDO
 
 b = sb.Bridge(120)
 print(b.tool("execute_luau", dict(studio_id=b.studio_id("Game"), code=CODE, datamodel_type="Edit", timeout=50))[1])

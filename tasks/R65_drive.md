@@ -4,6 +4,10 @@ Session "drive", branch `claude/r65-drive-046d65`. Order: `tasks/R65_drive_loadi
 
 ## Round 2 DONE (25 December, 6:35 AM). SAVED as Game v2009, NOT published. Branch pushed, NOT merged to main
 Pictures in `tasks/r65_pictures`: `car2_drive.jpg` (round 1 beside round 2), `car2_barrier.jpg`, `car2_eight_sides.jpg`, `car2_parked_cars.jpg`. Taken in Play minutes before the save, same contents. The torch in the eight-side sheet is opened to 95 degrees so a whole side shows; the last picture has the real torch.
+**Open since 6:32 AM (lead's message came after the save):** the lead wants these pictures again from the SAVED place, and the glass on the parked cars only after having seen them. It is already in v2009. Steps when the Studio turn comes (name `drive`, 4th in line):
+1. Lead says keep, or no answer: `python tools/studio/r65/apply_parked.py --undo` (old cars back), WarmHolders, save. If the lead says keep: nothing.
+2. `drive.py C:/Users/chinm/Downloads/BlackWaterModels/R65_drive/r2saved --gate --stills tools/studio/r65/stills2.json`, sheets as before (`car2_*.jpg`), push, release the turn.
+
 | Asked | Cause | Now |
 |---|---|---|
 | Glass: brown stripes like curtains | Paler areas between the water runs, lit by the street lamp; surface too rough, so a lamp shone over half the screen | Near black everywhere, small drops (one tile 4 studs), few thin runs, roughness .09: a lamp is one small spot |
