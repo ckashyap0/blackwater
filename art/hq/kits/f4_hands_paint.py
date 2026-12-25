@@ -61,7 +61,7 @@ def strip(nb, got, s, base, seed, deep=.42, only=None):
     col, rr, met, h = s; enamel, steel, low, stain, foot, pale = [nb.mul(g, only) for g in got] if only is not None else got
     n = nb.noise(34, 6, .66, seed=seed + .7); m = nb.noise(110, 4, .6, seed=seed + 2.9); top = nb.nrm()[2]
     col = nb.mixc(nb.mul(stain, .72), col, nb.mixc(n, *STREAK)); rr = nb.mixf(stain, rr, .82)
-    col = nb.mixc(nb.mul(pale, .55), col, [min(1, c * 1.15) for c in base]); rr = nb.mixf(pale, rr, .62)                                                       # the broken face of the enamel
+    col = nb.mixc(nb.mul(pale, .6), col, (base[0] * .56, base[1] * .5, base[2] * .42)); rr = nb.mixf(pale, rr, .8)                                             # the broken face of the enamel: old dirt sits in it, so it is darker than the paint, never a pale line
     col = nb.mixc(enamel, col, nb.mixc(n, (.062, .024, .017), (.115, .043, .03))); rr = nb.mixf(enamel, rr, .8)                                             # old primer, dull
     iron = nb.mixc(nb.smooth(n, .4, .62), (.082, .046, .028), (.155, .078, .038)); iron = nb.mixc(nb.smooth(m, .56, .72), iron, (.21, .115, .055))
     rub = nb.mul(nb.edge(.006, .02, .2), nb.smooth(m, .35, .6)); iron = nb.mixc(nb.mul(rub, .7), iron, (.25, .23, .205))                                     # rubbed back to steel, on the very edge only
@@ -162,7 +162,7 @@ def knob_screws(nb, no):
     k = KNOBS[no]; x, y, z, rad = studs(nb); n = nb.noise(60, 5, .65, seed=k['seed'] + 2.1); right = nb.smooth(x, -.01, .01); col, rr, met = [], [], []
     for sd in (-1, 1):
         if sd in k['brass']: col.append(nb.mixc(n, (.30, .21, .085), (.19, .125, .05))); rr.append(.32); met.append(.9)
-        elif sd in k['rusty']: col.append(nb.mixc(nb.smooth(n, .38, .56), (.20, .19, .18), (.17, .062, .022))); rr.append(.7); met.append(.4)
+        elif sd in k['rusty']: col.append(nb.mixc(nb.smooth(n, .38, .56), (.17, .155, .14), (.105, .045, .022))); rr.append(.8); met.append(.4)
         else: col.append(nb.mixc(nb.smooth(n, .5, .68), (.24, .23, .215), (.12, .075, .045))); rr.append(.5); met.append(.6)
     col, rr, met = nb.mixc(right, *col), nb.add(nb.mixf(right, *rr), nb.mul(n, .12)), nb.mixf(right, *met); slot = 0.0
     for sd, a in ((-1, 1.2 + no), (1, .3 - no)):
