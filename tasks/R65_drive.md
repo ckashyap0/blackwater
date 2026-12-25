@@ -2,8 +2,8 @@
 
 Session "drive", branch `claude/r65-drive-046d65`. Order: `tasks/R65_drive_loading_yard.md`.
 
-## Where it stands (24 December, 9:05 PM)
-- Studio: NOTHING changed yet. No recording taken yet, the Studio turn has not come (line: motion, yard, drive).
+## Where it stands (24 December, 9:10 PM): PAUSED at 80 % of the 5-hour limit, on the resume list
+- Studio: NOTHING changed yet. No recording taken yet. The Studio turn came at 9:08 PM and went straight back unused (arrival is next).
 - Git: the script changes below are written and lint clean, NOT in Studio and NOT played.
 
 ## Found by reading (to be proven by the recording)
@@ -17,7 +17,8 @@ Session "drive", branch `claude/r65-drive-046d65`. Order: `tasks/R65_drive_loadi
 Small gaps found in Blender: front and rear plates sit .04 stud off the body, rear lamp cells .12 stud in front of their recess. The car casts no shadow (it did not before R55 either).
 
 ## Next steps
-1. Studio turn (`turn.py wait drive ...`), then the "before" recording:
+0. `git fetch`, merge main, `apply_drive.py check`: the script in Studio must still be 51889 characters, hash 64509709 (arrival may have worked in between).
+1. Studio turn (`python C:/Users/chinm/blackwater/tools/studio/turn.py wait drive "R65 crew car" 50`), then the "before" recording:
    `python tools/studio/r65/drive.py <out>/before --gate --stills tools/studio/r65/stills.json`
 2. `python tools/studio/r65/apply_drive.py backup`, then `script`, then `car`, then `check`.
 3. The same recording as "after", then once with `--skip 1`, once at phone size. Numbers to compare: `car.txt` (offset of every part), `events.txt` (lamp switches), `ui.txt` (the prompt frame by frame).
