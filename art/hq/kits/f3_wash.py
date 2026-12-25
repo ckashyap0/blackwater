@@ -156,7 +156,7 @@ def filter_panel():
 def filter_panel_back():
     """What you see when you come from the hall: green sheet, folded stiffeners, the cable box, two posts to the floor, 5.7 below the middle."""
     p = mesh('FilterPanelBack', 900, 'machine', kind='wall')
-    p.box('Green', (5.8, .05, 3.4), (0, .0, 0), bevel=.012, seg=1)
+    p.box('Green', (5.96, .05, 3.56), (0, .0, 0), bevel=.012, seg=1)
     for z in (-1.1, 1.1): p.box('Green', (5.5, .12, .2), (0, .08, z), bevel=.025, seg=1)
     p.box('Green', (.2, .11, 1.98), (0, .075, 0), bevel=.025, seg=1)
     p.box('Dark', (1.0, .3, .7), (-1.1, .17, -.1), bevel=.03, seg=1)                          # cable box, its lid held by four screws

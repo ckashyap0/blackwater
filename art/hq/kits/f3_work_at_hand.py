@@ -56,7 +56,7 @@ def sample_board():
     def ring(iw, y_f, y_b, z): return [(-iw / 2, y_f, z), (iw / 2, y_f, z), (iw / 2, y_b, z), (-iw / 2, y_b, z)]
     yf = y0 - d
     loft(p, 'Enamel', [ring(w - .5, yf + .22, y0, z1 - .62), ring(w - .1, yf + .05, y0, z1 - .1), ring(w, yf, y0, z1 - .07), ring(w, yf, y0, z1),
-                       ring(w - .14, yf + .07, y0 - .07, z1), ring(w - .24, yf + .14, y0 - .09, z1 - .44), ring(.3, y0 - .55, y0 - .35, z1 - .5)])
+                       ring(w - .14, yf + .07, y0 - .125, z1), ring(w - .24, yf + .14, y0 - .16, z1 - .44), ring(.3, y0 - .55, y0 - .35, z1 - .5)])
     b = p.bm()
     for r in (ring(w - .5, yf + .22, y0, z1 - .62), ring(.3, y0 - .55, y0 - .35, z1 - .5)[::-1]):
         f = b.faces.new([b.verts.new(Vector(v)) for v in r][::-1]); p._finish_faces([f], 'Enamel')
@@ -91,7 +91,7 @@ def sample_board():
 def lever(p, x, y, z, key='Brass'):
     p.cyl(key, .085, .1, (x, y, z), seg=10, bevel=.015)
     p.sweep(key, [(x, y, z + .03), (x, y - .2, z + .07), (x, y - .44, z + .1)], prof=[(-.06, -.02), (.06, -.02), (.06, .02), (-.06, .02)])
-    p.lathe(key, [(0, -.09), (.068, -.05), (.068, .05), (0, .09)], (x, y - .5, z + .105), axis='Y', seg=8)
+    p.lathe(key, [(0, -.09), (.068, -.05), (.068, .05), (0, .09)], (x, y - .5, z + .105), axis='Y', seg=10)
 
 
 def sample_taps():
@@ -175,7 +175,7 @@ def gauge_case():
     plate_y(p, 'Case', roundrect(1.6, 1.1, .2, 6), -.34, -.03)
     outer = roundrect(1.6, 1.1, .2, 6); steps = [(1.0, -.34), (.985, -.4), (.9, -.41), (.86, -.36), (.85, -.3)]
     loft(p, 'Case', [[(x * k + (0 if k == 1 else math.copysign(0, x)), y, z * (1 - (1 - k) * 1.35)) for x, z in outer] for k, y in steps][::-1])
-    plate_y(p, 'Face', roundrect(1.37, .89, .13, 3), -.345, -.33)
+    plate_y(p, 'Face', roundrect(1.37, .89, .13, 6), -.345, -.33)
     for x in (-.86, .86):
         for z in (-.36, .36): p.cyl('Case', .1, .06, (x, -.03, z), axis='Y', seg=8, bevel=.016); p.cyl('Bolt', .04, .05, (x, -.08, z), axis='Y', seg=6, bevel=0)
         p.box('Case', (.16, .06, .16), (x * .93, -.03, .36), bevel=.014, seg=1); p.box('Case', (.16, .06, .16), (x * .93, -.03, -.36), bevel=.014, seg=1)
@@ -234,7 +234,7 @@ def comp_unit():
     shift(plate_y(p, 'Black', roundrect(w - .1, .62, .05, 2), yf + .02, yf + .08), x0, z0 + 1.38)
     frame_at(p, 'Black', .98, .92, [(0, 0), (0, -.05), (.07, -.05), (.07, .3)], x0, yf + .06, z0 + .64)
     for s in (-1, 1): dial(p, x0 + s * .5, yf + .02, z0 + 1.4, .24)
-    p.lathe('Black', [(0, -.2), (.09, -.19), (.11, -.05), (.14, 0), (0, 0)], (x0, yf + .02, z0 + 1.42), axis='Y', seg=12)
+    p.lathe('Black', [(0, -.2), (.09, -.19), (.11, -.05), (.14, 0), (0, 0)], (x0, yf + .02, z0 + 1.42), axis='Y', seg=28)
     p.box('Steel', (.78, .22, .05), (x0, yf + .3, z0 + .27), bevel=.01, seg=1); p.box('Steel', (.78, .2, .03), (x0, yf + .3, z0 + .82), bevel=.008, seg=1)
     # recorder, its bed leaning to the reader
     rx, rw = .95, 1.02

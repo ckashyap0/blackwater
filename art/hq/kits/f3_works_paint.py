@@ -62,7 +62,7 @@ def coat(nb, base, seed=0.0, gloss=.36, wear=.5, marks=(), rust=(), stains=(), l
     if dust: q = nb.mul(up, nb.smooth(nb.add(nb.noise(13, 7, .68, seed=seed + 3.3), nb.mul(nb.sub(1.0, ao), .5)), .42, .8)); q = nb.mul(q, dust); col = nb.mixc(q, col, (.12, .105, .075)); rr = nb.mixf(q, rr, .92)
     g = nb.mul(nb.smooth(nb.add(nb.sub(1.0, ao), nb.mul(nb.sub(fine, .5), .3)), .3, .8), .72); col = nb.mixc(g, col, [c * .12 + q for c, q in zip(base, (.022, .018, .012))]); rr = nb.mixf(g, rr, .84)
     if stains: q = spots(nb, pos, stains, seed + 5); col = nb.mixc(q, col, nb.mixc(fine, (.05, .035, .018), (.12, .078, .035))); rr = nb.mixf(q, rr, .7)
-    if lime: q = spots(nb, pos, lime, seed + 9, 1.1); crust = nb.noise(70, 6, .7, seed=seed + 51); col = nb.mixc(q, col, nb.mixc(crust, (.34, .28, .18), (.58, .54, .43))); rr = nb.mixf(q, rr, .9); h = nb.add(h, nb.mul(q, nb.mul(crust, 1.6)))
+    if lime: q = spots(nb, pos, lime, seed + 9, 1.1); crust = nb.noise(70, 6, .7, seed=seed + 51); q = nb.smooth(nb.add(q, nb.mul(nb.sub(nb.add(nb.mul(crust, .55), nb.mul(nb.noise(22, 5, .65, seed=seed + 57), .45)), .5), 1.5)), .32, .72); col = nb.mixc(q, col, nb.mixc(crust, (.34, .28, .18), (.58, .54, .43))); rr = nb.mixf(q, rr, .9); h = nb.add(h, nb.mul(q, nb.mul(crust, 1.6)))
     if rust: q = nb.mul(runs(nb, pos, rust, seed), nb.sub(1.0, nb.smooth(n[1], .1, .6))) if min(r[2] for r in rust) > 0 else 0.0; col = nb.mixc(q, col, nb.mixc(fine, (.07, .027, .012), (.18, .075, .03))); rr = nb.mixf(q, rr, .86)
     oil = 0.0
     if grease: oil = spots(nb, pos, grease, seed + 13, .7); col = nb.mixc(nb.mul(oil, .88), col, nb.mixc(fine, (.012, .01, .008), (.035, .026, .015))); rr = nb.mixf(oil, rr, nb.add(.2, nb.mul(fine, .22))); h = nb.add(h, nb.mul(oil, .35)); met = nb.mul(met, nb.sub(1.0, oil))
@@ -72,9 +72,9 @@ def coat(nb, base, seed=0.0, gloss=.36, wear=.5, marks=(), rust=(), stains=(), l
 
 def yellow_metal(nb, seed=0.0, bright=(), green=(), dull=.8):
     pos = studs(nb); fine, big = nb.noise(90, 5, .6, seed=seed), nb.noise(12, 6, .65, seed=seed + 3.0); ring = nb.noise(60, 4, .6, stretch=(1, 1, .2), seed=seed + 5.0)
-    hand = spots(nb, pos, bright, seed + 2, .5) if bright else 0.0; old = nb.mul(nb.mul(nb.smooth(big, .3, .62), dull), nb.sub(1.0, nb.mul(hand, .95))); g = nb.mul(nb.smooth(nb.sub(1.0, nb.ao(.02)), .2, .65), .85)
-    col = nb.mixc(ring, (.4, .26, .085), (.58, .41, .16)); col = nb.mixc(old, col, nb.mixc(fine, (.11, .068, .028), (.21, .135, .052))); col = nb.mixc(nb.mul(hand, .5), col, (.68, .5, .22)); rr = nb.add(nb.mixf(hand, nb.mixf(old, .36, .56), .2), nb.mul(ring, .1)); met = .88; h = nb.mul(ring, .1)
-    if green: v = spots(nb, pos, green, seed + 6, 1.0); crust = nb.noise(80, 6, .7, seed=seed + 53); col = nb.mixc(v, col, nb.mixc(crust, (.035, .11, .08), (.17, .32, .24))); rr = nb.mixf(v, rr, .88); met = nb.mixf(v, met, .05); h = nb.add(h, nb.mul(v, nb.mul(crust, 1.2)))
+    hand = spots(nb, pos, bright, seed + 2, .5) if bright else 0.0; old = nb.mul(nb.mul(nb.smooth(nb.add(big, nb.mul(nb.sub(fine, .5), .35)), .28, .56), nb.add(dull, .12)), nb.sub(1.0, nb.mul(hand, .95))); g = nb.mul(nb.smooth(nb.sub(1.0, nb.ao(.02)), .2, .65), .85)
+    col = nb.mixc(ring, (.33, .21, .07), (.52, .36, .14)); col = nb.mixc(old, col, nb.mixc(fine, (.055, .034, .016), (.16, .1, .04))); col = nb.mixc(nb.mul(hand, .5), col, (.68, .5, .22)); rr = nb.add(nb.mixf(hand, nb.mixf(old, .36, .56), .2), nb.mul(ring, .1)); met = .88; h = nb.mul(ring, .1)
+    if green: v = spots(nb, pos, green, seed + 6, 1.0); crust = nb.noise(80, 6, .7, seed=seed + 53); v = nb.smooth(nb.add(v, nb.mul(nb.sub(crust, .5), 1.4)), .3, .7); col = nb.mixc(v, col, nb.mixc(crust, (.03, .1, .07), (.13, .27, .195))); rr = nb.mixf(v, rr, .88); met = nb.mixf(v, met, .05); h = nb.add(h, nb.mul(v, nb.mul(crust, 1.2)))
     return nb.mixc(g, col, (.026, .019, .011)), nb.mixf(g, rr, .6), nb.mixf(g, met, .1), h
 
 
@@ -166,7 +166,7 @@ def panel_ink():
 
 
 def handle_ink():
-    P = 900; W, H = int(.72 * P), int(1.5 * P); return picture('HandleInk', sans_mask(W, H, [('ON', W / 2, H / 2 - .46 * P - .02 * P, .1 * P), ('OFF', W / 2, H / 2 + .6 * P, .1 * P)])), (-.36, -.75, .72, 1.5)
+    P = 900; W, H = int(.72 * P), int(1.5 * P); return picture('HandleInk', sans_mask(W, H, [('ON', W / 2 - .235 * P, H / 2 - .45 * P, .08 * P), ('OFF', W / 2 - .235 * P, H / 2 + .45 * P, .08 * P)])), (-.36, -.75, .72, 1.5)
 
 
 # ---------------------------------------------------------------------------- what each surface of each prop gets
@@ -175,12 +175,12 @@ def specs_for(name, s, q):
     B = bool(s); black, cream = (.016, .015, .014), (.55, .5, .37); tap = (-.95, 0, .95)
     iron = dict(primer=(.17, .05, .032))
     if name == 'SamplePointBoard':
-        return {'Green': (coat, dict(base=WGREEN, seed=q, marks=[((-1.76, -.2, 5.72), (.12, .06, .1), .9), ((1.7, -.22, 2.86), (.07, .06, .11), .9)], rust=[(-1.72, 5.66, 1.1, .05, .8), (1.72, 5.66, .7, .035, .6), (-1.72, 2.86, .4, .05, .7), (.42, 4.5, .9, .05, .35)], lime=[((0, -.14, 4.25), (.16, .06, .3), .55), ((.95, -.14, 4.3), (.1, .06, .22), .4)], stains=[((0, -.12, 3.45), (1.4, .08, .22), .55)], patch=((.9, 5.25, .5, .3), (.1, .165, .14)))),
+        return {'Green': (coat, dict(base=WGREEN, seed=q, marks=[((-1.76, -.2, 5.72), (.12, .06, .1), .9), ((1.7, -.22, 2.86), (.07, .06, .11), .9)], rust=[(-1.72, 5.66, 1.1, .05, .8), (1.72, 5.66, .7, .035, .6), (-1.72, 2.86, .4, .05, .7), (.42, 4.5, .9, .05, .35)], stains=[((0, -.12, 3.45), (1.4, .08, .22), .55)], patch=((.9, 5.25, .5, .3), (.1, .165, .14)))),
                 'Enamel': (coat, dict(base=WWHITE, seed=q + 2, gloss=.2, primer=(.03, .035, .05), streaks=.3, stain=.3, rough_cast=.06, dust=.2, marks=[((.7, -1.09, 3.2), (.13, .06, .05), .9), ((-1.5, -1.0, 3.22), (.07, .1, .05), .8)], lime=[((x, -.8, 2.72), (.3, .34, .28), a) for x, a in zip(tap, (.7, .95, .6))] + [((0, -.17, 3.0), (1.3, .05, .1), .5)], stains=[((0, -.55, 2.66), (.55, .4, .12), .9), ((.5, -.6, 2.66), (.5, .22, .09), .6)], rust=[(.7, 3.17, .5, .035, .8), (-1.45, 3.1, .35, .03, .6)])),
                 'Pipe': (coat, dict(base=WPIPE, seed=q + 4, rust=[(1.35, 5.68, .7, .09, .6), (0, 2.45, .35, .07, .7)], marks=[((0, -.5, 1.8), (.13, .12, .1), .9)], tide=.45, stains=[((0, -.4, 1.78), (.2, .25, .12), .6)])),
                 'Wire': (bare_steel, dict(seed=q + 6, rusty=.8)), 'Bolt': (nut, dict(seed=q + 8))}
     if name == 'SamplePointTaps':
-        return {'Brass': (yellow_metal, dict(seed=q, bright=[((x, -1.28, 4.975), (.16, .14, .16), 1.0) for x in tap] + [((0, -1.05, 4.95), (.09, .2, .08), .6)], green=[((x, -1.1, 4.27), (.13, .13, .13), a) for x, a in zip(tap, (.75, .95, .6))] + [((x, -.47, 4.55), (.2, .07, .14), .6) for x in tap]))}
+        return {'Brass': (yellow_metal, dict(seed=q, bright=[((x, -1.28, 4.975), (.16, .14, .16), 1.0) for x in tap] + [((0, -1.05, 4.95), (.09, .2, .08), .6)], green=[((x, -1.1, 4.27), (.13, .13, .13), a) for x, a in zip(tap, (.42, .6, .34))] + [((x, -.47, 4.55), (.2, .07, .14), .6) for x in tap]))}
     if name.startswith('SampleBottle'):
         raw = name.endswith('Raw')
         return {'Stopper': (clear_glass, dict(rgb=(.36, .44, .4), seed=q)), 'Label': (print_on, dict(base=(.68, .62, .46), seed=q, foxed=.4, inks=[(label_ink(name + 'Ink', 'RAW' if raw else 'FILTERED', '3.40' if raw else '3.52', 4 + raw), (-.156, .19, .312, .22), (.03, .032, .07), .9)], wet=[((.1, -.14, .2), (.09, .08, .05), .8)])),
@@ -294,7 +294,7 @@ def cull(p):
         if suf in ('_Glass', '_Water', '_Tubes'): continue
         b.normal_update(); bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 4]); b.faces.index_update()
         me = bpy.data.meshes.new('cull'); b.to_mesh(me); me.calc_loop_triangles(); o = bpy.data.objects.new('cull', me); o['kind'] = 'wall' if p.kind == 'wall' or p.name.startswith('SamplePoint') and suf != '_Crate' else 'floor'
-        gone = occluded_faces([o]).get(o, set()); b.faces.ensure_lookup_table(); dead = [b.faces[i] for i in gone]
+        gone = occluded_faces([o]).get(o, set()); b.faces.ensure_lookup_table(); dead = [b.faces[i] for i in gone if not (p.name == 'GaugeCase' and p.slots[suf][b.faces[i].material_index] == 'Face')]
         if dead: bmesh.ops.delete(b, geom=dead, context='FACES')
         bpy.data.objects.remove(o); bpy.data.meshes.remove(me)
 
@@ -319,7 +319,7 @@ def live():
 SHOTS = {'point': (('Board', 'Taps'), 0, [('front', (.9, -5.6, 5.0), (0, -.3, 3.9), 50), ('near', (-.9, -2.7, 5.1), (-.25, -.6, 4.0), 62)]),
          'bottles': (('Bottles',), None, [('pair', (.1, -1.75, .85), (0, 0, .38), 38)]),
          'lab': (('Cabinet', 'Unit'), 0, [('front', (1.4, -6.4, 5.1), (0, -.8, 2.6), 50), ('near', (-.1, -3.6, 5.2), (0, -1.0, 3.9), 58)]),
-         'gauge': (('Gauge',), None, [('pair', (.7, -3.1, .4), (0, 0, -.03), 58)]), 'handle': (('Handle',), None, [('pair', (.7, -2.9, .5), (0, -.05, 0), 54)]),
+         'gauge': (('Gauge',), None, [('pair', (.7, -4.1, .4), (0, 0, -.03), 58)]), 'handle': (('Handle',), None, [('pair', (.7, -2.9, .5), (0, -.05, 0), 54)]),
          'table': (('Table', 'Top'), 0, [('pair', (1.2, -6.8, 5.2), (0, 0, 2.7), 58), ('near', (-1.5, -2.7, 5.3), (-1.75, 0, 3.8), 62)]),
          'panel': (('Panel', 'PanelBack'), -5.7, [('front', (1.6, -7.0, .3), (0, 0, -.2), 56), ('near', (-1.7, -2.4, .5), (-1.6, 0, .2), 62), ('back', (1.8, 7.5, -.6), (0, 0, -1.6), 58)])}
 
