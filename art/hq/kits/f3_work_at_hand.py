@@ -190,10 +190,13 @@ def gauge_case():
 
 def breaker_handle():
     p = mesh('BreakerHandle', 700, kind='wall')
-    plate_y(p, 'Steel', roundrect(.72, 1.5, .08, 2), -.05, 0)
+    o, i_ = roundrect(.72, 1.5, .08, 2), roundrect(.694, 1.474, .067, 2); loft(p, 'Steel', [[(x, y, z) for x, z in r] for r, y in ((o, 0), (o, -.037), (i_, -.05))])      # the bevel runs round the corners too
+    q = p.bm(); f = q.faces.new([q.verts.new((x, -.05, z)) for x, z in i_]); q.normal_update()
+    if f.normal.y > 0: f.normal_flip()
+    p._finish_faces([f], 'Steel', None)
     for x in (-.28, .28):
         for z in (-.66, .66): p.cyl('Bolt', .04, .03, (x, -.06, z), axis='Y', seg=6, bevel=0)
-    p.lathe('Steel', [(.12, -.05), (.2, -.05), (.22, -.03), (.22, .05)], (0, -.1, 0), axis='Y', seg=24)
+    p.lathe('Steel', [(.12, -.05), (.2, -.05), (.22, -.03), (.22, .05)], (0, -.1, 0), axis='Y', seg=22)
     slab_hole(p, 'Steel', .2, .26, .05, (-.03, -.05, .05, .05), pos=(.31, -.085, 0), bevel=0)          # lug with a hole for a padlock
     p.part('_Grip', 'BreakerHandle<i>: turns 180 degrees, down = off, up = on')
     p.lathe('Black', [(0, -.08), (.125, -.08), (.145, -.06), (.145, .08), (0, .08)], (0, -.2, 0), axis='Y', seg=18)

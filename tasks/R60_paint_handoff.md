@@ -1,5 +1,13 @@
 # R60: painting batches 3 and 4, where it stands (24 December, 5:05 PM)
 
+## State 25 Dec, 10:45 AM: ready for ONE bake, last in the Blender line
+- Lead's order today: floor4-build, yard, inside, then this. After the bake: bar.py, one critic run on all parts (try 3, the last), one sheet with each remaining fault in one line, then stop. No repaint after that and nothing in Studio without the lead's word.
+- Checked against the critic's second list: every fault of a failing part is in the scripts. The last one, the nick at the breaker plate's top right corner, was a bevel that stopped at the corner; it runs round now.
+- New since the last bake: RAW WATER and FILTERED WATER plates on the tap board (`SamplePointBoard_PlateRaw`, `_PlateFiltered`, the second drawn .8 studs higher), picture `point_plates`. Not measured or looked at.
+- Left on purpose (named on the sheet if the critic sees them): ragged edges on the scale's letters, corners on the FILTER plate's frame, rust patch on the stand's foot flange, faint stain on the cabinet door, conduit kinks and rail bolts on the panel's back.
+- First: `%TEMP%/dry2.sh` for all sets and `f3_stand_check.sh` (limits, no TURNED line), quick previews, then the bake.
+- Placing after the go: upload each folder with `kit_upload.py`, `r60b3/paint_kit.py build`, then `wash.py in`. Parse-checked only, never run in Studio.
+
 ## State 25 Dec, 5:50 AM
 - Critic try 2 (16 pictures, handle included): column, cabinet and panel back pass; the other 11 parts miss their grade. All its larger points are worked in, dry checks inside every limit, nothing baked or looked at since.
 - Real fault found on the way: the gauge case's front rim was missing in every bake (its faces pointed the wrong way, so `cull` threw them out before bar.py could see them). Fixed, and the dry run now prints `TURNED <piece> <surface> <square studs>` when a thrown-out face looks out into the room. Proven with the wrong rim on purpose; no other kit in f3_works_paint reports one.
