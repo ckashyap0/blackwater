@@ -6,6 +6,7 @@ yard have lost the map since, so the lamps look dead at graphics level 21, where
   python tools/studio/r65/lamp_glass.py try OUT S [S ...]      running Play, drives over: those lamps at each strength S (0 = as
                                                                they were), levels 21 and 10. The map must be set in Edit before:
                                                                set while Play runs it does nothing
+  python tools/studio/r65/lamp_glass.py look OUT               running Play: the same pictures of the saved place, touches no lamp
   python tools/studio/r65/lamp_glass.py apply STREET FLOOD     Edit: strength for all street lamps and flood poles (0 = leave
                                                                them), old lenses copied to ServerStorage.BackupR65.LampGlass
   python tools/studio/r65/lamp_glass.py check                  Edit: what the lenses have now
@@ -46,12 +47,13 @@ EDIT = "local y=workspace.BlackwaterAuthoring.SurfaceYard "
 what = sys.argv[1]
 if what == "one":
     print(lu(EDIT + LENSES + "return trial(3,Vector3.zero)", "Edit")[:200])
-elif what == "try":
+elif what in ("try", "look"):
     out = sys.argv[2]
     os.makedirs(out, exist_ok=True)
     from PIL import Image, ImageDraw
     VIEWS = {"street 15 studs": ((0, 108, -303), (6, 115, -292)), "street 40 studs": ((1.5, 108, -309), (-5, 113, -270)), "flood 20 and 38 studs": ((0, 108, -106), (0, 117, -70))}
     shots = {}
+    STEPS = [1.0] if what == "look" else [0.0] + [float(x) for x in sys.argv[3:]]
     lu("for _,g in game.Players.LocalPlayer.PlayerGui:GetChildren() do if g:IsA('ScreenGui') and g.Enabled then g:SetAttribute('R65Hid',true) g.Enabled=false end end return 1")
     for v, (c, a) in VIEWS.items():
         lu(PLAY + "local c=game.Players:GetPlayers()[1].Character c:PivotTo(CFrame.new(Vector3.new(%g,105.4,%g)+off)) return 1" % (c[0], c[2] - 6), "Server")
@@ -59,8 +61,8 @@ elif what == "try":
 local c=CFrame.lookAt(Vector3.new(%g,%g,%g)+off,Vector3.new(%g,%g,%g)+off) RS:BindToRenderStep("R65Walk",Enum.RenderPriority.Last.Value+50,function() workspace.CurrentCamera.CFrame=c end) return 1""" % (*c, *a))
         for level in ("10", "21"):
             lu("settings().Rendering.QualityLevel=Enum.QualityLevel.Level%s return 1" % level)
-            for s in [0.0] + [float(x) for x in sys.argv[3:]]:
-                r = lu(PLAY + LENSES + "return trial(%g,off)" % s)
+            for s in STEPS:
+                r = "as saved" if what == "look" else lu(PLAY + LENSES + "return trial(%g,off)" % s)
                 time.sleep(1.5 if s else 2.5)
                 im = tool("screen_capture", datamodel_type="Client", capture_id="R65glass")[2]
                 if im:
@@ -69,7 +71,7 @@ local c=CFrame.lookAt(Vector3.new(%g,%g,%g)+off,Vector3.new(%g,%g,%g)+off) RS:Bi
                     shots[v, level, s] = p
         print(v, r[:80], flush=True)
     lu("for _,g in game.Players.LocalPlayer.PlayerGui:GetChildren() do if g:GetAttribute('R65Hid') then g:SetAttribute('R65Hid',nil) g.Enabled=true end end pcall(function() game:GetService('RunService'):UnbindFromRenderStep('R65Walk') end) return 1")
-    S = [0.0] + [float(x) for x in sys.argv[3:]]
+    S = STEPS
     w, h = 460, 318
     for v in VIEWS:
         W = Image.new("RGB", (len(S) * w, 2 * h))
@@ -82,6 +84,8 @@ local c=CFrame.lookAt(Vector3.new(%g,%g,%g)+off,Vector3.new(%g,%g,%g)+off) RS:Bi
         W.save(os.path.join(out, "glass_%s.jpg" % "_".join(v.split()[:2])), quality=90)
 elif what == "apply":
     street, flood = float(sys.argv[2]), float(sys.argv[3])
+    print("trial undone:", lu(EDIT + LENSES + """local n=0 for _,set in {street,flood} do for _,p in set do local sa=p:FindFirstChildOfClass("SurfaceAppearance") if sa.EmissiveMaskContent.Uri then
+ sa.EmissiveMaskContent=Content.none sa.EmissiveStrength=1 sa.EmissiveTint=Color3.new(1,1,1) p:SetAttribute("BWGlowEmissive",3) n+=1 end end end return n""", "Edit")[:60])
     print(lu(EDIT + LENSES + """local ss=game:GetService("ServerStorage") local box=ss.BackupR65:FindFirstChild("LampGlass")
 if box then return "there is a backup already, nothing done" end
 box=Instance.new("Folder") box.Name="LampGlass" local n={0,0}

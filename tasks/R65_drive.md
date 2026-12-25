@@ -9,8 +9,12 @@ Session "drive", branch `claude/r65-drive-046d65`. Order: `tasks/R65_drive_loadi
 4. A line for Ryan's agent BEFORE the save.
 - 11:32 AM: graphics mode back on Automatic. Six torch pictures taken: `tasks/r65_pictures/car2_chrome_trim_3studs.jpg`.
 - 11:40 AM, cause of the black lamp glass: yard's kit (`ServerStorage.R55_Kits.Lamps`) glows with strength 3, but all 91 live glasses (33 street lamps, 58 flood lenses) have NO glow map any more. What dropped it is not known: `gen_rgb_swap.py` and `tex_swap.py` both copy it. A map set while Play runs does nothing (measured), it must be set in Edit.
-- **In Edit, NOT saved: two street lamps (x 7.4 and -7.4, z -292 and -270) and two flood poles (z -90, z -70) have the map back.** Trial playtest writes `saved/glass`. Then `lamp_glass.py apply STREET FLOOD`, line for Ryan's agent, save. To undo the trial: empty EmissiveMaskContent.
+- **11:39 AM: Game v2019 SAVED, not published.** All 33 street lamps and 58 flood lenses have yard's own glow map again, strength 1 (the weakest that reads as lit at level 21 from 40 studs; 3 is pale, 6 is white). Old lenses: `ServerStorage.BackupR65.LampGlass` (91). Undo: empty EmissiveMaskContent. Preload list rebuilt; Roblox has built 110 of 111 yard packs.
+- **Count, read only: no other live part lost a glow map** (yard 91, all lamps; lift, Floors 5, 4, 3: none). It finds parts whose kit or backup in storage has the map (same mesh) or that carry the mark `BWGlowEmissive`; a part with neither would be missed.
+- Likely cause [UNCLEAR]: all 91 carry the mark of `tools/studio/r55/gen_rgb_swap.py` (`R55OldColor`). The version in git keeps glow maps, so it was probably an earlier version of 22 December, before the first commit. Only yard can confirm.
 - The white map 89658675689076 (uploaded 11:27 AM) is not used by anything.
+- **Lead's last car order:** (a) smooth bend on the four bumper corners: written in `art/hq/kits/yard_car.py`, `chrome()`; needs a bake of `CarTrim` (after inside, before floor3). (b) ragged blue edge round the headlamp openings: cause is a comb of single pale pixels in the body's paint mask (`YARD/body/CarBody_Overlay.png`), not the shape. `art/hq/kits/car_body_edges.py` redraws only that line, no bake. The eight parked cars use the same picture.
+- Usage: my stop stays 75% of the 5-hour limit and 85% weekly (repo rule), not 90%: only Chinmay can raise it, in this chat.
 - The lens: MeshPart, Plastic, SurfaceAppearance, no glow map. `LightTower` and `Lamps` use Neon in the light's colour.
 
 ## Last turn, 25 December, 10:33 to 10:51 AM: Game v2016 SAVED (touch plate on the first skip button), NOT published. Studio turn released

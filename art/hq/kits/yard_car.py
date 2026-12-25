@@ -309,8 +309,10 @@ def chrome():
     c = 'CarChrome'
     for f in (-1, 1):                                           # bumpers: pressed section, wrapped ends
         z = 8.3 * f
-        path = [(-3.62, 1.42, z-1.35*f), (-3.62, 1.42, z-.62*f), (-3.52, 1.42, z-.26*f), (-3.2, 1.42, z-.07*f), (-1.6, 1.42, z),
-                (0, 1.42, z+.02*f), (1.6, 1.42, z), (3.2, 1.42, z-.07*f), (3.52, 1.42, z-.26*f), (3.62, 1.42, z-.62*f), (3.62, 1.42, z-1.35*f)]
+        # (R65) one smooth bend at the wing instead of three straight pieces: a quarter ellipse, .5 wide and .62 deep, 12 steps
+        bend = [(3.12 + .5*math.cos(t), z - .62*f - .07*f + .62*f*math.sin(t)) for t in np.linspace(0, math.pi/2, 13)]
+        half = [(3.62, z-1.35*f)] + bend + [(1.6, z), (0, z+.02*f)]
+        path = [(-x, 1.42, q) for x, q in half] + [(x, 1.42, q) for x, q in reversed(half[:-1])]
         prof = [(-.05, -.27), (.05, -.25), (.12, -.15), (.13, -.06), (.09, 0), (.13, .06), (.12, .15), (.05, .25), (-.05, .27), (-.08, .2), (-.08, -.2)]
         if f > 0: path = list(reversed(path))
         p.strip(c, path, [(a, d) for a, d in prof], (0, 1, 0), caps=True)

@@ -22,7 +22,7 @@ try:
         click(410, 39)
         for _ in range(12):
             r = lua("Client", ROW)
-            if r == "none" or r.endswith("true"): break
+            if r == "none" or (r.endswith("true") and "saved Automatic" in lua("Client", READ)): break   # the menu can say Automatic while the saved mode is still a level
             x, y = map(int, r.split(",")[:2])
             if 120 < y < 640: click(x, y)
             else: mouse({"action": "moveTo", "x": 550, "y": 450}, *([{"action": "scrollDown" if y > 400 else "scrollUp"}] * 3))

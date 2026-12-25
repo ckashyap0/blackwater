@@ -1,8 +1,8 @@
 #!/bin/bash
-# R65: one playtest for the lead's last order, nothing is saved.   glass_round.sh OUT STRENGTH...
+# R65: one playtest for the lead's last order, nothing is saved.   glass_round.sh OUT [STRENGTH...]     no strength: pictures of the saved place only
 O=$1; shift; H=tools/studio/r65
 python $H/drive.py $O/c_drive --gate --level 10 --keep
-python $H/lamp_glass.py try $O/glass "$@"
+if [ -n "$1" ]; then python $H/lamp_glass.py try $O/glass "$@"; else python $H/lamp_glass.py look $O/glass_saved; fi
 python $H/graphics_auto.py
 python -c "
 import sys;sys.path.insert(0,'tools/studio')
