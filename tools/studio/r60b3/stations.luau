@@ -37,12 +37,15 @@ local function stash(i)
  local b=Instance.new('Folder') b.Name='Item' b.Parent=h
  h.Parent=originals i.Parent=b return i
 end
-local raw=assert(workspace:FindFirstChild('R60_Grey') or root:FindFirstChild('B3_GreyKit'),'grey package missing')
+local paint=root:FindFirstChild('B34_PaintKit') -- painted kit (paint_kit.py) if it is there, the grey one otherwise
+local function V(name,b) if not (paint and b) then return name end local h,t=name:match('^([^_]+)(.*)$') return h..'B'..t end -- the second paint of a model, for its neighbour
+local raw=assert(paint or workspace:FindFirstChild('R60_Grey') or root:FindFirstChild('B3_GreyKit'),'no kit')
 if raw.Parent==workspace then local k=Instance.new('Folder') k.Name='B3_GreyKit' for _,p in raw:GetChildren() do if p:IsA('BasePart') then p:Clone().Parent=k end end k.Parent=root raw:Destroy() raw=k end
-local world=Instance.new('Folder') world.Name='18_WorkAtHand' world:SetAttribute('Note','R60 batch 3 grey models')
+local world=Instance.new('Folder') world.Name='18_WorkAtHand' world:SetAttribute('Note','R60 batch 3 models')
 local GREY={PedestalWheel=Color3.fromRGB(112,52,42),PlateRaw=Color3.fromRGB(214,205,178),PlateFilter=Color3.fromRGB(214,205,178),PedestalScale=Color3.fromRGB(214,205,178),BreakerHandle_Grip=Color3.fromRGB(28,28,28),PedestalScale_Pointer=Color3.fromRGB(150,118,62),SamplePointTaps=Color3.fromRGB(150,118,62),SamplePointTaps_Lever=Color3.fromRGB(150,118,62),GaugeCase=Color3.fromRGB(52,54,52)}
 local function piece(name,frame,parent,ref) -- frame: the drawing's origin, front towards -Z
  local p=assert(raw:FindFirstChild(name),name):Clone()
+ if paint then p:PivotTo(frame) if ref then p:SetAttribute('Ref',ref) end p.Parent=parent return p end
  for _,c in p:GetChildren() do c:Destroy() end
  local piv=p.PivotOffset
  p.Size/=30 p.PivotOffset=CFrame.new(piv.Position/30) -- its rotation is Blender's, not ours
@@ -73,13 +76,14 @@ for i=1,6 do
  local ref=i==4 and 'F4Wheel' or 'BedStand'..i
  stash(Hall['BedStand'..i]) stash(Hall['BedWheel'..i])
  local f=CFrame.new(right and 67.65 or -67.65,FLOOR,z)*CFrame.Angles(0,math.rad(right and 90 or -90),0)
- local m=model('F3FilterPedestal'..i,world) local body=model('Body',m)
- body.PrimaryPart=piece('PedestalBody',f,body) piece('PedestalScale',f,body) piece('PlateFilter',f,body)
- words('FILTER '..i,.6,.2,f*at(0,-.378,1.9),body) words('OPEN',.36,.14,f*at(.5,.088,4.96),body) words('SHUT',.36,.14,f*at(.5,.088,4.36),body)
+ local B=i%2==0 local m=model('F3FilterPedestal'..i,world) local body=model('Body',m)
+ body.PrimaryPart=piece(V('PedestalBody',B),f,body) piece(V('PedestalScale',B),f,body)
+ if paint then words('FILTER '..i,.68,.17,f*at(0,-.392,2.02),body) else piece('PlateFilter',f,body)
+ words('FILTER '..i,.6,.2,f*at(0,-.378,1.9),body) words('OPEN',.36,.14,f*at(.5,.088,4.96),body) words('SHUT',.36,.14,f*at(.5,.088,4.36),body) end
  solid(Vector3.new(1.3,3.8,1.3),f*at(0,0,1.9),body)
  local w=model('Wheel',m) w:SetAttribute('Ref',i==4 and 'F4WheelProp' or 'BedWheelProp'..i)
- local hub=box('Hub',Vector3.new(.1,.1,.1),f*at(0,-1.05,3.4),w,nil,1) hub.CastShadow=false w.PrimaryPart=hub piece('PedestalWheel',f,w)
- local p=piece('PedestalScale_Pointer',f*CFrame.new(0,4.96-4.72,0),m,'BedPointer'..i) p.Name='Pointer'
+ local hub=box('Hub',Vector3.new(.1,.1,.1),f*at(0,-1.05,3.4),w,nil,1) hub.CastShadow=false w.PrimaryPart=hub piece(V('PedestalWheel',B),f,w)
+ local p=piece(V('PedestalScale_Pointer',B),f*CFrame.new(0,4.96-4.72,0),m,'BedPointer'..i) p.Name='Pointer'
  local t=byRef[ref] t.CFrame=CFrame.new((right and 1 or -1)*66.6,t.Position.Y,t.Position.Z)*t.CFrame.Rotation
  outline(ref,m)
  if i==4 then
@@ -89,15 +93,15 @@ for i=1,6 do
  end
 end
 -- B5 dosing gauge on feed pipe B
-do local g=CFrame.new(-91,-277.1,-64.1)*CFrame.Angles(0,math.pi,0) local c=model('GaugeDosingCase',world) piece('GaugeCase',g,c)
+do local g=CFrame.new(-91,-277.1,-64.1)*CFrame.Angles(0,math.pi,0) local c=model('GaugeDosingCase',world) piece(V('GaugeCase',true),g,c)
  local gp=byRef.GaugeDosing gp.Size=Vector3.new(1.35,.87,.02) gp.CFrame=g*at(0,-.356,0) end
 -- B5 breakers: the door right of the cabinet's middle seam (a cabinet has six doors 2.333 wide)
 for i,x in {-112,-88,88,112} do
  local door,face=x+1.05,-82.805
  local f=CFrame.new(door,-290,face)
- local m=model('BreakerHandle'..i,world) m.PrimaryPart=piece('BreakerHandle',f,m)
+ local m=model('BreakerHandle'..i,world) m.PrimaryPart=piece(V('BreakerHandle',i%2==0),f,m)
  local grip=model('Grip',m) grip:SetAttribute('Ref','BreakerHandle'..i)
- local hub=box('Hub',Vector3.new(.1,.1,.1),f,grip,nil,1) hub.CastShadow=false grip.PrimaryPart=hub piece('BreakerHandle_Grip',f,grip)
+ local hub=box('Hub',Vector3.new(.1,.1,.1),f,grip,nil,1) hub.CastShadow=false grip.PrimaryPart=hub piece(V('BreakerHandle_Grip',i%2==0),f,grip)
  local t=byRef['Breaker'..i] t.Size=Vector3.new(2.2,2.8,.5) t.CFrame=CFrame.new(door,-289.4,-83.6)
  t:SetAttribute('LeverRef','BreakerHandle'..i) t:SetAttribute('LeverAxis','Z') t:SetAttribute('LeverDeg',180) outline('Breaker'..i,m)
  local gp=byRef['GaugeBreaker'..i] gp.Size=Vector3.new(1.62,.5,.04) gp.CFrame=CFrame.new(x+1.17,-288.3,face-.03)
@@ -110,8 +114,8 @@ local signs={} for _,m in L['06_Props'].Wayfinding:GetChildren() do local s=m:Fi
 for i,x in {-66.5,38} do
  local f=CFrame.new(x,FLOOR,-80.5) local m=model('F3SamplePoint'..i,world)
  local o=model('Outlined',m) -- the white outline takes board, taps and plate only: not the bottle crate, the water or the colliders
- m.PrimaryPart=piece('SamplePointBoard',f,o) piece('SamplePointTaps',f,o) do local l=piece('SamplePointTaps_Lever',f,o,'TapLever'..i) l.PivotOffset=l.CFrame:ToObjectSpace(f*at(0,-.78,4.87)) end piece('PlateRaw',f,o) if raw:FindFirstChild('SamplePointBoard_Crate') then piece('SamplePointBoard_Crate',f,m) end
- words(i==1 and 'RAW WATER' or 'FILTERED WATER',1.8,.31,f*at(0,-.218,5.3),o)
+ m.PrimaryPart=piece('SamplePointBoard',f,o) piece('SamplePointTaps',f,o) do local l=piece('SamplePointTaps_Lever',f,o,'TapLever'..i) l.PivotOffset=l.CFrame:ToObjectSpace(f*at(0,-.78,4.87)) end if not paint then piece('PlateRaw',f,o) elseif i==1 then piece('SamplePointBoard_PlateRaw',f,o) else piece('SamplePointBoard_PlateFiltered',f*CFrame.new(0,-.8,0),o) end if raw:FindFirstChild('SamplePointBoard_Crate') then piece('SamplePointBoard_Crate',f,m) end
+ if not paint then words(i==1 and 'RAW WATER' or 'FILTERED WATER',1.8,.31,f*at(0,-.218,5.3),o) end
  local s=box('Stream',Vector3.new(.07,1.45,.07),f*at(0,-1.1,3.5),m,i==1 and Color3.fromRGB(74,56,34) or Color3.fromRGB(150,166,166),.3) s:SetAttribute('Ref','TapStream'..i) s.CastShadow=false
  solid(Vector3.new(3.4,3.2,1.2),f*at(0,-.6,1.6),m)
  local t=byRef['SampleTap'..i] t.Size=Vector3.new(1.6,1.6,1.2) t.CFrame=f*at(0,-1.2,4.3) outline('SampleTap'..i,o)
@@ -139,8 +143,9 @@ do
 end
 -- the bottle in the hand
 do local b=Instance.new('Model') b.Name='F3SampleBottle'
- for _,n in {'Raw','Clear'} do local m=model(n,b) local p=piece('SampleBottle'..n,CFrame.new(),m) p.Transparency=.45 m.PrimaryPart=p
-  if n=='Raw' then local k=box('Black',Vector3.new(.11,.3,.3),CFrame.new(0,.09,0)*CFrame.Angles(0,0,math.pi/2),m,Color3.fromRGB(8,8,8)) k.Shape=Enum.PartType.Cylinder end end
+ for _,n in {'Raw','Clear'} do local m=model(n,b) local p=piece('SampleBottle'..n,CFrame.new(),m) m.PrimaryPart=p
+  if paint then piece('SampleBottle'..n..'_Glass',CFrame.new(),m) piece('SampleBottle'..n..'_Water',CFrame.new(),m) if n=='Raw' then piece('SampleBottleRaw_Black',CFrame.new(),m).Name='Black' end else p.Transparency=.45 end
+  if not paint and n=='Raw' then local k=box('Black',Vector3.new(.11,.3,.3),CFrame.new(0,.09,0)*CFrame.Angles(0,0,math.pi/2),m,Color3.fromRGB(8,8,8)) k.Shape=Enum.PartType.Cylinder end end
  b.Parent=Assets end
 world.Parent=L
 hold:SetAttribute('State','in')

@@ -167,6 +167,10 @@ def panel_ink():
     return picture('PanelInk', sans_mask(W, H, it)), (-3, -1.8, 6, 3.6)
 
 
+def plate_ink():
+    P = 600; W, H = int(1.9 * P), int(1.2 * P); return picture('PlateInk', sans_mask(W, H, [('FILTERED WATER', W / 2, .2 * P, .145 * P), ('RAW WATER', W / 2, 1.0 * P, .145 * P)])), (-.95, 5.1, 1.9, 1.2)
+
+
 def handle_ink():
     P = 900; W, H = int(.72 * P), int(1.5 * P); return picture('HandleInk', sans_mask(W, H, [('ON', W / 2 - .235 * P, H / 2 - .45 * P, .08 * P), ('OFF', W / 2 - .235 * P, H / 2 + .45 * P, .08 * P)])), (-.36, -.75, .72, 1.5)
 
@@ -180,6 +184,7 @@ def specs_for(name, s, q):
         return {'Green': (coat, dict(base=WGREEN, seed=q, marks=[((-1.76, -.2, 5.72), (.12, .06, .1), .9), ((1.7, -.22, 2.86), (.07, .06, .11), .9)], rust=[(-1.72, 5.66, 1.1, .05, .8), (1.72, 5.66, .7, .035, .6), (-1.72, 2.86, .4, .05, .7), (.42, 4.5, .9, .05, .35)], stains=[((x, -.12, zz), (w, .08, hh), a) for x, zz, w, hh, a in ((-.95, 3.36, .24, .2, .5), (0, 3.4, .3, .3, .65), (.95, 3.34, .2, .16, .45))])),
                 'Enamel': (coat, dict(base=WWHITE, seed=q + 2, gloss=.2, primer=(.03, .035, .05), streaks=.3, stain=.3, rough_cast=.06, dust=.2, marks=[((.7, -1.09, 3.2), (.13, .06, .05), .9), ((-1.5, -1.0, 3.22), (.07, .1, .05), .8)], lime=[((x, -.52, 2.68), (r, .25, .1), a) for x, r, a in zip(tap, (.16, .3, .22), (.45, .8, .6))] + [((0, -.17, 3.0), (1.3, .05, .1), .5)], stains=[((0, -.55, 2.66), (.55, .4, .12), .9), ((.5, -.6, 2.66), (.5, .22, .09), .6)], rust_front=-.86, rust=[(.7, 3.17, .5, .035, .8), (-1.45, 3.1, .35, .03, .6)])),
                 'Pipe': (coat, dict(base=WPIPE, seed=q + 4, rust=[(1.35, 5.68, .7, .09, .6), (0, 2.45, .35, .07, .7)], marks=[((0, -.5, 1.8), (.13, .12, .1), .9)], tide=.45, stains=[((0, -.4, 1.78), (.2, .25, .12), .6)])),
+                'Cream': (coat, dict(base=(.6, .56, .43), seed=q + 10, gloss=.2, primer=(.03, .035, .05), wear=.55, stain=.3, rough_cast=.04, streaks=.2, inks=[(*plate_ink(), (.006, .006, .005), 1.5)], marks=[((.93, -.16, 5.14), (.09, .05, .07), .9), ((-.94, -.16, 6.26), (.07, .05, .08), .9)], rust=[(-.88, 5.29, .16, .02, .7), (.88, 6.09, .17, .025, .8)])),
                 'Wire': (bare_steel, dict(seed=q + 6, rusty=.8)), 'Bolt': (nut, dict(seed=q + 8))}
     if name == 'SamplePointTaps':
         return {'Brass': (yellow_metal, dict(seed=q, bright=[((x, -1.28, 4.975), (.16, .14, .16), 1.0) for x in tap] + [((0, -1.05, 4.95), (.09, .2, .08), .6)], fade=True, green=[((-.95, -1.1, 4.21), (.13, .13, .09), .6), ((.03, -1.12, 4.22), (.1, .1, .07), .8), ((0, -.47, 4.52), (.2, .07, .1), .85), ((-.95, -.47, 4.5), (.2, .07, .1), .8), ((.95, -.47, 4.55), (.2, .07, .16), .7)]))}
@@ -331,7 +336,7 @@ def live():
 
 
 # group: (sets, floor height or None, [(name, camera, target, angle, moves)]), all in studs
-SHOTS = {'point': (('Board', 'Taps'), 0, [('front', (.9, -5.6, 5.0), (0, -.3, 3.9), 50), ('near', (-.9, -2.7, 5.1), (-.25, -.6, 4.0), 62)]),
+SHOTS = {'point': (('Board', 'Taps'), 0, [('front', (.9, -5.6, 5.0), (0, -.3, 3.9), 50), ('near', (-.9, -2.7, 5.1), (-.25, -.6, 4.0), 62), ('plates', (.35, -2.6, 5.5), (0, -.15, 5.68), 46)]),
          'bottles': (('Bottles',), None, [('pair', (.1, -1.75, .85), (0, 0, .38), 38)]),
          'lab': (('Cabinet', 'Unit'), 0, [('front', (1.4, -6.4, 5.1), (0, -.8, 2.6), 50), ('near', (-.1, -3.6, 5.2), (0, -1.0, 3.9), 58)]),
          'gauge': (('Gauge',), None, [('pair', (.7, -4.1, .4), (0, 0, -.03), 58)]), 'handle': (('Handle',), None, [('pair', (.7, -2.9, .5), (0, -.05, 0), 54)]),
@@ -367,6 +372,7 @@ def look_works(res):
             o.hide_render = o not in got; s = 1 if o['prop'].endswith(('B', 'Raw')) else -1; o.location.x = s * wide * STUD
         ex = [slab((40, 40, .1), (0, 0, (0 if floor is None else floor) - (.05 if g != 'gauge' and g != 'handle' else 6))), slab((40, .1, 30), (0, 3.2 if g in ('table', 'bottles', 'stand') else .05, 5))] if g != 'panel' else [slab((40, 40, .1), (0, 0, -5.75))]
         for name, a, b, ang in shots:
+            for o in got: o.hide_render = o.name.split('.')[0].endswith('_PlateFiltered') and name != 'plates'
             a, b = Vector(a), Vector(b); d = (a - b).length; side = 1 if a.y < b.y else -1
             for o, off, e in ((warm, (-.75 * d, -.55 * d * side, .85 * d), 2.6), (cool, (.95 * d, -.7 * d * side, .5 * d), .9)): o.location = (b + Vector(off)) * STUD; o.rotation_euler = (-Vector(off)).to_track_quat('-Z', 'Y').to_euler(); o.data.energy = e * d * d; o.data.size = .06 * d
             cam.location = a * STUD; cam.rotation_euler = (b - a).to_track_quat('-Z', 'Y').to_euler(); cam.data.angle = math.radians(ang); sc.render.filepath = os.path.join(PREV, 'paint_%s_%s.png' % (g, name)); bpy.ops.render.render(write_still=True); log('look', g, name)

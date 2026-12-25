@@ -15,17 +15,19 @@ end
 assert(root.B3_Stations:GetAttribute('State')=='in','batch 3 has to be in first')
 assert(not hold or hold:GetAttribute('State')=='out','already in') assert(not L:FindFirstChild('19_FilterWash'),'19_FilterWash exists')
 if not hold then hold=Instance.new('Folder') hold.Name='B4_Wash' hold.Parent=root end
-local raw=workspace:FindFirstChild('R60 wash grey') or root:FindFirstChild('B4_GreyKit') assert(raw,'grey package missing')
+local paint=root:FindFirstChild('B34_PaintKit') -- painted kit (r60b3/paint_kit.py) if it is there, the grey one otherwise
+local function V(name,b) if not (paint and b) then return name end local h,t=name:match('^([^_]+)(.*)$') return h..'B'..t end -- the second paint of a model, for its neighbour
+local raw=paint or workspace:FindFirstChild('R60 wash grey') or root:FindFirstChild('B4_GreyKit') assert(raw,'no kit')
 if raw.Parent==workspace then local k=Instance.new('Folder') k.Name='B4_GreyKit' for _,p in raw:GetDescendants() do if p:IsA('BasePart') then p:Clone().Parent=k end end if root:FindFirstChild('B4_GreyKit') then root.B4_GreyKit:Destroy() end k.Parent=root raw:Destroy() raw=k end
 local FX=require(game.ReplicatedStorage.Game.Shared.Config.FX)
-local world=Instance.new('Folder') world.Name='19_FilterWash' world:SetAttribute('Note','R60 batch 4 grey models')
+local world=Instance.new('Folder') world.Name='19_FilterWash' world:SetAttribute('Note','R60 batch 4 models')
 local C=Color3.fromRGB
 local GREY={WashTableBody=C(78,98,82),FilterPanel=C(196,188,162),_Legs=C(78,98,82),_Air=C(28,28,28),_Wash=C(28,28,28),_Needle=C(20,20,20),_Float=C(235,235,228),_Glass=C(200,214,210)}
 local function piece(name,frame,parent,as,hinge) -- frame: the drawing's origin, front towards -Z. hinge: a point of the drawing the part turns about
- local p=assert(raw:FindFirstChild(name),name):Clone() for _,c in p:GetChildren() do c:Destroy() end
- local piv=p.PivotOffset p.Size/=30 p.PivotOffset=CFrame.new(piv.Position/30)
+ local p=assert(raw:FindFirstChild(name),name):Clone() if not paint then for _,c in p:GetChildren() do c:Destroy() end end
+ if not paint then local piv=p.PivotOffset p.Size/=30 p.PivotOffset=CFrame.new(piv.Position/30)
  p.Anchored,p.CanCollide,p.CanTouch,p.CanQuery=true,false,false,false p.Material=Enum.Material.SmoothPlastic
- p.Color=GREY[name] or GREY[name:match('_%a+$') or ''] or C(122,126,120) p:PivotTo(frame)
+ p.Color=GREY[name] or GREY[name:match('_%a+$') or ''] or C(122,126,120) end p:PivotTo(frame)
  if hinge then p.PivotOffset=p.CFrame:ToObjectSpace(frame*CFrame.new(-hinge[1],hinge[3],hinge[2])) end
  p.Name=as or name p.Parent=parent return p
 end
@@ -42,10 +44,10 @@ for _,i in {1,2,3,5,6} do
  local right=i>3 local z=({-110,-160,-210})[(i-1)%3+1]+6
  local f=CFrame.new(right and 67.65 or -67.65,FLOOR,z)*CFrame.Angles(0,math.rad(right and 90 or -90),0)
  local m=Instance.new('Model') m.Name='F3WashTable'..i m:SetAttribute('Ref','WashTable'..i) m.Parent=world
- m.PrimaryPart=piece('WashTableBody',f,m) piece('WashTableTop',f,m)
- piece('WashTableTop_Needle',f,m,'Needle',{-.82,.16,4.02}) piece('WashTableTop_Float',f,m,'Float',{.82,.24,T+1.22})
- local lever={Air=piece('WashTableTop_Air',f,m,'Air',{-.28,-.3,T+.17}),Wash=piece('WashTableTop_Wash',f,m,'Wash',{.28,-.3,T+.17})}
- local g=piece('WashTableTop_Glass',f,m,'Glass') g.Transparency=.75 g.CastShadow=false
+ local B=i%2==0 m.PrimaryPart=piece(V('WashTableBody',B),f,m) piece(V('WashTableTop',B),f,m)
+ piece(V('WashTableTop_Needle',B),f,m,'Needle',{-.82,.16,4.02}) piece(V('WashTableTop_Float',B),f,m,'Float',{.82,.24,T+1.22})
+ local lever={Air=piece(V('WashTableTop_Air',B),f,m,'Air',{-.28,-.3,T+.17}),Wash=piece(V('WashTableTop_Wash',B),f,m,'Wash',{.28,-.3,T+.17})}
+ local g=piece(V('WashTableTop_Glass',B),f,m,'Glass') g.Transparency=.75 g.CastShadow=false
  for n,d in {Water=.36,Black=.3} do local p=box(n,Vector3.new(1.1,d,d),f*at(.82,.24,T+.83)*CFrame.Angles(0,0,math.pi/2),m,n=='Black' and C(8,8,8) or C(158,176,174),n=='Water' and .45 or 0) p.Shape=Enum.PartType.Cylinder p.CastShadow=false end
  words('AIR',.42,.11,f*at(-.28,-.706,3.135),m,C(214,205,178)) words('WASH',.42,.11,f*at(.28,-.706,3.135),m,C(214,205,178))
  words(tostring(i),.36,.24,f*at(0,.42,T+.19)*CFrame.Angles(.35,0,0)*CFrame.new(0,0,-.026),m)
@@ -65,11 +67,11 @@ do
  local f=CFrame.new(18,FLOOR+5.7,-115)*CFrame.Angles(0,math.pi-math.rad(25),0)
  local m=Instance.new('Model') m.Name='F3FilterPanel' m:SetAttribute('Ref','FilterPanel') m.Parent=world
  m.PrimaryPart=piece('FilterPanel',f,m) piece(raw:FindFirstChild('FilterPanelBack') and 'FilterPanelBack' or 'FilterPanel_Legs',f,m,'Back')
- words('FILTERS',1.1,.22,f*at(0,-.183,1.5),m,C(214,205,178))
+ if not paint then words('FILTERS',1.1,.22,f*at(0,-.183,1.5),m,C(214,205,178)) end
  for n=1,6 do local s=n>3 and 1 or -1 local x,z=s*1.62,-.86+.86*((n-1)%3)
-  words(tostring(n),.5,.42,f*at(x-.92,-.187,z),m)
+  if not paint then words(tostring(n),.5,.42,f*at(x-.92,-.187,z),m) end
   for _,k in {'Service','Wash','Washing'} do piece('FilterPanel_Lamp_'..n..'_'..k,f,m,'Lamp_'..n..'_'..k) end end
- for _,s in {-1,1} do for w,dx in {['IN SERVICE']=.28,WASH=.74,WASHING=1.2} do words(w,.4,.09,f*at(s*1.62-.52+dx,-.169,1.36),m) end end
+ if not paint then for _,s in {-1,1} do for w,dx in {['IN SERVICE']=.28,WASH=.74,WASHING=1.2} do words(w,.4,.09,f*at(s*1.62-.52+dx,-.169,1.36),m) end end end
  solid(Vector3.new(6,3.6,.3),f*at(0,-.05,0),m) for _,s in {-1,1} do solid(Vector3.new(.5,3.9,.6),f*at(s*2.4,.08,-3.75),m) end
  local b=byRef.BedBoard b.CFrame=f*at(0,-.3,0) b.BoardGui:Destroy() b.OutlineTarget.Value=m
 end
