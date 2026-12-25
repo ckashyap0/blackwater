@@ -45,6 +45,19 @@ function T.Build()
   if f then
    local folder=Instance.new('Folder');folder.Name=name
    local meshes,surf,mv,packs,maps,noPack={}, {}, {}, {}, {}, 0
+   -- (Dec 23) D = how far the nearest use of it is from where you arrive: the client loads in that order
+   local from;for _,d in f:GetDescendants()do if d:IsA('BasePart') and (d:GetAttribute('Ref')=='PlayerRecovery' or d.Name=='YardSpawnLocation1') then from=d.Position;break end end
+   local near={}
+   if from then for i,d in f:GetDescendants()do
+    if d:IsA('BasePart') then
+     local r=(d.Position-from).Magnitude
+     local function seen(k)if k and k~='' and r<(near[k] or 1e6) then near[k]=r end end
+     if d:IsA('MeshPart') then seen(d.MeshId);local sa=d:FindFirstChildOfClass('SurfaceAppearance');seen(sa and mapKey(sa)) end
+     seen(d.MaterialVariant)
+    end
+    if i%4000==0 then task.wait() end
+   end end
+   local function dist(...)local r=1e6;for _,k in {...}do r=math.min(r,near[k] or 1e6) end;return math.floor(r) end
    local function addSurface(d)
     local pk=packFor(d)
     if pk then packs[pk]=true;return pk else noPack+=1;for _,k in MAPS do if d[k]~='' then maps[d[k]]=true end end end
@@ -55,7 +68,7 @@ function T.Build()
      if v~='' and variants[v] and not mv[v] then
       mv[v]=true;local pk=addSurface(variants[v])
       local b=Instance.new('Part');b.Name='V';b.Size=Vector3.one*.05;b.Anchored=true;b.CanCollide=false;b.CanQuery=false;b.CanTouch=false;b.CastShadow=false
-      b:SetAttribute('P',pk);b.Material=d.Material;b.MaterialVariant=v;b.Parent=folder
+      b:SetAttribute('P',pk);b.Material=d.Material;b.MaterialVariant=v;b:SetAttribute('D',dist(v));b:SetAttribute('M',variants[v].ColorMap);b.Parent=folder
      end
      if d:IsA('MeshPart') and d.MeshId~='' then
       local sa=d:FindFirstChildOfClass('SurfaceAppearance');local key=sa and mapKey(sa)
@@ -63,7 +76,7 @@ function T.Build()
       if not meshes[d.MeshId] or newSurf then
        meshes[d.MeshId]=true
        local pk;if newSurf then surf[key]=true;pk=addSurface(sa) end
-       local h=holder(d,newSurf);h:SetAttribute('P',pk);h.Parent=folder
+       local h=holder(d,newSurf);h:SetAttribute('P',pk);h:SetAttribute('M',sa and sa.ColorMap~='' and sa.ColorMap or nil);h:SetAttribute('D',dist(d.MeshId,newSurf and key or nil));h.Parent=folder
       end
       if d.TextureID~='' and not sa then maps[d.TextureID]=true end
      end
@@ -95,5 +108,50 @@ function T.Build()
  root.Parent=RS
  if old then old:Destroy() end
  return table.concat(report,'\n')
+end
+-- (Dec 23) Config.SurfaceTones: the average colour of every colour map in use, for surfaces whose picture is refused
+-- (AssetWarmupController:_Fallback). Works for `seconds`, keeps what it already has; call again until 'left 0'.
+-- pictures this account may not read get a tone by the name of their material (first match wins)
+T.HandTones={{'Rust',{105,72,52}},{'Galv',{138,142,143}},{'Enamel',{168,164,148}},{'Brick',{112,74,58}},{'Quarry',{110,72,58}},{'Paint',{128,126,116}},{'Concrete',{118,114,106}},{'Steel',{106,107,106}},{'Tread',{100,101,101}},{'',{112,110,104}}}
+function T.BuildTones(seconds)
+ local AS=game:GetService('AssetService');local cfg=game:GetService('ReplicatedStorage').Game.Shared.Config
+ local m=cfg:FindFirstChild('SurfaceTones');local old={}
+ if m then for id,r,g,b in m.Source:gmatch("%['(rbxassetid://%d+)'%]=Color3%.fromRGB%((%d+),(%d+),(%d+)%)")do old[id]={tonumber(r),tonumber(g),tonumber(b)} end end
+ local used,vars={},{}
+ for i,d in workspace.BlackwaterAuthoring:GetDescendants()do
+  if d:IsA('SurfaceAppearance') then used[d.ColorMap]=true elseif d:IsA('BasePart') and d.MaterialVariant~='' then vars[d.MaterialVariant]=true end
+  if i%4000==0 then task.wait() end
+ end
+ for _,d in game:GetService('MaterialService'):GetDescendants()do if d:IsA('MaterialVariant') and vars[d.Name] then used[d.ColorMap]=true end end
+ used['']=nil
+ local todo,res={},{};for id in used do if old[id] then res[id]=old[id] else table.insert(todo,id) end end
+ local t0=os.clock();local head,run,bad=1,0,0
+ for _=1,6 do run+=1;task.spawn(function()
+  while todo[head] and os.clock()-t0<(seconds or 40) do
+   local id=todo[head];head+=1
+   local ok=pcall(function()
+    local im=AS:CreateEditableImageAsync(Content.fromUri(id));local s=AS:CreateEditableImage({Size=Vector2.new(8,8)})
+    s:DrawImageTransformed(Vector2.new(4,4),Vector2.new(8/im.Size.X,8/im.Size.Y),0,im)
+    local b=s:ReadPixelsBuffer(Vector2.zero,s.Size);local c={0,0,0}
+    for i=0,63 do for k=1,3 do c[k]+=buffer.readu8(b,i*4+k-1)/64 end end
+    im:Destroy();s:Destroy();res[id]={math.round(c[1]),math.round(c[2]),math.round(c[3])}
+   end)
+   if not ok then bad+=1 end
+  end
+  run-=1
+ end)end
+ while run>0 do task.wait(.1) end
+ -- (surfaces that could not be read)
+ local function hand(id,name)if id~='' and not res[id] then for _,h in T.HandTones do if name:find(h[1],1,true) then res[id]=h[2];break end end end end
+ if head>#todo then
+  for _,d in game:GetService('MaterialService'):GetDescendants()do if d:IsA('MaterialVariant') and vars[d.Name] then hand(d.ColorMap,d.Name) end end
+  for _,d in workspace.BlackwaterAuthoring:GetDescendants()do if d:IsA('SurfaceAppearance') then hand(d.ColorMap,d.Parent.Name) end end
+ end
+ local keys={};for id in res do table.insert(keys,id) end;table.sort(keys)
+ local out={'--!nonstrict','-- GENERATED by ServerStorage.ArtTools.WarmHolders.BuildTones() - do not hand-edit.','return {'}
+ for _,id in keys do local c=res[id];table.insert(out,(" ['%s']=Color3.fromRGB(%d,%d,%d),"):format(id,c[1],c[2],c[3])) end
+ table.insert(out,'}')
+ m=m or Instance.new('ModuleScript');m.Name='SurfaceTones';m.Source=table.concat(out,'\n');m.Parent=cfg
+ return ('tones %d, left %d, refused %d'):format(#keys,math.max(0,#todo-head+1),bad)
 end
 return T
