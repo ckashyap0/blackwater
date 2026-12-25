@@ -42,14 +42,12 @@ local Fear={}
 
 -- (all Pro Sound Effects unless noted; the floor-5 set and their neighbours in the library)
 local POOLS={
-	groan={  -- the structure moving: long, low metal groans and twisting creaks
-		'rbxassetid://9116638811','rbxassetid://9116638410','rbxassetid://9116638731','rbxassetid://9116637570',
-		'rbxassetid://9116637317','rbxassetid://9116637008','rbxassetid://9116637795','rbxassetid://9116636395',
-		'rbxassetid://9125667610','rbxassetid://9125667565'},
-	impact={ -- something heavy somewhere else in the plant: a tank booming, hollow bangs
-		'rbxassetid://9116887596','rbxassetid://9114204396','rbxassetid://9114204165','rbxassetid://9120188288'},
-	creak={'rbxassetid://9116799448','rbxassetid://9116795409','rbxassetid://9114495280','rbxassetid://9114494583','rbxassetid://9116770610'}, -- (Nov 30 b: + PSE 'Floor Creaks Short Med Wood Creaks 10/13', 'Metal Popping Constant Muffled Buckling 8')
-	clunk={'rbxassetid://9114533169'},
+	-- (Dec 23 e1: no more 'rock sounds'. Out: music stingers, synth hits, drum-like tanks, grit, crunch and rubble. See vault, sounds Dec 23)
+	groan={'rbxassetid://9116638811','rbxassetid://9116638410','rbxassetid://9116638731','rbxassetid://9116637570','rbxassetid://9116637317','rbxassetid://9116637008','rbxassetid://9116637795','rbxassetid://9116877916','rbxassetid://9116878304'},
+	-- steel hatch, lift door, file cabinet, hull panel, steel door, a far echoing bang
+	impact={'rbxassetid://9116642612','rbxassetid://9114304068','rbxassetid://9125668193','rbxassetid://9116523708','rbxassetid://9119632603','rbxassetid://9114225758'},
+	creak={'rbxassetid://9116799448','rbxassetid://9116604192','rbxassetid://9116604318','rbxassetid://9120839364','rbxassetid://9120838740','rbxassetid://9116604303'}, -- (Nov 30 b: + PSE 'Floor Creaks Short Med Wood Creaks 10/13', 'Metal Popping Constant Muffled Buckling 8')
+	clunk={'rbxassetid://9114533169','rbxassetid://9116642648','rbxassetid://9116643292'},
 	hiss={'rbxassetid://9116496074'},
 	water={'rbxassetid://9113603652','rbxassetid://9125741935'},
 	drip={'rbxassetid://9120519525','rbxassetid://9120519909','rbxassetid://9114175929'},
@@ -60,13 +58,16 @@ local POOLS={
 	-- (Nov 22 d, Ryan: 'MUCH MORE SFX - unique, unsettling and fitting')
 	elec={'rbxassetid://9116275998','rbxassetid://9116279560','rbxassetid://9116276051','rbxassetid://9116278051'}, -- lamps arcing
 	static={'rbxassetid://9117060042','rbxassetid://9119583974'},
-	scrape={'rbxassetid://9125685549','rbxassetid://9125685612','rbxassetid://9125685522','rbxassetid://9116893799',
-		'rbxassetid://9116893519','rbxassetid://9116893787'}, -- metal dragged on concrete, somewhere
+	-- sheet metal bending under water, a lid dragged on steel (no concrete)
+	scrape={'rbxassetid://9126148043','rbxassetid://9126147889','rbxassetid://9126148805','rbxassetid://9116822056','rbxassetid://9116822048'}, -- metal dragged on concrete, somewhere
 	rattle={'rbxassetid://9125434858','rbxassetid://9113755181','rbxassetid://9125434836','rbxassetid://9113763590','rbxassetid://9113763639'},
-	growl={'rbxassetid://9113973119','rbxassetid://9113971433'}, -- him running: a deep, breathy rasp (pitched down)
-	roar={'rbxassetid://9113985596'}, -- his mouth opening: animal + rusted gate, pitched right down (not a scream)
-	suck={'rbxassetid://9039693361','rbxassetid://9039693523'}, -- APM suck-outs: into the dark
-	crack={'rbxassetid://9113542363','rbxassetid://9113546532'}, -- dry bone cracks (his jaw)
+	-- a man growling (a lion slowed down was a rock slide)
+	growl={'rbxassetid://9114624343','rbxassetid://9114624510','rbxassetid://9114624507','rbxassetid://9114624768','rbxassetid://9114624779','rbxassetid://9113985445'}, -- him running: a deep, breathy rasp (pitched down)
+	roar={'rbxassetid://9113985596','rbxassetid://9113985604','rbxassetid://9113985717','rbxassetid://9113985598'}, -- his mouth opening: animal + rusted gate, pitched right down (not a scream)
+	-- air drawn in, not music. MartyCatch plays no. 1 from 1.95 s: keep it a long take
+	suck={'rbxassetid://9113436640','rbxassetid://9125807311','rbxassetid://9125807237','rbxassetid://9125807054','rbxassetid://9125807040'}, -- APM suck-outs: into the dark
+	-- rope and cord under strain: a neck being turned, with nothing gritty in it
+	crack={'rbxassetid://9118714577','rbxassetid://9118714980','rbxassetid://9118709226'}, -- dry bone cracks (his jaw)
 	pant={'rbxassetid://9125573322','rbxassetid://9125573009','rbxassetid://9125572450','rbxassetid://9125572759','rbxassetid://9120658787'}, -- you, running for it
 	-- (Nov 23) the Floor 5 palette. Checked: PSE / APM (Roblox-licensed) except `sting`, which is Floor 5's own
 	shriek={'rbxassetid://9113988323','rbxassetid://9113987782','rbxassetid://9113988331','rbxassetid://9113988071',
@@ -75,16 +76,21 @@ local POOLS={
 		'rbxassetid://9125474505','rbxassetid://9125474511','rbxassetid://9125474518','rbxassetid://9125474519',
 		'rbxassetid://9125474560','rbxassetid://9125474863','rbxassetid://9125474864','rbxassetid://9125474866',
 		'rbxassetid://9125474878','rbxassetid://9125475139','rbxassetid://9125475142','rbxassetid://9125475148'}, -- PSE 'Creature Screech Pterodactyl Vocals Screams 1-17' (Floor 5 uses no. 1)
-	sting={'rbxassetid://9047014318'}, -- (Dec 20 f5verify) APMOfficial 'Beautiful Horror - Stinger 1' (was a non-vetted upload)
-	metal={'rbxassetid://9120188288','rbxassetid://9116887596','rbxassetid://9114204396'}, -- low metal hits (Floor 5's first)
-	thump={'rbxassetid://9113551901','rbxassetid://9113551773'}, -- PSE 'Boom Thump Rattling Impacts': the chase pulse
+	-- a hiss, a snarl, bending metal (was a music stinger)
+	sting={'rbxassetid://9113991846','rbxassetid://9113983544','rbxassetid://9126149124','rbxassetid://9125471800','rbxassetid://9113983665'}, -- (Dec 20 f5verify) APMOfficial 'Beautiful Horror - Stinger 1' (was a non-vetted upload)
+	-- locker, metal door, bed rail, cabinet, steel door (scares use 1-3 by number)
+	metal={'rbxassetid://9126003568','rbxassetid://9120371080','rbxassetid://9125370141','rbxassetid://9125667612','rbxassetid://9119632615'}, -- low metal hits (Floor 5's first)
+	-- dull body weight on wood, a seat, a door
+	thump={'rbxassetid://9120885468','rbxassetid://9126267420','rbxassetid://9113523963','rbxassetid://9113525391'}, -- PSE 'Boom Thump Rattling Impacts': the chase pulse
 	knock={'rbxassetid://9120918417','rbxassetid://9120918534','rbxassetid://9120918492'}, -- PSE 'Wood Knock... Door'
 	scream={'rbxassetid://9125478014','rbxassetid://9113987655'}, -- PSE spider screech / huge groan screech (his scream)
-	whoosh={'rbxassetid://9039693361','rbxassetid://9039693523'}, -- APM suck-out swells, played fast: a rush of air past you
+	-- a fast breathing rush of air
+	whoosh={'rbxassetid://9113080188','rbxassetid://9113080102','rbxassetid://9113080104','rbxassetid://9126228631','rbxassetid://9126228457'}, -- APM suck-out swells, played fast: a rush of air past you
 	-- (Nov 23 b) his neck: PSE 'Bone Cracks' 10, 15, 16, 18, 23, 29 (dry cracks; nothing is ever shown)
-	crunch={'rbxassetid://9113542363','rbxassetid://9113542645','rbxassetid://9113542694','rbxassetid://9113542746',
-		'rbxassetid://9113542856','rbxassetid://9113546532'},
-	whomp={'rbxassetid://9119872797','rbxassetid://9119874551'}, -- PSE 'Synth Whomps' (low thud): the heart, and the floor of every hit
+	-- (MartyCatch uses 2, 4 and 6 by number)
+	crunch={'rbxassetid://9118714577','rbxassetid://9118723089','rbxassetid://9118714980','rbxassetid://9118709226','rbxassetid://9118714780','rbxassetid://9118722980'},
+	-- soft body hits, not synth
+	whomp={'rbxassetid://9113518281','rbxassetid://9113518286','rbxassetid://9113518397','rbxassetid://9113525643'}, -- PSE 'Synth Whomps' (low thud): the heart, and the floor of every hit
 	-- (Nov 24 b) his scream in the death scene: PSE 'Creature Screech Pterodactyl Vocals Screams' 10 and 8 (long takes,
 	-- pitched down they read as a huge throat) and 'Creature Scream Piercing Pain Female 5' (the shriek on top)
 	kill={'rbxassetid://9125474863','rbxassetid://9125474518','rbxassetid://9113985971'},
@@ -99,11 +105,32 @@ local POOLS={
 local LEVEL={groan=.45,impact=.38,creak=.35,clunk=.4,hiss=.25,water=.3,drip=.35,exhale=.55,fall=.55,rumble=.3,
 	elec=.4,static=.22,scrape=.35,rattle=.35,growl=.5,roar=.6,suck=.7,crack=.6,pant=.8,shriek=.75,whoosh=.6,
 	screech=.85,sting=.9,metal=.7,thump=.9,knock=.75,scream=1,crunch=1,whomp=.9,kill=1,whisper=.9,yell=1}
+-- (Dec 23 e1) measured from each clip's waveform: where the hit starts (library takes open with silence) and a level trim, so
+-- every take of a pool lands on time and about as loud as the next
+local START={[9116638811]=.6,[9116638410]=1,[9116638731]=.6,[9116637570]=1.4,[9116637317]=.8,[9116637008]=.34,[9116637795]=.66,
+	[9116877916]=.7,[9116878304]=.14,[9116642612]=.08,[9114304068]=.24,[9125668193]=.12,[9116523708]=.05,[9119632603]=.4,[9114225758]=.28,
+	[9116604318]=.03,[9120839364]=.2,[9120838740]=.2,[9116604303]=.06,[9114533169]=.9,[9116642648]=.08,[9116643292]=.08,
+	[9126148043]=.32,[9126147889]=.4,[9126148805]=.34,[9116822056]=.12,[9116822048]=.26,[9114624343]=.2,[9114624507]=.26,
+	[9114624768]=.14,[9114624779]=.16,[9113985445]=.5,[9113436640]=3,[9125807311]=.55,[9125807237]=.62,[9125807054]=.72,[9125807040]=.55,
+	[9118714577]=.03,[9118714980]=.15,[9118714780]=.48,[9118723089]=.14,[9113983544]=.16,[9126149124]=.56,[9113983665]=.38,
+	[9126003568]=.46,[9120371080]=.1,[9125370141]=.14,[9125667612]=.18,[9119632615]=.38,[9113523963]=.06,[9113525391]=.08,
+	[9113525643]=.08,[9113080188]=.55,[9113080102]=.44,[9113080104]=.5,[9126228631]=.44,[9126228457]=.4}
+local TRIM={[9116637570]=2.6,[9116637317]=4,[9116637008]=3,[9116637795]=3,[9116877916]=2.6,[9116878304]=2,[9114304068]=1.25,[9119632603]=2,
+	[9114225758]=1.4,[9116799448]=.8,[9116604192]=2,[9116604318]=4,[9120839364]=4,[9120838740]=4,[9116604303]=4,[9114533169]=3,
+	[9116642648]=.45,[9116643292]=.4,[9116822056]=1.5,[9114624343]=.7,[9114624510]=.6,[9114624507]=.65,[9114624768]=.65,[9114624779]=.85,
+	[9113985604]=.8,[9113985717]=.65,[9113985598]=.95,[9125807311]=.8,[9125807237]=.7,[9125807054]=.9,
+	[9118714577]=.35,[9118714980]=.7,[9118709226]=2,[9118714780]=.4,[9118722980]=.7,[9118723089]=.65,
+	[9113991846]=.68,[9113983544]=.64,[9126149124]=.74,[9125471800]=1.2,[9113983665]=1.4,
+	[9126003568]=.74,[9120371080]=1.2,[9125370141]=.77,[9125667612]=.93,[9119632615]=1.3,
+	[9120885468]=.88,[9126267420]=1.3,[9113523963]=.51,[9113525391]=.61,[9113518281]=.62,[9113518286]=.65,[9113518397]=.76,[9113525643]=.5,
+	[9113080188]=.87,[9113080102]=.87,[9113080104]=.87,[9126228631]=.55,[9126228457]=.6}
+local function num(id) return tonumber(string.match(id,'%d+')) end
 local LOUD={exhale=1,fall=1,pant=1,suck=1,crack=1,shriek=1,whoosh=1,screech=1,sting=1,metal=1,thump=1,knock=1,scream=1,elec=1,crunch=1,whomp=1,static=1,kill=1,whisper=1,yell=1} -- (never muffled)
 -- every random pitch in the game's hits sits in 0.92-1.08 (Nov 23, Ryan)
 local function rnd() return .92+math.random()*.16 end
 Fear.Pitch=rnd
 local ID={
+	beat='rbxassetid://9119872797',    -- (Dec 25) THE heartbeat: the one clip every heart in the game uses (LiftScene, MartyPeek, the downed screen)
 	heart='rbxassetid://9043365842',   -- APM "HEARTBEAT 02 96BPM" (60 s loop) - played quiet and low
 	breath='rbxassetid://9114555699',  -- PSE "Gasp Trouble Breathing 3"
 	gasp1='rbxassetid://9125572450',   -- PSE "Gasps ... Frightened 8"
@@ -115,16 +142,21 @@ Fear.ID=ID
 Fear.POOLS=POOLS
 
 local lastPick={}
+local usedAt={}
 local function pick(pool)
 	local list=POOLS[pool];if not list then return nil end
 	if #list==1 then return list[1] end
 	local recent=lastPick[pool] or {}
 	local choices={}
+	local now=os.clock()
+	for _,id in list do if now-(usedAt[id] or -math.huge)>60 then table.insert(choices,id) end end
+	if #choices==0 then
 	for _,id in list do if not table.find(recent,id) then table.insert(choices,id) end end
+	end
 	if #choices==0 then choices=list end
 	local id=choices[math.random(1,#choices)]
 	table.insert(recent,1,id);while #recent>math.min(3,#list-1) do table.remove(recent) end
-	lastPick[pool]=recent
+	lastPick[pool]=recent;usedAt[id]=now
 	return id
 end
 
@@ -132,9 +164,9 @@ function Fear.Cue(pool,opts)
 	opts=opts or {}
 	local id=opts.id or pick(pool);if not id then return nil end
 	local s=Instance.new('Sound');s.SoundId=id;s:SetAttribute('Fear',true)
-	s.Volume=(LEVEL[pool] or .4)*(opts.vol or 1)
+	s.Volume=(LEVEL[pool] or .4)*(opts.vol or 1)*(TRIM[num(id)] or 1)
 	s.PlaybackSpeed=(opts.speed or 1)*(opts.exact and 1 or rnd())
-	if opts.startAt then s.TimePosition=opts.startAt end
+	s.TimePosition=opts.startAt or START[num(id)] or 0
 	local at=opts.at;local holder=nil
 	if typeof(at)=='Vector3' then
 		holder=Instance.new('Attachment');holder.WorldPosition=at;holder.Parent=workspace.Terrain;s.Parent=holder
@@ -232,10 +264,11 @@ local heartT,beatBoost=0,0
 local dreadUntil=0 -- (R48) after an unseen scare the racing heart settles more slowly
 local throb,vigShown=0,false -- (R48) the view's edges darkening on each heartbeat at high fear
 local function thump(v,speed)
-	local s=Instance.new('Sound');s.SoundId=POOLS.whomp[1];s.Volume=v;s.PlaybackSpeed=speed*(.98+math.random()*.04);s:SetAttribute('Fear',true)
+	local s=Instance.new('Sound');s.SoundId=ID.beat;s.Volume=v*.9;s.PlaybackSpeed=speed*(.98+math.random()*.04);s:SetAttribute('Fear',true)
 	local eq=Instance.new('EqualizerSoundEffect');eq.LowGain=8;eq.MidGain=-4;eq.HighGain=-18;eq.Parent=s
 	s.Parent=SoundService;s:Play();task.delay(1.6,function() s:Destroy() end)
 end
+Fear.Thump=thump -- (Dec 25: the downed screen beats with the same heart)
 -- (R48) called every frame by the death cut: only a fresh call (none in the last .5 s) restarts the beat at once,
 -- repeats just raise the pulse, so it never makes a heartbeat sound per frame
 local lastBeatCall=-math.huge
@@ -251,11 +284,17 @@ end
 -- starts, one loud hit and a gasp; then a low THUMP that comes faster and harder as he closes (1.0 s apart far off,
 -- 0.38 s right behind you), and your own panting and heart (Fear.Step) loud on top
 local music={k=0,want=0,untilT=0,beatT=0,on=false}
+local Foley=require(script.Parent.MartyFoley)
 local punch -- (the view kick, below Fear.Scare)
 function Fear.Music(k,seconds)
 	if os.clock()>music.untilT or k>music.want then music.want=math.clamp(k,0,1) end
 	music.untilT=os.clock()+(seconds or .4)
 end
+-- (Dec 25, Ryan: 'the chase: too many noises at once. Quiet, no breathing from you, just loud thumps in time with his steps')
+-- QUIET: Utilities.MartyFloor4 plays none of its chase layers; Fear.Quiet(s) keeps your own heart, breath and panting silent
+Fear.QUIET=true
+Fear._quietUntil=0
+function Fear.Quiet(seconds) Fear._quietUntil=os.clock()+(seconds or .4) end
 local function musicStep(dt)
 	local want=os.clock()<music.untilT and music.want or 0
 	music.k+=(want-music.k)*(1-math.exp(-dt*(want>music.k and 4 or .9)))
@@ -264,9 +303,15 @@ local function musicStep(dt)
 		music.on=true;music.beatT=.35
 		-- (Nov 23 d: louder) the chase hit
 		Fear.Duck(.8,.05)
+  if Foley.Active() then
+   if Foley.Hit() and not Foley.Play("Startle",nil,.76) then
+    Fear.Cue("metal",{id="rbxassetid://9120371080",startAt=.1,speed=.94,vol=1.1,life=1.5,fadeAfter=.42,fadeTime=.7})
+   end
+  else
 		Fear.Cue('sting',{vol=1.9,speed=.9,muffle=false,life=4,fadeAfter=2.5,fadeTime=.8})
 		Fear.Cue('metal',{vol=1.8,speed=.8,muffle=false,life=4})
 		Fear.Cue('whomp',{vol=2.2,speed=.45,life=2.5,exact=true})
+  end
 		-- (Dec 1, Ryan: 'when he runs at you there's a weird FOV change - just keep the sound') no view punch here any more
 	elseif music.k<.02 and want<=0 then music.on=false end
 	if music.on then
@@ -444,7 +489,7 @@ local function abstract(at,vol,s1)
 	absN=absN%4+1
 	if absN==1 then
 		local d=Fear.Cue('screech',{id=POOLS.screech[s1],at=at,vol=vol,speed=1.1,exact=true,near=14,far=160,life=2.4,fadeAfter=1.4,fadeTime=.6})
-		fx(d,'DistortionSoundEffect',{Level=.35})
+		fx(d,'EqualizerSoundEffect',{HighGain=-4,MidGain=0,LowGain=2})
 		if d then task.spawn(function() local t0=os.clock();while d.Parent and os.clock()-t0<1.6 do local u=(os.clock()-t0)/1.6;d.PlaybackSpeed=1.1*(1-u)^1.6+.08;task.wait() end end) end
 		Fear.Ear('rumble',0,{vol=.8*vol,speed=.5,exact=true,life=2.5,fadeAfter=1.2,fadeTime=1})
 	elseif absN==2 then
@@ -474,12 +519,28 @@ function Fear.Scare(at,vol,id)
 	local s=SIG[id or '']
 	if not s then sigN=sigN%#POOLS.screech+1;s={sigN,.95,sigN%#POOLS.metal+1,.75} end
 	Fear.Duck(1.2,.05)
+ if Foley.Active() then
+  if Foley.Hit() then
+   local close=id=="peek" or id=="behind" or id=="neck"
+   local scrape=id=="door" or id=="drum"
+   local k=math.clamp(vol/GAIN,.55,1.25)
+   local kind=close and "Whisper" or scrape and "Scratch" or "Startle"
+   if not Foley.Play(kind,at,k*(close and .46 or .73)) then
+    if close then
+     Fear.Cue("whisper",{at=at,vol=.54*k,speed=.98,near=12,life=2,fadeAfter=.94,fadeTime=.55})
+    else
+     Fear.Cue("metal",{id=scrape and "rbxassetid://9126149124" or "rbxassetid://9120371080",startAt=scrape and .56 or .1,at=at,vol=1.15*k,near=14,speed=scrape and .88 or .97,life=2,fadeAfter=scrape and .86 or .28,fadeTime=.6})
+    end
+   end
+  end
+ else
 	Fear.Cue('sting',{vol=vol,speed=s[2],muffle=false,life=4,fadeAfter=2.6,fadeTime=.8})
 	pcall(abstract,at,vol,s[1])
 	Fear.Cue('metal',{id=POOLS.metal[s[3]],vol=.7*vol,speed=.65,muffle=false,life=3})
 	local sub=Fear.Cue('whomp',{vol=1.3*vol,speed=.42,life=2.5,exact=true})
 	if sub then local eq=Instance.new('EqualizerSoundEffect');eq.LowGain=10;eq.MidGain=-2;eq.HighGain=-20;eq.Parent=sub end
 	Fear.Cue('whomp',{vol=vol,speed=.6,life=2})
+ end
 	if REALISM then
 		-- (R48) seen and close: the full jolt. Unseen or far: less of a jolt, a longer, slower dread
 		local k=math.clamp((vol/GAIN)/1.4,.5,1.2)
@@ -508,18 +569,19 @@ function Fear.Step(dt)
 	-- (Nov 22 c) only heard once it matters, and always quiet: it sits under the room, you feel it more than hear it
 	local hk=math.max(heartK,beatBoost)
 	beatBoost=math.max(0,beatBoost-dt*((REALISM and os.clock()<dreadUntil) and .13 or .22))
-	if hk>.25 then
+	local quiet=os.clock()<Fear._quietUntil
+	if hk>.25 and not quiet then
 		heartT-=dt
 		if heartT<=0 then
 			heartT=60/(70+90*hk)
 			local v=(music.on and 1.2 or .85)*math.clamp((hk-.25)/.55,.35,1)
 			thump(v,.56)
-			task.delay(.2-.07*hk,function() thump(v*.62,.64);if REALISM then throb=math.max(throb,.6) end end)
+			task.delay(.2-.07*hk,function() thump(v*.62,.48);if REALISM then throb=math.max(throb,.6) end end)
 			if REALISM then throb=1 end
 		end
 	else heartT=math.min(heartT,.3) end
 	if heart then heart:Destroy();heart=nil end
-	if Fear.Intense() and (breathK>.05 or music.on) then
+	if not quiet and Fear.Intense() and (breathK>.05 or music.on) then
 		if not breath then breath=Instance.new('Sound');breath.SoundId=ID.breath;breath.Looped=true;breath.Volume=0;breath.Parent=SoundService;breath:Play() end
 		breath.Volume=(music.on and .45 or .18)*breathK
 		breath.PlaybackSpeed=1+.12*breathK
@@ -527,7 +589,7 @@ function Fear.Step(dt)
 	-- (Nov 22 d, Ryan: 'when the player sees him: gasping more, sprinting breathing, huffing, puffing') while you are
 	-- truly afraid and SPRINTING, your own panting comes in breath after breath (never the same take twice running)
 	local sprinting=player and player:GetAttribute('EHSprinting')==true
-	if Fear.Intense() and want>.6 then
+	if not quiet and Fear.Intense() and want>.6 then
 		Fear.panT=(Fear.panT or 0)-dt
 		if Fear.panT<=0 then Fear.pantAt=os.clock();Fear.panT=3.5+math.random()*2.5;Fear.Cue('pant',{vol=.65+.45*want,speed=1.05,life=4,fadeAfter=1.6,fadeTime=.6}) end
 	else Fear.panT=math.min(Fear.panT or 0,.4) end

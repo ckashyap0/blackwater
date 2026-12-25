@@ -423,7 +423,8 @@ function Run:Step(dt,eye)
 	self.acc+=((self.v-v0)/dt-self.acc)*ease(.14,dt)
 	self.yr+=((self.yaw and wrap(yaw-self.yaw)/dt or 0)-self.yr)*ease(.08,dt)
 	self.at,self.yaw=at,yaw
-	self.w+=(smooth((self.v-2.5)/4)-self.w)*ease(.05,dt)
+	local rate=self.model:GetAttribute('Rate') -- (Dec 24: in slow motion it is still the sprint, however little ground he covers)
+	self.w+=((type(rate)=='number' and rate<.97 and 1 or smooth((self.v-2.5)/4))-self.w)*ease(.05,dt)
 	local w=self.w
 	if w<.004 then
 		self.hitch=nil;self.hy=nil

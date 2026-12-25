@@ -109,7 +109,7 @@ def finish_prop(p, col, *, legacy_glass=True):
         name = p.name + suf
         me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
         o = bpy.data.objects.new(name, me); col.objects.link(o)
-        o['unfold'] = bool(getattr(p, 'unfold', False))
+        o['unfold'] = bool(getattr(p, 'unfold', False)); o['allround'] = bool(getattr(p, 'allround', False))      # allround: people see its back too
         o['tdens'] = float(p.weight); o['kind'] = p.kind; o['glass'] = glass; o['note'] = p.notes.get(suf, '')
         if glass:
             me.materials.append(GLASSMAT[p.glass_kind.get(suf, 'plain')])
@@ -428,7 +428,7 @@ def unwrap_and_pack(objs, output_size=None, bake_size=None):
             if kind == 'wall' and nv.y > .8 and cy > -.004: f = .15
             elif kind == 'floor' and nv.z < -.8 and cz < .004: f = .15
             elif kind == 'ceiling' and nv.z > .8: f = .2
-            elif kind == 'floor' and nv.y > .8: f = .6
+            elif kind == 'floor' and nv.y > .8 and not o.get('allround'): f = .6
             low = f < 1                # before the next step: it scales nearly every flat island to just under 1
             if hq:
                 # Restore the area lost to projection. Weight after this step, including hidden faces.

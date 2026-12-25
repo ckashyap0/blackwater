@@ -33,6 +33,7 @@ local Ledger=require(RS.Game.Shared.Utilities.ScareLedger)
 local SYNC=true -- (Dec 23) the server picks, spaces and times every scare (GameServer.Floors.F4ScareSync; the SYNC block below). false = each screen by itself, as on Dec 22
 local Scares={Synced=SYNC}
 local function GlitchLamp(at) require(RS.Game.Shared.Utilities.MartyGlitchFx).LampDip(at,.3,.16,.3) end -- (one lamp near him sags once)
+local STUDIO=game:GetService('RunService'):IsStudio()
 local player=Players.LocalPlayer
 local EYE=.3
 local HANG=7.2      -- his length, feet to the top of his head
@@ -150,6 +151,7 @@ local function waitStep()
 	local e=workspace:GetServerTimeNow()-P.openAt
 	if e>WAIT_MAX then P=nil;return end
 	if e<DOOR_READY then return end
+	if player:GetAttribute('EHCinematic') then return end -- (Dec 24) in a camera cut it would be asked for, stamped and never drawn: wait for the cut to end
 	local r=root();if not r then return end
 	local info=P.info
 	local d=(r.Position-info.pos):Dot(info.n)*P.side -- how far in front of the door you are (on your side)
@@ -372,7 +374,15 @@ end
 -- long enough to be read; the weight is in the ease-in and in what arrives late, not in more time. No neck turning.
 -- Nothing here moves, turns or slows the player: no view kick, no mouse slow-down (stab() is only sound and the vignette).
 local QUICK=true
-local Q={wrong=.2,fall=.15,hold=.45,tug=.04,up=.09,over=.28,arms=158,tilt=13}
+-- (Dec 23 evening, Ryan: 'make the duck down for Marty quicker') .10 warning, .08 down, .30 on you, .09 gone: .57 s in all (was .93)
+-- (Dec 24, Ryan: 'when he turns over and scares you it's kinda bad. I liked the vignette effects, and when it was scary with
+-- a loud noise, and when he didn't put his hands up') Only his head, neck and shoulders now: the arms stay along his body, up
+-- behind the doorway. He is bigger, hangs lower and swings out under the lintel at you, the back of his head first; it
+-- snaps round, and the scream and the squeeze of the picture land with his face
+-- (Dec 25, Ryan: 'when he goes down from the server room door, scary but it can be improved') first only his hair sinks into the
+-- top of the doorway and stops, the back of his head to you (peek); then the drop, heavy, with a real swing in it; he hangs
+-- there long enough to be read and comes at you once more (lunge); then he is taken up, fast but seen
+local Q={wrong=.08,peek=.3,tease=.75,fall=.08,hold=.62,lungeAt=.27,lunge=.08,tug=.05,up=.13,over=.3,tilt=9,snap=.07,away=125,size=2.05,show=4.5,lean=26,tuck=9,inn=1.8} -- (measured: his hands stay behind the top of the doorway from 6, 9 and 14 studs)
 -- could this screen see it? (a crew mate two rooms away hears the metal, and that is all)
 local function witnessed(at)
 	local cam=workspace.CurrentCamera;local d=at-cam.CFrame.Position
@@ -380,15 +390,56 @@ local function witnessed(at)
 	local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.FilterDescendantsInstances={player.Character,cam};rp.RespectCanCollide=true
 	local h=workspace:Raycast(cam.CFrame.Position,d,rp);return not h or (h.Position-at).Magnitude<1.5
 end
-local function stab(at,k)
+-- ONE LOUD NOISE per scare, each in its own named slot: change a sound here and nowhere else. {id, start s, volume, speed}
+Scares.Sounds={
+	DoorScream={id='rbxassetid://9125474863',startAt=.49,vol=2.3,speed=.94},   -- PSE creature screech
+	BehindScream={id='rbxassetid://9125474518',startAt=.52,vol=2.2,speed=.92}, -- PSE creature screech
+	JobScream={id='rbxassetid://9125478014',startAt=.14,vol=2.4,speed=.95},    -- PSE spider screech
+}
+function Scares._scream(slot) local s=Scares.Sounds[slot];if s then return Fear.Cue('kill',{id=s.id,startAt=s.startAt,vol=s.vol,speed=s.speed,exact=true,muffle=false,life=1.7,fadeAfter=.75,fadeTime=.45}) end end
+-- THE SQUEEZE: the picture's edges slam dark (the authored MartyJumpscare.Vignette), hold as long as he is there and let go
+-- after; a small punch in of the view with it, one jolt, and a little blur only as it lets go. One slow pulse, never a flash.
+-- The view is put back exactly: ours is added last in the frame and taken off first in the next one
+local FX={dark=.97,slam=.05,go=.55,fov=7,blur=7,jolt=2.4}
+local RunS=game:GetService('RunService')
+local fxNow=nil
+function Scares._fxLevel(f,t) if t<FX.slam then return math.clamp(t/FX.slam,0,1) end;local g=t-FX.slam-f.hold;return g<=0 and 1 or 1-smooth(g/FX.go) end
+function Scares._fxEnd()
+	local f=fxNow;fxNow=nil;if not f then return end
+	RunS:UnbindFromRenderStep('MartyScareFxOff');RunS:UnbindFromRenderStep('MartyScareFx')
+	local cam=workspace.CurrentCamera;if cam and f.out and math.abs(cam.FieldOfView-f.out)<1e-3 then cam.FieldOfView-=f.add end
+	if f.blurFx then f.blurFx:Destroy() end
+	local g=f.gui;if g and g.Parent and not player:GetAttribute('EHCinematic') then
+		g.Vignette.Visible=false;local st=g:FindFirstChild('Static')
+		if (not g.Black.Visible or g.Black.BackgroundTransparency>.99) and not (st and st.Visible) then g.Enabled=false end
+	end
+end
+function Scares._squeeze(hold)
+	Scares._fxEnd();local pg=player and player:FindFirstChild('PlayerGui');if not pg then return end
+	local f={t0=os.clock(),hold=hold,gui=pg:FindFirstChild('MartyJumpscare')};fxNow=f
+	local still=game:GetService('GuiService').ReducedMotionEnabled
+	if not still and Scares._kit and Scares._kit.jolt then pcall(Scares._kit.jolt,FX.jolt) end
+	RunS:BindToRenderStep('MartyScareFxOff',Enum.RenderPriority.First.Value,function()
+		local cam=workspace.CurrentCamera;if cam and f.out and math.abs(cam.FieldOfView-f.out)<1e-3 then cam.FieldOfView-=f.add end;f.out=nil
+	end)
+	RunS:BindToRenderStep('MartyScareFx',Enum.RenderPriority.Last.Value+20,function()
+		local t=os.clock()-f.t0
+		if t>FX.slam+f.hold+FX.go or player:GetAttribute('EHCinematic') then Scares._fxEnd();return end
+		local k=Scares._fxLevel(f,t);local g=f.gui
+		if g and g:FindFirstChild('Vignette') then g.Enabled=true;g.Vignette.Visible=true;for _,e in g.Vignette:GetChildren() do if e:IsA('Frame') then e.BackgroundTransparency=1-FX.dark*k end end end
+		local cam=workspace.CurrentCamera;if cam and not still then f.add=-FX.fov*k;cam.FieldOfView+=f.add;f.out=cam.FieldOfView end
+		if t>FX.slam+f.hold then
+			if not f.blurFx then f.blurFx=Instance.new('BlurEffect');f.blurFx.Name='MartyScareBlur';f.blurFx.Parent=game:GetService('Lighting') end
+			f.blurFx.Size=FX.blur*k
+		end
+	end)
+end
+local function stab(at,k,slot,hold)
 	k=k or 1
 	if SYNC and not witnessed(at) then Fear.Cue('metal',{at=at,vol=1.2*k,speed=.7,near=10,far=120,life=1.8,fadeAfter=.7,fadeTime=.5});return end
 	Fear.Duck(.9,.05)
-	Fear.Cue('sting',{vol=2*k,speed=.94+math.random()*.12,exact=true,muffle=false,life=2.2,fadeAfter=.9,fadeTime=.6})
-	Fear.Cue('screech',{at=at,vol=1.5*k,speed=1.05,near=14,far=160,life=1.6,fadeAfter=.6,fadeTime=.4})
-	Fear.Cue('metal',{vol=1.2*k,speed=.7,muffle=false,life=1.8,fadeAfter=.7,fadeTime=.5})
-	Fear.Cue('whomp',{vol=2.4*k,speed=.45,exact=true,life=1.6})
-	Fear.Beat(1.6);Fear.Sting(.7*k,{silent=true,len=.9})
+	Scares._scream(slot or 'DoorScream') -- (one voice, nothing else over it)
+	Fear.Beat(1.6);Scares._squeeze(hold or .45)
 end
 -- his face exactly on your eyes, by the shortest turn from wherever the pose left it. extra = a small added turn
 local function aim(rig,extra,k)
@@ -402,20 +453,20 @@ local function aim(rig,extra,k)
 	hb.Transform=hb.Transform*(W:Inverse()*CFrame.new(W.Position)*turn*CFrame.new(-W.Position)*W)*(extra or CFrame.identity)
 end
 -- (Dec 23) close to, the glow round his eyes read as a pair of round glasses: it is for far off, near you there are only the eyes
-local function halo(rig,k) local d=(rig.bones.Head.TransformedWorldCFrame.Position-workspace.CurrentCamera.CFrame.Position).Magnitude;pcall(Rig.Halo,rig,k*math.clamp((d-6)/16,.12,1)) end
+local function halo(rig,k) local d=(rig.bones.Head.TransformedWorldCFrame.Position-workspace.CurrentCamera.CFrame.Position).Magnitude;pcall(Rig.Halo,rig,k*math.clamp((d-16)/16,0,1)) end
 local function roll(rig,deg) return Rig.Rot(rig,'Head','Z',math.rad(deg)) end
 local function spawnQuick()
 	local info,side=P.info,P.side
 	local toYou=info.n*side
-	local spot=info.pos-toYou*2.6
-	local hidden=Vector3.new(spot.X,info.top+HANG+.4,spot.Z)
+	local spot=info.pos-toYou*Q.inn
+	local hidden=Vector3.new(spot.X,info.top+HANG*Q.size+.4,spot.Z)
 	local r=root();local face=r and flat(r.Position-hidden) or toYou
 	if SYNC or face.Magnitude<.5 or face.Unit:Dot(toYou)<.8 then face=toYou end -- (square enough to the opening that he never leans through the jamb)
 	local cfH=CFrame.lookAt(hidden,hidden+face)*CFrame.Angles(0,0,math.pi)
 	local rig=newRig(cfH);if not rig then P=nil;return end
-	alpha(rig,0)
-	if not Ledger.Take('door') then rig.model:Destroy();P=nil;return end
-	D={quick=true,rig=rig,t=0,hidden=cfH,info=info,side=side,born=os.clock(),rs=math.random()<.5 and -1 or 1}
+	Scares._grow(rig,Q.size);Scares._lamp(rig);alpha(rig,0)
+	if not Ledger.Take('door') then if STUDIO then workspace:SetAttribute('BWF4Played','door: ledger already used') end;rig.model:Destroy();P=nil;return end
+	D={quick=true,toYou=toYou,pivot=Vector3.new(spot.X,info.top,spot.Z),rig=rig,t=0,hidden=cfH,info=info,side=side,born=os.clock(),rs=math.random()<.5 and -1 or 1}
 	P=nil
 	Fear.Threat('door',.5,3)
 end
@@ -427,6 +478,11 @@ function Scares._past(info,side,lim)
 	end
 	return false
 end
+-- one steady plain light just in front of his face, so the eyes and the mouth read in the dark doorway
+function Scares._lamp(rig)
+	local p=Instance.new('Part');p.Name='FaceLight';p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.CastShadow=false;p.Transparency=1;p.Size=Vector3.one*.1
+	local l=Instance.new('PointLight');l.Color=Color3.fromRGB(226,226,216);l.Brightness=0;l.Range=7;l.Shadows=false;l.Parent=p;p.Parent=rig.model;rig.lamp=l
+end
 local function dust(at)
 	local p=Instance.new('Part');p.Name='MartyDust';p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.Transparency=1;p.Size=Vector3.new(1,.1,5);p.CFrame=at;p.Parent=workspace
 	local e=Instance.new('ParticleEmitter');e.Texture='rbxasset://textures/particles/smoke_main.dds';e.Color=ColorSequence.new(Color3.fromRGB(96,92,84));e.LightEmission=0;e.LightInfluence=1
@@ -436,31 +492,38 @@ local function dust(at)
 end
 -- everything about him at time t, from t alone (Edit mode checks call it too)
 local function quickPose(e,t)
-	local rig=e.rig;local R=SHOW+.4
-	local c=Q.wrong+Q.fall;local yankAt=e.yankAt or c+Q.hold
+	local rig=e.rig;local R=Q.show+.4
+	local p0=Q.wrong+Q.peek;local c=p0+Q.fall;local yankAt=e.yankAt or c+Q.hold
 	local s=t-c;local drop
 	if t<Q.wrong then drop=0
-	elseif s<0 then local u=(t-Q.wrong)/Q.fall;drop=(R+Q.over)*u*u
-	else drop=R+Q.over*math.exp(-s/.06)*math.cos(2*math.pi*s/.26) end
+	elseif t<p0 then drop=(.4+Q.tease)*smooth((t-Q.wrong)/(Q.peek*.7))
+	elseif s<0 then local u=(t-p0)/Q.fall;local a=.4+Q.tease;drop=a+(R+Q.over-a)*u*u
+	else drop=R+Q.over*math.exp(-s/.075)*math.cos(2*math.pi*s/.24) end
+	-- the second one: he jerks lower and nearer, and stays there
+	local jab=s>0 and smooth((s-Q.lungeAt)/Q.lunge) or 0
+	drop+=.45*jab
 	local y=t-yankAt
 	if y>0 then
 		if y<Q.tug then drop=drop+.12*smooth(y/Q.tug) else local u=math.clamp((y-Q.tug)/Q.up,0,1);drop=(drop+.12)*(1-u*u) end
 	end
 	local on=drop>.05 and y<Q.tug+Q.up
 	alpha(rig,on and 1 or 0)
-	place(rig,e.hidden-Vector3.new(0,drop,0))
-	setPose(rig,'Stand')
-	-- the arms fall past his head a beat after he stops, swing once and hang; on the way up they trail again
-	local as=s+.03;local arm=0
-	if as>0 then arm=Q.arms*(1-math.exp(-as/.085)*math.cos(2*math.pi*as/.36)) end
-	arm=math.clamp(arm,0,176)
-	for i,n in {'LeftUpperArm','RightUpperArm'} do Rig.Nudge(rig,n,Rig.Rot(rig,n,'X',math.rad(arm*(i==1 and .97 or 1)))) end
+	-- he swings out under the lintel towards you as he comes down, about the top of the doorway
+	local cf=e.hidden-Vector3.new(0,drop,0)
+	if e.toYou then cf=CFrame.new(e.pivot)*CFrame.fromAxisAngle(e.toYou:Cross(Vector3.yAxis),math.rad(Q.lean*math.clamp(drop/R,0,1.05)+6*jab))*CFrame.new(-e.pivot)*cf end
+	if e.toYou and jab>0 then cf=cf+e.toYou*.9*jab end
+	place(rig,cf);setPose(rig,'Stand')
+	-- (his arms stay where they are when he stands: along his body, so up behind the doorway. Only pressed in a little)
+	for i,n in {'LeftUpperArm','RightUpperArm'} do Rig.Nudge(rig,n,Rig.Rot(rig,n,'Z',math.rad(i==1 and Q.tuck or -Q.tuck))) end
 	-- his chest and head whip a little as he is caught
-	local whip=s>0 and math.exp(-s/.07)*math.cos(2*math.pi*s/.3) or 0
+	local whip=s>0 and math.exp(-s/.05)*math.cos(2*math.pi*s/.22) or 0
 	Rig.Nudge(rig,'UpperTorso',Rig.Rot(rig,'UpperTorso','X',math.rad(7*whip)),Rig.ARMS)
-	local w=smooth((s-.15)/.16)
-	aim(rig,roll(rig,e.rs*Q.tilt*w)*Rig.Rot(rig,'Head','X',math.rad(9*whip)))
-	pcall(Rig.Face,rig,.72*w)
+	local w=smooth((s-.02)/.07)
+	-- the back of his head first; it snaps round past you and settles on you
+	local u=math.clamp(s/Q.snap,0,1);local yaw=Q.away*(1-u*u)-(s>Q.snap and 9*math.exp(-(s-Q.snap)/.03) or 0)
+	aim(rig,Rig.Rot(rig,'Head','Y',math.rad(e.rs*yaw))*roll(rig,e.rs*Q.tilt*w)*Rig.Rot(rig,'Head','X',math.rad(9*whip)))
+	pcall(Rig.Face,rig,1.08*w)
+	if rig.lamp then local hp=rig.bones.Head.TransformedWorldCFrame.Position;rig.lamp.Parent.CFrame=CFrame.new(hp+(workspace.CurrentCamera.CFrame.Position-hp).Unit*1.5+workspace.CurrentCamera.CFrame.RightVector*1.9*e.rs+Vector3.new(0,-1,0));rig.lamp.Brightness=on and 2.1 or 0 end
 	Rig.Eyes(rig,on and .9 or 0);halo(rig,on and .7 or 0)
 	return y>=Q.tug+Q.up,s,y
 end
@@ -469,13 +532,14 @@ local function stepQuick(dt)
 	if e.at then e.t=workspace:GetServerTimeNow()-e.at;if e.t<0 then return end end
 	local top=Vector3.new(e.info.pos.X,e.info.top,e.info.pos.Z)-e.info.n*e.side*1.4
 	if not e.w then e.w=true
-		Fear.Duck(1.4,.05);Fear.Cue('creak',{at=top,vol=.8,speed=1.5,near=6,far=60,life=.7,fadeAfter=.22,fadeTime=.12})
+		Fear.Duck(1.4,.05);Fear.Cue('creak',{at=top,vol=.8,speed=1.5,near=6,far=60,life=.5,fadeAfter=.1,fadeTime=.08})
 		pcall(GlitchLamp,top);pcall(dust,CFrame.lookAt(top-Vector3.new(0,.3,0),top-Vector3.new(0,.3,0)+e.info.n))
 	end
 	-- step right in under him and he is gone at once
-	if not e.yankAt and e.t<Q.wrong+Q.fall+Q.hold and Scares._past(e.info,e.side,.4) then e.yankAt=e.t end
+	if not e.yankAt and e.t<Q.wrong+Q.peek+Q.fall+Q.hold and Scares._past(e.info,e.side,.4) then e.yankAt=e.t end
 	local over,s,y=quickPose(e,e.t)
-	if s>=0 and not e.hit then e.hit=true;stab(head(e.rig),1.05);Fear.Cue('thump',{at=head(e.rig),vol=1.3,speed=.85,near=6,far=80,life=1.5}) end
+	if s>=0 and not e.hit then e.hit=true;Fear.Cue('thump',{id='rbxassetid://9113523963',at=top,vol=1.6,speed=.7,exact=true,near=14,far=90,life=1}); -- (his weight: the same thump as his steps)
+		stab(head(e.rig),1,'DoorScream',Q.hold) end -- (a sound is heard ~.05 s after it is asked for: as the head comes round)
 	if y>=Q.tug and not e.gone then e.gone=true;Fear.Cue('whoosh',{at=top,vol=.9,speed=2.1,near=6,far=60,life=.8,fadeAfter=.25,fadeTime=.2}) end
 	if over or os.clock()-e.born>4 then e.rig.model:Destroy();D=nil end
 end
@@ -505,7 +569,7 @@ Scares._quick={pose=quickPose,Q=Q,aim=aim,stab=stab}
 local VARIETY=true
 local DECK={'behind','cross','peek_SupervisorDoor','peek_LockerDoor'} -- DECK_DRAW of these a run, the others rest
 local DECK_DRAW=2
-local CORE_PEEK=.5       -- chance of the restart peek (peek_HallBDoor)
+local CORE_PEEK=0 -- No second doorway peek during the Floor 4 reboot.
 local DETAILS={'knock','chair'} -- one of these a run
 local MAX_FAKES=1        -- 'nothing comes' versions a run
 local VARS={door={'drop','tall','back','empty'},behind={'turn','shadow','breath'},cross={'walk','stand','shadow','steps'},
@@ -543,7 +607,6 @@ local function draw(id,list,noFake)
 	table.insert(had,v);m[id]=had
 	return v
 end
-local STUDIO=game:GetService('RunService'):IsStudio()
 local lastForce=nil
 local function forceStudio()
 	local f=STUDIO and workspace:GetAttribute('BWF4Force') or nil
@@ -628,6 +691,10 @@ local function grow(rig,k)
 	rig.model:ScaleTo(rig.model:GetScale()*k)
 	for _,t in rig.tf do for n,c in t do t[n]=CFrame.new(c.Position*k)*c.Rotation end end
 	rig.base=rig.feet*(CFrame.new(base.Position*k)*base.Rotation)
+	if rig.fp then -- (his face bones too, or the skin tears round the mouth)
+		for n,c in rig.fp.rest do rig.fp.rest[n]=CFrame.new(c.Position*k)*c.Rotation end
+		for _,t in rig.fp.poses do for n,c in t do t[n]=CFrame.new(c.Position*k)*c.Rotation end end
+	end
 	rig.k=(rig.k or 1)*k
 	place(rig,rig.cf)
 end
@@ -700,7 +767,7 @@ local function doorVariant(kind)
 			if e.t>.4 and not e.c1 then e.c1=true;crack(head(rig),false) end
 			lerpPose(rig,'Stand','Loom1',u*BEND)
 			if u>.3 then aim(rig,roll(rig,-10*smooth((e.t-.8)/.16)),smooth((u-.3)/.7));pcall(Rig.Halo,rig,smooth((u-.55)/.35)) end
-			if e.t>.74 and not e.hit then e.hit=true;stab(head(rig),.85) end
+			if e.t>.74 and not e.hit then e.hit=true;stab(head(rig),1,'DoorScream',.4) end
 			if e.t>1.1 then leave(false) end
 			return false
 		end
@@ -781,7 +848,7 @@ local function behindStart(floor,kind)
 		-- your mouse. Turn round yourself: he is there for a blink (~.65 s, one hit) and gone. Don't turn: it ends quietly.
 		local feet,bk=Scares._backRoom(floor);if not feet then return end
 		local rig=newRig(CFrame.lookAt(feet,feet-bk));if not rig then return end
-		alpha(rig,0);setPose(rig,'Stand')
+		Scares._lamp(rig);alpha(rig,0);setPose(rig,'Stand')
 		Ledger.Note('f4_behind');Fear.Duck(2.4,.08);Fear.Threat('behind',.6,3)
 		start({rig=rig,step=function(e,dt)
 			if e.going then return e.fx:Step(dt) end
@@ -791,13 +858,14 @@ local function behindStart(floor,kind)
 			local cam=workspace.CurrentCamera;local hp=feet+Vector3.new(0,6.3,0)
 			if not e.seen then
 				if e.t>BACK_WAIT or d<BACK_NEAR or d>10 or player:GetAttribute('EHLoreOpen')==true then return true end -- (never seen: he was never there)
-				if e.t>.35 and cam.CFrame.LookVector:Dot((hp-cam.CFrame.Position).Unit)>.76 then e.seen=e.t;stab(hp,1) end
+				if e.t>.35 and cam.CFrame.LookVector:Dot((hp-cam.CFrame.Position).Unit)>.76 then e.seen=e.t;stab(hp,1,'BehindScream',BACK_SHOW) end
 				if not e.seen then return false end
 			end
 			local s=e.t-e.seen;alpha(rig,1);setPose(rig,'Stand')
 			local w=smooth((s-.08)/.16)
-			aim(rig,roll(rig,(e.rs or 1)*12*w));pcall(Rig.Face,rig,.8*w);Rig.Eyes(rig,.9);halo(rig,.7)
-			if s>BACK_SHOW or d<BACK_NEAR then e.going=true;e.fx=vanish(rig,true) end
+			aim(rig,roll(rig,(e.rs or 1)*12*w));pcall(Rig.Face,rig,1*w);Rig.Eyes(rig,.9)
+			local lp=rig.bones.Head.TransformedWorldCFrame.Position;rig.lamp.Parent.CFrame=CFrame.new(lp+(cam.CFrame.Position-lp).Unit*1.6+cam.CFrame.RightVector*1.1+Vector3.new(0,.5,0));rig.lamp.Brightness=e.going and 0 or 1.2
+			if s>BACK_SHOW or d<BACK_NEAR then e.going=true;rig.lamp.Brightness=0;e.fx=vanish(rig,true) end
 			return false
 		end})
 		if EV then EV.rs=math.random()<.5 and -1 or 1 end
@@ -987,6 +1055,7 @@ end
 -- Signs that are not him: lights (the hall's lamps die one by one towards you), phone (rings once), prints (wet steps that
 -- end mid-floor), chair, knock, steps (nobody), and CAM 02 showing the room you are standing in, without you.
 local LATE=.6
+local LATE_BIG=3
 local WALK_SPEED=5.2     -- studs a second across the hall
 local LAMP_GAP,LAMP_FADE,LAMP_DARK,LAMP_BACK=.45,.3,2.2,1.4 -- (smooth, and never more than 2.3 lamps a second)
 local RING='rbxassetid://9117304246' -- PSE 'Phone Ring 1920s Hand Crank Rattly Buzz 2'
@@ -1054,6 +1123,51 @@ PLAY.cross=function(floor,ev)
 			return false
 		end})
 	end
+end
+-- HIS ROUND (Dec 25): he walks round the reactor (Floors.F4ScareSync picks the arc), stops, his head comes round to you, gone
+local ROUND_SPEED=3.7
+PLAY.round=function(floor,ev)
+	local c,R=ground(floor,v3(ev.c)+Vector3.new(0,.1,0)),ev.r;c=Vector3.new(ev.c[1],ev.c[2],ev.c[3])
+	local dir=ev.b>=ev.a and 1 or -1;local len=math.rad(math.abs(ev.b-ev.a))*R
+	local function cfAt(dist)
+		local a=math.rad(ev.a)+dir*dist/R;local p=c+Vector3.new(math.sin(a),0,math.cos(a))*R
+		return CFrame.lookAt(p,p+Vector3.new(math.cos(a),0,-math.sin(a))*dir)
+	end
+	local rig=newRig(cfAt(0));if not rig then return end
+	alpha(rig,0);Fear.Duck(6,.22);Fear.Threat('round',.45,7)
+	start({rig=rig,step=function(e,dt)
+		if e.going then return e.fx:Step(dt) end
+		local st=floor:GetAttribute('MartyState')
+		if st=='Chase' or st=='Kill' or floor:GetAttribute('PowerBackAt') then return true end
+		local dist=math.min(e.t*ROUND_SPEED,len);local cf=cfAt(dist)
+		alpha(rig,1);place(rig,cf)
+		local ph=(dist/5.165)%1*8;local i=math.floor(ph)
+		lerpPose(rig,'W'..(i+1),'W'..((i+1)%8+1),ph-i)
+		local cam=workspace.CurrentCamera.CFrame.Position
+		local close=flat(cam-cf.Position).Magnitude<4.5
+		if dist<len then
+			local n=math.floor(dist/2.58);if n~=e.n then e.n=n;footstep(cf.Position,1.15,.66) end
+		else
+			-- he stands: the weight comes back on both feet, then only the head
+			e.stop=e.stop or e.t;local s=e.t-e.stop
+			local u=smooth(s/.7);local T=rig.tf.Stand
+			for _,n in Order do local b=rig.bones[n];b.Transform=b.Transform:Lerp(T[n],u) end
+			local k=smooth((s-.75)/1.15)
+			if k>0 then
+				if not e.cracked then e.cracked=true;crack(head(rig),true) end
+				local hb=rig.bones.Head;local W=hb.TransformedWorldCFrame;local l=flat(cam-W.Position);local f=cf.LookVector
+				if l.Magnitude>.1 then
+					l=l.Unit;local yaw=math.clamp(math.atan2(f:Cross(l).Y,f:Dot(l)),-1.75,1.75)*k
+					hb.Transform=hb.Transform*(W:Inverse()*CFrame.new(W.Position)*CFrame.Angles(0,yaw,0)*CFrame.new(-W.Position)*W)
+				end
+				Rig.Eyes(rig,.5*k)
+			end
+			if k>=1 and inView(head(rig),.75) and clearTo(head(rig),rig.model) then e.seen=(e.seen or 0)+dt end
+			if (e.seen or 0)>.85 or s>6 then close=true end
+		end
+		if close and e.t>.5 then e.going=true;GlitchLamp(head(rig));e.fx=vanish(rig,false) end
+		return false
+	end})
 end
 -- lamps: from the far end towards you, one by one, each with its own relay. The last one stops short of you. It holds, and
 -- they all come back together. Only their brightness, and only while nothing else has changed them
@@ -1125,6 +1239,88 @@ end
 PLAY.chair=function(floor,ev) plan.chair=ev.kind;C.seen=true;rest.done=rest.done or {};rest.done.chair=nil end
 PLAY.knock=function(floor,ev) knockStart(floor,ev.kind,true) end
 PLAY.behind=function(floor,ev) behindStart(floor,ev.kind) end
+------------------------------------------------------------------ THE JOB (Dec 23 evening, Ryan: 'have him jumpscare at least once while
+-- doing the tasks, like the same thing we had before, except not on the lever one, it should only happen once and only the
+-- one player who does the task should experience it'). The old one (Nov 29: at your back while a job window was up) needed
+-- you to turn round, and your view is fixed while you work. Now he comes up between you and the machine: the window blinks
+-- out, his face is there, mouth tearing open, and he is gone. The server (F4ScareSync) picks the job and the moment, once a
+-- run; it goes to this one player only. The window is only made clear for JOB seconds: it stays open, every button and hold
+-- goes on working, and the camera and the controls are never touched.
+local JQ={rise=.08,hold=.5,go=.07,low=2.1,near=1.15,over=.08,tilt=16,chin=3,lean=13}
+function Scares._warm(pools) task.spawn(function() local t={};for _,k in pools do for _,id in Fear.POOLS[k] or {} do local x=Instance.new('Sound');x.SoundId=id;table.insert(t,x) end end;pcall(function() game:GetService('ContentProvider'):PreloadAsync(t) end) end) end
+local JOB_SOUNDS={'scream','kill','whomp','crack'}
+local function jobWin() local pg=player and player:FindFirstChild('PlayerGui');local g=pg and pg:FindFirstChild('ControlRoomTasks');local w=g and g.Enabled and g:FindFirstChild('Window');return w or nil,g end
+-- well into the job, and a good way from done
+function Scares._jobMid(id,body)
+	if id=='Upload' then local n=tonumber(string.match(body.Upload.Progress.Text,'(%d+)%%'));return n~=nil and n>=20 and n<=55 end
+	if id=='Radio' then local x=body.Radio.HoldButton.Fill.Size.X.Scale;return x>=.25 and x<=.6 end
+	local n=0
+	if id=='Wires' then for i=1,4 do if body.Wires['Wire'..i].Visible then n+=1 end end;return n==2 or n==3 end
+	if id=='Dials' then for i=1,3 do if body.Dials['Dial'..i].Gauge.Zone.BackgroundTransparency<.5 then n+=1 end end;return n==1 or n==2 end
+	return false
+end
+-- everything about him at time t, from t alone (Edit mode checks call it too). true = over
+function Scares._jobPose(e,t)
+	local rig=e.rig;local c=e.cam;local s=t-JQ.rise;local y=s-JQ.hold;local up
+	if t<0 then alpha(rig,0);return false end
+	if s<0 then local u=t/JQ.rise;up=-JQ.low*(1-u)*(1-u) else up=JQ.over*math.exp(-s/.045)*math.sin(2*math.pi*s/.2) end
+	if y>0 then local u=math.clamp(y/JQ.go,0,1);up=-JQ.low*u*u end
+	place(rig,e.cf+c.UpVector*up);setPose(rig,'Stand');alpha(rig,y<JQ.go and 1 or 0)
+	local w=smooth((s-.09)/.08)
+	aim(rig,roll(rig,(e.rs or 1)*(JQ.tilt*w+.7*math.sin(t*38)*(s>0 and 1 or 0)))*Rig.Rot(rig,'Head','X',math.rad(-JQ.chin*w)))
+	pcall(Rig.Face,rig,.35+.73*smooth((s+.02)/.08));Rig.Eyes(rig,.9)
+	return y>=JQ.go,s,y
+end
+-- where he comes up: his eyes level with yours, short of whatever you are working on
+function Scares._jobRig(cam,ignore,rs)
+	local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.FilterDescendantsInstances=ignore
+	local clear=9
+	for _,a in {0,-14,-28} do
+		local d=(cam*CFrame.Angles(math.rad(a),0,0)).LookVector;local h=workspace:Raycast(cam.Position,d*9,rp)
+		if h then clear=math.min(clear,(h.Position-cam.Position):Dot(cam.LookVector)) end
+	end
+	local far=math.clamp(clear-.95,1,JQ.near)
+	local turn=cam.Rotation*CFrame.Angles(0,math.pi,0)*CFrame.Angles(0,0,math.rad(JQ.lean*(rs or 1))) -- (he leans in from one side)
+	local rig=newRig(turn+(cam.Position-Vector3.new(0,40,0)));if not rig then return nil end
+	alpha(rig,0);setPose(rig,'Stand')
+	local eye=(rig.bones.EyeL.TransformedWorldCFrame.Position+rig.bones.EyeR.TransformedWorldCFrame.Position)/2
+	local cf=turn+(cam*Vector3.new(0,.2,-far)-turn*rig.cf:PointToObjectSpace(eye))
+	-- one steady, plain light on his face for as long as he is there (the rooms are dim, and your torch is down)
+	local p=Instance.new('Part');p.Name='FaceLight';p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.CastShadow=false;p.Transparency=1;p.Size=Vector3.one*.1
+	p.CFrame=cam*CFrame.new(-.95,.55,-.35);local l=Instance.new('PointLight');l.Color=Color3.fromRGB(226,226,216);l.Brightness=1.1;l.Range=4;l.Shadows=false;l.Parent=p;p.Parent=rig.model
+	return {rig=rig,cam=cam,cf=cf,light=p,rs=rs or 1}
+end
+PLAY.job=function(floor,ev)
+	local win,g=jobWin();if not win or player:GetAttribute('EHL4Task')~=ev.kind then return end -- (the window closed meanwhile: not told, so the server tries again)
+	local e=Scares._jobRig(workspace.CurrentCamera.CFrame,{player.Character,workspace.CurrentCamera},ev.seed%2==0 and 1 or -1);if not e then return end
+	Fear.Duck(1.6,.04)
+	local dim=g:FindFirstChild('Dim')
+	e.stop=function()
+		if not e.hid then return end;e.hid=nil
+		if win.Parent and player:GetAttribute('EHL4Task')==ev.kind and player:GetAttribute('EHLoreOpen')==true then win.GroupTransparency=0;if dim then dim.BackgroundTransparency=.4 end end
+	end
+	e.step=function(e)
+		if floor:GetAttribute('BlackoutAt') or player:GetAttribute('EHCinematic') then return true end
+		local over,s,y=Scares._jobPose(e,e.t)
+		if not e.hit then
+			e.hit=true;send('jobshown');Ledger.Note('f4_job');Fear.Threat('job',.8,3)
+			Scares._scream('JobScream');Fear.Beat(1.8);Scares._squeeze(JQ.rise+JQ.hold)
+		end
+		if not over then e.hid=true;win.GroupTransparency=1;if dim then dim.BackgroundTransparency=1 end end
+		return over
+	end
+	start(e)
+end
+local function jobCheck(floor)
+	local list=floor:GetAttribute('F4JobArmed');if type(list)~='string' or list=='' then return end
+	if not SY.jobWarm then
+		SY.jobWarm=true
+		Scares._warm(JOB_SOUNDS)
+	end
+	local id=player:GetAttribute('EHL4Task');if not id or not table.find(string.split(list,','),id) or Scares._allowed==false then return end
+	local win=jobWin();if not win or win.GroupTransparency>.02 then return end
+	if Scares._jobMid(id,win.Body) or (STUDIO and workspace:GetAttribute('BWF4JobMid')==true) then ask('job') end
+end
 local function playPeek(floor,ev)
 	local mf=mfOf(floor);local pk=mf and mf:FindFirstChild('Peeks');local m=pk and pk:FindFirstChild('P'..ev.id:sub(2));if not m then return end
 	Ledger.Note('f4_peek');Fear.Duck(2.5,.12)
@@ -1143,6 +1339,9 @@ local function play(floor,s)
 	local ok,ev=pcall(Http.JSONDecode,Http,s);if not ok or type(ev)~='table' then return end
 	local keep=ev.id=='chair' or ev.id=='prints'
 	local late=clock()-ev.at
+	-- (Dec 24) a screen that hitched as it began still gets the two big ones, whole, from its own start (it used to skip them)
+	if (ev.id=='door' or ev.id=='job') and late>.12 and late<=LATE_BIG then ev.at=clock()+.03;late=0 end
+	if STUDIO then workspace:SetAttribute('BWF4Played',string.format('%s:%s late %.2f cine %s',ev.id,tostring(ev.kind),clock()-ev.at,tostring(player:GetAttribute('EHCinematic')))) end
 	if late>(keep and 90 or LATE) or (not keep and player:GetAttribute('EHCinematic')) then return end
 	if not keep then
 		if D then if D.rig.model.Parent then D.rig.model:Destroy() end;D=nil end
@@ -1158,6 +1357,7 @@ local function receive(floor)
 	s=player:GetAttribute('F4ScareMe');if s~=SY.mine then SY.mine=s;if s then play(floor,s) end end
 	s=floor:GetAttribute('F4Armed') or ''
 	if s~=SY.list then SY.list=s;SY.armed={};for k,v in s:gmatch('([%w_]+):(%w+)') do SY.armed[k]=v end end
+	if SY.armed.door and not SY.doorWarm then SY.doorWarm=true;Scares._warm({'sting','screech','metal','whomp','thump','creak','whoosh'}) end -- (its hit must be loaded before he drops, or it lands late)
 	s=floor:GetAttribute('F4HushAt') -- four jobs done: the building lets go of its breath until the last one
 	if s and not SY.hushed then SY.hushed=true;if clock()-s<5 then Fear.Duck(30,.08) end end
 end
@@ -1247,6 +1447,7 @@ local function syncStep(floor,dt)
 	if os.clock()-(rest.at or -9)>1 then rest.at=os.clock();pcall(hush,floor) end
 	if EV then evStep(dt);return end
 	if D or player:GetAttribute('EHCinematic') then return end
+	jobCheck(floor)
 	if plan.chair~='off' and not (rest.done and rest.done.chair) and chairWatch(floor,plan.chair) then rest.done=rest.done or {};rest.done.chair=true end
 	feedEmpty(floor)
 	checks(floor,dt)
@@ -1272,7 +1473,7 @@ end
 ------------------------------------------------------------------ every frame (Utilities.MartyFloor4)
 local S={floor=nil,stage=nil}
 function Scares.Busy() return D~=nil or (EV~=nil and not EV.soft) end
-function Scares.Clear() if D and D.glitched then pcall(Fear.Static,false) end;if D and D.rig.model.Parent then D.rig.model:Destroy() end;D=nil;P=nil;S={floor=nil,stage=nil};if EV then pcall(finish) end;if SYNC then syncEnd() end end
+function Scares.Clear() Scares._fxEnd();if D and D.glitched then pcall(Fear.Static,false) end;if D and D.rig.model.Parent then D.rig.model:Destroy() end;D=nil;P=nil;S={floor=nil,stage=nil};if EV then pcall(finish) end;if SYNC then syncEnd() end end
 function Scares.Step(floor,now,dt,kit,allowed)
 	if REALISM then dt=math.min(dt,1/30) end
 	if S.floor~=floor then
@@ -1280,6 +1481,7 @@ function Scares.Step(floor,now,dt,kit,allowed)
 		-- (Scares.Clear also runs mid-floor: the deck is only drawn again for another floor)
 		if VARIETY and rest.floor~=floor then rest={floor=floor};C={};B={still=0};makePlan();if SYNC then syncStart(floor) end end
 	end
+	Scares._allowed=allowed;Scares._kit=kit
 	local stage=floor:GetAttribute('Stage')
 	if S.stage=='Keycard' and stage~='Keycard' and not D and not P and not Ledger.Used('door') then pcall(arm,floor) end
 	S.stage=stage

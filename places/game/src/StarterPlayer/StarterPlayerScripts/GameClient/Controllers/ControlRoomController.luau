@@ -629,7 +629,12 @@ function Controller:_OpenWindow(id)
  self._jw:Open(id,{
   build=build and function(w,body)return build(self,w,body) end,
   first=function(body)return ({Upload=body.Upload.Run,Wires=body.Wires.L1,Dials=body.Dials.Dial1.Gauge,Radio=body.Radio.HoldButton})[id] end,
-  opened=function()require(game.ReplicatedStorage.Game.Shared.Utilities.MartyWhisper).Task('L4:'..id) end, -- (Dec 5) his whisper, once per job
+  opened=function()
+   local job=self._jw.window
+   require(game.ReplicatedStorage.Game.Shared.Utilities.MartyWhisper).Task('L4:'..id,function()
+    return job~=nil and self._jw.window==job and not job.done
+   end)
+  end, -- (Dec 5) his whisper, once per job
  })
 end
 function Controller:_CloseWindow(cancel,instant)self._jw:Close(cancel,instant) end

@@ -50,6 +50,7 @@ local player=Players.LocalPlayer
 local SCALE=3.57
 local EYE=.3
 -- his footsteps are the SAME concrete steps as yours (ImmersionConfig) - heavier and slower. You can't tell them apart.
+local RunSteps=require(script.Parent.MartyRunSteps)
 local STEP=Imm.ConcreteSound or 'rbxasset://sounds/action_footsteps_plastic.mp3'
 
 -- room + reactor drum, measured in Studio. Level 4 is AUTHORED 150 studs lower than it plays, so everything here is
@@ -787,7 +788,9 @@ local function chaseStep(floor,now,dt,kit,inZone)
 		place(rig,standCF(c.pos,c.dir))
 		local before=c.phase
 		runPose(rig,c,st)
-		if math.floor(c.phase*2)~=math.floor(before*2) then step(c.pos,.9,.72) end
+		if st>0 and RunSteps.Contact(before,c.phase) then
+   RunSteps.Strike(c.pos,rig.cf.RightVector,c.phase,(c.pos-root.Position).Magnitude)
+  end
 		-- glitching as he runs (a fifth of a second every second or two), his rasp, the building round him
 		c.gNext=c.gNext or os.clock()+1
 		-- (Nov 23 c) calmer: every 3-5.5 s, mostly a silent dropped frame; 1 in 4 a loud tear

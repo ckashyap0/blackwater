@@ -119,7 +119,7 @@ local function heartbeat()
 	for i, gap in BEAT_GAPS do
 		local v = BEAT_VOL[i]
 		local speed = 1 + .07 * math.clamp(1 - math.abs(i - 4) / 3, 0, 1) -- a touch quicker at the fast part
-		task.delay(t, function() oneShot(BEAT, v, speed, 2) end)
+		task.delay(t, function() oneShot(BEAT, v * 1.6, speed * .56, 2) end)
 		t += gap
 	end
 end
