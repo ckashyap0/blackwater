@@ -2,8 +2,11 @@
 
 Session "drive", branch `claude/r65-drive-046d65`. Order: `tasks/R65_drive_loading_yard.md`.
 
-## Where it stands (24 December, 9:10 PM): PAUSED at 80 % of the 5-hour limit, on the resume list
-- Studio: NOTHING changed yet. No recording taken yet. The Studio turn came at 9:08 PM and went straight back unused (arrival is next).
+## Where it stands (24 December, 10:20 PM): in the Studio line behind arrival
+- Chinmay lifted the usage limit for this job (his message in the lead chat, 10:08 PM). From 95 % on: stop Play, save only what is tested, take half changes out, commit, release the turn, stay on the resume list.
+- Studio: NOTHING changed yet. No recording taken yet.
+- Wet black glass is made (`art/hq/kits/wet_glass.py`, seen as a flat picture only) and uploaded, ids in `tools/studio/r65/carglass_ids.json`. `apply_drive.py car` puts it on as a tiling surface.
+- The lead wants one picture of the parked car and one from the drive before this is called done.
 - Git: the script changes below are written and lint clean, NOT in Studio and NOT played.
 
 ## Found by reading (to be proven by the recording)
