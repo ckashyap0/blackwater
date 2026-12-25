@@ -63,7 +63,7 @@ def table_body():
         p.cyl('Pipe', .13, 2.76, (x, -.02, 1.64), seg=14, bevel=0)
         p.cyl('Pipe', .27, .08, (x, -.02, .3), seg=14, bevel=.015)      # its bolts would sit behind the frame, nobody sees them
         for z in (1.72, 1.8): p.cyl('Pipe', .26, .07, (x, -.02, z), seg=14, bevel=.01)
-        p.lathe('Brass', [(.13, 2.3), (.2, 2.34), (.2, 2.56), (.13, 2.6)], (x, -.02, 0), seg=6)
+        p.lathe('Brass', [(.13, 2.255), (.2, 2.34), (.2, 2.54), (.13, 2.625)], (x, -.02, 0), seg=6)
     z = 1.0
     p.cyl('Pipe', .13, WALL - .05, (0, .05 + (WALL - .05) / 2, z), axis='Y', seg=14, bevel=0)
     p.sweep('Pipe', [(0, .06, z), (-.12, .0, z), (-.5, -.02, z)], .1, seg=8)
@@ -106,7 +106,7 @@ def table_top():
     for s in (-1, 1): p.box('Brass', (.05, .3, .05), (x + s * .2, y + .16, t + 1.41), bevel=0); p.screw('Bolt', (x + s * .31, y + .28, t + .83), (0, -1, 0), r=.025)
     # filter number, tilted to the reader
     p.box('Cream', (.46, .04, .3), (0, .42, t + .19), rot=(-.35, 0, 0), bevel=.01, seg=1); p.box('Steel', (.3, .14, .05), (0, .45, t + .025), bevel=.01, seg=1)
-    p.part('_Needle', 'gauge needle, turns about its own Y'); p.box('Black', (.022, .012, .3), (gx, gy - .14, gz + .09), bevel=0); p.cyl('Black', .035, .02, (gx, gy - .145, gz), axis='Y', seg=8, bevel=0)
+    p.part('_Needle', 'gauge needle, turns about its own Y'); p.box('Black', (.022, .012, .3), (gx, gy - .158, gz + .09), bevel=0); p.cyl('Black', .035, .02, (gx, gy - .163, gz), axis='Y', seg=8, bevel=0)
     AT['WashTableTop_Needle'] = ((gx, gy - .14, gz), 'Y')
     for suf, x0 in LEVER.items():
         p.part(suf, 'lever: up = 0, down towards the player = 1, 75 degrees about X')
@@ -148,7 +148,7 @@ def filter_panel():
         for _, dx in LAMPS: p.box('Enamel', (.42, .03, .13), (s * 1.62 - .52 + dx, f - .012, 1.36), bevel=.008, seg=1)    # one word over each column of lamps
     for n, (x, z, s) in CELL.items():
         for name, dx in LAMPS:
-            p.part('_Lamp_%d_%s' % (n, name), 'lens, lit by the client'); p.lathe('Lens', [(0, -.115), (.07, -.085), (.1, 0)], (x - .52 + dx, f, z + .05), axis='Y', seg=10)
+            p.part('_Lamp_%d_%s' % (n, name), 'lens, lit by the client'); p.lathe('Lens', [(0, -.115), (.055, -.1), (.087, -.07), (.1, 0)], (x - .52 + dx, f, z + .05), axis='Y', seg=10)
     b = p.bm(''); bmesh.ops.delete(b, geom=[f for f in b.faces if f.normal.y > .5 and f.calc_center_median().y > -.1], context='FACES')      # FilterPanelBack covers it
     p.main(); return metres(p)
 

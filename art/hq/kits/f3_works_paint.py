@@ -243,6 +243,8 @@ def rounder():
     cyl, lathe, sweep, box = Prop.cyl, Prop.lathe, Prop.sweep, Prop.box
     def cyl2(self, surf, r, h, pos, axis='Z', rot=(0, 0, 0), seg=24, bevel=.003, **k):
         n = enough(seg, 2 * r); c = min(bevel, r * .4, h * .4)
+        if seg == 6 and not bevel and r < .06 and surf == 'Bolt' and self.name in ('SamplePointBoard', 'WashTableBody', 'GaugeCase'):       # a bolt head you can walk up to: its rim is broken, its foot is in the metal
+            up = 1 if axis == 'Z' or pos[1] > .6 else -1; return lathe(self, surf, [(r, -h / 2), (r, h / 2 - .011), (r - .013, h / 2), (0, h / 2)] if up > 0 else [(0, -h / 2), (r - .013, -h / 2), (r, .011 - h / 2), (r, h / 2)], pos, axis=axis, rot=rot, seg=6)
         if c < .004 or k: return cyl(self, surf, r, h, pos, axis=axis, rot=rot, seg=n, bevel=0, **k)
         return lathe(self, surf, [(0, -h / 2), (r - c, -h / 2), (r, c - h / 2), (r, h / 2 - c), (r - c, h / 2), (0, h / 2)], pos, axis=axis, rot=rot, seg=n)      # one plain chamfer in place of a doubled one
     def lathe2(self, surf, prof, *a, seg=32, **k): return lathe(self, surf, prof, *a, seg=enough(seg, 2 * max(q[0] for q in prof)), **k)
@@ -279,7 +281,7 @@ def soften(p, width=.013):
             if suf != '_Water' and look[f] and look[g]: es.append(e)
         whole = sum(e.calc_length() for e in b.edges if len(e.link_faces) == 2 and e.is_convex and math.degrees(e.calc_face_angle(0)) > 12); es.sort(key=lambda e: -e.calc_length()); left = sum(e.calc_length() for e in es); keep = []
         for e in es:                                                                # longest first, and stop where the bar's 2% is met: triangles go to edges you notice
-            if left < whole * .012: break
+            if left < whole * {'SamplePointBoard': .006, 'WashTableBody': .008}.get(p.name, .012): break
             keep.append(e); left -= e.calc_length()
         es = keep
         if es: bmesh.ops.bevel(b, geom=es, offset=width * STUD, segments=1, affect='EDGES', profile=.5, clamp_overlap=True, material=-1)
@@ -381,7 +383,7 @@ def main_paint():
     man = json.load(open(path)); R = lambda v: [-v[0], v[2], v[1]]; have = {m['name'] for m in man['meshes']}
     for m in man['meshes']:
         s = 'B' if m['prop'].endswith('B') else ''; key = m['name'].replace(m['prop'], m['prop'][:-1] if s else m['prop'], 1)
-        if key in MOVES: kind, piv, ax, a, b, hub, against = MOVES[key]; m['moves'] = dict(kind=kind, pivot=R(piv), axis=R({'X': (-1, 0, 0), 'Y': (0, 1, 0), 'Z': (0, 0, 1)}[ax]), **{'from': a, 'to': b}, hub=hub, against=[x + s for x in against])
+        if key in MOVES: kind, piv, ax, a, b, hub, against = MOVES[key]; m['moves'] = dict(kind=kind, pivot=R(piv), axis=R({'X': (1, 0, 0), 'Y': (0, 1, 0), 'Z': (0, 0, 1)}[ax]), **{'from': a, 'to': b}, hub=hub, against=[x + s for x in against])
     json.dump(man, open(path, 'w'), indent=2)
 
 

@@ -71,7 +71,7 @@ def sample_board():
     flange(p, 'Pipe', (0, yd + .4, .04), 'Z', .24)
     # feed pipe, .35 thick, out of the wall high up and down behind the plate into the board
     fy = -.36
-    p.sweep('Pipe', [(1.35, 0, 7.6), (1.35, fy + .12, 7.6), (1.35, fy, 7.48), (1.35, fy, 5.05)], .175, seg=12, miter=True)
+    p.sweep('Pipe', [(1.35, 0, 7.6), (1.35, fy + .12, 7.6), (1.35, fy, 7.48), (1.35, fy, 5.05)], .175, seg=26, miter=True)
     flange(p, 'Pipe', (1.35, -.04, 7.6), 'Y', .33); p.cyl('Pipe', .23, .16, (1.35, fy, 5.75), seg=12, bevel=.02)
     p.sweep('Pipe', [(1.35, fy, 5.05), (1.35, fy, 4.72), (1.2, fy, 4.6), (-1.15, fy, 4.6)], .11, seg=8)
     # crate of bent wire for six bottles, on the floor under the trough
@@ -99,7 +99,7 @@ def sample_taps():
     for i, x in enumerate((-.95, 0, .95)):
         p.cyl('Brass', .15, .1, (x, fy - .12, 4.6), axis='Y', seg=6, bevel=.012)
         p.cyl('Brass', .09, .16, (x, fy - .24, 4.6), axis='Y', seg=10, bevel=0)
-        p.lathe('Brass', [(0, -.2), (.09, -.19), (.13, -.1), (.13, .1), (.1, .17), (.1, .22), (0, .22)], (x, fy - .42, 4.6), seg=12)
+        p.lathe('Brass', [(0, -.2), (.055, -.195), (.1, -.165), (.13, -.1), (.13, .1), (.1, .17), (.1, .205), (.085, .22), (0, .22)], (x, fy - .42, 4.6), seg=12)
         p.sweep('Brass', [(x, fy - .5, 4.56), (x, fy - .66, 4.55), (x, fy - .73, 4.47), (x, fy - .74, 4.22)], .066, seg=8, lips=(.045, .05))
         if i != 1: lever(p, x, fy - .42, 4.87)
     p.part('_Lever', 'TapLever1 / TapLever2: turns 90 degrees about its own upright stem')
@@ -118,8 +118,8 @@ def bottle(name, raw):
     p.lathe('Stopper', [(.055, .68), (.066, .735), (.05, .75), (.1, .765), (.1, .8), (.085, .81), (0, .81)], seg=12)
     p.sweep('Label', [(.174 * math.sin(a), -.174 * math.cos(a), .3) for a in np.linspace(-.9, .9, 8)], prof=[(-.002, -.11), (.002, -.11), (.002, .11), (-.002, .11)], ref=(0, 0, 1))
     p.part('_Glass', 'clear'); p.lathe('Glass', [(0, .02), (.13, .0), (.17, .06), (.17, .5), (.155, .56), (.1, .61), (.075, .64), (.075, .7), (.1, .715), (.09, .735)], seg=20)
-    p.part('_Water', 'clear'); p.lathe('Water', [(0, .035), (.145, .04), (.15, .455), (.14, .465), (0, .465)], seg=16)
-    if raw: p.part('_Black', 'turns about the foot of the bottle, about Y'); p.lathe('Black', [(0, .03), (.147, .033), (.153, .12), (.12, .145), (0, .134)], seg=20)
+    p.part('_Water', 'clear'); p.lathe('Water', [(0, .035), (.115, .037), (.142, .062), (.142, .455), (.132, .465), (0, .465)], seg=12)
+    if raw: p.part('_Black', 'turns about the foot of the bottle, about Y'); p.lathe('Black', [(0, .03), (.118, .032), (.147, .058), (.148, .12), (.118, .145), (0, .134)], seg=14)
     p.main(); return metres(p)
 
 
@@ -177,8 +177,8 @@ def gauge_case():
     loft(p, 'Case', [[(x * k + (0 if k == 1 else math.copysign(0, x)), y, z * (1 - (1 - k) * 1.35)) for x, z in outer] for k, y in steps][::-1])
     plate_y(p, 'Face', roundrect(1.37, .89, .13, 3), -.345, -.33)
     for x in (-.86, .86):
-        for z in (-.36, .36): p.cyl('Case', .1, .06, (x, -.03, z), axis='Y', seg=8, bevel=0); p.cyl('Bolt', .04, .05, (x, -.08, z), axis='Y', seg=6, bevel=0)
-        p.box('Case', (.16, .06, .16), (x * .93, -.03, .36), bevel=0); p.box('Case', (.16, .06, .16), (x * .93, -.03, -.36), bevel=0)
+        for z in (-.36, .36): p.cyl('Case', .1, .06, (x, -.03, z), axis='Y', seg=8, bevel=.016); p.cyl('Bolt', .04, .05, (x, -.08, z), axis='Y', seg=6, bevel=0)
+        p.box('Case', (.16, .06, .16), (x * .93, -.03, .36), bevel=.014, seg=1); p.box('Case', (.16, .06, .16), (x * .93, -.03, -.36), bevel=.014, seg=1)
     p.sweep('Brass', [(0, -.18, -.52), (0, -.18, -.74), (0, -.1, -.82), (0, 0, -.82)], .06, seg=8); p.cyl('Brass', .1, .1, (0, -.18, -.6), seg=6, bevel=.01)
     return metres(p)
 
@@ -191,7 +191,7 @@ def breaker_handle():
     p.cyl('Steel', .22, .1, (0, -.1, 0), axis='Y', seg=16, bevel=.02)
     slab_hole(p, 'Steel', .2, .26, .05, (-.03, -.05, .05, .05), pos=(.31, -.085, 0), bevel=0)          # lug with a hole for a padlock
     p.part('_Grip', 'BreakerHandle<i>: turns 180 degrees, down = off, up = on')
-    p.cyl('Black', .15, .16, (0, -.2, 0), axis='Y', seg=14, bevel=.02)
+    p.cyl('Black', .145, .16, (0, -.2, 0), axis='Y', seg=14, bevel=.02)
     rings = []
     for t, w, d in ((-.05, .1, .07), (.25, .075, .06), (.55, .09, .075), (.8, .1, .08), (.88, .06, .05)):
         rings.append([(w * math.cos(k), -.24 - .1 * min(1, max(0, t) / .4) + d * math.sin(k), -t) for k in [TAU * j / 13 for j in range(13)]])
