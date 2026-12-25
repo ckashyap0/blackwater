@@ -9,8 +9,8 @@ Paint: `art/hq/kits/f4_hands_paint.py` (shapes stay in `f4_hands_on.py`, unchang
 | lever | DialSet, DialMark | 1024 | baked again 5:50 PM, 23 of 23 checks |
 | knob2, knob3 | DialKnob, other seed, chips, nick, rusty screw | 1024 each | baked, 16 of 16 each |
 | radio | RadioKnob | 1024 | baked, 14 of 14 |
-| box | WireBoxBody | 2048 | paint written, not baked |
-| door | WireBoxDoor, WireBoxTerminals | 2048 | paint written, not baked |
+| box | WireBoxBody | 2048 | baked, 12 of 13 (sharpness 126 of 128) |
+| door | WireBoxDoor, WireBoxTerminals | 2048 | baked, 20 of 20 |
 
 First look at the lever: `batch4_lever_first.jpg` (old mark). No picture critic yet.
 
@@ -21,7 +21,7 @@ First look at the lever: `batch4_lever_first.jpg` (old mark). No picture critic 
 
 ## State at 8 PM
 - lever (23 of 23), knob2 (16 of 16), knob3 (16 of 16), radio (14 of 14): baked with previews, all checks pass. Dial mark wider (.17) and lighter (88, 160, 104), on the white face: seen at once from 6 studs by torch.
-- box and door: bake again by script (box with more sharpness: `SURF_W['Cream']`, door without the rust patch that had no cause). Log: `f4/bake_box.txt`, `f4/bake_door.txt`. First bake: box 126 of 128 px per stud, door 20 of 20.
+- door: 20 of 20, pictures good (`f4/wires_first.png`, `f4/done/look/sheet_wires2.png`). box: 122 of 128 px per stud with `SURF_W['Cream'] = .88`, 126 without; that line is taken out again. The number hangs on how the pieces pack: `f4/pack.py` (tail in `f4/packtail.py`) tries ten splits in one run without baking, prints `TRY {split} sharpness`. Put the first split of 129 or more into `build('box')`, then `bash f4/gate2.sh; bash f4/bake_full.sh box`.
 - shape.py: a part that turns alone (`against: []`) no longer stops the script. floor3 knows.
 - Bakes may run beside motion's triangle test (lead, 7:30 PM). Always ask `python C:/Users/chinm/blackwater/tools/studio/turn.py status`, the copy in a worktree has its own list.
 - Before any Floor 4 script of ours goes into Studio: compare it with the new versions of Ryan's agent (InteractionService, client interaction controller, prompt points are theirs until the finish note).

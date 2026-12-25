@@ -457,7 +457,6 @@ def build(which):
     if which == 'radio':
         kit = 'F4RadioKnob'; return kit, [named(radio_knob(), kit)], {'Black': (radio_black, {}), 'White': (radio_white, {}), 'Bolt': (radio_screw, {})}, {kit: (2048, 1024)}, turn('RadioKnob', [0, 0, 0], [0, 0, 1], 0, 360, .4, [])
     if which == 'box':
-        SURF_W['Cream'] = .88        # the wide flat plate has sharpness to spare, small curved pieces need it
         kit = 'F4WireBox'; return kit, [named(wire_body(), kit)], {'Green': (cabinet_green, {}), 'Cream': (back_plate, {}), 'Bolt': (hex_paint, {}), 'Black': (strip_black, {}), 'Brass': (strip_screws, {}), 'Loom': (loom_paint, {}), 'Tie': (tie_paint, {}), 'Pipe': (pipe_paint, {}), 'Cable': (cable_paint, {})}, {kit: (4096, 2048)}, {}
     if which == 'door':
         kit = 'F4WireDoor'; t = named(terminals(), kit); t.weight = 2.05
