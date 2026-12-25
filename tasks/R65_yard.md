@@ -21,3 +21,9 @@ Tools: `tools/studio/r65/yard_count.luau` (every group), `yard_near.luau` (plain
 ## Next
 1. In the Studio line. Play, then `play_cam.luau` and `play_shots.py tools/studio/r65/shots_walk.json <out>` (24 spots at eye height), then the same eye test on Floors 5 and 4.
 2. List in order of what the player sees longest, batches of at most 8, with triangle limits. Three worst pictures to the lead. No building before the lead's go.
+
+## Settled with the lead, 24 December
+- **Mine:** the area in the table, plus outer walls, roofs, facades, entrances, door frames and doors of 02, 03, 04, 05, 15 and the gatehouse. "inside" has everything behind the door. Far scenery keeps its shapes: only name what looks wrong from the path.
+- **Ground slabs:** hide what lies under a new slab, or leave at least .05 studs. `arrival` hides the old overlays under the lift hall slabs (the "black shades", `R65_arrival.md`).
+- **Checked with `slab_gap.luau` (read only):** no other yard ground part with overlays lies under a slab. Too close, but without overlays, to lift in my first Studio change: `WalkLine` .007 above the hall slabs, `Line_Long` on ServiceRoad .025, `Patch_A` and `Patch_B` .029 (15 places). They may flicker from afar [UNCLEAR], look at them in Play.
+- **Pictures:** `look.py` with `shots_walk`, `shots_facade`, `shots_f5`, `shots_f4`, by lamp and by torch. Copies for "inside" as floor5_*.jpg and floor4_*.jpg.
