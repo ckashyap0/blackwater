@@ -47,6 +47,7 @@ function Controller:_BuildUi()
  -- (the skip button sits on its own in the bottom-right corner of the screen, on every device)
  ui.Skip=root:WaitForChild('Skip');ui.Skip.Visible=false
  ui.SkipAction=ui.Skip:WaitForChild('Action');ui.SkipTally=ui.Skip:WaitForChild('Tally')
+ ui.SkipTouch=ui.Skip:FindFirstChild('Touch') -- (Dec 25, R65) the words on a phone or tablet, on their own dark plate
  return ui
 end
 -- shows / hides the two HUD panels (the HUD ScreenGui is on only while one of them is)
@@ -71,7 +72,7 @@ end
 -- Fades a whole GUI tree to alpha (1 = as designed, 0 = gone), remembering each element's own
 -- transparencies so it can come back exactly.
 function Controller:_FadeGui(root,alpha)
- self._fadeBase=self._fadeBase or setmetatable({},{__mode='k'})
+ self._fadeBase=self._fadeBase or {} -- (Dec 24, R65) not weak: a collected entry was read again half faded, so the label jumped
  local function apply(o)
   local base=self._fadeBase[o]
   if not base then
@@ -87,6 +88,17 @@ function Controller:_FadeGui(root,alpha)
   if base.stroke then o.Transparency=f(base.stroke) end
  end
  apply(root);for _,d in root:GetDescendants()do apply(d)end
+end
+-- (Dec 25, R65) the skip button has two authored looks: 'Action' (keyboard, controller) and 'Touch' (larger words on a dark
+-- plate). On touch the button also takes the size and place in its attributes TouchSize and TouchPosition.
+function Controller:_SkipLayout(touch)
+ local ui,skip=self._ui,self._skip
+ if not ui.SkipTouch then return end
+ self._skipHome=self._skipHome or {size=skip.Size,pos=skip.Position}
+ ui.SkipTouch.Visible=touch;ui.SkipAction.Visible=not touch
+ self._skipKey=touch and ui.SkipTouch or ui.SkipAction
+ skip.Size=touch and skip:GetAttribute('TouchSize') or self._skipHome.size
+ skip.Position=touch and skip:GetAttribute('TouchPosition') or self._skipHome.pos
 end
 function Controller:_Advance()
  if not self._sequenceId or self._skipped or self._uiLocked then return end
@@ -448,16 +460,19 @@ function Controller:_Finish()
  if self._sequenceScope then local scope=self._sequenceScope;self._sequenceScope=nil;task.defer(function()scope:Destroy()end)end
 end
 function Controller:_Skip()
- if not self._sequenceId or self._skipped or self._voted or self._uiLocked or self._player:GetAttribute('EHContext')~='Intro' then return end
- -- A vote (the server decides: everyone voted = skip now; half or more = skip after a short
- -- countdown). One press is all it takes: from then on the button just shows the vote (it never
- -- asks again).
- -- (shown as voted straight away; if the request didn't go through it is quietly sent again)
- self._voted=true;self._votedAt=os.clock()
- self._voteSent=self._state:SendAction('SkipIntro',{characterEpoch=self._player:GetAttribute('EHCharacterEpoch'),runId=self._sequenceId})==true
+ if not self._sequenceId or self._skipped or self._uiLocked or self._player:GetAttribute('EHContext')~='Intro' then return end
+ -- (Dec 24, R65) one press is one vote. The server decides (everyone connected voted = skip now) and its record,
+ -- EHSkippedIntro, is what counts as voted; _pressedAt only covers the moment until that record arrives.
+ if self._pressedAt or self._player:GetAttribute('EHSkippedIntro')==self._sequenceId then return end
+ self._pressedAt=os.clock();self._pressTries=0
+ self:_SendVote()
+end
+function Controller:_SendVote()
+ self._sentAt=os.clock();self._pressTries+=1
+ self._state:SendAction('SkipIntro',{characterEpoch=self._player:GetAttribute('EHCharacterEpoch'),runId=self._sequenceId})
 end
 function Controller:_Begin(id,cabin)
- self:_Finish();self._seen[id]=true;self._sequenceId=id;self._screen.Enabled=true;self._advanced=0;self._cueIndex=0;self._sequenceScope=Scope.new();self._elapsed=cabin:GetAttribute('IntroElapsed') or 0;self._sample=self._elapsed;self._sinceSample=0;self._skipped=cabin:GetAttribute('IntroSkipAt')~=nil;self._voted=false;self._voteSent=false;self._skipGoneAt=nil;self._speech=nil;self._skipSince=nil
+ self:_Finish();self._seen[id]=true;self._sequenceId=id;self._screen.Enabled=true;self._advanced=0;self._cueIndex=0;self._sequenceScope=Scope.new();self._elapsed=cabin:GetAttribute('IntroElapsed') or 0;self._sample=self._elapsed;self._sinceSample=0;self._skipped=cabin:GetAttribute('IntroSkipAt')~=nil;self._pressedAt=nil;self._skipText=nil;self._skipWant=nil;self._skipDim=0;self._skipLast=0;self._skipGoneAt=nil;self._speech=nil;self._skipSince=nil
  self._shaft=nil;self._thudsFired={};self._sfxFired={};self._shownText=nil;self._fadeKept=nil;self._uiLocked=false;self._box.Active=true;self._skip.Active=true
  -- (no PA voice or dialogue in the ride any more; Intro.NpcCues is the hook for a guide NPC later)
 end
@@ -591,10 +606,11 @@ function Controller:_Render(dt)
   skipAlpha*=k*k*(3-2*k)
   if skipAlpha<=0 then voteShown=false end
  end
- -- (a vote that didn't reach the server is re-sent, at most once a second)
- if self._voted and not self._voteSent and not self._skipped and os.clock()-(self._votedAt or 0)>1 then
-  self._votedAt=os.clock()
-  self._voteSent=self._state:SendAction('SkipIntro',{characterEpoch=self._player:GetAttribute('EHCharacterEpoch'),runId=self._sequenceId})==true
+ -- (a vote the server has not recorded yet is sent again once a second, three times at most; then you can press again)
+ local voted=self._player:GetAttribute('EHSkippedIntro')==self._sequenceId
+ if voted then self._pressedAt=nil
+ elseif self._pressedAt and not self._skipped and not locked and os.clock()-self._sentAt>1 then
+  if self._pressTries<3 then self:_SendVote() else self._pressedAt=nil end
  end
  self._skip.Active=voteShown and not locked
  -- (Nov 24, Ryan: 'the skip button should fade out after all lines are done instead of just disappearing')
@@ -603,36 +619,27 @@ function Controller:_Render(dt)
  if voteShown then self._skipLast=skipAlpha
  elseif (self._skipLast or 0)>0 then self._skipLast=math.max(0,self._skipLast-dt/.7);tail=self._skipLast>0;skipAlpha=self._skipLast end
  self:_ShowHud(showing,voteShown or tail)
- if voteShown or tail then self:_FadeGui(self._skip,skipAlpha) end
- if voteShown then
-  local votes,crew=cabin:GetAttribute('SkipVotes')or 0,math.max(1,cabin:GetAttribute('SkipCrew')or 1)
-  -- once you have voted it stays that way (the server's record agrees; it is never asked twice)
-  if self._player:GetAttribute('EHSkippedIntro')==self._sequenceId then self._voted=true end
-  local deadline=cabin:GetAttribute('SkipDeadline')
-  local label
-  if type(deadline)=='number' then
-   label='Skipping in '..math.max(1,math.ceil(deadline-workspace:GetServerTimeNow()))
-  elseif self._voted then label='Voted to skip'
-  else label=self._skipPrompt or 'Hold to skip' end
-  self._skipKey.Text=label
-  if skipAlpha>=1 then self._skipKey.TextTransparency=(self._voted and type(deadline)~='number') and .35 or 0 end
-  -- under the cursor / finger the text warms up and steps a pixel left (eased, never a jump)
-  local hk=(self._skipHover and not self._voted) and 1 or 0
+ if voteShown or tail then
+  -- (Dec 24, R65, Chinmay: 'it says 0/1 and glitches, changes a lot') one steady line. Alone it only ever says Skip.
+  -- With a crew it says how many want to skip, from the first vote on: never a 0, no cross-fade, one change per vote,
+  -- join or leave (the server's two numbers get .12 s to arrive together). While it fades out the words stay.
+  if voteShown and not self._skipped and not locked then
+   local votes,crew=cabin:GetAttribute('SkipVotes')or 0,cabin:GetAttribute('SkipCrew')or 0
+   local want=(crew>1 and votes>0) and string.format('%d of %d want to skip',math.min(votes,crew),crew) or 'Skip'
+   if self._skipWant~=want then self._skipWant=want;self._skipWantAt=os.clock() end
+   if not self._skipText or os.clock()-self._skipWantAt>=.12 then self._skipText=want end
+  end
+  self._skipText=self._skipText or 'Skip'
+  if self._skipKey.Text~=self._skipText then self._skipKey.Text=self._skipText end
+  self._skipCount.Visible=false
+  -- once you have voted the whole button rests a little dimmer; one number fades everything, so nothing can flash
+  local mine=voted or self._pressedAt~=nil
+  self._skipDim+=((mine and .35 or 0)-self._skipDim)*math.min(1,dt*10)
+  self:_FadeGui(self._skip,skipAlpha*(1-self._skipDim))
+  -- under the cursor / finger the text warms up (eased, never a jump)
+  local hk=(self._skipHover and not mine) and 1 or 0
   self._skipHoverK=(self._skipHoverK or 0)+(hk-(self._skipHoverK or 0))*math.min(1,dt*14)
   self._skipKey.TextColor3=Color3.fromRGB(200,200,200):Lerp(Color3.fromRGB(255,255,255),self._skipHoverK)
-  -- (Nov 21, Ryan: the tally jumped '3/1 -> 1/1') the count never reads more votes than crew, and a change
-  -- cross-fades (old number out, new number in) instead of snapping
-  local want=string.format('%d / %d voted',math.clamp(votes,0,crew),crew)
-  if self._tallyWant~=want then
-   if self._tallyWant==nil then self._skipCount.Text=want end
-   self._tallyWant=want;self._tallyAt=os.clock()
-  end
-  local tk=math.clamp((os.clock()-(self._tallyAt or 0))/.3,0,1)
-  if tk>=.5 and self._skipCount.Text~=want then self._skipCount.Text=want end
-  local vis=1
-  if tk<1 then vis=math.abs(tk-.5)*2;vis=vis*vis*(3-2*vis) end
-  local shown=self._skipCount.TextTransparency
-  self._skipCount.TextTransparency=1-(1-shown)*vis
  end
  self:_Lids(cover)
  self._screen.Enabled=cover>0
@@ -701,9 +708,9 @@ function Controller:Start()
   -- (Nov 13) a key chip first, then the words, like the controls legend
   -- (Nov 13) the SPACE key chip only on a computer; phones, tablets and controllers just read "Skip"
   local pc=input==Enum.PreferredInput.KeyboardAndMouse
-  self._skipPrompt='Skip' -- (Nov 29) one press skips: it never asked for a hold
   local chip=self._skip and self._skip:FindFirstChild('Key')
   if chip then chip.Text='SPACE';chip.Visible=pc end
+  self:_SkipLayout(input==Enum.PreferredInput.Touch)
   self._hint.Text=input==Enum.PreferredInput.Touch and 'TAP TO CONTINUE' or (input==Enum.PreferredInput.Gamepad and 'A  CONTINUE' or 'CLICK OR ENTER TO CONTINUE')
  end
  prompts();self._scope:Add(uis:GetPropertyChangedSignal('PreferredInput'):Connect(prompts))

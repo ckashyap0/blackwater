@@ -8,7 +8,8 @@
 --  3. PlayGate (GateDriveAt, ElevatorService._GateDrive): the red-and-white barrier swings up, the car
 --     drives through and parks in its bay in the car park, black - then the wake-up
 --     (AtmosphereController._StartWake) beside the parked car.
--- Seats fit the crew (up to four); the passengers are seated, anchored local copies of the crew.
+-- (R65, Chinmay: 'the point is to NOT see the inside of the thing at all') the car has black glass and nothing
+-- behind it: no cabin, no seats and no copies of the crew are drawn. The seat numbers live on the server only.
 -- Nothing here touches the server.
 local RunService=game:GetService('RunService')
 local Players=game:GetService('Players')
@@ -71,15 +72,14 @@ G.FADE_AT=G.DRIVE_END+G.park
 M.GateBlackAt=G.FADE_AT+G.fade      -- the screen is fully black from here (the server moves everyone then)
 M.GateTotal=M.GateBlackAt+.1
 local Y0=102.15 -- road-top height as authored (the yard is lowered at runtime: Y is read from the car)
--- (seated well back on the cushions and reclined a little, so heads stay clear of the windscreen and roof)
-local SEATS={Vector3.new(-1.45,0,-.5),Vector3.new(1.45,0,-.5),Vector3.new(-1.45,0,3.0),Vector3.new(1.45,0,3.0)}
-local RECLINE=CFrame.Angles(math.rad(9),0,0)
-local CUSHION=1.85 -- seat cushion top (car space)
-local HEAD_MAX=4.7 -- highest anything (head, hair, hats) may reach: under the roof lining (5.0)
 local TYRE_R=1.2
 local SHOT_DIP=.32
 local function smooth(u)u=math.clamp(u,0,1);return u*u*(3-2*u)end
 local function smoother(u)u=math.clamp(u,0,1);return u*u*u*(u*(u*6-15)+10)end
+-- the black between two shots. (R65) It stays black for DIP_HOLD after the cut: the lighting controller gives the lamps
+-- near the new camera their shadows up to .25 s later, and that showed as a jump of light at the start of a shot
+local DIP_HOLD=.3
+local function dip(t,cut)return 1-smooth(math.max(math.abs(t-cut-DIP_HOLD/2)-DIP_HOLD/2,0)/SHOT_DIP)end
 ------------------------------------------------------------------ paths
 local Path={};Path.__index=Path
 local function newPath(pts)
@@ -165,7 +165,7 @@ end
 local function setHidden(m,hide)
  for _,d in m:GetDescendants()do
   if d:IsA('BasePart') or d:IsA('Decal') then d.LocalTransparencyModifier=hide and 1 or 0
-  elseif d:IsA('Light') then
+  elseif d:IsA('Light') or d:IsA('Beam') then -- (R65: its headlight beams stayed on at the barrier and doubled the moving car's as it stopped)
    if hide then if d.Enabled then d:SetAttribute('ArrivalOff',true);d.Enabled=false end
    elseif d:GetAttribute('ArrivalOff') then d:SetAttribute('ArrivalOff',nil);d.Enabled=true end
   end
@@ -178,6 +178,8 @@ local function copyCar(orig,folder)
   -- (R36) the car casts its shadow again (owner: "add back the light beams/shadows for the car")
   if d:IsA('BasePart') then d.CanCollide=false;d.CanQuery=false;d.CanTouch=false;local lc=d:GetAttribute('CarLocal');if lc then table.insert(parts,{p=d,l=lc}) end end
  end
+ -- (R65) the root had no place of its own, so it (and the engine sound on it) stayed behind at the stop
+ if copy.PrimaryPart and not copy.PrimaryPart:GetAttribute('CarLocal') then table.insert(parts,{p=copy.PrimaryPart,l=CFrame.identity}) end
  for _,n in {'Collision','CarGetIn'} do local c=copy:FindFirstChild(n);if c then c:Destroy() end end
  local axle={}
  for _,e in parts do local k=e.p.Name:match('^Car_Tyre(%u%u)$');if k then axle[k]=e.l.Position end end
@@ -195,13 +197,20 @@ end
 -- (R36) the real headlights are back (spot=1, with shadows), plus a faint cone of light through the rain (CONE)
 -- (Nov 17, Ryan: 'remove the light shadow, just keep the light beams') the real SpotLights are off in the drives
 -- (spot=0): only the road pools and the soft cones through the rain are drawn
-local POOL={start=.25,len=30,spread=1.4,w0=1.6,w1=12,y=.08,spot=0,bright=.8,layers={}}
-local CONE={len=26,w0=.5,w1=7,t0=.88,drop=-.06}
-for i=1,10 do table.insert(POOL.layers,{w=1-(i-1)*.075,t=.975}) end
+-- (R65) One Beam per lamp with a soft picture (BW_LightPool, alpha fades out on all four sides) instead of ten plain
+-- strips: plain strips keep hard sides however many are stacked, and read as two grey triangles on the road. Brightest
+-- three to eight studs ahead of the bumper, gone at the far end, and the colour of a sealed-beam lamp.
+local SOFT='rbxassetid://136709779544887'
+local POOL={start=-6,len=38,spread=-.4,w0=3.6,w1=17,y=.08,spot=0,bright=1.6,color=Color3.fromRGB(255,190,112),
+ t={{0,1},{.15,1},{.2,.62},{.3,.5},{.5,.66},{.75,.88},{1,1}}} -- {share of the length, transparency}: nothing under the car itself
+-- a beam is as wide as its attachments' Y axis is long, so an unturned one stands on edge, half sunk into the road: that cut
+-- was the hard line. Turned by a quarter it lies flat.
+local FLAT=CFrame.Angles(0,0,math.pi/2)
+local CONE={start=.1,len=24,w0=.7,w1=8,t0=.86,drop=-.06}
 local function roadPools(copy)
  local out={}
  -- (Nov 8) the parked car carries the same authored pools; rebuild them fresh on the moving copy
- for _,d in copy:GetDescendants()do if d.Name=='HeadPool' or d.Name=='HeadPool0' or d.Name=='HeadPool1' then d:Destroy() end end
+ for _,d in copy:GetDescendants()do if d.Name=='HeadPool' or d.Name=='HeadPool0' or d.Name=='HeadPool1' or d.Name=='HeadCone' or d.Name=='HeadCone0' or d.Name=='HeadCone1' then d:Destroy() end end
  for _,att in copy:GetDescendants()do
   if att:IsA('Attachment') and att.Name=='Head' and att.Parent:IsA('BasePart') then
    local rig=att.Parent;local lc=rig:GetAttribute('CarLocal') or CFrame.identity -- the rig's place in the car frame
@@ -211,24 +220,22 @@ local function roadPools(copy)
     spot.Brightness*=POOL.spot
     if POOL.spot<=0 then spot.Enabled=false else spot.Enabled=true;spot.Shadows=true end
    end
-   local col=spot and spot.Color or Color3.fromRGB(255,240,214)
+   local col=POOL.color
    local side=p.X>=0 and 1 or -1
    local inv=lc:Inverse()
-   local a0=Instance.new('Attachment');a0.Name='HeadPool0';a0.CFrame=inv*CFrame.new(p.X,POOL.y,p.Z-POOL.start);a0.Parent=rig
-   local a1=Instance.new('Attachment');a1.Name='HeadPool1';a1.CFrame=inv*CFrame.new(p.X+side*POOL.spread,POOL.y,p.Z-POOL.start-POOL.len);a1.Parent=rig
-   for _,ly in POOL.layers do
-    local b=Instance.new('Beam');b.Name='HeadPool';b.Attachment0=a0;b.Attachment1=a1
-    b.FaceCamera=false;b.Segments=1;b.CurveSize0=0;b.CurveSize1=0
-    b.Width0=POOL.w0*ly.w;b.Width1=POOL.w1*ly.w
-    b.LightEmission=1;b.LightInfluence=0;b.Brightness=POOL.bright;b.Color=ColorSequence.new(col)
-    b.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.12,ly.t),NumberSequenceKeypoint.new(.65,ly.t+(1-ly.t)*.45),NumberSequenceKeypoint.new(1,1)})
-    b.Parent=rig;out[b]=b.Brightness
-   end
+   local a0=Instance.new('Attachment');a0.Name='HeadPool0';a0.CFrame=inv*CFrame.new(p.X,POOL.y,p.Z-POOL.start)*FLAT;a0.Parent=rig
+   local a1=Instance.new('Attachment');a1.Name='HeadPool1';a1.CFrame=inv*CFrame.new(p.X+side*POOL.spread,POOL.y,p.Z-POOL.start-POOL.len)*FLAT;a1.Parent=rig
+   local keys={};for _,q in POOL.t do table.insert(keys,NumberSequenceKeypoint.new(q[1],q[2])) end
+   local b=Instance.new('Beam');b.Name='HeadPool';b.Attachment0=a0;b.Attachment1=a1
+   b.FaceCamera=false;b.Segments=14;b.CurveSize0=0;b.CurveSize1=0;b.Width0=POOL.w0;b.Width1=POOL.w1
+   b.Texture=SOFT;b.TextureMode=Enum.TextureMode.Stretch;b.TextureLength=1;b.TextureSpeed=0
+   b.LightEmission=1;b.LightInfluence=0;b.Brightness=POOL.bright;b.Color=ColorSequence.new(col)
+   b.Transparency=NumberSequence.new(keys);b.Parent=rig;out[b]=b.Brightness
    -- (R36) the visible beam: a soft cone from the lamp, tipped slightly down, that faces the camera
-   local c0=Instance.new('Attachment');c0.Name='HeadCone0';c0.CFrame=inv*CFrame.new(p.X,p.Y,p.Z-.2);c0.Parent=rig
+   local c0=Instance.new('Attachment');c0.Name='HeadCone0';c0.CFrame=inv*CFrame.new(p.X,p.Y,p.Z-CONE.start);c0.Parent=rig
    local c1=Instance.new('Attachment');c1.Name='HeadCone1';c1.CFrame=inv*CFrame.new(p.X+side*.8,p.Y+CONE.drop*CONE.len,p.Z-CONE.len);c1.Parent=rig
    local cb=Instance.new('Beam');cb.Name='HeadCone';cb.Attachment0=c0;cb.Attachment1=c1
-   cb.FaceCamera=true;cb.Segments=1;cb.Width0=CONE.w0;cb.Width1=CONE.w1
+   cb.FaceCamera=true;cb.Segments=8;cb.Texture=SOFT;cb.TextureMode=Enum.TextureMode.Stretch;cb.TextureLength=1;cb.TextureSpeed=0;cb.Width0=CONE.w0;cb.Width1=CONE.w1
    cb.LightEmission=1;cb.LightInfluence=0;cb.Brightness=1;cb.Color=ColorSequence.new(col)
    cb.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,CONE.t0),NumberSequenceKeypoint.new(.5,CONE.t0+(1-CONE.t0)*.5),NumberSequenceKeypoint.new(1,1)})
    cb.Parent=rig;out[cb]=cb.Brightness
@@ -238,108 +245,13 @@ local function roadPools(copy)
 end
 M.RoadPools=roadPools
 local function poseCar(parts,cf,spin,steer)
- for _,e in parts do
-  if e.axle then
-   local a=e.axle
-   e.p.CFrame=cf*CFrame.new(a)*CFrame.Angles(0,e.front and steer or 0,0)*CFrame.Angles(spin,0,0)*CFrame.new(-a)*e.l
-  else e.p.CFrame=cf*e.l end
+ local list,at=table.create(#parts),table.create(#parts)
+ for i,e in parts do
+  local a=e.axle
+  list[i]=e.p
+  at[i]=a and cf*CFrame.new(a)*CFrame.Angles(0,e.front and steer or 0,0)*CFrame.Angles(spin,0,0)*CFrame.new(-a)*e.l or cf*e.l
  end
-end
------------------------------------------------------------------- passengers
--- seated pose (joint transforms; the copy has no Animator, so nothing resets them)
-local POSE={
- LeftHip=CFrame.Angles(math.rad(88),0,math.rad(-4)),RightHip=CFrame.Angles(math.rad(88),0,math.rad(4)),
- LeftKnee=CFrame.Angles(math.rad(-84),0,0),RightKnee=CFrame.Angles(math.rad(-84),0,0),
- LeftShoulder=CFrame.Angles(math.rad(22),0,0),RightShoulder=CFrame.Angles(math.rad(22),0,0),
- LeftElbow=CFrame.Angles(math.rad(55),0,0),RightElbow=CFrame.Angles(math.rad(55),0,0),
- ['Left Hip']=CFrame.Angles(0,0,math.rad(-90)),['Right Hip']=CFrame.Angles(0,0,math.rad(90)),
-}
-local DRIVER={LeftShoulder=CFrame.Angles(math.rad(58),0,math.rad(8)),RightShoulder=CFrame.Angles(math.rad(58),0,math.rad(-8)),
- LeftElbow=CFrame.Angles(math.rad(25),0,0),RightElbow=CFrame.Angles(math.rad(25),0,0)}
-local function passenger(ch,folder,driver)
- local was=ch.Archivable;ch.Archivable=true;local ok,c=pcall(function()return ch:Clone()end);ch.Archivable=was
- if not ok or not c then return nil end
- for _,d in c:GetDescendants()do
-  if d:IsA('LuaSourceContainer') or d:IsA('ForceField') or d:IsA('Tool') or d:IsA('Sound') or d:IsA('BillboardGui') or d:IsA('Light') or d:IsA('Animator') then d:Destroy()
-  elseif d:IsA('BasePart') then d.CanCollide=false;d.CanQuery=false;d.CanTouch=false;d.LocalTransparencyModifier=0 end
- end
- for k in c:GetAttributes()do c:SetAttribute(k,nil)end
- c.Name='ArrivalPassenger'
- local hum=c:FindFirstChildOfClass('Humanoid');local root=c:FindFirstChild('HumanoidRootPart')
- if not hum or not root then c:Destroy();return nil end
- hum.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None;hum.HealthDisplayType=Enum.HumanoidHealthDisplayType.AlwaysOff
- hum.PlatformStand=true;hum.EvaluateStateMachine=false
- c.Parent=folder
- -- the joint tree from the root, solved by hand every frame (all anchored: no one-frame lag).
- -- Current avatars are rigged with AnimationConstraints between rig attachments (older ones Motor6Ds).
- local joints={}
- for _,j in c:GetDescendants()do
-  if (j:IsA('Motor6D') or j:IsA('Weld')) and j.Part0 and j.Part1 then table.insert(joints,{inst=j,a=j.Part0,b=j.Part1,c0=j.C0,c1=j.C1,name=j.Name})
-  elseif j:IsA('WeldConstraint') and j.Part0 and j.Part1 then table.insert(joints,{a=j.Part0,b=j.Part1,name=j.Name})
-  elseif (j:IsA('AnimationConstraint') or j:IsA('RigidConstraint')) and j.Attachment0 and j.Attachment1 and j.Attachment0.Parent:IsA('BasePart') and j.Attachment1.Parent:IsA('BasePart') then
-   table.insert(joints,{inst=j,att=true,a=j.Attachment0.Parent,b=j.Attachment1.Parent,c0=j.Attachment0.CFrame,c1=j.Attachment1.CFrame,name=j.Name}) end
- end
- local order,seen={}, {[root]=true}
- local changed=true
- while changed do
-  changed=false
-  for _,j in joints do
-   if not j.done then
-    if seen[j.a] and not seen[j.b] then j.done=true;seen[j.b]=true;table.insert(order,j);changed=true
-    elseif seen[j.b] and not seen[j.a] then j.a,j.b=j.b,j.a;j.inv=true;j.done=true;seen[j.b]=true;table.insert(order,j);changed=true end
-   end
-  end
- end
- local function capture()for _,j in order do if not j.inst then j.off=j.a.CFrame:ToObjectSpace(j.b.CFrame) end end end
- capture()
- for _,d in c:GetDescendants()do
-  if d:IsA('JointInstance') or d:IsA('WeldConstraint') or d:IsA('Constraint') then pcall(function()d.Enabled=false end) end
-  if d:IsA('BasePart') then d.Anchored=true;if not seen[d] then d.LocalTransparencyModifier=1;d.Transparency=1 end end
- end
- local pose={}
- for _,j in order do pose[j]=(driver and DRIVER[j.name]) or POSE[j.name] or CFrame.identity end
- local function rel(j,useTr)
-  if j.off then return j.off end
-  local m=j.c0*(useTr and pose[j] or CFrame.identity)*j.c1:Inverse()
-  return j.inv and m:Inverse() or m
- end
- local function solve(rootCF,useTr)
-  root.CFrame=rootCF
-  for _,j in order do j.b.CFrame=j.a.CFrame*rel(j,useTr) end
- end
- local function hipY()
-  for _,j in order do if (j.name=='LeftHip' or j.name=='Left Hip') and j.c0 then return (j.a.CFrame*(j.inv and j.c1 or j.c0)).Position.Y end end
-  return -1
- end
- solve(CFrame.identity,false)
- local rootY=CUSHION+.45-hipY()
- -- the tallest point of the whole avatar (hair, hoods and hats included) stays under the roof
- local top=-1e9
- for _,q in c:GetDescendants()do if q:IsA('BasePart') and seen[q] and q~=root then top=math.max(top,rootY+q.Position.Y+q.Size.Y/2) end end
- if top>HEAD_MAX then
-  local hipAt=CUSHION+.45
-  local sc=math.clamp((HEAD_MAX-hipAt)/(top-hipAt),.5,1)
-  if pcall(function()c:ScaleTo(sc)end) then
-   for _,j in order do if j.att then j.c0=j.inst.Attachment0.CFrame;j.c1=j.inst.Attachment1.CFrame elseif j.inst then j.c0=j.inst.C0;j.c1=j.inst.C1 end end
-   capture()
-   rootY=CUSHION+.45-hipY()
-  end
- end
- return {model=c,root=root,rootY=rootY,solve=function(cf)solve(cf,true)end}
-end
-local function seatAll(folder,list) -- list: {{player=,seat=}}
- local out={}
- for _,e in list do
-  local ch=e.player.Character
-  if ch and ch:FindFirstChild('HumanoidRootPart') then
-   local ok,ps=pcall(passenger,ch,folder,e.seat==1)
-   if ok and ps then ps.seat=e.seat;table.insert(out,ps) end
-  end
- end
- return out
-end
-local function placeCrew(passengers,cf)
- for _,p in passengers do local seat=SEATS[p.seat] or SEATS[1];p.solve(cf*CFrame.new(seat.X,p.rootY,seat.Z)*RECLINE) end
+ workspace:BulkMoveTo(list,at,Enum.BulkMoveMode.FireCFrameChanged)
 end
 ------------------------------------------------------------------ screen + crew hiding
 local function newScreen(player,name)
@@ -347,6 +259,43 @@ local function newScreen(player,name)
  local black=Instance.new('Frame');black.Name='Black';black.Size=UDim2.fromScale(1,1);black.BackgroundColor3=Color3.new(0,0,0);black.BorderSizePixel=0;black.Parent=gui
  gui.Parent=player:WaitForChild('PlayerGui')
  return gui,black
+end
+-- THE SKIP PROMPT (R65, Chinmay: 'the skip button fade-out'). It never faded at all (Ryan, Dec 5: 'it just disappears'):
+-- a CanvasGroup on a ScreenGui with ZIndexBehavior Global, which is what Instance.new gives, is drawn at full strength
+-- whatever its GroupTransparency says. So the key plate and the two texts are faded themselves; that works on any screen
+-- and stays sharp on phones. The fade goes by the frame, never more than SLOW seconds in one, so a slow frame while the
+-- yard is loading can't eat it. close() is final: nothing brings it back.
+local SLOW=1/12
+local function skipPrompt(tpl,player,onPress)
+ local gui=Instance.new('ScreenGui');gui.Name='ArrivalSkip';gui.IgnoreGuiInset=true;gui.ResetOnSpawn=false;gui.DisplayOrder=61;gui.ScreenInsets=Enum.ScreenInsets.None
+ local prompt=tpl.SkipPrompt:Clone();prompt.GroupTransparency=0
+ -- (Nov 13) the SPACE key chip only on a computer; phones, tablets and controllers just read "Skip"
+ local pc=game:GetService('UserInputService').PreferredInput==Enum.PreferredInput.KeyboardAndMouse
+ -- (R65) a thumb needs a taller button: 64 authored px are 48 on the smallest phone (HudScale's floor is .75); it grows upwards
+ if game:GetService('UserInputService').TouchEnabled then prompt.Size=UDim2.new(prompt.Size.X.Scale,prompt.Size.X.Offset,0,64);prompt.Position+=UDim2.fromOffset(0,17) end -- (Dec 25: the words stay where they were authored)
+ prompt.Button.Key.Visible=pc;prompt.Button.Key.Text='SPACE';prompt.Button.Label.Text='Skip'
+ -- (Dec 25) on a phone or tablet the word is larger and has its own dark plate, like the ride's button: authored as 'Touch'
+ local big=prompt.Button:FindFirstChild('Touch')
+ if big then local on=game:GetService('UserInputService').PreferredInput==Enum.PreferredInput.Touch;big.Visible=on;prompt.Button.Label.Visible=not on end
+ prompt.Button.Activated:Connect(onPress)
+ local fades={} -- {part, property, its authored value}
+ for _,d in prompt:GetDescendants()do
+  if d:IsA('TextLabel') then
+   if d.BackgroundTransparency<1 then table.insert(fades,{d,'BackgroundTransparency',d.BackgroundTransparency}) end
+   table.insert(fades,{d,'TextTransparency',d.TextTransparency})
+  end
+ end
+ local function paint(a) for _,f in fades do f[1][f[2]]=1-(1-f[3])*a end end
+ paint(0)
+ prompt.Parent=gui;gui.Parent=player:WaitForChild('PlayerGui')
+ local k,up,closing=0,false,false
+ local c;c=RunService.RenderStepped:Connect(function(dt)
+  dt=math.min(dt,SLOW)
+  k=math.clamp(k+(up and not closing and dt/.35 or -dt/T.textFade),0,1) -- (out: as long as the line above it)
+  paint(smooth(k))
+  if closing and k<=0 then c:Disconnect();gui:Destroy() end
+ end)
+ return {show=function()up=true end,close=function()closing=true end}
 end
 local hideCount=0
 local function crewHidden(on)
@@ -380,7 +329,7 @@ M.Sfx=sfx
 -- While a cutscene car is moving, the yard's shadow-casting lamps cast no shadows on this screen: their
 -- shadow maps only refresh every few frames, so a moving car's shadow lagged and flickered as it drove
 -- and turned. (Restored as soon as the cutscene ends.)
-local quieted,yardLights,culled,lastCull={},{},{},0
+local quieted,yardLights,culled={},{},{}
 local function lightPos(l)local p=l.Parent;if p:IsA('Attachment') then return p.WorldPosition elseif p:IsA('BasePart') then return p.Position end end
 local function lampShadows(yard,quiet)
  if quiet then
@@ -400,13 +349,15 @@ end
 -- Far-off yard lights are switched off on this screen while a cutscene car moves (their glow is never
 -- seen from the shot): fewer lights in view keeps the renderer from dropping the headlights' pool on the
 -- road for a frame, which is what flickered at the start and in the turns.
-local function cullFar(camPos)
- if os.clock()-lastCull<.3 then return end;lastCull=os.clock()
+-- (R65) This was checked every .3 s against the moving camera, so lamps popped on and off in plain view. Now each
+-- shot gets its lamps once, from every place its camera will stand, and only at the cut, when the screen is black.
+local function cullFor(cams)
  for _,l in yardLights do
   local p=l.Parent and lightPos(l)
   if p then
-   local far=(p-camPos).Magnitude>170
-   if far and l.Enabled and not culled[l] then l.Enabled=false;culled[l]=true
+   local far=true
+   for _,c in cams do if (p-c).Magnitude<=170 then far=false;break end end
+   if far and l.Enabled then l.Enabled=false;culled[l]=true
    elseif not far and culled[l] then l.Enabled=true;culled[l]=nil end
   end
  end
@@ -434,10 +385,6 @@ function M.Play(opts)
  local linePos=lines[1].Position
  if opts.cover then task.defer(function()if opts.cover.Parent then opts.cover:Destroy() end end) end
  player:SetAttribute('EHCinematic',true)
- local prompt=tpl.SkipPrompt:Clone();prompt.GroupTransparency=1;prompt.Parent=gui
- -- (Nov 13) the SPACE key chip only on a computer; phones, tablets and controllers just read "Skip"
- do local pc=game:GetService('UserInputService').PreferredInput==Enum.PreferredInput.KeyboardAndMouse
-  prompt.Button.Key.Visible=pc;prompt.Button.Key.Text='SPACE';prompt.Button.Label.Text='Skip' end
  local skipReq=false
  -- (Nov 13) a skip is for the whole crew: it goes to the server (ArrivalSkip), which publishes
  -- ArrivalTextSkipAt on the yard; every screen then fades its current line out and goes on to the drive
@@ -449,7 +396,7 @@ function M.Play(opts)
   skipReq=true;skipAll=true
  end
  local function yardNow()local rt=workspace:FindFirstChild('Runtime');return rt and rt:FindFirstChild('SurfaceYard',true) end
- prompt.Button.Activated:Connect(askSkip)
+ local skip=skipPrompt(tpl,player,askSkip)
  CAS:BindActionAtPriority('BWArrivalSkip',function(_,st)
   -- (Nov 13) HOLD to skip: half a second on the key, so a stray tap never skips a line
   -- (Nov 29, Ryan: 'the skip doesn't work on computer') a single press skips (the hold read as 'not working').
@@ -457,24 +404,9 @@ function M.Play(opts)
   -- Space or Enter skips there; A or B on a pad; phones and tablets tap the button.
   if st==Enum.UserInputState.Begin then askSkip() end
   return Enum.ContextActionResult.Sink end,false,Enum.ContextActionPriority.High.Value+50,Enum.KeyCode.Space,Enum.KeyCode.Return,Enum.KeyCode.ButtonA,Enum.KeyCode.ButtonB,Enum.UserInputType.MouseButton1)
- -- (Nov 13) the prompt always eases out, never just vanishes (Nov 21: slower and softer, about a second)
- -- (Dec 5, Ryan: 'when pressed the skip button doesn't fade out, it just disappears') the prompt fades on its own
- -- timer in its own little ScreenGui, so the cutscene's gui being destroyed can never cut it off: .45 s, eased,
- -- all the way to clear, then it is removed
- local promptK,promptGone=0,false
- local function unbindSkip()pcall(function()CAS:UnbindAction('BWArrivalSkip')end)
-  if promptGone or not prompt.Parent then return end;promptGone=true
-  local holder=Instance.new('ScreenGui');holder.Name='SkipFade';holder.IgnoreGuiInset=gui.IgnoreGuiInset;holder.DisplayOrder=gui.DisplayOrder+1;holder.ResetOnSpawn=false
-  holder.Parent=gui.Parent;prompt.Parent=holder
-  local from=prompt.GroupTransparency;local t0=os.clock()
-  local c;c=RunService.RenderStepped:Connect(function()
-   local u=math.clamp((os.clock()-t0)/.45,0,1);u=u*u*(3-2*u)
-   if prompt.Parent then prompt.GroupTransparency=from+(1-from)*u end
-   if u>=1 then c:Disconnect();holder:Destroy() end
-  end)
- end
+ local function unbindSkip()pcall(function()CAS:UnbindAction('BWArrivalSkip')end);skip.close() end
  local done=false
- local orig,passengers,conn,engine,folder,hid=nil,{},nil,nil,nil,false
+ local orig,conn,engine,folder,hid=nil,nil,nil,nil,false
  local camera=workspace.CurrentCamera;local fov0=camera.FieldOfView
  -- (Oct 25) no touch controls popping up during the arrival cutscene
  local pg=Players.LocalPlayer:FindFirstChild('PlayerGui');local pc=pg and pg:FindFirstChild('PlayerControls');local pcWas=pc and pc.Enabled
@@ -530,18 +462,6 @@ function M.Play(opts)
   lampShadows(yard,true)
   local copy,parts=copyCar(orig,folder)
   setHidden(orig,true)
-  -- passengers: seat i <- whoever stands on YardSpawn i
-  local spawns=yard:FindFirstChild('YardSpawns')
-  local list,taken={},{}
-  for i=1,4 do
-   local spot=spawns and spawns:FindFirstChild('YardSpawn'..i)
-   if spot then
-    local best,bd
-    for _,p in Players:GetPlayers()do local r=p.Character and p.Character:FindFirstChild('HumanoidRootPart');if r and not taken[p] then local d=(r.Position-spot.Position).Magnitude;if d<7 and (not bd or d<bd) then best,bd=p,d end end end
-    if best then taken[best]=true;table.insert(list,{player=best,seat=i}) end
-   end
-  end
-  passengers=seatAll(folder,list);for _,d in folder:GetDescendants()do if d:FindFirstAncestor('ArrivalPassenger') and (d:IsA('BasePart') or d:IsA('Decal')) then d.Transparency=1 end end
   hid=true;crewHidden(true)
   engine=engineFor(copy,folder)
   -- headlights come up gradually once the picture is revealed
@@ -563,19 +483,17 @@ function M.Play(opts)
   local camPos,camLook,steer,lastShot,camYaw=nil,nil,0,nil,nil
   local sfxDone={}
   -- (the words start when this screen is ready, not on the server clock)
-  local txBase=os.clock();local textDone=os.clock()-base>T.driveAt+11;local cur,lineStart,lineEnd=1,T.line1,nil
+  local tx=0;local textDone=os.clock()-base>T.driveAt+11;local cur,lineStart,lineEnd=1,T.line1,nil
   local driveSynced,doneAt=false,nil
   local function tellDone()
    doneAt=os.clock()
    local net=game.ReplicatedStorage.Game:FindFirstChild('Network');local r=net and net:FindFirstChild('ArrivalTextDone')
-   -- (Dec 22) the yard is first seen when the drive fades up: stay in the black until it has loaded (AssetWarmupController
-   -- sets EHWarmReady), but never past the server's own limit (40 s after ArrivalCarAt). A longer wait shows the loading
-   -- card (LoadingScreen, EHWarmHold)
+   -- The intro already gave preloading time. Bound any remaining pause after the last line.
+   local deadline=math.min(workspace:GetServerTimeNow()+3,t0+38)
    task.spawn(function()
     if player:GetAttribute('EHWarmReady')~=true then
-     player:SetAttribute('EHWarmHold',true)
-     while not done and player:GetAttribute('EHWarmReady')~=true and yard.Parent and not yard:GetAttribute('ArrivalDriveAt') and workspace:GetServerTimeNow()-t0<38 do task.wait(.1) end
-     player:SetAttribute('EHWarmHold',nil)
+     -- (Dec 25, Ryan: 'the loading screen shouldnt appear after i press skip') it only stays black for a moment, no card
+     while not done and player:GetAttribute('EHWarmReady')~=true and yard.Parent and not yard:GetAttribute('ArrivalDriveAt') and workspace:GetServerTimeNow()<deadline do task.wait(.1) end
     end
     if r and not done then r:FireServer() end
    end)
@@ -583,13 +501,17 @@ function M.Play(opts)
   if textDone then for _,l in lines do l.Visible=false end;unbindSkip();tellDone() end
   local tWide=MAIN+SHOT_AT[1]*T.drive
   local xm=path:pos(extra).X -- where the car is when the old wide shot began
+  -- (R65) where each shot's camera stands, for its lamps (cullFor). The first one tracks along the highway
+  local shotCams={{WIDE},{CR0,CR0:Lerp(CR1,.5),CR1},{GH0,GH1}}
+  for x=path:pos(0).X,xm,40 do table.insert(shotCams[1],Vector3.new(WIDE.X-(xm-x)*.75,WIDE.Y,WIDE.Z)) end
   conn=RunService.RenderStepped:Connect(function(dt)
+   local step=math.min(dt,SLOW) -- (R65) the words: at most SLOW in one frame, so a slow frame never eats a fade
    dt=math.min(dt,1/20)
    -- (Nov 25) /skipintro (admin): cut straight to getting out of the car
    if yard:GetAttribute('ArrivalForceSkipAt') then finish();return end
    local t=os.clock()-base
    if not textDone then
-    local tx=os.clock()-txBase;local line=M.Lines[cur]
+    tx+=step;local line=M.Lines[cur]
     local sc=sched[cur]
     if not lineEnd then lineEnd=lineStart+sc.total+T.lineHold;typedN,lineReturned=0,false end
     -- (Nov 21) no crew-wide skip any more
@@ -612,11 +534,9 @@ function M.Play(opts)
     local out=tx<lineEnd and 0 or smooth((tx-lineEnd)/T.textFade)
     l.TextTransparency=out
     l.Position=linePos -- (Nov 8) fades in place, no drop
-    -- (Nov 13) the prompt stays up through all the lines (it used to blink out between every line) and
-    -- eases out as the last line goes, or as soon as the crew has skipped
-    local pv=not skipAll and (cur>1 or tx>=lineStart+.25) and not (cur==#M.Lines and tx>=lineEnd)
-    if prompt.Parent and not promptGone then promptK=math.clamp(promptK+(pv and dt/.35 or -dt/.45),0,1);prompt.GroupTransparency=1-promptK*promptK*(3-2*promptK) end -- (Dec 5: timed, eased, ends fully clear)
-     if skipAll and not promptGone then unbindSkip() end
+    -- the prompt comes up with the first line and stays through all of them; it goes with the last line, or at once
+    -- when you skip (skipPrompt: after that it never comes back)
+    if skipAll or (cur==#M.Lines and tx>=lineEnd) then unbindSkip() elseif cur>1 or tx>=lineStart+.25 then skip.show() end
     if tx>=lineEnd+T.textFade then
      l.Visible=false;cur+=1;lineEnd=nil;lineStart=tx+T.lineGap
      if skipAll then cur=#M.Lines+1 end -- (skipped: no more lines, straight on to the drive)
@@ -639,7 +559,7 @@ function M.Play(opts)
    local b=1
    if t>=T.driveAt then b=1-smooth((t-T.driveAt)/T.reveal) end
    if t>=fadeAt then b=smooth((t-fadeAt)/T.fade) end
-   for _,tc in {tWide,tLast} do b=math.max(b,1-smooth(math.abs(t-tc)/SHOT_DIP)) end
+   for _,tc in {tWide,tLast} do b=math.max(b,dip(t,tc)) end
    black.BackgroundTransparency=1-b
    if t>=fadeAt+T.fade then finish();return end
    -- the car (fast off the highway, easing to a stop at the barrier)
@@ -651,7 +571,6 @@ function M.Play(opts)
    local ek=smooth((s-(L-6))/6)
    if ek>0 then cf=cf:Lerp(endCF,ek);steer*=1-ek end
    poseCar(parts,cf,-s/TYRE_R,steer)
-   placeCrew(passengers,cf)
    local speed=t<MAIN and v0 or ((t<DRIVE_END) and 2.3*Lb*(1-u)^1.3/T.drive or 0)
    engine.Volume=math.clamp(.15+speed*.012,0,.45)*(1-b)*(1-smooth((t-DRIVE_END)/.35));engine.PlaybackSpeed=.7+math.min(speed,40)*.012
    -- camera: across the highway -> behind the car -> from beside the gatehouse as it pulls up
@@ -670,9 +589,8 @@ function M.Play(opts)
     local push=smooth((t-(MAIN+SHOT_AT[2]*T.drive))/(T.drive*(1-SHOT_AT[2])+T.park))
     wantPos=GH0:Lerp(GH1,push);wantLook=target
    end
-   if shot~=lastShot or not camPos then camPos,camLook=wantPos,wantLook;lastShot=shot end
+   if shot~=lastShot or not camPos then camPos,camLook=wantPos,wantLook;lastShot=shot;cullFor(shotCams[shot]) end
    camPos=shot==0 and wantPos or camPos:Lerp(wantPos,1-math.exp(-dt*(shot==1 and 3 or shot==2 and 6 or 12)));camLook=camLook:Lerp(wantLook,1-math.exp(-dt*8))
-   cullFar(camPos)
    camera.CFrame=CFrame.lookAt(camPos,camLook)
   end)
  end)
@@ -742,13 +660,6 @@ function M.PlayGate(opts)
   -- (each arm's pose is taken back to closed first, whatever this screen last showed)
   for _,c in ck:GetChildren()do if c.Name=='BarrierArm' and c:IsA('BasePart') then local _,_,rz=c.CFrame:ToOrientation();table.insert(arms,{p=c,rel=CFrame.Angles(0,0,-rz)*CFrame.new(P):ToObjectSpace(c.CFrame),P=P}) end end
  end
- -- crew in their seats (EHCarSeat from the server; anyone without one takes a free seat)
- local list,used={}, {}
- for _,p in Players:GetPlayers()do local s=p:GetAttribute('EHCarSeat');if type(s)=='number' and not used[s] then used[s]=true;table.insert(list,{player=p,seat=s}) end end
- for _,p in Players:GetPlayers()do
-  if p:GetAttribute('EHInCar') and type(p:GetAttribute('EHCarSeat'))~='number' then for i=1,4 do if not used[i] then used[i]=true;table.insert(list,{player=p,seat=i});break end end end
- end
- local passengers=seatAll(folder,list);for _,d in folder:GetDescendants()do if d:FindFirstAncestor('ArrivalPassenger') and (d:IsA('BasePart') or d:IsA('Decal')) then d.Transparency=1 end end
  crewHidden(true)
  local engine=engineFor(copy,folder)
  local armSound
@@ -791,7 +702,7 @@ function M.PlayGate(opts)
   -- black: down while you "get in", up on the barrier, a dip between shots, down once parked
   local b=0
   if t<G.reveal then b=1 else b=1-smooth((t-G.reveal)/G.revealLen) end -- (already black from getting in: one fade, straight onto the barrier)
-  b=math.max(b,1-smooth(math.abs(t-tSwitch)/SHOT_DIP))
+  b=math.max(b,dip(t,tSwitch))
   if t>=G.FADE_AT then b=smooth((t-G.FADE_AT)/G.fade) end
   black.BackgroundTransparency=1-b
   if t>=M.GateBlackAt then finish();return end
@@ -816,7 +727,6 @@ local ak=smoother((t-G.armAt)/G.armLen)
   if ek>0 then cf=cf:Lerp(endCF,ek);steer*=1-ek end
   if s<.01 then cf=startCF end
   poseCar(parts,cf,-s/TYRE_R,steer)
-  placeCrew(passengers,cf)
   local v=(u>0 and u<1) and speedAt(s) or 0
   engine.Volume=math.clamp(.18+v*.012,0,.45)*(1-b)*(1-smooth((t-G.DRIVE_END)/.35));engine.PlaybackSpeed=.7+math.min(v,40)*.012
   -- camera: the barrier and the car from beside it -> the car park as it pulls into the bay
@@ -832,9 +742,8 @@ local ak=smoother((t-G.armAt)/G.armLen)
    local q=smooth((t-tSwitch)/math.max(G.DRIVE_END-tSwitch,.1))
    wantPos=CR0:Lerp(CR1,q);wantLook=target
   end
-  if shot~=lastShot or not camPos then camPos,camLook=wantPos,wantLook;lastShot=shot end
+  if shot~=lastShot or not camPos then camPos,camLook=wantPos,wantLook;lastShot=shot;cullFor(shot==1 and {GH0,GH1} or {CR0,CR1}) end
   camPos=camPos:Lerp(wantPos,1-math.exp(-dt*6));camLook=camLook:Lerp(wantLook,1-math.exp(-dt*7))
-  cullFar(camPos)
   camera.CFrame=CFrame.lookAt(camPos,camLook)
  end)
 end
