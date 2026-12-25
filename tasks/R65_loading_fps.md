@@ -132,4 +132,17 @@ The lead said yes to all three. Undo for each:
 
 Pictures: `r65_pictures/two_paints_each_alone.jpg`, and after the fix two fresh starts side by side in `two_paints_fixed_two_starts.jpg`. Railing, kiosk, monitor and phone match. The door copies are lit warm in one start and blue in the other. That is the light over the whole leaf, both leaves are alike, and each part has one paint in the data. Why the light differs was not found (Automatic graphics level is my guess). The pictures were taken before the save, from the same open place.
 
-Next: 1. Floor 5, 13 parts (`Term4_Keys` 8, `WallUnit_Body` 2, `ToolBoard_Steel` 2, `MopSink_Hose` 1), one picture per kind with each paint alone (`paint_pick.py`, add the parts), then `one_paint.luau`. 2. Doubled textures on floors 5, 4, 3, one at a time. 3. `WarmHolders.Build` only with the start draft, after Ryan's agent's finish note. Until then the swap saves no download at the start. 4. The Highlight line waits for an owner.
+Next (point 1 is closed, see below): 1. Floor 5, 13 parts (`Term4_Keys` 8, `WallUnit_Body` 2, `ToolBoard_Steel` 2, `MopSink_Hose` 1), one picture per kind with each paint alone (`paint_pick.py`, add the parts), then `one_paint.luau`. 2. Doubled textures on floors 5, 4, 3, one at a time. 3. `WarmHolders.Build` only with the start draft, after Ryan's agent's finish note. Until then the swap saves no download at the start. 4. The Highlight line waits for an owner.
+
+## 25 December, 10:45 AM: Floor 5's double paints need no fix, and a new saving (read only, nothing changed in Studio)
+- **All 19 parts left with two paints are invisible** (13 on Floor 5, the 6 telephones on Floor 4): old models kept hidden behind their newer replacement (marks `F5C_OldT` or `ShopAlpha`). No player sees either paint, and no live game script reads those marks. Closed: no pictures, no change. The yard and lift parts fixed in v2013 are not of this kind; the railing's change was seen in Play.
+- **Hidden old models are still loaded in advance.** `WarmHolders.Build` copies them as visible parts into the list each player loads. Counted with a dry run of the live tool, with and without them:
+
+| Floor | Meshes | Texture packs |
+|---|---|---|
+| Floor 5 | 658 -> 527 | 200 -> 175 |
+| Floor 4 | 614 -> 520 | 276 -> 254 |
+| Yard, lift, Floors 3 and 2 | same | same |
+
+  Draft on branch `claude/r65-loading` (`WarmHolders.luau`, based on the live version: git main's copy is OLDER, do not push that one). Goes in with the start draft after Ryan's agent's finish note, then one `Build()`. Megabytes not measured. Not known: whether Roblox still fetches a hidden part's mesh by itself once the floor stands there.
+- **Doubled textures, Floor 5:** `tex_swap.py list Level5` (the tool takes a floor now and leaves hidden old models out). 33 parts, all pictures equal to the pixel at 64 x 64: the floor holds 28 copies, 25 after the swap. Sets worn as materials stay. Five old sets leave this floor; they leave the game's download only when Floor 4 and the others are swapped too. Waits for the lead's go: `swap Level5`, look at the 33 parts in Play, save.
