@@ -93,6 +93,15 @@ def blocks(g):
     return m
 
 
+def area(q):
+    """Signed change over 5 x 5 blocks: an edge that moves is bright on one side and dark on the other and cancels out."""
+    m = ~np.isnan(q)
+    z = np.pad(np.where(m, q, 0), 2)
+    c = np.pad(m.astype(float), 2)
+    f = lambda v: sum(v[i:i + q.shape[0], j:j + q.shape[1]] for i in range(5) for j in range(5))
+    return f(z) / np.maximum(f(c), 8)
+
+
 def run(name, text):
     a, ns, at = [], [], []
     for k, im in enumerate(frames(name)):
@@ -105,16 +114,16 @@ def run(name, text):
     d = []
     for k in range(len(a) - 1):
         q = blocks(a[k + 1]) - blocks(turned(a[k], rows[ns[k]], rows[ns[k + 1]]))
-        d.append(np.abs(np.nan_to_num(q, nan=0.0)) * (ns[k + 1] - ns[k] < 12))
+        d.append(np.abs(area(q)) * (ns[k + 1] - ns[k] < 12))
     pops = []
     for k in range(6, len(d) - 6):                       # step from frame k to k + 1
         n = ns[k + 1]
         calm = np.maximum(np.median(d[k - 6:k - 1], 0), np.median(d[k + 2:k + 7], 0))
-        first = (d[k] > 3) & (d[k] > 4 * calm + 1.5)
+        first = (d[k] > 1.5) & (d[k] > 4 * calm + .7)
         if first.sum() < 6:
             continue
         stays = blocks(a[k + 3]) - blocks(turned(a[k - 2], rows[ns[k - 2]], rows[ns[k + 3]]))
-        stays = np.nan_to_num(stays, nan=0.0)
+        stays = area(stays)
         hit = first & (np.abs(stays) > .6 * d[k])
         c = int(hit.sum())
         if c >= 6:
