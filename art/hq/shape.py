@@ -4,6 +4,7 @@
 
 SHP <mesh> sharp <studs of visible outer corner without a bevel> of <studs> coarse <studs of round edge with too few
 sides> of <studs> <worst>     (bar.py adds up the meshes of a prop and turns them into a share)
+OUT <mesh> <share of its area, in percent, that is marked hidden and therefore not checked>
 MOV <mesh> gap <smallest gap over the whole travel> at <position>
 
 Moving parts: the manifest entry of the moving mesh carries, in Roblox studs from the prop origin,
@@ -23,6 +24,7 @@ SHARP, WIDE, TINY, THIN = 60, .06, .06, .03  # degrees; widest one-step bevel; s
 SIDES = ((.05, 4), (.12, 8), (.3, 12), (1, 24), (3, 32), (6, 48), (1e9, 64))  # diameter up to, sides
 
 DEBUG = '--debug' in sys.argv
+LEFT = {}  # share of the area each mesh keeps out of the checks
 
 
 def sides(d):
@@ -36,6 +38,9 @@ def load(obj, hidden, scale=1):
     v = np.array([tuple(obj.matrix_world @ x.co) for x in m.vertices])[:, [0, 2, 1]] * [-scale, scale, scale]
     t = np.array([tuple(x.vertices) for x in m.loop_triangles])
     keep = ~np.isin([x.polygon_index for x in m.loop_triangles], hidden)
+    side = v[t]
+    area = np.linalg.norm(np.cross(side[:, 1] - side[:, 0], side[:, 2] - side[:, 0]), axis=1)
+    LEFT[obj.name] = 100 * area[~keep].sum() / max(area.sum(), 1e-12)
     _, first, back = np.unique(np.round(v, 4), axis=0, return_index=True, return_inverse=True)
     return v[first], back.reshape(-1)[t], keep
 
@@ -169,6 +174,8 @@ def main(path):
             data[o.name] = load(o, np.load(f) if f and f.is_file() else [], scale)
     for name in sorted(data):
         print('SHP %s sharp %.3f of %.3f coarse %.3f of %.3f %s' % ((name,) + shape(*data[name])))
+    for name in sorted(data):
+        print('OUT %s %.1f' % (name, LEFT[name]))
     for m in man.get('meshes', ()):
         if m.get('moves'):
             how = m['moves']
