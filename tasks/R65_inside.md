@@ -133,7 +133,7 @@ Read in Edit mode on 25 December: 64 meshes, 35,274 triangles, 14 meshes without
 | Bench | [Commons, workshop of Claymills](https://commons.wikimedia.org/wiki/File:Claymills_%E2%80%93_the_historic_Victorian_workshop_-_geograph.org.uk_-_7216506.jpg), opened and looked at | photo 2022 | Heavy bench with a shelf below, stool, framed notices and a clock on the wall |
 | Bench (vice) | [Commons, Parkinson's Perfect fitter's vice](https://commons.wikimedia.org/wiki/File:Fitter%27s_vice_(Parkinson%27s_Perfect).jpg), print, looked at | 1912 | Same shape as the Samsonia: foot with two bolts, long slide |
 
-**Gate 1, state on 25 December, 12:42 AM:** crane 3 of 3, bench 3 of 3 with the vice. Drums 1 of 3, lamp 1 of 3 (Papplewick and Claymills show similar shades in the background), notice board 0. Paint waits for the rest. Not usable: Grace's Guide (its certificate is for another address) and Trove (robot check). Two Historic England records (CC007959, AA031864) turned out to have no picture online. A second search (9 PM) gave leads, none opened yet: the belt-driven workshop of the Museum of Power in Essex and the 1900 workshop of Claymills for the bench; dealer pages for Benjamin shades of 14, 18 and 19 inches for the lamp. No photo of a real water works lift hall found.
+**Gate 1, state on 25 December, 12:42 AM:** crane 3 of 3, bench 3 of 3 with the vice. Drums 1 of 3. Lamp 2 of 3: the Thorlux and the enamel pendant in the [workshop office at Claymills](https://commons.wikimedia.org/wiki/File:Claymills_Victorian_Pumping_Station_-_workshop_office_-_geograph.org.uk_-_2258978.jpg), looked at, photo from before 2026. Notice board 0: Commons has only church and parish boards outdoors. Paint waits for the rest. Not usable: Grace's Guide (its certificate is for another address) and Trove (robot check). Two Historic England records (CC007959, AA031864) turned out to have no picture online. A second search (9 PM) gave leads, none opened yet: the belt-driven workshop of the Museum of Power in Essex and the 1900 workshop of Claymills for the bench; dealer pages for Benjamin shades of 14, 18 and 19 inches for the lamp. No photo of a real water works lift hall found.
 
 ## 5. Answers from the lead (24 December, 10:15 PM)
 1. Fresh models for the whole lift room, in the Floor 4 style. No reuse.
@@ -152,17 +152,7 @@ Read in Edit mode on 25 December: 64 meshes, 35,274 triangles, 14 meshes without
 **From the lead, 24 December, evening (not checked by me):** the black shades Chinmay saw came from the old dark overlays on `01_Ground.ShaftHallFloor`. The new slabs lie .017 studs above that old floor. arrival hides the overlays, backup in `BackupR65`. For our floor: hide what lies under it or leave at least .05 studs. arrival also looks at why the back wall and ceiling seem lit from outside and dark up close: read `tasks/R65_arrival.md` on branch `claude/r65-arrival-aec296` BEFORE judging this room's materials.
 
 **Next, in this order:**
-1. **Grey picture: rendered 24 December, 9:12 PM, pictures NOT looked at yet** (`art/hq/out/inside/clay.png` and `previews/asm_*.png`, on this PC only, not in git). All five are over the limits proposed in section 3, so cut them first:
-
-   | Model | Triangles | Proposed limit |
-   |---|---|---|
-   | HallBench | 7,740 | 6,000 |
-   | HallNoticeBoard | 1,250 | 900 |
-   | HallDrumRack | 8,546 | 5,000 |
-   | HallHighBay | 2,340 | 900 |
-   | HallCrane | 10,612 | 9,000 |
-
-   Look at the pictures, cut and fix in `art/hq/kits/hall_lift_a.py`, render again with `tools/studio/r65/grey.ps1 hall_lift_a inside 50`, run `tools/studio/r55/inside_out.py`, make one sheet with `sheet.py`, send it to the lead.
+1. **Grey picture, second render 25 December, 00:41 AM, looked at:** drum rack 5,942, notice board 886, crane 6,940 (limits 6,000 / 900 / 9,000). Bench 6,324, cut again since. The lamp is redrawn after the Thorlux photo. Third render waits for the Blender slot (`grey.ps1 hall_lift_a inside 90`). Then: read the `TRIS` lines, look at `clay.png`, run `inside_out.py` on `art/hq/out/inside/grey.blend`, copy the sheet as `tasks/R65_inside/grey_batch1.jpg` and to the shared notes folder, send it to the lead.
 2. **Studio turn.** `inside` LEFT the line for the pause. Join again: `python C:/Users/chinm/blackwater/tools/studio/turn.py wait inside "<what>" 110`. Then start Play, wait until the yard stands, `python tools/studio/r65/shoot_hall.py art/hq/out/inside/play` (never run yet), pictures of the head house and the stall, stop Play, release.
 3. **Style note.** Yard takes the Floor 5 and 4 pictures in its own turn and puts `floor5_*.jpg` and `floor4_*.jpg` into the shared notes folder. Write the Floor 5 half, then copy the note there.
 4. **Photos** for lamp, bench, notice board, drum rack, a third for the crane.
