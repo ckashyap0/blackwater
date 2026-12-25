@@ -89,3 +89,10 @@ Pictures: `R65_yard/three_worst.jpg` (gate head and pier, brick hut, hedge), `R6
 
 ### Next steps
 1. Fix the concrete packing (look at the islands first: `art/hq/out/yard/gate_shape.sh`, started through `HOLD=motion bash art/hq/when_free.sh`). 2. bar.py clean except roughness. 3. Paint GatePier, GatePierTop and GateSignalHead first, picture to Chinmay, after drive's and floor4-build's bakes. 4. Hedge.
+
+### Signal lamps: one number in MechanismController (lead's yes, 25 December). NOT done yet, goes in WITH the painted gate
+- `l.p.Transparency=on and 0 or .85` becomes `on and 0 or 1`. Nothing else in the file. Cause: the lenses are Neon, so at .85 an unlit one still glows.
+- Order: read the LIVE source, bring git up to date if it differs, line in the note for Ryan's agent BEFORE the change, backup of the live script in `ServerStorage.BackupR65`, change the number in the live source (never push git's copy over it).
+- Check in Play, each also by torch: shut = only red, moving = amber blinking, open = only green, coloured light goes with the lit lens.
+- Paint the lens behind each lamp as dark, slightly coloured glass, nearly black by torch.
+- Street lamp at the gate (x -7, z -270): dark at 06:38:46 (old gate) and 06:38:58 (grey gate), lit at 06:39:11. Not caused by the gate; drive looks into it.
