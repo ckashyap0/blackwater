@@ -84,3 +84,7 @@ Excellent tables. Point by point:
 7. **Floor 4 preload list and the 50 ms stutter:** after Ryan's agent's finish note.
 8. **Oversized textures:** with 5, same method.
 yard and inside: no new small part casts a shadow unless a player sees that shadow.
+
+## Lead, 25 December, 5:35 AM: Blender rule and the gate
+- **One Blender at a time on this PC. Previews, clay pictures and dry runs count too.** At 5:27 AM three ran at once beside a playtest and 768 MB of memory were left. Look with `Get-Process blender` before each start; if one runs, wait. None while someone plays in Studio for pictures or frame times. Order: drive, floor4-build, yard, floor3, inside.
+- **Yard batch 1 (gate):** shapes good, five corrections sent (hinge bolts on both sides, sill flush, sign board with a crease, pipe end, picture of the centre stop). Then `bar.py`, grey test in Play, pictures to the lead, then paint.
