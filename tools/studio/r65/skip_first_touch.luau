@@ -30,6 +30,9 @@ touch.TextSize = TEXT
 touch.TextXAlignment = Enum.TextXAlignment.Center
 touch.TextYAlignment = Enum.TextYAlignment.Center
 touch.TextStrokeTransparency = 1
+-- the ride's button is written in this grey by its script, whatever its label says
+touch.TextColor3 = Color3.fromRGB(200, 200, 200)
+touch.TextTransparency = 0
 local corner = Instance.new('UICorner')
 corner.CornerRadius = UDim.new(0, CORNER)
 corner.Parent = touch

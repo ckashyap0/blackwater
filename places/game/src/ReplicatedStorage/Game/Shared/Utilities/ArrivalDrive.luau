@@ -271,8 +271,8 @@ local function skipPrompt(tpl,player,onPress)
  local prompt=tpl.SkipPrompt:Clone();prompt.GroupTransparency=0
  -- (Nov 13) the SPACE key chip only on a computer; phones, tablets and controllers just read "Skip"
  local pc=game:GetService('UserInputService').PreferredInput==Enum.PreferredInput.KeyboardAndMouse
- -- (R65) a thumb needs a taller button: 48 authored px are 36 on the smallest phone (HudScale's floor is .75); it grows upwards
- if game:GetService('UserInputService').TouchEnabled then prompt.Size=UDim2.new(prompt.Size.X.Scale,prompt.Size.X.Offset,0,48) end
+ -- (R65) a thumb needs a taller button: 64 authored px are 48 on the smallest phone (HudScale's floor is .75); it grows upwards
+ if game:GetService('UserInputService').TouchEnabled then prompt.Size=UDim2.new(prompt.Size.X.Scale,prompt.Size.X.Offset,0,64) end
  prompt.Button.Key.Visible=pc;prompt.Button.Key.Text='SPACE';prompt.Button.Label.Text='Skip'
  -- (Dec 25) on a phone or tablet the word is larger and has its own dark plate, like the ride's button: authored as 'Touch'
  local big=prompt.Button:FindFirstChild('Touch')

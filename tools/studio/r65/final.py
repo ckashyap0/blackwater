@@ -1,6 +1,6 @@
 """R65 drive, the last block of the Studio turn in one go (turn held, Studio in Edit):
 
-  python tools/studio/r65/final.py install       touch label + ArrivalDrive (Studio must hold git HEAD~1's text), then save
+  python tools/studio/r65/final.py install       touch label + ArrivalDrive (Studio must hold the text of v2009), then save
   python tools/studio/r65/final.py play OUT      whole drive and gate drive from the saved place at level 21, then level 10
   python tools/studio/r65/final.py phone OUT "Samsung Galaxy A16" "iPhone 16"    first skip button on a phone (device simulator)
   python tools/studio/r65/final.py state         read only: version of the script, graphics mode, simulator, leftovers
@@ -14,6 +14,7 @@ sys.path.insert(0, "tools/studio")
 import studio_bridge as sb
 
 HERE = "tools/studio/r65/"
+BEFORE = "8cdafec"  # ArrivalDrive as saved in v2009
 SVC = 'local s=game:GetService("StudioDeviceSimulatorService") '
 STATE = """local o={} local m=game.ReplicatedStorage.Game.Shared.Utilities.ArrivalDrive local h=5381 for i=1,#m.Source do h=(h*33+m.Source:byte(i))%4294967296 end
 o[1]='ArrivalDrive '..#m.Source..' '..h
@@ -51,7 +52,7 @@ def main():
         s = Studio()
         print(s.lu(open(HERE + "skip_first_touch.luau", encoding="utf-8").read()))
         s.b.close()
-        subprocess.run([sys.executable, HERE + "apply_drive.py", "script", "HEAD~1"], check=True)
+        subprocess.run([sys.executable, HERE + "apply_drive.py", "script", BEFORE], check=True)
         s = Studio()
         print(s.lu(STATE))
         print(s.tool("save_place")[1][:300])
@@ -63,13 +64,14 @@ def main():
                 drive(os.path.join(out, "level" + lv), "--gate", "--stills", HERE + "stills_final.json", "--level", lv, *(["--keep"] if lv == "10" else []))
                 time.sleep(3)
         finally:
+            # the saved graphics mode only comes back through the Esc menu, while Play still runs (arrival's tool)
+            subprocess.run([sys.executable, HERE + "graphics_auto.py"], check=False)
             s = Studio()
-            print("back to automatic:", s.lu("settings().Rendering.QualityLevel=Enum.QualityLevel.Automatic return tostring(settings().Rendering.QualityLevel)", "Client"))
-            time.sleep(1)
             print(str(s.tool("start_stop_play", is_start=False)[1])[:80])
             time.sleep(3)
             print(s.lu(STATE))
             s.b.close()
+            subprocess.run([sys.executable, HERE + "graphics_auto.py", "read"], check=False)
     elif what == "phone":
         out, phones = sys.argv[2], sys.argv[3:]
         os.makedirs(out, exist_ok=True)
