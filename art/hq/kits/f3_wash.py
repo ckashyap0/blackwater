@@ -99,7 +99,7 @@ def table_top():
     # sight glass (Walton 1927): brass ends, two guard rods, pale plate behind
     x, y = .82, .24
     p.lathe('Brass', [(.3, t), (.3, t + .06), (.24, t + .08), (.24, t + .2), (.27, t + .22), (.27, t + .28), (.2, t + .28)], (x, y, 0), seg=sides(16))
-    p.lathe('Brass', [(.2, t + 1.38), (.27, t + 1.38), (.27, t + 1.44), (.24, t + 1.46), (.22, t + 1.54), (.08, t + 1.6), (0, t + 1.6)], (x, y, 0), seg=sides(16))
+    p.lathe('Brass', [(.2, t + 1.38), (.27, t + 1.38), (.27, t + 1.44), (.235, t + 1.49), (.19, t + 1.555), (.08, t + 1.6), (0, t + 1.6)], (x, y, 0), seg=sides(16))
     for s in (-1, 1): p.cyl('Brass', .022, 1.12, (x + s * .245, y - .06, t + .83), seg=6, bevel=0)
     p.box('Cream', (.74, .035, 1.2), (x, y + .3, t + .83), bevel=.012, seg=1)
     p.box('Dark', (.3, .012, .03), (x, y + .278, t + .52), bevel=0)                      # the marked line the float sinks to
@@ -132,7 +132,6 @@ LAMPS = (('Service', .28), ('Wash', .74), ('Washing', 1.2))
 def filter_panel():
     p = mesh('FilterPanel', 5000, kind='wall'); f = -.14
     p.box('Cream', (5.86, .12, 3.46), (0, -.08, 0), bevel=.012, seg=1)
-    rect_frame(p, 'Green', 6.0, 3.6, [(.015, 0), (0, -.015), (0, -.2), (.02, -.22), (.1, -.22), (.12, -.2), (.12, f + .02)], y0=0, zc=0)
     for x in (-2.94, 0, 2.94):
         for z in (-1.74, 1.74): p.screw('Bolt', (x, -.22, z), (0, -1, 0), r=.035)
     p.box('Dark', (1.3, .04, .34), (0, f - .02, 1.5), bevel=.012, seg=1)                 # FILTERS
@@ -149,7 +148,7 @@ def filter_panel():
     for n, (x, z, s) in CELL.items():
         for name, dx in LAMPS:
             p.part('_Lamp_%d_%s' % (n, name), 'lens, lit by the client'); p.lathe('Lens', [(0, -.115), (.055, -.1), (.087, -.07), (.1, 0)], (x - .52 + dx, f, z + .05), axis='Y', seg=10)
-    b = p.bm(''); bmesh.ops.delete(b, geom=[f for f in b.faces if f.normal.y > .5 and f.calc_center_median().y > -.1], context='FACES')      # FilterPanelBack covers it
+    b = p.bm(''); bmesh.ops.delete(b, geom=[f for f in b.faces if f.normal.y > .5 or f.calc_center_median().y > -.139 and abs(f.normal.y) < .5 and (abs(f.calc_center_median().x) > 2.9 or abs(f.calc_center_median().z) > 1.7)], context='FACES')      # FilterPanelBack covers the sheet, the rest lies on it: faces nobody can see took a third of the texture
     p.main(); return metres(p)
 
 
@@ -157,6 +156,8 @@ def filter_panel_back():
     """What you see when you come from the hall: green sheet, folded stiffeners, the cable box, two posts to the floor, 5.7 below the middle."""
     p = mesh('FilterPanelBack', 900, 'machine', kind='wall')
     p.box('Green', (5.96, .05, 3.56), (0, .0, 0), bevel=.012, seg=1)
+    rect_frame(p, 'Green', 6.0, 3.6, [(.015, 0), (0, -.015), (0, -.2), (.02, -.22), (.1, -.22), (.12, -.2), (.12, -.12)], y0=0, zc=0)      # the frame round the front, here because the front needs all of its texture
+    b = p.bm(''); b.normal_update(); bmesh.ops.delete(b, geom=[f for f in b.faces if len(f.verts) == 4 and .3 < f.normal.y < .99 and -.1 < f.calc_center_median().y < -.03], context='FACES')      # its inside, against the sheet
     for z in (-1.1, 1.1): p.box('Green', (5.5, .12, .2), (0, .08, z), bevel=.025, seg=1)
     p.box('Green', (.2, .11, 1.98), (0, .075, 0), bevel=.025, seg=1)
     p.box('Dark', (1.0, .3, .7), (-1.1, .17, -.1), bevel=.03, seg=1)                          # cable box, its lid held by four screws

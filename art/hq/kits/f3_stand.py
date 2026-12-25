@@ -95,14 +95,16 @@ def stand_body():
 
 def stand_wheel():
     p = piece('PedestalWheel', 1600, 'hand', ''); K, R = 'Wheel', 'Rim'
-    p.torus(R, .75, .075, (0, W0, Z0), axis='Y', seg=38, side=11)
-    for i in range(5):                                       # one soft S-bow, each section square to the path, so it does not kink
-        a = TAU * i / 5 + TAU / 4; rings = []; path = lambda r: (lambda b: (math.cos(b) * r, math.sin(b) * r))(a + .27 * math.sin((r - .13) / .59 * math.pi))
-        for r, w, t, dy in ((.13, .105, .1, .0), (.23, .064, .058, .02), (.34, .052, .046, .03), (.46, .05, .043, .03), (.58, .054, .045, .018), (.655, .066, .049, .009), (.72, .088, .056, .002)):
+    p.torus(R, .75, .075, (0, W0, Z0), axis='Y', seg=36, side=10)
+    prof = ((.135, .078, .075, .002), (.3, .054, .048, .028), (.42, .049, .043, .032), (.495, .05, .043, .029), (.56, .052, .044, .022), (.615, .057, .047, .014), (.66, .068, .052, .007), (.7, .082, .055, .002), (.745, .1, .055, 0))
+    for i in range(5):          # one soft S-bow, rings closest where it bends most. The last ones turn to face the rim, so the spoke spreads into the steel all round and shows no end
+        a = TAU * i / 5 + TAU / 4; rings = []; path = lambda r: (lambda b: (math.cos(b) * r, math.sin(b) * r))(a + .27 * math.sin((r - .13) / .59 * math.pi) if r < .72 else a - .27 * math.pi / .59 * (r - .72))
+        for r, w, t, dy in prof:
             (x, z), (x0, z0), (x1, z1) = path(r), path(r - .02), path(r + .02); q = math.hypot(x1 - x0, z1 - z0); c, n = (x1 - x0) / q, (z1 - z0) / q
+            m = min(1, max(0, (r - .6) / .1)); m = m * m * (3 - 2 * m); c, n = c * (1 - m) + x / r * m, n * (1 - m) + z / r * m; q = math.hypot(c, n); c, n = c / q, n / q
             rings.append([(x - n * w * math.cos(k), W0 + dy + t * math.sin(k), Z0 + z + c * w * math.cos(k)) for k in [TAU * j / 8 for j in range(8)]])
         loft(p, K, [k[::-1] for k in rings])
-    p.lathe(K, [(.07, -.15), (.11, -.148), (.155, -.13), (.178, -.1), (.182, .1)], (0, W0, Z0), axis='Y', seg=21); p.lathe('Brass', [(0, -.178), (.05, -.172), (.085, -.15), (.092, -.12)], (0, W0, Z0), axis='Y', seg=12)
+    p.lathe(K, [(.07, -.15), (.11, -.148), (.155, -.13), (.178, -.1), (.182, .1)], (0, W0, Z0), axis='Y', seg=19); p.lathe('Brass', [(0, -.178), (.05, -.172), (.085, -.15), (.092, -.12)], (0, W0, Z0), axis='Y', seg=11)
     return metres(p)
 
 
@@ -125,7 +127,7 @@ def scale_ink():
     return picture('StandInk', m), box
 
 
-def enamel(nb, seed=0.0, inks=(), marks=(), weeps=(), mid=(0, 4.73), half=(.4, .5)):
+def enamel(nb, seed=0.0, inks=(), marks=(), weeps=(), damp=(), mid=(0, 4.73), half=(.4, .5)):
     """Cream vitreous enamel: yellowed from the edges in, wiped where people read it, blue-black where it broke."""
     pos = x, y, z = studs(nb); fr = nb.smooth(nb.nrm()[1], -.8, -.95); fine, big = nb.noise(80, 5, .6, seed=seed + 1.0), nb.noise(8, 6, .62, seed=seed)
     col = nb.mixc(big, [c * .74 for c in CREAM], CREAM); col = nb.mixc(nb.smooth(fine, .55, .8, 0, .25), col, [c * .55 for c in CREAM]); rr = nb.add(.24, nb.mul(fine, .18)); h = nb.mul(nb.noise(60, 3, .5, seed=seed + 2.0), .06)
@@ -133,8 +135,10 @@ def enamel(nb, seed=0.0, inks=(), marks=(), weeps=(), mid=(0, 4.73), half=(.4, .
     col = nb.mixc(old, col, (.17, .115, .052)); rr = nb.mixf(old, rr, .55)
     for im, box in inks: m = nb.mul(xz(nb, im, *box), fr); col = nb.mixc(nb.mul(m, .96), col, (.014, .013, .012)); rr = nb.mixf(m, rr, .65); h = nb.add(h, nb.mul(m, -.45))
     if weeps: w = nb.mul(runs(nb, pos, weeps, seed), fr); col = nb.mixc(w, col, (.2, .085, .032)); rr = nb.mixf(w, rr, .85)
+    if damp:                                                                                  # water stands on the frame: brown from below, thin at the top, never an edge
+        w = nb.mul(spots(nb, pos, damp, seed + 9, .75), fr); w = nb.mul(w, nb.add(.55, nb.mul(fine, .8))); col = nb.mixc(nb.mul(w, .85), col, nb.mixc(fine, (.11, .043, .016), (.27, .125, .05))); rr = nb.mixf(w, rr, .85)
     d, rough = field(nb, pos, marks, seed); d = least(nb, d, nb.sub(nb.add(2.3, nb.mul(rough, .9)), nb.mul(nb.edge(.003, .02, .2), .7)))
-    col, rr, met, h = broken(nb, col, rr, 0.0, h, d, seed, primer=(.03, .035, .05), deep=.3)
+    col, rr, met, h = broken(nb, col, rr, 0.0, h, d, seed, primer=(.09, .05, .03), deep=.22, stain=.75)
     g = nb.mul(nb.smooth(nb.sub(1.0, nb.ao(.02)), .25, .7), .7); return nb.mixc(g, col, (.03, .025, .018)), nb.mixf(g, rr, .85), met, h
 
 
@@ -153,13 +157,14 @@ def stand_specs(name, s, q):
                                     rust=[(-.36, 2.86, .5, .03, .8), (.3, 2.74, .34, .025, .7), (0, 1.8, .4, .03, .5)] if not B else [(.38, 2.86, .62, .03, .8), (-.2, 2.74, .3, .025, .6)],
                                     stains=[((.655 * math.cos(a), .655 * math.sin(a), .13), (.15, .15, .06), v) for a, v in zip([TAU * i / 6 + TAU / 12 for i in range(6)], (.6, .9, .5, .85, .7, .5) if not B else (.9, .5, .8, .5, .6, .9))])),
                 'Bolt': (nut, dict(seed=q + 3, base=SGREEN)), 'Steel': (bare_steel, dict(seed=q + 5, rusty=.15)),
-                'Brass': (yellow_metal, dict(seed=q + 4, dull=.7, green=[((-.42, .1, 4.18), (.14, .14, .1), .55), ((.4, -.36, 1.9), (.12, .08, .09), .7)] if not B else [((.44, .1, 4.2), (.12, .14, .12), .55), ((-.38, -.36, 2.1), (.12, .08, .09), .7)]))}
+                'Brass': (yellow_metal, dict(seed=q + 4, dull=.7, fade=True, green=[((-.36, .1, 4.13), (.34, .3, .12), .7), ((-.48, .1, 4.3), (.09, .3, .3), .55), ((.3, -.34, 1.84), (.26, .25, .1), .6)] if not B else [((.5, .1, 4.52), (.09, .3, .42), .65), ((-.2, -.34, 2.24), (.3, .25, .08), .55)]))}
     if name == 'PedestalWheel':
         hub = [((0, W0 - .05, Z0), (.2, .22, .2), .7)]
         return {'Wheel': (coat, dict(base=RED, seed=q, gloss=.28, wear=.5, rough_cast=.2, primer=(.2, .16, .1), stain=.2, deep=.22, dust=.35, streaks=.25, grease=hub, marks=[((.36 if B else -.3, W0 - .03, Z0 + .22), (.05, .06, .05), .9), ((.1, W0, Z0 - .5), (.05, .06, .06), .8)])),
                 'Rim': (bare_steel, dict(seed=q + 2, rusty=.75, bright=[((x, W0 - .05, Z0 + z), (.24, .1, .24), 1.0) for x, z in grip])), 'Brass': (yellow_metal, dict(seed=q + 4, bright=[((0, W0 - .17, Z0), (.08, .05, .08), .8)]))}
-    chip = [((.4, .15, 4.19), (.07, .05, .06), .7)] if not B else [((-.41, .15, 5.02), (.05, .05, .08), .7)]
-    return {'Scale': (enamel, dict(seed=q, inks=[scale_ink()], marks=chip, weeps=[(-.33, 5.2, .16, .02, .7), (.36, 5.16, .1, .02, .6)] if not B else [(.35, 5.18, .13, .02, .7)])), 'Plate': (enamel, dict(seed=q + 5, mid=(0, 2.02), half=(.4, .19), marks=[((.34 if B else -.35, -.39, 1.95), (.05, .04, .05), .8)])),
+    chip = [((-.36, .15, 5.14), (.024, .04, .03), .7)] if not B else [((.425, .15, 4.7), (.016, .04, .035), .7)]
+    damp = [((-.2, .15, 4.165), (.3, .1, .045), .9), ((.38, .15, 4.17), (.12, .1, .075), .8)] if not B else [((.12, .15, 4.165), (.4, .1, .035), .8), ((-.42, .15, 4.25), (.035, .1, .16), .8)]
+    return {'Scale': (enamel, dict(seed=q, inks=[scale_ink()], marks=chip, damp=damp, weeps=[(-.36, 5.13, .3, .02, .75), (.3, 5.2, .1, .02, .5)] if not B else [(.425, 4.69, .3, .016, .75), (-.2, 5.24, .14, .02, .5)])), 'Plate': (enamel, dict(seed=q + 5, mid=(0, 2.02), half=(.4, .19), marks=[((-.05, -.39, 1.838), (.022, .04, .013), .7)] if not B else [((.385, -.39, 2.05), (.013, .04, .022), .7)], damp=[((-.08, -.39, 1.84), (.2, .1, .035), .85)] if not B else [((.12, -.39, 1.85), (.16, .1, .03), .8)], weeps=[] if not B else [(.38, 2.05, .13, .014, .7)])),
             'Brass': (yellow_metal, dict(seed=q + 7, dull=.6, bright=[((-.1, .03, 4.72), (.14, .1, .07), .8)]))}
 
 

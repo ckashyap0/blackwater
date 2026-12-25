@@ -70,11 +70,11 @@ def coat(nb, base, seed=0.0, gloss=.36, wear=.5, marks=(), rust=(), stains=(), l
     return broken(nb, col, rr, met, h, nb.add(d, nb.mul(oil, 2.0)), seed, primer=primer, deep=deep, stain=stain)
 
 
-def yellow_metal(nb, seed=0.0, bright=(), green=(), dull=.8):
+def yellow_metal(nb, seed=0.0, bright=(), green=(), dull=.8, fade=False):
     pos = studs(nb); fine, big = nb.noise(90, 5, .6, seed=seed), nb.noise(12, 6, .65, seed=seed + 3.0); ring = nb.noise(60, 4, .6, stretch=(1, 1, .2), seed=seed + 5.0)
     hand = spots(nb, pos, bright, seed + 2, .5) if bright else 0.0; old = nb.mul(nb.mul(nb.smooth(nb.add(big, nb.mul(nb.sub(fine, .5), .35)), .28, .56), nb.add(dull, .12)), nb.sub(1.0, nb.mul(hand, .95))); g = nb.mul(nb.smooth(nb.sub(1.0, nb.ao(.02)), .2, .65), .85)
     col = nb.mixc(ring, (.33, .21, .07), (.52, .36, .14)); col = nb.mixc(old, col, nb.mixc(fine, (.055, .034, .016), (.16, .1, .04))); col = nb.mixc(nb.mul(hand, .5), col, (.68, .5, .22)); rr = nb.add(nb.mixf(hand, nb.mixf(old, .36, .56), .2), nb.mul(ring, .1)); met = .88; h = nb.mul(ring, .1)
-    if green: v = spots(nb, pos, green, seed + 6, 1.0); crust = nb.noise(80, 6, .7, seed=seed + 53); v = nb.smooth(nb.add(v, nb.mul(nb.sub(crust, .5), 1.4)), .3, .7); col = nb.mixc(v, col, nb.mixc(crust, (.03, .1, .07), (.13, .27, .195))); rr = nb.mixf(v, rr, .88); met = nb.mixf(v, met, .05); h = nb.add(h, nb.mul(v, nb.mul(crust, 1.2)))
+    if green: v = spots(nb, pos, green, seed + 6, 1.0); crust = nb.noise(80, 6, .7, seed=seed + 53); v = nb.mul(nb.smooth(nb.add(v, nb.mul(nb.sub(crust, .5), .9)), .02, 1.05), .85) if fade else nb.smooth(nb.add(v, nb.mul(nb.sub(crust, .5), 1.4)), .3, .7); col = nb.mixc(v, col, nb.mixc(crust, (.03, .1, .07), (.13, .27, .195))); rr = nb.mixf(v, rr, .88); met = nb.mixf(v, met, .05); h = nb.add(h, nb.mul(v, nb.mul(crust, 1.2)))
     return nb.mixc(g, col, (.026, .019, .011)), nb.mixf(g, rr, .6), nb.mixf(g, met, .1), h
 
 
@@ -281,7 +281,7 @@ def soften(p, width=.013):
             if suf != '_Water' and look[f] and look[g]: es.append(e)
         whole = sum(e.calc_length() for e in b.edges if len(e.link_faces) == 2 and e.is_convex and math.degrees(e.calc_face_angle(0)) > 12); es.sort(key=lambda e: -e.calc_length()); left = sum(e.calc_length() for e in es); keep = []
         for e in es:                                                                # longest first, and stop where the bar's 2% is met: triangles go to edges you notice
-            if left < whole * {'SamplePointBoard': .006, 'WashTableBody': .008}.get(p.name, .012): break
+            if left < whole * {'SamplePointBoard': .006, 'WashTableBody': .008, 'BreakerHandle': .008}.get(p.name, .012): break
             keep.append(e); left -= e.calc_length()
         es = keep
         if es: bmesh.ops.bevel(b, geom=es, offset=width * STUD, segments=1, affect='EDGES', profile=.5, clamp_overlap=True, material=-1)
@@ -293,7 +293,7 @@ def cull(p):
     for suf, b in p.parts.items():
         if suf in ('_Glass', '_Water', '_Tubes'): continue
         b.normal_update(); bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 4]); b.faces.index_update()
-        if p.name == 'BreakerHandle': bmesh.ops.dissolve_degenerate(b, dist=.0015 * STUD, edges=b.edges[:]); b.faces.index_update()      # slivers get no room on the texture
+        if p.name == 'BreakerHandle': bmesh.ops.dissolve_degenerate(b, dist=.006 * STUD, edges=[e for e in b.edges if all(abs(v.co.z) > .73 * STUD for v in e.verts)]); b.faces.index_update()      # slivers at the plate's corners get no room on the texture
         me = bpy.data.meshes.new('cull'); b.to_mesh(me); me.calc_loop_triangles(); o = bpy.data.objects.new('cull', me); o['kind'] = 'wall' if p.kind == 'wall' or p.name.startswith('SamplePoint') and suf != '_Crate' else 'floor'
         gone = occluded_faces([o]).get(o, set()); b.faces.ensure_lookup_table(); dead = [b.faces[i] for i in gone if not (p.name == 'GaugeCase' and p.slots[suf][b.faces[i].material_index] == 'Face')]
         if dead: bmesh.ops.delete(b, geom=dead, context='FACES')
