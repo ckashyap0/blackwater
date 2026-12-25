@@ -198,3 +198,101 @@ Steps for motion:
 - **Mistake in the first version, fixed:** two narrow 12 degree beams (at least one by the south tank) were opened to 100 degrees as if they were hall lamps. They now stay as they are.
 - Checked by numbers in Play (`tools/studio/r61/step_check.luau`): 42 lamps change as listed, all go back when the light is off.
 - **Next, once someone has clicked into Studio's 3D view (about 3 minutes):** take the turn, start Play, `bash tools/studio/r61/round.sh v2`. It stops at once if nothing draws, otherwise it makes `tasks/r61_pictures/hall_three.jpg` (old, first version, new) and prints the average colour of each. Check signs, Marty and the blackout, tune if needed, send it to the lead.
+
+## Darker version SEEN in Play (motion, 24 December, 3:55 PM). Game v1963, light off, not published
+- **Picture for Chinmay:** `tasks/r61_pictures/hall_three.jpg` (old, first version, new; torch off, HUD hidden).
+- Two rounds. After the first, the stairs were still the brightest thing in view and the mezzanine had lost about 80 % of its light. Changed: hall lamps 1.8 (was 1.55), stairs .6 and south tank 1.4 (both were .95). `F3HallLook` is 8,931 characters in git and Studio.
+- Average picture brightness (red channel), first version to new: entrance 45 to 23, south end 78 to 33, mezzanine 14 to 4, black water 9 to 4. **So it is about half as bright or less, more than the third that was asked for;** part of that is the yellow being gone. To the eye the hall still reads.
+- Looked at: BYPASS HATCH and FILTER 4 signs as readable as in the first version, Marty (still copy) clear at the far end, black water wall clear, blackout as dark as before, yellow gone.
+- Weak spots: the mezzanine deck under your feet is almost black without the torch, and the south tank's repeated paint still shows a little.
+- Not tested: frame cost of this version (same lamps, reach and cone as the measured one), a real chase, two players, a phone, the published game.
+- The save jumped from v1929 to v1963: the versions between are not from motion.
+- Next: Chinmay's yes or no on the picture. Then step 5.
+
+## ON for players, real chase played (motion, 24 December, 4:45 PM). Game v1968, not published
+- **Approved** by Chinmay in the lead chat ("your pick for 1"). `F3HallLook` (8,805 characters) is on for everybody in the filter bed hall. **Off switch:** workspace attribute `BWHallLook` = false. Scripts from before: `ServerStorage.BackupR61.BeforeOn`.
+- `FiltrationController` in Studio (20,391) also has floor3's breaker panel lamps (two lines, not on main yet). Only a comment line was changed there. **Never write main's copy over it** until floor3's branch is merged.
+- **Real hunts, one player, torch on** (`tasks/r61_pictures/chase_torch.jpg`: hall floor, mezzanine, blackout). Hunts were started with the debug command; everything after that was his own code.
+  - Marty is easy to see from the drop on, from the floor and the mezzanine. Drop to catch took about 3 to 4 seconds against a player who stands still.
+  - Five catches: death scene, back to the checkpoint alive, the hall light unchanged through all of it.
+  - Hiding in the west hall closet with a real E press: he searched 23 s, did not find the player, climbed away. That closet is outside the lit area. The mezzanine closet is inside it and looks the same from inside with the light on or off.
+  - Blackout: exposure .19 as with the old light. After the fourth breaker the light comes back over about 5 s.
+  - Black water ran to the sump lamp (19.7 studs to 0 in 7.5 s). No script errors.
+- **Trap: the tier.** Studio ran slowly and `LightingTiersController` dropped this PC to tier 2 by itself. There the hall lamps keep the old reach (42) and cone, as agreed for weak devices, so the hall floor is much darker. **Slow PCs count as weak devices too.** For pictures or timing set `BWForceTier` = 1 in the playtest first. The hiding, blackout and black water checks ran before I noticed, so probably on tier 2; the floor and mezzanine chases and the timing were repeated on tier 1.
+- **Frame time on tier 1, four pairs per spot, average of the middle ms:** mezzanine 18.8 off, 19.5 on; south 19.0 off, 19.3 on; door 20.6 off, 20.6 on. Graphics time at most .3 ms more. Single readings differ by up to 2 ms, so the .7 is not proven real. Triangles seen are the same on and off: 1.64 M, 1.34 M, 1.22 M.
+- Those are far more triangles than on 23 December (.87 M at the mezzanine). Not from the light, cause not looked into. The view directions and the stage differ, so compare the same spot before drawing a conclusion.
+- Not tested: two players, a phone, the published game, a player who runs away from him.
+- Tools: `chase.py`, `eyes.luau`, `power.luau`, `water.luau`, `contact.py`.
+
+## Why Floor 3 shows twice the triangles of 23 December (motion, 24 December, 5:16 PM). Read only, nothing saved
+**Short answer:** Studio is drawing what walls hide. That fits every number below. What switched the hiding off is NOT found.
+
+Same eight spots, directions, stage Arrival, `BWForceTier` 1, hall light off, same Studio process as the 23 December evening reading (started 23 December 1:54 PM). Millions of triangles, seen + shadow, then draw calls seen.
+
+| Spot | 23 Dec, 7:31 PM | 24 Dec, about 5:03 PM |
+|---|---|---|
+| Hall from the mezzanine | .87 + 1.33, 439 | 1.66 + 1.45, 1343 |
+| Mezzanine, west corner | 1.10 + 1.12, 524 | 1.82 + 1.06, 1516 |
+| Hall floor, south end | .53 + 1.30, 295 | 1.36 + 1.18, 1181 |
+| Just inside the door | 1.00 + .02, 474 | 1.23 + .05, 692 |
+| Dosing room | .18 + 2.27, 138 | .76 + 2.14, 597 |
+| Lab | .39 + .03, 251 | 1.39 + .05, 883 |
+| Landing | .41 + 1.47, 373 | 1.76 + 1.49, 1059 |
+| Bypass chamber | .03 + 1.01, 27 | .62 + 1.04, 837 |
+
+- **Wall test** (`wall_test.luau`, Floor 5 landing): a solid 300 x 300 stud wall 6 studs in front of the camera changed nothing: 1.35 M before, 1.35 M behind it. So hidden things are drawn. There is no such test from 23 December, so that hiding worked then is an inference: the closed bypass chamber showed only .03 M and 27 draw calls, now .62 M and 837.
+- Closed rooms grew most, shadows hardly changed. That also points at hidden things, not at new or heavier models.
+- **Ruled out:** the hall light (off here), the graphics tier (forced), an old floor or the yard still loaded (only Level3, the lift and the preload copies were there). The preload copies (`BW_Warm_*`) cost nothing in the lab and the bypass chamber. Their reading at the mezzanine is not usable: the floor was still loading.
+- Floor 5 is up as well (landing .10 to 1.32 M), but Ryan's agents changed that floor since, so it proves little.
+- Not known: whether players' own Roblox does this too, and whether a Studio restart cures it. Studio had been open 27 hours. Its log shows no graphics reset in the lines searched.
+- **Bar line P3 cannot be judged in this state.** Do not compare today's absolute numbers with 23 December. Old and new models can still be compared with each other in one playtest, for what they add with nothing hidden.
+- **Next check, about 10 minutes:** restart Studio, run `wall_test.luau`, read the eight spots again. Numbers back near 23 December: it was this Studio run. Still high: something in the place changed, look there next.
+- A first test that took groups of Floor 3 out and put them back broke the floor on that playtest's screen; its numbers were thrown away and the script deleted.
+
+### After a Studio restart: still double (motion, 24 December, 5:44 PM). Read only, nothing saved
+Studio closed and started again at 5:34 PM (same version, 0.751.0.7511598). Same spots, directions, stage and tier, hall light off. **It was not that Studio run.**
+
+| Spot | Seen + shadow (M), draw calls seen |
+|---|---|
+| Hall from the mezzanine | 1.69 + 1.27, 1012 |
+| Mezzanine, west corner | 1.88 + 1.10, 1175 |
+| Hall floor, south end | 1.37 + 1.27, 870 |
+| Just inside the door | 1.22 + .07, 624 |
+| Dosing room | .77 + 2.26, 493 |
+| Lab | 1.40 + .06, 768 |
+| Landing | 1.78 + 1.59, 874 |
+| Bypass chamber | .62 + 1.12, 684 |
+
+- **Wall test on Floor 3:** mezzanine 1.73 M open, 1.70 M behind the wall; landing 1.78 and 1.77 M. The wall hides next to nothing.
+- What the restart did change: fewer draw calls (mezzanine 1343 to 1012) and less texture memory (about 350 to 225 MB). Why was not looked into.
+- **Cause still not found.** Left over: something in the place changed after 7:35 PM on 23 December, or Roblox changed a setting on its side without a new Studio version.
+- **Check next, in this order:** (1) `wall_test.luau` in a Play of an empty baseplate with a few hundred meshes behind the wall. Wall hides nothing there either: it is Roblox or this PC, not our game. (2) If the wall does hide things there: compare the place with a separate copy of v1917 (never roll the Game back), first the `Lighting` and `Workspace` settings, then the client scripts changed since (`LightingTiersController`, `AssetWarmupController`, `LoadingScreen`). (3) The same count in the published game, to know whether players are affected.
+- **P3 stays open.** 23 December's numbers are no fair limit until this is settled. Standing still at the mezzanine is 2.96 M now against 2.20 M then.
+
+### CAUSE FOUND: one Highlight directly under Workspace (motion, 24 December, evening). Read only, nothing saved
+**A `Highlight` whose parent is `Workspace` itself switches off occlusion culling for the whole screen, even with `Enabled` false and no `Adornee`.** Ours is `Workspace.FocusEdge`, the white outline of the interact prompt. The live client script `InteractionController`, lines 29 to 30, puts it there at start-up: `self._edge=self._focus.FocusEdge:Clone()`, `self._edge.Parent=workspace`.
+
+Same playtest, tier 1, hall light off, everything else untouched. Seen triangles in M, middle frame time in ms (average of 4 readings out, 3 or 4 in):
+
+| Spot | 23 Dec | Highlight in Workspace | Highlight moved out | ms in | ms out |
+|---|---|---|---|---|---|
+| Hall from the mezzanine | .87 | 1.73 | .87 | 21.5 | 19.0 |
+| Mezzanine, west corner | 1.10 | 1.90 | 1.10 | 21.5 | 19.3 |
+| Hall floor, south end | .53 | 1.40 | .53 | 19.9 | 17.3 |
+| Just inside the door | 1.00 | 1.22 | 1.00 | 20.1 | 18.2 |
+| Dosing room | .18 | .78 | .17 | 21.7 | 20.1 |
+| Lab | .39 | 1.40 | .39 | 20.2 | 18.0 |
+| Landing | .41 | 1.78 | .41 | 23.8 | 20.8 |
+| Bypass chamber | .03 | .62 | .03 | 18.3 | 16.9 |
+
+- Switched back and forth on one screen, it follows every time (`tools/studio/r61/highlight_test.luau`). So the empty baseplate and the v1917 copy were not needed and not run.
+- It is one script for the whole game, so every floor pays, not only Floor 3. Only Floor 3 was measured with the Highlight out.
+- **Proposed fix, one line, NOT made:** line 30 to `self._edge.Parent=game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")`. A Folder in Workspace, the camera, the outlined part and ReplicatedStorage work as well: culling stays on in all five, idle and while outlining. Seen in Play: the outline looks the same from Workspace, a Folder, the part, PlayerGui and ReplicatedStorage.
+- **Owner of the fix: Ryan's agent.** They claimed the client interaction controller tonight. `ReplicatedStorage.BW_TMP_OldInteract` (a leftover copy) has the same line.
+- Rule for everybody: never parent a `Highlight` straight to `Workspace`. The outlines in `ObjectiveController` sit inside their own models, that is fine.
+- **P3 can be judged again**, with 23 December's numbers, once the line is changed. Until then take the Highlight out in the playtest first.
+- NOT tested: the changed script itself with a real prompt, a phone, two players, the published game.
+- The published build is probably not affected (inferred): it is from about 10 December, and `FocusEdge` is in no git version of our scripts. When exactly it came in is not known, some time after 7:35 PM on 23 December by the numbers.
+- **Check by a person after the next publish:** join in the Roblox app, stand on the Floor 3 landing with the back to the lift, press Shift+Ctrl+F2 (graphics overlay) and read the triangle count of the scene. Do the same facing a wall from close by: it must drop clearly. If it hardly drops, culling is off.
+- Source: a developer forum report of 10 June 2026 (thread 3561186, "Occlusion culling only working in certain experiences"); not confirmed by Roblox staff there, confirmed here by measuring.
+- **The ms columns are rough:** a Blender bake was running and the processor stood at 100% when the readings began. Out was faster at all eight spots, but measure the gain again on a quiet PC. The triangle counts do not depend on that.

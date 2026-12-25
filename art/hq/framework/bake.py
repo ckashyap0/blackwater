@@ -109,6 +109,7 @@ def finish_prop(p, col, *, legacy_glass=True):
         name = p.name + suf
         me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
         o = bpy.data.objects.new(name, me); col.objects.link(o)
+        o['unfold'] = bool(getattr(p, 'unfold', False))
         o['tdens'] = float(p.weight); o['kind'] = p.kind; o['glass'] = glass; o['note'] = p.notes.get(suf, '')
         if glass:
             me.materials.append(GLASSMAT[p.glass_kind.get(suf, 'plain')])
@@ -334,6 +335,41 @@ def occluded_faces(objects):
     return result
 
 
+def unfold_island(me, uv, island):
+    """Split an island whose faces land on each other (a jagged break folds over itself). Faces are laid down one by one, largest first;
+    a face that would cover another one starts or joins the next layer. Connected faces of a layer stay together. For props with .unfold."""
+    tris = {}
+    for i in island:
+        q = [uv[li].uv.copy() for li in me.polygons[i].loop_indices]
+        tris[i] = [(q[0], q[k], q[k + 1]) for k in range(1, len(q) - 1)]
+    def apart(a, b):
+        for s, t in ((a, b), (b, a)):
+            for k in range(3):
+                e = s[(k + 1) % 3] - s[k]; n = Vector((-e.y, e.x))
+                if n.length < 1e-9: continue
+                n.normalize(); u = [n.dot(v) for v in s]; w = [n.dot(v) for v in t]
+                if max(u) <= min(w) + 1e-5 or max(w) <= min(u) + 1e-5: return True
+        return False
+    layers = []
+    for i in sorted(island, key=lambda i: -me.polygons[i].area):
+        for layer in layers:
+            if all(apart(a, b) for j in layer for a in tris[i] for b in tris[j]):
+                layer.append(i); break
+        else: layers.append([i])
+    if len(layers) == 1: return [island]
+    out = []
+    for layer in layers:                          # faces of one layer that share no edge are pieces of their own
+        left = set(layer); edges = {i: set(me.polygons[i].edge_keys) for i in layer}
+        while left:
+            part = [left.pop()]
+            for i in part:
+                near = [j for j in left if edges[i] & edges[j]]
+                part += near; left -= set(near)
+            out.append(part)
+    log('unfold: one island of %d faces in %d layers, %d pieces' % (len(island), len(layers), len(out)))
+    return out
+
+
 def unwrap_and_pack(objs, output_size=None, bake_size=None):
     """Smart project per object, islands at true size x weight, then one shared skyline pack of all islands.
     Tiny islands (bolt faces, letter sides, lens rims) of one object and one surface share one spot (stacked):
@@ -359,6 +395,8 @@ def unwrap_and_pack(objs, output_size=None, bake_size=None):
             return abs(sum(pts[i].x * pts[(i + 1) % len(pts)].y - pts[(i + 1) % len(pts)].x * pts[i].y for i in range(len(pts)))) / 2
         kind = o['kind']
         islands = mesh_utils.mesh_linked_uv_islands(me)
+        if o.get('unfold'):
+            islands = [part for island in islands for part in unfold_island(me, uv, island)]
         if hq and 'patterns' in o:
             # Keep developed garment panels rectangular. Smart Project cuts across
             # draped folds and can give the hidden lining as much space as the front.
@@ -391,12 +429,13 @@ def unwrap_and_pack(objs, output_size=None, bake_size=None):
             elif kind == 'floor' and nv.z < -.8 and cz < .004: f = .15
             elif kind == 'ceiling' and nv.z > .8: f = .2
             elif kind == 'floor' and nv.y > .8: f = .6
+            low = f < 1                # before the next step: it scales nearly every flat island to just under 1
             if hq:
                 # Restore the area lost to projection. Weight after this step, including hidden faces.
                 projected = sum(pa(i) for i in isl)
                 if projected > 1e-15:
                     f *= w * math.sqrt(a3 / projected)
-            if f < 1 or sw < .5:
+            if low or sw < .5:
                 hidden.update(isl)     # deliberately low-texel faces (against the wall, linings)
             f *= sw
             if f != 1:

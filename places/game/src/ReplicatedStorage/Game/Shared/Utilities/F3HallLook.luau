@@ -1,14 +1,12 @@
 --!strict
--- (R61) A sample of new light for ONE room, Floor 3's filter bed hall. OFF by default, and Studio only until Chinmay says yes.
--- To look: set the workspace attribute BWHallLook = true (before or during a playtest) and stand in the hall.
+-- (R61) The light of ONE room, Floor 3's filter bed hall. ON for everybody (Chinmay, 24 December 2026).
+-- To turn it off: set the workspace attribute BWHallLook = false (in the place, or during a playtest).
 -- FiltrationController owns Floor 3's fog, grade, specular and hall lamps, so it calls this; nothing else does. The look
 -- blends in over the hall's edge and back out as you leave, and gives way to a blackout (hall power), the fan room fumes
 -- and camera cuts. Config.RuntimeLighting and the saved lamps are never changed: every value found is put back.
 local Lighting = game:GetService('Lighting')
-local RunService = game:GetService('RunService')
 local MobilePerf = require(script.Parent.MobilePerf)
 
-local STUDIO = RunService:IsStudio()
 local SWITCH = 'BWHallLook'
 
 -- the hall in authored coordinates, and how far outside it the look fades (studs)
@@ -24,17 +22,14 @@ local LOOK = {
 	-- the high bays hang 41 studs up and were set to reach 46, so almost no light got to the floor. Brightness is
 	-- times the saved lamp; the middle one is the hall's main pool
 	Main = { At = Vector3.new(0, -250.9, -167.5), Brightness = 2.4, Range = 85 },
-	Bays = { Brightness = 1.55, Range = 75 },
+	Bays = { Brightness = 1.8, Range = 75 },
 	-- the bays over the entrance stairs and round the south tank sit lowest: both looked flooded with light
 	Low = {
-		Brightness = 0.95,
-		At = {
-			Vector3.new(0, 0, -92),
-			Vector3.new(90, 0, -91),
-			Vector3.new(-90, 0, -91),
-			Vector3.new(-38, 0, -185),
-			Vector3.new(-38, 0, -232),
-		},
+		{ X = 0, Z = -92, Brightness = 0.6 },
+		{ X = 90, Z = -91, Brightness = 0.6 },
+		{ X = -90, Z = -91, Brightness = 0.6 },
+		{ X = -38, Z = -185, Brightness = 1.4 },
+		{ X = -38, Z = -232, Brightness = 1.4 },
 	},
 	BayColor = Color3.fromRGB(232, 212, 180), -- plain warm white; the saved lamps are yellow-orange (215, 172, 91)
 	WorkColor = Color3.fromRGB(255, 226, 190),
@@ -109,9 +104,9 @@ function M.new(
 				if parent.Name == 'HBLight' and light.Range >= 42 and light.Angle > 30 then -- not the narrow beams
 					local bay = if (at - LOOK.Main.At).Magnitude < 2 then LOOK.Main else LOOK.Bays
 					wide, gain = math.max(light.Range, bay.Range), bay.Brightness
-					for _, low in LOOK.Low.At do
+					for _, low in LOOK.Low do
 						if math.abs(at.X - low.X) < 2 and math.abs(at.Z - low.Z) < 2 then
-							gain = LOOK.Low.Brightness
+							gain = low.Brightness
 						end
 					end
 				elseif parent.Name == 'LampLight' then
@@ -222,7 +217,7 @@ function M.Step(
 	thin: number,
 	hallThin: number
 )
-	local on = STUDIO and workspace:GetAttribute(SWITCH) == true
+	local on = workspace:GetAttribute(SWITCH) ~= false
 	if not on and state.k == 0 then
 		return
 	end
