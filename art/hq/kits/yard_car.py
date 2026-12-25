@@ -335,7 +335,7 @@ def chrome():
         p.rod(c, [(sx*3.13, 3.1, -2.2), (sx*3.3, 3.22, -2.24), (sx*3.45, 3.32, -2.26)], .03, 8)        # mirror stalk and shell
         p.bx(c, (sx*3.38, 3.2, -2.38), (sx*3.9, 3.56, -2.2), .075, 3)
         # headlamp ring: stands on the backing, its lip .09 in front of the lens (R65: the lens used to stick out of it)
-        p.disc_z(c, (sx*2.42, 2.13, -7.675), [(.36, .0), (.36, .2), (.352, .247), (.335, .265), (.316, .252), (.306, .2)], -1, 32)
+        p.disc_z('CarChromeRing', (sx*2.42, 2.13, -7.675), [(.36, .0), (.36, .2), (.352, .247), (.335, .265), (.316, .252), (.306, .2)], -1, 32)
         p.strip(c, [(sx*(2.72+a), 2.05+b, 7.93) for a, b in round_poly([(-.24, -.37), (.24, -.37), (.24, .37), (-.24, .37)], .07, 3)],
                 [(-.03, -.035), (.03, -.035), (.03, .035), (-.03, .035)], (0, 0, 1), closed=True)
     p.strip(c, [(a, 2.08+b, -7.84) for a, b in round_poly([(-1.88, -.4), (1.88, -.4), (1.88, .4), (-1.88, .4)], .06, 3)],
@@ -760,13 +760,13 @@ def lining(nb):
 
 SPILL = dict(emissive=1.2, tint=(1, .9, .74))
 # UV share per surface: faces nobody sees get less of the atlas.
-SURF_W = {'CarBlack': .55, 'CabinCarpet': .6, 'CabinLining': .7, 'WheelDark': .6, 'CarGlass': .15}
+SURF_W = {'CarChromeRing': 2.5, 'CarBlack': .55, 'CabinCarpet': .6, 'CabinLining': .7, 'WheelDark': .6, 'CarGlass': .15}
 
 
 def car_specs():
     side, top = car_masks(); plate, dial = plate_art(), dial_art()
     return {
-        'CarPaint': (carpaint, dict(side=side, top=top)), 'CarChrome': surface(spilled(carchrome), **SPILL), 'CarChrome2': (carchrome, dict(dull=.6)),
+        'CarPaint': (carpaint, dict(side=side, top=top)), 'CarChrome': surface(spilled(carchrome), **SPILL), 'CarChromeRing': surface(spilled(carchrome), **SPILL), 'CarChrome2': (carchrome, dict(dull=.6)),
         'CarBlack': surface(spilled(black_steel), **SPILL), 'CarRubber': surface(spilled(rubber), base=(.022, .022, .022), **SPILL),
         'CarHeadlamp': surface(fluted, base=(.80, .80, .74), ribs=.0085, deep=.35, lamp=(2.42, 2.13, .3, .3), emissive=2.4, tint=(1, .9, .74)),
         'CarReverse': surface(fluted, base=(.66, .66, .62), ribs=.005),
