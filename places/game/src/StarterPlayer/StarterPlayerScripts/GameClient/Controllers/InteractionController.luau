@@ -91,7 +91,11 @@ end
 -- (Dec 24 f) aim help: phones as before (Nov 21, Dec 20: 'on iPad/phones it's too specific'), a gamepad a little less
 local TOUCH_SLACK,TOUCH_REACH=1.1,.8
 local PAD_SLACK=.55
+local STEADY=.1 -- s another target has to stay picked before the prompt moves to it
+local PULL,PULL_X,PULL_Y=.5,.1,.09 -- the prompt rests near the middle of the view and only leans towards the thing
+local REST=.009 -- (of the screen's height) moves smaller than this do not move it at all: no shake from walking
 local HOLD_GRACE=.25 -- a hold survives this long without its target in view
+local OutlineBody=require(game.ReplicatedStorage.Game.Shared.Utilities.OutlineBody)
 local Aim=require(game.ReplicatedStorage.Game.Shared.Utilities.InteractAim) -- the one rule for what you look at (server too)
 local function onTouch() return UserInputService.PreferredInput==Enum.PreferredInput.Touch end
 function Controller:_Allow(t)
@@ -137,7 +141,12 @@ function Controller:_Target()
 		return nil
 	end
 	self._lostAt=nil
-	return view and Aim.Pick(view) or nil
+	-- (Dec 25, Ryan: 'make the cursors more stable') a graze past the edge or a neighbour for a frame or two does not move the prompt
+	local t=view and Aim.Pick(view) or nil
+	local now,cur=os.clock(),self._target
+	if t==cur or not cur or not view then self._steadyAt=now;return t end
+	if now-(self._steadyAt or 0)<STEADY and cur.Parent and cur:GetAttribute("EHInteractionEnabled")==true and self:_Allow(cur) and Aim.Keep(view,cur) then return cur end
+	return t
 end
 local TITLES={FanHitbox="DESK FAN",CoverPlate="VENT",VentMouth="VENT",CardSlot="CARD READER",Coins="COINS",RadioSet="RADIO",MartyTalk="MARTY",UploadTerminal="TERMINAL",DialDesk="CONTROL DESK",PanelHitbox="LIFT",WirePanel="WIRE PANEL",RebootButton="CONSOLE",Keycard="KEYCARD"}
 local function caption(t,action)
@@ -209,11 +218,17 @@ function Controller:_Focus(action,amount,dt)
  local center=cam.ViewportSize*.5-game:GetService("GuiService"):GetGuiInset()
  local x,y=center.X,center.Y
  if point.Z>0 then
-  x+=math.clamp(point.X-center.X,-area.X*.19,area.X*.19)
-  if talk then y=math.clamp(point.Y,center.Y-area.Y*.13,center.Y+area.Y*.15) else y+=math.clamp(point.Y-center.Y,-area.Y*.17,area.Y*.17) end
+  if talk then x+=math.clamp(point.X-center.X,-area.X*.19,area.X*.19) else x+=math.clamp((point.X-center.X)*PULL,-area.X*PULL_X,area.X*PULL_X) end
+  if talk then y=math.clamp(point.Y,center.Y-area.Y*.13,center.Y+area.Y*.15) else y+=math.clamp((point.Y-center.Y)*PULL,-area.Y*PULL_Y,area.Y*PULL_Y) end
  end
  if talk then x+=36*s end -- (Marty's face stays clear)
  local goal=Vector2.new(x,y)
+ local restAt,slack=self._restAt,area.Y*REST
+ if restAt and self._screenPos and self._restFor==shown and self._eyeArea==area then
+  local off=goal-restAt
+  goal=off.Magnitude>slack and goal-off.Unit*slack or restAt
+ end
+ self._restAt=goal;self._restFor=shown
  if self._eyeArea~=area then self._eyeArea=area;self._screenPos=nil end
  -- Exact critically damped spring integrated after the camera. Small movements are damped more.
  local last=self._screenPos
@@ -222,10 +237,10 @@ function Controller:_Focus(action,amount,dt)
  else
   local errorV=last-goal
   local step=math.clamp(errorV.Magnitude/math.max(1,area.Y*.095),0,1)
-  local omega=21+37*step*step*(3-2*step)
+  local omega=13+25*step*step*(3-2*step)
   if self._glide and self._glide>0 then
    self._glide=math.max(0,self._glide-dt)
-   omega=math.min(omega,30)
+   omega=math.min(omega,20)
   end
   local v=self._screenVelocity or Vector2.zero
   -- Limit each velocity component as damping changes, so a fast pan can't carry past the goal.
@@ -249,14 +264,17 @@ function Controller:_Focus(action,amount,dt)
    b.Action.Size=UDim2.new(1,-76,0,44);b.Action.Position=UDim2.fromOffset(70,title=="" and 10 or 12)
   end
  end
- b.Position=UDim2.fromOffset(math.round(math.clamp(x-32*s,6,math.max(6,area.X-b.Size.X.Offset*s-6))),math.round(math.clamp(y-32*s,8,math.max(8,area.Y-64*s-6))))
+ b.Position=UDim2.fromScale(math.clamp(x-32*s,6,math.max(6,area.X-b.Size.X.Offset*s-6))/area.X,math.clamp(y-32*s,8,math.max(8,area.Y-64*s-6))/area.Y)
  box.Rise.Size=UDim2.fromScale(1,math.clamp(amount,0,1))
  local pad=UserInputService.PreferredInput==Enum.PreferredInput.Gamepad
  box.Key.Visible=pad;box.Arrow.Visible=not pad
  if pad then box.Key.Text=string.match(self._input:GetPrompt("Interact") or "[X]","^%[(.-)%]") or "X" end
  local mesh=shown
  if shown.Parent and shown.Parent:IsA("Model") and (shown:GetAttribute("EHWholeModel") or (shown.Transparency>=.95 and TITLES[shown.Name] and shown.Parent.Name~="Marty")) then mesh=shown.Parent end
- edge.Adornee=mesh;edge.OutlineTransparency=1-.95*k;edge.Enabled=mesh:IsA("Model") or shown.Transparency<.95
+ -- (Dec 25) one line round the outer part of it, over its own buttons and levers
+ if mesh:IsA("Model") then mesh=OutlineBody.Adornee(mesh) end
+ edge.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
+ edge.Adornee=mesh;edge.OutlineTransparency=1-.95*k;edge.Enabled=mesh~=shown or shown.Transparency<.95
  b.Active=touch and on;b.Visible=true
 end
 function Controller:_Render()
@@ -460,18 +478,6 @@ function Controller:Start()
 	-- (Dec 24 f) drawn after every camera script of the frame: a frame late, the prompt shook against the view
 	RunService:BindToRenderStep("BlackwaterInteract",Enum.RenderPriority.Last.Value-1,function() self:_Render() end)
 	self._scope:Add(function() pcall(function() RunService:UnbindFromRenderStep("BlackwaterInteract") end) end)
-	if RunService:IsStudio() then -- BW_TMP begin
-		local f=Instance.new("BindableFunction");f.Name="BW_TMP_InteractHook";f.Parent=game:GetService("ReplicatedStorage")
-		f.OnInvoke=function(cmd,arg)
-			if cmd=="press" then self._input._focused=true;return self._input:Handle("Interact","Begin","test") end
-			if cmd=="release" then return self._input:Handle("Interact","End","test") end
-			if cmd=="work" then if self._work.mode then self._work.pending=(self._work.pending or 0)+arg end;return self._work.mode end
-			if cmd=="state" then
-				local pos=self._screenPos
-				return self._target and self._target:GetAttribute("EHInteractionId") or "-",self._holding and self._holding.id or "-",math.round((self._progress or 0)*1000)/1000,math.round((self._fade or 0)*100)/100,pos and pos.X or 0,pos and pos.Y or 0,self._player:GetAttribute("EHInteractionState"),self._focus.Box.Rise.Size.Y.Scale
-			end
-		end
-	end -- BW_TMP end
 	self:_Render()
 end
 function Controller:Destroy()

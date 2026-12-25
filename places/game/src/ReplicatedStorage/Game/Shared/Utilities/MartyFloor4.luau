@@ -524,7 +524,7 @@ local function flickerNear(pos,dt)
     local k=math.random()<.35*near and .25 or (1-.6*near*math.random()) -- (Dec 16 flashfix) dips, never to black
     e.obj.Brightness=e.base*k
     -- (Nov 22 d) the tube arcs as it dies over him
-    if k<.3 and os.clock()-(flick.zap or 0)>.45 then flick.zap=os.clock();Fear.Cue('elec',{at=e.pos,vol=.8,near=6,far=70,life=2.5}) end
+    if not Fear.QUIET and k<.3 and os.clock()-(flick.zap or 0)>.45 then flick.zap=os.clock();Fear.Cue('elec',{at=e.pos,vol=.8,near=6,far=70,life=2.5}) end
    end
   end
  end
@@ -593,6 +593,14 @@ local function martyStep(floor,now,dt)
   -- (Nov 22 e, Ryan: 'when Marty is near the elevator... the glitch isn't glitching, it looks horrible') at the lift
   -- doors he breaks up like a dying video signal (Utilities.MartyGlitchFx) and is gone
   if A.vanished then fade(A,0);return end
+  -- (Dec 25) the lift goes down and he is left behind: no smoke, he only slides up and out of the crack between the doors
+  local gone=floor:GetAttribute('MartyLeftBehind')
+  if type(gone)=='number' then
+   local u=math.max(0,now-gone);A.leftBase=A.leftBase or A.model:GetPivot()
+   A.model:PivotTo(A.leftBase+Vector3.new(0,math.min(3.4*u*u,14),0))
+   if u>1.7 then A.vanished=true end
+   return
+  end
   if not A.gfx then
    local a=A
    A.gfx=GlitchFx.new(A,{len=.85,att=A.feetAtt,setAlpha=function(k) fade(a,k) end,onScreen=function() return onScreen(a) end,dip=function() localDipAt=os.clock() end})
@@ -801,7 +809,7 @@ local function martyStep(floor,now,dt)
    -- loud stinger is saved for the moment of contact. So in the core hunt the chase hit + pulse wait until he has been
    -- on your screen; until then you only hear him coming (his steps, a far-off roar)
    local huntNow=floor:GetAttribute('HuntAt')~=nil and not floor:GetAttribute('PowerBackAt') and not floor:GetAttribute('ChaseAt')
-   if root then local d=(A.pos-root.Position).Magnitude;Fear.Threat('chase',math.clamp(1.15-d/70,.55,1),.4);if not huntNow or A.huntSeen then Fear.Music(math.clamp(1.2-d/80,.45,1),.6) end end
+   if root then local d=(A.pos-root.Position).Magnitude;Fear.Threat('chase',math.clamp(1.15-d/70,.55,1),.4);if Fear.QUIET then Fear.Quiet(.5) elseif not huntNow or A.huntSeen then Fear.Music(math.clamp(1.2-d/80,.45,1),.6) end end
   -- (Nov 22 c, Ryan: 'the scariest part should be the chase back to the elevator') the lamps fail where he runs: every
   -- light he passes under sags and stutters, and catches again behind him
   flickerNear(A.pos,dt)
@@ -849,7 +857,7 @@ local function martyStep(floor,now,dt)
   -- and he tears and stutters for as long as you watch him.
   if sp>.5 and root then
    local dd=(A.pos-root.Position).Magnitude
-   if dd<45 then
+   if not Fear.QUIET and dd<45 then
     A.mon=(A.mon or 1.5)-dt
     if A.mon<=0 then
      local c=math.clamp(1-dd/45,0,1)
@@ -876,13 +884,13 @@ local function martyStep(floor,now,dt)
   -- the building rattling and scraping round him
   if sp>.5 then
    A.rasp=(A.rasp or .6)-dt
-   if A.rasp<=0 then A.rasp=1.2+math.random()*.9;Fear.Cue('growl',{at=A.feetAtt,vol=.9,speed=.5+math.random()*.1,near=6,far=90,life=3,fadeAfter=1.4,fadeTime=.5}) end
-   if math.random()<dt*.4 then Fear.Cue(math.random()<.5 and 'scrape' or 'rattle',{at=A.pos+Vector3.new(0,4,0),vol=.75,near=8,far=100,life=4,fadeAfter=2}) end
+   if not Fear.QUIET and A.rasp<=0 then A.rasp=1.2+math.random()*.9;Fear.Cue('growl',{at=A.feetAtt,vol=.9,speed=.5+math.random()*.1,near=6,far=90,life=3,fadeAfter=1.4,fadeTime=.5}) end
+   if not Fear.QUIET and math.random()<dt*.4 then Fear.Cue(math.random()<.5 and 'scrape' or 'rattle',{at=A.pos+Vector3.new(0,4,0),vol=.75,near=8,far=100,life=4,fadeAfter=2}) end
    -- (Nov 24 c, Ryan: 'add him whispering to himself and more SFX during the chase') he mutters as he runs - a
    -- reverberant whisper riding on him, never the same take twice (headphones: you can hear where he is) - and the
    -- building takes it: walls bang as he goes past, a metal hit now and then, lamps crackle over him
    A.whis=(A.whis or 1.2)-dt
-   if A.whis<=0 then
+   if not Fear.QUIET and A.whis<=0 then
     A.whis=2.4+math.random()*1.8;A.mut=2.2
     local long=math.random()<.5
     Fear.Cue('whisper',{at=A.feetAtt,vol=1,speed=.82+math.random()*.12,near=5,far=55,life=3.2,fadeAfter=2.2,fadeTime=.8,startAt=long and math.random()*4 or nil})
@@ -925,16 +933,16 @@ local function martyStep(floor,now,dt)
      A.model:PivotTo(want)
     end
    end
-   if math.random()<dt*.35 then Fear.Cue('knock',{at=A.pos+Vector3.new(0,3.5,0),vol=1,speed=.7,near=8,far=90,life=2}) end
-   if math.random()<dt*.15 then Fear.Cue('metal',{at=A.pos+Vector3.new(0,4,0),vol=.8,speed=.75,near=10,far=110,life=3}) end
-   if math.random()<dt*.25 then Fear.Cue('elec',{at=A.pos+Vector3.new(0,9,0),vol=.7,near=6,far=60,life=1.5}) end
+   if not Fear.QUIET and math.random()<dt*.35 then Fear.Cue('knock',{at=A.pos+Vector3.new(0,3.5,0),vol=1,speed=.7,near=8,far=90,life=2}) end
+   if not Fear.QUIET and math.random()<dt*.15 then Fear.Cue('metal',{at=A.pos+Vector3.new(0,4,0),vol=.8,speed=.75,near=10,far=110,life=3}) end
+   if not Fear.QUIET and math.random()<dt*.25 then Fear.Cue('elec',{at=A.pos+Vector3.new(0,9,0),vol=.7,near=6,far=60,life=1.5}) end
   end
   -- Sample after the held roar pose and its catch-up, including the extra phase on recovery.
   if not slowMo and not snapped and not A.roarAt and moved>.001 and RunSteps.Contact(runStart,A.phase) then
    local footPos=A.roarOut and A.model.PrimaryPart.Position or A.pos
    local distance=root and (footPos-root.Position).Magnitude or 999
    RunSteps.Strike(footPos,feetCF(A.pos,A.yaw).RightVector,A.phase,distance)
-   if root then pcall(ChaseFx.Footfall,distance) end
+   if root then pcall(ChaseFx.Footfall,distance,Fear.QUIET) end
   end
   -- (Nov 22 e, Ryan: 'during the chase more sound effects - research past horror games') a layered chase mix in the
   -- way the big ones do it (Alien: Isolation's threat-driven mix, Outlast's chase beds, the old heartbeat trick) -
@@ -950,7 +958,7 @@ local function martyStep(floor,now,dt)
    local d=rootP and (A.pos-rootP).Magnitude or 99
    local close=math.clamp(1-(d-6)/50,0,1)
    if F and F.rumble then F.rumble.PlaybackSpeed=F.rumble.PlaybackSpeed+((.72+.5*close)-F.rumble.PlaybackSpeed)*(1-math.exp(-dt*2)) end
-   if d<16 then
+   if d<16 and not Fear.QUIET then
     A.nb=(A.nb or 0)-dt
     if A.nb<=0 then A.nb=.5+math.random()*.25;Fear.Cue('exhale',{at=A.feetAtt,vol=.45+.5*(1-d/16),speed=1.25+math.random()*.15,near=3,far=30,life=2,fadeAfter=.55,fadeTime=.2}) end
     -- (Nov 24 c) right on you: his whisper slips into one ear (headphones), side picked from where he actually is
@@ -962,21 +970,21 @@ local function martyStep(floor,now,dt)
     end
    end
    A.wet=(A.wet or 1.5)-dt
-   if A.wet<=0 then A.wet=.9+math.random()*1.4;Fear.Cue(math.random()<.7 and 'water' or 'hiss',{at=A.pos+Vector3.new(0,.5,0),vol=.6,speed=.9+math.random()*.2,near=6,far=70,life=3,fadeAfter=1.2}) end
+   if not Fear.QUIET and A.wet<=0 then A.wet=.9+math.random()*1.4;Fear.Cue(math.random()<.7 and 'water' or 'hiss',{at=A.pos+Vector3.new(0,.5,0),vol=.6,speed=.9+math.random()*.2,near=6,far=70,life=3,fadeAfter=1.2}) end
    A.ahead=(A.ahead or 4)-dt
-   if A.ahead<=0 and rootP and cam0 then
+   if not Fear.QUIET and A.ahead<=0 and rootP and cam0 then
     A.ahead=3.5+math.random()*3
     local lv=Vector3.new(cam0.CFrame.LookVector.X,0,cam0.CFrame.LookVector.Z);if lv.Magnitude>.1 then lv=lv.Unit else lv=Vector3.new(0,0,-1) end
     local side=Vector3.new(-lv.Z,0,lv.X)*(math.random()<.5 and -1 or 1)
     Fear.Cue(math.random()<.55 and 'impact' or 'rattle',{at=rootP+lv*(18+math.random()*14)+side*(6+math.random()*8)+Vector3.new(0,3,0),vol=.65,speed=.75+math.random()*.2,near=10,far=110,life=4,fadeAfter=2})
    end
-   if d<7 and not A.nearMiss then A.nearMiss=true;Fear.Cue('suck',{vol=.55,speed=1.4,muffle=false,life=2,fadeAfter=.8,fadeTime=.3}) elseif d>12 then A.nearMiss=nil end
+   if Fear.QUIET then elseif d<7 and not A.nearMiss then A.nearMiss=true;Fear.Cue('suck',{vol=.55,speed=1.4,muffle=false,life=2,fadeAfter=.8,fadeTime=.3}) elseif d>12 then A.nearMiss=nil end
    pcall(ChaseFx.Step,d,dt)
    -- (Nov 29) you are still sprinting and he is right behind: he swipes and just misses (once per close pass)
    local myV=root and Vector3.new(root.AssemblyLinearVelocity.X,0,root.AssemblyLinearVelocity.Z).Magnitude or 0
    if d<5.5 and d>2.5 and myV>11 and not A.swiped then
     A.swiped=true;A.lunge=os.clock();pcall(ChaseFx.Jolt)
-    Fear.Cue('whoosh',{vol=.9,speed=1.15,muffle=false,life=2,fadeAfter=.6,fadeTime=.25})
+    if not Fear.QUIET then Fear.Cue('whoosh',{vol=.9,speed=1.15,muffle=false,life=2,fadeAfter=.6,fadeTime=.25}) end
    elseif d>10 then A.swiped=nil end
   end
   -- the first time you SEE him coming: your breath catches - and then you are panting
@@ -1813,12 +1821,12 @@ function M.Start()
    if type(ca)=='number' and F.chaseSeen~=ca and now-ca<3 then
     F.chaseSeen=ca;localDipAt=os.clock();player:SetAttribute('EHTorchDipAt',os.clock())
      pcall(function() require(script.Parent.LiftScene).Blink() end) -- (Dec 25) tape and one blink: the chase is on
-    Fear.Cue('clunk',{vol=.8,speed=.8,life=4});Fear.Threat('chase',.9,4)
+    if not Fear.QUIET then Fear.Cue('clunk',{vol=.8,speed=.8,life=4}) end;Fear.Threat('chase',.9,4)
    end
    local st=floor:GetAttribute('MartyState')
    local live=(type(ca)=='number' and (st=='Chase' or st=='Kill' or st=='Vanish' or (st=='Hidden' and now-ca<120)))
     or (type(ha)=='number' and not floor:GetAttribute('PowerBackAt') and (st=='Chase' or st=='Kill' or st=='Vanish'))
-   if live and not F.rumble then
+   if live and not Fear.QUIET and not F.rumble then
     local s=Instance.new('Sound');s.SoundId=Fear.POOLS.rumble[math.random(1,#Fear.POOLS.rumble)];s.Looped=true;s.Volume=0;s.Parent=SoundService;s:Play();F.rumble=s
    end
    if F.rumble then

@@ -379,7 +379,10 @@ local QUICK=true
 -- a loud noise, and when he didn't put his hands up') Only his head, neck and shoulders now: the arms stay along his body, up
 -- behind the doorway. He is bigger, hangs lower and swings out under the lintel at you, the back of his head first; it
 -- snaps round, and the scream and the squeeze of the picture land with his face
-local Q={wrong=.1,fall=.09,hold=.47,tug=.03,up=.06,over=.18,tilt=9,snap=.07,away=125,size=2.05,show=4.5,lean=26,tuck=9,inn=1.8} -- (measured: his hands stay behind the top of the doorway from 6, 9 and 14 studs)
+-- (Dec 25, Ryan: 'when he goes down from the server room door, scary but it can be improved') first only his hair sinks into the
+-- top of the doorway and stops, the back of his head to you (peek); then the drop, heavy, with a real swing in it; he hangs
+-- there long enough to be read and comes at you once more (lunge); then he is taken up, fast but seen
+local Q={wrong=.08,peek=.3,tease=.75,fall=.08,hold=.62,lungeAt=.27,lunge=.08,tug=.05,up=.13,over=.3,tilt=9,snap=.07,away=125,size=2.05,show=4.5,lean=26,tuck=9,inn=1.8} -- (measured: his hands stay behind the top of the doorway from 6, 9 and 14 studs)
 -- could this screen see it? (a crew mate two rooms away hears the metal, and that is all)
 local function witnessed(at)
 	local cam=workspace.CurrentCamera;local d=at-cam.CFrame.Position
@@ -490,11 +493,15 @@ end
 -- everything about him at time t, from t alone (Edit mode checks call it too)
 local function quickPose(e,t)
 	local rig=e.rig;local R=Q.show+.4
-	local c=Q.wrong+Q.fall;local yankAt=e.yankAt or c+Q.hold
+	local p0=Q.wrong+Q.peek;local c=p0+Q.fall;local yankAt=e.yankAt or c+Q.hold
 	local s=t-c;local drop
 	if t<Q.wrong then drop=0
-	elseif s<0 then local u=(t-Q.wrong)/Q.fall;drop=(R+Q.over)*u*u
-	else drop=R+Q.over*math.exp(-s/.04)*math.cos(2*math.pi*s/.17) end
+	elseif t<p0 then drop=(.4+Q.tease)*smooth((t-Q.wrong)/(Q.peek*.7))
+	elseif s<0 then local u=(t-p0)/Q.fall;local a=.4+Q.tease;drop=a+(R+Q.over-a)*u*u
+	else drop=R+Q.over*math.exp(-s/.075)*math.cos(2*math.pi*s/.24) end
+	-- the second one: he jerks lower and nearer, and stays there
+	local jab=s>0 and smooth((s-Q.lungeAt)/Q.lunge) or 0
+	drop+=.45*jab
 	local y=t-yankAt
 	if y>0 then
 		if y<Q.tug then drop=drop+.12*smooth(y/Q.tug) else local u=math.clamp((y-Q.tug)/Q.up,0,1);drop=(drop+.12)*(1-u*u) end
@@ -503,7 +510,8 @@ local function quickPose(e,t)
 	alpha(rig,on and 1 or 0)
 	-- he swings out under the lintel towards you as he comes down, about the top of the doorway
 	local cf=e.hidden-Vector3.new(0,drop,0)
-	if e.toYou then cf=CFrame.new(e.pivot)*CFrame.fromAxisAngle(e.toYou:Cross(Vector3.yAxis),math.rad(Q.lean*math.clamp(drop/R,0,1.05)))*CFrame.new(-e.pivot)*cf end
+	if e.toYou then cf=CFrame.new(e.pivot)*CFrame.fromAxisAngle(e.toYou:Cross(Vector3.yAxis),math.rad(Q.lean*math.clamp(drop/R,0,1.05)+6*jab))*CFrame.new(-e.pivot)*cf end
+	if e.toYou and jab>0 then cf=cf+e.toYou*.9*jab end
 	place(rig,cf);setPose(rig,'Stand')
 	-- (his arms stay where they are when he stands: along his body, so up behind the doorway. Only pressed in a little)
 	for i,n in {'LeftUpperArm','RightUpperArm'} do Rig.Nudge(rig,n,Rig.Rot(rig,n,'Z',math.rad(i==1 and Q.tuck or -Q.tuck))) end
@@ -528,9 +536,10 @@ local function stepQuick(dt)
 		pcall(GlitchLamp,top);pcall(dust,CFrame.lookAt(top-Vector3.new(0,.3,0),top-Vector3.new(0,.3,0)+e.info.n))
 	end
 	-- step right in under him and he is gone at once
-	if not e.yankAt and e.t<Q.wrong+Q.fall+Q.hold and Scares._past(e.info,e.side,.4) then e.yankAt=e.t end
+	if not e.yankAt and e.t<Q.wrong+Q.peek+Q.fall+Q.hold and Scares._past(e.info,e.side,.4) then e.yankAt=e.t end
 	local over,s,y=quickPose(e,e.t)
-	if s>=0 and not e.hit then e.hit=true;stab(head(e.rig),1,'DoorScream',Q.hold) end -- (a sound is heard ~.05 s after it is asked for: as the head comes round)
+	if s>=0 and not e.hit then e.hit=true;Fear.Cue('thump',{id='rbxassetid://9113523963',at=top,vol=1.6,speed=.7,exact=true,near=14,far=90,life=1}); -- (his weight: the same thump as his steps)
+		stab(head(e.rig),1,'DoorScream',Q.hold) end -- (a sound is heard ~.05 s after it is asked for: as the head comes round)
 	if y>=Q.tug and not e.gone then e.gone=true;Fear.Cue('whoosh',{at=top,vol=.9,speed=2.1,near=6,far=60,life=.8,fadeAfter=.25,fadeTime=.2}) end
 	if over or os.clock()-e.born>4 then e.rig.model:Destroy();D=nil end
 end

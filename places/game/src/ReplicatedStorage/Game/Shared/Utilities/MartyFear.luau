@@ -130,6 +130,7 @@ local LOUD={exhale=1,fall=1,pant=1,suck=1,crack=1,shriek=1,whoosh=1,screech=1,st
 local function rnd() return .92+math.random()*.16 end
 Fear.Pitch=rnd
 local ID={
+	beat='rbxassetid://9119872797',    -- (Dec 25) THE heartbeat: the one clip every heart in the game uses (LiftScene, MartyPeek, the downed screen)
 	heart='rbxassetid://9043365842',   -- APM "HEARTBEAT 02 96BPM" (60 s loop) - played quiet and low
 	breath='rbxassetid://9114555699',  -- PSE "Gasp Trouble Breathing 3"
 	gasp1='rbxassetid://9125572450',   -- PSE "Gasps ... Frightened 8"
@@ -263,10 +264,11 @@ local heartT,beatBoost=0,0
 local dreadUntil=0 -- (R48) after an unseen scare the racing heart settles more slowly
 local throb,vigShown=0,false -- (R48) the view's edges darkening on each heartbeat at high fear
 local function thump(v,speed)
-	local s=Instance.new('Sound');s.SoundId=POOLS.whomp[1];s.Volume=v*TRIM[num(POOLS.whomp[1])];s.PlaybackSpeed=speed*(.98+math.random()*.04);s:SetAttribute('Fear',true)
+	local s=Instance.new('Sound');s.SoundId=ID.beat;s.Volume=v*.9;s.PlaybackSpeed=speed*(.98+math.random()*.04);s:SetAttribute('Fear',true)
 	local eq=Instance.new('EqualizerSoundEffect');eq.LowGain=8;eq.MidGain=-4;eq.HighGain=-18;eq.Parent=s
 	s.Parent=SoundService;s:Play();task.delay(1.6,function() s:Destroy() end)
 end
+Fear.Thump=thump -- (Dec 25: the downed screen beats with the same heart)
 -- (R48) called every frame by the death cut: only a fresh call (none in the last .5 s) restarts the beat at once,
 -- repeats just raise the pulse, so it never makes a heartbeat sound per frame
 local lastBeatCall=-math.huge
@@ -288,6 +290,11 @@ function Fear.Music(k,seconds)
 	if os.clock()>music.untilT or k>music.want then music.want=math.clamp(k,0,1) end
 	music.untilT=os.clock()+(seconds or .4)
 end
+-- (Dec 25, Ryan: 'the chase: too many noises at once. Quiet, no breathing from you, just loud thumps in time with his steps')
+-- QUIET: Utilities.MartyFloor4 plays none of its chase layers; Fear.Quiet(s) keeps your own heart, breath and panting silent
+Fear.QUIET=true
+Fear._quietUntil=0
+function Fear.Quiet(seconds) Fear._quietUntil=os.clock()+(seconds or .4) end
 local function musicStep(dt)
 	local want=os.clock()<music.untilT and music.want or 0
 	music.k+=(want-music.k)*(1-math.exp(-dt*(want>music.k and 4 or .9)))
@@ -562,18 +569,19 @@ function Fear.Step(dt)
 	-- (Nov 22 c) only heard once it matters, and always quiet: it sits under the room, you feel it more than hear it
 	local hk=math.max(heartK,beatBoost)
 	beatBoost=math.max(0,beatBoost-dt*((REALISM and os.clock()<dreadUntil) and .13 or .22))
-	if hk>.25 then
+	local quiet=os.clock()<Fear._quietUntil
+	if hk>.25 and not quiet then
 		heartT-=dt
 		if heartT<=0 then
 			heartT=60/(70+90*hk)
 			local v=(music.on and 1.2 or .85)*math.clamp((hk-.25)/.55,.35,1)
 			thump(v,.56)
-			task.delay(.2-.07*hk,function() thump(v*.62,.64);if REALISM then throb=math.max(throb,.6) end end)
+			task.delay(.2-.07*hk,function() thump(v*.62,.48);if REALISM then throb=math.max(throb,.6) end end)
 			if REALISM then throb=1 end
 		end
 	else heartT=math.min(heartT,.3) end
 	if heart then heart:Destroy();heart=nil end
-	if Fear.Intense() and (breathK>.05 or music.on) then
+	if not quiet and Fear.Intense() and (breathK>.05 or music.on) then
 		if not breath then breath=Instance.new('Sound');breath.SoundId=ID.breath;breath.Looped=true;breath.Volume=0;breath.Parent=SoundService;breath:Play() end
 		breath.Volume=(music.on and .45 or .18)*breathK
 		breath.PlaybackSpeed=1+.12*breathK
@@ -581,7 +589,7 @@ function Fear.Step(dt)
 	-- (Nov 22 d, Ryan: 'when the player sees him: gasping more, sprinting breathing, huffing, puffing') while you are
 	-- truly afraid and SPRINTING, your own panting comes in breath after breath (never the same take twice running)
 	local sprinting=player and player:GetAttribute('EHSprinting')==true
-	if Fear.Intense() and want>.6 then
+	if not quiet and Fear.Intense() and want>.6 then
 		Fear.panT=(Fear.panT or 0)-dt
 		if Fear.panT<=0 then Fear.pantAt=os.clock();Fear.panT=3.5+math.random()*2.5;Fear.Cue('pant',{vol=.65+.45*want,speed=1.05,life=4,fadeAfter=1.6,fadeTime=.6}) end
 	else Fear.panT=math.min(Fear.panT or 0,.4) end

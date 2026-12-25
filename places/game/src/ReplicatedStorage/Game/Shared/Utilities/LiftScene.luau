@@ -24,8 +24,8 @@ M.GRAB_LEN = 3.0 -- contact to the server's damage (Floors.MartyFloor4 reads it)
 -- SOUND SLOTS (stand-ins from sounds already in the game; swap them here only). {id, starts at, volume, speed}
 local SOUND = {
 	-- du, dum; then the same two again higher up, so that small speakers have something to beat with (Dec 25, Ryan: 'loud, slow')
-	Heart = { { '9119872797', 0.02, 6.5, 0.5 }, { '9119874551', 0.02, 5, 0.42 }, { '9119872797', 0.02, 2.6, 0.85 }, { '9119874551', 0.02, 1.9, 0.72 } },
-	SlowStep = { { '9119872797', 0.02, 2.4, 0.3 } },
+	Heart = { { '9119872797', 0.02, 6.5, 0.5 }, { '9119872797', 0.02, 5, 0.42 }, { '9119872797', 0.02, 2.6, 0.85 }, { '9119872797', 0.02, 1.9, 0.72 } },
+	SlowStep = { { '9113523963', 0.06, 1.8, 0.4 } },
 	SlowBreath = { { '9114555699', 0, 0.9, 0.42 } },
 	Tape = { { '9117060042', 0, 1.1, 0.8 } }, -- the picture tearing
 	Rush = { { '9039693361', 1.5, 1.6, 1.25 } },
@@ -598,7 +598,7 @@ local function slow(dt, now)
 	local him = reachOut(S.k, workspace.CurrentCamera.CFrame.Position)
 	local near = him and 1 - sat((-him.Z - 9) / 22) or 0
 	S.breathAt = S.breathAt or os.clock() + 0.9
-	if him and os.clock() >= S.breathAt then
+	if false and him and os.clock() >= S.breathAt then -- (Dec 25: only the heart and his steps)
 		S.breathAt = os.clock() + 3.4
 		sound('SlowBreath', 0.6 + 0.8 * near, him + V(0, 6, 0))
 	end

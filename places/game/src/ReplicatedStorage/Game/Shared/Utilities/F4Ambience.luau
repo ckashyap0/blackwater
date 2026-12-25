@@ -69,7 +69,7 @@ function M.Start()
   local here=floor~=nil and root~=nil and (root.Position-floor:GetPivot().Position).Magnitude<400
   local chase=here and (type(floor:GetAttribute('ChaseAt'))=='number' or floor:GetAttribute('MartyState')=='Chase')
   local dark=here and type(floor:GetAttribute('BlackoutAt'))=='number' and not (type(floor:GetAttribute('PowerBackAt'))=='number')
-  local want=here and (chase and .35 or dark and .55 or 1) or 0
+  local want=here and (chase and .16 or dark and .55 or 1) or 0
   if root then dustBox.CFrame=CFrame.new(root.Position+Vector3.new(0,3,0)) end
   pe.Rate=here and (chase and 0 or 55*MobilePerf.ParticleScale()) or 0
   local bedK=1
@@ -117,8 +117,8 @@ function M.Start()
       local n=math.random(5,8)
       for i=1,n do
        if not hammer.on then return end
-       local hit=Fear.Cue(i%2==0 and 'metal' or 'impact',{at=at,vol=2.2+.3*math.random(),speed=Pitch.Get(.55+math.random()*.08),exact=true,near=14,far=160,life=2.5,fadeAfter=1.6,muffle=false})
-       Fear.Cue('thump',{at=at,vol=1.6,speed=Pitch.Get(.5),exact=true,near=14,far=140,life=2,muffle=false})
+       local hit=Fear.Cue(i%2==0 and 'metal' or 'impact',{at=at,vol=2.2+.3*math.random(),speed=Pitch.Get(.74+math.random()*.08),exact=true,near=14,far=160,life=2.5,fadeAfter=1.6,muffle=false})
+       Fear.Cue('thump',{at=at,vol=1.6,speed=Pitch.Get(.68),exact=true,near=14,far=140,life=2,muffle=false})
        task.wait(.32+math.random()*.16)
       end
       task.wait(1.4+math.random()*1.4)
@@ -151,8 +151,8 @@ function M.Start()
       local k=i/n
       task.delay(t,function()
         -- (Nov 30 b, Ryan: 'the BANGING NEEDS MORE IMPACT') heavier: louder, lower, a body thump under every hit, the room ducks
-        Fear.Cue(pool,{at=at+Vector3.new((math.random()-.5),0,(math.random()-.5)),vol=1.5+1.0*k,speed=Pitch.Get(.5+math.random()*.1),exact=true,near=12,far=140,life=4,fadeAfter=2.5,muffle=false})
-        Fear.Cue('thump',{at=at,vol=1.3+.9*k,speed=Pitch.Get(.48),exact=true,near=12,far=120,life=2.5,muffle=false})
+        Fear.Cue(pool,{at=at+Vector3.new((math.random()-.5),0,(math.random()-.5)),vol=1.5+1.0*k,speed=Pitch.Get(.7+math.random()*.1),exact=true,near=12,far=140,life=4,fadeAfter=2.5,muffle=false})
+        Fear.Cue('thump',{at=at,vol=1.3+.9*k,speed=Pitch.Get(.66),exact=true,near=12,far=120,life=2.5,muffle=false})
         if k>=1 then Fear.Duck(1.2,.4) end
        end)
       t+=.22+math.random()*.35

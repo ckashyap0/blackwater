@@ -136,7 +136,7 @@ end
 -- some controls are outlined by the box they sit in (one clean rectangle instead of a thin lever,
 -- a slot or three separate buttons)
 -- (the three air-brake buttons each keep their own round outline)
-local OUTLINE_AS={LinkSocket='DisconnectHousing',GateRelease='GateReleaseHousing',ValveWheel='WheelMesh',IsolationValve='WheelMesh',SwitchA='Brk_Housing',SwitchB='Brk_Housing',SwitchC='Brk_Housing',ControlBox='Cab_PanelPlate',WirePanel='BW28_WirePanel__01'} -- (Nov 22 f, Ryan: the wire task's outline is the box, not the wires) -- (the wheel's hit box is invisible: outline the wheel itself)
+local OUTLINE_AS={LinkSocket='DisconnectHousing',GateRelease='GateReleaseHousing',ValveWheel='WheelMesh',IsolationValve='WheelMesh',SwitchA='Brk_Housing',SwitchB='Brk_Housing',SwitchC='Brk_Housing',ControlBox='Cab_PanelPlate',WirePanel='BW5_WireBox'} -- (Nov 22 f, Ryan: the wire task's outline is the box, not the wires) -- (the wheel's hit box is invisible: outline the wheel itself)
 local function objectOf(part)
  -- (Nov 21, Ryan: the lift panel's line didn't go round the panel) the lift's ControlBox sits behind the face plate,
  -- so the face plate (the whole visible panel) is outlined instead
@@ -237,7 +237,7 @@ function Controller:_Mark(obj)
  end
  local model=Instance.new('Model');model.Name='Outline_'..obj.Name
  local pairs_={}
- for _,p in bodyParts(obj) do
+ for _,p in require(game.ReplicatedStorage.Game.Shared.Utilities.OutlineBody).Outer(bodyParts(obj)) do -- (Dec 25: the outer part only)
   local c,off=standIn(p,obj)
   if c then c.Parent=model;table.insert(pairs_,{src=p,copy=c,cf=p.CFrame,off=off}) end
  end

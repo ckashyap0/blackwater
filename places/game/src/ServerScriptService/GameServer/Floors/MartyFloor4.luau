@@ -2017,7 +2017,7 @@ function M:_ChaseStep(dt)
 		return
 	end
 	if st == 'Vanish' then
-		if os.clock() - self.vanishAt >= VANISH_SECONDS then
+		if os.clock() - self.vanishAt >= (self.liftGone and 1.9 or VANISH_SECONDS) then
 			if self.coreHunt then
 				self.coreHunt = false
 				self.state = 'Dark'
@@ -2209,9 +2209,16 @@ function M:_ChaseStep(dt)
 		-- begins: one last beat, then he poofs (Vanish) - he never just stands outside a closed lift
 		if ds == 'Closed' and self.model:GetAttribute('MartyState') == 'Bang' then
 			self.closedAt = self.closedAt or os.clock()
-			if os.clock() - self.closedAt > 0.6 then
+			-- (Dec 25) he stays on the doors to his last heavy blow, the one the lift starts down on; then it leaves him behind
+			local bangAt = self.bangSet and liftCabin and liftCabin:GetAttribute('MartyBangAt')
+			local over = os.clock() - self.closedAt > 0.6
+			if type(bangAt) == 'number' then
+				over = now() - bangAt > BANG_LAST + 0.3
+			end
+			if over then
 				self.closedAt = nil
 				self.liftGone = true
+				self.model:SetAttribute('MartyLeftBehind', now())
 				self:_Vanish()
 				return
 			end

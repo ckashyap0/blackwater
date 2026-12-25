@@ -34,10 +34,16 @@ function Controller:_Downed(downed,dt)
 	local urgency=downed and 1-math.clamp(left/30,0,1) or 0
 	local beat=(math.sin(os.clock()*math.pi*2*(1.1+.9*urgency))*.5+.5)^4
 	if self._vig then for _,f in self._vig:GetChildren() do if f:IsA("Frame") then f.BackgroundTransparency=1-k*(.42+.12*beat+.15*urgency) end end end
-	if self._heart then
-		if k>0 and not self._heart.IsPlaying then self._heart:Play() elseif k==0 and self._heart.IsPlaying then self._heart:Stop() end
-		self._heart.Volume=k*(1.1+.9*urgency);self._heart.PlaybackSpeed=1+.45*urgency
-	end
+	-- (Dec 25, Ryan: one heartbeat for the whole game) the same lub-dub as everywhere else, faster as the time runs out
+	if k>.05 then
+		local okF,Fear=pcall(require,game.ReplicatedStorage.Game.Shared.Utilities.MartyFear)
+		self._beatT=(self._beatT or 0)-dt
+		if okF then Fear.Quiet(.3) end
+		if okF and self._beatT<=0 then
+			self._beatT=1/(1.1+.9*urgency);local v=k*(1.2+.8*urgency)
+			Fear.Thump(v,.56);task.delay(.2,function() Fear.Thump(v*.62,.48) end)
+		end
+	else self._beatT=0 end
 	local h=p.Character and p.Character:FindFirstChildOfClass("Humanoid")
 	if h then local want=Vector3.new(0,-2.6*k,0);if (h.CameraOffset-want).Magnitude>.005 then h.CameraOffset=want end end
 end
