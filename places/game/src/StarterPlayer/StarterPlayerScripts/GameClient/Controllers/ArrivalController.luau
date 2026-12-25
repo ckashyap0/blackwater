@@ -47,6 +47,7 @@ function Controller:_BuildUi()
  -- (the skip button sits on its own in the bottom-right corner of the screen, on every device)
  ui.Skip=root:WaitForChild('Skip');ui.Skip.Visible=false
  ui.SkipAction=ui.Skip:WaitForChild('Action');ui.SkipTally=ui.Skip:WaitForChild('Tally')
+ ui.SkipTouch=ui.Skip:FindFirstChild('Touch') -- (Dec 25, R65) the words on a phone or tablet, on their own dark plate
  return ui
 end
 -- shows / hides the two HUD panels (the HUD ScreenGui is on only while one of them is)
@@ -87,6 +88,17 @@ function Controller:_FadeGui(root,alpha)
   if base.stroke then o.Transparency=f(base.stroke) end
  end
  apply(root);for _,d in root:GetDescendants()do apply(d)end
+end
+-- (Dec 25, R65) the skip button has two authored looks: 'Action' (keyboard, controller) and 'Touch' (larger words on a dark
+-- plate). On touch the button also takes the size and place in its attributes TouchSize and TouchPosition.
+function Controller:_SkipLayout(touch)
+ local ui,skip=self._ui,self._skip
+ if not ui.SkipTouch then return end
+ self._skipHome=self._skipHome or {size=skip.Size,pos=skip.Position}
+ ui.SkipTouch.Visible=touch;ui.SkipAction.Visible=not touch
+ self._skipKey=touch and ui.SkipTouch or ui.SkipAction
+ skip.Size=touch and skip:GetAttribute('TouchSize') or self._skipHome.size
+ skip.Position=touch and skip:GetAttribute('TouchPosition') or self._skipHome.pos
 end
 function Controller:_Advance()
  if not self._sequenceId or self._skipped or self._uiLocked then return end
@@ -698,6 +710,7 @@ function Controller:Start()
   local pc=input==Enum.PreferredInput.KeyboardAndMouse
   local chip=self._skip and self._skip:FindFirstChild('Key')
   if chip then chip.Text='SPACE';chip.Visible=pc end
+  self:_SkipLayout(input==Enum.PreferredInput.Touch)
   self._hint.Text=input==Enum.PreferredInput.Touch and 'TAP TO CONTINUE' or (input==Enum.PreferredInput.Gamepad and 'A  CONTINUE' or 'CLICK OR ENTER TO CONTINUE')
  end
  prompts();self._scope:Add(uis:GetPropertyChangedSignal('PreferredInput'):Connect(prompts))
