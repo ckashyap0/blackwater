@@ -143,7 +143,9 @@ Read in Edit mode on 25 December: 64 meshes, 35,274 triangles, 14 meshes without
 5. At most six 2048 sheets for the lift room. What hangs high (crane, lamps, trusses) takes plain paint and stain patches or one 1024 sheet.
 6. No paint before gate 1 has its photos.
 7. `15_ShaftHall.Lamps` belongs to arrival until it reports the dark walls fixed. The hall must look the same at graphics levels 3, 10, 14 and 21.
-8. **arrival's answer on the lamps (25 December, not final):** all seven stay where they are, light straight down from about y 117.45. Angle, range and brightness change, plus a soft fill. New lamp: rim at y 117.5, nothing below it, `CastShadow` off, own parts apart from `LightAnchors`. Final numbers come when arrival reports done.
+8. **Hall light, FINAL (arrival, Game v2001; read back in Edit 25 December, 1:35 AM):** seven LampLights at the old places, y 117.45, straight down, brightness 4, range 26, angle 95. Two FloodLights unchanged. Three new invisible `FillLight` parts in `ShaftHallKit.LightAnchors` at (-20,113,-34), (3,114,-32), (25,113,-34), no shadows. Keep all of `LightAnchors`. New lamp shade: rim at y 117.5, nothing below, `CastShadow` off.
+   - The fills sit 2 to 2.4 studs under the crane (`SH_CraneDark`): look at the underside of the new crane in Play for bright patches. The new hook hangs at about x 11.6, 8 studs from the nearest fill.
+   - The roof decks have `CastShadow` off, so strong outdoor lamps shine through. The metal columns beside the lift door mirror any light at x -10 to -14.
 
 **New question:** the triangle limits for the stall in section 2, OK as proposed?
 
@@ -154,6 +156,7 @@ Read in Edit mode on 25 December: 64 meshes, 35,274 triangles, 14 meshes without
 
 **Next, in this order:**
 1. **Grey batch 1 DONE, 25 December, 12:53 AM:** bench 5,940 of 6,000, drum rack 5,942 of 6,000, notice board 812 of 900, lamp 828 of 900, crane 6,600 of 9,000. Inside-out test: 526 closed pieces, 0 inside out, 59 open pieces the test cannot judge. Picture: `tasks/R65_inside/grey_batch1.jpg` (also `inside_grey_batch1.jpg` in the shared notes folder). WAITS for the lead's go. No paint before it. For paint: rust chips along the lamp's rim, dark board frame, load in white on the crane girder.
+0. **Paused 25 December, 1:36 AM at 74% usage (stop is 75%), on the resume list.** Left the Studio line so nobody waits. After the reset: `turn.py wait inside "R65: pictures of the lift room, head house and gatehouse stall in Play, about 15 min, nothing changed" 280` in the background, then step 2. arrival is done, so its new light is in.
 2. **Studio turn.** `inside` LEFT the line for the pause. Join again: `python C:/Users/chinm/blackwater/tools/studio/turn.py wait inside "<what>" 110`. Then start Play, wait until the yard stands, `python tools/studio/r65/shoot_hall.py art/hq/out/inside/play` (never run yet), pictures of the head house and the stall, stop Play, release.
 3. **Style note.** Yard takes the Floor 5 and 4 pictures in its own turn and puts `floor5_*.jpg` and `floor4_*.jpg` into the shared notes folder. Write the Floor 5 half, then copy the note there.
 4. **Photos** for lamp, bench, notice board, drum rack, a third for the crane.
