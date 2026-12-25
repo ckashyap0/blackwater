@@ -49,7 +49,7 @@ def short(p):
 
 def frames(name):
     v = glob.glob(os.path.join(D, name + "_video", "*.mp4"))[0]
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", v, "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", v, "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     while True:
         raw = p.stdout.read(W * H * 3)
         if len(raw) < W * H * 3:

@@ -94,6 +94,19 @@ def walk(pts, spin=0, limit=27):
     return r
 
 
+def way(x, z):
+    """The way a player would take from here to x, z (Roblox's own path finding), as corner points."""
+    r = lu("""local y=workspace.Runtime:FindFirstChild("SurfaceYard",true) local off=y:FindFirstChild("MartyMarker_ShaftHall",true):GetPivot().Position-Vector3.new(-17,104.605,-67)
+local root=game.Players.LocalPlayer.Character.HumanoidRootPart local path=game:GetService("PathfindingService"):CreatePath({AgentRadius=2.2,AgentHeight=5,AgentCanJump=false})
+path:ComputeAsync(root.Position,Vector3.new(%g,root.Position.Y-off.Y-3,%g)+off) local w=path:GetWaypoints() local t={path.Status.Name} local dir
+for i=2,#w do local d=(w[i].Position-w[i-1].Position)*Vector3.new(1,0,1) if d.Magnitude>.1 then d=d.Unit if (not dir or d:Dot(dir)<.985) and i>2 then local q=w[i-1].Position-off t[#t+1]=("%%.1f,%%.1f"):format(q.X,q.Z) end dir=d end end
+return table.concat(t," ")""" % (x, z)).strip().strip('"')
+    note("way: " + r[:300])
+    q = r.split(" ")
+    pts = [tuple(float(v) for v in c.split(",")) for c in q[1:] if "," in c] if q[0] == "Success" else []
+    return pts + [(x, z)]
+
+
 def hands_off():
     lu("pcall(function() game:GetService('RunService'):UnbindFromRenderStep('R65Walk') end) return 1")
 
@@ -127,14 +140,14 @@ CUT = """local p=game.Players.LocalPlayer local seen=false for i=1,%d do local c
 if what == "walk":
     recorder()
     film(True, "road")
-    walk([(-2.5, -362), (0, -345), (-1.5, -264)], spin=6)
+    walk(way(-3, -259), spin=6)
     film(False, "road")
     note(lu(GATE, "Server"))
     hands_off()
     film(True, "gate")
     note(lu(OPEN)[:120])
     note(lu(CUT % 300)[:80])
-    walk([(0, -250), (0, -216)], limit=12)
+    walk([(0, -254), (0, -216)], limit=14)
     film(False, "gate")
     note(lu("local y=workspace.Runtime:FindFirstChild('SurfaceYard',true) for i=1,400 do if y:GetAttribute('GateClosedAt') then return 'gate closes' end task.wait(.05) end return 'gate stays open'"))
     hands_off()

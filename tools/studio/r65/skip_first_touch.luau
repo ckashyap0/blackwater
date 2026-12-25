@@ -1,6 +1,6 @@
 -- R65: the first skip button's look on phones and tablets, the same as the ride's (skip_touch.py): one word on a dark plate.
 -- Edit mode, with a Studio turn. Safe to run again. ArrivalDrive shows this label instead of 'Label' when the input is touch.
-local PLATE, TEXT, CORNER, PAD = 48, 30, 6, 20
+local PLATE, TEXT, CORNER, PAD = 52, 37, 6, 20
 local gui = game.StarterGui.ArrivalText
 local backups = game.ServerStorage.BackupR65
 if not backups:FindFirstChild('ArrivalText') then
