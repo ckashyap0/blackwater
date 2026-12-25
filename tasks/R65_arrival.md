@@ -112,3 +112,19 @@ Then the rest of "Open" in section 7 (wider floor scan, rain at the front openin
 - To prove next: the same test at level 10. If that leak lights walls and ceiling there, stop the leak, then light the hall with its own lamps and a soft fill. The lead was asked about 02 before any change.
 - Code review of the skip done. `FloorReadyGate` (used by ElevatorService, Ryan's agent) was missing in git: live text pulled.
 - In the Studio line. The graphics level stays 21 until drive has released.
+
+### Lead's answers (25 December, 12:35 AM)
+- arrival goes right after drive, before motion, yard and inside. If one of them has the turn then, ask it to hand over and point to the lead's message. Never take it while they play.
+- The two lamps in `02_ShaftHeadHouse.Lamps` may change (those two only, backup in `BackupR65`), once level 10 confirms the leak. Conditions:
+  1. Range, angle and direction, so the light ends at the roof. Not Shadows: LightingTiersController owns that property.
+  2. The front looks the same from the yard: one picture before and after from the walk, at level 21 and level 10.
+  3. The hall: own lamps plus a soft fill only as strong as needed. Dim, warm, dark corners, pools fading into dark. Walls and roof readable, not bright.
+  4. Same look at levels 3, 10, 14, 21, no measurable cost.
+  5. Send the lead the hall at 10 and 21 side by side BEFORE saving.
+
+### Order in the next Studio turn
+1. Check drive has recorded and released. `ride.py start`, then `hall_groups.py OUT 21 10` (steps to level 10, ends at 21).
+2. Design the lamps in Play on the client first (nothing in the place), all four levels, pictures to the lead.
+3. After the lead's yes: Edit with backup, `ride.py`, front pictures, save.
+4. Graphics mode back to Automatic at the very end of the level tests, by hand in the Play menu (Esc, Settings, Graphics Mode), then read `SavedQualityLevel` in Edit: it must say Automatic. Tell motion.
+5. Side doors (z -34, x -24 and x 39), gatehouse, phone size.
