@@ -68,3 +68,10 @@ Nothing in Studio is changed. Game is in Edit mode, nothing saved. The Studio tu
 4. Play: `run.py Server=wake.luau Client=logger.luau`, walk in with `walk.py` through the front (1.5,-78 to 1.5,-30), the west and east side openings (z -34, x -24 and x 39) and the gatehouse. Then the ride alone with and without a press, crew numbers of 2 and 4, a leaver, a late vote.
 5. NOT covered yet by anything: phone size, controller, late join, ten times in and out, the server side with stand-in players (test `SkipIntro` and `_SkipTally` on a clone of the module with a fake run).
 6. code-review skill on the server change, then copy the live text of both scripts into git (git is behind on ElevatorService), save the place, report to the lead. Codex owes a second review from 27 December.
+
+## 6. Lead's answer, 24 December 9:08 PM (not started: usage 77%, motion has Studio)
+Both fixes are agreed. Do these on top of the steps above:
+1. BEFORE hiding anything, in Edit: list every old floor or ground part whose overlays lie just under a newer surface, with the gap (gatehouse, 02 to 05, 15, car park). Same cause: hide those overlays too, same backup, names in this note. Start from yard's ground scan (`tools/studio/r65/slab_gap.luau` and `tasks/R65_yard.md` on main). That scan only knows parts named Ground, Slab or Apron and centres that lie inside the big part, so widen it for the buildings.
+2. AFTER: walk in from the rain through each entrance again, also at phone screen size, to prove the edge is gone.
+3. Walls and ceiling (cause 2) get ONE more playtest. Log, against distance to the lift and the roof test: Ambient, OutdoorAmbient, ExposureCompensation, ColorCorrection (AtmosphereController), and Enabled, Brightness and Range of the hall's own lamps (LightingTiersController or the arrival code may switch them). LightingTiersController is read only. No cause found: write down what is ruled out, send the lead two pictures, finish the rest.
+The lead tells yard and inside about the floor.
