@@ -64,6 +64,35 @@ Studio caps at 60 fps. "Without" = the FocusEdge `Highlight` taken out of Worksp
 
 Tools: `tools/studio/r65/frames.py <f3|f4|f5|yard> <seconds> <1,1nohl,2,...>`, `tools/studio/r65/drive_frames.luau`.
 
+## After the lead's go (25 December, from 5:20 AM). Nothing changed in Studio so far
+**Point 2, start waits only for the drive: draft on branch `claude/r65-loading`, not in Studio.**
+- Order: big meshes and surfaces of the drive, then the rest of the yard, then the lift, then Floor 5. "Ready" is set after the first group. If the copies carry no size (attribute `S`), all works as before.
+- Tried with the real script text against a MODELLED line (`tools/studio/r65/warm_sim.py` on the branch; file sizes are a guess). Not in Play, not on a phone:
+
+| Modelled line | Old: ready after | New: ready after |
+|---|---|---|
+| 50 Mbit/s | 18 s | about 8 s |
+| 10 Mbit/s | not in time (gives up at 40 s) | 28 s, inside the opening of 26 to 36 s |
+| 3 Mbit/s | not in time | not in time, the card stays the safety net |
+
+- Limit changed from the .2 rad in the plan to .4 rad (193 meshes, 48 surface packs): with .2 the 10 Mbit/s line was not ready in time either. Things between .2 and .4 load during the drive and can appear late on a slow line.
+- To install after a yes: the script, then `tools/studio/r65/drive_size.luau` with STAMP=true. Stamp again after every `WarmHolders.Build()`.
+
+**Points 3 and 4, shadows and the last view: list ready, waits for the Studio turn.**
+- 8,565 yard parts cast. List of 2,996 to switch off: `tasks/R65_shadow_list.txt`, tool `tools/studio/r65/shadow_off.luau` (list, off, undo by attribute `R65ShadowWas`). The crew car is left alone.
+- 2,700 of them are out of reach of every shadow lamp, so they may bring little. The gain should come from the 113 huge backdrop and buried meshes: their boxes span the whole site, so many lamps count them (about a quarter of the shadow triangles, `tools/studio/r65/shadow_weight.luau`, an upper limit from Edit).
+- Also heavy: 18 hedges of 11,500 triangles each (1.9 M over all lamps) and 538 railing bays (1.3 M). Their shadows can be seen, so they stay until pictures show otherwise.
+- Precise to Automatic helps the yard little: hardly any of its 45 heaviest meshes are Precise.
+
+**Point 5, doubled textures: done as a list.** `tasks/R65_texture_doubles.md`: 27 groups, 44 sets can go, every keeper has a built pack. The change waits for yard batch 1.
+
+**Point 6, phone tier: proposal only, `LightingTiersController` is Ryan's agent's.** Today tiers 2 and 3 change lamps and shadows, nothing else.
+1. Tier 3: no lamp shadows in the yard except the car's headlamps and the nearest lamp. Tier 2: the nearest three.
+2. Tiers 2 and 3: small dressing (under 2 studs, no job, no collision) hidden beyond 60 studs, in cells of 32 studs, checked four times a second.
+3. Not to touch: job targets, hiding places, Marty, signs, anything that collides.
+Its gain is not known. It needs a real phone before and after.
+
 ## Next
-1. After Ryan's agent has moved the Highlight: `frames.py` again on every floor.
-2. After the lead's go: draft for point 2 on a branch, then shadows (point 3) with pictures.
+1. Studio turn (motion is in line): the six worst spots before, `shadow_off.luau` off, the same spots after, pictures to the lead, undo if the lead says no. Save only after the lead's yes.
+2. After an owner's yes: Highlight line and the point 2 draft, then `frames.py` on every floor.
+3. After yard batch 1: point 5, one floor at a time.
