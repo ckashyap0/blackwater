@@ -9,6 +9,7 @@
 """
 import json
 import os
+import shutil
 import sys
 import time
 
@@ -47,6 +48,11 @@ def video(on, name):
     note("video %s %s %s" % (name, on, t[:700]))
     if not on:
         open(os.path.join(out, name + "_video.json"), "w").write(t)
+        try:
+            src = os.path.dirname(json.loads(t[t.find("{"):])["artifacts"]["manifest"])
+            shutil.copytree(src, os.path.join(out, name + "_video"), dirs_exist_ok=True)
+        except (ValueError, KeyError, OSError) as e:
+            note("video not copied: %s" % e)
 
 
 WAIT = "local pg=game.Players.LocalPlayer.PlayerGui for i=1,%d do %s task.wait(.05) end return 'timeout'"
@@ -98,13 +104,18 @@ for _ in range(60):
     time.sleep(0.5)
 note(r[:200])
 wait_for("local g=pg:FindFirstChild('ArrivalDrive') if g then return 'arrival gui' end")
-video(True, "drive")
-if val("--skip") is not None:
+if val("--skip") is not None:          # the words: from the first letter to two seconds after the press
+    video(True, "skip")
     time.sleep(float(val("--skip")))
     r = tool("user_keyboard_input", datamodel_type="Client", actions=[{"action": "keyPress", "key_code": "Space"}])[1]
     note("skip pressed " + str(r)[:160])
+    time.sleep(2)
+    video(False, "skip")
+# a recording stops by itself after 30 s, so the drive gets its own, from the first light on the picture
+wait_for("local g=pg:FindFirstChild('ArrivalDrive') if not g or g.Black.BackgroundTransparency>.01 then return 'picture up' end")
+video(True, "drive")
 wait_for("if not pg:FindFirstChild('ArrivalDrive') then return 'drive over' end")
-time.sleep(1.5)
+time.sleep(0.5)
 video(False, "drive")
 stills("stop")
 if "--gate" in a:

@@ -55,11 +55,14 @@ v.Name='BW_CarGlassWet';v.BaseMaterial=Enum.Material.SmoothPlastic;v.StudsPerTil
 v.ColorMap='rbxassetid://@C';v.NormalMap='rbxassetid://@N';v.RoughnessMap='rbxassetid://@R';v.Parent=f
 glass.Material=Enum.Material.SmoothPlastic;glass.MaterialVariant='BW_CarGlassWet';glass.Color=Color3.new(1,1,1);glass.Transparency=0;glass.Reflectance=0
 glass:SetAttribute('R65Black',true)
-return 'car done, removed '..n
+-- each mesh used to drop detail with distance on its own, so far shots could open gaps between trim, lamps and body
+local k=0
+for _,d in car:GetDescendants()do if d:IsA('MeshPart') and d.RenderFidelity~=Enum.RenderFidelity.Precise then d.RenderFidelity=Enum.RenderFidelity.Precise;k+=1 end end
+return 'car done, removed '..n..', full detail on '..k
 """
 
 CHECK = HEAD + """
-local out={'script '..#mod.Source..' '..hash(mod.Source)}
+local out={'script '..#mod.Source..' '..hash(mod.Source)..' ArrivalCar found '..#(function()local t={} for _,d in workspace:GetDescendants()do if d.Name=='ArrivalCar' then table.insert(t,d) end end return t end)()}
 for _,d in car:GetDescendants()do if d:IsA('BasePart') then
  table.insert(out,('%s %s T%.2f R%.2f rgb(%d,%d,%d) sa=%s shadow=%s'):format(d.Name,d.Material.Name,d.Transparency,d.Reflectance,d.Color.R*255,d.Color.G*255,d.Color.B*255,tostring(d:FindFirstChildOfClass('SurfaceAppearance')~=nil),tostring(d.CastShadow))) end end
 return table.concat(out,'\\n')
