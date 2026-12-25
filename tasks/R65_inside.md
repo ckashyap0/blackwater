@@ -110,7 +110,17 @@ Tested with pathfinding in Edit mode (controls passed). Not walked, and jumping 
 **From the lead, 24 December, evening (not checked by me):** the black shades Chinmay saw came from the old dark overlays on `01_Ground.ShaftHallFloor`. The new slabs lie .017 studs above that old floor. arrival hides the overlays, backup in `BackupR65`. For our floor: hide what lies under it or leave at least .05 studs. arrival also looks at why the back wall and ceiling seem lit from outside and dark up close: read `tasks/R65_arrival.md` on branch `claude/r65-arrival-aec296` BEFORE judging this room's materials.
 
 **Next, in this order:**
-1. **Grey picture.** `tools/studio/r65/grey.ps1 hall_lift_a inside 50` was left waiting for the Blender slot (another session's job ran). Look in `art/hq/out/inside`: pictures, `clay.log` with the `TRIS` lines, `clay.err`. Nothing there: start it again. The kit has never run, so expect a shape or two to fix. Then `tools/studio/r55/inside_out.py`, one sheet with `sheet.py`, send it to the lead.
+1. **Grey picture: rendered 24 December, 9:12 PM, pictures NOT looked at yet** (`art/hq/out/inside/clay.png` and `previews/asm_*.png`, on this PC only, not in git). All five are over the limits proposed in section 3, so cut them first:
+
+   | Model | Triangles | Proposed limit |
+   |---|---|---|
+   | HallBench | 7,740 | 6,000 |
+   | HallNoticeBoard | 1,250 | 900 |
+   | HallDrumRack | 8,546 | 5,000 |
+   | HallHighBay | 2,340 | 900 |
+   | HallCrane | 10,612 | 9,000 |
+
+   Look at the pictures, cut and fix in `art/hq/kits/hall_lift_a.py`, render again with `tools/studio/r65/grey.ps1 hall_lift_a inside 50`, run `tools/studio/r55/inside_out.py`, make one sheet with `sheet.py`, send it to the lead.
 2. **Studio turn.** `inside` LEFT the line for the pause. Join again: `python C:/Users/chinm/blackwater/tools/studio/turn.py wait inside "<what>" 110`. Then start Play, wait until the yard stands, `python tools/studio/r65/shoot_hall.py art/hq/out/inside/play` (never run yet), pictures of the head house and the stall, stop Play, release.
 3. **Style note.** Yard takes the Floor 5 and 4 pictures in its own turn and puts `floor5_*.jpg` and `floor4_*.jpg` into the shared notes folder. Write the Floor 5 half, then copy the note there.
 4. **Photos** for lamp, bench, notice board, drum rack, a third for the crane.
