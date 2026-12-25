@@ -16,7 +16,7 @@ Session "arrival", branch `claude/r65-arrival-aec296`. Nothing in Studio is chan
 
 ### Cause 2, open: walls and ceiling of the hall go black near the lift
 - From outside (z -74) the back wall is evenly lit. Inside (z -56 and closer) it is black with two oval pools of light. The ceiling is black too.
-- In one test the walls and ceiling were fully lit up close as well, so it depends on lamp shadows or on what happened before. Not settled.
+- In one test the walls and ceiling were fully lit up close as well, and nobody knows why yet. Lamp shadows are NOT the cause (section 5).
 - `LightingTiersController` (Ryan's agent's file tonight) gives shadows to the 6 lamps nearest the camera and takes them away again. The 9 hall lamps are authored with shadows on. One hall lamp gained its shadow while the character walked in (log: 52.96 s).
 - Tests that set `Light.Shadows` by hand every frame are not reliable: the controller writes the same property every .25 s. Use `workspace.BWForceTier` (3 = no lamp shadows, 1 = normal) and wait 2 to 3 s.
 
@@ -35,7 +35,7 @@ Rain streaks and splashes, haze (`Atmosphere`), sun shadow (`GlobalShadows`), mi
 - Alone: `Skip`. One press: the button fades out once, words unchanged.
 - Crew, nobody voted: `Skip`. From the first vote on: `1 of 4 want to skip`. Everyone voted: the button fades out with the last words it showed.
 - Never shows 0. Changes at most once per vote, join or leave. Your own vote shows as one steady, dimmer look.
-- Wording must go to the lead for a yes.
+- Wording agreed by the lead (24 December, 9:06 PM).
 
 ## 3. Tools (this branch)
 - `tools/studio/r65/logger.luau`: run in Play on the Client. Logs the button into `workspace.R65Skip` and everything that can darken the view into `workspace.R65Dark`.
@@ -47,7 +47,7 @@ Rain streaks and splashes, haze (`Atmosphere`), sun shadow (`GlobalShadows`), mi
 - The live `ElevatorService` (99,624 characters) and `AtmosphereController` (57,143) are ahead of git. Edit the live text, never push the git file.
 - Stand-in crew: the server writes `SkipVotes` and `SkipCrew` only when they change, so values set on the client's own copy of the cabin stay.
 
-## 5. State at the pause (24 December, about 9:06 PM, 5-hour usage 72%)
+## 5. State at the pause (24 December, 9:10 PM, 5-hour usage 75%, resets 12:20 AM)
 Nothing in Studio is changed. Game is in Edit mode, nothing saved. The Studio turn is given back.
 
 **Log of the button before the fix** (one ride, crew of 4 played by setting the numbers on the client):
@@ -57,12 +57,14 @@ Nothing in Studio is changed. Game is in Edit mode, nothing saved. The Studio tu
 
 **Walls and ceiling (cause 2):** dark near the lift with lamp shadows off as well (`BWForceTier` 3 and 1, 2.6 s wait, wall brightness 4.2 to 5.5 each time). No lamp near the hall changes in 25 s. The two bright readings (18) are not explained. Look again after the floor fix, by walking in.
 
-**Wording** sent to the lead: alone `Skip`, crew `1 of 4 want to skip`. No answer yet.
+**Wording** agreed by the lead: alone `Skip`, crew `1 of 4 want to skip`.
+
+**Selene:** the one error in `skip_patch.py`'s results (`if_same_then_else`) is already in the live scripts, so it is not ours.
 
 ### Next steps
 1. Take the turn. Pull both live scripts again: `python tools/studio/r65/pull.py DIR StarterPlayer.StarterPlayerScripts.GameClient.Controllers.ArrivalController ServerScriptService.GameServer.Services.ElevatorService`
 2. `python tools/studio/r65/skip_patch.py check DIR`, then `apply DIR`. It makes the backup in `ServerStorage.BackupR65` and stops if any text does not match once.
-3. Floor: back up the six `c56Surface` textures of `SurfaceYard.01_Ground.ShaftHallFloor`, set Transparency 1, old value in attribute `R65Was`. Then search the other buildings for the same fault (section 1).
+3. Floor: back up the six `c56Surface` textures of `SurfaceYard.01_Ground.ShaftHallFloor`, set Transparency 1, old value in attribute `R65Was`. Then run `ServerStorage.ArtTools.WarmHolders.Build()` in Edit (Ryan's agent asks for it after art changes), and search the other buildings for the same fault (section 1); yard has `tools/studio/r65/slab_gap.luau` on main for slabs that lie too close.
 4. Play: `run.py Server=wake.luau Client=logger.luau`, walk in with `walk.py` through the front (1.5,-78 to 1.5,-30), the west and east side openings (z -34, x -24 and x 39) and the gatehouse. Then the ride alone with and without a press, crew numbers of 2 and 4, a leaver, a late vote.
 5. NOT covered yet by anything: phone size, controller, late join, ten times in and out, the server side with stand-in players (test `SkipIntro` and `_SkipTally` on a clone of the module with a fake run).
-6. code-review skill on the server change, then copy the live text of both scripts into git (git is behind on ElevatorService), save the place, report to the lead.
+6. code-review skill on the server change, then copy the live text of both scripts into git (git is behind on ElevatorService), save the place, report to the lead. Codex owes a second review from 27 December.
