@@ -99,7 +99,7 @@ Its gain is not known. It needs a real phone before and after.
    - Yard holds 18 copies too many that can go (all four maps equal at 64 x 64). Two more are worn as shared materials (WoodWorn, PaintRed): left. Three swaps would save the yard nothing: left.
 4. Floors 5, 4 and 3: doubled textures later, one floor at a time.
 
-## Studio turn, 25 December, 06:44 to 07:45 AM (nothing saved yet)
+## Studio turn, 25 December, from 06:44 AM (saved as v2013, see the end)
 **Shadows of the 252 parts off (tested on the player's screen only, not in the place).** Calm reading at level 21 (`shadow_pass.py`), with / without / with again:
 
 | Spot | Shadow triangles (M) | ms per frame |
@@ -116,10 +116,20 @@ Its gain is not known. It needs a real phone before and after.
 - The first test (`shadow_ab.py`) read each state right after switching; its numbers rise with every switch, so do not use them. No calm reading was made at level 10.
 - Pictures: `r65_pictures/shadow_level21.jpg`, `shadow_level10.jpg`. No difference seen, site fence included. Two pairs are spoiled by lightning (end of drive at 21, middle at 10); each spot has a clean pair at the other level.
 
-**Yard's doubled textures: swapped in the open place, NOT saved.** 66 parts, 18 texture sets fewer in the yard, every new surface has a built pack. 57 surfaces photographed before and after at levels 21 and 10 (`yard_textures_level21.jpg`, `yard_textures_level10.jpg`): no white surface, no change that comes from the swap. Undo: `tex_swap.py undo` (used once, 66 of 66 back).
+**Yard's doubled textures: swapped, saved in v2013.** 66 parts, 18 texture sets fewer in the yard, every new surface has a built pack. 57 surfaces photographed before and after at levels 21 and 10 (`yard_textures_level21.jpg`, `yard_textures_level10.jpg`): no white surface, no change that comes from the swap. Undo: `tex_swap.py undo` (used once, 66 of 66 back).
 - The larger numbers in the sheets are lightning, rain, Hale moving, and the pump railing (next point).
 - In two runs the screen went black at level 10. My test character had fallen through the ground (y -502). With it held still: 3 minutes bright, with and without the swap (`light_probe.py`). That the fall was the cause is likely, not proven.
 
 **New fault found: 25 parts carry TWO paints** (list: `R65_two_paints.txt`, tool `two_paints.luau`). Which one shows changes from playtest to playtest: the yard's pump railing was yellow in some runs and white in others, also with the swap undone (`r65_pictures/two_paints_railing.jpg`). 24 of the 25 have two different paints, the gatehouse phone has the same one twice. They sit on Floor 4 (6 wall telephones), Floor 5 (13), the lift doors (2) and the yard (4). Only the railing was seen changing. Fix: keep the right paint, remove the other, after a look at each kind. Not done.
 
 **Graphics mode** is Automatic again (all three values read in Edit). The way: `graphics_auto.py` on arrival's branch.
+
+### Saved: Game v2013, 25 December, about 8 AM (not published)
+The lead said yes to all three. Undo for each:
+- 66 yard surfaces on shared textures: `python tools/studio/r65/tex_swap.py undo`.
+- 252 shadows off: `shadow_off.luau` with MODE 'undo' (attribute `R65ShadowWas`).
+- Six parts with two paints now have one: `one_paint.luau` with MODE 'undo'. The other paint is in `ServerStorage.BackupR65.TwoPaints`. Kept: the yellow railing; the painted lift door trims (the second paint was empty); one of two equal paints on the monitor back and the gatehouse phone; on `Kiosk_Metal` the steel the yard already uses (both look the same there). Undo this one BEFORE `tex_swap.py undo`.
+
+Pictures: `r65_pictures/two_paints_each_alone.jpg`, and after the fix two fresh starts side by side in `two_paints_fixed_two_starts.jpg`. Railing, kiosk, monitor and phone match. The door copies are lit warm in one start and blue in the other. That is the light over the whole leaf, both leaves are alike, and each part has one paint in the data. Why the light differs was not found (Automatic graphics level is my guess). The pictures were taken before the save, from the same open place.
+
+Next: 1. Floor 5, 13 parts (`Term4_Keys` 8, `WallUnit_Body` 2, `ToolBoard_Steel` 2, `MopSink_Hose` 1), one picture per kind with each paint alone (`paint_pick.py`, add the parts), then `one_paint.luau`. 2. Doubled textures on floors 5, 4, 3, one at a time. 3. `WarmHolders.Build` only with the start draft, after Ryan's agent's finish note. Until then the swap saves no download at the start. 4. The Highlight line waits for an owner.
