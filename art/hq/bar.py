@@ -6,7 +6,7 @@
   python art/hq/bar.py --live <texel.csv> [name ...]     repeated pictures on models already in the game
 
 Checks: listed in the table, sharpness class not lowered, sharpness, triangles, maps present, no repeated or stacked
-texture, paint not near black, roughness not flat, sharp edges, coarse round parts, a second look for four copies or
+texture, most of the surface really looked at, paint not near black, roughness not flat, sharp edges, coarse round parts, a second look for four copies or
 more, moving parts that clear everything, and verify.py. The rest of the bar needs eyes: see the document.
 Exit code 1 when anything fails. BLENDER overrides the Blender path.
 """
@@ -26,7 +26,7 @@ DOC = HERE.parents[1] / 'tasks' / 'R63_quality_bar.md'
 BLENDER = os.environ.get('BLENDER', r'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe')
 TARGET = {'hand': 256, 'machine': 128, 'large': 64}
 OVERLAP, DARK, FLAT, PATCH = .05, 50, .15, .12
-SHARP, COARSE, GAP = 2, 6, .02
+SHARP, COARSE, GAP, UNSEEN, BURIED = 2, 6, .02, 30, 60  # BURIED: limit for the named exceptions
 
 
 def table():
@@ -129,6 +129,11 @@ def check(folder, rows, only=None):
                 add(sharp <= SHARP, prop, 'sharp edges %.1f%%, at most %d%%' % (sharp, SHARP))
                 add(coarse <= COARSE, prop, 'coarse round parts %.1f%%, at most %d%%%s' % (coarse, COARSE, ' (%s)' % '; '.join(why) if coarse > COARSE else ''))
             add(set(total) == set(tris) - cloth, folder.name, 'shape read for %d of %d props' % (len(total), len(set(tris) - cloth)))
+            left = dict(re.findall(r'^OUT (\S+) ([\d.]+)', text, re.M))
+            for name, prop in names.items():
+                share, known = float(left.get(name, 100)), prop in listed('hidden')
+                top = BURIED if known else UNSEEN
+                add(share <= top, name, 'left out of the checks as hidden: %.0f%% of its area, at most %d%%%s' % (share, top, ', a named exception' if known else ''))
             gaps = re.findall(r'^MOV (\S+) gap ([\d.]+) at (\S+)', text, re.M)
             for name, gap, at in gaps:
                 if name in names:
