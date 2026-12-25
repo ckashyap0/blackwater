@@ -60,3 +60,12 @@ In `R63_bar/refs.md`, section "Yard gate and way in (R65)".
 - GatePier: concrete, because the wall beside it is concrete. Broken corner at bumper height with the bar showing, day joint, cap with drip groove, cable pipe with box. Same outline as the old block above 1.5 studs, foot 2.4 wide.
 - GateSignalHead: 200 mm lenses (.71 stud, real size). The glowing `Lamp*` parts stay parts of their own with their `GateStatus` attribute: `MechanismController` line 112 only sets their transparency. They become round and move with the lens spacing (.95 instead of .85).
 - Not measured by `bar.py` yet (needs an export), not placed in Studio.
+
+## Grey shapes, round 2 (picture `R65_yard/gate_grey_round2.jpg`, 25 December, 5:30 AM)
+One of each: 6,710 triangles. Whole gate as placed (2 piers, 4 heads, 6 hinges, sill, board, reader): 16,672. Blender only, not in Studio, not measured by `bar.py`.
+- **Hinges** (`GateHingeE`, `GateHingeW`, 692 each, three copies a side): the leaves already carry real knuckles (`LeafE_Steel`), only the fixed half was blocks on one 13.6 stud rod. Now a bolted plate, two lugs and a short pin at each knuckle. Heights read from the leaf mesh: 1.20, 6.90, 13.10 above the ground.
+- **GateTrack** (718): the leaves swing, so a rail made no sense. Same name, now a cast sill with steel edges, wheel ruts, and a centre stop with the drop bolt socket.
+- **GateSignBoard** (314): 2.9 x 1.1 (was 4.2 x 1.4), pressed plate on two rails, one bolt gone and that corner bent out. Text in sentence case comes with the paint.
+- **GateReader** (944): sits on the pier face; the old post is already invisible. `Reader_Screen` and `ReaderLED` stay live parts.
+- **GatePier** changed (1,428): the foot was so high it cut through the lowest hinge, now .44 high; the inside cable pipe runs up the middle, clear of the hinge plates.
+- To take out when these go in: `R55_Props/Render_Panel` on both piers (24 meshes), `GatePier`, `PierCap`, `HingeBracket`, `HingePin`, `GateTrack`, `SafetyNotice.Board`, the reader's body, keypad and slot.
