@@ -1,6 +1,6 @@
 # R65 yard: ranked list, DRAFT (25 December, 12:35 AM)
 
-**Status: draft from counts and distances, before the look in Play.** The pictures may change the order and add my own R55 models. Nothing is built. No building before the lead's go.
+**Status: the lead agreed to the order and limits as a draft (25 December). Written from counts, before the look in Play.** The pictures may change the order and add my own R55 models. Nothing is built. No building before the lead's go.
 Order = how long and how close a player sees it on the way car, checkpoint, gate, plaza, entrance. Numbers: `near_groups.luau`, `yard_near.luau` (Edit, read only).
 Classes as in `R63_quality_bar.md`: hand 256, machine 128, large 64 pixels per stud. Sizes come from the parts that are there today; M1 (real proportions) is checked per piece before the grey model.
 
@@ -10,11 +10,11 @@ Read part by part on 25 December (Edit): the two leaves are already meshes with 
 | Prop | Class | Most triangles | Copies | Today | Fails without |
 |---|---|---|---|---|---|
 | GatePier | machine | 1,500 | 2 | block 2 x 18 x 2 and a cap | Bonded brick or cast concrete (after the look), cap with a drip edge, a chipped corner at bumper height |
-| GateSignalHead | machine | 2,500 | 4 | 13 blocks each, flat coloured squares | Three ribbed round lenses in deep hoods, cast case, bracket, cable entry |
+| GateSignalHead | machine | 2,500, aim 1,800 | 4 | 13 blocks each, flat coloured squares | Three ribbed round lenses in deep hoods, cast case, bracket, cable entry |
 | GateHingeSet | machine | 900 | 6 | bracket, knuckle, strap as blocks | Pin, strap, four bolts, grease run |
 | GateTrack | machine | 900 | 1 | one block 16.8 long | Rail set in concrete, grit in the groove, end stop |
 | GateSignBoard | hand | 500 | 1 | board, plate and triangle | Pressed plate, two posts or clips, small print |
-| GateReader | hand | 2,000 | 1 | seven small meshes, one with a surface | One body on a post, wear at the slot. It has a keypad and a screen: the lead says which year the yard shows (T1) |
+| GateReader | hand | 2,000 | 1 | seven small meshes, one with a surface | One body on a post, wear at the slot. Keeps its keypad and a small dull display |
 | GateLeaf | machine | keep | 2 | eight meshes | Only if the look in Play says so. The moving parts, their names and `LeafCollision`, `NoClimbLeaf`, `GateCheckpoint` stay untouched |
 
 The lamps change colour by script: read which parts it switches before the lenses become one mesh, and keep each lens a part of its own.
@@ -49,3 +49,14 @@ Horizon, Borderlands and pylons (190 studs and more). `15_ShaftHall.Lamps` and, 
 
 ## Photos for batches 1 and 2
 In `R63_bar/refs.md`, section "Yard gate and way in (R65)".
+
+## Answers of the lead, 25 December
+- **Textures:** one 2048 sheet per batch, every model with its own area, nothing used twice. Pixels per stud of each class still count.
+- **Year of the yard:** today, about 30 years after 1996, never named. Works from 1962, mended ever since, a few worn later things from the 1980s and 1990s. Nothing that looks newer than about 2000, no touch screen, no LED strip, no printed year.
+- **Batch 1:** grey shapes may start. No paint before the lead's go and motion's number for the yard download.
+- **Batch 5:** the four lines and patches may be lifted in the first Studio change, with a backup.
+
+## Grey shapes, round 1 (`art/hq/kits/yard_gate.py`, picture `R65_yard/gate_grey_round1.jpg`)
+- GatePier: concrete, because the wall beside it is concrete. Broken corner at bumper height with the bar showing, day joint, cap with drip groove, cable pipe with box. Same outline as the old block above 1.5 studs, foot 2.4 wide.
+- GateSignalHead: 200 mm lenses (.71 stud, real size). The glowing `Lamp*` parts stay parts of their own with their `GateStatus` attribute: `MechanismController` line 112 only sets their transparency. They become round and move with the lens spacing (.95 instead of .85).
+- Not measured by `bar.py` yet (needs an export), not placed in Studio.
