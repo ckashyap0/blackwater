@@ -87,10 +87,11 @@ Pictures: `R65_yard/three_worst.jpg` (gate head and pier, brick hut, hedge), `R6
 - Signal heads: road left A, road right B, inside left B, inside right A.
 - The gate frees no old texture set: the pier panels' set is used by 884 pieces, the reader post's by 404. The painted gate goes into the saved place only after motion has taken the 20 doubled yard sets out.
 
-### Result with the open sill joint (25 December, 8:04 AM) and where to go on
-- Sharpness passes on both sheets: GatePier 135 and GateTrack 143 (need 128), GatePierTop 65 (needs 64). This replaces the numbers above.
-- One shape fault left: GatePier has 0.066% stacked texture (limit 0.05%). Find the overlapping islands of the pier (`art/hq/uv_overlap.py`), fix, measure again: `HOLD=motion bash art/hq/when_free.sh bash art/hq/out/yard/gate_shape.sh ""`.
-- Nothing painted, placed or saved. Paused at 92% usage, on the resume list (reset 10:20 AM). Then paint GatePier, GatePierTop and GateSignalHead first, when Blender is free (after drive and floor4-build), picture to the lead.
+### Correction, 25 December, 10:40 AM: the checks skipped most of the surface
+- `bake.py` marked 62 to 92% of each gate part as hidden, and `shape.py`, `bar.py` and `verify.py` leave hidden faces out. Fixed in 3a4417d. Other kits were NOT re-checked; the lead was told and decides.
+- Full surface, before the new shapes: sharpness passes on all nine (GatePier 128, GatePierTop 65, GateTrack 143). Failed: GatePier sharp edges 3.1% and coarse rounds 10.2%, GatePierTop coarse 50.3%, GateTrack sharp 79.1%, GateReader sharp 2.3%.
+- Changed, NOT measured yet: smaller corner radius (.058), broken corner as a rough bulging cut (chosen with `out/yard/pick.py`), sill without a buried skirt and with bevelled steel edges. GateReader is still to do. The pier's stacked texture is gone (`p.unfold`).
+- First paint is written (`gate_specs`), not rendered. A job waits until Studio and Blender are free: `HOLD='motion|drive|arrival|inside' bash art/hq/when_free.sh bash art/hq/out/yard/gate_paint.sh --draft`, then the same with `""` for the full bake. Without `--greykit` the kit bakes only pier, top and both signal heads.
 
 ### Next steps
 1. Fix the concrete packing (look at the islands first: `art/hq/out/yard/gate_shape.sh`, started through `HOLD=motion bash art/hq/when_free.sh`). 2. bar.py clean except roughness. 3. Paint GatePier, GatePierTop and GateSignalHead first, picture to Chinmay, after drive's and floor4-build's bakes. 4. Hedge.
