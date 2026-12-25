@@ -4,11 +4,9 @@ param([string]$Kit, [string]$Out, [int]$WaitMinutes = 50)
 Set-Location (Resolve-Path "$PSScriptRoot\..\..\..")
 $dir = "art\hq\out\$Out"
 New-Item -ItemType Directory -Force $dir | Out-Null
-$end = (Get-Date).AddMinutes($WaitMinutes)
-while (Get-Process blender -ErrorAction SilentlyContinue) {
-    if ((Get-Date) -gt $end) { "Blender still busy after $WaitMinutes minutes, not started"; exit 4 }
-    Start-Sleep 5
-}
+# one Blender at a time on this PC, and none while someone plays in Studio (lead, 25 December)
+python tools/studio/r65/pc_free.py $WaitMinutes
+if ($LASTEXITCODE) { "PC still busy after $WaitMinutes minutes, not started"; exit 4 }
 # after the wait, so that edits made while waiting count
 python art/hq/assemble.py "art/hq/kits/$Kit.py" "art/hq/out/$Kit.py" | Out-Null
 if ($LASTEXITCODE) { "assemble failed"; exit 2 }

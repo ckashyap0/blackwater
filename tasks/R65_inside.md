@@ -71,24 +71,33 @@ Read in Edit mode on 25 December: 64 meshes, 35,274 triangles, 14 meshes without
 - `CrtStaticPanel`: tag `CrtStatic`, with its picture and light. Not touched.
 - Desk top at the same height and place, because his arms rest on it. The window opening, `ServiceHatch` and Hale are not mine.
 
-| Prop | Now (triangles) | Proposed limit | Why new |
-|---|---|---|---|
-| Phone with handset and cord | 14,664 | 3,500 | Heaviest thing in the stall |
-| Thermos and mug | 5,968 | 1,500 | |
-| Monitor (without the static panel) | 3,354 | 2,500 | 10 meshes, small picture repeats 46 times |
-| Chair | 2,032 | 3,000 | 4 meshes. Hale sits on it: same seat height |
-| Desk with drawers and handles | 1,552 | 2,500 | 6 meshes, steel picture repeats 25 times |
-| Desk lamp | 1,280 | 1,200 | |
-| Filing cabinet | 936 | 1,500 | |
-| Wall clock | 764 | 700 | |
-| Bin with paper | 684 | 700 | |
-| Key rack with cards | 552 | 900 | |
-| Computer case | 512 | 1,200 | Small picture repeats 49 times |
-| Cork board, pins, papers | 416 | 900 | |
-| Footrest, floor mat | 284 | 400 | |
-| Clipboard, pen | 84 | 400 | |
-| Keyboard | 2,190 | stays | See above |
-| **Together** | **35,274** | **about 23,000** | Two 2048 sheets for everything |
+**What a player can see** (positions read in Edit, 25 December, 5:45 AM; eye about 5 studs over the road, not walked yet): from the counter, everything on the desk top at 1.5 to 3.5 studs. Behind Hale only what stands above y 105.3 at the chair and y 104.3 at the back wall. Everything lower is covered by the desk; only the side windows show it, and nobody has checked whether a player can stand there.
+
+| Zone | Prop | Now | New limit | Note |
+|---|---|---|---|---|
+| A, on the counter, 1.5 to 3.5 studs | Phone with handset and cord | 14,664 | 3,400 | **First.** Heaviest and nearest. The cord alone has 8,316 today |
+| A | Monitor (static panel and `Prop_CRT_Screen` stay) | 3,354 | 2,500 | 10 meshes become 2, the kept screen's 336 are in the limit |
+| A | Thermos and mug | 5,968 | 1,700 | The cup alone has 3,360 today |
+| A | Desk lamp | 1,280 | 1,200 | Bulb glows, own small piece |
+| A | Clipboard, pen | 84 | 500 | Lies right under the window: a real clip, curled sheets |
+| A | Desk top with edge and cable hole | 436 | 500 | Same height and place. Worn edge where people lean |
+| A | Keyboard, `Prop_DocPaper` | 2,192 | stay | Scripts, see above |
+| B, behind Hale, 5 to 8 studs | Chair | 2,032 | 2,200 | Same seat height. Triangles go into the back rest |
+| B | Filing cabinet | 936 | 1,300 | Only the upper half shows from the front |
+| B | Key rack with cards | 552 | 900 | |
+| B | Cork board, pins, papers | 416 | 900 | Sheets as on the lift room board, none alike |
+| B | Wall clock | 764 | 600 | |
+| C, under the desk, side windows only | Desk body, drawers, handles | 1,116 | 1,100 | |
+| C | Computer case | 512 | 500 | |
+| C | Bin with paper | 684 | 300 | |
+| C | Footrest, floor mat | 284 | 200 | |
+| | **Together** | **35,274** | **19,992** | 9,800 A + 5,900 B + 2,100 C + 2,192 that stay |
+
+**Sheets, two of 2048:** "Counter" for zone A at 256 px per stud (about 45 square studs, monitor's back and the desk's underside at half that), "Stall" for B and C at 128 px per stud (about 170 square studs once the faces nobody sees are small). Both are estimates from today's areas and fill the sheets to about 70%: the desk top is the largest piece, so if it does not fit, its back strip under the monitor goes down first.
+**Pieces:** 64 meshes become about 20: one per prop, plus the lamp bulb and what stays. **Shadows:** on for desk, chair, monitor, lamp shade and phone, off for everything smaller.
+**Years:** works of 1962, worn things from the 1980s and 1990s, nothing newer than about 2000, no printed year. **Before any shape:** three real photos each for phone, monitor, desk lamp, chair and filing cabinet.
+**Order:** phone, desk top with clipboard, thermos and mug, monitor, lamp, then B, then C. Grey first, all in one picture from the counter.
+
 
 ## 3. Plan for the lift room
 
@@ -145,9 +154,9 @@ Read in Edit mode on 25 December: 64 meshes, 35,274 triangles, 14 meshes without
 7. `15_ShaftHall.Lamps` belongs to arrival until it reports the dark walls fixed. The hall must look the same at graphics levels 3, 10, 14 and 21.
 8. **Hall light, FINAL (arrival, Game v2001; read back in Edit 25 December, 1:35 AM):** seven LampLights at the old places, y 117.45, straight down, brightness 4, range 26, angle 95. Two FloodLights unchanged. Three new invisible `FillLight` parts in `ShaftHallKit.LightAnchors` at (-20,113,-34), (3,114,-32), (25,113,-34), no shadows. Keep all of `LightAnchors`. New lamp shade: rim at y 117.5, nothing below, `CastShadow` off.
    - The fills sit 2 to 2.4 studs under the crane (`SH_CraneDark`): look at the underside of the new crane in Play for bright patches. The new hook hangs at about x 11.6, 8 studs from the nearest fill.
-   - The roof decks have `CastShadow` off, so strong outdoor lamps shine through. The metal columns beside the lift door mirror any light at x -10 to -14.
+   - **Corrected by arrival, 25 December, 5:40 AM:** all three `Roof.Deck` parts have `CastShadow` ON. Lamps shine through the roof when `LightingTiersController` takes their shadow away (it keeps shadows for a few near lamps only; arrival still has to read that in Play). So a roof or wall never stops a lamp, only the lamp's range does. Do not touch `CastShadow` on the roof. The two head house lamps may still change a little. The metal columns beside the lift door mirror any light at x -10 to -14.
 
-**New question:** the triangle limits for the stall in section 2, OK as proposed?
+**Answered:** stall 20,000 triangles, two sheets (section 2).
 
 ## 6. Where this stands and the next steps (25 December, 5:50 AM)
 **Lead's answers of 1:45 AM (end of `R65_drive_loading_yard.md` on main):** grey shapes good, corrections before paint, grey test in Play at graphics level 10 and 21, then paint: workbench, lamp, notice board, crane, drum rack. Yard bakes first. Gatehouse stall: at most 20,000 triangles and two 2048 sheets, spent on what lies within reach. No new small part casts a shadow unless a player sees that shadow.
@@ -171,5 +180,7 @@ Inside-out test: 534 closed pieces, 0 inside out, 195 open pieces the test canno
 1. **Studio turn** (in the line since 5:30 AM, behind drive, yard and motion). Start Play, skip the drive, `shoot_hall.py art/hq/out/inside/play room`, then `grey_hall.py grey`, pictures at level 21 and 10, crane underside under the fills, then graphics mode back to Automatic and read back in Edit, stop, release.
 2. **Judge the room's materials** from those pictures, then the Floor 5 half of the style note once yard's `floor5_*.jpg` are in the shared folder.
 3. **Sheet to the lead**, then paint the workbench (first finished model, goes to Chinmay).
+
+**Blender rule (lead, 5:35 AM):** one Blender at a time, previews and dry runs count, none while someone plays in Studio. Order: drive, floor4-build, yard, floor3, inside. `tools/studio/r65/pc_free.py` checks both and `grey.ps1` waits for it. My runs at 5:31 to 5:41 AM waited only for other Blenders and ran while arrival played.
 
 **Nothing changed, saved or published in Studio.**
