@@ -6,11 +6,11 @@ sys.path.insert(0,'C:/Users/chinm/blackwater/tools/studio')
 import studio_bridge as sb
 F='places/game/src/StarterPlayer/StarterPlayerScripts/GameClient/Controllers/AssetWarmupController.luau'
 new=open(F,encoding='utf-8').read()
-old=subprocess.run(['git','show',(sys.argv[1] if len(sys.argv)>1 else 'HEAD')+':'+F],capture_output=True,encoding='utf-8').stdout
+old=subprocess.run(['git','show',(sys.argv[1] if len(sys.argv)>1 else 'origin/claude/r65-loading~1')+':'+F],capture_output=True,encoding='utf-8').stdout
 size=open('tools/studio/r65/drive_size.luau',encoding='utf-8').read().replace('return (','RESULT=(')
-size=size.replace("if STAMP then h:SetAttribute('S',s) end","SIZE[h]=s")
+size=size.replace("if STAMP then h:SetAttribute('S',s) h:SetAttribute('T',t<1e6 and t or nil) end","SIZE[h]=s TIME[h]=t<1e6 and t or nil")
 HEAD=r'''
-local SIZE={} local RESULT
+local SIZE,TIME={}, {} local RESULT
 do SIZEBLOCK end
 local K=10 local realClock,realTask=os.clock,task
 local function build(MBIT,FAIL,STAMPED)
@@ -32,7 +32,7 @@ local function build(MBIT,FAIL,STAMPED)
  function H:Destroy() local p=self.par if p then local i=table.find(p.kids,self) if i then table.remove(p.kids,i) end end end
  local hold={} local man={}
  for _,n in {'SurfaceYard','Elevator'} do local l={} local packs={} for _,h in game.ReplicatedStorage.BW_WarmHolders[n]:GetChildren() do
-  local a={P=h:GetAttribute('P'),D=h:GetAttribute('D'),S=STAMPED and SIZE[h] or nil} if a.P then packs[a.P]=true end
+  local a={P=h:GetAttribute('P'),D=h:GetAttribute('D'),S=STAMPED and SIZE[h] or nil,T=STAMPED and TIME[h] or nil} if a.P then packs[a.P]=true end
   l[#l+1]=setmetatable({Name=h.Name,at=a,mesh=h:IsA('MeshPart'),MeshId=h:IsA('MeshPart') and h.MeshId or nil,sz=h.Size,CFrame=CFrame.identity},H) end
   local pl={} for p in packs do pl[#pl+1]=p end man[n]={packs=pl,maps={}} hold[#hold+1]=node(n,l) end
  local ws=node('Workspace',{}) ws.CurrentCamera={CFrame=CFrame.identity}
@@ -43,7 +43,7 @@ local function build(MBIT,FAIL,STAMPED)
  local req=function(x) if x=='man' then return man end return {new=function() return {Add=function() end,Destroy=function() end} end} end
  local inst={new=function() local f=node('') f.Destroy=function() end return f end}
  local env={game=g,workspace=ws,task=fakeTask,os=fakeOs,require=req,Instance=inst,print=function(s) log[#log+1]=string.format('   %.0fs %s',now(),s) end}
- local out={} local pl={SetAttribute=function(_,k,v) if k=='EHWarmReady' then out.ready=now() out.meshes,out.packs=0,0 for id,s in state do if s==F.Success then if left[id] then out.packs+=1 end end end end end,FindFirstChild=function() end}
+ local out={} local pl={SetAttribute=function(_,k,v) if k=='EHWarmReady' and not out.ready then out.ready=now() out.meshes,out.packs=0,0 for id,s in state do if s==F.Success then if left[id] then out.packs+=1 end end end end end,FindFirstChild=function() end}
  return env,pl,out,log,now,function() alive=false end
 end
 local function MOD1(env) local game,workspace,task,os,require,Instance,print=env.game,env.workspace,env.task,env.os,env.require,env.Instance,env.print

@@ -33,8 +33,17 @@ local PACK_LIMIT=40    -- seconds a stage waits for its surfaces before moving o
 local IMAGE_TRIES=2    -- a loose picture that is refused stays refused: never hold a place up for it
 local READY_LIMIT=18   -- seconds a floor may keep the lift doors shut (the server's own limit is FloorReadyGate.LIMIT)
 local FRONT=.4         -- radians: what looks at least this big from the drive must be there before it starts
+local SECOND=.2        -- then these, in the order the drive reaches them (attribute T), so the far end of the road comes last
 local NEXT_AFTER=3     -- seconds after a floor is ready before the one below starts loading
-function Controller.new(player)return setmetatable({Name='AssetWarmupController',Dependencies={},_player=player,_seen={},_warmed=setmetatable({},{__mode='k'}),_stage={},_queue={},_live={},_stood={},_meshes={},_front={},_alive=true},Controller)end
+function Controller.new(player)return setmetatable({Name='AssetWarmupController',Dependencies={},_player=player,_seen={},_warmed=setmetatable({},{__mode='k'}),_stage={},_queue={},_live={},_stood={},_meshes={},_front={},_second={},_alive=true},Controller)end
+local function group(h)local s=h:GetAttribute('S') or 0;return s>=FRONT and 1 or s>=SECOND and 2 or 3 end
+-- loading order of two copies: group 1 biggest first, group 2 as the drive reaches it, the rest nearest first
+local function before(a,b)
+ local x,y=group(a),group(b);if x~=y then return x<y end
+ local k,sign=x==1 and 'S' or x==2 and 'T' or 'D',x==1 and -1 or 1
+ local none=x==1 and 0 or 1e6
+ return sign*(a:GetAttribute(k) or none)<sign*(b:GetAttribute(k) or none)
+end
 function Controller:Init()self._scope=Scope.new()end
 -- everything that is not a mesh or a surface: sounds, particles, beams, old-style meshes, decals, images
 local PROPS={
@@ -105,10 +114,8 @@ function Controller:_Stand(name)
  local folder=Instance.new('Folder');folder.Name='BW_Warm_'..name;folder.Parent=workspace;self._live[name]=folder;self._stood[name]=os.clock()
  local cam=workspace.CurrentCamera;local at=(cam and cam.CFrame.Position or Vector3.zero)-Vector3.new(0,30,0)
  -- (what stands nearest to where you arrive comes first: attribute D, studs, from ArtTools.WarmHolders)
- local order=src:GetChildren();local far={};for _,h in order do far[h]=h:GetAttribute('D') or 1e6 end
- -- (R65) what the drive shows biggest comes before that
- local big={};for _,h in order do big[h]=h:GetAttribute('S') or 0 end
- table.sort(order,function(a,b)if big[a]~=big[b] then return big[a]>big[b] end;return far[a]<far[b] end)
+ -- (R65) what the drive shows comes before that, see before()
+ local order=src:GetChildren();table.sort(order,before)
  for i,h in order do
   local c=h:Clone();c.Position=at+Vector3.new((i%32)*.12,0,(i//32)*.12);c.Parent=folder
   if i%60==0 then task.wait() end
@@ -138,12 +145,14 @@ end
 function Controller:_Pages(folder,name)
  local want={}
  for _,h in folder:GetChildren()do local p=h:GetAttribute('P');if p and status(p)~=Enum.AssetFetchStatus.Success then table.insert(want,h) end end
- local function big(h)return h:GetAttribute('S') or 0 end
- table.sort(want,function(a,b)if big(a)~=big(b) then return big(a)>big(b) end;return (a:GetAttribute('D') or 1e6)<(b:GetAttribute('D') or 1e6) end)
- local split=want[1]~=nil and big(want[1])>=FRONT
+ table.sort(want,before)
+ local split=want[1]~=nil and group(want[1])==1
  for i=1,#want,PAGE do
   -- (R65) the small ones are not even asked for until the drive's big ones are in: on a slow line they would share it
-  while split and big(want[i])<FRONT and not self._front[name] and self._alive and self:_Covered() do task.wait(.1) end
+  while split and self._alive and self:_Covered() do
+   local g=group(want[i]);if g==1 or (g==2 and self._front[name]) or self._second[name] then break end
+   task.wait(.1)
+  end
   if not self._alive or not self:_Covered() then return end
   local page={}
   for j=i,math.min(i+PAGE-1,#want)do local h=want[j];local s=h.Size;table.insert(page,{h=h,size=s,cf=h.CFrame});h.Size=s*(.9/math.max(s.X,s.Y,s.Z)) end
@@ -164,9 +173,9 @@ function Controller:_RunStage(name)
  local ok,M=pcall(require,ReplicatedStorage.Game.Shared.Config.FloorPackManifest)
  local info=ok and M[name];if not info then self._meshes[name]=true;self._stood[name]=0;return end
  local folder=self:_Stand(name)
- local items,images,front,frontPacks={},{},{},{}
- if folder then for _,h in folder:GetChildren()do if h:IsA('MeshPart') and not self._seen[h.MeshId] then self._seen[h.MeshId]=true;table.insert((h:GetAttribute('S') or 0)>=FRONT and front or items,h) end end end
- if folder then for _,h in folder:GetChildren()do local p=h:GetAttribute('P');if p and (h:GetAttribute('S') or 0)>=FRONT then frontPacks[p]=true end end end
+ local items,images,front,second,frontPacks={},{},{},{},{}
+ if folder then for _,h in folder:GetChildren()do if h:IsA('MeshPart') and not self._seen[h.MeshId] then self._seen[h.MeshId]=true;local g=group(h);table.insert(g==1 and front or g==2 and second or items,h) end end end
+ if folder then for _,h in folder:GetChildren()do local p=h:GetAttribute('P');if p and group(h)==1 then frontPacks[p]=true end end end
  local split=#front>0
  for _,id in info.maps do if not self._seen[id] then self._seen[id]=true;table.insert(images,id) end end
  -- meshes, loose pictures and surfaces all load at once (one after the other cost the first place 10 s and more)
@@ -176,10 +185,12 @@ function Controller:_RunStage(name)
  task.spawn(function()
   if split then local f,r=self:_Fetch(front,WORKERS,BATCH);failed+=f;retries+=r;frontIn=true end
   while split and self._alive and not self._front[name] do task.wait() end -- (its big surfaces too)
+  if #second>0 then local f,r=self:_Fetch(second,WORKERS,BATCH);failed+=f;retries+=r end
+  self._second[name]=true
   local f,r=self:_Fetch(items,WORKERS,BATCH);failed+=f;retries+=r;tMesh=os.clock()-t0;self._meshes[name]=true;open-=1
  end)
  task.spawn(function()
-  while split and self._alive and not self._front[name] do task.wait() end
+  while split and self._alive and not self._second[name] do task.wait() end
   local f,r=self:_Fetch(images,4,BATCH,IMAGE_TRIES);failed+=f;retries+=r;open-=1
  end)
  -- surfaces: wait until every pack has arrived. One that failed is asked for again once with a fresh copy (the engine
@@ -219,8 +230,8 @@ function Controller:_RunStage(name)
   if open==0 and not self._paging and (waiting==0 or (waiting==none and os.clock()-quiet>QUIET)) then break end
   task.wait(.25)
  end
- self._front[name]=true -- (out of time: nobody waits for it any longer)
- if RunService:IsStudio() then print(('[Warmup] %s: %d meshes/images in %.1fs, %d/%d surfaces, %.1fs in all, %d failed, %d retries'):format(name,#front+#items+#images,tMesh,arrived,#info.packs,os.clock()-t0,failed,retries)) end
+ self._front[name]=true;self._second[name]=true -- (out of time: nobody waits for them any longer)
+ if RunService:IsStudio() then print(('[Warmup] %s: %d meshes/images in %.1fs, %d/%d surfaces, %.1fs in all, %d failed, %d retries'):format(name,#front+#second+#items+#images,tMesh,arrived,#info.packs,os.clock()-t0,failed,retries)) end
 end
 -- how many of a place's surfaces are still on their way
 function Controller:_Loading(name)
@@ -359,15 +370,19 @@ function Controller:Start()
   self:_Ask(start,true)
   -- the lift is not in the drive: it follows once the drive's own things are in (on a floor, or with no S: at once)
   local src=ReplicatedStorage:FindFirstChild('BW_WarmHolders');src=src and src:FindFirstChild(start)
-  local split=false;if not first and src then for _,h in src:GetChildren()do if (h:GetAttribute('S') or 0)>=FRONT then split=true;break end end end
+  local split=false;if not first and src then for _,h in src:GetChildren()do if group(h)==1 then split=true;break end end end
   if split then
    while self._alive and not (self._front[start] or self._stage[start]=='done') do task.wait(.1) end
+   -- (the opening lines run on after this and everything keeps loading under their black: a fast line has the
+   -- second group in before the drive starts, a slow one starts without it)
+   if self._alive then player:SetAttribute('EHWarmReady',true) end
+   while self._alive and not (self._second[start] or self._stage[start]=='done') do task.wait(.1) end
    self:_Ask('Elevator',true)
   else
    self:_Ask('Elevator',true)
    while self._alive and not (self._stage[start]=='done' and self._stage.Elevator=='done') do task.wait(.1) end
+   if self._alive then player:SetAttribute('EHWarmReady',true) end
   end
-  if self._alive then player:SetAttribute('EHWarmReady',true) end
   if split then while self._alive and not (self._stage[start]=='done' and self._stage.Elevator=='done') do task.wait(.25) end end
   if not first then self:_Ask('Level5') end
  end)
