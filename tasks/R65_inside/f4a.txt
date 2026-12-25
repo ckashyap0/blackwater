@@ -1,0 +1,6 @@
+## Level4 ^F4DrumRack 
+BW5_DrumRackQ x1 tri 4136 closed 28 insideout 0 area 110 px 56/52 uv 0.33
+## Level4 ^F4PartsShelf 
+BW5_ShelvingC x1 tri 6270 closed 164 insideout 0 area 205 px 44/44 uv 0.39
+## Level4 ^F4Workbench2 
+BW5_WallBenchB x1 tri 4590 closed 111 insideout 3 area 197 px 50/50 uv 0.48

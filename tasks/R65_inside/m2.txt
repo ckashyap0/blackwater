@@ -1,0 +1,29 @@
+## SurfaceYard/15_ShaftHall/Dressing ^F4[OPS] 
+F4SampleBench__WoodWorn x1 tri 108 closed 1 insideout 0 area 2 px 512/512 uv 0.55
+F4SampleBench__Charcoal x1 tri 108 closed 1 insideout 0 area 4 px 511/511 uv 1.02
+F4SampleBench__Steel x1 tri 216 closed 2 insideout 0 area 9 px 512/511 uv 2.26
+F4SampleBench__Grey x1 tri 432 closed 4 insideout 0 area 98 px 512/512 uv 24.38
+F4SampleBench__Chrome x1 tri 740 closed 7 insideout 0 area 1 px 492/491 uv 0.24
+F4SampleBench__Blue x1 tri 216 closed 6 insideout 0 area 0 px 511/460 uv 0.10
+F4SampleBench__Ceramic x1 tri 216 closed 2 insideout 0 area 56 px 511/511 uv 13.88
+F4SampleBench__Glass x1 tri 1640 closed 10 insideout 0 area 4 px 492/452 uv 0.85
+F4PartsShelf__Blue x1 tri 432 closed 4 insideout 0 area 18 px 511/492 uv 4.36
+F4PartsShelf__Cardboard x1 tri 864 closed 8 insideout 0 area 25 px 512/492 uv 6.09
+F4PartsShelf__Yellow x1 tri 540 closed 5 insideout 0 area 13 px 510/491 uv 3.13
+F4PartsShelf__Grey x1 tri 4312 closed 14 insideout 0 area 14 px 511/464 uv 3.30
+F4PartsShelf__HeavyRust x1 tri 1300 closed 5 insideout 0 area 5 px 503/430 uv 1.13
+F4PartsShelf__DarkSteel x1 tri 1680 closed 84 insideout 0 area 1 px 476/476 uv 0.20
+F4PartsShelf__Galv x1 tri 3420 closed 17 insideout 0 area 82 px 512/512 uv 20.33
+F4OfficeDesk__Galv x1 tri 432 closed 4 insideout 0 area 1 px 256/246 uv 0.04
+F4OfficeDesk__DarkSteel x1 tri 36 closed 3 insideout 0 area 1 px 256/255 uv 0.05
+F4OfficeDesk__Rubber x1 tri 144 closed 4 insideout 0 area 0 px 249/230 uv 0.03
+F4OfficeDesk__Grey x1 tri 864 closed 5 insideout 0 area 138 px 256/256 uv 8.60
+F4OfficeDesk__Wood x1 tri 108 closed 1 insideout 0 area 38 px 255/255 uv 2.38
+## SurfaceYard/15_ShaftHall/Dressing ^Ext2 
+Ext2_Dial x1 tri 60 closed 1 insideout 0 area 0 px 1024/1013 uv 0.01
+Ext2_Steel x1 tri 752 closed 8 insideout 0 area 1 px 1023/860 uv 0.76
+Ext2_Black x1 tri 612 closed 3 insideout 0 area 1 px 1023/900 uv 0.84
+Ext2_Hose x1 tri 440 closed 2 insideout 0 area 0 px 986/858 uv 0.26
+Ext2_Brass x1 tri 60 closed 1 insideout 0 area 0 px 1023/933 uv 0.11
+Ext2_Label x1 tri 196 closed 1 insideout 0 area 1 px 0/0 uv 1.00
+Ext2_Red x1 tri 1108 closed 2 insideout 0 area 3 px 981/900 uv 2.92

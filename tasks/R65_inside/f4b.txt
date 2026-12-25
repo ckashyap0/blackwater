@@ -1,0 +1,6 @@
+## Level4 ^F4CableDrum 
+BW5_BigCableDrum x1 tri 10040 closed 65 insideout 0 area 281 px 29/27 uv 0.23
+## Level4 ^F4Lockout 
+BW5_LockoutBoard x1 tri 1164 closed 31 insideout 0 area 29 px 171/171 uv 0.80
+## Level4 ^F4IBC 
+BW5_CageTank x2 tri 1616 closed 37 insideout 0 area 99 px 58/53 uv 0.31

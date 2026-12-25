@@ -1,0 +1,42 @@
+16 props (193 parts) | FLOATING 2 SUNK 121 OVERLAP 10 (obb? 131) | block props <=10: 0 | CanQuery off: 322
+Room counts (MeshPart / Block / other / UnionOperation)
+(no Room zones) 105/56/32/0
+OVERLAP 8.410 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Columns <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Interior.CraneCapacity
+OVERLAP 3.180 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Columns <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Dressing.F4CableDrum.F4CableDrum__Rubber
+OVERLAP 3.152 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Columns <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Dressing.F4DrumRack.F4DrumRack__Brass
+OVERLAP 2.612 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_CraneRunway <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Dressing.F4HoseReel.F4HoseReel__Galv
+FLOATING gap=1.932 Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Dressing.F4Lockout
+OVERLAP 1.452 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Guards <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Dressing.F4ChemDosing.F4ChemDosing__DarkSteel
+SUNK 1.110 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Pipes <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 1.110 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Pipes <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+OVERLAP 1.100 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Guards <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Dressing.F4SampleBench.F4SampleBench__Grey
+OVERLAP 1.003 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Guards <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Dressing.F4IBC.F4IBC__Galv
+SUNK 0.975 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Purlins <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.HeadHouseWeatherClosure
+SUNK 0.900 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Pipes <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.EastCladding
+SUNK 0.900 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Pipes <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.WestCladding
+SUNK 0.750 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Pipes <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.710 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Pipes <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.604 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Purlins <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.604 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Purlins <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.604 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Purlins <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.604 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Purlins <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.604 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Purlins <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.604 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Purlins <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.604 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Purlins <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.604 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Purlins <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.604 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Purlins <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.604 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Purlins <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.604 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Purlins <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.604 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Purlins <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.604 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Purlins <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.604 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Purlins <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.604 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Purlins <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.590 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Dressing.F4PartsShelf.F4PartsShelf__Blue <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.575 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_CraneRunway <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.HeadHouseWeatherClosure
+SUNK 0.460 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Columns <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.460 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Columns <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.460 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Columns <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.460 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Columns <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+SUNK 0.460 obb? Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.ShaftHallKit.SH_Columns <> Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Shell.R55_Walls.Clad_Plain
+FLOATING gap=0.109 Workspace.BlackwaterAuthoring.SurfaceYard.15_ShaftHall.Dressing.FireExtinguisher
+Omitted 95 findings, 0 rooms

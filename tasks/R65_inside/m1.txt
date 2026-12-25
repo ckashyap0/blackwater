@@ -1,0 +1,24 @@
+## SurfaceYard/15_ShaftHall/Dressing ^F4[GHIL] 
+F4HoseReel__Glass x1 tri 108 closed 1 insideout 0 area 16 px 512/512 uv 3.97
+F4HoseReel__Chrome x1 tri 44 closed 1 insideout 0 area 1 px 503/430 uv 0.14
+F4HoseReel__Galv x1 tri 56 closed 1 insideout 0 area 5 px 499/460 uv 1.21
+F4HoseReel__Red x1 tri 3308 closed 7 insideout 0 area 44 px 511/460 uv 10.53
+F4HoseReel__DarkSteel x1 tri 184 closed 2 insideout 0 area 0 px 511/456 uv 0.09
+F4HoseReel__Charcoal x1 tri 108 closed 0 insideout 0 area 17 px 511/511 uv 4.23
+F4GaugeBoard__Glass x1 tri 620 closed 5 insideout 0 area 5 px 512/250 uv 1.01
+F4GaugeBoard__Grey x1 tri 108 closed 1 insideout 0 area 40 px 509/509 uv 9.68
+F4GaugeBoard__Brass x1 tri 140 closed 5 insideout 0 area 0 px 492/492 uv 0.11
+F4GaugeBoard__Charcoal x1 tri 2440 closed 50 insideout 0 area 7 px 512/462 uv 1.64
+F4GaugeBoard__Chrome x1 tri 2780 closed 10 insideout 0 area 4 px 492/419 uv 0.89
+F4GaugeBoard__Red x1 tri 600 closed 10 insideout 0 area 0 px 492/430 uv 0.07
+F4GaugeBoard__Ceramic x1 tri 620 closed 5 insideout 0 area 4 px 512/113 uv 0.86
+F4GaugeBoard__DarkSteel x1 tri 216 closed 2 insideout 0 area 7 px 511/493 uv 1.63
+F4Lockers__Galv x2 tri 324 closed 3 insideout 0 area 1 px 256/246 uv 0.05
+F4Lockers__Blue x2 tri 756 closed 7 insideout 0 area 238 px 255/255 uv 14.81
+F4Lockers__DarkSteel x2 tri 636 closed 37 insideout 0 area 29 px 256/255 uv 1.82
+F4IBC__WoodWorn x1 tri 108 closed 1 insideout 0 area 22 px 511/511 uv 5.50
+F4IBC__Blue x1 tri 284 closed 1 insideout 0 area 1 px 512/472 uv 0.35
+F4IBC__Water x1 tri 108 closed 1 insideout 0 area 45 px 511/492 uv 11.04
+F4IBC__Galv x1 tri 1080 closed 54 insideout 0 area 36 px 476/476 uv 8.23
+F4IBC__Charcoal x1 tri 296 closed 2 insideout 0 area 1 px 507/466 uv 0.16
+F4IBC__DarkSteel x1 tri 324 closed 3 insideout 0 area 11 px 508/508 uv 2.80
