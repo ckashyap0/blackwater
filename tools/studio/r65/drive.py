@@ -1,11 +1,12 @@
 """Play the arrival once and record it (video + numbers). Needs the Studio turn.
 
-  python tools/studio/r65/drive.py OUT [--skip SECONDS] [--gate] [--stills FILE] [--keep]
+  python tools/studio/r65/drive.py OUT [--skip SECONDS] [--gate] [--stills FILE] [--level N] [--keep]
 --skip    press Space that many seconds after the opening lines appear (default: never)
 --gate    after the first drive, run the gate drive too and record it
 --stills  json list of {"id", "cam", "at", "rel"?, "when"?, "fov"?, cameras (rel = car frame, default yes),
           "torch"?}: taken on foot at the barrier ("stop") and again
           when the car is parked ("parked"), see cams.py
+--level   graphics level for this run (Studio keeps it afterwards: final.py puts Automatic back)
 --keep    leave Play running
 """
 import json
@@ -76,6 +77,13 @@ def stills(tag):
 
 
 note(str(tool("start_stop_play", is_start=True)[1])[:120])
+if val("--level"):
+    for _ in range(60):
+        r = lu("settings().Rendering.QualityLevel=Enum.QualityLevel.Level%02d return 'level '..tostring(settings().Rendering.QualityLevel)" % int(val("--level")))
+        if "level Enum" in r:
+            break
+        time.sleep(0.5)
+    note(r[:120])
 rec = open("tools/studio/r65/rec_client.luau", encoding="utf-8").read()
 for _ in range(60):
     r = lu(rec)

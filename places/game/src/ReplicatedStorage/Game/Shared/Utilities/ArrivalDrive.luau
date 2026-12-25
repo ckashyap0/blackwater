@@ -274,6 +274,9 @@ local function skipPrompt(tpl,player,onPress)
  -- (R65) a thumb needs a taller button: 48 authored px are 36 on the smallest phone (HudScale's floor is .75); it grows upwards
  if game:GetService('UserInputService').TouchEnabled then prompt.Size=UDim2.new(prompt.Size.X.Scale,prompt.Size.X.Offset,0,48) end
  prompt.Button.Key.Visible=pc;prompt.Button.Key.Text='SPACE';prompt.Button.Label.Text='Skip'
+ -- (Dec 25) on a phone or tablet the word is larger and has its own dark plate, like the ride's button: authored as 'Touch'
+ local big=prompt.Button:FindFirstChild('Touch')
+ if big then local on=game:GetService('UserInputService').PreferredInput==Enum.PreferredInput.Touch;big.Visible=on;prompt.Button.Label.Visible=not on end
  prompt.Button.Activated:Connect(onPress)
  local fades={} -- {part, property, its authored value}
  for _,d in prompt:GetDescendants()do
