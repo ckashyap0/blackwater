@@ -1,6 +1,6 @@
 """Pictures of the lift room, head house and gatehouse stall in a running playtest. Needs the Studio turn, and Play already started by us.
 python tools/studio/r65/shoot_hall.py <outdir> [room|grey] [level]
-room: 23 spots through the building. grey: 12 spots on the five new models, the game's own light only, at graphics level [level].
+room: 23 spots through the building. grey: 17 spots on the five new models, the game's own light only, at graphics level [level].
 A level change writes Studio's SAVED graphics setting: end with level auto and read SavedQualityLevel back in Edit, else set it by hand (Esc, Settings, Graphics Mode).
 Cameras are written in Edit coordinates. The yard stands somewhere else in Play, so the shift is read from SH_BenchWood.
 Two pictures a spot: the game's own light, then a weak lamp at the camera (only to see shapes). Changes nothing that lasts."""
@@ -19,7 +19,9 @@ SHOTS = [("01_door", (0, 107.5, -60), (0, 108, -20)), ("02_west", (-6, 107.5, -3
 GREY = [("g01_entrance", (1.5, 108.5, -51), (1.5, 110.5, -10)), ("g02_west", (6, 107.5, -46), (-24, 106, -26)), ("g03_east", (6, 107.5, -30), (30, 106, -51)),
         ("g04_bench8", (27, 107.4, -44), (30, 105, -52)), ("g05_vice3", (33.6, 107.2, -48.4), (31.4, 105.4, -52)), ("g06_rack8", (-15.4, 107.4, -29), (-23.8, 104.6, -27)),
         ("g07_saddle", (-18.6, 104.4, -23.6), (-24, 105.3, -27)), ("g08_board4", (-20.6, 107.5, -22.6), (-25.2, 108.2, -24)), ("g09_lamp", (9.4, 107.4, -43.6), (12, 118.2, -40)),
-        ("g10_lamp_near", (10.6, 113.6, -42), (12, 118.0, -40)), ("g11_crane", (-1, 107.4, -49), (12, 118.4, -35.4)), ("g12_joint", (-7.5, 109.5, -40.5), (-4, 117.2, -36))]
+        ("g10_lamp_near", (10.6, 113.6, -42), (12, 118.0, -40)), ("g11_crane", (-1, 107.4, -49), (12, 118.4, -35.4)), ("g12_joint", (-7.5, 109.5, -40.5), (-4, 117.2, -36)),
+        ("p1_drums_far", (1.5, 107.4, -51), (-23.6, 104.8, -27)), ("p2_drums_mid", (1.5, 107.4, -36), (-23.6, 104.8, -27)), ("p3_drums_lift", (1.5, 107.4, -22), (-23.6, 104.8, -27)),  # on the way in: white patches on metal
+        ("p4_bench_mid", (1.5, 107.4, -40), (30, 105.2, -52)), ("p5_bench_lift", (3, 107.4, -24), (30, 105.2, -52))]
 SETUP = """local b for _,d in workspace.Runtime:GetDescendants() do if d.Name=='SH_BenchWood' and d:IsA('BasePart') then b=d break end end
 if not b then return 'no hall' end
 local v=workspace:FindFirstChild('R65Cam') or Instance.new('CFrameValue') v.Name='R65Cam' v.Parent=workspace
