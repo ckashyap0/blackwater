@@ -202,6 +202,13 @@ function Catch:Destroy() if self.rig then self.rig.model:Destroy();self.rig=nil 
 ------------------------------------------------------------------ sound
 -- everything of ours goes through one bus with a limiter, so the layers can stack without clipping
 local P=Fear.POOLS
+-- Dec 23 catch only. The shared pools for the rest of the plant change independently.
+local catchMix={kill={'rbxassetid://9125474863','rbxassetid://9125474518','rbxassetid://9113985971'},
+yell={'rbxassetid://9125652949','rbxassetid://9125652666','rbxassetid://9125652443'},
+growl={'rbxassetid://9113973119','rbxassetid://9113971433'},
+roar={'rbxassetid://9113985596'},
+whomp={'rbxassetid://9119872797','rbxassetid://9119874551'},
+metal={'rbxassetid://9120188288','rbxassetid://9116887596','rbxassetid://9114204396'},}
 local function newBus()
 	local g=Instance.new('SoundGroup');g.Name='MartyCatchBus';g.Volume=LOUD
 	local c=Instance.new('CompressorSoundEffect');c.Threshold=-9;c.Ratio=20;c.Attack=.002;c.Release=.12;c.GainMakeup=0;c.Parent=g
@@ -230,26 +237,26 @@ local function stopAll(list) for _,e in list do if e.s.Parent then e.s:Stop();e.
 local function roarSound(bus,list,lead)
 	local function lv(i) return lead==i and 1.35 or .8 end
 	local p=.97+math.random()*.06
-	play(bus,list,P.kill[1],1.9*lv(1),.68*p,{dist=.25,low=3,from=.44})
-	play(bus,list,P.kill[2],1.3*lv(1),.63*p,{pan=-1,dist=.2,from=.44})
-	play(bus,list,P.kill[1],1.3*lv(1),.655*p,{pan=1,dist=.2,from=.46})
-	play(bus,list,P.yell[1],2*lv(2),.70*p,{dist=.35,low=4,high=-3})
-	play(bus,list,P.yell[3],1.5*lv(2),.60*p,{dist=.3,low=5,high=-4})
-	play(bus,list,P.roar[1],1.7*lv(3),.55*p,{low=4})
-	play(bus,list,P.growl[2],1.6*lv(3),.62*p,{dist=.45,low=5})
-	play(bus,list,P.whomp[1],2.4,.34,{low=10,mid=-6,high=-30})
-	play(bus,list,P.metal[2],.7,.6,{high=-4})
+	play(bus,list,catchMix.kill[1],1.9*lv(1),.68*p,{dist=.25,low=3,from=.44})
+	play(bus,list,catchMix.kill[2],1.3*lv(1),.63*p,{pan=-1,dist=.2,from=.44})
+	play(bus,list,catchMix.kill[1],1.3*lv(1),.655*p,{pan=1,dist=.2,from=.46})
+	play(bus,list,catchMix.yell[1],2*lv(2),.70*p,{dist=.35,low=4,high=-3})
+	play(bus,list,catchMix.yell[3],1.5*lv(2),.60*p,{dist=.3,low=5,high=-4})
+	play(bus,list,catchMix.roar[1],1.7*lv(3),.55*p,{low=4})
+	play(bus,list,catchMix.growl[2],1.6*lv(3),.62*p,{dist=.45,low=5})
+	play(bus,list,catchMix.whomp[1],2.4,.34,{low=10,mid=-6,high=-30})
+	play(bus,list,catchMix.metal[2],.7,.6,{high=-4})
 end
 -- he empties his lungs at you as his mouth comes over the lens
 local function roarSwell(bus,list)
-	play(bus,list,P.kill[2],2.2,.74,{dist=.35,low=3,from=.46})
-	play(bus,list,P.yell[2],2.2,.66,{dist=.35,low=4,high=-3})
-	play(bus,list,P.whomp[2],1.6,.4,{low=10,mid=-6,high=-30})
+	play(bus,list,catchMix.kill[2],2.2,.74,{dist=.35,low=3,from=.46})
+	play(bus,list,catchMix.yell[2],2.2,.66,{dist=.35,low=4,high=-3})
+	play(bus,list,catchMix.whomp[2],1.6,.4,{low=10,mid=-6,high=-30})
 end
 -- ready before he ever catches you
 if RunService:IsClient() then task.spawn(function()
 	local t={}
-	for _,id in {P.kill[1],P.kill[2],P.yell[1],P.yell[2],P.yell[3],P.roar[1],P.growl[2],P.whomp[1],P.whomp[2],P.metal[2],P.thump[1],P.thump[2],P.crunch[2],P.crunch[4],P.crunch[6],P.suck[1],P.exhale[3]} do
+	for _,id in {catchMix.kill[1],catchMix.kill[2],catchMix.yell[1],catchMix.yell[2],catchMix.yell[3],catchMix.roar[1],catchMix.growl[2],catchMix.whomp[1],catchMix.whomp[2],catchMix.metal[2],P.thump[1],P.thump[2],P.crunch[2],P.crunch[4],P.crunch[6],P.suck[1],P.exhale[3]} do
 		local s=Instance.new('Sound');s.SoundId=id;table.insert(t,s)
 	end
 	pcall(function() game:GetService('ContentProvider'):PreloadAsync(t) end)

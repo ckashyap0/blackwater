@@ -102,3 +102,19 @@ Decided this morning:
 - Signal lamps: `.85` to `1` in the LIVE `MechanismController`, together with the painted gate, line for Ryan's agent before.
 - Crew car round 2 accepted, the parked cars keep the black glass.
 - `InteractionController` line 30 and the faster start (`AssetWarmupController`) wait for an owner. Nobody touches them.
+
+## Order at 11:30 AM, 25 December (lead). Replaces the 10:25 order
+Weekly usage 77%, about 6 points an hour with everyone at work. No critic runs before Monday 28 December, 4 PM: Chinmay judges by eye.
+- **Studio:** drive (torch pictures of the car's chrome and trim, street lamp glass glows by itself). Then a **Blender window, nobody plays**: floor4-build (knobs 2 and 3, box, lever), yard (GatePier, GatePierTop, GateSignalHead), inside (workbench), floor3 (one bake, not after about 3 PM).
+- **Done:** arrival (skip button on phones, Game v2015), drive's first skip button (v2016). Both skip buttons look alike. Not tested: a real finger, a controller, a real crew, the published game.
+- **Street lamps look dead from graphics level 14 up:** the light falls straight down and the glass has no glow. Cure: glowing glass, no extra lights, no script.
+- **Lift room:** the five grey models have the right size. The workbench moves to the north wall beside the lift, x 14 to 20 (way of four players, Marty's spot and signs stay free). Lamp 1,250 triangles allowed, warm bulb.
+- **Floor 5:** the 13 parts with two paints belong to hidden old models, no player sees them. That and the texture swap on Floors 5 and 4 are dropped (motion).
+- **Checker:** results in `R63_bar/recheck_2026-12-25.md`. Merge main (3a4417d) before you bake.
+
+## 25 December, 11:50 AM: Ryan's agent finished (Game v2019, 3e94f9f). Lead checked the live scripts, nothing of ours is lost
+- `FocusEdge` sits under PlayerGui now: the big frame rate gain is in. motion measures the worst spots again after 3:20 PM (once, five spots).
+- `InteractionService` and `InteractionController` are free again. `AssetWarmupController`, `WarmHolders` and the loading draft still wait for Ryan.
+- **HOLD:** no save for crew car, drive, skip button and yard until Chinmay has answered who owns them. Offline work and bakes go on.
+- Floor 4 build: the finish note is here. Its Studio part starts on Monday 28 December, after the weekly reset, with a check of the plan against v2019 first.
+- 27 live scripts are not in git the way they run (list: note for Ryan's agent). Never push main's copy of them over Studio.

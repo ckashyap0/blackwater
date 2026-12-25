@@ -84,6 +84,8 @@ function Floor:_Publish()
  if self._state=='Completed' then text=Config.Text.Lift;targets={'ControlBox'} end
  -- (Nov 22 d, Ryan: 'when you're running back the objective should be ...') the run back to the lift says nothing
  if self._chaseText then text=Config.Text.Chase or '...';targets={'ControlBox'} end
+  -- (Dec 25, Ryan: 'the objective should say CLOSE the elevator during this time') the whole crew is in, he comes in slow motion
+  if self._liftSlow then text='CLOSE THE ELEVATOR';targets={'ControlBox'} end
  if enable then
   for _,j in Config.Jobs do
    if j.id=='Breakers' then for i=1,5 do enable('BW4Breaker'..i,active and self._stage=='Jobs' and not self._done.Breakers and not self._flipped[i]) end
@@ -369,7 +371,7 @@ function Floor:Prepare(context)
  end
  -- the reboot button
  local rb=Refs.Get(m,'RebootButton')
- context.RegisterInteraction({interactionId='BW4Reboot',target=rb,lineOfSightModel=ownModel(rb),interactionType='Panel',label='RESTART',holdDuration=1.2,allowedRunPhases={FloorActive=true},
+ context.RegisterInteraction({interactionId='BW4Reboot',target=rb,lineOfSightModel=ownModel(rb),interactionType='Panel',label='RESTART',holdDuration=.5,allowedRunPhases={FloorActive=true},
   canUse=function()if not self:_Live() or self._stage~='Reboot' or self._reboot then return false,'Unavailable' end;return true end,
   complete=function(player)
    if not self:_Live() or self._stage~='Reboot' or self._reboot then return false,'Unavailable' end
@@ -469,7 +471,8 @@ function Floor:_Step(dt)
  end
  if self._state=='Active' and not self._context.IsSuspended() then self:_RebootStep(dt) end
  if self._marty and (self._state=='Active' or self._state=='Completed') and not self._context.IsSuspended() then local ok,err=pcall(self._marty.Step,self._marty,dt);if not ok then warn('[ElevatorHorror] Level 4 Marty: '..tostring(err)) end end
- -- now and then a radio crackles into life
+ do local slow=self.Model:GetAttribute('LiftScene')=='Slow';if slow~=(self._liftSlow==true) then self._liftSlow=slow;self:_Publish() end end -- (Dec 25)
+  -- now and then a radio crackles into life
  if self._state=='Active' and self._activeAt and os.clock()-self._activeAt>40 and os.clock()>(self._nextAmbient or 0) then
   self._nextAmbient=os.clock()+self._rng:NextNumber(70,120)
   if os.clock()-(self._lastRadio or 0)>25 then

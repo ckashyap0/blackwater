@@ -55,7 +55,7 @@ Ledger.Plan={
 	alarm='F1',      -- 15 false alarm
 }
 -- (R48) jump = a shock aimed at you; dread = a glimpse or a wrong detail. Unknown ids count as dread.
-Ledger.Kind={door='jump',neck='jump',flicker='jump',scream='jump',behind='jump',behind5='jump',ambush='jump',alarm='jump'}
+Ledger.Kind={door='jump',neck='jump',flicker='jump',scream='jump',behind='jump',behind5='jump',f4_job='jump',ambush='jump',alarm='jump'}
 Ledger.Weight={jump=1,dread=.35}
 -- (Dec 13 A) 'hook' = a small non-scare filler: once a run, no tension, does not start the gap before the next scare
 for _,id in {'f3a_footprints','f3a_clank','f3a_door','f3a_lamp','f3a_chime','f3a_drips'} do Ledger.Kind[id]='hook' end
