@@ -2,26 +2,25 @@
 
 Session "drive", branch `claude/r65-drive-046d65`. Order: `tasks/R65_drive_loading_yard.md`.
 
-## Round 2, order from the lead (25 December, after 1 AM). Lamps in the yard, skip button and seats are closed
-In line for Studio behind arrival, motion, inside, yard. Model part offline meanwhile (`art/hq/kits/yard_car.py`; Blender: ask floor3 and floor4-build before a bake). Normal usage stop at 75 %.
-1. Glass: nearly black everywhere, no light areas between the runs (in the gate drive the right third shows brown stripes like curtains). Drops at real size, many small ones, a few thin runs, only a narrow soft highlight. Check under a street lamp, at the barrier, by torch from 3 studs.
-2. Headlamps: dark recess, ring, ribbed lens with bright middle and darker edge, weak glow on grille, wing and bumper. Tail lamps the same; the red patch on the boot lid beside the plate has no visible source.
-3. Loose looking parts: eight sides at 3 to 5 studs by torch, front and rear low. Plates and rear lamp cells onto the body. The two stubs under the front bumper joined or removed. No gap over .02 studs.
-4. Light on the road (`roadPools`, read its comments): soft edges, brighter near the car, fading out, warmer.
-5. Skip button at least 36 px high on touch screens (`StarterGui.ArrivalText`, the lead says it is mine).
-Where it stands, 1:35 AM: written, pushed, NOT baked, NOT in Studio, nothing saved since v1998.
-- Model (`yard_car.py`): lens .09 behind its ring in a dark bowl, rear cells in housings, both plates on the body, bumper guards end at the bumper, stays at the bumper ends. `--gaps` counts loose pieces: 2 groups before (both plates), 0 of 180 pieces now. `--front` renders six close-ups.
-- Glow on ring, grille, wing and bumper is an emissive mask (moves with the car, no glint without a source). The red patch on the boot lid came from the tail PointLight hanging behind the car: it moves into the lamp.
-- Glass 4 and `BW_LightPool` are uploaded (`carglass_ids.json`; round 1 ids in Downloads R65_drive/carglass_ids_v3.json). One tile is 4 studs now.
-- Script: soft beam, warm colour, button 48 authored px on touch (36 on the smallest phone). Selene 0 errors.
-Next steps, in this order:
-1. `bash tools/studio/r65/bake_car.sh C:/Users/chinm/Downloads/BlackWaterModels/R65_drive/car2` (floor3 and floor4-build said yes, arrival has no objection). It waits by itself while Studio plays, another Blender runs or motion holds the turn. First try stopped at 1:36 AM after two minutes, because motion took the turn at 1:34; nothing of it is usable, start again from zero.
-2. `python tools/studio/kit_upload.py <that folder> R65 Car_Body_Emissive.png`, then `python tools/studio/r65/apply_lamps.py <that folder> --dry`.
-3. With the Studio turn: `apply_drive.py script 1e330b2`, `apply_lamps.py <folder>`, WarmHolders, then `drive.py` with stills, eight sides by torch at 3 to 5 studs, glass under a street lamp, at the barrier and by torch from 3 studs. Tune beam and glow strength there.
-4. Glass on the eight ParkedCars, save, notes, release the turn.
-Then to the lead: drive shot, barrier, one sheet of the eight sides by torch. After that the glass goes on the eight ParkedCars.
+## Round 2 DONE (25 December, 6:35 AM). SAVED as Game v2009, NOT published. Branch pushed, NOT merged to main
+Pictures in `tasks/r65_pictures`: `car2_drive.jpg` (round 1 beside round 2), `car2_barrier.jpg`, `car2_eight_sides.jpg`, `car2_parked_cars.jpg`. Taken in Play minutes before the save, same contents. The torch in the eight-side sheet is opened to 95 degrees so a whole side shows; the last picture has the real torch.
+| Asked | Cause | Now |
+|---|---|---|
+| Glass: brown stripes like curtains | Paler areas between the water runs, lit by the street lamp; surface too rough, so a lamp shone over half the screen | Near black everywhere, small drops (one tile 4 studs), few thin runs, roughness .09: a lamp is one small spot |
+| Headlamps float | Flat discs in front of the ring | Lens .09 behind the ring in a dark bowl, ribs, bright middle, warm. Glow on ring, grille, wing and bumper is an emissive mask, so it moves with the car |
+| Red patch on the boot lid | The rear PointLights hung behind the lid and mirrored in it | They sit inside the body (z 7.62). Red light only on the bumper top and the road |
+| Loose parts | Both plates stood off the body, rear cells before their recess, guards hung below the bumper | `--gaps`: 0 of 180 pieces further than .02 stud from a neighbour (was 2 groups). Seen from eight sides and low |
+| Grey triangles on the road | **The beams stood on edge**, half sunk into the road. A beam is as wide as its attachments' Y axis, so an unturned attachment gives an upright fin | Turned by 90 degrees (`FLAT`), one soft picture per lamp, warm, fading out |
+| Skip button on touch | 22 px on small phones | 48 authored px, worked out as 36 px on the smallest phone. NOT seen on a touch screen |
+| Parked cars | See-through glass (.42), seats visible | Same black glass on all eight, seats out |
+Numbers of the last full run (`Downloads/.../R65_drive/r2c`) beside round 1: lamps switched in view 0 and 0; largest offset of a part .0041 and .0041 stud; `CarRoot` 0.00 behind; middle frame 17.1 and 17.1 ms, slowest 1 in 100 27.8 and 29.5 ms, worst 50.3 and 53.7 ms (graphics mode Automatic now, 21 then). No script errors of ours.
+Script in Studio = git: 47,636 characters, hash 835999430.
+Undo: `ServerStorage.BackupR65.Replaced_ArrivalCar_v1998`, `Replaced_ParkedCars`, script text of 1e330b2, glass ids of round 1 in Downloads `R65_drive/carglass_ids_v3.json`.
+NOT tested: phone and touch button, two players, controller, published game, slow PC, the walk from the parked car to the lift.
+Trim texture is 31 to 57 px per stud, under the bar's 128 (as before, one 1024 sheet for the whole car). It does not show at 3 studs because the trim is plain chrome and rubber.
+Tools: `cams.py` (stills in a running playtest, torch, parked cars), `apply_lamps.py`, `apply_parked.py`, `bake_car.sh`, `stills2.json`. The bake stopped at 1:36 AM was complete after all: only its preview pictures were missing.
 
-## Where it stands (25 December)
+## Round 1 (25 December, 1 AM)
 DONE. In Studio, played alone and SAVED as Game v1998 (Team Create). NOT published. The branch is pushed, NOT merged to main.
 Script in Studio = git: 46,550 characters, hash 556225418. Frame times below are at graphics level 21; arrival puts the level back to Automatic.
 

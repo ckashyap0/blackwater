@@ -1,6 +1,7 @@
 """Still pictures in a running playtest, from cameras in the car's own frame. Used by drive.py; also by itself while Play runs:
 
   python tools/studio/r65/cams.py OUT TAG STILLS.json [--luau FILE]     --luau: client code to run first (to try values)
+"parked": n takes the frame of the n-th parked car of the approach road (west to east) instead of the crew car.
 "torch": true lights the picture with a copy of the player's own torch (EquipmentController, line 101 on), held right of the camera.
 A number instead of true opens its beam to that many degrees (30 is the real torch): to look a car over in one picture.
 """
@@ -9,7 +10,10 @@ import os
 import sys
 
 CAM = """local y=workspace.Runtime:FindFirstChild('SurfaceYard',true) local car=y:FindFirstChild('ArrivalCar',true)
-local b=car.PrimaryPart.CFrame local c,l=Vector3.new(%s),Vector3.new(%s) if %s then c,l=b*c,b*l end
+local b=car.PrimaryPart.CFrame local n=%d
+if n>0 then local t={} for _,d in y:GetDescendants()do if d.Name=='ParkedCar'and d:IsA('Model')then table.insert(t,d)end end
+ table.sort(t,function(a,e)local p,q=a:GetPivot().Position,e:GetPivot().Position return p.X+p.Z*.01<q.X+q.Z*.01 end) b=t[n]:GetPivot() end
+local c,l=Vector3.new(%s),Vector3.new(%s) if %s then c,l=b*c,b*l end
 local rs=game:GetService('RunService') pcall(function() rs:UnbindFromRenderStep('R65Cam') end)
 local old=workspace:FindFirstChild('R65Torch') if old then old:Destroy() end
 if %s then
@@ -34,7 +38,7 @@ def take(tool, file, tag, out, note=print):
         if s.get("when") and s["when"] != tag:
             continue
         yes = lambda v: "true" if v else "false"
-        r = lu(CAM % (",".join(map(str, s["cam"])), ",".join(map(str, s["at"])), yes(s.get("rel", True)), yes(s.get("torch")), s["torch"] if s.get("torch", True) not in (True, False) else 30, s.get("fov", 55)))
+        r = lu(CAM % (s.get("parked", 0), ",".join(map(str, s["cam"])), ",".join(map(str, s["at"])), yes(s.get("rel", True)), yes(s.get("torch")), s["torch"] if s.get("torch", True) not in (True, False) else 30, s.get("fov", 55)))
         ok, t, im = tool("screen_capture", datamodel_type="Client", capture_id=s["id"])
         if im:
             open(os.path.join(out, tag + "_" + s["id"] + ".jpg"), "wb").write(im[0][1])
