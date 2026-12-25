@@ -95,4 +95,6 @@ Its gain is not known. It needs a real phone before and after.
 ## Next
 1. Studio turn (motion is in line): the six worst spots before, `shadow_off.luau` off, the same spots after, pictures to the lead, undo if the lead says no. Save only after the lead's yes.
 2. After an owner's yes: Highlight line and the point 2 draft, then `frames.py` on every floor.
-3. After yard batch 1: point 5, one floor at a time.
+3. Same Studio turn, after the shadow test (lead, new order): the yard's doubled textures. `pack_built.py`, then `tools/studio/r65/tex_swap.py swap` (undo: `undo`, old ids in `R65TexWas`, old surfaces in `BackupR65.YardTexDoubles`), then `WarmHolders.Build()`, else the old pictures are still loaded in advance. Look at every changed surface in Play at level 10 and 21. No save before the lead's yes.
+   - Yard holds 18 copies too many that can go (all four maps equal at 64 x 64). Two more are worn as shared materials (WoodWorn, PaintRed): left. Three swaps would save the yard nothing: left.
+4. Floors 5, 4 and 3: doubled textures later, one floor at a time.
