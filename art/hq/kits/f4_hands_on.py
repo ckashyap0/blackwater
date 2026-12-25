@@ -182,23 +182,23 @@ def wire_body():
     y, xb, zt = PLATE - .14, 2.7, 7.6
     for sx in (-1, 1):
         tail = lambda q: [(sx * (xb - .02), y - .01, ZC + q + .24), (sx * (xb - .07), y - .035, ZC + q + .1), (sx * (xb - .14), y - .045, ZC + q + .02), (sx * 2.44, y - .045, ZC + q)]
-        pts = [(0, y, zt), (sx * 1.35, y, zt - .015), (sx * (xb - .16), y, zt), (sx * (xb - .05), y, zt - .05), (sx * xb, y, zt - .16)]; rads = [.066, .068, .066, .066, .066]
+        pts = [(0, y, zt), (sx * 1.35, y, zt - .015), (sx * (xb - .16), y, zt), (sx * (xb - .05), y, zt - .05), (sx * xb, y, zt - .16)]; rads = [.057, .058, .057, .057, .056]
         for i, q in enumerate(ROWS):
-            top = .066 - .011 * i; pts.append((sx * xb, y, ZC + q + .46)); rads.append(top); band(p, 'Tie', pts[-1], (0, 0, 1), [(r * top / .058, d) for r, d in TIE])
+            top = .056 - .0075 * i; pts.append((sx * xb, y, ZC + q + .46)); rads.append(top); band(p, 'Tie', pts[-1], (0, 0, 1), [(r * top / .058, d) for r, d in TIE])
             if i < 3:
-                p.sweep('Loom', [(sx * xb, y, ZC + q + .4)] + tail(q), .031, seg=6, caps=False)
-                pts.append((sx * (xb + .022 * (1, -1, 1)[i]), y - .012, ZC + q - .1)); rads.append(top - .009)
-        rope(p, 'Loom', pts + tail(ROWS[-1]), rads + [.031] * 4)
-        for x in (.75, 1.8): band(p, 'Tie', (sx * x, y, zt - .008), (1, 0, 0), [(r * 1.14, d) for r, d in TIE])
-    for i in range(n): p.sweep('Loom', [(-w / 2 + (i + .5) * pitch, y - .02, zt - .03), (-w / 2 + (i + .5) * pitch, y - .04, zs + .1)], .022, seg=4, caps=False)
+                p.sweep('Loom', [(sx * xb, y, ZC + q + .4)] + tail(q), .029, seg=6, caps=False)
+                pts.append((sx * (xb + .022 * (1, -1, 1)[i]), y - .012, ZC + q - .1)); rads.append(top - .006)
+        rope(p, 'Loom', pts + tail(ROWS[-1]), rads + [.029] * 4)
+        for x in (.75, 1.8): band(p, 'Tie', (sx * x, y, zt - .008), (1, 0, 0), [(r * 1.03, d) for r, d in TIE])
+    for i in range(n): p.sweep('Loom', [(-w / 2 + (i + .5) * pitch, y - .02, zt - .03), (-w / 2 + (i + .5) * pitch, y - .04, zs + .1)], .021, seg=4, caps=False)
     # conduits up to the ceiling, with a strap half way
     for x in (0, .9, 1.8):          # not further left: the emergency light hangs there
         p.cyl('Pipe', .12, 8.1, (x, -.7, 7.95 + 4.05), seg=12, bevel=0, caps=False); stud(p, 'Pipe', .15, .1, (x, -.7, ZC + H / 2), (0, 0, 1), 12, .02); stud(p, 'Pipe', .17, .14, (x, -.7, ZC + H / 2 + .1), (0, 0, 1), 6, .015)
         p.box('Pipe', (.5, .06, .16), (x, -.03, 10.4), bevel=0); p.box('Pipe', (.1, .55, .12), (x, -.3, 10.4), bevel=0); band(p, 'Pipe', (x, -.7, 10.4), (0, 0, 1), [(.128, -.075), (.148, -.055), (.148, .055), (.128, .075)], 8)
     # one black cable: out of a flanged gland under the box, a loop, a clip, up into a round junction box on the wall
     pts = [(1.5, -.7, 2.2), (1.5, -.7, 1.75)] + [(2.45 - .95 * math.cos(a), -.7 + .25 * a / math.pi, 1.75 - .85 * math.sin(a)) for a in np.linspace(.35, math.pi, 7)] + [(3.4, -.3, 2.35), (3.4, -.2, 2.9), (3.4, -.18, 3.4)]
-    p.sweep('Cable', pts, .1, seg=8, caps=False); stud(p, 'Pipe', .27, .05, (1.5, -.7, ZC - H / 2), (0, 0, -1), 12); stud(p, 'Pipe', .19, .17, (1.5, -.7, ZC - H / 2 - .05), (0, 0, -1), 6, .015)
-    stud(p, 'Pipe', .32, .3, (3.4, 0, 3.66), out, 12, .025); stud(p, 'Pipe', .16, .13, (3.4, -.18, 3.36), (0, 0, -1), 6, .015); p.box('Pipe', (.36, .5, .1), (3.4, -.25, 2.35), bevel=0)
+    p.sweep('Cable', pts, .058, seg=8, caps=False); stud(p, 'Pipe', .2, .05, (1.5, -.7, ZC - H / 2), (0, 0, -1), 12); stud(p, 'Pipe', .14, .15, (1.5, -.7, ZC - H / 2 - .05), (0, 0, -1), 6, .015)
+    stud(p, 'Pipe', .32, .3, (3.4, 0, 3.66), out, 12, .025); stud(p, 'Pipe', .12, .13, (3.4, -.18, 3.36), (0, 0, -1), 6, .015); p.box('Pipe', (.25, .42, .1), (3.4, -.21, 2.35), bevel=0)
     for dx in (-.19, .19): stud(p, 'Bolt', .04, .02, (3.4 + dx, -.3, 3.66), out, 6)
     return metres(p)
 
