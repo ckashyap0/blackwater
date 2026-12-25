@@ -1,7 +1,7 @@
 """R65 drive, the last block of the Studio turn in one go (turn held, Studio in Edit):
 
   python tools/studio/r65/final.py install       touch label + ArrivalDrive (Studio must hold the text of v2009), then save
-  python tools/studio/r65/final.py play OUT      whole drive and gate drive from the saved place at level 21, then level 10
+  python tools/studio/r65/final.py play OUT      whole drive, gate drive and the walk to the lift from the saved place at level 21, then level 10
   python tools/studio/r65/final.py phone OUT "Samsung Galaxy A16" "iPhone 16"    first skip button on a phone (device simulator)
   python tools/studio/r65/final.py state         read only: version of the script, graphics mode, simulator, leftovers
 """
@@ -61,8 +61,15 @@ def main():
         out = sys.argv[2]
         try:
             for lv in ("21", "10"):
-                drive(os.path.join(out, "level" + lv), "--gate", "--stills", HERE + "stills_final.json", "--level", lv, *(["--keep"] if lv == "10" else []))
-                time.sleep(3)
+                d = os.path.join(out, "level" + lv)
+                drive(d, "--gate", "--stills", HERE + "stills_final.json", "--level", lv, "--keep")
+                subprocess.run([sys.executable, HERE + "walk_lamps.py", "walk", d + "_walk"], check=False)
+                if lv != "10":
+                    subprocess.run([sys.executable, HERE + "walk_lamps.py", "spot", d + "_spot"], check=False)
+                    s = Studio()
+                    print(str(s.tool("start_stop_play", is_start=False)[1])[:80])
+                    s.b.close()
+                    time.sleep(4)
         finally:
             # the saved graphics mode only comes back through the Esc menu, while Play still runs (arrival's tool)
             subprocess.run([sys.executable, HERE + "graphics_auto.py"], check=False)
