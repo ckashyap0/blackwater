@@ -143,12 +143,15 @@ def bench_specs():
     }
 
 
+BENCH_SHOTS = [('front', (0, -6.4, 5.7), (0, 0, 3.0), 52), ('vice', (3.5, -3.0, 4.9), (1.7, -.5, 3.25), 46), ('board', (-.2, -2.6, 4.9), (.2, 1.0, 4.4), 62), ('under', (-1.2, -4.6, 3.0), (-.3, -.3, 1.6), 50)]
+
+
 def look_bench(ps):
     """Straight from the surfaces: warm hall lamp from above, a cold torch at the eye."""
-    look_stage([o for p in ps for o in finish_prop(p, SCN.collection, legacy_glass=False)], [('front', (0, -6.4, 5.7), (0, 0, 3.0), 52), ('vice', (3.5, -3.0, 4.9), (1.7, -.5, 3.25), 46), ('board', (-.2, -2.6, 4.9), (.2, 1.0, 4.4), 62), ('under', (-1.2, -4.6, 3.0), (-.3, -.3, 1.6), 50)])
+    look_stage([o for p in ps for o in finish_prop(p, SCN.collection, legacy_glass=False)], BENCH_SHOTS)
 
 
-def look_stage(objs, shots, res=620):
+def look_stage(objs, shots, res=620, prefix='look_'):
     sc = SCN; sc.render.engine = 'CYCLES'; sc.cycles.samples = 20; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4; sc.view_settings.view_transform = 'AgX'
     w = sc.world = bpy.data.worlds.new('w'); w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (.07, .055, .04, 1); bg.inputs[1].default_value = .5
     for size, at in (((40, 40, .1), (0, 0, -.05)), ((40, .1, 30), (0, 1.25, 5))):
@@ -158,11 +161,27 @@ def look_stage(objs, shots, res=620):
     cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = .01; sc.render.resolution_x, sc.render.resolution_y = int(res * 1.45), res
     for name, a, b, ang in shots:
         a, b = Vector(a) * STUD, Vector(b) * STUD; q = (b - a).to_track_quat('-Z', 'Y').to_euler(); cam.location = a; cam.rotation_euler = q; torch.location = a + Vector((.1, 0, -.1)); torch.rotation_euler = q; cam.data.angle = math.radians(ang)
-        sc.render.filepath = os.path.join(OUT, 'look_%s.png' % name); bpy.ops.render.render(write_still=True); print('PICTURE', name, flush=True)
+        sc.render.filepath = os.path.join(OUT, prefix + name + '.png'); bpy.ops.render.render(write_still=True); print('PICTURE', name, flush=True)
+
+
+def show_bench():
+    """The finished delivery: real FBX, real maps, same light and places as the look (after floor3's show_baked)."""
+    man = json.load(open(os.path.join(OUT, 'manifest.json'))); T = man['meshes'][0]['texture_set']; old = set(bpy.data.objects); objs = []
+    bpy.ops.import_scene.fbx(filepath=os.path.join(OUT, [f for f in os.listdir(OUT) if f.endswith('.fbx')][0]), use_image_search=False)
+    x = bpy.data.materials.new(T); x.use_nodes = True; nt = x.node_tree; b = nt.nodes['Principled BSDF']
+    def im(kind, data):
+        t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(OUT, T + '_' + kind + '.png')); t.image.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; return t.outputs[0]
+    nt.links.new(im('Color', 0), b.inputs['Base Color']); nt.links.new(im('Rough', 1), b.inputs['Roughness']); nt.links.new(im('Metal', 1), b.inputs['Metallic'])
+    n = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(im('Normal', 1), n.inputs['Color']); nt.links.new(n.outputs[0], b.inputs['Normal'])
+    for o in [o for o in bpy.data.objects if o not in old and o.type == 'MESH']:
+        o.data.transform(Matrix.Scale(STUD, 4) @ o.matrix_world); o.parent = None; o.matrix_world = Matrix(); o.data.materials.clear(); o.data.materials.append(x); objs.append(o)
+        if o.name not in SCN.collection.objects: SCN.collection.objects.link(o)
+    look_stage(objs, BENCH_SHOTS, 900, 'baked_')
 
 
 def bench_main():
     global SURFMAT, MATNB, LAYOUTS
+    if '--show' in ARGS: return show_bench()
     p = bench(); SP = bench_specs(); used = {k for keys in p.slots.values() for k in keys}
     assert used == set(SP), ('surfaces', used ^ set(SP))
     print('TRIS', p.name, sum(sum(len(f.verts) - 2 for f in b.faces) for b in p.parts.values()), flush=True)

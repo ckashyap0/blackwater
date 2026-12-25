@@ -187,6 +187,7 @@ These keep their shape and get new surfaces. **The class, triangle limit and gat
 | OperatorChair | machine | 6,200 | yes | E4 | Site office |
 | ShiftLogbook | hand | 1,200 | no | E4 | Site office |
 | WallPhone | hand | 3,400 | yes | E4 | The shape for WallPhoneBlack |
+| HallBench | machine | 6,000 | yes | R65 | Lift hall workbench: oil and saw cuts on the top, a painted outline for every tool, one place empty |
 
 These five are in `ServerStorage.R51_Kits`, pass gate 3 and cost nothing. Use them first, then the shapes and paints in `art/hq/kits/f2_room4_pumphall.py` (gate valve, pump gauge, starter panel, header pipe, mimic panel) as the start for D1, B5, E3, D2 and C2. Three of our own fail and need a rebake first: the coat (stacked texture .45%), the pump gauge (.44%) and the filing cabinet (93 px per stud, needs 128). The pump hall shapes are a start, not a finish: the gate valve has 12% sharp edges and 44% coarse round parts, so give it more sides before D1.
 
