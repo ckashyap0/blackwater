@@ -17,6 +17,8 @@ VIEWS = {  # eye, look at
     "west": ((12, 107.6, -46), (-27, 111, -24)),
     "east": ((-12, 107.6, -26), (37, 111, -40)),
     "roof": ((-4, 107.6, -48), (10, 126, -24)),
+    "jamb": ((1, 107.6, -34), (9, 111, -14)),
+    "wside": ((-46, 107.6, -14), (-30, 103, -44)),
     "yard": ((0, 107.6, -108), (0, 120, -50)),
 }
 if os.environ.get("VIEWS"):
@@ -42,6 +44,7 @@ local function set(l,p) D.old[l]=D.old[l] or {} for k,v in p do if D.old[l][k]==
 D.apply=function(v)
  for l,p in D.old do for k,x in p do l[k]=x end end for _,f in D.fills do f:Destroy() end D.fills={}
  for _,l in y["15_ShaftHall"]:GetDescendants() do if l:IsA("SpotLight") then if l.Parent.Name=="LampLight" and v.lamps then set(l,v.lamps) elseif l.Parent.Name=="FloodLight" and v.floods then set(l,v.floods) end end end
+ for _,l in y["15_ShaftHall"]:GetDescendants() do if l:IsA("PointLight") and l.Parent.Name=="FillLight" then l.Enabled=not v.fills end end
  if v.head then local n=0 for _,l in y["02_ShaftHeadHouse"]:GetDescendants() do if l:IsA("SpotLight") and l.Parent.Name=="Lens" and l.Parent.Position.Y-off.Y>130 then n+=1 set(l,v.head) end end assert(n==2,"head lamps "..n) end
  for _,f in v.fills or {} do local p=Instance.new("Part") p.Anchored=true p.CanCollide=false p.CanQuery=false p.Transparency=1 p.CastShadow=false p.Size=Vector3.one*.2 p.Position=Vector3.new(f[1],f[2],f[3])+off
   local l=Instance.new("PointLight") l.Brightness=f[4] l.Range=f[5] l.Color=Color3.fromRGB(table.unpack(f[6])) l.Shadows=false l.Parent=p p.Parent=workspace D.fills[#D.fills+1]=p end

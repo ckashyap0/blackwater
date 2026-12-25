@@ -130,3 +130,15 @@ Then the rest of "Open" in section 7 (wider floor scan, rain at the front openin
 5. Side doors (z -34, x -24 and x 39), gatehouse, phone size.
 - Told `inside` (12:40 AM, provisional): seven lamps stay in place, light at y 117.45 under a rim at 117.5, their new shade with CastShadow off. `inside` touches no light and waits for my final numbers (positions, count, angle, range, CastShadow): send them with the "done" report, and before saving if a lamp moves.
 - From drive (12:45 AM): a CanvasGroup under a ScreenGui with ZIndexBehavior Global ignores GroupTransparency on screen. The ride's skip button is not hit by the script: `_FadeGui` fades text, background and strokes one by one and never touches GroupTransparency. Still take one picture in the middle of its fade in the next ride (`IntroHud`), because so far only the script's numbers prove the fade.
+
+## 10. State at Game v2001 (25 December, 1:40 AM), saved, NOT published
+- **Hall light installed** (`hall_light_install.luau`, picture `r65_pictures/hall_light_installed.jpg`). Cause proved: the hall's roof decks have CastShadow off, so the two lamps on the head house front lit the hall through the roof (62 of 86 on the floor at level 10, 54 of 67 at level 21).
+  - Head house lamps (2): range 60 to 20. Hall lamps (7): same places, brightness 1.8 to 4, range 34 to 26, angle 115 to 95. Floods unchanged.
+  - Three fills without shadows, `LightAnchors.FillLight`, rgb 255,180,110: (-20,113,-34) b1.35 r31, (3,114,-32) b1.5 r30, (25,113,-34) b1.5 r31. Not at x -10 to -14: that mirrors in the lift door's metal columns (the bright patch the lead saw).
+  - Mean brightness, view to the lift, levels 3/10/14/21: before 23/24/7/6, now 48/47/25/22. 3 and 10 stay about twice as bright as 14 and 21.
+  - Undo: `R65Was*` attributes on each light, clones in `ServerStorage.BackupR65` (HallLightAnchors, HeadHouseLamps).
+- **Rain** (`Utilities.Rain`, 9,123 chars, git = live, backup `BackupR65.Rain`): sheet and splashes stay outside the hall's roof edge. Front entrance 10 times in and out: 0 frames of rain over the hall. Picture `r65_pictures/rain_in_hall_before_after.jpg`.
+- **Side doors** can never be entered: fixed walls `RoadBarriers.HallWest` and `HallEast`. `EntryBarrier` also shuts the front until the gate has closed: that stopped the character at z -58.
+- **Gatehouse:** walked up to, no rain or shadow fault. **Skip fade:** seen on screen, `r65_pictures/skip_mid_fade.jpg`.
+- **Studio's graphics mode is Automatic again** (saved value read back in Edit).
+- NOT tested: phone size, controller, a real crew, late join, other rooms with the same lamps, a light patch on the ground outside the west door (seen faintly at level 21 with an earlier version), published game. Codex review of the vote from 27 December.
