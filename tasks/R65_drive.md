@@ -1,0 +1,28 @@
+# R65 drive: the crew car and the first skip button
+
+Session "drive", branch `claude/r65-drive-046d65`. Order: `tasks/R65_drive_loading_yard.md`.
+
+## Where it stands (24 December, 9:05 PM)
+- Studio: NOTHING changed yet. No recording taken yet, the Studio turn has not come (line: motion, yard, drive).
+- Git: the script changes below are written and lint clean, NOT in Studio and NOT played.
+
+## Found by reading (to be proven by the recording)
+| What | Cause | Change on the branch |
+|---|---|---|
+| Lights jump as the car stops | The parked original keeps its 20 headlight beams on at the barrier, so the moving car drives into a second set of its own light. `cullFar` also switched lamps every .3 s in plain view | Beams hide with the original. Lamps are chosen once per shot, at the cut, when the screen is black |
+| A part of the car that stays behind | `CarRoot` had no place of its own, so it and the engine sound stayed at the stop | It moves with the car, and all parts move in one call |
+| Skip button vanishes | The fade ran on the clock (.45 s). A slow frame while the yard loads eats it. It also moved to a second screen | Its own screen from the start, .6 s, never more than 1/12 s of fade in one frame, one way only |
+| Inside of the car | Glass 42 % see-through, seats and lining drawn, up to four invisible crew copies posed every frame | Black glass, seats out, lining plain black (`apply_drive.py car`), crew copies out of the script |
+
+Small gaps found in Blender: front and rear plates sit .04 stud off the body, rear lamp cells .12 stud in front of their recess. The car casts no shadow (it did not before R55 either).
+
+## Next steps
+1. Studio turn (`turn.py wait drive ...`), then the "before" recording:
+   `python tools/studio/r65/drive.py <out>/before --gate --stills tools/studio/r65/stills.json`
+2. `python tools/studio/r65/apply_drive.py backup`, then `script`, then `car`, then `check`.
+3. The same recording as "after", then once with `--skip 1`, once at phone size. Numbers to compare: `car.txt` (offset of every part), `events.txt` (lamp switches), `ui.txt` (the prompt frame by frame).
+4. Judge the glass in Play. If it reads as holes: raise the reflectance, or a small wet normal map from Blender.
+5. `ServerStorage.ArtTools.WarmHolders.Build()` in Edit, save, commit, push, release the turn.
+
+## Not mine, for the lead
+- The eight `ParkedCars` in 16_Approach have the same 42 % see-through glass: yard owns them.
