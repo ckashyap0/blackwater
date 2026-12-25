@@ -79,10 +79,10 @@ Tools: `tools/studio/r65/frames.py <f3|f4|f5|yard> <seconds> <1,1nohl,2,...>`, `
 - To install after a yes: the script, then `tools/studio/r65/drive_size.luau` with STAMP=true. Stamp again after every `WarmHolders.Build()`.
 
 **Points 3 and 4, shadows and the last view: list ready, waits for the Studio turn.**
-- 8,565 yard parts cast. List of 2,996 to switch off: `tasks/R65_shadow_list.txt`, tool `tools/studio/r65/shadow_off.luau` (list, off, undo by attribute `R65ShadowWas`). The crew car is left alone.
-- 2,700 of them are out of reach of every shadow lamp, so they may bring little. The gain should come from the 113 huge backdrop and buried meshes: their boxes span the whole site, so many lamps count them (about a quarter of the shadow triangles, `tools/studio/r65/shadow_weight.luau`, an upper limit from Edit).
+- 8,565 yard parts cast. List of 2952 to switch off: `tasks/R65_shadow_list.txt`, tool `tools/studio/r65/shadow_off.luau` (list, off, undo by attribute `R65ShadowWas`). The crew car, people, Hale's counter and the lift hall's notices keep their shadows.
+- 2700 of them are out of reach of every shadow lamp, so they may bring little. The gain should come from the 113 huge backdrop and buried meshes: their boxes span the whole site, so many lamps count them (about a quarter of the shadow triangles, `tools/studio/r65/shadow_weight.luau`, an upper limit from Edit).
 - Also heavy: 18 hedges of 11,500 triangles each (1.9 M over all lamps) and 538 railing bays (1.3 M). Their shadows can be seen, so they stay until pictures show otherwise.
-- Precise to Automatic helps the yard little: hardly any of its 45 heaviest meshes are Precise.
+- Precise to Automatic: 65 of 473 meshes qualify (`tasks/R65_precise_list.txt`, tool `precise_list.luau`, undo by `R65PreciseWas`), nearly all bollards. 394 are 6 studs or more, 9 belong to the crew car, 5 are seen close. Expect almost no gain.
 
 **Point 5, doubled textures: done as a list.** `tasks/R65_texture_doubles.md`: 27 groups, 44 sets can go, every keeper has a built pack. The change waits for yard batch 1.
 

@@ -1,0 +1,13 @@
+list: Precise 473, go 65; stay: 6 studs or more 394, crew car 9, seen close 5
+GO
+04_PumpHouse/PumpSkid_Wheel x1
+12_Props/F4PaperSheets3__Paper x2
+15_ShaftHall/CautionSign_Plate x1
+15_ShaftHall/CautionSign_Rivet x1
+17_Works/Bollard_Band x16
+17_Works/Bollard_Base x16
+17_Works/Bollard_Reflect x16
+17_Works/Bollard_Yellow x12
+STAY, SEEN CLOSE
+12_Props/F4PaperSheets3__Paper x1
+17_Works/Bollard_Yellow x4
