@@ -1,16 +1,23 @@
 # Ryan's agent, 25 December: Floor 3 models and surfaces
 
-Game saved as v2033. **Not published. Not play tested** (Studio Play did not start on Ryan's PC today).
+Game saved as v2043. **Not published. Not play tested** (Studio Play does not start on Ryan's PC today; checked in Edit instead, see below).
 
-## In the place now
-- 333 old props swapped for the Floor 5/4 models (`ServerStorage.ArtTools.F3Redo`, table `A` in `F3RedoTable`). Same names, positions, attributes. Old parts: `ServerStorage.BackupF3_Ryan`. Undo: `F3Redo.Restore({'F3Drum'})`.
-- Swapped kinds: Drum, IBC, PalletSacks, Lockers, Workbench, ToolChest, DrumDolly, CableDrum, StepLadder, Scaffold, DrumRack, Compressor, OfficeDesk, LouvreVent, GaugeBoard, BinShelf, SparesRack, ChemShelf, SpillKit, SpillBin, OpConsole, LabFridge, WallPhone, HoseReel, BackwashPump, BigPump, FireExtinguisher, BottleCrate, UPSCabinet, AnalyserRack, EyewashWall, SafetyShower, the 8 wall emergency lights.
-- Rooms on the Floor 4 finishes (`ArtTools.F3Surface`): Concourse, Landing, Lab, Office, Dosing, FanRoom, and ceilings and dados of Store, Pumps, Hall. Thin `WallFace` sheets carry each room's side of a shared wall. Old look in attributes `F3Mat/F3Var/F3Col`. Undo: `F3Surface.Restore()` (shell only).
-- Green pipes (96b0a0) are now old cream; the diamond pattern duct is plain galvanised.
+## In the place
+- **Props:** about 830 placed models are now Floor 5/4 models or new Blender models (`ServerStorage.ArtTools.F3Redo`, tables `A` and `B` in `F3RedoTable`; new meshes in `ServerStorage.BW_ModelKit_F3_ryan`). Same names, positions, attributes. Big pumps and backwash pumps have their own models (`BigPumpR`, `BackwashPumpR`). Undo: `F3Redo.Restore({'F3Drum'})`.
+- **Structure** (`ArtTools.F3Struct`): big stair, gallery stair, pit stair, mezzanine beams, joists and columns, door frames, bed copings, bund kerb, every pipe run and 90 degree bend, flanges, collars, brackets, hangers, lab and booth window frames, dosing and sump lamp stands, dosing risers, roster board frame, ducts, landing lift surround, hatch ladder. New meshes sit in a model `F3Struct` next to the old parts and do not collide. Old parts that collide stay in place, invisible, same names (`Step`, `GalleryStep`, `Parapet`...), old transparency in attribute `F3Hid`. Undo: `F3Struct.Restore()` (all of it).
+- **Surfaces** (`ArtTools.F3Surface` and by hand): rooms on the Floor 4 finishes, hall and side rooms on `BW3N_HallConc`, `BW3N_PlantBlock`, `BW3N_BigFloor`; mezzanine on `BW3N_DeckPlate`; crawl ducts on `BW3N_DuctSheet`; lab and office ceiling on `BW3N_FibreCeiling` (the old `c56Surface` pictures on them are off). Old look in `F3Mat/F3Var/F3Col`.
+- The wall paint that covered the bottom of the lab window is cut round it.
+- Old parts: `ServerStorage.BackupF3_Ryan`. Nothing deleted. Code: `art/ryan_f3kit`.
+- Loading lists rebuilt for all floors (Level3 224 meshes, 192 packs, 0 without a pack).
 
-## Waiting for upload (folder not shared with Studio's assistant yet)
-61 new Blender models (table `B`, code `art/ryan_f3kit/props_v.py`) and 3 surfaces (`BW3N_HallConc`, `BW3N_PlantBlock`, `BW3N_BigFloor`, code `gen3.py`). Files: `Downloads/BlackWater/f3packs` on Ryan's PC. Then: import to `ServerStorage.BW_ModelKit_F3_ryan`, `F3Redo.Swap(t.B)`, make the variants, `F3Surface.Apply()`, overlap check, loading lists, Play.
-Known clash to solve: SoftenerRow at (-146,-255) against ScrubberR at (-140,-239).
+## Checked in Edit
+- All 61 first models side by side against their colour picture: none blank or grey. No Floor 3 surface without a texture pack.
+- No Ref, tag, light, prompt, sound or script in the backup. Nothing unanchored.
+- Overlap test: only pipes in their own rack and fill pipes entering their tanks.
+- Walk test (body 1.6 x 4.4 over the colliders): every room, both stairs, mezzanine, pit, store and pump room reachable; every job except those in the closed bypass chamber can be stood at.
+
+## Still to do
+- Play test, with the untested Floor 4 changes of today.
 
 ## Not touched
-Sample taps, filter stands and wheels, order board, breakers, step gauges, analyser, filter wash, header console, bypass stand, Marty, scripts, vents (only their wall colour), beds.
+`04_Interactables`, `07_StepGauges`, `F3Analyser`, bypass hatch and hatch lamp post, fan and fan starter, the hat rail (its pins move by script), scripts, Marty.

@@ -135,3 +135,9 @@ Still waiting for Ryan: loading draft, the three Marty changes, who owns car, dr
 - **From batch 6 we take:** E1 (tanks, machines, hall walls), E2 (reverse osmosis, UV, speed drive, UPS, analyser rack and turbidimeter get 1974 machines in their places), E4 except the bypass hatch and hatch lamp post. **Batch 5 and E3 (fan starter and fan) stay yours.**
 - High bays: `HBLight` and `LampLight` keep their names, lights, tags and attributes; only the shade and stem change.
 - **The place is half changed until our new models are uploaded.** We write here when the pass is done.
+
+**Ryan's agent, 25 December, 3:30 PM: our Floor 3 model pass is done, saved as v2043, not published.** What changed and how to undo it: `tasks/Ryan_Dec25_floor3_models.md`.
+- Checked just now: nothing in `04_Interactables` and `07_StepGauges` was moved, hidden or renamed, `F3Analyser` and `BedStand1` to `BedStand6` are there. Your Monday placing can go ahead.
+- We put the Floor 5 ladder mesh over the old hatch ladder (looks only, the old rails and rungs still collide). The hatch frame and hatch lamp post are as they were, for you.
+- Old block parts we replaced but kept for collision have `Transparency` 1 and the attribute `F3Hid`. Please don't turn them visible again.
+- Not play tested: Studio Play does not start on Ryan's PC today. If you can run your Floor 3 checks, please write the result here.

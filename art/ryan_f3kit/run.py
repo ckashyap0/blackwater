@@ -5,13 +5,13 @@ a=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]
 from f5lib import *; import f5lib, importlib, paint
 bpy.ops.wm.read_factory_settings(use_empty=True)
 R={}
-for m in('props_a','props_b','props_c','props_d','props_e','props_f','props_g','props_h','props_i','props_j','props_k','props_l','props_m','props_n','props_o','props_q','props_r','props_s','props_t','props_u','props_v'):
+for m in('props_a','props_b','props_c','props_d','props_e','props_f','props_g','props_h','props_i','props_j','props_k','props_l','props_m','props_n','props_o','props_q','props_r','props_s','props_t','props_u','props_v','props_w'):
     if not os.path.exists(os.path.join(HERE,m+'.py')): continue
     try: R.update(importlib.import_module(m).R)
     except Exception as e:
-        if m not in('props_r','props_s','props_t','props_u','props_v'): raise
+        if m not in('props_r','props_s','props_t','props_u','props_v','props_w'): raise
         print('SKIP',m,repr(e),flush=True); sys.modules.pop(m,None)
-for m in('props_n','props_o','props_q','props_r','props_s','props_t','props_u','props_v'):
+for m in('props_n','props_o','props_q','props_r','props_s','props_t','props_u','props_v','props_w'):
     if m in sys.modules: f5lib.NOTEXT|=set(sys.modules[m].R)
 names=list(R) if a[0]=='all' else a[0].split(','); out=a[1]; os.makedirs(out,exist_ok=True)
 g=lambda k,d: type(d)(a[a.index(k)+1]) if k in a else d
