@@ -55,8 +55,9 @@ def pier():
     # conduit up both road faces to the signal heads, on saddles, out of a cast box
     for s in (-1, 1):
         z, x = s*(HALF+.09), -.72 if s < 0 else 0                                          # inside it runs up the middle: the hinge plates need the edge
-        p.rod(F, [(x, .30, z), (x, 2.12, z)], .062, 8); p.rod(F, [(x, 2.6, z), (x, 8.55, z), (x+.06, 8.75, z), (x+.2, 8.82, z), (.0, 8.82, z)] if x else [(0, 2.6, z), (0, 8.82, z)], .062, 8)
-        for y in (4.1, 7.2):
+        p.rod(F, [(x, .30, z), (x, 2.12, z)], .062, 6); p.rod(F, [(x, 2.6, z), (x, 8.55, z), (x+.06, 8.75, z), (x+.2, 8.82, z), (.0, 8.82, z)] if x else [(0, 2.6, z), (0, 8.82, z)], .062, 6)
+        up(p, F, [(.108, .24), (.108, .50), (.062, .54)], at=(x, 0, z), seg=8)            # collar where the pipe goes into the foot
+        for y in (4.1, 7.2 if x else 8.1):                                                    # clear of the middle hinge plate
             p.strip(F, [(x-.17, y, s*(HALF+.012)), (x-.085, y, s*(HALF+.012)), (x-.06, y, s*(HALF+.163)), (x+.06, y, s*(HALF+.163)), (x+.085, y, s*(HALF+.012)), (x+.17, y, s*(HALF+.012))], [(-.012, -.05), (.012, -.05), (.012, .05), (-.012, .05)], (0, 1, 0), caps=True)
             for e in (-.13, .13): nut(p, (x+e, y, s*(HALF+.024)), (0, 0, s), .024)
         a, b = sorted((s*HALF, s*(HALF+.2))); p.bx(F, (x-.2, 2.1, a), (x+.2, 2.62, b), .035, 1)
@@ -106,10 +107,10 @@ def hinge(s, name):
     """Fixed half of one hinge: a plate bolted to the inside face of the pier, two lugs, a short pin. The leaf brings its own knuckle
     (y -.45 to .45, radius .28). Origin on the pin axis at the hinge centre; s = +1: pier towards +X. Face of the pier at z = -.30."""
     p = Car(name, 'wall', texture_set='Gate', density_class='machine'); m = lambda x: x*s
-    a, b = sorted((m(.43), m(1.02))); p.bx(F, (a, -.74, -.30), (b, .74, -.215), .016, 1)
-    a, b = sorted((m(.60), m(.69))); p.bx(F, (a, -.49, -.225), (b, .49, -.06), .012, 1)          # web between the lugs
+    a, b = sorted((m(.42), m(1.12))); p.bx(F, (a, -.76, -.30), (b, .76, -.215), .016, 1)
+    a, b = sorted((m(.725), m(.815))); p.bx(F, (a, -.49, -.225), (b, .49, -.06), .012, 1)          # web between the lugs
     eye = [(.25*math.cos(t), .25*math.sin(t)) for t in np.linspace(1.15, 4.25, 9)]
-    out = [(.86, -.225), (.82, -.10)]+eye+[(.40, -.225)]
+    out = [(.94, -.225), (.90, -.12)]+eye+[(.40, -.225)]
     for y in (-.545, .545):
         k = lambda q, g: [(m(x*g+(1-g)*.3), q, z*g+(1-g)*-.05) for x, z in out]
         loft(p, F, [k(y-.065, .95), k(y-.045, 1), k(y+.045, 1), k(y+.065, .95)])
@@ -117,7 +118,8 @@ def hinge(s, name):
     up(p, C2, [(.0, .73), (.035, .735), (.042, .77), (.025, .795), (0, .80)], seg=8)                                       # grease nipple
     up(p, C2, [(.115, -.655), (.18, -.655), (.18, -.625), (.115, -.625)], seg=12)                                         # washer over the split pin
     p.rod(C2, [(-.19, -.705, .02), (.0, -.705, .0), (.17, -.705, .01), (.21, -.74, .02)], .018, 5)
-    for y in (-.64, -.33, .33, .64): nut(p, (m(.88), y, -.215), (0, 0, 1), .052)
+    for x in (.52, 1.02):                                                                     # two rows, one on each side of the web
+        for y in (-.68, -.27, .27, .68): nut(p, (m(x), y, -.215), (0, 0, 1), .05)
     p.views = [(150, 12), (210, -8), (180, 4)]; p.detail = (V(0, .1, 0), 1.6, 150, 10); return p
 
 
@@ -126,37 +128,38 @@ def threshold():
     stop both leaves close against, with the socket of the drop bolt. Origin on the ground, middle of the gate. Leaves hang .30 above the ground."""
     p = Car('GateTrack', 'floor', texture_set='Gate', density_class='machine'); X = 8.18
     xs = [-X, -7.1, -5.9, -4.8, -3.6, -2.0, 0, 2.1, 3.7, 4.9, 6.0, 7.0, X]
-    rut = lambda x: .045*sum(math.exp(-((x-c)/.75)**2) for c in (-4.9, -3.9, 4.1, 5.0))            # two wheel tracks worn into the sill
-    prof = [(-.62, -.25), (-.60, .02), (-.47, .115), (-.36, .125), (.36, .125), (.47, .115), (.60, .02), (.62, -.25)]
+    rut = lambda x: .028*sum(math.exp(-((x-c)/.75)**2) for c in (-4.9, -3.9, 4.1, 5.0))            # two wheel tracks worn into the sill
+    prof = [(-1.0, -.25), (-.98, -.02), (-.52, .10), (-.46, .11), (.46, .11), (.52, .10), (.98, -.02), (1.0, -.25)]      # long slopes: cars roll over it
     loft(p, C, [[(x, y-(rut(x) if y > .05 else 0), z) for z, y in prof] for x in xs])
-    for z in (-.40, .40):                                                                     # steel edges, one of them bent up at a joint
+    for z in (-.40, .40):                                                                     # steel edges, one of them a little proud at a joint
         for a, b in ((-X, -2.72), (-2.68, 2.9), (2.94, X)):
             q = [a]+[x for x in xs if a+.3 < x < b-.3]+[b]
-            p.strip(F, [(x, .135-rut(x)+(.03 if z < 0 and x == 2.94 else 0), z) for x in q], [(-.03, -.05), (.012, -.05), (.012, .05), (-.03, .05)], (0, 0, 1), caps=True)
-    p.bx(F, (-.42, .09, -.33), (.42, .165, .33), .018, 1)
-    loft(p, F, [[(x, y, z) for x, z in ((-w, c), (w, c), (w, d), (-w, d))] for y, w, c, d in ((.15, .26, .06, .27), (.25, .24, .09, .26), (.275, .21, .12, .23))], (False, True))        # the stop
-    up(p, F, [(.135, .15), (.135, .20), (.085, .20), (.085, .10), (0, .10)], at=(0, 0, -.13), seg=12)
+            p.strip(F, [(x, .11-rut(x)+(.012 if z < 0 and x == 2.94 else 0), z) for x in q], [(-.03, -.05), (.012, -.05), (.012, .05), (-.03, .05)], (0, 0, 1), caps=True)
+    p.bx(F, (-.42, .06, -.33), (.42, .135, .33), .015, 1)
+    loft(p, F, [[(x, y, z) for x, z in ((-w, c), (w, c), (w, d), (-w, d))] for y, w, c, d in ((.12, .26, .06, .27), (.25, .24, .09, .26), (.275, .21, .12, .23))], (False, True))        # the stop
+    up(p, F, [(.135, .12), (.135, .165), (.085, .165), (.085, .07), (0, .07)], at=(0, 0, -.13), seg=12)
     for x in (-.34, .34):
-        for z in (-.25, .25): nut(p, (x, .165, z), (0, 1, 0), .038)
+        for z in (-.25, .25): nut(p, (x, .135, z), (0, 1, 0), .032)
     p.views = [(-25, 25), (25, 18), (0, 60)]; p.detail = (V(0, .1, 0), 2.2, -25, 25); return p
 
 
 def notice():
     """Pressed plate on two rails, one corner bent out. Origin at the back of the rails, middle of the plate. Print comes with the paint."""
     p = Car('GateSignBoard', 'wall', texture_set='Gate', density_class='hand'); W, Hh = 1.45, .55
-    nx, ny = 6, 4; b = p.bm(); zf = -.135
-    def pt(i, j, back):
-        x, y = -W+2*W*i/nx, -Hh+2*Hh*j/ny; d = max(0, (x-.35)/.9+(-y+.10)/.5-.95); e = i in (0, nx) or j in (0, ny)
-        return V(x, y, zf-.34*d**1.3+(.05 if back else (.012 if e else 0)))
-    A = [[[b.verts.new(pt(i, j, k)) for j in range(ny+1)] for i in range(nx+1)] for k in (0, 1)]
-    fs = [b.faces.new((A[k][i][j], A[k][i+1][j], A[k][i+1][j+1], A[k][i][j+1])) for k in (0, 1) for i in range(nx) for j in range(ny)]
-    for i in range(nx): fs += [b.faces.new((A[0][i][j], A[0][i+1][j], A[1][i+1][j], A[1][i][j])) for j in (0, ny)]
-    for j in range(ny): fs += [b.faces.new((A[0][i][j], A[0][i][j+1], A[1][i][j+1], A[1][i][j])) for i in (0, nx)]
-    bmesh.ops.recalc_face_normals(b, faces=fs); b.normal_update(); p._finish_faces(fs, 'SignPlate', smooth=True)
+    zf = -.12; q0, q1 = (W-.56, -Hh), (W, -Hh+.46)                                                # the fold line
+    k = np.array(q1)-np.array(q0); n = np.array((k[1], -k[0]))/np.hypot(*k); far = float(np.dot(np.array((W, -Hh))-q0, n)); foldA = .62
+    tip = np.array((W, -Hh))-n*far*(1-math.cos(foldA)); tz = -far*math.sin(foldA); b = p.bm(); fs = []
+    def slab(poly):
+        A = [b.verts.new(V(x, y, z-.03)) for x, y, z in poly]; B = [b.verts.new(V(x, y, z)) for x, y, z in poly]; m = len(poly)
+        fs.extend([b.faces.new(A), b.faces.new(B)]+[b.faces.new((A[i], A[(i+1) % m], B[(i+1) % m], B[i])) for i in range(m)])
+    c = .05                                                                                       # clipped corners
+    slab([(-W+c, -Hh, zf), (*q0, zf), (*q1, zf), (W, Hh-c, zf), (W-c, Hh, zf), (-W+c, Hh, zf), (-W, Hh-c, zf), (-W, -Hh+c, zf)])
+    slab([(*q0, zf), (*tip, zf+tz), (*q1, zf)])
+    bmesh.ops.recalc_face_normals(b, faces=fs); b.normal_update(); p._finish_faces(fs, 'SignPlate', smooth=False)
     for y in (-.34, .34):
-        p.bx(F, (-1.2, y-.06, -.085), (1.2, y+.06, 0), .012, 1)
-        for x in (-1.1, 1.1):
-            if (x, y) != (1.1, -.34): nut(p, (x, y, zf+.006), (0, 0, -1), .034)                  # the fourth bolt is gone, that is why the corner bends
+        p.bx(F, (-1.36, y-.06, -.121), (1.36, y+.06, 0), .012, 1)
+        for x in (-1.24, 1.24):
+            if (x, y) != (1.24, -.34): nut(p, (x, y, zf-.03), (0, 0, -1), .034)                  # the fourth bolt is gone, that is why the corner bends
     p.views = [(-30, 5), (30, -5), (0, 0)]; p.detail = (V(1.1, -.3, 0), 1.2, 35, 0); return p
 
 
@@ -178,24 +181,41 @@ def reader():
     for y in (-.415, .425): p.disc_z(F, (-.0, y, -.238), [(.026, 0), (.026, .008), (.0, .012)], -1, 8)
     up(p, F, [(.075, -.47), (.075, -.56), (.055, -.58), (.0, -.58)], at=(-.12, 0, -.12), seg=10)
     p.rod(F, [(-.12, -.56, -.12), (-.12, -.95, -.115), (-.12, -1.25, -.07), (-.12, -4.3, -.07)], .045, 8)            # steel conduit down into the foot
+    up(p, F, [(.09, -4.40), (.09, -4.14), (.045, -4.10)], at=(-.12, 0, -.07), seg=10)
     for y in (-1.9, -3.4): p.bx(F, (-.24, y-.035, -.125), (.0, y+.035, 0), .01, 1)
     p.views = [(-30, 5), (30, 8), (0, 0)]; p.detail = (V(0, 0, -.2), 1.2, -25, 8); return p
 
 
+def leaves():
+    """Stand-in for the pictures only, from the old collision blocks: the real leaves (LeafW_*, LeafE_*) stay as they are."""
+    p = Car('LeafStandIn', 'wall', texture_set='Gate', density_class='large')
+    for s in (-1, 1):
+        def b(x, y, z, w, h, d): p.bx(F, (s*x-w/2, y-102-h/2, z+250.4-d/2), (s*x+w/2, y-102+h/2, z+250.4+d/2), .02, 1)
+        for i in range(10): b(.8*(i+1), 105.9, -250.4, .18, 6, .2); b(.8*(i+1), 112.45, -250.4, .18, 6.1, .2)
+        b(4.1, 102.6, -250.4, 7.9, .6, .4); b(4.1, 109.15, -250.4, 7.9, .5, .4); b(4.1, 115.8, -250.4, 7.9, .6, .4); b(.18, 109.2, -250.4, .3, 13.8, .4)
+        for y in HINGES:
+            b(7.8, y+102, -249.75, .3, .31, 1.33)
+            for k in (-.31, .31): disc_between(p, N, (s*PIN[0], y+k-.14, PIN[1]+250.4), (s*PIN[0], y+k+.14, PIN[1]+250.4), .28, 12)
+    return p
+
+
 HEADY = 10.65                                          # amber lamp above the ground (112.65)
-G_SHOTS = [('road', (-11, 5, -25), (0, 8.2, 0), 56), ('eye', (-4.5, 4.6, -10), (-8, 7.4, 0), 66), ('inside', (4.2, 5, 9), (8.9, 7.2, 0), 60), ('hinge', (6.4, 7.6, 3.6), (8.5, 6.9, 1.2), 34),
-           ('hinge_low', (6.3, 3.2, 4.4), (8.7, 1.2, 1.1), 36), ('sill', (1.2, 1.9, -2.2), (2.6, .1, 0), 46), ('reader', (-10.6, 5.2, -4.2), (-9.5, 4.5, -1.1), 28), ('notice', (-12.6, 9.0, -4.0), (-15.8, 10.4, 0), 34)]
+G_SHOTS = [('far', (1.5, 5, -40), (0, 8, 0), 60), ('near', (1.5, 5, -15), (0, 8.2, 0), 24), ('inside', (4.2, 5, 9), (8.9, 7.2, 0), 60), ('hinge', (6.4, 7.6, 3.6), (8.7, 6.9, 1.2), 36),
+           ('hinge_low', (6.3, 3.2, 4.4), (8.7, 1.2, 1.1), 36), ('stop', (1.0, 1.7, 1.9), (0, .15, .05), 40), ('sill', (-6.6, 2.4, -4.2), (-4.2, .1, 0), 46),
+           ('reader', (-10.6, 5.2, -4.2), (-9.5, 4.5, -1.1), 28), ('foot', (-12.4, 2.4, -3.4), (-9.7, .7, -1), 40), ('notice', (-14.6, 5, -9), (-15.8, 10.4, 0), 70)]
 
 
 def gate_main():
-    props = [pier(), signal(), hinge(1, 'GateHingeE'), hinge(-1, 'GateHingeW'), threshold(), notice(), reader()]
+    props = [pier(), signal(), hinge(1, 'GateHingeE'), hinge(-1, 'GateHingeW'), threshold(), notice(), reader()]+([leaves()] if '--clay' in ARGS else [])
     if '--clay' in ARGS or '--assembled' in ARGS:
         T = Matrix.Translation; turn = Matrix.Rotation(math.pi, 4, 'Z')
         px, pz = PIN[0], PIN[1]+250.4; P = [T(V(s*9.4, 0, 0)) for s in (-1, 1)]
         return stage(props, {'GatePier': P, 'GateSignalHead': [m @ T(V(0, HEADY, -HALF)) for m in P]+[m @ T(V(0, HEADY, HALF)) @ turn for m in P],
-                             'GateHingeE': [T(V(px, y, pz)) for y in HINGES], 'GateHingeW': [T(V(-px, y, pz)) for y in HINGES], 'GateTrack': [Matrix.Identity(4)],
+                             'GateHingeE': [T(V(px, y, pz)) for y in HINGES], 'GateHingeW': [T(V(-px, y, pz)) for y in HINGES], 'GateTrack': [Matrix.Identity(4)], 'LeafStandIn': [Matrix.Identity(4)],
                              'GateSignBoard': [T(V(-15.8, 10.5, -.2))], 'GateReader': [T(V(-9.5, 4.62, -HALF))]}, G_SHOTS, '--clay' in ARGS)
-    raise SystemExit('grey shapes only: no paint before the lead says so')
+    if '--greykit' not in ARGS: raise SystemExit('grey shapes only: no paint before the lead says so')
+    names = {s for p in props for slots in p.slots.values() for s in slots}                       # flat greys, for bar.py and the grey test in Play
+    return run_kit('YardGateGrey', props, {s: surface(lambda nb, c=(.05 if s in (H, 'ReaderCase', 'ReaderKey') else .32): (nb.mixc(nb.noise(20, 4, .6), [c*.85]*3, [c]*3), .6, 0.0, 0.0)) for s in names}, resolutions={'Gate': (2048, 2048)})
 
 
 if not os.environ.get('BW_NOMAIN'):
