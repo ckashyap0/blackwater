@@ -87,6 +87,11 @@ Pictures: `R65_yard/three_worst.jpg` (gate head and pier, brick hut, hedge), `R6
 - Signal heads: road left A, road right B, inside left B, inside right A.
 - The gate frees no old texture set: the pier panels' set is used by 884 pieces, the reader post's by 404. The painted gate goes into the saved place only after motion has taken the 20 doubled yard sets out.
 
+### Result with the open sill joint (25 December, 8:04 AM) and where to go on
+- Sharpness passes on both sheets: GatePier 135 and GateTrack 143 (need 128), GatePierTop 65 (needs 64). This replaces the numbers above.
+- One shape fault left: GatePier has 0.066% stacked texture (limit 0.05%). Find the overlapping islands of the pier (`art/hq/uv_overlap.py`), fix, measure again: `HOLD=motion bash art/hq/when_free.sh bash art/hq/out/yard/gate_shape.sh ""`.
+- Nothing painted, placed or saved. Paused at 92% usage, on the resume list (reset 10:20 AM). Then paint GatePier, GatePierTop and GateSignalHead first, when Blender is free (after drive and floor4-build), picture to the lead.
+
 ### Next steps
 1. Fix the concrete packing (look at the islands first: `art/hq/out/yard/gate_shape.sh`, started through `HOLD=motion bash art/hq/when_free.sh`). 2. bar.py clean except roughness. 3. Paint GatePier, GatePierTop and GateSignalHead first, picture to Chinmay, after drive's and floor4-build's bakes. 4. Hedge.
 

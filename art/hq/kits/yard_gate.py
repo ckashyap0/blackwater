@@ -139,7 +139,7 @@ def threshold():
     xs = [-X, -7.1, -5.9, -4.8, -3.6, -2.0, 0, 2.1, 3.7, 4.9, 6.0, 7.0, X]
     rut = lambda x: .028*sum(math.exp(-((x-c)/.75)**2) for c in (-4.9, -3.9, 4.1, 5.0))            # two wheel tracks worn into the sill
     prof = [(-1.0, -.25), (-.98, -.02), (-.52, .10), (-.46, .11), (.46, .11), (.52, .10), (.98, -.02), (1.0, -.25)]      # long slopes: cars roll over it
-    for half, cap in ((xs[:7], (True, False)), (xs[6:], (False, True))):                      # two castings, the joint lies under the middle plate
+    for half, cap in (([*xs[:6], -.015], (True, True)), ([.015, *xs[7:]], (True, True))):       # two castings with an open joint: one 17 stud strip would cap the sheet's sharpness
         loft(p, C, [[(x, y-(rut(x) if y > .05 else 0), z) for z, y in prof] for x in half], cap)
     for z in (-.40, .40):                                                                     # steel edges, one of them a little proud at a joint
         for a, b in ((-X, -2.72), (-2.68, 2.9), (2.94, X)):
