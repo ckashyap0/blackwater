@@ -2,6 +2,13 @@
 
 Session "drive", branch `claude/r65-drive-046d65`. Order: `tasks/R65_drive_loading_yard.md`.
 
+## Last turn, 25 December, 10:33 to 10:51 AM: Game v2016 SAVED (touch plate on the first skip button), NOT published. Studio turn released
+- First skip button on phones: arrival's final numbers (plate 52, text 37). Seen on two simulated phones from the saved place, picture `r65_pictures/skip_first_phone.jpg`. Graphics mode is back on Automatic (read back three times).
+- Films and logs in `Downloads/BlackWaterModels/R65_drive/saved`: `level21`, `level10` (drives, stills), `level10_walk`, `level21_walk2` (as saved), `level21_walk_hoodfree` (hoods without shadow, run time only), `level21_spot` (yard's spot, six visits), `try` (hood test).
+- **The dark street lamp: cause = Roblox's graphics level, not a script, not a flicker.** At level 21 it looks dead every time (six of six visits: head 0, wall behind 0), at level 10 it is lit (head 25, wall 34). With shadow, without shadow (`BWForceTier` 3) and with a hood that casts none: no difference, so my first guess (its own hood blocks it) was WRONG. yard's three pictures were taken on Automatic: two match level 21 at this lamp (hedge 10, head 0, wall 0), the third lies between 21 and 10 (hedge 23, head 8, wall 24). Roblox changed the level by itself in between.
+- Why it looks dead at 21: the light goes straight down as a true cone, so nothing lights the bulb and the hood, and the bulb has no glow of its own. All street lamps look like this at 21 (`try/levels.jpg`). arrival found the same border in the lift hall: lit at 12 and below, black at 14 and above.
+- STILL OPEN: at which level each lamp flips (step 10 to 21 at one spot, about 3 minutes of Studio), the light jumps on the walk (`walk_pops.py`, being finished), sheets `car2_saved_*.jpg`, `compare.py` on `level21` and `level10`, report to the lead.
+
 ## Round 2 DONE (25 December, 6:35 AM). SAVED as Game v2009, NOT published. Branch pushed, NOT merged to main
 Pictures in `tasks/r65_pictures`: `car2_drive.jpg` (round 1 beside round 2), `car2_barrier.jpg`, `car2_eight_sides.jpg`, `car2_parked_cars.jpg`. Taken in Play minutes before the save, same contents. The torch in the eight-side sheet is opened to 95 degrees so a whole side shows; the last picture has the real torch.
 **Lead's answer (6:35 AM): car ACCEPTED, the black glass on the parked cars STAYS.** Left for the last Studio turn (name `drive`, 4th in line, after motion, inside, arrival):
