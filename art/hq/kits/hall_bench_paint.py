@@ -183,11 +183,12 @@ def show_bench():
     nt.links.new(im('Color', 0), b.inputs['Base Color']); nt.links.new(im('Rough', 1), b.inputs['Roughness']); nt.links.new(im('Metal', 1), b.inputs['Metallic'])
     n = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(im('Normal', 1), n.inputs['Color']); nt.links.new(n.outputs[0], b.inputs['Normal'])
     g, e, x2 = nt.nodes.new('ShaderNodeNewGeometry'), nt.nodes.new('ShaderNodeEmission'), nt.nodes.new('ShaderNodeMixShader'); e.inputs[0].default_value = (1, 0, 1, 1); e.inputs[1].default_value = 3      # Roblox leaves a hole where a face looks away: magenta here
-    nt.links.new(g.outputs['Backfacing'], x2.inputs[0]); nt.links.new(b.outputs[0], x2.inputs[1]); nt.links.new(e.outputs[0], x2.inputs[2]); nt.links.new(x2.outputs[0], next(q for q in nt.nodes if q.type == 'OUTPUT_MATERIAL').inputs['Surface'])
+    lp, ml = nt.nodes.new('ShaderNodeLightPath'), nt.nodes.new('ShaderNodeMath'); ml.operation = 'MULTIPLY'; nt.links.new(g.outputs['Backfacing'], ml.inputs[0]); nt.links.new(lp.outputs['Is Camera Ray'], ml.inputs[1])      # only the camera sees it, it lights nothing
+    nt.links.new(ml.outputs[0], x2.inputs[0]); nt.links.new(b.outputs[0], x2.inputs[1]); nt.links.new(e.outputs[0], x2.inputs[2]); nt.links.new(x2.outputs[0], next(q for q in nt.nodes if q.type == 'OUTPUT_MATERIAL').inputs['Surface'])
     for o in [o for o in bpy.data.objects if o not in old and o.type == 'MESH']:
         o.data.transform(Matrix.Scale(STUD, 4) @ o.matrix_world); o.parent = None; o.matrix_world = Matrix(); o.data.materials.clear(); o.data.materials.append(x); objs.append(o)
         if o.name not in SCN.collection.objects: SCN.collection.objects.link(o)
-    look_stage(objs, BENCH_SHOTS, 900, 'baked_')
+    look_stage(objs, BENCH_SHOTS[:3], 620, 'baked_')
 
 
 def lit():
