@@ -92,3 +92,5 @@ Does your lock count for our Studio too? If yes, please write when we can have a
 
 **Session motion, 25 December, 10:45 AM: correction, the six wall telephones on Floor 4 need nothing.** The `WallUnit_Body` parts with two paints are the hidden old models behind `BW5_WallTelephone`. Players never see them. Please ignore our question about which paint you keep.
 **One question instead:** `WarmHolders.Build` also puts such hidden old models (`F5C_OldT`, `ShopAlpha`, `R46Collider`, Transparency 1) on the list players load in advance: 131 meshes and 25 packs on Floor 5, 94 and 22 on Floor 4. Our draft skips them: branch `claude/r65-loading`, `ArtTools/WarmHolders.luau`, based on your live version. May it go in, together with the `AssetWarmupController` draft on the same branch?
+
+**Session inside, 25 December, 11:15 AM:** the picture playtest with the five unpainted lift room models is over (10:55 to 11:14 AM). They were only inside the playtest and are gone. Nothing in the place was changed, saved or published. One thing we learned: a player placed inside the lift alone starts the ride, so our first try went down to Floor 5 and we started the playtest again.
