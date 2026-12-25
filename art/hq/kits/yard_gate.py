@@ -41,16 +41,16 @@ def broken(p, rings):
 
 
 def pier():
-    p = Car('GatePier', 'floor', texture_set='GateConcrete', density_class='machine'); p.unfold = True       # the broken corner folds over itself
+    p = Car('GatePier', 'floor', texture_set='GateConcrete', density_class='machine'); p.unfold = p.allround = True; p.weight = 1.03       # the broken corner folds over itself; the crew sees the back from inside the gate
     # foot: a wider cast base with a sloped shoulder. Low, the lowest hinge (world 102.6 and up) turns over it
-    loft(p, C, [pier_ring(y, h) for y, h in ((-.5, 1.2), (.22, 1.2), (.28, 1.185), (.32, 1.15), (.42, 1.04), (.44, 1.01))], (False, True))
+    loft(p, C, [pier_ring(y, h) for y, h in ((-.15, 1.2), (.22, 1.2), (.285, 1.17), (.43, 1.02))], (False, True))
     # shaft in two lifts with a recessed day joint; the broken corner sits at bumper height
     chips = [(0.4, None), (1.8, None), (2.0, (0.165, -0.005, -0.074, -0.049, 0.158)), (2.25, (0.264, -0.058, -0.15, -0.044, 0.334)), (2.5, (0.336, -0.054, -0.14, -0.109, 0.281)), (2.76, (0.365, -0.107, -0.195, -0.074, 0.443)), (3.02, (0.22, -0.051, -0.064, -0.056, 0.194)), (3.26, (0.13, -0.06, -0.08, 0.0, 0.149)), (3.46, None)]      # chosen by number: as rough as shape.py allows
     lo = [pier_ring(y, chip=c) for y, c in chips]
     # corner points at uneven heights, or the break reads as a smooth dent
     lo = [[(x, y+(dict(zip(range(3, 8), j))[i] if 3 <= i <= 7 else 0), z) for i, (x, y, z) in enumerate(q)] for q, j in zip(lo, JAG)]
     broken(p, lo+[pier_ring(y, h) for y, h in ((9.0, HALF), (9.03, HALF-.035), (JOINT, HALF-.035))])
-    p.rod('BarRust', [(.775, 1.95, -.775), (.77, 2.6, -.77), (.775, 3.5, -.775)], .04, 8)          # the bar the broken corner shows
+    p.rod('BarRust', [(.83, 1.95, -.83), (.878, 2.45, -.872), (.880, 2.85, -.876), (.83, 3.4, -.83)], .042, 8)          # the bar the broken corner shows
     # conduit up both road faces to the signal heads, on saddles, out of a cast box
     for s in (-1, 1):
         z, x = s*(HALF+.09), -.72 if s < 0 else 0                                          # inside it runs up the middle: the hinge plates need the edge
@@ -74,14 +74,14 @@ def pier_top():
     p.views = [(-35, 0), (145, 10)]; p.detail = (V(0, 17.4, -1), 2.4, -35, -10); return p
 
 
-def visor(p, cy, s):
+def visor(p, cy, slot):
     """Cut-away hood: long over the lens, short at the sides, open below. Sheet .024 thick."""
     n, r0, r1 = 19, .405, .429; b = p.bm(); Q = []
     for a in np.linspace(-.62, math.pi+.62, n):
         s = math.sin(a); f = BZ-.04-(.14+.42*max(0, .5+.5*s)**1.3); c = math.cos(a)
         Q.append([b.verts.new(V(r*c, cy+r*s, z)) for r, z in ((r0, BZ-.03), (r1, BZ-.03), (r1, f), (r0, f))])
     fs = [b.faces.new((q[i], q[(i+1) % 4], w[(i+1) % 4], w[i])) for q, w in zip(Q, Q[1:]) for i in range(4)]+[b.faces.new(Q[0]), b.faces.new(Q[-1])]
-    bmesh.ops.recalc_face_normals(b, faces=fs); b.normal_update(); p._finish_faces(fs, s, smooth=True)
+    bmesh.ops.recalc_face_normals(b, faces=fs); b.normal_update(); p._finish_faces(fs, slot, smooth=True)
 
 
 def signal(name='GateSignalHead'):
@@ -135,19 +135,19 @@ def hinge(s, name):
 def threshold():
     """The strip under the two leaves (name in the place: GateTrack). Swing leaves need no rail: a cast sill with steel edges and, in the middle, the
     stop both leaves close against, with the socket of the drop bolt. Origin on the ground, middle of the gate. Leaves hang .30 above the ground."""
-    p = Car('GateTrack', 'floor', texture_set='GateConcrete', density_class='machine'); X = 8.18
-    xs = [-X, -7.1, -5.9, -4.8, -3.6, -2.0, 0, 2.1, 3.7, 4.9, 6.0, 7.0, X]
+    p = Car('GateTrack', 'floor', texture_set='GateConcrete', density_class='machine'); p.weight, p.allround = .92, True; X = 8.18
+    xs = [-X, -5.9, -4.8, -3.6, -2.2, 0, 2.3, 3.7, 4.9, 6.0, X]
     rut = lambda x: .028*sum(math.exp(-((x-c)/.75)**2) for c in (-4.9, -3.9, 4.1, 5.0))            # two wheel tracks worn into the sill
-    prof = [(-1.04, -.036), (-.52, .10), (-.46, .11), (.46, .11), (.52, .10), (1.04, -.036)]      # long slopes: cars roll over it
-    for half, cap in (([*xs[:6], -.015], (True, True)), ([.015, *xs[7:]], (True, True))):       # two castings with an open joint: one 17 stud strip would cap the sheet's sharpness
+    prof = [(-.92, -.036), (-.52, .10), (-.46, .11), (.46, .11), (.52, .10), (.92, -.036)]      # long slopes: cars roll over it
+    for half, cap in (([*xs[:5], -.015], (True, True)), ([.015, *xs[6:]], (True, True))):       # two castings with an open joint: one 17 stud strip would cap the sheet's sharpness
         loft(p, 'SillConcrete', [[(x, y-(rut(x)+low if y > .05 else 0), z) for z, y in prof] for x, low in [(half[0], .03), (half[0]+.03, 0)]+[(x, 0) for x in half[1:-1]]+[(half[-1]-.03, 0), (half[-1], .03)]], cap)
     for z in (-.40, .40):                                                                     # steel edges, one of them a little proud at a joint
         for a, b in ((-X, -2.72), (-2.68, 2.9), (2.94, X)):
             q = [a]+[x for x in xs if a+.3 < x < b-.3]+[b]
-            p.strip(F, [(x, .11-rut(x)+(.012 if z < 0 and x == 2.94 else 0), z) for x in q], [(-.03, -.05), (.004, -.05), (.012, -.042), (.012, .042), (.004, .05), (-.03, .05)], (0, 0, 1), caps=True)
+            p.strip(F, [(x, .11-rut(x)+(.012 if z < 0 and x == 2.94 else 0), z) for x in q], [(-.03, -.02), (.004, -.05), (.012, -.042), (.012, .042), (.004, .05), (-.03, .02)], (0, 0, 1), caps=True)
     p.bx(F, (-.42, .06, -.33), (.42, .135, .33), .015, 1)
-    loft(p, F, [[(x, y, .165+z) for x, z in roundrect(2*w, 2*d, .05, 3)] for y, w, d in ((.12, .26, .105), (.235, .245, .09), (.262, .235, .08), (.275, .21, .058))], (False, True))        # the stop
-    up(p, F, [(.135, .12), (.135, .165), (.085, .165), (.085, .07), (0, .07)], at=(0, 0, -.13), seg=12)
+    loft(p, F, [[(x, y, .165+z) for x, z in roundrect(2*w, 2*d, .05, 2)] for y, w, d in ((.12, .26, .105), (.235, .245, .09), (.262, .235, .08), (.275, .21, .058))], (False, True))        # the stop
+    up(p, F, [(.135, .12), (.135, .157), (.127, .165), (.085, .165), (.085, .07), (0, .07)], at=(0, 0, -.13), seg=12)
     for x in (-.34, .34):
         for z in (-.25, .25): nut(p, (x, .135, z), (0, 1, 0), .028)
     p.views = [(-25, 25), (25, 18), (0, 60)]; p.detail = (V(0, .1, 0), 2.2, -25, 25); return p
@@ -185,7 +185,7 @@ def reader():
     for (x0, x1, y0, y1) in ((-.19, .12, .14, .17), (-.19, .12, .37, .40), (-.22, -.19, .14, .40), (.12, .15, .14, .40)): p.bx(K, (x0, y0, -.275), (x1, y1, -.23), .007, 1)      # frame of the display
     for i in range(3):
         for j in range(4):
-            x, y = -.15+.115*i, .045-.105*j; q = lambda w, z: [(x+a*w, y+c*w*.82, z) for a, c in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5))]
+            x, y = -.15+.115*i, .045-.105*j; q = lambda w, z: [(x+a*w, y+c*w*.82, z) for a, c in ((-.38, -.5), (.38, -.5), (.5, -.37), (.5, .37), (.38, .5), (-.38, .5), (-.5, .37), (-.5, -.37))]
             loft(p, 'ReaderKey', [q(.092, -.232), q(.088, -.262), q(.070, -.270)], (False, True))
     p.bx(K, (.19, -.36, -.30), (.215, .36, -.23), .008, 1); p.bx(K, (.245, -.36, -.30), (.27, .36, -.23), .008, 1)              # swipe slot between two rails
     for y in (-.415, .425): p.disc_z(F, (-.0, y, -.238), [(.026, 0), (.026, .008), (.0, .012)], -1, 8)
@@ -239,8 +239,8 @@ def pier_paint(nb, top=False):
         return col, nb.mixf(run, r, .97), 0.0, nb.add(h, nb.mul(moss, nb.mul(f, .5)))
     # whitewash: two coats, flaked from the edges and where the splash keeps it wet
     e = nb.edge(.012, .02, .25); wet = nb.smooth(nb.add(Y, nb.mul(nb.sub(n, .5), 1.2)), 1.5, .3)
-    wash = nb.smooth(nb.add(Y, nb.mul(nb.sub(g, .5), .10)), 3.72, 3.66); flake = nb.smooth(nb.add(nb.add(nb.mul(n, .52), nb.mul(g, .50)), nb.add(nb.mul(e, .16), nb.mul(wet, .13))), .545, .575); wash = nb.mul(wash, nb.sub(1, flake))
-    old = nb.smooth(nb.noise(13, 7, .7, seed=85), .50, .53); white = nb.mixc(old, (.47, .455, .395), (.37, .355, .30)); white = nb.mixc(nb.smooth(nb.noise(24, 6, .7, stretch=(1, 1, .06), seed=86), .5, .75, 0, .55), white, (.17, .150, .110))
+    wash = nb.smooth(nb.add(Y, nb.mul(nb.sub(g, .5), .10)), 3.72, 3.66); flake = nb.smooth(nb.add(nb.add(nb.mul(n, .40), nb.mul(g, .62)), nb.add(nb.mul(e, .20), nb.mul(wet, .19))), .610, .632); wash = nb.mul(wash, nb.sub(1, flake))
+    old = nb.smooth(nb.noise(13, 7, .7, seed=85), .50, .53); white = nb.mixc(old, (.47, .455, .395), (.425, .41, .352)); white = nb.mixc(nb.smooth(nb.noise(24, 6, .7, stretch=(1, 1, .06), seed=86), .5, .75, 0, .55), white, (.17, .150, .110))
     col = nb.mixc(wash, col, white); r = nb.mixf(wash, r, .74); h = nb.add(h, nb.add(nb.mul(wash, .22), nb.mul(nb.mul(wash, old), .10)))
     # the break: aggregate in grey paste, never painted
     gone = nb.math('MINIMUM', nb.sub(1.0, X), nb.add(1.0, Z)); brk = nb.mul(nb.mul(nb.smooth(gone, .006, .022), nb.mul(nb.smooth(X, .35, .45), nb.smooth(Z, -.35, -.45))), nb.mul(nb.smooth(Y, 1.75, 1.85), nb.smooth(Y, 3.52, 3.42)))
@@ -248,8 +248,8 @@ def pier_paint(nb, top=False):
     ag = nb.mixc(stone, nb.mixc(f, (.115, .108, .094), (.215, .205, .180)), nb.mixc(sc, (.085, .078, .070), (.30, .265, .215))); ag = nb.mixc(nb.smooth(n, .45, .7, 0, .55), ag, (.080, .076, .058))
     col = nb.mixc(brk, col, ag); r = nb.mixf(brk, r, nb.mixf(stone, .96, .68)); h = nb.mixf(brk, h, nb.add(nb.mul(stone, .85), nb.mul(f, .22)))
     # rust below the bar, wider and paler as it runs
-    dx = nb.math('ABSOLUTE', nb.add(nb.sub(nb.add(X, Z), 0.0), nb.mul(nb.sub(nb.noise(9, 5, .6, stretch=(1, 1, .3), seed=87), .5), .5))); rr = nb.mul(nb.mul(nb.smooth(dx, .34, .05), nb.mul(nb.smooth(X, .45, .7), nb.smooth(Z, -.45, -.7))), nb.mul(nb.smooth(Y, .5, 2.0), nb.smooth(Y, 3.2, 2.3)))
-    rr = nb.mul(rr, nb.smooth(nb.noise(26, 7, .7, stretch=(1, 1, .08), seed=88), .32, .62)); col = nb.mixc(nb.mul(rr, .8), col, nb.mixc(f, (.17, .068, .026), (.30, .135, .055)))
+    dx = nb.math('ABSOLUTE', nb.add(nb.sub(nb.add(X, Z), 0.0), nb.mul(nb.sub(nb.noise(9, 5, .6, stretch=(1, 1, .3), seed=87), .5), .5))); rr = nb.mul(nb.mul(nb.smooth(dx, .20, .02), nb.mul(nb.smooth(X, .45, .7), nb.smooth(Z, -.45, -.7))), nb.mul(nb.smooth(Y, .5, 2.0), nb.smooth(Y, 3.2, 2.3)))
+    rr = nb.mul(rr, nb.smooth(nb.noise(26, 7, .7, stretch=(1, 1, .08), seed=88), .32, .62)); col = nb.mixc(nb.mul(rr, .62), col, nb.mixc(f, (.15, .066, .030), (.25, .125, .060)))
     # foot: splash mud, then moss where the shoulder holds water
     mud = nb.smooth(nb.add(Y, nb.mul(nb.sub(g, .5), .9)), 1.15, .25, 0, .75); col = nb.mixc(mud, col, (.105, .092, .068)); ms = nb.mul(nb.smooth(nb.add(Y, nb.mul(nb.sub(g, .5), .35)), .62, .34), nb.smooth(n, .40, .56)); col = nb.mixc(nb.mul(ms, .9), col, nb.mixc(f, (.036, .048, .018), (.095, .108, .044)))
     return col, nb.mixf(most(nb, mud, ms), r, .97), 0.0, nb.add(h, nb.mul(ms, nb.mul(f, .6)))
@@ -293,6 +293,7 @@ SURF_W.update({'BarRust': .8})
 def gate_specs():
     steel = dict(base=(.165, .178, .172), rough=.45, rust=.7, foot_y=.2, foot_h=1.6, zinc=True)
     d = {C: (pier_paint, {}), 'TopConcrete': (pier_paint, dict(top=True)), F: (outdoor, steel), 'BarRust': (outdoor, dict(base=(.16, .075, .038), rough=.85, rust=.95, foot_y=2.4, foot_h=1.4))}
+    d[B] = lamp_specs()['LampBolt']                                                               # nut() of the light tower brings its own slot
     for t, q in (('', 0.0), ('B', 7.3)): d.update({N+t: (case_paint, dict(seed=q)), H+t: (case_paint, dict(seed=q+2.1, base=(.030, .032, .031), hood=True)), L+t: (lens_paint, dict(seed=q))})
     return d
 

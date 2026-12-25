@@ -90,8 +90,10 @@ Pictures: `R65_yard/three_worst.jpg` (gate head and pier, brick hut, hedge), `R6
 ### Correction, 25 December, 10:40 AM: the checks skipped most of the surface
 - `bake.py` marked 62 to 92% of each gate part as hidden, and `shape.py`, `bar.py` and `verify.py` leave hidden faces out. Fixed in 3a4417d. Other kits were NOT re-checked; the lead was told and decides.
 - Full surface, before the new shapes: sharpness passes on all nine (GatePier 128, GatePierTop 65, GateTrack 143). Failed: GatePier sharp edges 3.1% and coarse rounds 10.2%, GatePierTop coarse 50.3%, GateTrack sharp 79.1%, GateReader sharp 2.3%.
-- Changed, NOT measured yet: smaller corner radius (.058), broken corner as a rough bulging cut (chosen with `out/yard/pick.py`), sill without a buried skirt and with bevelled steel edges. GateReader is still to do. The pier's stacked texture is gone (`p.unfold`).
-- First paint is written (`gate_specs`), not rendered. A job waits until Studio and Blender are free: `HOLD='motion|drive|arrival|inside' bash art/hq/when_free.sh bash art/hq/out/yard/gate_paint.sh --draft`, then the same with `""` for the full bake. Without `--greykit` the kit bakes only pier, top and both signal heads.
+- **12:10 PM, full surface, new shapes:** sharp edges, round parts, stacked texture and triangles pass on all nine parts (GatePier 1,464, GatePierTop 432, GateTrack 874, GateReader 1,242). `bar.py` prints the skipped share per mesh and failed a test model that hid 96%.
+- **Still short with all parts on the concrete sheet:** GateTrack 118 and GatePier 127.65, need 128. Cause: `p.weight = .92` of GateTrack; try 1.0. It does not concern the first bake (only pier, top and heads are on the sheets then).
+- **First paint, test size 512:** picture `R65_yard/gate_paint_draft.jpg`, Blender light. After it only the full bake is missing. NOT measured by `bar.py`, NOT seen in the game.
+- **Go on here:** 1. `bash art/hq/when_free.sh bash art/hq/out/yard/gate_paint_only.sh ""` (HOLD='motion|drive|arrival|inside'; about 10 min, 2048, ends with bar.py). 2. Put it into a playtest beside the old gate (`tools/studio/r65/gate_test.py`), torch and lamp light, one picture to the lead. 3. Grey hedge: today 18 pieces, two meshes, 2.3 x 2.9 x 10.1 to 12.6 studs at x +-11.8, material LeafyGrass, no own paint. 4. Saved place only after Chinmay's yes, with the lamp fix.
 
 ### Next steps
 1. Fix the concrete packing (look at the islands first: `art/hq/out/yard/gate_shape.sh`, started through `HOLD=motion bash art/hq/when_free.sh`). 2. bar.py clean except roughness. 3. Paint GatePier, GatePierTop and GateSignalHead first, picture to Chinmay, after drive's and floor4-build's bakes. 4. Hedge.
@@ -102,3 +104,6 @@ Pictures: `R65_yard/three_worst.jpg` (gate head and pier, brick hut, hedge), `R6
 - Check in Play, each also by torch: shut = only red, moving = amber blinking, open = only green, coloured light goes with the lit lens.
 - Paint the lens behind each lamp as dark, slightly coloured glass, nearly black by torch.
 - Street lamp at the gate (x -7, z -270): dark at 06:38:46 (old gate) and 06:38:58 (grey gate), lit at 06:39:11. Not caused by the gate; drive looks into it.
+
+## Open: my delivered yard models were passed by the old checker (lead, 25 December: not now)
+Truck, tanks, props, light towers, walls, lamps, pipes and parked cars from R55 were checked while `bar.py` skipped surfaces it wrongly took for hidden. Sharp edges, round parts and sharpness are unproven for them, not proven wrong. Re-check with `shape.py` on each delivery folder after the gate.

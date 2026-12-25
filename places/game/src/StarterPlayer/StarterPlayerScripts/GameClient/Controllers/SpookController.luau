@@ -12,6 +12,7 @@ local UIS=game:GetService("UserInputService")
 local RunService=game:GetService("RunService")
 local Shared=game.ReplicatedStorage.Game.Shared
 local AuthoredGui=require(Shared.Utilities.AuthoredGui)
+local Floor5Audio=require(Shared.Utilities.Floor5ScareAudio)
 local Scope=require(Shared.Utilities.CleanupScope)
 local TokenConfig=require(Shared.Config.TokenConfig)
 local Controller={};Controller.__index=Controller
@@ -62,7 +63,11 @@ local function sound(id,vol,speed)
 end
 function Controller:_Scare(from)
 	-- dark snap + stinger + a short jolt of the view (the camera is handed straight back)
-	sound(STINGER,1,1.05);sound(CLANG,.7,.7)
+	if Floor5Audio.OnFive() then
+		Floor5Audio.Play("Spook")
+	else
+		sound(STINGER,1,1.05);sound(CLANG,.7,.7)
+	end
 	local f=self._flash;f.BackgroundTransparency=.05
 	TweenService:Create(f,TweenInfo.new(.55,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{BackgroundTransparency=1}):Play()
 	local t0=os.clock()

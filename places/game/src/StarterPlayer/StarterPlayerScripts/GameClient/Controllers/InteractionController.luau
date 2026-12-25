@@ -24,15 +24,24 @@ function Controller:Init(deps)
 	self._label=stack:WaitForChild("Prompt");self._label.Text=""
 	-- the hold bar sits on its own, always centred at the bottom of the screen under the prompt
 	self._bar=gui:WaitForChild("HoldProgress");self._fill=self._bar:WaitForChild("Fill")
+ self._focus=gui:WaitForChild("FocusPrompt")
+ self._bar.Visible=false
+ self._edge=self._focus.FocusEdge:Clone()
+ self._edge.Parent=self._gui -- (Dec 25) under PlayerGui: directly in Workspace a Highlight switched occlusion culling off
+ self._scope:Add(self._edge)
+ gui.PaperCard.Visible=false
+ self._scope:Add(self._focus.InputBegan:Connect(function(input)
+  if input.UserInputType~=Enum.UserInputType.Touch or self._finger or not self._focus.Active then return end
+  if self._target and self._target==self:_Target() and self._input:Handle("Interact","Begin",input) then self._finger=input end
+ end))
+ self._scope:Add(UserInputService.InputEnded:Connect(function(input)
+  if input==self._finger then self._finger=nil;self._input:Handle("Interact","End",input) end
+ end))
+ self._scope:Add(UserInputService.WindowFocusReleased:Connect(function()self._finger=nil end))
 	self._barHome={anchor=self._bar.AnchorPoint,position=self._bar.Position}
 	local cursor=cursorGui:WaitForChild("AimCursor")
 	self._cursor=cursor;self._cursorBase=cursor.BackgroundTransparency
-	-- Papers get their own prompt card (StarterGui.InteractionHint.PaperCard): key chip, a small
-	-- 'PAPER · READ' eyebrow and the sheet's title. It glides in when you look at a paper, the
-	-- chip fills while you hold, and it glides out again.
-	self._card=gui:FindFirstChild("PaperCard");self._cardShow=0
 end
-local CARD_CREAM,CARD_AMBER=Color3.fromRGB(232,228,206),Color3.fromRGB(211,164,87)
 -- prompt / hold bar / paper card size: 1.2 on a 1080p monitor, shrinking with the SMALLER of the screen's
 -- height and width so phones (short and narrow) and tablets (narrow) get proportionally smaller text
 -- Same uniform scale as the objective text (HudScale, 960x600 design size), so every HUD line keeps
@@ -42,35 +51,6 @@ local PROMPT_SCALE={referenceSize=Vector2.new(960,600),min=.6,max=1.15,consoleBo
 local function promptScale(cam)
 	if not cam then return 1 end
 	return HudScaleUtil.Factor(cam.ViewportSize,PROMPT_SCALE,HudScaleUtil.IsTenFoot())
-end
-function Controller:_PaperCard(target,dt,progress)
-	local card=self._card;if not card then return end
-	if target then self._cardTarget=target end
-	local want=target and 1 or 0
-	self._cardShow+=(want-self._cardShow)*(1-math.exp(-dt*(target and 22 or 14)))
-	if self._cardShow<.01 and not target then card.Visible=false;self._cardTarget=nil;return end
-	local t=self._cardTarget
-	card.Visible=true
-	local k=self._cardShow*Reveal.Alpha()
-	card.GroupTransparency=1-k
-	local cam=workspace.CurrentCamera
-	local gk=cam and HudScaleUtil.Global(cam.ViewportSize) or 1 -- (Dec 13 uiscale) the margin keeps its proportion to the screen too
-	card.Position=UDim2.new(.5,0,1,math.floor((-64+(1-self._cardShow)*8)*gk+.5))
-	local scale=card:FindFirstChild("HudScale");if scale and cam then scale.Scale=promptScale(cam)end
-	local col=card:FindFirstChild("Text");local chip=card:FindFirstChild("KeyChip")
-	if t and col then col.Title.Text=t:GetAttribute("LoreTitle") or "Loose paper" end
-	local touch=UserInputService.PreferredInput==Enum.PreferredInput.Touch
-	if chip then
-		chip.Visible=not touch
-		local prompt=self._input:GetPrompt("Interact") or "[E]"
-		chip.Key.Text=string.match(prompt,"^%[(.-)%]") or "E"
-		local p=math.clamp(progress or 0,0,1)
-		chip.ChipFill.Size=UDim2.fromScale(1,p)
-		chip.Key.TextColor3=p>.55 and Color3.fromRGB(20,20,18) or CARD_CREAM
-	end
-	if col then col.Position=UDim2.fromOffset(touch and 18 or 60,0);col.Size=UDim2.new(1,touch and -32 or -74,1,0) end
-	local outline=card:FindFirstChild("Outline")
-	if outline then local h=(progress or 0)>0 and 1 or 0;outline.Color=CARD_CREAM:Lerp(CARD_AMBER,h);outline.Transparency=.62-.3*h end
 end
 function Controller:_Send(action,id,epoch,work)
 	epoch=epoch or self._player:GetAttribute("EHCharacterEpoch")
@@ -83,15 +63,16 @@ function Controller:_Cancel()
 	if self._localHold and self._localHold.target:GetAttribute("EHKeycardReader") then pcall(function()require(game.ReplicatedStorage.Game.Shared.Utilities.KeycardSwipe).Cancel()end) end
 	self._localHold=nil
 	self:_EndWork()
-	-- let go with the bar (all but) full: the server counts that as finished, so the bar stays full
-	-- and closes with the completion instead of vanishing as if the job had been abandoned
+	-- let go with the ring (all but) full: the server counts that as finished, so the ring stays full
+	-- and closes with the completion instead of running back as if the job had been abandoned
 	local finished=self._holding~=nil and (self._progress or 0)>=.95
-	if self._holding then self:_Send("EndInteraction",self._holding.id,self._holding.epoch);self._holding=nil end
+	if self._holding then self:_Send("EndInteraction",self._holding.id,self._holding.epoch);self._holding=nil;self._ending=true end
+	self._press=nil;self._ignoreStarted=self._player:GetAttribute("EHInteractionStarted")
 	if finished then
 		self._released=false;self._wasHolding=false;self._progress=1;self._progressHold=.3
 		return
 	end
-	-- let go early: the bar is gone this frame, without waiting for the server to confirm
+	-- let go early: the ring runs back from this frame on, without waiting for the server to confirm
 	self._released=true;self:_HideProgress()
 end
 -- (R43) work modes: input capture for cranks, levers and pumps lives in Utilities.WorkInput
@@ -101,151 +82,192 @@ end
 function Controller:_EndWork()
 	if self._work.mode then Work.End(self) end
 end
+-- (Dec 24 f) the ring runs back to empty (DRAIN seconds for a full one) instead of blinking out
+local DRAIN=.18
 function Controller:_HideProgress()
-	self._progress=0;self._progressHold=0;self._progressId=nil;self._wasHolding=false
-	if self._bar then self._bar.BackgroundTransparency=1;self._fill.BackgroundTransparency=1;self._fill.Size=UDim2.fromScale(0,1)end
+	self._progressHold=0;self._progressId=nil;self._wasHolding=false;self._press=nil
+	self._drain=(self._progress or 0)>0
 end
--- (Nov 21, Ryan: on a phone you should not have to aim right at it) on touch every target is a little easier to
--- catch: TOUCH_SLACK studs of aim assist round its box (on top of its own) and TOUCH_REACH more reach
--- (Dec 20 f5fix, Ryan: 'on iPad/phones it's too specific') much more forgiving on touch: 1.1 studs round every box and
--- 1.5 more reach (= the server's RANGE_SLACK, so a prompt you see is never 'Move closer'); still never through a wall
-local TOUCH_SLACK,TOUCH_REACH=1.1,1.5
+-- (Dec 24 f) aim help: phones as before (Nov 21, Dec 20: 'on iPad/phones it's too specific'), a gamepad a little less
+local TOUCH_SLACK,TOUCH_REACH=1.1,.8
+local PAD_SLACK=.55
+local HOLD_GRACE=.25 -- a hold survives this long without its target in view
+local Aim=require(game.ReplicatedStorage.Game.Shared.Utilities.InteractAim) -- the one rule for what you look at (server too)
 local function onTouch() return UserInputService.PreferredInput==Enum.PreferredInput.Touch end
-function Controller:_Target()
+function Controller:_Allow(t)
+	local p=self._player
+	if t.Name=="MartyTalk" and t.Parent and t.Parent:GetAttribute("BWExitAt") then return false end
+ local owner=t:GetAttribute("EHInUseBy")
+	if owner~=nil and owner~=p.UserId then return false end
+	-- some prompts only make sense for you right now: RETURN MOP shows only while you carry a mop
+	if t:GetAttribute("EHNeedsMop") and not p:GetAttribute("EHCarryingMop") then return false end
+	-- (Nov 3) and a slot that asks for an item (EHNeedsKind, e.g. the gate card reader) only while you carry one
+	local needs=t:GetAttribute("EHNeedsKind");if needs and p:GetAttribute("EHCarriedKind")~=needs then return false end
+	-- Inside a duct the only prompt is the cover of the duct you are in (to push it out from the inside).
+	local inVent=p:GetAttribute("EHInVent")
+	if inVent~=nil then
+		local id=tostring(t:GetAttribute("EHInteractionId"))
+		if id:sub(1,12)~="BW5VentCover" or id:sub(13,13+#tostring(inVent)-1)~=tostring(inVent) then return false end
+	end
+	return true
+end
+-- where you look from and what never counts as in the way
+function Controller:_View()
 	local context=self._input:GetContext()
 	if context~="ActiveFloor" and context~="Transit" then return nil end
 	if (self._player:GetAttribute("EHProtectionUntil") or 0)>workspace:GetServerTimeNow() then return nil end
 	local character=self._player.Character;local root=character and character:FindFirstChild("HumanoidRootPart")
 	local camera=workspace.CurrentCamera;if not root or not camera then return nil end
 	local ray=camera:ViewportPointToRay(camera.ViewportSize.X*.5,camera.ViewportSize.Y*.5)
-	local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude
-	-- invisible blocking volumes (e.g. around the valve station) never hide what is behind them
 	local ignore={character,camera};for _,v in Tags:GetTagged("EHInvisibleCollider") do table.insert(ignore,v) end
-	params.FilterDescendantsInstances=ignore;params.RespectCanCollide=false
-	local hit=workspace:Raycast(camera.CFrame.Position,ray.Direction*12,params)
-	-- an invisible target that is switched off (e.g. a vent opening whose cover is still on) never
-	-- hides what is behind it
-	-- (Nov 22 f, Ryan: 'something is blocking the wire task, I have to get it from a specific angle') nothing you
-	-- cannot see ever blocks the aim: any fully invisible part that is not a live target (a hidden door, a collider,
-	-- a disabled target) is looked straight through
-	for _=1,6 do
-		local i=hit and hit.Instance
-		if not (i and i.Transparency>=.95 and not (self._targets[i] and i:GetAttribute("EHInteractionEnabled")==true)) then break end
-		table.insert(ignore,hit.Instance);params.FilterDescendantsInstances=ignore
-		hit=workspace:Raycast(camera.CFrame.Position,ray.Direction*12,params)
-	end
-	-- (RV2 Nov 11, Ryan: tool pickups were too strict) a target tagged EHAimAssist=<studs> also counts when
-	-- the aim passes within that many studs of its box - but never through a wall: the padded box must be
-	-- reached before (or within 0.75 studs of) whatever the plain ray hit first.
-	local assisted=self:_AimAssist(camera.CFrame.Position,ray.Direction.Unit,root,hit)
-	if assisted then return assisted end
-	if not hit then return nil end
-	-- Mops hang (or lie) close together and their grab boxes are generous: of all the mop grab boxes
-	-- the aim passes through, take the one whose mop is closest to the aim line - the mop you are
-	-- actually looking at, not whichever box the ray happened to enter first.
-	-- (Nov 13) MOPS: the mops lean against the wall and stand close together, but their grab boxes are upright,
-	-- so picking by the box picked the wrong mop. Now, whenever the aim is on or near any mop, the mop whose
-	-- actual SHAFT (the leaning handle, from the head to the top) passes closest to the aim line is the one
-	-- you get, as long as the aim is within MOP_REACH studs of it and nothing solid is in front of it.
-	do
-		local mopNear=hit.Instance.Name=="MopHitbox" or (hit.Instance.Parent and hit.Instance.Parent.Name=="Mop" and hit.Instance.Parent:FindFirstChild("MopHitbox")~=nil)
-		if mopNear then
-			local o,d=camera.CFrame.Position,ray.Direction.Unit
-			local blockT=(hit.Position-o):Dot(d)+.75
-			local best,bestD=nil,.9 -- MOP_REACH
-			for cand in self._targets do
-				if cand.Name=="MopHitbox" and cand.Parent and cand:IsDescendantOf(workspace) and cand:GetAttribute("EHInteractionEnabled")==true then
-					local h=cand.Parent:FindFirstChild("Handle") or cand.Parent:FindFirstChild("MopWood")
-					if h and h:IsA("BasePart") then
-						local ax=h.CFrame.RightVector;local half=h.Size.X/2
-						local p0=h.Position-ax*(half+.5);local p1=h.Position+ax*half -- (a little past the bottom: the head)
-						-- closest approach between the aim ray (t in 0..12) and the shaft segment
-						local u=p1-p0;local w0=o-p0
-						local A,B,C,D,E=d:Dot(d),d:Dot(u),u:Dot(u),d:Dot(w0),u:Dot(w0)
-						local den=A*C-B*B
-						local t,sg
-						if den<1e-6 then t=0;sg=math.clamp(E/C,0,1) else
-							sg=math.clamp((A*E-B*D)/den,0,1)
-							t=math.clamp((B*sg-D)/A,0,12)
-							sg=math.clamp((t*B+E)/C,0,1)
-						end
-						local dist=((o+d*t)-(p0+u*sg)).Magnitude
-						if t<=blockT and dist<bestD then best,bestD=cand,dist end
-					end
-				end
-			end
-			if best then hit={Instance=best,Position=hit.Position} end
-		end
-	end
-	local target=self._targets[hit.Instance] and hit.Instance or nil
-	if not target then
-		for candidate in self._targets do
-			if candidate:IsDescendantOf(workspace) and candidate:GetAttribute("EHInteractionEnabled")
-				and candidate:GetAttribute("EHInteractionType")=="Revive" and candidate.Parent
-				and hit.Instance:IsDescendantOf(candidate.Parent) then target=candidate;break end
-		end
-	end
-	-- (Nov 3) a target marked EHWholeModel (the car's GET IN) is used from ANY part of its model you aim at -
-	-- the doors, the bonnet, the wheels, the roof - not only from inside its hit box
-	if not target then
-		for candidate in self._targets do
-			if candidate:GetAttribute("EHWholeModel") and candidate.Parent and candidate:IsDescendantOf(workspace) and candidate:GetAttribute("EHInteractionEnabled")==true
-				and hit.Instance:IsDescendantOf(candidate.Parent) then target=candidate;break end
-		end
-	end
-	if not target or not target:IsDescendantOf(workspace) or target:GetAttribute("EHInteractionEnabled")~=true then return nil end
-	-- some prompts only make sense for you right now: RETURN MOP shows only while you carry a mop
-	if target:GetAttribute("EHNeedsMop") and not self._player:GetAttribute("EHCarryingMop") then return nil end
-	-- (Nov 3) and a slot that asks for an item (EHNeedsKind, e.g. the gate card reader) only while you carry one
-	local needs=target:GetAttribute("EHNeedsKind");if needs and self._player:GetAttribute("EHCarriedKind")~=needs then return nil end
-	-- Inside a duct the only prompt is the cover of the duct you are in (to push it out from the
-	-- inside). CLIMB IN, screws and everything in the rooms around stay hidden until you are out.
-	local inVent=self._player:GetAttribute("EHInVent")
-	if inVent~=nil then
-		local id=tostring(target:GetAttribute("EHInteractionId"))
-		if id:sub(1,12)~="BW5VentCover" or id:sub(13,13+#tostring(inVent)-1)~=tostring(inVent) then return nil end
-	end
-	-- (a whole-model target is measured to the spot you aim at, so the ends of a long car work too)
-	local at=target:GetAttribute("EHWholeModel") and hit.Position or target.Position
-	if (root.Position-at).Magnitude>(target:GetAttribute("EHMaximumDistance") or 8)+(onTouch() and TOUCH_REACH or 0) then return nil end
-	return target
+	local input=UserInputService.PreferredInput
+	return {targets=self._targets,eye=camera.CFrame.Position,dir=ray.Direction.Unit,root=root.Position,ignore=ignore,prev=self._target,
+		help=input==Enum.PreferredInput.Touch and TOUCH_SLACK or input==Enum.PreferredInput.Gamepad and PAD_SLACK or 0,
+		extra=input==Enum.PreferredInput.Touch and TOUCH_REACH or 0,
+		allow=function(t)return self:_Allow(t)end}
 end
-function Controller:_AimAssist(o,d,root,hit)
-	if hit and self._targets[hit.Instance] and hit.Instance:GetAttribute("EHInteractionEnabled")==true then return nil end
-	if self._player:GetAttribute("EHInVent")~=nil then return nil end
-	local reach=hit and (hit.Position-o).Magnitude+.75 or 12
-	local best,bestD=nil,math.huge
-	for cand in self._targets do
-		local slack=cand:GetAttribute("EHAimAssist")
-		if onTouch() and not cand:GetAttribute("EHWholeModel") then slack=(type(slack)=="number" and slack or 0)+TOUCH_SLACK end
-		if type(slack)=="number" and cand.Parent and cand:IsDescendantOf(workspace) and cand:GetAttribute("EHInteractionEnabled")==true then
-			local l=cand.CFrame:PointToObjectSpace(o);local ld=cand.CFrame:VectorToObjectSpace(d);local h=cand.Size/2+Vector3.new(slack,slack,slack)
-			local t0,t1=0,12
-			for _,ax in {"X","Y","Z"} do
-				local p,v,e=l[ax],ld[ax],h[ax]
-				if math.abs(v)<1e-6 then if math.abs(p)>e then t0=math.huge end
-				else local a,b=(-e-p)/v,(e-p)/v;if a>b then a,b=b,a end;t0=math.max(t0,a);t1=math.min(t1,b) end
-			end
-			if t0<=t1 and t0<=reach then
-				local dist=(cand.Position-o):Cross(d).Magnitude
-				if dist<bestD then best,bestD=cand,dist end
-			end
-		end
+function Controller:_Target()
+	local view=self:_View()
+	local held=self._localHold and self._localHold.target or (self._holding and self._progressTarget) or nil
+	if held then
+		if view and held:GetAttribute("EHInteractionEnabled")==true and self:_Allow(held) and Aim.Keep(view,held) then self._lostAt=nil;return held end
+		-- a small slip or a step is forgiven; so is the moment between a job closing and the server's answer
+		self._lostAt=self._lostAt or os.clock()
+		if view and held.Parent and os.clock()-self._lostAt<HOLD_GRACE then return held end
+		return nil
 	end
-	if not best then return nil end
-	if (root.Position-best.Position).Magnitude>(best:GetAttribute("EHMaximumDistance") or 8)+(onTouch() and TOUCH_REACH or 0) then return nil end
-	if best:GetAttribute("EHNeedsMop") and not self._player:GetAttribute("EHCarryingMop") then return nil end
-	local needs=best:GetAttribute("EHNeedsKind");if needs and self._player:GetAttribute("EHCarriedKind")~=needs then return nil end
-	return best
+	self._lostAt=nil
+	return view and Aim.Pick(view) or nil
+end
+local TITLES={FanHitbox="DESK FAN",CoverPlate="VENT",VentMouth="VENT",CardSlot="CARD READER",Coins="COINS",RadioSet="RADIO",MartyTalk="MARTY",UploadTerminal="TERMINAL",DialDesk="CONTROL DESK",PanelHitbox="LIFT",WirePanel="WIRE PANEL",RebootButton="CONSOLE",Keycard="KEYCARD"}
+local function caption(t,action)
+ local title=t:GetAttribute("EHObjectName") or TITLES[t.Name] or (t.Name:match("^BreakerHit") and "BREAKER") or ""
+ local kind=t:GetAttribute("EHInteractionType")
+ local text=string.upper(action)
+ if kind=="Paper" then return string.upper(t:GetAttribute("LoreTitle") or "PAPER"),"READ" end
+ if kind=="Pickup" or text=="PICK UP" then
+  local object=text:match("^TAKE (.+)") or text:match("^PICK UP (.+)")
+  return object or string.upper(title),"PICK UP"
+ end
+ if text=="TUNE RADIO" then text="TUNE" elseif text=="OPEN VENT" then text="OPEN" end
+ return string.upper(title),text
+end
+-- Bind the prompt to the player's sightline. Only the visual can linger after aim is lost.
+local function opacity(self,k)
+ if self._opacity==k then return end
+ self._opacity=k
+ if not self._inks then
+  self._inks={}
+  for _,v in self._focus:GetDescendants() do
+   local function track(key)
+    if v[key]<1 then table.insert(self._inks,{v,key,1-v[key]}) end
+   end
+   if v:IsA("TextLabel") then track("TextTransparency");track("TextStrokeTransparency")
+   elseif v:IsA("Frame") then track("BackgroundTransparency")
+   elseif v:IsA("UIStroke") then track("Transparency") end
+  end
+ end
+ for _,ink in self._inks do ink[1][ink[2]]=1-ink[3]*k end
+end
+local FADE_IN,FADE_OUT=.12,.13
+
+function Controller:_Focus(action,amount,dt)
+ local b=self._focus
+ local t=self._target
+ local cam=workspace.CurrentCamera
+ local edge=self._edge or b.FocusEdge
+ local area=self._hint.AbsoluteSize
+ local alpha=Reveal.Alpha()
+ local hide=not cam or area.X<1 or area.Y<1 or alpha<.1 or self._player:GetAttribute("EHLoreOpen")
+ local on=not hide and t~=nil and action~=nil
+ if on then
+  if self._display~=t then
+   -- one prompt to the next: it glides over with a short dip, it never blinks out and in
+   if (self._fade or 0)<=.02 then self._screenPos=nil;self._fade=0 else self._fade=math.min(self._fade,.55);self._glide=.3 end
+   self._display=t;self._screenVelocity=Vector2.zero
+  end
+  self._fade=math.min(1,(self._fade or 0)+dt/FADE_IN)
+ else
+  self._fade=hide and 0 or math.max(0,(self._fade or 0)-dt/FADE_OUT)
+ end
+ local shown=self._display
+ if self._fade<=0 or not shown or not shown.Parent then
+  b.Active=false;b.Visible=false;edge.Enabled=false;edge.Adornee=nil;self._display=nil;self._fade=0
+  return
+ end
+ local k=alpha*(1-(1-self._fade)^2)
+ opacity(self,k)
+ local touch=onTouch()
+ local s=.78*math.min(math.clamp(cam.ViewportSize.Y/440,touch and .94 or .86,1.48),area.X/245,area.Y/110)
+ b.UIScale.Scale=s
+ local box=b.Box
+ local talk=shown.Name=="MartyTalk"
+ -- the icon sits on the handle, button or reader itself (EHPromptAt), kept near the middle of the view
+ local pos=Aim.Anchor(shown)
+ if talk then pos=shown.Position+Vector3.new(0,shown.Size.Y*.18,0) end
+ local point=cam:WorldToScreenPoint(pos)
+ local center=cam.ViewportSize*.5-game:GetService("GuiService"):GetGuiInset()
+ local x,y=center.X,center.Y
+ if point.Z>0 then
+  x+=math.clamp(point.X-center.X,-area.X*.19,area.X*.19)
+  if talk then y=math.clamp(point.Y,center.Y-area.Y*.13,center.Y+area.Y*.15) else y+=math.clamp(point.Y-center.Y,-area.Y*.17,area.Y*.17) end
+ end
+ if talk then x+=36*s end -- (Marty's face stays clear)
+ local goal=Vector2.new(x,y)
+ if self._eyeArea~=area then self._eyeArea=area;self._screenPos=nil end
+ -- Exact critically damped spring integrated after the camera. Small movements are damped more.
+ local last=self._screenPos
+ if not last or dt>=.095 then
+  self._screenPos=goal;self._screenVelocity=Vector2.zero
+ else
+  local errorV=last-goal
+  local step=math.clamp(errorV.Magnitude/math.max(1,area.Y*.095),0,1)
+  local omega=21+37*step*step*(3-2*step)
+  if self._glide and self._glide>0 then
+   self._glide=math.max(0,self._glide-dt)
+   omega=math.min(omega,30)
+  end
+  local v=self._screenVelocity or Vector2.zero
+  -- Limit each velocity component as damping changes, so a fast pan can't carry past the goal.
+  local bound=-errorV*omega
+  v=Vector2.new(math.clamp(v.X,math.min(bound.X,0),math.max(bound.X,0)),
+                math.clamp(v.Y,math.min(bound.Y,0),math.max(bound.Y,0)))
+  local delta=v+errorV*omega
+  local decay=math.exp(-omega*dt)
+  self._screenPos=goal+(errorV+delta*dt)*decay
+  self._screenVelocity=(v-delta*(omega*dt))*decay
+ end
+ x,y=self._screenPos.X,self._screenPos.Y
+ if on then
+  local title,text=caption(shown,action)
+  if b.Action.Text~=text or b.ObjectName.Text~=title or self._promptWidth~=area.X or self._promptScale~=s then
+   self._promptWidth=area.X;self._promptScale=s
+   b.Action.Text=text;b.ObjectName.Text=title;b.ObjectName.Visible=title~=""
+   local measure=game:GetService("TextService")
+   local w=math.max(measure:GetTextSize(text,17,Enum.Font.RobotoMono,Vector2.new(1200,60)).X,measure:GetTextSize(title,11,Enum.Font.RobotoMono,Vector2.new(1200,60)).X)
+   b.Size=UDim2.fromOffset(math.min(math.clamp(w+84,134,292),(area.X-16)/s),64)
+   b.Action.Size=UDim2.new(1,-76,0,44);b.Action.Position=UDim2.fromOffset(70,title=="" and 10 or 12)
+  end
+ end
+ b.Position=UDim2.fromOffset(math.round(math.clamp(x-32*s,6,math.max(6,area.X-b.Size.X.Offset*s-6))),math.round(math.clamp(y-32*s,8,math.max(8,area.Y-64*s-6))))
+ box.Rise.Size=UDim2.fromScale(1,math.clamp(amount,0,1))
+ local pad=UserInputService.PreferredInput==Enum.PreferredInput.Gamepad
+ box.Key.Visible=pad;box.Arrow.Visible=not pad
+ if pad then box.Key.Text=string.match(self._input:GetPrompt("Interact") or "[X]","^%[(.-)%]") or "X" end
+ local mesh=shown
+ if shown.Parent and shown.Parent:IsA("Model") and (shown:GetAttribute("EHWholeModel") or (shown.Transparency>=.95 and TITLES[shown.Name] and shown.Parent.Name~="Marty")) then mesh=shown.Parent end
+ edge.Adornee=mesh;edge.OutlineTransparency=1-.95*k;edge.Enabled=mesh:IsA("Model") or shown.Transparency<.95
+ b.Active=touch and on;b.Visible=true
 end
 function Controller:_Render()
+	self._renderAt=os.clock()
 	local p=self._player;self._target=self:_Target()
-	-- (Nov 22 f, Ryan: 'when a teammate is using this it only says it after your cursor is off it') someone else holding
-	-- an exclusive job (InteractionService sets EHInUseBy): the prompt itself says so, straight away
-	local by=self._target and self._target:GetAttribute("EHInUseBy")
-	local busy=by~=nil and by~=p.UserId and not self._holding
-	self._input:SetAvailable("Interact",self._target~=nil and not busy)
-	local state=p:GetAttribute("EHInteractionState")
+ if self._holding and (not self._target or self._target:GetAttribute("EHInteractionId")~=self._holding.id) then
+  self._input:Handle("Interact","Cancel")
+  if self._holding then self:_Cancel() end
+ end
+	self._input:SetAvailable("Interact",self._target~=nil)
+ local state=p:GetAttribute("EHInteractionState")
 	-- after you let go the server may still say Holding for a moment; the bar ignores that
 	local holding=(state=="Holding" or state=="Waiting") and not self._released
 	-- A local hold (the surface gate: EHLocalHold names the remote to fire when it completes). The
@@ -266,24 +288,34 @@ function Controller:_Render()
 			end
 		end
 	end
-	-- The fill advances every frame at the hold rate and is only gently steered toward the server
-	-- clock, so it glides continuously and never jumps backwards.
 	local now=os.clock();local dt=math.clamp(now-(self._lastRender or now),0,.1);self._lastRender=now
+	-- (Dec 24 f) the ring starts on the frame you press (self._press, this screen's clock) and is steered gently to the
+	-- server's clock once its answer is here, so it moves every frame, never jumps and never runs backwards.
+	local started=p:GetAttribute("EHInteractionStarted")
+	local fresh=started~=nil and started~=self._ignoreStarted -- (or do the server's times still belong to the hold before this one?)
+	holding=(holding and fresh and self._press==nil) or (self._holding~=nil and not self._released)
 	if holding then
-		self._wasHolding=true
-		local duration=math.max(.01,p:GetAttribute("EHInteractionDuration") or 1)
-		local started=p:GetAttribute("EHInteractionStarted") or workspace:GetServerTimeNow()
-		local id=tostring(p:GetAttribute("EHActiveInteraction"))..tostring(started)
-		local target=math.clamp((workspace:GetServerTimeNow()-started)/duration,0,1)
-		if self._progressId~=id then self._progressId=id;self._progress=target end
+		self._wasHolding=true;self._drain=nil
+		local press=self._press
 		if self._work.mode and self._work.target then
 			-- work modes: the bar follows the job's own progress (it can fall back: a pump drains)
+			local id="work"..tostring(self._holding and self._holding.id)
+			if self._progressId~=id then self._progressId=id;self._progress=Work.Shown(self) end
 			local w=Work.Shown(self)
 			self._progress+=(w-self._progress)*(1-math.exp(-dt*12))
 		else
-			local predicted=self._progress+dt/duration
-			predicted+=(target-predicted)*(1-math.exp(-dt*5))
-			self._progress=math.clamp(math.max(predicted,self._progress),0,1)
+			local synced=fresh and (state=="Holding" or state=="Waiting")
+			local duration=math.max(.01,synced and p:GetAttribute("EHInteractionDuration") or press and press.duration or 1)
+			local id=press or self._holding or started
+			if self._progressId~=id then self._progressId=id;self._progress=press and math.clamp((now-press.at)/duration,0,1) or 0
+			else
+				local pace=1
+				if synced then
+					local target=math.clamp((workspace:GetServerTimeNow()-started)/duration,0,1)
+					pace=math.clamp(1+(target-self._progress)*4,.6,1.6)
+				end
+				self._progress=math.clamp(self._progress+dt/duration*pace,0,1)
+			end
 		end
 		-- picking something up: it goes into your hand the instant the bar is full, on this screen,
 		-- without waiting for the server's answer to come back (EquipmentController shows it)
@@ -296,15 +328,18 @@ function Controller:_Render()
 		end
 	else
 		if self._wasHolding then
-			-- only a finished hold lingers (full bar for a beat); a released or refused one vanishes
+			-- only a finished hold lingers (full ring for a beat); a released or refused one runs back
 			self._wasHolding=false
 			if state=="Completed" and not self._released then self._progressHold=.18 else self:_HideProgress() end
 		end
 		if self._progressHold and self._progressHold>0 then
-			self._progressHold-=dt;self._progress=math.min(1,(self._progress or 0)+dt*6)
+			self._progressHold-=dt;self._progress=math.min(1,(self._progress or 0)+dt*8)
+			if self._progressHold<=0 then self:_HideProgress() end
+		elseif self._drain then
+			self._progress=math.max(0,(self._progress or 0)-dt/DRAIN);if self._progress<=0 then self._drain=nil end
 		else self._progressId=nil end
 	end
-	local shown=holding or (self._progressHold or 0)>0 or self._localHold~=nil
+	local shown=holding or (self._progressHold or 0)>0 or self._drain==true or self._localHold~=nil
 	-- (Dec 20 f5fix) one-press jobs (hold time 0, e.g. the Floor 5 lift breakers) never show a bar
 	if self._noBar and not self._localHold then shown=false end
 	-- (kept in the layout and faded rather than hidden, so the prompt above never shifts)
@@ -313,117 +348,38 @@ function Controller:_Render()
 	local base=math.clamp(self._progressBase or 0,0,.999)
 	if shown and not self._localHold then self._fill.Size=UDim2.fromScale(base+(1-base)*(self._progress or 0),1)end
 	local context=self._input:GetContext()
-	self._cursor.Visible=(context=="ActiveFloor"or context=="Transit") and p:GetAttribute("EHLoreOpen")~=true
+	self._cursor.Visible=not self._target and (context=="ActiveFloor"or context=="Transit") and p:GetAttribute("EHLoreOpen")~=true
 	self._cursor.Position=UDim2.fromScale(.5,.5)
 	self._cursor.BackgroundTransparency=1-(1-self._cursorBase)*Reveal.Alpha()
-	self._cursor.BackgroundColor3=self._target and Color3.fromRGB(113,211,145)or Color3.fromRGB(225,228,211)
-	local lines={}
-	local paper=self._target and self._card and self._target:GetAttribute("EHInteractionType")=="Paper" and self._target or nil
-	-- (the card steps aside while the sheet itself is open in the reader)
-	pcall(self._PaperCard,self,p:GetAttribute("EHLoreOpen")~=true and paper or nil,dt,(paper and shown) and self._progress or 0)
-	-- a paper's hold shows in its key chip, not in the bar
-	if paper then self._bar.BackgroundTransparency=1;self._fill.BackgroundTransparency=1 end
+	self._cursor.BackgroundColor3=Color3.new(1,1,1)
+ local lines={}
+ local actionText=nil
 	if self._target then
   local action=self._target:GetAttribute('EHInteractionLabel')or 'Use'
-  if busy then action='A teammate is using this'
-  elseif state=="Waiting" and not self._released then action='WAITING FOR CREW' else action=Work.Hint(self,self._target,action) end
+  if state=="Waiting" and not self._released then action='WAITING FOR CREW' else action=Work.Hint(self,self._target,action) end
   -- one zone, one prompt: the mop station reads RETURN MOP while you are carrying a mop
   local withMop=self._target:GetAttribute('EHLabelWithMop')
   if withMop and p:GetAttribute('EHCarryingMop') then action=withMop end
-  self._input:SetTouchCaption('Interact',action)
-  if game.UserInputService.PreferredInput==Enum.PreferredInput.Touch and not paper then table.insert(lines,action) end
-  if busy and game.UserInputService.PreferredInput~=Enum.PreferredInput.Touch then table.insert(lines,action)
-  elseif game.UserInputService.PreferredInput~=Enum.PreferredInput.Touch and not paper then
-   local prompt=self._input:GetPrompt('Interact')or '[E] Interact'
-   local key=string.match(prompt,'^%[(.-)%]')or 'E'
-   -- (the key chip in front is balanced by padding on the other side - _CentrePrompt - so the
-   -- action itself sits dead centre over the hold bar, at any screen size)
-   local chip='['..key..']  '
-   self._chip=chip
-   table.insert(lines,chip..action)
-  end
+  actionText=action
  end
+ local same=self._target and self._progressTarget==self._target
+ self:_Focus(actionText,shown and same and self._fill.Size.X.Scale or 0,dt)
 	local carried=p:GetAttribute("EHCarriedKind");if carried=="SupplyLink"then carried="Fuse"end
 	-- no drop button while holding the mop (it only goes back on its rack)
 	self._input:SetAvailable("DropObjectiveItem",carried~=nil and p:GetAttribute("EHCarryingMop")==nil)
 	-- No "Fuse / G / Drop" line while carrying: the item's name only shows as the task prompt.
-	if #lines==0 and self._message and os.clock()<(self._messageUntil or 0) and not (self._target and self._target:GetAttribute('EHLabelWithMop')~=nil) then table.insert(lines,self._message) end
+	if not actionText and self._message and os.clock()<(self._messageUntil or 0) and not (self._target and self._target:GetAttribute('EHLabelWithMop')~=nil) then table.insert(lines,self._message) end
 	self._label.RichText=false
 	self._label.Text=table.concat(lines,"\n")
-	self:_CentrePrompt(nil) -- the whole line ([E] + action) is centred over the hold bar (Ryan, Oct 19)
-	self._chip=nil
-	self:_PlaceStack()
-end
--- The hold bar and the prompt text always sit dead centre at the bottom of the screen, straight above
--- the stamina bar, on every device (phones and tablets included - they used to follow the Interact
--- button, which put them off to one side).
--- The prompt and the hold bar scale with the screen (like the paper card) so they keep their size on
--- phones, tablets and big monitors, and a lone "[E]  Take fuse" line is padded on the right by the
--- key chip's own width, so the action - not the whole line - is what sits centred over the bar.
-function Controller:_CentrePrompt(chip)
-	local cam=workspace.CurrentCamera
-	local s=promptScale(cam)
-	for _,g in {self._stack,self._bar} do
-		local sc=g:FindFirstChild("HudScale") or Instance.new("UIScale");sc.Name="HudScale";sc.Parent=g
-		if math.abs(sc.Scale-s)>.001 then sc.Scale=s end
-	end
-	local pad=self._label:FindFirstChild("ChipBalance")
-	if not pad then pad=Instance.new("UIPadding");pad.Name="ChipBalance";pad.Parent=self._label end
-	local w=0
-	if chip then
-		local meas=self._measure
-		if not meas then
-			meas=self._label:Clone();for _,c in meas:GetChildren() do c:Destroy() end
-			meas.Name="PromptMeasure";meas.Text="";meas.TextTransparency=1;meas.TextStrokeTransparency=1;meas.BackgroundTransparency=1
-			meas.AutomaticSize=Enum.AutomaticSize.None;meas.Size=UDim2.fromOffset(1000,48);meas.Position=UDim2.fromOffset(-3000,-3000);meas.Parent=self._hint
-			self._measure=meas
-		end
-		if meas.Text~=chip then meas.Text=chip end
-		w=meas.TextBounds.X
-	end
-	if pad.PaddingRight.Offset~=w then pad.PaddingRight=UDim.new(0,w) end
-	-- touch: the action text is the same centred prompt as on PC; the Interact button becomes an
-	-- invisible tap zone laid over it (it used to draw its own text, shifted by the safe area)
-	local btn=self._input._buttons and self._input._buttons.Interact
-	if btn and btn.Parent and game.UserInputService.PreferredInput==Enum.PreferredInput.Touch then
-		if btn:IsA("TextButton") and btn.TextTransparency~=1 then btn.TextTransparency=1 end
-		local par=btn.Parent;local pp=par:FindFirstChildOfClass("UIPadding")
-		local origin=par.AbsolutePosition+(pp and Vector2.new(pp.PaddingLeft.Offset,pp.PaddingTop.Offset) or Vector2.zero)
-		local c=self._label.AbsolutePosition+self._label.AbsoluteSize/2
-		-- (Nov 29, Ryan: 'on mobile make the area where it can be tapped larger, not just on the wording') the tap zone
-		-- is a big box round the whole prompt and its hold bar - at least 300 x 110 (scaled with the HUD), wider than
-		-- the words by 120 - centred on the prompt, so a thumb anywhere near it works
-		local sc=promptScale(cam)
-		-- (Dec 20 f5fix, Ryan: 'make the radius for holding bigger, it's too specific on the text') 460 x 170 at least, 260
-		-- wider than the words, capped at 46% of the screen so the move stick stays free; drawn under the other buttons
-		-- (ZIndex 0) so sprint / crouch / flashlight always win where they meet
-		local wz=math.max(460*sc,self._label.TextBounds.X*(self._stack:FindFirstChild("HudScale") and self._stack.HudScale.Scale or 1)+260*sc)
-		wz=math.min(wz,math.max(300*sc,cam.ViewportSize.X*.46))
-		local hz=170*sc
-		if btn.ZIndex~=0 then btn.ZIndex=0 end
-		local cy=c.Y+10*sc -- (a little low: it also covers the hold bar under the text)
-		local want=UDim2.fromOffset(math.floor(c.X-origin.X+.5),math.floor(cy-origin.Y+.5))
-		if btn.AnchorPoint~=Vector2.new(.5,.5) then btn.AnchorPoint=Vector2.new(.5,.5) end
-		local size=UDim2.fromOffset(math.floor(wz),math.floor(hz))
-		if btn.Size~=size then btn.Size=size end
-		if btn.Position~=want then btn.Position=want end
-	end
-end
-function Controller:_PlaceStack()
-	local stack,layout,home=self._stack,self._stackLayout,self._stackHome
-	if stack.AnchorPoint~=home.anchor or stack.Position~=home.position or self._bar.Position~=self._barHome.position then
-		stack.AnchorPoint=home.anchor;stack.Position=home.position
-		if layout then layout.VerticalAlignment=Enum.VerticalAlignment.Bottom end
-		self._label.LayoutOrder=1
-		self._bar.AnchorPoint=self._barHome.anchor;self._bar.Position=self._barHome.position
-	end
+ local sc=self._stack:FindFirstChild("HudScale") or Instance.new("UIScale")
+ sc.Name="HudScale";sc.Scale=promptScale(workspace.CurrentCamera);sc.Parent=self._stack
 end
 function Controller:Start()
 	for _,t in Tags:GetTagged("EHInteractable") do if t:IsA("BasePart") then self._targets[t]=true end end
 	self._scope:Add(Tags:GetInstanceAddedSignal("EHInteractable"):Connect(function(t) if t:IsA("BasePart") then self._targets[t]=true end end))
 	self._scope:Add(Tags:GetInstanceRemovedSignal("EHInteractable"):Connect(function(t) self._targets[t]=nil end))
 	self._scope:Add(self._input:Register("Interact",function(state)
-		if state=="Begin" then self._target=self:_Target();self._message=nil end -- (doing something else clears the last notice)
+		if state=="Begin" then self._target=self:_Target();self._progressTarget=self._target;self._message=nil end -- (doing something else clears the last notice)
 		if state=="Begin" and self._target and type(self._target:GetAttribute("EHLocalHold"))=="string" then
 			-- (Oct 25) the works gate's card reader: only the keycard holder can swipe
 			local KS=self._target:GetAttribute("EHKeycardReader") and require(game.ReplicatedStorage.Game.Shared.Utilities.KeycardSwipe)
@@ -441,7 +397,9 @@ function Controller:Start()
 			self._progressBase=self._target:GetAttribute("EHProgressBase") or 0
 			self._noBar=(self._target:GetAttribute("EHHoldDuration") or 1)<=.05 -- (Dec 20 f5fix)
 			if self:_Send("BeginInteraction",id,epoch) then
-				self._holding={id=id,epoch=epoch,mode=mode};self._elapsed=0;self._released=false;self._progressHold=0
+				self._holding={id=id,epoch=epoch,mode=mode};self._elapsed=0;self._released=false;self._progressHold=0;self._drain=nil;self._lostAt=nil
+				self._ignoreStarted=self._player:GetAttribute("EHInteractionStarted")
+				if not (mode=="Crank" or mode=="Lever" or mode=="Pump") then self._press={at=os.clock(),duration=math.max(.01,self._target:GetAttribute("EHHoldDuration") or 1)} end
 				self:_BeginWork(self._target,mode)
 				-- (Dec 5) Marty's whisper, once per job (not for picking things up)
 				if self._target:GetAttribute("EHInteractionType")~="Pickup" then local t=self._target;pcall(function() require(game.ReplicatedStorage.Game.Shared.Utilities.MartyWhisper).Task(t:GetAttribute("EHInteractionId") or t.Name) end) end
@@ -481,25 +439,39 @@ function Controller:Start()
 	end))
 	self._scope:Add(self._player:GetAttributeChangedSignal("EHInteractionSerial"):Connect(function()
 		local state=self._player:GetAttribute("EHInteractionState")
-		if state=="Completed" or state=="Rejected" or state=="Canceled" then self._holding=nil;self:_EndWork() end
+		-- (Dec 24 f) letting go and pressing again quickly: the answer to the first release must not end the new hold
+		if state=="Holding" or state=="Waiting" then self._ending=nil end
+		if state=="Canceled" and self._ending and self._holding and self._player:GetAttribute("EHInteractionReason")=="Released" then self._ending=nil;return end
+		if state=="Completed" or state=="Rejected" or state=="Canceled" then self._holding=nil;self._press=nil;self._ending=nil;self:_EndWork() end
 		-- a finished job: the bar runs to full and closes (whether or not the key is still held)
 		if state=="Completed" then self._released=false;self._progress=math.max(self._progress or 0,.98);self._progressHold=math.max(self._progressHold or 0,.18);self._wasHolding=false end
 		if state=="Canceled" or state=="Rejected" then if (self._progressHold or 0)>0 and not self._localHold then self:_HideProgress() end end
 		if state=="Rejected" or state=="Canceled" then self._player:SetAttribute("EHPredictCarry",nil) end
 		if state=="Rejected" then
-			local reason=self._player:GetAttribute("EHInteractionReason")
-			self._message=({NeedsMop="Grab a mop from the Janitor Closet first.",NoMop="You're not carrying a mop.",HandsFull="Your hands are full.",MopInHand="Your hands are full. Put the mop back in the Janitor Closet.",Knocked="Get back on your feet first.",PressureUnbalanced="Set the receiver to the PSI on your task first.",CompressorOff="Start the compressor first.",SealCheck="Run the seal check first.",AlreadyCarrying="Your hands are full.",WrongItemKind="That doesn't go there.",Busy="A teammate is using this.",OutOfRange="Move closer.",Occluded="Something's in the way.",ObjectiveIncomplete="Finish the jobs on this level first.",CrewOutside="Everyone needs to be in the lift.",RescueRequired="Revive your teammate first.",AwaitingReconnect="Waiting for your crew to reconnect.",DoorUnavailable="Wait for the doors."})[reason] or "You can't use that yet."
-			self._messageUntil=os.clock()+(reason=="MopInHand" and 3.5 or 1.8)
+   self._message=nil;self._messageUntil=0;self:_HideProgress()
 		end
 	end))
 	self._scope:Add(RunService.Heartbeat:Connect(function(dt)
 		self._elapsed=(self._elapsed or 0)+dt
 		if self._holding and self._work.mode then Work.Step(self,dt)
 		elseif self._holding and self._elapsed>=.5 then self._elapsed=0;self:_Send("ContinueInteraction",self._holding.id,self._holding.epoch) end
-		self._renderElapsed=(self._renderElapsed or 0)+dt
-		-- every frame: a prompt appears the instant you look at something (no delay, no fade)
-		self._renderElapsed=0;self:_Render()
+		if os.clock()-(self._renderAt or 0)>.12 then self:_Render() end -- (nothing is being drawn: a hold still has to end properly)
 	end))
+	-- (Dec 24 f) drawn after every camera script of the frame: a frame late, the prompt shook against the view
+	RunService:BindToRenderStep("BlackwaterInteract",Enum.RenderPriority.Last.Value-1,function() self:_Render() end)
+	self._scope:Add(function() pcall(function() RunService:UnbindFromRenderStep("BlackwaterInteract") end) end)
+	if RunService:IsStudio() then -- BW_TMP begin
+		local f=Instance.new("BindableFunction");f.Name="BW_TMP_InteractHook";f.Parent=game:GetService("ReplicatedStorage")
+		f.OnInvoke=function(cmd,arg)
+			if cmd=="press" then self._input._focused=true;return self._input:Handle("Interact","Begin","test") end
+			if cmd=="release" then return self._input:Handle("Interact","End","test") end
+			if cmd=="work" then if self._work.mode then self._work.pending=(self._work.pending or 0)+arg end;return self._work.mode end
+			if cmd=="state" then
+				local pos=self._screenPos
+				return self._target and self._target:GetAttribute("EHInteractionId") or "-",self._holding and self._holding.id or "-",math.round((self._progress or 0)*1000)/1000,math.round((self._fade or 0)*100)/100,pos and pos.X or 0,pos and pos.Y or 0,self._player:GetAttribute("EHInteractionState"),self._focus.Box.Rise.Size.Y.Scale
+			end
+		end
+	end -- BW_TMP end
 	self:_Render()
 end
 function Controller:Destroy()

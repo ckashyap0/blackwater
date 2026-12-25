@@ -1,11 +1,16 @@
 --!strict
 local Refs=require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs)
 local P={}
+-- (Dec 24, Ryan: 'when I died I was in it') wall to wall, up to the panel and the back wall, crouched or in mid-jump. It was a
+-- smaller box: against a wall or in the front 2 studs you counted as outside. SILL: a body clears the door leaves (z -7.95)
+-- from here on in. Out of the cabin and in the doorway meet exactly there
+local SILL=-7.2
+local function between(position:Vector3):boolean return math.abs(position.X)<9 and position.Y>19.5 and position.Y<33 end
 function P.InCabin(position:Vector3):boolean
-	return math.abs(position.X)<7.6 and position.Z> -5.6 and position.Z<7.2 and position.Y>20 and position.Y<32
+	return between(position) and position.Z>SILL and position.Z<8.6
 end
 function P.InThreshold(position:Vector3):boolean
-	return math.abs(position.X)<9 and math.abs(position.Z+8)<2.4 and position.Y>19 and position.Y<33
+	return between(position) and position.Z<=SILL and position.Z> -10.4
 end
 function P.CanDepart(snapshot:any,positions:any,suspended:boolean):(boolean,string)
 	if not snapshot or snapshot.phase~="FloorActive" then return false,"WrongPhase" end

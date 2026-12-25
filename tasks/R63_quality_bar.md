@@ -63,6 +63,8 @@ This covers every model, script, sound, light, word and movement added by `R60_f
 
 **Has to move (M12):** `SamplePointTaps`, `PedestalWheel`, `PedestalScale`, `BreakerHandle`, `WashTableTop`, `BypassWheel`, `HeaderLever`, `FanStarterControls`, `FanRotor`
 
+**More than 30% of the area really is out of sight, so `bar.py` may leave it out (hidden):** `GateTrack` (its underside lies on the ground)
+
 **Judged by eye for M2 and M3 (cloth):** `WorkJacket`
 
 | Prop | Class | Most triangles | Colour test | Plan | Fails without |

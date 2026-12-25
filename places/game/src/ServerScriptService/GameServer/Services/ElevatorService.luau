@@ -17,6 +17,15 @@ local Level5Config=require(game.ReplicatedStorage.Game.Shared.Config.Level5)
 local Economy=require(game.ReplicatedStorage.Game.Shared.Config.EconomyConfig)
 local Refs=require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs)
 local SoundFade=require(game.ReplicatedStorage.Game.Shared.Utilities.SoundFade)
+-- (Dec 23e6, Ryan: 'no grey textures, ever') the ride runs on until the crew's textures are in, 20 s at most. Guarded: any error = the doors open
+local okGate,FloorReadyGate=pcall(function()return require(script.Parent.FloorReadyGate)end);local gateWarned=false
+local function floorClear(model,snapshot,players)
+	local ok,clear=okGate,FloorReadyGate
+	if ok then ok,clear=pcall(FloorReadyGate.Clear,model,snapshot,players)end
+	if ok then return clear~=false end
+	if not gateWarned then gateWarned=true;warn("[ElevatorHorror] floor ready gate skipped: "..tostring(clear))end
+	return true
+end
 local Service={};Service.__index=Service
 -- Descent funnel telemetry (Creator Hub > Analytics > Funnels): one step when a floor opens and one
 -- when its objective is done, for every crew member on the run. Floor 5 arrival is step 1, its
@@ -141,7 +150,6 @@ end
 --  * anything less                        -> the ride simply plays on; the panel shows the tally
 -- When the skip goes through the SHARED intro jumps straight to the fault, which still happens
 -- exactly once through the normal timeline.
-local SKIP_GRACE=4
 function Service:_SkipTally(s)
     local votes=self._skipVotes or {}
     local voted,total=Intro.SkipTally(s.participants,votes)
@@ -149,13 +157,10 @@ function Service:_SkipTally(s)
     if self._cabin:GetAttribute("SkipCrew")~=total then self._cabin:SetAttribute("SkipCrew",total) end
     if self._skipped then return end
     local now=workspace:GetServerTimeNow()
-    local go=voted>0 and Intro.AllSkipped(s.participants,votes)
-    -- (only when EVERYONE has voted: no countdown on a part vote - the panel just shows 1/2, 2/3...)
-    if not go and self._skipDeadline then
-        self._skipDeadline=nil;self._cabin:SetAttribute("SkipDeadline",nil)
-    end
+    -- (only when EVERYONE connected has voted, and only before the shake: someone leaving later changes nothing)
+    local go=voted>0 and self._elapsed<Intro.StrainAt-Intro.UiFadeSeconds and Intro.AllSkipped(s.participants,votes)
     if go then
-        self._skipped=true;self._skipDeadline=nil;self._cabin:SetAttribute("SkipDeadline",nil)
+        self._skipped=true
         self._cabin:SetAttribute('IntroSkipAt',now)
         -- straight on into the lead-up to the jolt: the dialogue and skip panel fade out over the
         -- next 1.5 s and the shake starts (no cut, the descent simply carries on)
@@ -421,7 +426,7 @@ function Service:_Load(snapshot)
 		self._floor=floor;self._floorId=id;self._floorScope=scope
 		self._closeUnregister=self._interactions:Register({interactionId="ElevatorClose",target=Refs.Find(self._cabin,"ControlPanel") or Refs.Get(self._cabin,"ControlLegend"),runId=snapshot.runId,floorInstanceId=id,
 			interactionType="Elevator",label="GO DOWN",holdDuration=1,enabled=false,allowedRunPhases={FloorActive=true},
-			canUse=function()if self.State~="Open" then return false,"DoorUnavailable" end;if floor.TestLift and floor._stage==6 then return floor:_Available(6)end;return self:CanDepart()end,
+			canUse=function()if self.State~="Open" then return false,"DoorUnavailable" end;local mf=floor._marty;if mf and mf.LiftBusy and mf:LiftBusy() then return false,"DoorUnavailable" end;if floor.TestLift and floor._stage==6 then return floor:_Available(6)end;return self:CanDepart()end,
 			complete=function()
 				-- One hold finishes the floor and starts the descent (no separate "test the lift" step).
 				if floor.TestLift and floor._stage==6 then local ok,code=floor:TestLift();if not ok then return false,code end end
@@ -591,6 +596,8 @@ function Service:_Step(dt)
 				task.spawn(function()pcall(self._Load,self,s);self._loading=false end)
 			end
 		end
+		-- (Dec 23e6) textures still loading: the last moment of the ride is held (motor, sway and light go on)
+		if self._floor and self.State=="Closed" and not floorClear(self._floor.Model,s,self._players) and self._travel==0 then self._travel=.001 end
 		if self._travel==0 and self._cabin:GetAttribute("TravelStartedAt") then
 			local motor=self._cabin:FindFirstChild("DescentMotor",true);if motor then motor:Stop()end
 			self._cabin:SetAttribute("TravelStartedAt",nil)
@@ -1188,8 +1195,11 @@ function Service:_Board(s,dt)
 		-- each character starts out on the apron once, and only while it is brand new (a character
 		-- that has already been standing in the world for a moment is never moved again)
 		self._firstSeen=self._firstSeen or setmetatable({},{__mode="k"})
-		if character and not self._firstSeen[character] then self._firstSeen[character]=os.clock() end
-		if character and self._slotted[p.UserId]~=character and (character:GetAttribute("EHYardPlaced") or os.clock()-(self._firstSeen[character] or 0)>2) then
+		-- Body replication can trail CharacterAdded. Count standing time only once the root exists.
+        if root and not self._firstSeen[character] then self._firstSeen[character]=os.clock() end
+		if root and self._slotted[p.UserId]~=character and (character:GetAttribute("EHYardPlaced") or os.clock()-self._firstSeen[character]>2) then
+            -- Do not reposition an established character. Acknowledge the same decision to _ArrivalCar.
+            character:SetAttribute("EHYardPlaced",true)
 			self._slotted[p.UserId]=character
 		end
 		if rec and rec.connectionState=="Connected" and root and self._slotted[p.UserId]~=character then
