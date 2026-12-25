@@ -142,3 +142,10 @@ Then the rest of "Open" in section 7 (wider floor scan, rain at the front openin
 - **Gatehouse:** walked up to, no rain or shadow fault. **Skip fade:** seen on screen, `r65_pictures/skip_mid_fade.jpg`.
 - **Studio's graphics mode is Automatic again** (saved value read back in Edit).
 - NOT tested: phone size, controller, a real crew, late join, other rooms with the same lamps, a light patch on the ground outside the west door (seen faintly at level 21 with an earlier version), published game. Codex review of the vote from 27 December.
+
+### Corrections to section 10 and next steps (1:50 AM, usage 79%, stopped)
+- **The final fill strengths were never walked from the saved place.** `hall_light_installed.jpg` and the numbers 48/47/25/22 come from the same values set on the client in Play, minutes before they were written into Edit and saved. Read back in Edit before the save, not played after it.
+- **Views checked with the final values:** only "to lift" and "roof" (levels 3, 10, 14, 21). West side, lift door from the side and the front from the yard were last seen with slightly stronger fills (1.6/1.8/1.8, levels 10 and 21) or with version J.
+- **Lift door post:** at level 21, seen from the middle of the hall, both posts read alike. The white patch of version H is gone.
+- **Level 10 is as flat as in version H:** 47 against 48 to the lift. Each fill is weaker than H's 1.8 (1.35, 1.5, 1.5), but there are three. At level 21 the hall is darker than H (22 against 29), so weaker fills would cost the roof there: left as it is, as the lead allowed.
+- **Next, with a Studio turn (about 10 min):** 1. walk the saved light at 10 and 21, all five views, then graphics mode back to Automatic by hand (Esc, Settings, Graphics Mode) and read it back with `q2.luau` in Edit. 2. Second skip button at phone size. 3. Ground outside the west door at 21. 4. Other rooms with the same lamps.
