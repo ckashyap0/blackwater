@@ -37,25 +37,33 @@ def bead(cx, cy, r, tall=1.0, flat=.55):
 
 def dry(cx, cy, w):
     """A run wipes the small beads off its own track."""
-    iy = (int(cy) + np.arange(-2, 3)) % N
+    iy = (int(cy) + np.arange(1, 4)) % N
     ix = (int(cx) + np.arange(-int(w), int(w) + 1)) % N
     h[np.ix_(iy, ix)] = 0
 
 
-for n, a, b in ((2600, 1.2, 2.6), (900, 2.6, 5), (210, 5, 9), (38, 9, 14)):
+# (the first version had 2,600 pinpoint beads: from ten studs the windscreen looked like a night sky)
+for n, a, b, f in ((420, 1.6, 2.8, .3), (620, 2.8, 5, .42), (230, 5, 9, .5), (60, 9, 15, .55)):
     for _ in range(n):
-        bead(rng.uniform(0, N), rng.uniform(0, N), rng.uniform(a, b), rng.uniform(.95, 1.3))
-for _ in range(13):                    # runs: a wandering clean track, crumbs left on it, a heavy head
-    x, y, L, r = rng.uniform(0, N), rng.uniform(0, N), rng.uniform(140, 520), rng.uniform(6, 10)
+        bead(rng.uniform(0, N), rng.uniform(0, N), rng.uniform(a, b), rng.uniform(.95, 1.35), f)
+for _ in range(18):                    # runs: a wandering clean track, crumbs left on it, a heavy head
+    x, y, L, r = rng.uniform(0, N), rng.uniform(0, N), rng.uniform(180, 700), rng.uniform(5, 10)
     drift = 0.0
     for i in range(int(L)):
-        drift = drift * .96 + rng.normal(0, .12)
+        drift = drift * .93 + rng.normal(0, .055) + (rng.normal(0, .5) if rng.random() < .008 else 0)
         x += drift
         dry(x, y + i, r * .9)
+        # the track stays wet: a low, smooth swell, so a lamp draws a long thin line down it
+        w = int(r * .8)
+        c = np.arange(-w, w + 1)
+        iy, ix = int(y + i) % N, (int(x) + c) % N
+        h[iy, ix] = np.maximum(h[iy, ix], np.sqrt(np.clip(1 - (c / (w + .5)) ** 2, 0, 1)) * r * .16 * min(1, i / 40))
         if rng.random() < .045:
             bead(x + rng.normal(0, 1.5), y + i, rng.uniform(1.4, 3.4), 1.5)
     bead(x, y + L, r * 1.25, 1.7, .65)
 
+for ax in (0, 1, 0, 1):               # water has no steps
+    h = (np.roll(h, 1, ax) + 2 * h + np.roll(h, -1, ax)) / 4
 gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2
 gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2
 s = .9
@@ -64,11 +72,11 @@ ln = np.sqrt(nx * nx + ny * ny + nz * nz)
 wet = np.clip(h / 1.2, 0, 1)
 # colour: near black; a bead holds the sky upside down, so its lower edge is a touch lighter
 sky = wet * np.clip(low - .5, 0, 1) * 2
-base = np.array([7, 9, 11], np.float32) / 255
+base = np.array([12, 15, 17], np.float32) / 255
 lift = np.array([44, 50, 55], np.float32) / 255
 col = base + sky[..., None] * (lift - base)
 film = (np.sin(np.arange(N) / N * 6.283 * 3)[:, None] * np.cos(np.arange(N) / N * 6.283 * 2)[None, :]) * .02
-rough = np.clip(.15 + film, 0, 1) * (1 - wet) + .06 * wet
+rough = np.clip(.26 + film, 0, 1) * (1 - wet) + .12 * wet
 
 
 def save(name, rgb):
