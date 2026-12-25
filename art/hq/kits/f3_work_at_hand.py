@@ -77,7 +77,7 @@ def sample_board():
     # the two word plates, one per sample point: RAW WATER hangs in its place (z 5.3), FILTERED WATER is drawn .8 higher and hung .8 lower in the game
     for suf, z in (('_PlateRaw', 5.3), ('_PlateFiltered', 6.1)):
         p.part(suf, 'enamel word plate'); p.box('Cream', (1.9, .045, .36), (0, -.1415, z), bevel=.013, seg=1)
-        for x in (-.88, .88): p.screw('Bolt', (x, -.163, z), (0, -1, 0), r=.03)
+        for x in (-.88, .88): p.lathe('Bolt', [(.03, 0), (.024, .0126), (0, .015)], Vector((x, -.163, z)), rot=Vector((0, 0, 1)).rotation_difference(Vector((0, -1, 0))).to_matrix().to_4x4(), seg=6)
     # crate of bent wire for six bottles, on the floor under the trough
     p.part('_Crate', 'bottle crate, its own piece so the white outline of the board does not draw every wire')
     cx, cy, cw, cd, ch = -.95, -.72, 1.42, .98, .62
