@@ -81,7 +81,7 @@ def stand_body():
     spin(p, C, [(.745, 0), (.745, .085), (.715, .12), (.585, .125), (.585, .25), (.55, .31), (.47, .36), (.4, .52), (.355, .7), (.394, .735), (.4, .768), (.337, .835)], 28)
     ring_bolts(p, B, 6, .655, .12, TAU / 12)
     fluted(p, C, .335, .272, .82, 2.46)
-    spin(p, C, [(.27, 2.44), (.312, 2.47), (.312, 2.53), (.288, 2.556), (.35, 2.66), (.455, 2.75), (.468, 2.826), (.446, 2.848), (.36, 2.872)], 21)
+    spin(p, C, [(.27, 2.44), (.312, 2.47), (.312, 2.53), (.288, 2.556), (.35, 2.66), (.455, 2.75), (.468, 2.826), (.446, 2.848), (.33, 2.93)], 21)
     p.lathe(C, [(.2, -.45), (.345, -.44), (.53, -.42), (.558, -.392), (.558, -.3), (.525, -.262), (.525, .36), (.485, .4), (0, .41)], (0, 0, 3.3), axis='Y', seg=28)
     face_bolts(p, B, 6, .455, -.42, 3.3); neck(p, C, s, -.44)
     dome(p, s, 3.8, .27)
@@ -89,19 +89,19 @@ def stand_body():
     flat_y(p, C, arch(.499, 4.121, 5.339, 10), .19, 1)
     p.sweep(C, [(0, .3, 3.7), (0, .36, 3.95), (0, .33, 4.2), (0, .22, 4.42)], radius=.075, seg=11)
     frame(p, G, at(oval(.455, .235), 0, 2.02), at(oval(.405, .19), 0, 2.02), -.4, -.285); flat_y(p, C, at(oval(.454, .234), 0, 2.02), -.285, 1)
-    loft(p, C, [[(x, y, z + 1.38) for x, z in oval(a, b, 16)] for a, b, y in ((.305, .12, -.24), (.305, .12, -.335), (.285, .1, -.355))]); flat_y(p, C, at(oval(.285, .1, 16), 0, 1.38), -.355, -1)
+    loft(p, C, [[(x, y, z + 1.38) for x, z in oval(a, b, 14)] for a, b, y in ((.25, .07, -.26), (.305, .12, -.328), (.305, .12, -.352), (.285, .1, -.37))]); flat_y(p, C, at(oval(.285, .1, 14), 0, 1.38), -.37, -1)      # its lip stands in front of the ribs, so its edge is a clean line
     return metres(p)
 
 
 def stand_wheel():
     p = piece('PedestalWheel', 1600, 'hand', ''); K, R = 'Wheel', 'Rim'
-    p.torus(R, .75, .075, (0, W0, Z0), axis='Y', seg=36, side=10)
-    prof = ((.135, .078, .075, .002), (.3, .054, .048, .028), (.42, .049, .043, .032), (.495, .05, .043, .029), (.56, .052, .044, .022), (.615, .057, .047, .014), (.66, .068, .052, .007), (.7, .082, .055, .002), (.745, .1, .055, 0))
+    p.torus(R, .75, .075, (0, W0, Z0), axis='Y', seg=35, side=10)
+    prof = ((.135, .078, .075, .002), (.3, .054, .048, .028), (.42, .049, .043, .032), (.495, .05, .043, .029), (.56, .052, .044, .022), (.61, .057, .047, .014), (.655, .072, .05, .007), (.69, .096, .053, .002), (.745, .135, .055, 0))
     for i in range(5):          # one soft S-bow, rings closest where it bends most. The last ones turn to face the rim, so the spoke spreads into the steel all round and shows no end
         a = TAU * i / 5 + TAU / 4; rings = []; path = lambda r: (lambda b: (math.cos(b) * r, math.sin(b) * r))(a + .27 * math.sin((r - .13) / .59 * math.pi) if r < .72 else a - .27 * math.pi / .59 * (r - .72))
         for r, w, t, dy in prof:
             (x, z), (x0, z0), (x1, z1) = path(r), path(r - .02), path(r + .02); q = math.hypot(x1 - x0, z1 - z0); c, n = (x1 - x0) / q, (z1 - z0) / q
-            m = min(1, max(0, (r - .6) / .1)); m = m * m * (3 - 2 * m); c, n = c * (1 - m) + x / r * m, n * (1 - m) + z / r * m; q = math.hypot(c, n); c, n = c / q, n / q
+            m = min(1, max(0, (r - .56) / .1)); m = m * m * (3 - 2 * m); c, n = c * (1 - m) + x / r * m, n * (1 - m) + z / r * m; q = math.hypot(c, n); c, n = c / q, n / q
             rings.append([(x - n * w * math.cos(k), W0 + dy + t * math.sin(k), Z0 + z + c * w * math.cos(k)) for k in [TAU * j / 8 for j in range(8)]])
         loft(p, K, [k[::-1] for k in rings])
     p.lathe(K, [(.07, -.15), (.11, -.148), (.155, -.13), (.178, -.1), (.182, .1)], (0, W0, Z0), axis='Y', seg=19); p.lathe('Brass', [(0, -.178), (.05, -.172), (.085, -.15), (.092, -.12)], (0, W0, Z0), axis='Y', seg=11)
@@ -113,14 +113,14 @@ def stand_scale():
     flat_y(p, 'Scale', arch(FACE_W + .005, *FACE_Z, 14), .15, -1); flat_y(p, 'Plate', at(oval(.41, .195), 0, 2.02), -.385, -1)
     p.part('_Pointer', 'slides .6 studs with the brass spindle, OPEN at the top')
     p.lathe(G, [(.046, 3.5), (.046, 4.78), (.06, 4.8), (.062, 4.83), (.045, 4.86), (0, 4.87)], seg=11)
-    plate_y(p, G, [(-.2, 4.72), (-.09, 4.68), (.07, 4.665), (.07, 4.775), (-.09, 4.76)], .03, .058); p.lathe(G, [(0, -.075), (.055, -.07), (.075, -.05), (.075, .02)], (0, .0, 4.72), axis='Y', seg=12)      # points at the marks only, so it never covers a word
+    plate_y(p, G, [(-.25, 4.72), (-.09, 4.68), (.07, 4.665), (.07, 4.775), (-.09, 4.76)], .03, .058); p.lathe(G, [(0, -.075), (.055, -.07), (.075, -.05), (.075, .02)], (0, .0, 4.72), axis='Y', seg=12)      # points at the marks only, so it never covers a word
     p.main(); return metres(p)
 
 
 def scale_ink():
     """OPEN and SHUT right of the spindle, five marks left of it. Capitals .1 high (the old stand had .082)."""
     box = (-.46, 4.15, .92, 1.16); k = 1200; W, H = int(box[2] * k), int(box[3] * k); px = lambda x: (x - box[0]) * k; row = lambda z: H - (z - box[1]) * k
-    m = np.array(sans_mask(W, H, [('OPEN', px(.27), row(4.96), .1 * k), ('SHUT', px(.27), row(4.36), .1 * k)]), float); T = 9
+    m = np.array(sans_mask(W, H, [('OPEN', px(.235), row(4.96), .1 * k), ('SHUT', px(.235), row(4.36), .1 * k)]), float); T = 9
     for i in range(5):
         z = 4.36 + i * .15; a = int(row(z)); m[a - T:a + T, int(px(-.4)):int(px(-.24 if i in (0, 4) else -.3))] = 1
     m[int(row(4.96)) - T:int(row(4.36)) + T, int(px(-.41)):int(px(-.395))] = 1
@@ -171,7 +171,7 @@ def stand_specs(name, s, q):
 def look_words():
     """The number is a label in the game; here a text object of the same size, one on each paint."""
     for x, w in ((-1.35, 'FILTER 1'), (1.35, 'FILTER 2')):
-        cu = bpy.data.curves.new('t', 'FONT'); cu.body = w; cu.size = .15 * STUD; cu.font = bpy.data.fonts.load(FONTB, check_existing=True); cu.align_x = cu.align_y = 'CENTER'; o = bpy.data.objects.new('t', cu); o.location = Vector((x, -.3915, 2.02)) * STUD; o.rotation_euler = (math.pi / 2, 0, 0)
+        cu = bpy.data.curves.new('t', 'FONT'); cu.body = w; cu.size = .15 * STUD; cu.font = bpy.data.fonts.load(FONTB, check_existing=True); cu.align_x = cu.align_y = 'CENTER'; o = bpy.data.objects.new('t', cu); o.location = Vector((x, -.3856, 2.02)) * STUD; o.rotation_euler = (math.pi / 2, 0, 0)
         m = bpy.data.materials.new('ink'); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.014, .013, .012, 1); cu.materials.append(m); SCN.collection.objects.link(o)
 
 
@@ -179,7 +179,7 @@ if os.environ.get('BW_STAND'):
     soften = lambda p: None          # every bevel is in the profiles already
     SETS['Stand'] = (stand_body, stand_wheel, stand_scale); TWINS += ('Stand',); LIMIT.update(PedestalBody=3000, PedestalWheel=1600, PedestalScale=400); specs_for = stand_specs
     MOVES = {'PedestalWheel': ('turn', (0, W0, Z0), 'Y', 0, 180, .2, ['PedestalBody', 'PedestalScale']), 'PedestalScale_Pointer': ('slide', (0, 0, 0), 'Z', -.36, .24, .14, ['PedestalBody', 'PedestalWheel'])}
-    SHOTS = {'stand': (('Stand',), 0, [('8studs', (0, -8.3, 4.7), (0, 0, 2.8), 50), ('near', (-2.7, -3.4, 4.7), (-1.35, -.35, 3.0), 66), ('foot', (2.6, -2.7, 3.2), (1.35, 0, 1.1), 62)])}
+    SHOTS = {'stand': (('Stand',), 0, [('8studs', (0, -8.3, 4.7), (0, 0, 2.8), 50), ('near', (-2.7, -3.4, 4.7), (-1.35, -.35, 3.0), 66), ('foot', (2.6, -2.7, 3.2), (1.35, 0, 1.1), 62), ('scale', (-1.75, -2.0, 4.95), (-1.35, .1, 4.72), 46)])}
     if '--look' in ARGS or os.environ.get('BW_SHOW'): look_words()
     if os.environ.get('BW_SHOW'): show_baked()
     else: os.environ['BW_PAINT'] = 'Stand'; main_paint()

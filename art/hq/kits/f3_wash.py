@@ -61,12 +61,12 @@ def table_body():
     # two pipes from the levers down into the floor, one from the glass through the back into the basin wall
     for x in (-.5, .5):
         p.cyl('Pipe', .13, 2.76, (x, -.02, 1.64), seg=14, bevel=0)
-        p.cyl('Pipe', .27, .08, (x, -.02, .3), seg=14, bevel=.015)      # its bolts would sit behind the frame, nobody sees them
-        for z in (1.72, 1.8): p.cyl('Pipe', .26, .07, (x, -.02, z), seg=14, bevel=.01)
+        p.lathe('Pipe', [(.27, .24), (.27, .325), (.255, .34), (.12, .34)], (x, -.02, 0), seg=16)      # its bolts would sit behind the frame, nobody sees them
+        p.lathe('Pipe', [(.12, 1.685), (.2, 1.685), (.212, 1.7), (.212, 1.745), (.202, 1.755), (.202, 1.765), (.212, 1.775), (.212, 1.82), (.2, 1.835), (.12, 1.835)], (x, -.02, 0), seg=16)      # two flanges face to face
         p.lathe('Brass', [(.13, 2.255), (.2, 2.34), (.2, 2.54), (.13, 2.625)], (x, -.02, 0), seg=6)
     z = 1.0
     p.cyl('Pipe', .13, WALL - .05, (0, .05 + (WALL - .05) / 2, z), axis='Y', seg=14, bevel=0)
-    p.sweep('Pipe', [(0, .06, z), (-.12, .0, z), (-.5, -.02, z)], .1, seg=8)
+    p.sweep('Pipe', [(0, .1, z), (-.06, .03, z), (-.16, -.01, z), (-.5, -.02, z)], .1, seg=11); p.lathe('Pipe', [(0, -.16), (.075, -.142), (.13, -.095), (.158, -.03), (.158, .06), (.12, .1)], (0, .08, z), axis='Y', seg=14); p.cyl('Pipe', .15, .1, (-.34, -.018, z), axis='X', seg=14, bevel=0)      # a cast elbow where it turns, a collar where it joins
     for y in (.6, WALL - .05): p.cyl('Pipe', .28, .08, (0, y, z), axis='Y', seg=16, bevel=.012)
     for i in range(4):
         k = TAU * (i + .5) / 4
@@ -142,12 +142,12 @@ def filter_panel():
         frame_at(p, 'Line', 2.5, .7, [(0, .01), (0, -.02), (.01, -.03), (.035, -.03), (.045, -.02), (.045, .01)], x, f, z)            # the basin
         p.box('Line', (.34, .03, .045), (s * .2, f - .012, z), bevel=.008, seg=1)
         p.box('Enamel', (.56, .05, .56), (x - .92, f - .02, z), bevel=.014, seg=1)                         # number plate
-        for _, dx in LAMPS: p.lathe('Brass', [(.1, -.02), (.125, -.07), (.15, -.07), (.17, 0)], (x - .52 + dx, f, z + .05), axis='Y', seg=14)
+        for _, dx in LAMPS: p.lathe('Brass', [(.1, -.02), (.125, -.07), (.15, -.07), (.17, 0)], (x - .52 + dx, f, z + .05), axis='Y', seg=16)
     for s in (-1, 1):
-        for _, dx in LAMPS: p.box('Enamel', (.42, .03, .13), (s * 1.62 - .52 + dx, f - .012, 1.36), bevel=.008, seg=1)    # one word over each column of lamps
+        for _, dx in LAMPS: p.box('Enamel', (.445, .03, .16), (s * 1.62 - .52 + dx, f - .012, 1.36), bevel=.008, seg=1)    # one word over each column of lamps
     for n, (x, z, s) in CELL.items():
         for name, dx in LAMPS:
-            p.part('_Lamp_%d_%s' % (n, name), 'lens, lit by the client'); p.lathe('Lens', [(0, -.115), (.055, -.1), (.087, -.07), (.1, 0)], (x - .52 + dx, f, z + .05), axis='Y', seg=10)
+            p.part('_Lamp_%d_%s' % (n, name), 'lens, lit by the client'); p.lathe('Lens', [(0, -.112), (.045, -.106), (.08, -.075), (.1, 0)], (x - .52 + dx, f, z + .05), axis='Y', seg=14)
     b = p.bm(''); bmesh.ops.delete(b, geom=[f for f in b.faces if f.normal.y > .5 or f.calc_center_median().y > -.139 and abs(f.normal.y) < .5 and (abs(f.calc_center_median().x) > 2.9 or abs(f.calc_center_median().z) > 1.7)], context='FACES')      # FilterPanelBack covers the sheet, the rest lies on it: faces nobody can see took a third of the texture
     p.main(); return metres(p)
 
@@ -163,7 +163,7 @@ def filter_panel_back():
     p.box('Dark', (1.0, .3, .7), (-1.1, .17, -.1), bevel=.03, seg=1)                          # cable box, its lid held by four screws
     for x in (-1.5, -.7):
         for z in (-.36, .16): p.cyl('Bolt', .035, .03, (x, .33, z), axis='Y', seg=8, bevel=0)
-    p.sweep('Steel', [(-1.1, .17, -.44), (-1.1, .17, -1.45), (-1.25, .2, -1.7), (-2.05, .22, -1.85), (-2.22, .22, -2.0), (-2.22, .22, -5.62)], .06, seg=8)
+    p.sweep('Steel', [(-1.1, .17, -.44), (-1.1, .17, -1.45), (-1.14, .18, -1.6), (-1.26, .2, -1.71), (-2.0, .22, -1.84), (-2.15, .22, -1.9), (-2.22, .22, -2.05), (-2.22, .22, -5.62)], .06, seg=8)
     for s in (-1, 1):
         p.box('Green', (.2, .16, 5.8), (s * 2.4, .1, -2.76), bevel=.02, seg=1); p.box('Green', (.6, .7, .08), (s * 2.4, .1, -5.66), bevel=.015, seg=1)
         for z in (-1.4, -.2, 1.0): p.cyl('Bolt', .04, .04, (s * 2.4, .2, z), axis='Y', seg=6, bevel=0)

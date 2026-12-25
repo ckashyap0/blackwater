@@ -56,7 +56,7 @@ def sample_board():
     def ring(iw, y_f, y_b, z): return [(-iw / 2, y_f, z), (iw / 2, y_f, z), (iw / 2, y_b, z), (-iw / 2, y_b, z)]
     yf = y0 - d
     loft(p, 'Enamel', [ring(w - .5, yf + .22, y0, z1 - .62), ring(w - .1, yf + .05, y0, z1 - .1), ring(w, yf, y0, z1 - .07), ring(w, yf, y0, z1),
-                       ring(w - .1, yf + .05, y0 - .125, z1 - .002), ring(w - .24, yf + .14, y0 - .16, z1 - .44), ring(.3, y0 - .55, y0 - .35, z1 - .5)])
+                       ring(w - .1, yf + .05, y0 - .125, z1 - .002), ring(w - .46, yf + .22, y0 - .16, z1 - .44), ring(.3, y0 - .55, y0 - .35, z1 - .5)])
     b = p.bm()
     for r in (ring(w - .5, yf + .22, y0, z1 - .62), ring(.3, y0 - .55, y0 - .35, z1 - .5)[::-1]):
         f = b.faces.new([b.verts.new(Vector(v)) for v in r][::-1]); p._finish_faces([f], 'Enamel')
@@ -73,7 +73,7 @@ def sample_board():
     fy = -.36
     p.sweep('Pipe', [(1.35, 0, 7.6), (1.35, fy + .12, 7.6), (1.35, fy, 7.48), (1.35, fy, 5.05)], .175, seg=26, miter=True)
     flange(p, 'Pipe', (1.35, -.04, 7.6), 'Y', .33); p.cyl('Pipe', .23, .16, (1.35, fy, 5.75), seg=12, bevel=.02)
-    p.sweep('Pipe', [(1.35, fy, 5.05), (1.35, fy, 4.72), (1.2, fy, 4.6), (-1.15, fy, 4.6)], .11, seg=8)
+    p.sweep('Pipe', [(1.35, fy, 5.05), (1.35, fy, 4.72), (1.2, fy, 4.6), (-1.15, fy, 4.6)], .11, seg=8); p.cyl('Pipe', .135, .12, (-1.16, fy, 4.6), axis='X', seg=12, bevel=.02)      # its end is capped
     # crate of bent wire for six bottles, on the floor under the trough
     p.part('_Crate', 'bottle crate, its own piece so the white outline of the board does not draw every wire')
     cx, cy, cw, cd, ch = -.95, -.72, 1.42, .98, .62
@@ -91,7 +91,7 @@ def sample_board():
 def lever(p, x, y, z, key='Brass'):
     p.cyl(key, .085, .1, (x, y, z), seg=10, bevel=.015)
     p.sweep(key, [(x, y, z + .03), (x, y - .2, z + .07), (x, y - .44, z + .1)], prof=[(-.06, -.02), (.06, -.02), (.06, .02), (-.06, .02)])
-    p.lathe(key, [(0, -.09), (.068, -.05), (.068, .05), (0, .09)], (x, y - .5, z + .105), axis='Y', seg=10)
+    p.lathe(key, [(0, -.09), (.068, -.05), (.068, .05), (0, .09)], (x, y - .5, z + .105), axis='Y', seg=14)
 
 
 def sample_taps():
@@ -115,11 +115,11 @@ def plate(name, w, h, limit=60, y=-.19, z=5.3):
 def bottle(name, raw):
     """Four pieces: stopper and label, clear glass, water, and the black that settles in the raw one (it leans to the torch)."""
     p = mesh(name, 900)
-    p.lathe('Stopper', [(.055, .68), (.066, .735), (.05, .75), (.1, .765), (.1, .8), (.085, .81), (0, .81)], seg=12)
-    p.sweep('Label', [(.174 * math.sin(a), -.174 * math.cos(a), .3) for a in np.linspace(-.9, .9, 8)], prof=[(-.002, -.11), (.002, -.11), (.002, .11), (-.002, .11)], ref=(0, 0, 1))
-    p.part('_Glass', 'clear'); p.lathe('Glass', [(0, .02), (.13, .0), (.17, .06), (.17, .5), (.155, .56), (.1, .61), (.075, .64), (.075, .7), (.1, .715), (.09, .735)], seg=20)
-    p.part('_Water', 'clear'); p.lathe('Water', [(0, .035), (.115, .037), (.142, .062), (.142, .455), (.132, .465), (0, .465)], seg=12)
-    if raw: p.part('_Black', 'turns about the foot of the bottle, about Y'); p.lathe('Black', [(0, .03), (.118, .032), (.147, .058), (.148, .12), (.118, .145), (0, .134)], seg=14)
+    p.lathe('Stopper', [(.055, .68), (.066, .735), (.05, .75), (.1, .765), (.1, .8), (.085, .81), (0, .81)], seg=14)
+    p.sweep('Label', [(.1725 * math.sin(a), -.1725 * math.cos(a), .3) for a in np.linspace(-.9, .9, 10)], prof=[(-.001, -.11), (.001, -.11), (.001, .11), (-.001, .11)], ref=(0, 0, 1))
+    p.part('_Glass', 'clear'); p.lathe('Glass', [(.13, .0), (.17, .06), (.17, .5), (.162, .545), (.136, .585), (.097, .615), (.075, .65), (.075, .7), (.1, .715), (.09, .735)], seg=18)
+    p.part('_Water', 'clear'); p.lathe('Water', [(.128, .034), (.16, .064), (.16, .455), (.15, .465), (0, .465)], seg=16)
+    if raw: p.part('_Black', 'turns about the foot of the bottle, about Y'); p.lathe('Black', [(.149, .06), (.149, .2), (.118, .23), (0, .216)], seg=14)
     p.main(); return metres(p)
 
 
@@ -211,14 +211,14 @@ def comp_cabinet():
         frame_at(p, 'Green', 1.1, 2.0, [(0, 0), (.026, -.026), (.056, -.026), (.082, 0)], x, -1.735, 1.56)
         for z in (.75, 2.37): p.cyl('Steel', .045, .3, (s * 1.42, -1.71, z), seg=8, bevel=.01)
     p.sweep('Steel', [(.13, -1.735, 1.5), (.13, -1.86, 1.5), (.13, -1.86, 1.95), (.13, -1.735, 1.95)], .03, seg=9, miter=True)
-    p.cyl('Steel', .06, .05, (-.13, -1.75, 1.72), axis='Y', seg=10, bevel=.01)
+    p.sweep('Steel', [(-.13, -1.735, 1.5), (-.13, -1.86, 1.5), (-.13, -1.86, 1.95), (-.13, -1.735, 1.95)], .03, seg=9, miter=True)
     return metres(p)
 
 
-def dial(p, x, y, z, r):
+def dial(p, x, y, z, r, a=.7):
     p.lathe('Black', [(r, .0), (r, -.09), (r * .93, -.11), (r * .86, -.09), (r * .86, -.03)][::-1], (x, y, z), axis='Y', seg=24)
     p.cyl('Face', r * .87, .02, (x, y - .03, z), axis='Y', seg=24, bevel=0)
-    p.box('Black', (.015, .01, r * .9), (x + r * .2, y - .05, z + r * .2), rot=(0, .7, 0), bevel=0)
+    c, s = math.cos(a), math.sin(a); shift(plate_y(p, 'Black', [(u * c + v * s, v * c - u * s) for u, v in ((-.0075, -.05), (.0075, -.05), (.0025, r * .72), (-.0025, r * .72))], y - .052, y - .046), x, z); p.lathe('Black', [(0, -.016), (.014, -.014), (.02, 0), (.02, .012)], (x, y - .05, z), axis='Y', seg=10)      # a thin needle on its hub
 
 
 def comp_unit():
@@ -233,9 +233,9 @@ def comp_unit():
         for y in (-.25, -1.2): p.cyl('Rubber', .07, .06, (x0 + x, yb + .1 + y * .95, z0 + .03), seg=8, bevel=0)
     shift(plate_y(p, 'Black', roundrect(w - .1, .62, .05, 2), yf + .02, yf + .08), x0, z0 + 1.38)
     frame_at(p, 'Black', .98, .92, [(0, 0), (0, -.05), (.07, -.05), (.07, .3)], x0, yf + .06, z0 + .64)
-    for s in (-1, 1): dial(p, x0 + s * .5, yf + .02, z0 + 1.4, .24)
+    for s in (-1, 1): dial(p, x0 + s * .5, yf + .02, z0 + 1.4, .24, .75 if s > 0 else -.95)
     p.lathe('Black', [(0, -.2), (.09, -.19), (.11, -.05), (.14, 0), (0, 0)], (x0, yf + .02, z0 + 1.42), axis='Y', seg=28)
-    p.box('Steel', (.78, .22, .05), (x0, yf + .3, z0 + .27), bevel=.01, seg=1); p.box('Steel', (.78, .2, .03), (x0, yf + .3, z0 + .82), bevel=.008, seg=1)
+    p.box('Steel', (.86, .22, .05), (x0, yf + .3, z0 + .27), bevel=.01, seg=1); p.box('Steel', (.86, .2, .03), (x0, yf + .3, z0 + .82), bevel=.008, seg=1)
     # recorder, its bed leaning to the reader
     rx, rw = .95, 1.02
     p.sweep('Sage', [(rx - rw / 2, 0, 0), (rx + rw / 2, 0, 0)], prof=prof_yz_alongX(chamfer([(-.3, z0 + .03), (-1.5, z0 + .03), (-1.5, z0 + .3), (-.55, z0 + 1.05), (-.3, z0 + 1.05)], .03)), ref=(0, 0, 1))
@@ -247,7 +247,7 @@ def comp_unit():
     for i in range(3): p.cyl('Black', .06, .1, (rx - .28 + .28 * i, -.45, z0 + 1.09), seg=10, bevel=.01)
     p.part('_Milk', 'milk glass, lit while the unit runs'); p.box('Milk', (.8, .03, .8), (x0, yf + .66, z0 + .64), bevel=0)
     p.part('_Tubes', 'SamplesInUnit: hidden until the bottles are in')
-    for s in (-1, 1): p.lathe('Tube', [(0, -.33), (.06, -.31), (.085, -.25), (.085, .3), (.1, .31), (.1, .33), (.07, .33)], (x0 + s * .2, yf + .3, z0 + .63), seg=12)
+    for s in (-1, 1): p.lathe('Tube', [(0, -.335), (.035, -.327), (.067, -.3), (.085, -.255), (.085, .3), (.1, .31), (.1, .33), (.07, .33)], (x0 + s * .2, yf + .3, z0 + .63), seg=16)
     p.part('_Pen', 'pen carriage, moves across the paper')
     p.box('Steel', (.1, .1, .12), mid + nrm * .15 + Vector((0, math.cos(ang), math.sin(ang))) * .22, rot=tilt, bevel=.015, seg=1)
     p.part('_Chart', 'chart paper: its own flat face for the drawn line and the printed strip'); p.quad('Paper', .72, .92, mid + nrm * .055, rot=tilt)
