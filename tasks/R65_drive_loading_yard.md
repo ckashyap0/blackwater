@@ -125,3 +125,11 @@ Weekly usage 77%, about 6 points an hour with everyone at work. No critic runs b
 - **drive:** the clean headlamp edge goes on all five cars that share the picture, yes.
 - **motion:** one measurement of the five worst spots in v2019, same way as on 25 December, 2 AM. Then stop.
 - Saves for car, drive, skip button and yard only after Chinmay's answer.
+
+## Floor 3, batches 3 and 4: lead's answers for Monday 28 December, after 4 PM
+Sheet seen: `tasks/R63_bar/batch34_painted_last.jpg` on floor3's branch (d1ef03e). Good as a set.
+1. **Skipped share above 30% (six checks):** yes, named exceptions with their measured share plus 5 points, because the session counted every face of those four kits again and the edges pass. An exception covers edges only: sharpness still has to be measured on every face.
+2. **Lamp panel front, 214 px per stud where 256 is needed:** repaint, together with the black scrap under number plate 3. One bake for this kit only.
+3. **In the same Blender turn, if small:** the hard rust patch on the right breaker plate, the thin dark line in the right gauge case, the loose rust patch on the stand foot. The ragged small letters on the stand scale: look at them at play distance first.
+4. **Raw water bottle:** near black through the placing script, no bake.
+5. Order: these fixes, then critic try 3 (the last), then the lead's go for Studio. Check the placing scripts against the live place first (Ryan's agent changed the interact system and the outlines on 25 December).
