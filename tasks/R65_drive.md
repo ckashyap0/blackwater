@@ -15,7 +15,7 @@ Where it stands, 1:35 AM: written, pushed, NOT baked, NOT in Studio, nothing sav
 - Glass 4 and `BW_LightPool` are uploaded (`carglass_ids.json`; round 1 ids in Downloads R65_drive/carglass_ids_v3.json). One tile is 4 studs now.
 - Script: soft beam, warm colour, button 48 authored px on touch (36 on the smallest phone). Selene 0 errors.
 Next steps, in this order:
-1. `bash tools/studio/r65/bake_car.sh C:/Users/chinm/Downloads/BlackWaterModels/R65_drive/car2` (floor3 and floor4-build said yes; arrival asked; not while Studio plays or motion measures).
+1. `bash tools/studio/r65/bake_car.sh C:/Users/chinm/Downloads/BlackWaterModels/R65_drive/car2` (floor3 and floor4-build said yes, arrival has no objection). It waits by itself while Studio plays, another Blender runs or motion holds the turn. First try stopped at 1:36 AM after two minutes, because motion took the turn at 1:34; nothing of it is usable, start again from zero.
 2. `python tools/studio/kit_upload.py <that folder> R65 Car_Body_Emissive.png`, then `python tools/studio/r65/apply_lamps.py <that folder> --dry`.
 3. With the Studio turn: `apply_drive.py script 1e330b2`, `apply_lamps.py <folder>`, WarmHolders, then `drive.py` with stills, eight sides by torch at 3 to 5 studs, glass under a street lamp, at the barrier and by torch from 3 studs. Tune beam and glow strength there.
 4. Glass on the eight ParkedCars, save, notes, release the turn.
