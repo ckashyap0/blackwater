@@ -1,4 +1,4 @@
-# R65 loading and 60 fps (motion). Paused 24 December, 9:10 PM at 77% usage. Read only so far, nothing changed or saved
+# R65 loading and 60 fps (motion). Measured 25 December, 1:35 to 2:15 AM. Nothing changed or saved
 
 ## Known
 - **How the card comes up:** the yard stage in `AssetWarmupController` must finish (812 meshes, 128 texture packs) plus the lift (23 meshes, 27 packs). Then `EHWarmReady` is set. `ArrivalDrive` waits at most 3 s after the last line (or until 38 s after the start) and `LoadingScreen` shows the card after 1 s of that wait. How long the stage really takes is NOT measured yet.
@@ -25,9 +25,45 @@
 - **Same picture, several ids** (`tools/studio/r65/same_maps.luau`, colour maps compared by 16 x 16 fingerprint): 48 extra copies in the game, upper limit 168 MB. Yard 20 copies / 82 MB (a fifth of its 407), Floor 5 21 / 63, Floor 4 14 / 49, Floor 3 5 / 15. Examples: galvanised steel 6 ids, green and black paint 4 ids each, worn rust 4. Pointing all users at one id changes nothing you see, if the other three maps match too. Compared (`tools/studio/r65/same_sets.luau`): 44 whole sets are the same in all four maps and could go. CAREFUL: some were uploaded again on purpose because Roblox had not built the first pack (R55, blank white paint). Keep the id whose pack is built (`tools/studio/r55/pack_built.py`), never the other one.
 - **Persistent:** the yard, lift, both shaft links and Floors 5, 4, 3. Only the yard and lift are in the world at the start, so floors nobody is near cost nothing then. 456 yard meshes, 1,258 on Floor 3 and 793 on Floor 5 (352 of them under 6 studs) use Precise, so they never get simpler with distance.
 
-## Next, in this order
-1. Studio turn. Check no Blender bake runs. Play, at once `python tools/studio/r65/runbig.py tools/studio/r65/load_watch.luau Client` (not run yet). Let the opening lines run without skipping. Read `ReplicatedStorage.BWLoadLog` and the `[Warmup]` console lines.
-2. Download MB per place: `tools/studio/r65/cache.py` reads Roblox's cache on this PC. Its rows have a size and a last-used time, so sum the rows used in each stage's time window. It does not match asset ids (tried).
-3. Transfer to Floors 5, 4, 3: same log, list what is not there when the doors open. A slow network can only be calculated (MB divided by speed); a truly cold cache means moving 3 GB of Roblox cache away, ask first.
-4. Frame rate per area at `BWForceTier` 1, 2, 3 (`tools/studio/r61/f3_read.luau`, `f4_read`, `f5_read`, `yard_read`), once as it is and once with the Highlight taken out. Never during a bake.
-5. One page to the lead: tables, plan with the largest gains first, and what only a real phone can prove.
+## Measured in Play, 25 December (this PC, Studio, graphics mode Automatic, no bake during frame times)
+Studio caps at 60 fps. "Without" = the FocusEdge `Highlight` taken out of Workspace for the test only. PC tier. Draw calls = scene only, shadows are extra.
+
+| Area | Worst spot | fps now | fps without | draw calls now | without |
+|---|---|---|---|---|---|
+| Drive | rows of lamps, end of the drive | 31 to 45 | 51 to 56 | 2,840 to 4,135 | 831 to 939 |
+| Yard | lift landing | 41 | 54 | 1,825 | 481 |
+| Floor 5 | hose link | 50 | 60 | 2,320 | 173 |
+| Floor 4 | core, hall B | 38 | 53 to 56 | 1,090 / 1,530 | 157 / 173 |
+| Floor 3 | landing | 49 | 56 | 884 | 378 |
+
+- All other spots: Floor 5 60, yard 58 to 60, Floor 4 52 to 59, Floor 3 54 to 60 fps without the Highlight.
+- **What is left after that:** shadows. Lift landing 5.6 M shadow triangles, end of the drive 4.6 M, dosing room 2.4 M, Floor 3 landing 1.6 M. The drive also has 3.3 M seen triangles in its last view. Roblox's example budget is 1 M in all.
+- **The phone tier saves very little.** Floor 5 at tiers 1, 2 and 3 has the same draw calls and triangles and the same fps. On Floor 4 tier 2 only lowers shadows (Hall B .92 M to .58 M). A tier leaves models, textures and see-through parts alone. This is the light tier forced on this PC, NOT a phone.
+- **Floor 4 stutters:** 1 % of frames take 35 to 50 ms at the landing, breakers, hall B and monitoring, with and without the Highlight. Cause not found.
+- Frames of 50 to 85 ms while the opening lines run and in the drive, mostly gone in the one run without the Highlight. One run each.
+- Lamp test at levels 14 and up (black areas) NOT done: the mode stood on Automatic.
+
+### Loading
+- Start of the script to `ready`: 9.9 s (a bake ran) and 12.1 s (no bake) for the yard stage, on this PC with the files already stored here. The drive starts 26 to 36 s after the start, so the card does not show here.
+- **About 110 MB in 1,192 files** were read from Roblox's store on this PC in the first 26 s. Rough: files Studio already held in memory are missing, a few may belong to Studio. Worked out for a first visit: 90 s at 10 Mbit/s, 18 s at 50 Mbit/s. The opening gives about 26 to 36 s. So a slow phone must see the card, whatever the order is, unless the start needs less.
+- **Studio cannot show which texture sets are missing.** `GetAssetFetchStatus` says None for sets the edit view already holds (lift 27 of 27, while its walls are textured on screen). `[Warmup] ... surfaces` counts in Studio are therefore no proof either way. So: late arrivals per floor are NOT measured. That needs the published game on a fresh device.
+- Floors 5 and 4 reported ready 2.4 and 2.6 s after arrival, 0 still loading (stored files).
+- 4 yard files and 8 to 14 files of Floors 5 and 4 fail in the preload; ids not looked up yet.
+
+## Plan, largest gain first
+1. **Highlight out of Workspace** (`InteractionController` line 30, Ryan's agent). One line, no change in look. Nothing else comes close.
+2. **Start only waits for what the drive shows.** Sort the yard list by size on the drive's camera path (271 meshes and 60 packs are large there, of 812 and 126), set ready on those, load the rest during the drive. `AssetWarmupController`: draft on a branch, waits for Ryan's agent.
+3. **Fewer shadow casters** in the yard and at the end of the drive, then dosing room and Floor 3 landing. 8,565 yard parts cast shadows; start with small and hidden ones. Pictures before and after go to the lead first.
+4. **Drive's last view:** 3.3 M triangles. Find the heaviest meshes, Precise to Automatic for the small ones (456 in the yard).
+5. **44 doubled texture sets** to one id each, the one whose pack is built. Up to about 160 MB of texture memory.
+6. **A real phone tier:** at tiers 2 and 3 hide small dressing far away and use fewer shadows. `LightingTiersController` is Ryan's agent's.
+7. **Floor 4:** rebuild the preload list (7 meshes, 7 maps missing), find the 50 ms stutter.
+8. **Oversized textures** on tiny things, each checked with `art/hq/bar.py`.
+
+**Any device, honestly:** Roblox runs on iOS and iPadOS 14 or later; the Android minimum is not from an official page. 60 fps on this PC is within reach with 1, 3 and 4. For old phones nothing here proves 60. Only a real phone in the published game shows loading time (`[BWJoin] ready` in the developer console), late surfaces, memory limits and heat.
+
+Tools: `tools/studio/r65/frames.py <f3|f4|f5|yard> <seconds> <1,1nohl,2,...>`, `tools/studio/r65/drive_frames.luau`.
+
+## Next
+1. After Ryan's agent has moved the Highlight: `frames.py` again on every floor.
+2. After the lead's go: draft for point 2 on a branch, then shadows (point 3) with pictures.
