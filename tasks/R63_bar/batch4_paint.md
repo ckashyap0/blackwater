@@ -6,10 +6,10 @@ Paint: `art/hq/kits/f4_hands_paint.py` (shapes stay in `f4_hands_on.py`, unchang
 
 | Set | Models | Map | State |
 |---|---|---|---|
-| lever | DialSet, DialMark | 1024 | baked 25 Dec 7:40 AM with the darker chip edge, 23 of 23 |
-| knob2, knob3 | DialKnob, other seed, chips, nick, rusty screw | 1024 each | baked 24 Dec, 16 of 16 each, still the old bright line round chips: bake again |
+| lever | DialSet, DialMark | 1024 | baked 25 Dec 11:54 AM, 23 of 23 |
+| knob2, knob3 | DialKnob, other seed, chips, nick, rusty screw | 1024 each | baked 25 Dec 11:48 AM, 16 of 16 each |
 | radio | RadioKnob | 1024 | baked 25 Dec 1:36 AM, 14 of 14 |
-| box | WireBoxBody | 2048 | baked 25 Dec 7:39 AM, 13 of 13 |
+| box | WireBoxBody | 2048 | baked 25 Dec 11:52 AM, 13 of 13 |
 | door | WireBoxDoor, WireBoxTerminals | 2048 | baked 25 Dec 1:42 AM, 20 of 20 |
 
 First look at the lever: `batch4_lever_first.jpg` (old mark). No picture critic yet.
@@ -46,16 +46,19 @@ Box sharpness 131 of 128 in the trial without a bake, split `Pipe` and `Black` 1
 - lever 22 of 23: the arm comes within .018 of the fork at -15 degrees (needs .02). By calculation it is the round hub on the arm against the fork cheeks, so the hub is .138 wide now, was .15. NOT baked or checked yet.
 - box NOT baked in its new shape: the paint of the terminal strip stopped with an error (a width that is itself a texture went into `near`). Line rewritten, NOT run yet. The strip is the first surface in the row, so another one may still stop. The 13 checks printed for the box belong to the FIRST try, ignore them.
 
-**25 December, 7:45 AM, paused at 83% of the 5-hour limit** (reset 10:20 AM). All six sets pass bar.py:
-- The two open points above are done. Lever: arm gap .022. Box: the terminal strip paint runs; its first bake (6:05 AM) failed on sharp edges 2.8% and coarse round parts 26.9%, so bundle, cable and single wires are thinner now: 1.3% and 5.3%, sharpness 131, 3,424 triangles.
-- Chips: the broken edge of the enamel is darker than the paint, no pale line. In the lever and box bakes. Knobs 2 and 3 do not have it yet, the door (1:42 AM) neither. The approved knob 1 keeps its old chips.
-- Looked at so far: only the small previews of lever and box. No critic in round 2, no big picture.
+**25 December, 7:45 AM:** wire box 13 of 13 and lever 23 of 23, but with the old checker, which skipped most visible faces.
+
+**25 December, 12:15 PM: DONE except the critic. Nothing in Studio, saved or published.**
+- **Checker fixed on main (3a4417d), merged here.** With every face counted: knobs, radio knob and blocks pass, door 2.0% sharp (at the line, back counted, the lead says fine). Wire box had 8.7% and the lever 3.3%, limit 2%.
+- **Shapes changed (c8f575b):** front edge of the cream back plate sloped, no hidden back; pipe clips and cable clip are flat steel; tongue of the lever sloped. Every face counted: box 1.3% sharp and 3.2% coarse, 3,410 triangles; lever 1.4% and 2.1%, 862 triangles, gap .024. DialMark reads 61% coarse on .07 studs of edge in all: ignored, the lead's decision.
+- **Last bakes (11:45 to 11:54 AM), bar.py with the fixed checker:** knob2 16 of 16, knob3 16 of 16, box 13 of 13, lever 23 of 23. All with the darker chip edge.
+- **Not baked again:** radio (1:36 AM) and door with blocks (1:42 AM). They passed the old bar.py and the lead's count of every face.
+- **Big picture:** `batch4_machines_painted.jpg`, each machine beside its old window, parts named. The lead shows it to Chinmay.
+- **My own doubts, no critic has seen this:** the scraped patch inside the door looks like brush strokes; the two top letter tags (A and C) stand in the shadow of the terminal strip; knob 1 keeps its older chips beside knobs 2 and 3.
 - Copies: `Downloads/BlackWaterModels/F4_R64/not_judged_yet/<set>`, scripts of the scratch folder `f4/` in `F4_R64/_tools`.
-- Blender is free. Order from the lead: yard batch 1 next, then knobs 2 and 3.
 
 ## Next steps
-1. After yard's batch: `bash f4/gate3.sh; bash f4/bake_full.sh knob2`, the same for `knob3`. Both must say 0 failed. gate3 waits until Studio is in Edit and no Blender runs.
-2. Pictures: `bash f4/look.sh <views> 700 18`, gate3 before each call. Views 1: `lever_1stud,lever_3studs,lever_8studs,lever_side,mark_1stud,mark_3studs,mark_8studs,mark_6studs,knob2_1stud,knob2_3studs,knob2_8studs,knob3_1stud,knob3_3studs,knob3_8studs,desk_all,desk_knobs`. Views 2: `radio_1stud,radio_3studs,radio_8studs,radio_side,radio_stand,wires_stand,wires_8studs,wires_3studs,wires_right,wires_1stud,wires_left1,wires_door`.
-3. Second critic, only under 65% of the 5-hour limit, three critics: lever and mark, knobs and radio, box with door and blocks. Brief: `f4/critic.txt`. Third and last try after that.
-4. Whatever still fails goes into the picture with its faults named. `python f4/sheet.py` makes `batch4_machines_painted.jpg` (old window beside each machine). Send it to the lead with the critic's words, say that knob 1 keeps the old chips.
-5. Copy the judged deliveries to `Downloads/BlackWaterModels/F4_R64/`, update `batch4_floor4.md` (size of DialMark, new counts), `R64_floor4_build.md`, primer.
+1. Chinmay judges the big picture by eye.
+2. Monday 28 December after 4 PM (weekly reset): ONE critic run over all sets, brief `f4/critic_all.txt`. It needs 24 lamp and torch pictures first, `bash f4/look.sh <views> 700 18`: `lever_1stud,lever_3studs,lever_8studs,lever_side,mark_1stud,mark_3studs,mark_8studs,mark_6studs,knob2_1stud,knob2_3studs,knob2_8studs,knob3_1stud,knob3_3studs,knob3_8studs,radio_1stud,radio_3studs,radio_8studs,radio_side,wires_8studs,wires_3studs,wires_right,wires_1stud,wires_left1,wires_door`. The nine torch pictures (`<view>_t`) are there. Fix only clear faults.
+3. Move the sets Chinmay accepts from `not_judged_yet` to `F4_R64/`.
+4. Studio only after the finish note of Ryan's agent and the lead's go: `R64_floor4_build.md`.

@@ -45,7 +45,7 @@ The old desk parts (`F4DialConsole2`, `DialFace`) are see-through because Ryan's
 ## Next steps, in order
 1. After the finish note and the Studio turn: back up, make the A7 and A8 parts, push batch 2, run `Level4Checks` twice in Play, then a solo run.
 2. Take one picture of each old window (Dials, Radio, Wires) before its code goes, for Chinmay to compare.
-3. Batch 4: Chinmay looks at the painted pump knob. Nothing else gets painted before that. In the Studio turn: a picture of each old window first, then the grey models beside them.
+3. Batch 4: all machines C1 to C3 are painted and pass every number check (25 December, `R63_bar/batch4_paint.md`). Chinmay judges the picture `R63_bar/batch4_machines_painted.jpg`, one critic run follows on 28 December. In the Studio turn: compare the batch 2 scripts with Ryan's new interaction files first, then place the painted models.
 
 ## Checked
 - On a copy of the floor in memory, 23 December: 16 of 19 checks in `Level4Checks` pass. The other three fail for known reasons: the A7 and A8 parts are missing, the second keycard spot carries a room name that is not in the room list, and Hall B is too narrow (A10).
