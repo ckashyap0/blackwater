@@ -64,13 +64,20 @@ def bench():
 
 
 def board():
+    """Framed board after the Rolls-Royce factory board of 1942 and the one in Yardley Wood bus garage: sheets overlap, curl off at the
+    bottom, and one hangs askew from a corner pin."""
     p = Car('HallNoticeBoard', 'wall', texture_set='HallBoards', density_class='machine')
     p.bx(W, (-1.74, -1.04, -.05), (1.74, 1.04, 0), 0)
     for a, b in (((-1.8, -1.1, -.14), (1.8, -.98, 0)), ((-1.8, .98, -.14), (1.8, 1.1, 0)), ((-1.8, -1.0, -.14), (-1.68, 1.0, 0)), ((1.68, -1.0, -.14), (1.8, 1.0, 0))): p.bx(W, a, b, .02)
-    for i, (x, y, w, h, t) in enumerate(((-1.18, .3, .72, .98, 1.5), (-.35, .42, .68, .74, -2), (-.4, -.5, .62, .84, 3), (.42, .22, .74, 1.04, -1), (1.24, .46, .62, .8, 2.5), (1.18, -.48, .74, .7, -3), (-1.2, -.62, .5, .36, 4))):
-        z = -.056-.004*(i % 3); tilt(p, R, (x, y, z), (w, h, .006), t)
-        a = math.radians(t); px, py = x+math.sin(a)*(h/2-.07), y+math.cos(a)*(h/2-.07)
-        p.disc_z(B, (px, py, z), [(0, -.004), (.02, -.004), (.036, .05), (.03, .075), (0, .08)], -1, 7)
+    # x, y of the pin, width, height, turn in degrees, pin off the middle, layer, how far the bottom edge stands off
+    for x, y, w, h, t, o, k, c in ((-1.2, .84, .72, .98, 1.5, 0, 0, .1), (-.42, .8, .68, .74, -2, 0, 0, 0), (-.62, .2, .62, .9, 3, 0, 1, .16), (.38, .83, .74, 1.04, -1, 0, 0, .05),
+                                   (1.2, .84, .62, .8, 2, 0, 0, 0), (.98, .12, .7, .74, -2.5, 0, 1, .12), (-1.28, -.3, .5, .36, -3, 0, 0, 0), (.16, -.34, .46, .5, 11, -.17, 2, 0)):
+        a = math.radians(t); dx, dy = -math.sin(a), -math.cos(a); z = -.054-.014*k
+        cx, cy = x-o*math.cos(a), y+o*math.sin(a)                                                           # middle of the sheet's top line
+        pt = lambda d, q: (cx+dx*d, cy+dy*d, z-q)
+        path = [pt(-.06, 0), pt(h*.55, 0), pt(h*.8, c*.35), pt(h-.06, c)] if c else [pt(-.06, 0), pt(h-.06, 0)]
+        p.strip(R, path, [(-.003, -w/2), (.003, -w/2), (.003, w/2), (-.003, w/2)], (0, 0, 1), caps=True)
+        p.disc_z(B, (x, y, z), [(.034, -.004), (.03, .05), (0, .062)], -1, 6)
     for x in (-1.6, 1.6): p.disc_z(B, (x, 1.04, -.135), [(0, -.01), (.04, -.01), (.035, .015), (0, .02)], -1, 8)
     return p
 

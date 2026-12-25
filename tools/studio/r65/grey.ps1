@@ -4,13 +4,14 @@ param([string]$Kit, [string]$Out, [int]$WaitMinutes = 50)
 Set-Location (Resolve-Path "$PSScriptRoot\..\..\..")
 $dir = "art\hq\out\$Out"
 New-Item -ItemType Directory -Force $dir | Out-Null
-python art/hq/assemble.py "art/hq/kits/$Kit.py" "art/hq/out/$Kit.py" | Out-Null
-if ($LASTEXITCODE) { "assemble failed"; exit 2 }
 $end = (Get-Date).AddMinutes($WaitMinutes)
 while (Get-Process blender -ErrorAction SilentlyContinue) {
     if ((Get-Date) -gt $end) { "Blender still busy after $WaitMinutes minutes, not started"; exit 4 }
     Start-Sleep 5
 }
+# after the wait, so that edits made while waiting count
+python art/hq/assemble.py "art/hq/kits/$Kit.py" "art/hq/out/$Kit.py" | Out-Null
+if ($LASTEXITCODE) { "assemble failed"; exit 2 }
 $p = Start-Process 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe' -PassThru -WindowStyle Hidden `
     -ArgumentList '-b', '--factory-startup', '--python-exit-code', '1', '--python', "art/hq/out/$Kit.py", '--', "art/hq/out/$Out", '--clay' `
     -RedirectStandardOutput "$dir\clay.log" -RedirectStandardError "$dir\clay.err"
