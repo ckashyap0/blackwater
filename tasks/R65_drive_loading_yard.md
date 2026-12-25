@@ -88,3 +88,17 @@ yard and inside: no new small part casts a shadow unless a player sees that shad
 ## Lead, 25 December, 5:35 AM: Blender rule and the gate
 - **One Blender at a time on this PC. Previews, clay pictures and dry runs count too.** At 5:27 AM three ran at once beside a playtest and 768 MB of memory were left. Look with `Get-Process blender` before each start; if one runs, wait. None while someone plays in Studio for pictures or frame times. Order: drive, floor4-build, yard, floor3, inside.
 - **Yard batch 1 (gate):** shapes good, five corrections sent (hinge bolts on both sides, sill flush, sign board with a crease, pipe end, picture of the centre stop). Then `bar.py`, grey test in Play, pictures to the lead, then paint.
+
+## Order after the reset, 25 December, 10:25 AM (lead). Newest order wins
+Weekly usage 71%, it has to last until Monday 28 December, 4 PM: no extra agents, no repeated scans, one critic run per job.
+- **Studio:** arrival (skip button on phones), drive (first skip button, saved pictures, gate lamp), inside (grey test), motion (Floor 5: 13 parts with two paints, then the doubled textures on Floor 5 only). yard joins when the painted gate is approved.
+- **Blender, one at a time, previews too:** floor4-build (knobs 2 and 3), yard (GatePier, GatePierTop, GateSignalHead), inside (workbench), floor3 (batches 3 and 4, last bake). None while somebody plays for pictures or frame times.
+- **Pictures to the lead before anything goes further:** yard's first three gate pieces, inside's grey sheet and workbench, floor4-build's big picture, floor3's last sheet, motion's Floor 5 kinds.
+
+Decided this morning:
+- Game v2013: 252 yard shadows off, 66 yard parts share textures, 6 parts with two paints fixed (lead checked in Edit). The 2,380 "nolamp" parts keep their shadows, closed.
+- Never add a second SurfaceAppearance to a part without taking the old one out. Floor 4's six telephones belong to Ryan's agent.
+- The gate may use two 2048 sheets, this batch only. The hedges come right after it.
+- Signal lamps: `.85` to `1` in the LIVE `MechanismController`, together with the painted gate, line for Ryan's agent before.
+- Crew car round 2 accepted, the parked cars keep the black glass.
+- `InteractionController` line 30 and the faster start (`AssetWarmupController`) wait for an owner. Nobody touches them.
