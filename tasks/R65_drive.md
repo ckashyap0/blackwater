@@ -2,11 +2,12 @@
 
 Session "drive", branch `claude/r65-drive-046d65`. Order: `tasks/R65_drive_loading_yard.md`.
 
-## Where it stands (24 December, 10:20 PM): in the Studio line behind arrival
-- Chinmay lifted the usage limit for this job (his message in the lead chat, 10:08 PM). From 95 % on: stop Play, save only what is tested, take half changes out, commit, release the turn, stay on the resume list.
-- Studio: NOTHING changed yet. No recording taken yet.
+## Where it stands (24 December, 10:28 PM): PAUSED at 95 % of the 5-hour limit, on the resume list
+- Studio: NOTHING changed. Game is v1992 (arrival's save). The turn is released.
+- The "before" recording is done and NOT read yet: `Downloads/BlackWaterModels/R65_drive/before` (videos of both drives, 16 stills, `car.txt`, `events.txt`, `ui.txt`, `frames.txt`, `console.txt`). Studio drew at graphics level 21 during it (arrival's test left it there), so the "after" run needs the same level or the frame times do not compare.
+- After the reset: read the recording first (offline, no turn needed), correct the causes below if it says otherwise, then steps 0, 2, 3, 4, 5.
 - Wet black glass is made (`art/hq/kits/wet_glass.py`, seen as a flat picture only) and uploaded, ids in `tools/studio/r65/carglass_ids.json`. `apply_drive.py car` puts it on as a tiling surface.
-- The lead wants one picture of the parked car and one from the drive before this is called done.
+- Chinmay lifted the usage limit for this job (his message in the lead chat, 10:08 PM). The lead wants one picture of the parked car and one from the drive before this is called done.
 - Git: the script changes below are written and lint clean, NOT in Studio and NOT played.
 
 ## Found by reading (to be proven by the recording)
