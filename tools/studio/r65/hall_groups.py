@@ -1,7 +1,9 @@
 """R65: which lamp lights the lift hall at a low graphics level and not at a high one.
 In Play, camera still inside the hall: one lamp group on at a time, at each level given. Then, at the last level, a few
 what-ifs (all lamps without shadows, fittings and steel that cast no shadow). Leaves the graphics level at END.
-  python tools/studio/r65/hall_groups.py OUTDIR END LEVEL [LEVEL...]      END: auto, a level number or asis"""
+  python tools/studio/r65/hall_groups.py OUTDIR END LEVEL [LEVEL...]      END: auto, a level number or asis
+NOSHADOW=1 in the environment: every group is shown with its shadows off. LightingTiersController hands shadows to the few
+nearest lamps that are on, so a group shown alone gets shadows it does not have when all lamps are on."""
 import io, json, os, sys, time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -71,7 +73,7 @@ try:
         time.sleep(2)
         shot(lv + " all")
         for g in ("lamps z-20", "lamps z-40", "lamps x28", "lamp x-16", "floods", "head house", "flood poles", "lift", "other"):
-            lua("Client", '_G.R65G.only="%s" return 1' % g)
+            lua("Client", '_G.R65G.only="%s" _G.R65G.shadow=%s return 1' % (g, "false" if os.environ.get("NOSHADOW") else "nil"))
             time.sleep(.9)
             shot(lv + " only " + g)
         lua("Client", '_G.R65G.reset() return 1')
