@@ -46,3 +46,23 @@ Rain streaks and splashes, haze (`Atmosphere`), sun shadow (`GlobalShadows`), mi
 ## 4. Traps
 - The live `ElevatorService` (99,624 characters) and `AtmosphereController` (57,143) are ahead of git. Edit the live text, never push the git file.
 - Stand-in crew: the server writes `SkipVotes` and `SkipCrew` only when they change, so values set on the client's own copy of the cabin stay.
+
+## 5. State at the pause (24 December, about 9:06 PM, 5-hour usage 72%)
+Nothing in Studio is changed. Game is in Edit mode, nothing saved. The Studio turn is given back.
+
+**Log of the button before the fix** (one ride, crew of 4 played by setting the numbers on the client):
+- Alone: `Skip | 0 / 1 voted` from the first moment.
+- Each change of votes or crew: the tally fades out to nothing and back in, .3 s (`0 / 1` > `0 / 4` > `1 / 4` > `2 / 4` > `2 / 3` > `0 / 1`).
+- Press: `Voted to skip` at .7, jumps to 1.0, then fades. In the middle of that fade the tally changes from `0 / 1` to `1 / 1`.
+
+**Walls and ceiling (cause 2):** dark near the lift with lamp shadows off as well (`BWForceTier` 3 and 1, 2.6 s wait, wall brightness 4.2 to 5.5 each time). No lamp near the hall changes in 25 s. The two bright readings (18) are not explained. Look again after the floor fix, by walking in.
+
+**Wording** sent to the lead: alone `Skip`, crew `1 of 4 want to skip`. No answer yet.
+
+### Next steps
+1. Take the turn. Pull both live scripts again: `python tools/studio/r65/pull.py DIR StarterPlayer.StarterPlayerScripts.GameClient.Controllers.ArrivalController ServerScriptService.GameServer.Services.ElevatorService`
+2. `python tools/studio/r65/skip_patch.py check DIR`, then `apply DIR`. It makes the backup in `ServerStorage.BackupR65` and stops if any text does not match once.
+3. Floor: back up the six `c56Surface` textures of `SurfaceYard.01_Ground.ShaftHallFloor`, set Transparency 1, old value in attribute `R65Was`. Then search the other buildings for the same fault (section 1).
+4. Play: `run.py Server=wake.luau Client=logger.luau`, walk in with `walk.py` through the front (1.5,-78 to 1.5,-30), the west and east side openings (z -34, x -24 and x 39) and the gatehouse. Then the ride alone with and without a press, crew numbers of 2 and 4, a leaver, a late vote.
+5. NOT covered yet by anything: phone size, controller, late join, ten times in and out, the server side with stand-in players (test `SkipIntro` and `_SkipTally` on a clone of the module with a fake run).
+6. code-review skill on the server change, then copy the live text of both scripts into git (git is behind on ElevatorService), save the place, report to the lead.
