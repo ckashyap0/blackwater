@@ -16,7 +16,7 @@ $p = Start-Process 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe'
     -RedirectStandardOutput "$dir\clay.log" -RedirectStandardError "$dir\clay.err"
 $null = $p.Handle
 try { $p.PriorityClass = 'BelowNormal' } catch { }
-if (-not $p.WaitForExit(420000)) { $p.Kill(); "stopped after 7 minutes" }
+if (-not $p.WaitForExit(900000)) { $p.Kill(); "stopped after 15 minutes" }
 "exit $($p.ExitCode)"
 Get-Content "$dir\clay.log" | Select-String 'TRIS|Error|Traceback|File "' | Select-Object -Last 14 | ForEach-Object { $_.Line.Substring(0, [Math]::Min(160, $_.Line.Length)) }
 Get-Content "$dir\clay.err" -Tail 5

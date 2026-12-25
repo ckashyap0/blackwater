@@ -1,4 +1,4 @@
-"""Pictures of the lift room in a running playtest. Needs the Studio turn, and Play already started by us.
+"""Pictures of the lift room, head house and gatehouse stall in a running playtest. Needs the Studio turn, and Play already started by us.
 python tools/studio/r65/shoot_hall.py <outdir>
 Cameras are written in Edit coordinates. The yard stands somewhere else in Play, so the shift is read from SH_BenchWood.
 Two pictures a spot: the game's own light, then a weak lamp at the camera (only to see shapes). Changes nothing that lasts."""
@@ -10,7 +10,10 @@ SHOTS = [("01_door", (0, 107.5, -60), (0, 108, -20)), ("02_west", (-6, 107.5, -3
          ("04_bench", (22, 107, -45), (30, 105, -52)), ("05_drums", (-14, 107, -27), (-24, 104.5, -27)), ("06_gauges", (-12, 107, -45), (-12, 106.5, -53)),
          ("07_desk_shelf", (-18, 107, -43), (-20, 105, -53)), ("08_lockers_hose", (18, 107, -42), (19, 106, -52)), ("09_lockout_tote", (-16, 107, -15), (-25, 105.5, -15)),
          ("10_dosing", (26, 107, -22), (33, 104.5, -14)), ("11_samplebench", (24, 107, -21), (27, 105, -13)), ("12_crane", (-10, 106, -48), (12, 118, -34)),
-         ("13_doorframe", (-3, 107, -46), (-9, 106, -54)), ("14_headhouse", (0, 107, -14), (0, 110, 20))]
+         ("13_doorframe", (-3, 107, -46), (-9, 106, -54)), ("14_headhouse", (0, 107, -14), (0, 110, 20)),
+         ("15_hh_west", (0, 107, -5), (-22, 105, 14)), ("16_hh_east", (0, 107, -5), (22, 105, 14)), ("17_hh_up", (0, 107, 0), (0, 150, 9)), ("18_sump", (-15, 107, 4), (-22.5, 102.5, 11)),
+         ("19_stall", (-4.6, 107.3, -377), (-12, 105.8, -377)), ("20_stall_left", (-6, 107.6, -375.6), (-12, 105.4, -380)), ("21_stall_right", (-6, 107.6, -378.4), (-12, 105.4, -374)),
+         ("22_stall_desk", (-8.9, 107.6, -377), (-11.5, 105.2, -377)), ("23_stall_wall", (-9.2, 107.4, -377), (-15.3, 107.2, -377))]
 SETUP = """local b for _,d in workspace:GetDescendants() do if d.Name=='SH_BenchWood' and d:IsA('BasePart') then b=d break end end
 if not b then return 'no hall' end
 local v=workspace:FindFirstChild('R65Cam') or Instance.new('CFrameValue') v.Name='R65Cam' v.Parent=workspace

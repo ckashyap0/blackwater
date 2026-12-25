@@ -125,7 +125,10 @@ Read in Edit mode on 25 December: 64 meshes, 35,274 triangles, 14 meshes without
 | Drums | [Wikipedia, drum (container)](https://wikipedia.com/wiki/Oil_drums), size only | | 584 mm wide, 876 mm high = 2.09 x 3.13 studs |
 | Lamps | Dealer listings of Thorlux and Simplex shades, 1950s, size from the search text, no picture opened | 1950s | 40 to 46 cm wide = 1.4 to 1.65 studs |
 
-**Gate 1 is NOT complete.** The crane has two of three photos. Lamps, bench, notice board and drum rack still need theirs before paint. Two Historic England records (CC007959, AA031864) turned out to have no picture online. A second search (9 PM) gave leads, none opened yet: the belt-driven workshop of the Museum of Power in Essex and the 1900 workshop of Claymills for the bench; dealer pages for Benjamin shades of 14, 18 and 19 inches for the lamp. No photo of a real water works lift hall found.
+| Bench (vice) | [Science Museum, Samsonia No 37 engineer's vice](https://collection.sciencemuseumgroup.org.uk/objects/co46002/no-37-samsonia-model-j-perfect-engineers-vice), opened and looked at | 1929 | Rounded cast body, two thin jaw plates, long bar through a round boss. The grey vice follows it |
+| Drums | [Museums Victoria, 44 gallon oil drum with a tap](https://collections.museumsvictoria.com.au/items/778612), page opened, **picture not seen yet** | 1941 | Tap in the drum's head |
+
+**Gate 1 is NOT complete.** The crane has two of three photos. Lamps, bench, notice board and drum rack still need theirs before paint. Not usable: Grace's Guide (its certificate is for another address) and Trove (robot check). Two Historic England records (CC007959, AA031864) turned out to have no picture online. A second search (9 PM) gave leads, none opened yet: the belt-driven workshop of the Museum of Power in Essex and the 1900 workshop of Claymills for the bench; dealer pages for Benjamin shades of 14, 18 and 19 inches for the lamp. No photo of a real water works lift hall found.
 
 ## 5. Answers from the lead (24 December, 10:15 PM)
 1. Fresh models for the whole lift room, in the Floor 4 style. No reuse.
