@@ -578,6 +578,7 @@ def dress(st, scene, root):
 
 def pictures_of(views, root):
     st, now = None, None; res = int(ARGS[ARGS.index('--res') + 1]) if '--res' in ARGS else 860
+    SPOTS.update({q: SPOTS[q[:-2]][:4] + ('torch',) for q in views if q.endswith('_t')})      # <view>_t: the same view by torch
     for v in sorted((k for k in SPOTS if any(k == q or k.startswith(q + '_') for q in views)), key=lambda k: SPOTS[k][0]):
         scene, at, to, lens, light = SPOTS[v]
         if scene != now:
