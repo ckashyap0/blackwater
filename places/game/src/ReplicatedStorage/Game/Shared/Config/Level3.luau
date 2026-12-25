@@ -19,65 +19,37 @@ return Freeze({
 	-- (Dec 20 f3list) objective lines cut down to short shift-sheet wording (old lines: BW_ScriptBackups.Level3_Dec20f3list)
 	-- (R59, Chinmay) sentence case, as on Floors 5 and 4: no place or object names in capitals. Prompt labels keep theirs
 	Text={
-		Arrival='Wait for the doors', -- (Dec 25, Ryan) nobody to talk to: the old shift stands there instead (Utilities.F3OldShift)
-		DosingWatch='Black water on the valve. Wait and watch where it goes',
-		DosingFilm='Black water on the valve. Flip the work lamp switch on the wall',
-		Dosing='Shut the valve in the dosing room',
-		DosingGo='Shut the valve while the lamp holds it',
-		Samples='Fill both sample taps: chemical store, pump room (%d/%d)',
-		SamplesLab='Take the samples to the lab analyser',
-		Analysing='Stay at the analyser (%d%%)',
-		Beds='Shut filter %d next. The order is on the board (%d/5)',
-		Filter4='Filter 4 is overflowing. Shut its wheel',
-		Filter4Film='Black water on the wheel. Switch on the sump lamp',
-		Filter4Go='Shut the wheel while the lamp holds it',
-		Vent='Fumes are building up. Start the extract fan in the fan room',
-		HatchFilm='Black water at the hatch. Use the hatch lamp',
-		KeyOnHook='The filters are lost. Take the valve key from the upper walkway',
-		-- (Dec 12 QA) a solo player pumps the header first (it latches), so the key trip is not a double-back
-		KeyOnHookSolo='The filters are lost. Pump the header on the upper walkway, then take the key',
-		KeyDown='Take the key down the bypass hatch',
-		KeyDropped='Pick up the key. Take it down the bypass hatch',
-		Wheel='Turn the bypass wheel (%d/3)',
-		Header='Keep the header pumped (%d%%)',
-		Lift='Take the lift down',
-		BypassOpen='Bypass is open. Climb out',
-		Power='The hall has lost power. Reset the four breakers at motor control (%d/4)',
-		WrongBed='Not that one! Every filter opened again. Check the board.',
-		-- (Dec 11 tasks) StepHold jobs: prompt labels and what a refused step says (toast)
-		ValveTurn='TURN VALVE (%d/%d)',ValveWait='WAIT FOR THE NEEDLE',
-		ValveKick='It kicked back. Wait for the needle to drop before the next turn.',
-		FanPrime='PRIME (%d/%d)',FanStart='START NOW',FanWait='WAIT',
-		Misfire='Misfire! Start it while the needle is in the green.',
-		Heave='HEAVE (%d/%d)',HeaveWait='WAIT - SURGE',
-		Surge='The surge threw the wheel back. Heave between surges.',
-		Pump='PUMP',PumpHigh='WAIT - PRESSURE HIGH',
-		Relief='Too much pressure. The relief valve blew.',
-		WheelTurn='TURN (%d/%d)',
+		-- (Dec 25, Ryan: 'make the objective text simple, stop switching objectives so fast, group things and just move the
+		-- white outlines') ONE plain line for each part of the floor. It never changes inside a part; only the outlines move.
+		Arrival='Wait for the doors',
+		Dosing='Stop the leak',Vent='Stop the leak',
+		Samples='Test the water',
+		Beds='Shut the filters',Filter4='Shut the filters',
+		Power='Turn the power back on',
+		Bypass='Open the bypass',
+		Lift='Get to the lift',
+		-- prompt labels. (Dec 25, Ryan: no bars) every step just works: no needle to wait for, nothing kicks back
+		ValveTurn='TURN VALVE (%d/%d)',FanPrime='PRIME (%d/%d)',FanStart='START FAN',Heave='HEAVE (%d/%d)',Pump='PUMP (%d/%d)',WheelTurn='TURN (%d/%d)',
 		RoofWarning='Something is on the roof. Get into a locker or out of its sight', -- (R60 A11) his first warning of a run
-		NoPressure="It won't move. Someone has to pump the header.",
+		RoomWarning='He is in the room. Run or hide',
+		NoPressure="It won't move. Pump the header on the upper walkway.",
 		NeedSamples='You need both samples first.',
 	},
 	Holds={Sample=1.2,Analyse=1,Bed=1.6,Key=.5,Socket=.8,Lamp=.4,Step=.3,Breaker=.8},
 	-- (Dec 11 tasks) StepHold jobs (Floors.StepHold): each step is a Holds.Step hold (+ InteractionService's .5 s).
-	-- Fractions are of the gauge track (0-1); seconds are server time.
+	-- (Dec 25, Ryan) no gauges and no timing: the machine itself shows how far it is.
 	Step={
-		-- 3 quarter-turns; each turn throws the needle to the top and it settles over Settle s. A turn in the red kicks back.
-		Dosing={Turns=3,Settle=2.2,RedAt=.45,SpinDeg=90},
-		-- 3 primer strokes, then START while the sweeping needle is in Window (Grace s late is still fine)
-		Fan={Strokes=3,Sweep=2.4,Window={.6,.95},Grace=.25},
-		-- 4 heaves; an overflow surge comes every Period s and lasts Surge={from,to} s of it. Heaving in one kicks back.
-		Filter4={Heaves=4,Period=5,Surge={3,4.4},Grace=.45,SpinDeg=90},
-		-- the header pump: each stroke adds Stroke %, it drains Decay %/s; a stroke over 100 % trips it back to Relief %
-		Header={Stroke=22,Decay=4,Relief=40,SafeUnder=78},
-		-- the bypass wheel: Turns turns, each only while the header is at Header.WheelNeeds or more (or latched)
+		Dosing={Turns=3,SpinDeg=90},
+		Fan={Strokes=3},
+		Filter4={Heaves=4,SpinDeg=90},
+		Header={Strokes=3},
 		Wheel={Turns=3,SpinDeg=120},
 		Bed={SpinDeg=180},
 	},
 	-- InteractionService job modes: Crank turns, Pump strokes
 	Work={DosingValve=2,F4Wheel=4,FanPrime=14,BypassWheel=3,Header=20,Breaker=1.2},
 	Header={WheelNeeds=60,Decay=1.1,PumpGap={min=.32,max=1.25}},
-	Analyse={Seconds=14,Range=16},
+	Analyse={Seconds=20,Range=16},
 	-- (R45 playtest) taps in use: hall west (1) and hall east (2). Tap 3 in the pump house was a long detour.
 	Samples={Taps={1,2}},
 	Beds={Running={1,2,3,5,6}},
@@ -102,6 +74,8 @@ return Freeze({
 	-- (R45, from R44) THE LIGHT RULE (BlackWaterReach). Distances in studs, speeds in studs per second. Black water
 	-- creeps toward the nearest lit torch and puts it out inside Snuff; lamps tagged BWLure draw it first.
 	Light={
+		Snuffs=false, -- (Dec 25, Ryan) nothing ever puts a torch out
+		Films=false, -- (Dec 25) no film over the valve, the Filter 4 wheel or the hatch: nothing in the way of a job
 		Step=.2,SenseHead=45,SensePath=30,Creep=3,Linger=2,Retreat=1.5,
 		Return=1.2,LureSeconds=3,LureSense=80,Cover=3,
 		DosingWakeDelay=1,DosingShowSeconds=15,
@@ -123,7 +97,9 @@ return Freeze({
 	Scares={ShowMarty=true,MartyMax=3,Max=8,Picks=5,Quiet={35,55}},
 	-- (Dec 25, Ryan) Marty=false: he does not stand on the landing. The passage opens ShiftSeconds after the floor starts,
 	-- when the old shift has gone (Utilities.F3OldShift). true = the Dec 21 landing talk again.
-	Arrival={Marty=false,ShiftSeconds=7,LeaveDistance=25,LeaveAfter=4,LeaveNearAfter=60,OpenAtLine=8},
+	-- (Dec 25, Ryan: 'terrifying') his hunts on this floor: how many a run, the first one no sooner than this after the start
+	Hunts={Max=6,After=45,Filter4=5,Power=3.5},
+	Arrival={Marty=false,ShiftSeconds=3.6,LeaveDistance=25,LeaveAfter=4,LeaveNearAfter=60,OpenAtLine=8},
 	-- (R45) the payoff cut plays once the grey face is over and the crew is out of the chamber (or after this long)
 	Payoff={After=8},
 	-- the operator tapes (job briefings). One sentence each, plain and calm, no names of real people.

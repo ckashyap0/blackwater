@@ -39,6 +39,7 @@ local Lighting=game:GetService('Lighting')
 local player=Players.LocalPlayer
 
 local Fear={}
+local Pulse=require(script.Parent.FearPulse)
 
 -- (all Pro Sound Effects unless noted; the floor-5 set and their neighbours in the library)
 local POOLS={
@@ -519,6 +520,7 @@ function Fear.Scare(at,vol,id)
 	local s=SIG[id or '']
 	if not s then sigN=sigN%#POOLS.screech+1;s={sigN,.95,sigN%#POOLS.metal+1,.75} end
 	Fear.Duck(1.2,.05)
+	Pulse.Kick(math.clamp(vol/GAIN,.4,1)*.9)
  if Foley.Active() then
   if Foley.Hit() then
    local close=id=="peek" or id=="behind" or id=="neck"
@@ -569,7 +571,7 @@ function Fear.Step(dt)
 	-- (Nov 22 c) only heard once it matters, and always quiet: it sits under the room, you feel it more than hear it
 	local hk=math.max(heartK,beatBoost)
 	beatBoost=math.max(0,beatBoost-dt*((REALISM and os.clock()<dreadUntil) and .13 or .22))
-	local quiet=os.clock()<Fear._quietUntil
+	local quiet=os.clock()<Fear._quietUntil or Pulse.On() -- (Dec 25) Utilities.FearPulse has the heart then
 	if hk>.25 and not quiet then
 		heartT-=dt
 		if heartT<=0 then

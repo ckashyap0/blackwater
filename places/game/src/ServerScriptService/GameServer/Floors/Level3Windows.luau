@@ -99,7 +99,7 @@ function W:_Finish(id,player)
 end
 -- (from Level3Floor:_Publish) the objective while a window job is next
 function W:Objective(st,text,targets)
- if st=='Dosing' and self._hasDose and not self._passed.Dose then return W.Text.Dose,{'DosePump'} end
+ if st=='Dosing' and self._hasDose and not self._passed.Dose then return text,{'DosePump'} end -- (Dec 25) the part's own line stays
  return text,targets
 end
 -- (from Level3Floor:_Publish, after its own enables) the prompts; a stage change drops any window left open

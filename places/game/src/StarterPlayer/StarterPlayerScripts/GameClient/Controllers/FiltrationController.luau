@@ -87,6 +87,8 @@ function Controller:_Bind(m)
   if l:IsA('BasePart') and l.Material==Enum.Material.Neon then table.insert(b.bulbs,{p=l,base=l.Color}) end
  end end
  for _,d in m:GetDescendants() do
+  -- (R60) the pilot lamps on the four breaker panels are fed by the hall too: dark in the blackout, back with the last breaker (the other F3MCC cabinets on the floor stay lit)
+  if d:IsA('BasePart') and d.Material==Enum.Material.Neon and d.Parent.Name=='F3MCC' and d.Parent.Parent.Name=='NorthStrip' then table.insert(b.bulbs,{p=d,base=d.Color}) end
   if d.Name=='BedBubbles' and d:GetAttribute('Bed') then local e=d:FindFirstChildOfClass('ParticleEmitter');if e then b.bubbles[d:GetAttribute('Bed')]=e end end
   if d:IsA('Light') and d:GetAttribute('BW3Flicker') and not d:GetAttribute('BW3Dead') then table.insert(b.flicker,{l=d,base=d.Brightness,next=os.clock()+2+math.random()*10}) end
  end
@@ -194,14 +196,14 @@ function Controller:_Board(floor,b)
  local g=board:FindFirstChildOfClass('SurfaceGui');local list=g and g:FindFirstChild('List',true)
  if not list then return end
  local order=floor:GetAttribute('BedOrder') or ''
- local shut=floor:GetAttribute('BedsShut') or 0
- local key=order..'|'..shut
+ local down={};for n in string.gmatch(order,'%d+') do if floor:GetAttribute('Bed'..n..'ShutAt') then table.insert(down,n) end end
+ local key=order..'|'..table.concat(down,',')
  if b.boardKey==key then return end;b.boardKey=key
  local i=0
  for n in string.gmatch(order,'%d+') do
   i+=1
   local row=list:FindFirstChild('Row'..i)
-  if row then row.Text=string.format('%d.  FILTER %s',i,n);row.TextTransparency=(i<=shut) and .7 or 0 end
+  if row then row.Text=string.format('FILTER %s',n);row.TextTransparency=table.find(down,n) and .7 or 0 end
  end
 end
 function Controller:_Beds(floor,b)
@@ -212,7 +214,9 @@ function Controller:_Beds(floor,b)
  end
  for i,e in b.bubbles do e.Enabled=not floor:GetAttribute('Bed'..i..'ShutAt') end
  -- hall power: out for the Power job (a heavy clunk), back on with the last breaker
- local want=(floor:GetAttribute('HallPower')==0) and .05 or 1
+ -- (Dec 25, Ryan: 'the lights should work after you turn it on') every breaker brings a part of the hall back; once all four are on
+ -- the hall is brighter than it was before the cut
+ local want=(floor:GetAttribute('HallPower')==0) and .05+.13*(floor:GetAttribute('HallPart') or 0) or (floor:GetAttribute('PowerBackAt') and 1.35 or 1)
  if b.powerWant~=nil and b.powerWant~=want and want<1 then
   local s=Instance.new('Sound');s.SoundId=Config.Sounds.clunk;s.Volume=1;s.PlaybackSpeed=.45;s.Parent=game:GetService('SoundService');s:Play();game:GetService('Debris'):AddItem(s,4)
   self:_Sparks(b)
@@ -230,7 +234,7 @@ function Controller:_Beds(floor,b)
   e.b.Brightness=e.base*b.power*e.k*(e.look or 1)
  end
  if b.bulbPower~=math.floor(b.power*50) then b.bulbPower=math.floor(b.power*50)
-  for _,u in b.bulbs do u.p.Color=Color3.new(.04,.035,.03):Lerp(u.base,b.power) end
+  for _,u in b.bulbs do u.p.Color=Color3.new(.04,.035,.03):Lerp(u.base,math.min(1,b.power)) end
  end
  -- old lamps: mostly steady, now and then a short stutter (never a strobe). Photosensitivity: dips (not black-outs)
  -- at <=8 Hz, bursts <=.6 s, >=8 s apart; steady for players with reduced motion / flashing

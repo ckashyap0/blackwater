@@ -88,6 +88,21 @@ function C:Show(on)
 	if want ~= (self.shown == true) then self.shown = want M.Shown += want and 1 or -1 self.model.Parent = want and workspace or nil end
 	return self
 end
-function C:Head() local b = self.bones.Head return b and b.TransformedWorldCFrame or self.model:GetPivot() end
+-- his face, part of the way (k 0..1) toward these weights of Config.MartyFacePoses: {roar=1,stare=.5}. Call it after Place
+function C:Face(weights, k)
+	if not self.a.fp then return self end
+	local w = {}
+	for n, v in weights do w[n] = v * (k or 1) end
+	pcall(Rig.FaceMix, { fp = self.a.fp, bones = self.bones }, w)
+	return self
+end
+-- where his head is right now (worked out along the bones: the engine's own answer is a frame late)
+function C:Head()
+	local b = self.bones.Head
+	if not b then return self.model:GetPivot() end
+	local cf = CFrame.identity
+	while b and b:IsA('Bone') do cf = b.CFrame * b.Transform * cf b = b.Parent end
+	return b.CFrame * cf
+end
 function C:Destroy() self:Show(false) self.model:Destroy() end
 return M

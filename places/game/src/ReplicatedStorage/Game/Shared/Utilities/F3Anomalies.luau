@@ -38,7 +38,7 @@ end
 local function rootPart()return player.Character and player.Character:FindFirstChild('HumanoidRootPart') end
 local function busy(floor)
 	local st=floor:GetAttribute('MF3State')
-	return st=='Hunt' or st=='Search' or st=='Kill' or st=='Drop' or st=='Telegraph' or player:GetAttribute('EHCinematic')~=nil
+	return st=='Hunt' or st=='Search' or st=='Kill' or st=='Drop' or st=='Telegraph' or player:GetAttribute('EHCinematic')~=nil or player:GetAttribute('EHF3Scene')~=nil
 		or (player:GetAttribute('EHLifeState') or 'Alive')~='Alive'
 end
 local function critical()if okL then local ok,c=pcall(Ledger.Critical,player);return ok and c==true end;return false end

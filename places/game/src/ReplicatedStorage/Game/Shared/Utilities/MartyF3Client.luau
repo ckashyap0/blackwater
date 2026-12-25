@@ -15,6 +15,9 @@ local Rig=require(Shared.Utilities.MartyRig)
 local Poses=require(Shared.Config.MartyF3Poses)
 local Config=require(Shared.Config.Level3)
 local GFX=require(Shared.Utilities.MartyGlitchFx)
+local RunSteps=require(Shared.Utilities.MartyRunSteps)
+local Pulse=require(Shared.Utilities.FearPulse)
+local Fear=require(Shared.Utilities.MartyFear)
 local okL,Ledger=pcall(require,Shared.Utilities.ScareLedger)
 local okC,ChaseFx=pcall(require,Shared.Utilities.MartyChaseFx)
 local okD,DeathCut=pcall(require,Shared.Utilities.MartyDeathCut)
@@ -163,7 +166,7 @@ local function frame(floor,dt)
    local rt=player.Character and player.Character:FindFirstChild('HumanoidRootPart');local dist=rt and (rt.Position-pos).Magnitude or 999
    if dist<60 and os.clock()-S.stepAt>1+math.random()*1.4 then S.stepAt=os.clock();sound(Config.Sounds.creak,atPoint(pos),.1+.22*(1-dist/60),.55,3) end
   end
-  show(false);S.pos=nil;S.lastState=st
+  show(false);S.pos=nil;S.lastState=st;S.hit=nil
   if okC and S.chase then S.chase=false;pcall(ChaseFx.Clear) end
   return
  end
@@ -223,14 +226,10 @@ local function frame(floor,dt)
   if speed>.5 then
    local before=S.phase
    S.phase+=speed*dt/strideStuds
-   if math.floor(S.phase*2)~=math.floor(before*2) then
-    if REALISM then -- (R48) a heavy plant, then a light one (never the same clunk twice), now and then a low scrape
-     S.foot=not S.foot;sound(Config.Sounds.clunk,atPoint(S.pos),S.foot and .42 or .22,S.foot and 1.35 or 1.9,2)
-     if math.random()<.12 then sound(Config.Sounds.crawl,atPoint(S.pos),.18,1.2,2) end
-    else
-    sound(Config.Sounds.clunk,atPoint(S.pos),.35,1.6,2)
-    end
-    if okC then pcall(ChaseFx.Footfall,(eye-S.pos).Magnitude) end
+   -- (Dec 25, Ryan) realistic steps that match him: a hand or a shoe is heard where and when it lands, four a stride
+   if RunSteps.Contact(before,S.phase,4) then
+    RunSteps.Crawl(S.pos,CFrame.Angles(0,S.yaw,0).RightVector,S.phase,(eye-S.pos).Magnitude)
+    if okC then pcall(ChaseFx.Footfall,(eye-S.pos).Magnitude,true) end
    end
   end
   -- (Dec 11 anim) skitter (crossfaded with the crouch), or the crouch: still, breathing, a rare twitch (at most one
@@ -263,12 +262,14 @@ local function frame(floor,dt)
  end
  if st=='Hunt' or st=='Search' then
   if okC then S.chase=true;pcall(ChaseFx.Step,dist) end
+  Pulse.Near('hunt',st=='Hunt' and math.min(dist,50) or dist,.3)
+  if st=='Hunt' and not S.hit and dist<90 then S.hit=true;Fear.Scare(S.pos+Vector3.new(0,3,0),1,'chase');Fear.Cue('growl',{at=S.pos+Vector3.new(0,3,0),vol=2.2,speed=.75,near=18,far=140,life=3}) end -- the moment he comes
   if dist<4.5 and root and os.clock()-(S.touchAt or 0)>.3 then
    S.touchAt=os.clock()
    local net=game.ReplicatedStorage.Game:FindFirstChild('Network');local r=net and net:FindFirstChild('MartyF3Touch')
    if r then r:FireServer() end
   end
- elseif okC and S.chase then S.chase=false;pcall(ChaseFx.Clear) end
+ else S.hit=nil;if okC and S.chase then S.chase=false;pcall(ChaseFx.Clear) end end
 end
 -- (Dec 12, code review) LAMP DIPS for the telegraph and the scare cues: Brightness only, never Enabled (a lamp the Power
 -- blackout switched off stays off on this screen), dipped toward the FiltrationController flicker Low level instead of
@@ -385,14 +386,13 @@ local function telegraph(floor)
   -- (R48) the 4 s build ESCALATES: lamps sparse then dense (at most three warning changes per second), the heartbeat speeds up, the
   -- drips come closer together, then the last 0.3 s: lamps steady, the heart drops away, one faint creak. Then he drops.
   sound(Config.Sounds.creak,atPoint(pos),.9,.35,6)
-  local hb=sound(Config.Sounds.heart,SoundService,.55,.85,5)
   local lights=warningSet(floor,pos,70,4) -- (Dec 12, code review)
   task.spawn(function()
    local t0=os.clock();local hushed=false
    while true do
     local e=os.clock()-t0;if e>=4 then break end
     local k=math.clamp(e/3.7,0,1)
-    if hb.Parent then hb.PlaybackSpeed=.85+.35*k;if e>3.7 then hb.Volume=.55*(1-smooth((e-3.7)/.2))+.04 end end
+Pulse.Near('hunt',50-30*k,.5) -- (Dec 25) the heart is FearPulse
     if e<3.7 then
      local pOn=.85-.45*k
      lampK(lights,function()return math.random()<pOn and 1 or DIP_LOW end)
@@ -799,7 +799,7 @@ local function eyeOf()local c=workspace.CurrentCamera;return c and c.CFrame end
 local function lookingAt(pos,dot)local c=workspace.CurrentCamera;if not c then return false end;local d=pos-c.CFrame.Position;return d.Magnitude>.1 and c.CFrame.LookVector:Dot(d.Unit)>(dot or .95) end
 local function busy(floor)
  local st=floor:GetAttribute('MF3State')
- return st=='Hunt' or st=='Search' or st=='Kill' or st=='Drop' or st=='Telegraph' or player:GetAttribute('EHCinematic')~=nil
+ return st=='Hunt' or st=='Search' or st=='Kill' or st=='Drop' or st=='Telegraph' or player:GetAttribute('EHCinematic')~=nil or player:GetAttribute('EHF3Scene')~=nil
   or (player:GetAttribute('EHLifeState') or 'Alive')~='Alive'
 end
 local function track(inst)X.spawned=X.spawned or {};table.insert(X.spawned,inst);return inst end
@@ -1371,7 +1371,7 @@ function M.Start(getFloor,scope,lookup)
  -- (Dec 11) SHIFT CHANGE, the Floor 3 hook set-piece (its own module; starts on the floor's Beat_LightsDie stamp)
  local okSC,Shift=pcall(require,Shared.Utilities.F3ShiftChange)
  if okSC then pcall(Shift.Start,getFloor,scope) else warn('[ElevatorHorror] F3 shift change: '..tostring(Shift)) end
- for _,n in {'F3OldShift','GlideMove'} do -- (Dec 25) the arrival scene; hiding and the ladder
+ for _,n in {'F3OldShift','GlideMove','F3Scenes'} do -- (Dec 25) the arrival scene; hiding and the ladder
   local okN,mod=pcall(require,Shared.Utilities[n]);if okN then if n=='GlideMove' then pcall(mod.Start,scope) else pcall(mod.Start,getFloor,scope) end else warn('[ElevatorHorror] '..n..': '..tostring(mod)) end
  end
  local okA,Anom=pcall(require,Shared.Utilities.F3Anomalies);if okA then pcall(Anom.Start,getFloor,scope) else warn('[ElevatorHorror] F3 anomalies: '..tostring(Anom)) end -- (Dec 13 A) hook clock + F3Beats

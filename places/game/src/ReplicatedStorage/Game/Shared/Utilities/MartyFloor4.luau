@@ -56,6 +56,7 @@ local BOOM='rbxassetid://134785366676981' -- 'Boom Power Deep' (APM): the low im
 local function hit(vol) Fear.Sting(.75*(vol or 1),{len=1.8}) end
 -- his footsteps are the same concrete steps as everyone's (ImmersionConfig) - heavier, slower
 local RunSteps=require(script.Parent.MartyRunSteps)
+local Pulse=require(script.Parent.FearPulse)
 local STEP_C=require(RS.Game.Shared.Config.ImmersionConfig).ConcreteSound or 'rbxasset://sounds/action_footsteps_plastic.mp3'
 -- a small, smooth camera jolt for the hits (eased out, never a jitter)
 local shake={t0=nil,amp=0}
@@ -809,7 +810,7 @@ local function martyStep(floor,now,dt)
    -- loud stinger is saved for the moment of contact. So in the core hunt the chase hit + pulse wait until he has been
    -- on your screen; until then you only hear him coming (his steps, a far-off roar)
    local huntNow=floor:GetAttribute('HuntAt')~=nil and not floor:GetAttribute('PowerBackAt') and not floor:GetAttribute('ChaseAt')
-   if root then local d=(A.pos-root.Position).Magnitude;Fear.Threat('chase',math.clamp(1.15-d/70,.55,1),.4);if Fear.QUIET then Fear.Quiet(.5) elseif not huntNow or A.huntSeen then Fear.Music(math.clamp(1.2-d/80,.45,1),.6) end end
+   if root then local d=(A.pos-root.Position).Magnitude;Fear.Threat('chase',math.clamp(1.15-d/70,.55,1),.4);if not floor:GetAttribute('LiftSceneEnd') then Pulse.Near('chase',math.min(d,46),.3) end;if Fear.QUIET then Fear.Quiet(.5) elseif not huntNow or A.huntSeen then Fear.Music(math.clamp(1.2-d/80,.45,1),.6) end end
   -- (Nov 22 c, Ryan: 'the scariest part should be the chase back to the elevator') the lamps fail where he runs: every
   -- light he passes under sags and stutters, and catches again behind him
   flickerNear(A.pos,dt)
@@ -1876,6 +1877,7 @@ function M.Start()
    if root and typeof(pos)=='Vector3' and st and st~='Hidden' and st~='Gone' then
     local d=(pos-root.Position).Magnitude
     Fear.Threat('marty',math.clamp(1-(d-6)/55,0,1)*(st=='Walking' and 1 or .85),.4)
+    if not floor:GetAttribute('LiftSceneEnd') then Pulse.Near('marty',d,.3) end -- (Dec 25) the lift scene has its own
    end
    if floor:GetAttribute('BlackoutAt') and not floor:GetAttribute('PowerBackAt') then Fear.Threat('dark',.22,.4) end
    if (floor:GetAttribute('MartyGrabUserId'))==player.UserId and not F.gasped then F.gasped=true;Fear.Gasp(1);Fear.Threat('grab',1,6) end
