@@ -17,26 +17,55 @@ JOINT = 9.065                                           # the pier is two models
 HALF, CH = 1.0, .058                                   # half width of the pier, corner chamfer
 
 
-def pier_ring(y, h=HALF, chip=None):
-    """Chamfered square; the corner at (+x, -z) has five points, so a bumper can have knocked a piece off it."""
-    k = h-CH; m = k+CH*.7071; r = [(k, h), (m, m), (h, k)]                                                       # (+x, +z)
-    # the break is a rough cut across the corner: d[0] and d[4] are how far it runs back along each face, d[1:4] how far the middle dips in
-    d = chip or (0, 0, 0, 0, 0); a, b = np.array((h, -k+d[0])), np.array((k-d[4], -h))
-    for i, t in enumerate(np.linspace(0, 1, 5)): r.append(tuple(a+(b-a)*t+np.array((-.707, .707))*(d[i] if 0 < i < 4 else 0)))
-    r += [(-k, -h), (-m, -m), (-h, -k), (-h, k), (-m, m), (-k, h)]; return [(x, y, z) for x, z in r]
+def pier_ring(y, h=HALF):
+    """Chamfered square, three points to a corner."""
+    k = h-CH; m = k+CH*.7071; r = [(k, h), (m, m), (h, k), (h, -k), (m, -m), (k, -h), (-k, -h), (-m, -m), (-h, -k), (-h, k), (-m, m), (-k, h)]; return [(x, y, z) for x, z in r]
 
 
-JAG = [(0, 0, 0, 0, 0), (0, 0, 0, 0, 0), (-0.077, -0.046, -0.012, -0.073, 0.072), (0.051, -0.035, -0.037, 0.014, 0.014), (-0.072, 0.037, 0.061, -0.048, -0.057), (-0.049, 0.075, 0.046, -0.06, -0.046), (-0.001, -0.022, -0.06, -0.001, 0.08), (-0.024, 0.041, 0.002, -0.038, -0.004), (0, 0, 0, 0, 0)]
+CU = .045                                              # half width of the chamfer in the flat map of the corner
+# the broken corner (+x, -z), drawn on the two faces folded flat: u to the left of 0 is the x face, to the right the road face. Main break, two bites on the corner, one on the road face
+MAIN = [(0, 1.93), (.11, 2.02), (.15, 2.17), (.29, 2.22), (.27, 2.41), (.41, 2.50), (.46, 2.66), (.34, 2.78), (.36, 2.93), (.21, 2.99), (.17, 3.17), (.07, 3.22), (0, 3.37), (-.09, 3.28), (-.12, 3.10), (-.25, 3.05), (-.31, 2.86), (-.44, 2.80), (-.40, 2.60), (-.27, 2.52), (-.30, 2.34), (-.17, 2.24), (-.14, 2.07)]
+BITES = [([(0, 3.62), (.10, 3.67), (.13, 3.76), (.06, 3.88), (0, 3.93), (-.12, 3.84), (-.09, 3.70)], .062), ([(0, 1.39), (.08, 1.42), (.17, 1.52), (.12, 1.63), (0, 1.70), (-.10, 1.60), (-.13, 1.49)], .072), ([(.58, 2.22), (.69, 2.20), (.76, 2.29), (.70, 2.40), (.60, 2.37)], .028)]
+CRUMB = 0                                              # seed of the lumps, chosen by number: roughest one shape.py allows
 
 
-def broken(p, rings):
-    """Pier shaft: smooth concrete, but the faces of the broken corner stay flat and hard."""
-    b = p.bm(); Q = [[b.verts.new(V(*q)) for q in g] for g in rings]; n = len(Q[0]); fs, hard = [], []
-    for k, (a, c) in enumerate(zip(Q, Q[1:])):
-        for i in range(n):
-            q = (a[i], a[(i+1) % n], c[(i+1) % n], c[i])
-            if 1 <= k <= 6 and 3 <= i <= 6: hard += [b.faces.new(q[:3]), b.faces.new((q[0], q[2], q[3]))]
-            else: fs.append(b.faces.new(q))
+def crumbled(p, lo, hi):
+    """Pier shaft between two rings. The two faces round the broken corner are cut as one flat map, so the break may have any outline and costs few triangles."""
+    from mathutils.geometry import delaunay_2d_cdt
+    k = HALF-CH; m = k+CH*.7071; rnd = np.random.default_rng(CRUMB); top, bot = hi[0][1], lo[0][1]; W = 2*k+CU
+    def skin(u):
+        a = abs(u); q = (HALF, -k+a-CU) if a >= CU else (m+(HALF-m)*a/CU, -m+(m-k)*a/CU); return q if u <= 0 else (-q[1], -q[0])
+    co, dep, ed, inside = [], [], [], []
+    def add(u, y, d=0.0): co.append((u, y)); dep.append(d); return len(co)-1
+    def loop(ids): ed.extend(zip(ids, ids[1:]+ids[:1]))
+    loop([add(u, bot) for u in (-W, -CU, 0, CU, W)]+[add(u, top) for u in (W, CU, 0, -CU, -W)])
+    mid = MAIN; cy = 2.63; loop([add(*q) for q in mid]); inside.append(mid)
+    for t, n in ((.62, 13), (.26, 6)):                                                             # two uneven rings of lumps inside the main break
+        for a in np.arange(n)*2*math.pi/n+rnd.uniform(-.2, .2, n)+t:
+            i = np.argmin([abs((math.atan2((y-cy)/.7, u/.44)-a+math.pi) % (2*math.pi)-math.pi) for u, y in mid]); u, y = mid[i][0]*t, cy+(mid[i][1]-cy)*t
+            w = np.interp(y, (1.93, 2.3, 2.63, 3.0, 3.37), (.02, .27, .43, .27, .02)); add(u, y, max(.02, (w-abs(u))*.7071*rnd.uniform(.62, 1.22)))
+    for q, d in BITES:
+        loop([add(*x) for x in q]); inside.append(q); c = np.mean(q, 0); r = rnd.uniform(-.018, .018, 2); add(c[0]+r[0], c[1]+r[1], d); add(c[0]-r[1]*1.6, c[1]+.055, d*.6)
+    n0 = len(co); lines = []
+    for u in (-CU, 0, CU):                                                                         # chamfer lines, cut where the breaks lie
+        cuts = sorted([y for q in inside for (a, b), (c, e) in zip(q, q[1:]+q[:1]) if (a-u)*(c-u) < 0 for y in [b+(e-b)*(u-a)/(c-a)]]+[b for q in inside for a, b in q if a == u])
+        ys = [bot]+cuts+[top]; ids = [add(u, y) for y in ys]; ed.extend(zip(ids[::2], ids[1::2]))
+    V2 = Vector; vs, _, fc, src, _, _ = delaunay_2d_cdt([V2(c) for c in co], ed, [], 1, 1e-5)
+    b = p.bm(); vv = []
+    for q, o in zip(vs, src):
+        d = max([dep[i] for i in o] or [0]); x, z = skin(q.x); vv.append(b.verts.new(V(x-.7071*d, q.y, z+.7071*d)))
+    def within(q, x, y):
+        c = False
+        for (a, e), (f, g) in zip(q, q[1:]+q[:1]):
+            if (e > y) != (g > y) and x < (f-a)*(y-e)/(g-e)+a: c = not c
+        return c
+    fs, hard = [], []
+    for f in fc:
+        c = [sum(vs[i][k_] for i in f)/3 for k_ in (0, 1)]; (hard if any(within(q, *c) for q in inside) else fs).append(b.faces.new([vv[i] for i in f]))
+    # the other two faces and corners, plain
+    key = {(round(v.co.x, 4), round(v.co.y, 4), round(v.co.z, 4)): v for v in vv}
+    def at(q): c = V(*q); t = (round(c.x, 4), round(c.y, 4), round(c.z, 4)); key[t] = key.get(t) or b.verts.new(c); return key[t]
+    for i in list(range(6, 12))+[0, 1]: fs.append(b.faces.new([at(lo[i]), at(lo[(i+1) % 12]), at(hi[(i+1) % 12]), at(hi[i])]))
     bmesh.ops.recalc_face_normals(b, faces=fs+hard); b.normal_update(); p._finish_faces(fs, C, smooth=True); p._finish_faces(hard, C, smooth=False)
 
 
@@ -45,12 +74,8 @@ def pier():
     # foot: a wider cast base with a sloped shoulder. Low, the lowest hinge (world 102.6 and up) turns over it
     loft(p, C, [pier_ring(y, h) for y, h in ((-.15, 1.2), (.22, 1.2), (.285, 1.17), (.43, 1.02))], (False, True))
     # shaft in two lifts with a recessed day joint; the broken corner sits at bumper height
-    chips = [(0.4, None), (1.8, None), (2.0, (0.165, -0.005, -0.074, -0.049, 0.158)), (2.25, (0.264, -0.058, -0.15, -0.044, 0.334)), (2.5, (0.336, -0.054, -0.14, -0.109, 0.281)), (2.76, (0.365, -0.107, -0.195, -0.074, 0.443)), (3.02, (0.22, -0.051, -0.064, -0.056, 0.194)), (3.26, (0.13, -0.06, -0.08, 0.0, 0.149)), (3.46, None)]      # chosen by number: as rough as shape.py allows
-    lo = [pier_ring(y, chip=c) for y, c in chips]
-    # corner points at uneven heights, or the break reads as a smooth dent
-    lo = [[(x, y+(dict(zip(range(3, 8), j))[i] if 3 <= i <= 7 else 0), z) for i, (x, y, z) in enumerate(q)] for q, j in zip(lo, JAG)]
-    broken(p, lo+[pier_ring(y, h) for y, h in ((9.0, HALF), (9.03, HALF-.035), (JOINT, HALF-.035))])
-    p.rod('BarRust', [(.83, 1.95, -.83), (.878, 2.45, -.872), (.880, 2.85, -.876), (.83, 3.4, -.83)], .042, 8)          # the bar the broken corner shows
+    crumbled(p, pier_ring(.4), pier_ring(9.0)); loft(p, C, [pier_ring(y, h) for y, h in ((9.0, HALF), (9.03, HALF-.035), (JOINT, HALF-.035))], (False, False))
+    p.rod('BarRust', [(.80, 1.98, -.80), (.795, 2.50, -.80), (.83, 2.72, -.84), (.90, 2.86, -.90)], .042, 8)          # a reinforcing bar, rusted through and bent out by the bumper
     # conduit up both road faces to the signal heads, on saddles, out of a cast box
     for s in (-1, 1):
         z, x = s*(HALF+.09), -.72 if s < 0 else 0                                          # inside it runs up the middle: the hinge plates need the edge
@@ -62,7 +87,7 @@ def pier():
         a, b = sorted((s*HALF, s*(HALF+.2))); p.bx(F, (x-.2, 2.1, a), (x+.2, 2.62, b), .035, 1)
         a, b = sorted((s*(HALF+.18), s*(HALF+.23))); p.bx(F, (x-.225, 2.08, a), (x+.225, 2.64, b), .018, 1)
         for e, y in ((-.17, 2.59), (.17, 2.13)): nut(p, (x+e, y, s*(HALF+.23)), (0, 0, s), .028)
-    p.views = [(-35, 6), (35, 4), (150, 6)]; p.detail = (V(.8, 2.7, -1), 1.8, 35, 8); return p
+    p.views = [(-35, 6), (35, 4), (150, 6)]; p.detail = (V(.85, 2.65, -.85), 1.5, 45, 6); return p
 
 
 def pier_top():
@@ -243,7 +268,7 @@ def pier_paint(nb, top=False):
     old = nb.smooth(nb.noise(13, 7, .7, seed=85), .50, .53); white = nb.mixc(old, (.47, .455, .395), (.425, .41, .352)); white = nb.mixc(nb.smooth(nb.noise(24, 6, .7, stretch=(1, 1, .06), seed=86), .5, .75, 0, .55), white, (.17, .150, .110))
     col = nb.mixc(wash, col, white); r = nb.mixf(wash, r, .74); h = nb.add(h, nb.add(nb.mul(wash, .22), nb.mul(nb.mul(wash, old), .10)))
     # the break: aggregate in grey paste, never painted
-    gone = nb.math('MINIMUM', nb.sub(1.0, X), nb.add(1.0, Z)); brk = nb.mul(nb.mul(nb.smooth(gone, .006, .022), nb.mul(nb.smooth(X, .35, .45), nb.smooth(Z, -.35, -.45))), nb.mul(nb.smooth(Y, 1.75, 1.85), nb.smooth(Y, 3.52, 3.42)))
+    gone = nb.math('MINIMUM', nb.math('MINIMUM', nb.sub(1.0, X), nb.add(1.0, Z)), nb.mul(nb.sub(1.968, nb.sub(X, Z)), .7071)); brk = nb.mul(nb.mul(nb.smooth(gone, .006, .022), nb.mul(nb.smooth(X, .12, .18), nb.smooth(Z, -.35, -.45))), nb.mul(nb.smooth(Y, 1.30, 1.36), nb.smooth(Y, 4.02, 3.96)))
     st, sc = nb.vor(52, 'F1', 'Distance'), nb.n('ShaderNodeSeparateColor', 0, Color=nb.vor(52, 'F1', 'Color')); stone = nb.smooth(st, .46, .36)
     ag = nb.mixc(stone, nb.mixc(f, (.115, .108, .094), (.215, .205, .180)), nb.mixc(sc, (.085, .078, .070), (.30, .265, .215))); ag = nb.mixc(nb.smooth(n, .45, .7, 0, .55), ag, (.080, .076, .058))
     col = nb.mixc(brk, col, ag); r = nb.mixf(brk, r, nb.mixf(stone, .96, .68)); h = nb.mixf(brk, h, nb.add(nb.mul(stone, .85), nb.mul(f, .22)))
