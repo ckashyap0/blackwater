@@ -132,7 +132,8 @@ Then the rest of "Open" in section 7 (wider floor scan, rain at the front openin
 - From drive (12:45 AM): a CanvasGroup under a ScreenGui with ZIndexBehavior Global ignores GroupTransparency on screen. The ride's skip button is not hit by the script: `_FadeGui` fades text, background and strokes one by one and never touches GroupTransparency. Still take one picture in the middle of its fade in the next ride (`IntroHud`), because so far only the script's numbers prove the fade.
 
 ## 10. State at Game v2001 (25 December, 1:40 AM), saved, NOT published
-- **Hall light installed** (`hall_light_install.luau`, picture `r65_pictures/hall_light_installed.jpg`). Cause proved: the hall's roof decks have CastShadow off, so the two lamps on the head house front lit the hall through the roof (62 of 86 on the floor at level 10, 54 of 67 at level 21).
+**READ SECTION 11 FIRST: the cause given here (roof decks with CastShadow off), the three fill positions and "the white patch is gone" are WRONG or old. `hall_light_trial.jpg` was taken in a trial, not from the saved place.**
+- **Hall light installed** (`hall_light_install.luau`, picture `r65_pictures/hall_light_trial.jpg`). Cause proved: the hall's roof decks have CastShadow off, so the two lamps on the head house front lit the hall through the roof (62 of 86 on the floor at level 10, 54 of 67 at level 21).
   - Head house lamps (2): range 60 to 20. Hall lamps (7): same places, brightness 1.8 to 4, range 34 to 26, angle 115 to 95. Floods unchanged.
   - Three fills without shadows, `LightAnchors.FillLight`, rgb 255,180,110: (-20,113,-34) b1.35 r31, (3,114,-32) b1.5 r30, (25,113,-34) b1.5 r31. Not at x -10 to -14: that mirrors in the lift door's metal columns (the bright patch the lead saw).
   - Mean brightness, view to the lift, levels 3/10/14/21: before 23/24/7/6, now 48/47/25/22. 3 and 10 stay about twice as bright as 14 and 21.
@@ -144,8 +145,34 @@ Then the rest of "Open" in section 7 (wider floor scan, rain at the front openin
 - NOT tested: phone size, controller, a real crew, late join, other rooms with the same lamps, a light patch on the ground outside the west door (seen faintly at level 21 with an earlier version), published game. Codex review of the vote from 27 December.
 
 ### Corrections to section 10 and next steps (1:50 AM, usage 79%, stopped)
-- **The final fill strengths were never walked from the saved place.** `hall_light_installed.jpg` and the numbers 48/47/25/22 come from the same values set on the client in Play, minutes before they were written into Edit and saved. Read back in Edit before the save, not played after it.
+- **The final fill strengths were never walked from the saved place.** `hall_light_trial.jpg` and the numbers 48/47/25/22 come from the same values set on the client in Play, minutes before they were written into Edit and saved. Read back in Edit before the save, not played after it.
 - **Views checked with the final values:** only "to lift" and "roof" (levels 3, 10, 14, 21). West side, lift door from the side and the front from the yard were last seen with slightly stronger fills (1.6/1.8/1.8, levels 10 and 21) or with version J.
 - **Lift door post:** at level 21, seen from the middle of the hall, both posts read alike. The white patch of version H is gone.
 - **Level 10 is as flat as in version H:** 47 against 48 to the lift. Each fill is weaker than H's 1.8 (1.35, 1.5, 1.5), but there are three. At level 21 the hall is darker than H (22 against 29), so weaker fills would cost the roof there: left as it is, as the lead allowed.
 - **Next, with a Studio turn (about 10 min):** 1. walk the saved light at 10 and 21, all five views, then graphics mode back to Automatic by hand (Esc, Settings, Graphics Mode) and read it back with `q2.luau` in Edit. 2. Second skip button at phone size. 3. Ground outside the west door at 21. 4. Other rooms with the same lamps.
+
+## 11. Final state, Game v2005 (25 December, 6:05 AM), saved, NOT published. Replaces section 10 where they differ
+### Hall light
+- **Three fills now** (PointLight, no shadows, rgb 255,180,110, `15_ShaftHall.ShaftHallKit.LightAnchors.FillLight`): (-20,114,-19) b1.35 r33, (3,114,-31) b1.9 r25, (27,114,-19) b1.5 r35. Seven hall lamps (Brightness 4, Range 26, Angle 95) and the two head house lamps (Range 20) as before. Installer `hall_light_install.luau`, values `hall_light.json`.
+- **Why they moved:** the white patch on the lift door posts was NOT gone in v2001. It showed at level 21 from other spots on the way in: up to 158 of 255 on the left post. The posts (x 9 and -9) are metal and mirror a light that stands to the side of the door. Now 65 at most from the two spots measured in the saved place (34 and 24 studs before the door line), and none seen in the walk.
+- A first new version (v2002) put a white patch in the front entrance's posts, seen from the yard. The middle fill's range now ends before them (v2003).
+- **Seen from the saved place:** walked through the front to the lift at levels 21 and 10 with the entrance barriers opened by script (they open by themselves when the gate has closed), pictures `r65_pictures/hall_saved_final.jpg`. Mean brightness at 21 / 10: to the lift 23 / 51, roof 22 / 45. Level 3 looks like 10, level 14 like 21. Frame rate not measured.
+- **Price of the fix:** at level 21 the far part of the west wall (doors at x 30 and more) is darker than in v2001 (west view 20, was 23 to 28). Floor, lift wall and roof stay readable.
+
+### The real cause of the old dark hall and of light through the roof (read in Play with `lamp_shadows.luau`)
+- The roof decks (`15_ShaftHall.Roof.Deck`) DO cast shadows. I wrote the opposite without reading it.
+- `LightingTiersController` keeps shadows only for a few near lamps. In the hall: 0 of 2 head house lamps, 4 of 7 hall lamps. A lamp that lost its shadow shines through roof and walls. Only its range stops it.
+- 156 of the 598 lamps in the place are saved with Shadows on, so all of them can lose their shadow this way. **For motion:** a lamp in the shadow list is not blocked by a wall unless it is among the near ones, so "a lamp cannot reach it" must come from range and direction. **For inside:** the CastShadow line in `tasks/R65_inside.md` came from me and is wrong.
+- **Floor 3's nine work lamps** (`f3_worklamps.luau`, numbers in Edit, NOT looked at in Play): weak (b1.6, r23). Three point at a wall 10 studs away, (-31,-286,-87), (-99,-286,-88), (101,-286,-88), and still have about 13 studs of range behind it. floor3 can look there for light on the far side.
+
+### Second skip button
+- Phone size with Studio's device simulator (`phone_skip.py`, iPhone 16 and Samsung Galaxy A16, picture `r65_pictures/skip_phone.jpg`, taken in Play just before the save of v2005): "Skip" and "1 of 4 want to skip" fit, no SPACE chip on touch, nothing that takes touches lies over it.
+- Found and fixed (`skip_outline.luau`, copy of the screen in `BackupR65.IntroHud`): the grey text was hard to read on the pale door sill, so it has a thin dark outline; the button was 22 px tall on a phone, now 36.
+- On a PC the camera locks the mouse during the ride, so a click cannot reach the button. SPACE works (vote counted, ride skipped, with the new size). That is how the camera script works; nothing changed there.
+- **NOT tested: a real tap.** The test tool puts every tap at the same wrong spot, whatever place it is given.
+
+### Studio when the turn was released (6:05 AM)
+Play stopped, graphics mode Automatic (read back in Edit), device simulator off, no test parts, saved v2005. v2004 is not a save of this session. The turn took 38 minutes instead of 10.
+
+### Still open
+Controller, real tap on a phone, real crew, late join, published game. Codex review of the skip vote from 27 December.

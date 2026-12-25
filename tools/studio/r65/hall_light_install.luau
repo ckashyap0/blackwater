@@ -1,4 +1,4 @@
--- Edit (R65): the lift hall's light, version K2. Old values stay on each light in R65Was*, clones in ServerStorage.BackupR65.
+-- Edit (R65): the lift hall's light, version A (25 December, morning). Old values stay on each light in R65Was*, clones in ServerStorage.BackupR65.
 -- Undo: write the R65Was* values back and delete the three FillLight parts.
 local Y = workspace.BlackwaterAuthoring.SurfaceYard
 local A = Y["15_ShaftHall"].ShaftHallKit.LightAnchors
@@ -16,8 +16,10 @@ for _, l in A:GetDescendants() do if l:IsA("SpotLight") and l.Parent.Name == "La
 for _, l in L:GetDescendants() do if l:IsA("SpotLight") and l.Parent.Name == "Lens" then heads += 1 set(l, { Range = 20 }) end end
 assert(lamps == 7 and heads == 2, "lamps " .. lamps .. " heads " .. heads)
 for _, c in A:GetChildren() do if c.Name == "FillLight" then c:Destroy() end end
--- (x -10 to -14 mirrors in the metal columns of the lift door when you stand in the middle of the hall: keep fills away from there)
-for _, f in { { Vector3.new(-20, 113, -34), 1.35, 31 }, { Vector3.new(3, 114, -32), 1.5, 30 }, { Vector3.new(25, 113, -34), 1.5, 31 } } do
+-- The metal posts of the lift door (x 9 and -9) mirror a light that stands to the side of the door. A fill between the posts
+-- (x -8 to 8) never mirrors toward someone walking down the middle; a side fill close to the door wall (z -19) only from the doorway.
+-- The middle fill's range ends before the posts of the front entrance (z -54): at range 32 it shone white in them, seen from the yard.
+for _, f in { { Vector3.new(-20, 114, -19), 1.35, 33 }, { Vector3.new(3, 114, -31), 1.9, 25 }, { Vector3.new(27, 114, -19), 1.5, 35 } } do
 	local p = Instance.new("Part")
 	p.Name = "FillLight" p.Anchored = true p.CanCollide = false p.CanQuery = false p.CanTouch = false p.CastShadow = false
 	p.Transparency = 1 p.Size = Vector3.one * .2 p.Position = f[1]
