@@ -16,6 +16,10 @@ They also asked for sessions on Opus 5.6 or Astra. Codex (Astra) has no weekly u
 | yard | Outdoor yard to the style and quality of Floors 5 and 4. | `SurfaceYard` 01, 09, 11, 12 (not the car), 13, 14, 16, 17, 18, 20, 21, RoadBarriers |
 | inside | After the yard: every model inside the yard's buildings, the lift room first. | Inside of `SurfaceYard` 15_ShaftHall, 02_ShaftHeadHouse, 03_FiltrationHall, 04_PumpHouse, 05_ControlBooth, gatehouse stall |
 
+Border between yard and inside (lead, 9 PM): yard takes outer walls, roofs, facades, entrances, door frames and doors of 02, 03, 04, 05, 15 and the gatehouse. inside takes everything behind the door. Far scenery (190 studs and more from the path) keeps its shapes for now.
+
+Session ids for messages (`SendMessage`, `to`): lead `local_7d27e349-ca1c-40be-9913-c6f60337869a`, drive `local_61105aaa-bb4d-46f3-9b8d-39b09deb4331`, arrival `local_e23fbe27-c531-432e-9141-b0cd30614e1c`, inside `local_3446477f-c241-4a72-9591-6e796697eb3c`, motion `local_167801f2-c340-4698-a33f-20dfa35c5dd9`, yard `local_3d119ad1-1afc-4b64-9548-4faecdb80331`, floor3 `local_1ee7c5d3-ff44-47ea-b271-139126eb8b30`, floor4-build `local_816a5ccc-0b58-4d51-ad74-8da2c364e1a7`.
+
 floor3, floor4-build and Ryan's agent keep their work. Nobody touches Floors 5 to 1, the lift scene, `InteractionService`, the interaction controller, prompt points or `BW28_*`.
 
 ## What the lead found in the live scripts (Game, Edit mode, 8:40 PM). Starting points, not proof
