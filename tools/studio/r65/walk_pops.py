@@ -165,11 +165,12 @@ def run(name, text):
         text.append("   script changes on lamps in view: " + (", ".join("%s x%d" % kv for kv in sorted(tally.items())) or "none"))
 
 
-names = sys.argv[2:] or [os.path.basename(p)[:-6] for p in sorted(glob.glob(os.path.join(D, "*_video")), key=os.path.getmtime)]
-report = []
-for p in glob.glob(os.path.join(D, "pop_*.jpg")):
-    os.remove(p)
-for name in names:
-    run(name, report)
-open(os.path.join(D, "pops.txt"), "w", encoding="utf-8").write("\n".join(report) + "\n")
-print("\n".join(report))
+if __name__ == "__main__":
+    names = sys.argv[2:] or [os.path.basename(p)[:-6] for p in sorted(glob.glob(os.path.join(D, "*_video")), key=os.path.getmtime)]
+    report = []
+    for p in glob.glob(os.path.join(D, "pop_*.jpg")):
+        os.remove(p)
+    for name in names:
+        run(name, report)
+    open(os.path.join(D, "pops.txt"), "w", encoding="utf-8").write("\n".join(report) + "\n")
+    print("\n".join(report))
