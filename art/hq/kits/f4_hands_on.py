@@ -228,7 +228,7 @@ def terminals():
             p.box('Porcelain', (.6, .34, .5), (x, PLATE - .17, z), bevel=.04, seg=1)
             for dz in (-.12, .12): stud(p, 'Brass', .058, .012, (x + sx * .1, PLATE - .34, z + dz), (0, -1, 0), 12)
             at, u = Vector((x - sx * .3, PLATE - .19, z)), Vector((-sx, 0, 0)); ring8 = lambda r, d: [at + u * d + Vector((0, math.cos(TAU * k / 10) * r, -sx * math.sin(TAU * k / 10) * r)) for k in range(10)]
-            rs = [ring8(.07, 0), ring8(.066, .04), ring8(.043, .04), ring8(.038, -.04)]; loft(p, 'Brass', rs); cap(p, 'Brass', rs[-1])
+            rs = [ring8(.07, 0), ring8(.066, .04), ring8(.043, .04), ring8(.038, .004)]; loft(p, 'Brass', rs); cap(p, 'Brass', rs[-1])      # the bottom of the hole stands just in front of the porcelain, or white would show in it
             p.box('BrassTag', (.5, .029, .36), (x, PLATE - .0145, z + .46), bevel=0, cull=((0, 1, 0),))
     return metres(p)
 
