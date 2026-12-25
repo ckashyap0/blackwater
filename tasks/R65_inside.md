@@ -161,7 +161,7 @@ Read in Edit mode on 25 December: 64 meshes, 35,274 triangles, 14 meshes without
 
 **Answered:** stall 20,000 triangles, two sheets (section 2).
 
-## 6. Where this stands and the next steps (25 December, 5:50 AM)
+## 6. Where this stands and the next steps (25 December, 8:05 AM, PAUSED until the usage reset at 10:20 AM)
 **Lead's answers of 1:45 AM (end of `R65_drive_loading_yard.md` on main):** grey shapes good, corrections before paint, grey test in Play at graphics level 10 and 21, then paint: workbench, lamp, notice board, crane, drum rack. Yard bakes first. Gatehouse stall: at most 20,000 triangles and two 2048 sheets, spent on what lies within reach. No new small part casts a shadow unless a player sees that shadow.
 
 **Corrections made (grey batch 1, round 2):**
@@ -180,8 +180,15 @@ Inside-out test: 534 closed pieces, 0 inside out, 195 open pieces the test canno
 **Drum photos, gate 1 now 3 of 3:** Museums Victoria (1941, above), [Australian War Memorial 020676, Tobruk](https://commons.wikimedia.org/wiki/File:AWM_ID_020676.jpg) (1941, looked at: two 200 litre drums on their sides, rounded rolling hoops, dents along the rim, letters stencilled round the head) and [oil store of the Midland Workshops, inside](https://railheritagewa.org.au/archive_scans/displayimage.php?pid=14347) (about 1905, looked at: numbers chalked on the drum heads, dark runs down the sides, drum in a chain sling). No photo of a steel rack found; a [forum thread on steam depots](https://www.rmweb.co.uk/forums/topic/161372-oil-storage-at-steam-depots/) describes ours in words: barrels on their sides on steel racks, brass tap, sometimes a drip tray (search text only, the page runs a robot check).
 
 **Next, in this order:**
-1. **Studio turn** (in the line since 5:30 AM, behind drive, yard and motion). Start Play, skip the drive, `shoot_hall.py art/hq/out/inside/play room`, then `grey_hall.py grey`, pictures at level 21 and 10, crane underside under the fills, then graphics mode back to Automatic and read back in Edit, stop, release.
-2. **Judge the room's materials** from those pictures, then the Floor 5 half of the style note once yard's `floor5_*.jpg` are in the shared folder.
+0. **Paused:** the Studio turn came at 8:01 AM with the 5-hour limit at 90%, so it was given back at 8:02 AM unused. Play was not started. This session is on the resume list and NOT in the Studio line: join again first (`turn.py wait inside "..." 280` in the background).
+1. **Studio turn, step by step.** The game is at v2013 now (motion: some yard shadows off, two lift door trims with one paint less), so take fresh "old" pictures too.
+   - Line in `tasks/Note_for_Ryans_agent_2026-12-24.md` on main BEFORE Play: grey models live in the playtest only, do not worry about a save.
+   - Start tools: `ride.py start`, `wake.luau`, `logger.luau`, `graphics_auto.py` are on `claude/r65-arrival-aec296` in `tools/studio/r65` (`git show` them into the scratchpad with `studio_bridge.py` beside, or copy).
+   - `python tools/studio/r65/shoot_hall.py art/hq/out/inside/play room` (about 23 spots, two pictures each), then `shoot_hall.py art/hq/out/inside/play_old grey 21` for the old models from the same spots.
+   - `python tools/studio/r65/grey_hall.py grey`: read scale, turn and the list of touching boxes before any picture. Never run yet.
+   - `shoot_hall.py art/hq/out/inside/play_grey grey 21`, then the same with `10`.
+   - Stop Play, graphics mode back to Automatic (`graphics_auto.py`), read `SavedQualityLevel` in Edit, second line for Ryan's agent, release.
+2. **Judge the room's materials** from those pictures, then the Floor 5 half of the style note: yard's `floor5_*.jpg` are in the shared folder since about 6:45 AM, not looked at yet.
 3. **Sheet to the lead**, then paint the workbench (first finished model, goes to Chinmay).
 
 **Blender rule (lead, 5:35 AM):** one Blender at a time, previews and dry runs count, none while someone plays in Studio. Order: drive, floor4-build, yard, floor3, inside. `tools/studio/r65/pc_free.py` checks both and `grey.ps1` waits for it. My runs at 5:31 to 5:41 AM waited only for other Blenders and ran while arrival played.
