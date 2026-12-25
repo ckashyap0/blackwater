@@ -39,7 +39,7 @@ def runs(nb, pos, items, seed):
     return out
 
 
-def coat(nb, base, seed=0.0, gloss=.36, wear=.5, marks=(), rust=(), stains=(), lime=(), grease=(), touch=(), dust=.65, streaks=.4, tide=None, primer=(.17, .05, .032), inks=(), deep=.28, stain=.6, patch=None, rough_cast=.3):
+def coat(nb, base, seed=0.0, gloss=.36, wear=.5, marks=(), rust=(), stains=(), lime=(), grease=(), touch=(), dust=.65, streaks=.4, tide=None, primer=(.17, .05, .032), inks=(), deep=.28, stain=.6, patch=None, rough_cast=.3, rust_front=None, ring=()):
     x, y, z = pos = studs(nb); n = nb.nrm(); up = nb.smooth(n[2], .55, .9)
     big, fine = nb.noise(3.6, 6, .6, seed=seed), nb.noise(60, 5, .62, seed=seed + 1.7); sand = nb.noise(150, 3, .55, seed=seed + 2.2)
     brush = nb.noise(30, 4, .6, stretch=(1, 1, .06), seed=seed + 13.0)
@@ -63,7 +63,9 @@ def coat(nb, base, seed=0.0, gloss=.36, wear=.5, marks=(), rust=(), stains=(), l
     g = nb.mul(nb.smooth(nb.add(nb.sub(1.0, ao), nb.mul(nb.sub(fine, .5), .3)), .3, .8), .72); col = nb.mixc(g, col, [c * .12 + q for c, q in zip(base, (.022, .018, .012))]); rr = nb.mixf(g, rr, .84)
     if stains: q = spots(nb, pos, stains, seed + 5); col = nb.mixc(q, col, nb.mixc(fine, (.05, .035, .018), (.12, .078, .035))); rr = nb.mixf(q, rr, .7)
     if lime: q = spots(nb, pos, lime, seed + 9, 1.1); crust = nb.noise(70, 6, .7, seed=seed + 51); q = nb.smooth(nb.add(q, nb.mul(nb.sub(nb.add(nb.mul(crust, .55), nb.mul(nb.noise(22, 5, .65, seed=seed + 57), .45)), .5), .8)), .1, 1.1); q = nb.mul(q, .8); col = nb.mixc(q, col, nb.mixc(crust, (.34, .28, .18), (.58, .54, .43))); rr = nb.mixf(q, rr, .9); h = nb.add(h, nb.mul(q, nb.mul(crust, 1.6)))
-    if rust: q = nb.mul(runs(nb, pos, rust, seed), nb.sub(1.0, nb.smooth(n[1], .1, .6))) if min(r[2] for r in rust) > 0 else 0.0; col = nb.mixc(q, col, nb.mixc(fine, (.07, .027, .012), (.18, .075, .03))); rr = nb.mixf(q, rr, .86)
+    for cx, cy, cz, r_, amt in ring:                                                       # the line water leaves round a foot
+        o = nb.add(dist(nb, pos, (cx, cy, cz), (1, 1, 6)), nb.mul(nb.sub(nb.noise(7, 4, .6, seed=seed + 61), .5), .05)); q = nb.mul(nb.mul(near(nb, o, r_, .008, .035), nb.smooth(nb.noise(5, 5, .6, seed=seed + 63), .35, .6)), amt); col = nb.mixc(q, col, (.4, .36, .27)); rr = nb.mixf(q, rr, .85)
+    if rust: q = nb.mul(nb.mul(runs(nb, pos, rust, seed), 1.0 if rust_front is None else nb.smooth(y, rust_front + .05, rust_front)), nb.sub(1.0, nb.smooth(n[1], .1, .6))) if min(r[2] for r in rust) > 0 else 0.0; col = nb.mixc(q, col, nb.mixc(fine, (.07, .027, .012), (.18, .075, .03))); rr = nb.mixf(q, rr, .86)
     oil = 0.0
     if grease: oil = spots(nb, pos, grease, seed + 13, .7); col = nb.mixc(nb.mul(oil, .88), col, nb.mixc(fine, (.012, .01, .008), (.035, .026, .015))); rr = nb.mixf(oil, rr, nb.add(.2, nb.mul(fine, .22))); h = nb.add(h, nb.mul(oil, .35)); met = nb.mul(met, nb.sub(1.0, oil))
     d, rough = field(nb, pos, marks, seed); d = least(nb, d, nb.sub(nb.add(1.95, nb.mul(rough, .95)), nb.mul(nb.edge(.0042, .02, .2), wear)))
@@ -134,7 +136,7 @@ def dial_ink(name, items, box, px=1100):
             a = math.radians(220 - 260 * i / N + 0); long = i % 5 == 0; c, s = math.cos(a), math.sin(a); r0 = r * (.74 if long else .82); lines.append(((X(cx + c * r0), Z(cz + s * r0)), (X(cx + c * r * .9), Z(cz + s * r * .9)), 7 if long else 3.5))
             if long: words.append((figs[i // 5], X(cx + c * r * .56), Z(cz + s * r * .56), r * .17 * px))
         for i in range(60): a, b = (math.radians(220 - 260 * (i + k) / 60) for k in (0, 1)); lines.append(((X(cx + math.cos(a) * r * .9), Z(cz + math.sin(a) * r * .9)), (X(cx + math.cos(b) * r * .9), Z(cz + math.sin(b) * r * .9)), 4))
-        words.append((unit, X(cx), Z(cz - r * .5), r * .12 * px))
+        words.append((unit, X(cx), Z(cz - r * .5), r * .15 * px))
     m = np.array(sans_mask(W, H, words), float)
     for a, b, k in lines: draw_line(m, a, b, k)
     return picture(name, m)
@@ -175,23 +177,23 @@ def specs_for(name, s, q):
     B = bool(s); black, cream = (.016, .015, .014), (.55, .5, .37); tap = (-.95, 0, .95)
     iron = dict(primer=(.17, .05, .032))
     if name == 'SamplePointBoard':
-        return {'Green': (coat, dict(base=WGREEN, seed=q, marks=[((-1.76, -.2, 5.72), (.12, .06, .1), .9), ((1.7, -.22, 2.86), (.07, .06, .11), .9)], rust=[(-1.72, 5.66, 1.1, .05, .8), (1.72, 5.66, .7, .035, .6), (-1.72, 2.86, .4, .05, .7), (.42, 4.5, .9, .05, .35)], stains=[((0, -.12, 3.45), (1.4, .08, .22), .55)])),
-                'Enamel': (coat, dict(base=WWHITE, seed=q + 2, gloss=.2, primer=(.03, .035, .05), streaks=.3, stain=.3, rough_cast=.06, dust=.2, marks=[((.7, -1.09, 3.2), (.13, .06, .05), .9), ((-1.5, -1.0, 3.22), (.07, .1, .05), .8)], lime=[((x, -.52, 2.68), (r, .25, .1), a) for x, r, a in zip(tap, (.16, .3, .22), (.45, .8, .6))] + [((0, -.17, 3.0), (1.3, .05, .1), .5)], stains=[((0, -.55, 2.66), (.55, .4, .12), .9), ((.5, -.6, 2.66), (.5, .22, .09), .6)], rust=[(.7, 3.17, .5, .035, .8), (-1.45, 3.1, .35, .03, .6)])),
+        return {'Green': (coat, dict(base=WGREEN, seed=q, marks=[((-1.76, -.2, 5.72), (.12, .06, .1), .9), ((1.7, -.22, 2.86), (.07, .06, .11), .9)], rust=[(-1.72, 5.66, 1.1, .05, .8), (1.72, 5.66, .7, .035, .6), (-1.72, 2.86, .4, .05, .7), (.42, 4.5, .9, .05, .35)], stains=[((x, -.12, zz), (w, .08, hh), a) for x, zz, w, hh, a in ((-.95, 3.36, .24, .2, .5), (0, 3.4, .3, .3, .65), (.95, 3.34, .2, .16, .45))])),
+                'Enamel': (coat, dict(base=WWHITE, seed=q + 2, gloss=.2, primer=(.03, .035, .05), streaks=.3, stain=.3, rough_cast=.06, dust=.2, marks=[((.7, -1.09, 3.2), (.13, .06, .05), .9), ((-1.5, -1.0, 3.22), (.07, .1, .05), .8)], lime=[((x, -.52, 2.68), (r, .25, .1), a) for x, r, a in zip(tap, (.16, .3, .22), (.45, .8, .6))] + [((0, -.17, 3.0), (1.3, .05, .1), .5)], stains=[((0, -.55, 2.66), (.55, .4, .12), .9), ((.5, -.6, 2.66), (.5, .22, .09), .6)], rust_front=-.86, rust=[(.7, 3.17, .5, .035, .8), (-1.45, 3.1, .35, .03, .6)])),
                 'Pipe': (coat, dict(base=WPIPE, seed=q + 4, rust=[(1.35, 5.68, .7, .09, .6), (0, 2.45, .35, .07, .7)], marks=[((0, -.5, 1.8), (.13, .12, .1), .9)], tide=.45, stains=[((0, -.4, 1.78), (.2, .25, .12), .6)])),
                 'Wire': (bare_steel, dict(seed=q + 6, rusty=.8)), 'Bolt': (nut, dict(seed=q + 8))}
     if name == 'SamplePointTaps':
-        return {'Brass': (yellow_metal, dict(seed=q, bright=[((x, -1.28, 4.975), (.16, .14, .16), 1.0) for x in tap] + [((0, -1.05, 4.95), (.09, .2, .08), .6)], fade=True, green=[((-.95, -1.1, 4.21), (.13, .13, .09), .6), ((0, -1.1, 4.25), (.14, .14, .2), .95), ((-.95, -.47, 4.5), (.2, .07, .1), .8), ((.95, -.47, 4.55), (.2, .07, .16), .7)]))}
+        return {'Brass': (yellow_metal, dict(seed=q, bright=[((x, -1.28, 4.975), (.16, .14, .16), 1.0) for x in tap] + [((0, -1.05, 4.95), (.09, .2, .08), .6)], fade=True, green=[((-.95, -1.1, 4.21), (.13, .13, .09), .6), ((.03, -1.12, 4.22), (.1, .1, .07), .8), ((0, -.47, 4.52), (.2, .07, .1), .85), ((-.95, -.47, 4.5), (.2, .07, .1), .8), ((.95, -.47, 4.55), (.2, .07, .16), .7)]))}
     if name.startswith('SampleBottle'):
         raw = name.endswith('Raw')
-        return {'Stopper': (clear_glass, dict(rgb=(.2, .25, .225), seed=q)), 'Label': (print_on, dict(base=(.68, .62, .46), seed=q, foxed=.4, inks=[(label_ink(name + 'Ink', 'RAW' if raw else 'FILTERED', '3.40' if raw else '3.52', 4 + raw), (-.156, .19, .312, .22), (.03, .032, .07), .9)], wet=[((.1, -.14, .2), (.09, .08, .05), .8)])),
-                'Glass': surface(clear_glass, clear=.7, rgb=(.17, .215, .19), seed=q, line=.47), 'Water': surface(clear_glass, clear=.5, rgb=(.03, .025, .016) if raw else (.38, .42, .36), seed=q + 3), 'Black': (lit, dict(rgb=(.006, .006, .006)))}
+        return {'Stopper': surface(clear_glass, clear=.7, rgb=(.2, .25, .225), seed=q + 8), 'Label': (print_on, dict(base=(.68, .62, .46), seed=q, foxed=.4, inks=[(label_ink(name + 'Ink', 'RAW' if raw else 'FILTERED', '3.40' if raw else '3.52', 4 + raw), (-.156, .19, .312, .22), (.03, .032, .07), .9)], wet=[((.1, -.14, .2), (.09, .08, .05), .8)])),
+                'Glass': surface(clear_glass, clear=.7, rgb=(.17, .215, .19), seed=q), 'Water': surface(clear_glass, clear=.5, rgb=(.03, .025, .016) if raw else (.38, .42, .36), seed=q + 3), 'Black': (lit, dict(rgb=(.006, .006, .006)))}
     if name == 'ComparatorCabinet':
         return {'Dark': (coat, dict(base=WDARK, seed=q, tide=.2, wear=.8, marks=[((.9, -1.55, .2), (.2, .05, .06), .9)])), 'Bench': (coat, dict(base=WSLATE, seed=q + 2, gloss=.22, wear=.35, primer=(.09, .06, .04), dust=.35, stain=0, rough_cast=.1, stains=[((.55, -1.3, 3.0), (.3, .24, .06), .5)], lime=[((1.0, -.9, 3.0), (.16, .2, .05), .5)])), 'Steel': (bare_steel, dict(seed=q + 3, bright=[((.13, -1.86, 1.72), (.08, .08, .16), 1.0)])),
                 'Green': (coat, dict(base=WGREEN, seed=q + 4, touch=[((.34, -1.74, 1.75), (.2, .05, .3), .8), ((-.24, -1.74, 1.68), (.14, .05, .22), .5)], marks=[((1.38, -1.72, .45), (.07, .06, .14), .9), ((-1.36, -1.72, 2.68), (.09, .06, .05), .9), ((-.06, -1.73, .5), (.04, .06, .1), .8)], rust=[(-1.4, 2.3, .55, .04, .7), (1.4, .72, .35, .04, .7)],
                                   stains=[((.1, -1.72, .5), (1.2, .07, .14), .35)]))}
     if name == 'ComparatorUnit':
         box = (-1.35, 4.1, 1.6, .6); ink = dial_ink('UnitDials', [(-1.05, 4.4, .206, ['0', '20', '40', '60', '80', '100'], 'COLOUR'), (-.05, 4.4, .206, ['0', '2', '4', '6', '8', '10'], 'TURBIDITY')], box)
-        return {'Sage': (coat, dict(base=WSAGE, seed=q, gloss=.34, wear=.42, rough_cast=.12, streaks=.3, touch=[((-.55, -1.45, 3.2), (.6, .1, .08), .7), ((1.4, -1.45, 3.25), (.08, .1, .14), .7)], marks=[((.33, -1.45, 4.72), (.06, .07, .06), .9), ((-1.44, -1.44, 3.12), (.05, .06, .07), .9)], stains=[((.72, -1.49, 3.2), (.06, .05, .1), .6), ((-.9, -.8, 4.75), (.2, .16, .04), .6)])),
+        return {'Sage': (coat, dict(base=WSAGE, seed=q, gloss=.34, wear=.42, rough_cast=.12, streaks=.3, touch=[((-.55, -1.45, 3.2), (.6, .1, .08), .7), ((1.4, -1.45, 3.25), (.08, .1, .14), .7)], marks=[((.33, -1.45, 4.72), (.06, .07, .06), .9), ((-1.44, -1.44, 3.12), (.05, .06, .07), .9)], stains=[((-.9, -.8, 4.75), (.2, .16, .04), .6)])),
                 'Black': (bakelite, dict(seed=q + 2, touch=[((-.55, -1.6, 4.42), (.14, .14, .14), 1.0), ((.95, -.45, 4.12), (.4, .08, .06), .8)])), 'Rubber': (bakelite, dict(seed=q + 3)), 'Steel': (bare_steel, dict(seed=q + 4, rusty=.15)),
                 'Face': (print_on, dict(base=(.66, .63, .52), seed=q, inks=[(ink, box, black, .95)], rough=.3, foxed=.25)), 'Paper': (print_on, dict(base=(.66, .62, .48), seed=q + 5, foxed=.3)), 'Milk': (lit, dict(rgb=(.8, .78, .7))), 'Tube': surface(clear_glass, clear=.45, seed=q + 6)}
     if name == 'GaugeCase':
@@ -206,17 +208,17 @@ def specs_for(name, s, q):
         m = [((-1.1, -.52, .5), (.08, .07, .2), .9), ((.5, -.54, .3), (.22, .06, .05), .9)] if not B else [((1.1, -.52, .75), (.07, .07, .16), .9), ((-.4, -.54, 2.93), (.15, .06, .05), .9)]
         return {'Green': (coat, dict(base=WGREEN, seed=q, tide=.62 if B else .55, marks=m, rust=[(-1.0, 2.88, .8, .05, .8), (1.0, 1.6, .5, .04, .7), (1.0, .32, .2, .06, .7)] if not B else [(1.0, 2.88, 1.1, .05, .8), (-1.0, 1.6, .7, .045, .7)], stains=[((-.3, -.53, 2.95), (.4, .06, .08), .5)] if not B else [((.45, -.53, 2.95), (.3, .06, .07), .5)], patch=((-.75, 2.9, .3, .1), (.1, .165, .14)) if B else None)),
                 'Dark': (coat, dict(base=WDARK, seed=q + 1, tide=.3, wear=.8)), 'Bolt': (nut, dict(seed=q + 2)), 'Brass': (yellow_metal, dict(seed=q + 3, green=[((.5, -.02, 2.4), (.23, .23, .1), .9), ((-.5, -.02, 2.4), (.23, .23, .1), .6)])),
-                'Bench': (coat, dict(base=(.055, .057, .056), seed=q + 4, gloss=.2, wear=.42, primer=(.1, .075, .05), stain=0, rough_cast=.08, dust=.3, lime=[((.86, .1, 3.2), (.4, .3, .05), .55)] if not B else [((.6, .22, 3.2), (.2, .3, .05), .6)], stains=[((-.45, -.5, 3.2), (.24, .2, .04), .5)], touch=[((0, -.69, 3.15), (.9, .05, .08), .5)])),
+                'Bench': (coat, dict(base=(.055, .057, .056), seed=q + 4, gloss=.2, wear=.42, primer=(.1, .075, .05), stain=0, rough_cast=.08, dust=.3, ring=[(.82, .24, 3.2, .345, .75)] if not B else [(.8, .22, 3.2, .4, .6)], stains=[((-.45, -.5, 3.2), (.24, .2, .04), .5)], touch=[((0, -.69, 3.15), (.9, .05, .08), .5)])),
                 'Pipe': (coat, dict(base=WPIPE, seed=q + 5, tide=.6, rust=[(-.5, 1.7, .6, .1, .7), (.5, 2.3, .4, .09, .6)], marks=[((.5, -.15, 1.76), (.16, .1, .06), .9)], grease=[((-.5, -.02, 2.3), (.18, .18, .1), .7)]))}
     if name == 'WashTableTop':
         box = (-1.2, 3.64, .76, .76); ink = dial_ink('AirDial' + s, [(-.82, 4.02, .33, ['0', '2', '4', '6', '8', '10'], 'LB SQ IN')], box, 1300)
         grip = [((x, -.3, 4.02), (.12, .12, .22), 1.0) for x in (-.28, .28)]
-        return {'Enamel': (coat, dict(base=WCREAM, seed=q, gloss=.22, primer=(.03, .035, .05), wear=.7, stain=.3, rough_cast=.08, marks=[((-.4 if B else .4, -.56, 3.27), (.07, .05, .04), .9)], grease=[((x, -.3, 3.28), (.13, .2, .1), .7) for x in (-.28, .28)])), 'Steel': (bare_steel, dict(seed=q + 1, rusty=.35)), 'Bolt': (nut, dict(seed=q + 2, base=WCREAM)),
+        return {'Enamel': (coat, dict(base=WCREAM, seed=q, gloss=.22, primer=(.03, .035, .05), wear=.7, stain=.3, rough_cast=.08, marks=[((-.485 if B else .485, -.575, 3.27), (.05, .05, .04), .9)], grease=[((x, -.3, 3.28), (.13, .2, .1), .7) for x in (-.28, .28)])), 'Steel': (bare_steel, dict(seed=q + 1, rusty=.35)), 'Bolt': (nut, dict(seed=q + 2, base=WCREAM)),
                 'Brass': (yellow_metal, dict(seed=q + 3, bright=[((.82, .0, 4.7), (.2, .2, .12), .5)], green=[((.82, .24, 3.3), (.32, .32, .1), .85), ((.82, .24, 4.6), (.28, .28, .05), .6), ((-.82, .3, 3.3), (.14, .14, .1), .7)])), 'Black': (bakelite, dict(seed=q + 4, touch=grip, base=(.03, .029, .027))),
                 'Face': (print_on, dict(base=(.66, .63, .52), seed=q, inks=[(ink, box, black, .95)], rough=.3, foxed=.3)), 'Cream': (coat, dict(base=WCREAM, seed=q + 5, gloss=.2, primer=(.03, .035, .05), wear=.6, stain=.3, rough_cast=.05, rust=[(1.13, 4.0, .4, .03, .8), (.51, 4.0, .25, .025, .7)], lime=[((.82, .5, 3.5), (.34, .06, .14), .5)])), 'Dark': (lit, dict(rgb=(.03, .02, .018))), 'Glass': surface(clear_glass, clear=.75, seed=q + 6)}
     if name == 'FilterPanel':
         im, box = panel_ink(); plates = [((s_ * 1.62 - .52 + dx, -.16, 1.36), (.2, .05, .06), .3) for s_ in (-1, 1) for _, dx in LAMPS]
-        return {'Cream': (coat, dict(base=WCREAM, seed=q, gloss=.34, wear=.3, rough_cast=.12, streaks=.5, primer=(.2, .16, .1), marks=[((2.6, -.14, -1.5), (.16, .05, .1), .9), ((-2.74, -.14, .7), (.05, .05, .14), .9)], rust=[(-1.62 - .52 + .28, .72, .5, .035, .6), (1.62 - .52 + 1.2, -.2, .4, .03, .6), (0, 1.32, .35, .04, .4)], stains=[((-.5, -.14, -1.55), (.8, .05, .14), .6), ((2.3, -.14, 1.5), (.5, .05, .12), .5)], touch=[((-2.54, -.14, .3), (.2, .04, .25), .25)])),
+        return {'Cream': (coat, dict(base=WCREAM, seed=q, gloss=.34, wear=.3, rough_cast=.12, streaks=.5, primer=(.2, .16, .1), marks=[((2.86, -.14, -1.66), (.12, .05, .08), .9), ((-2.74, -.14, .7), (.05, .05, .14), .9)], rust=[(-1.62 - .52 + .28, .72, .5, .035, .6), (1.62 - .52 + 1.2, -.2, .4, .03, .6), (0, 1.32, .35, .04, .4)], stains=[((-.5, -.14, -1.55), (.8, .05, .14), .6), ((2.3, -.14, 1.5), (.5, .05, .12), .5)], touch=[((-2.54, -.14, .3), (.2, .04, .25), .25)])),
                 'Green': (coat, dict(base=WGREEN, seed=q + 1, wear=.6, marks=[((-2.96, -.2, -1.72), (.16, .08, .12), .9), ((2.97, -.2, .4), (.05, .08, .2), .9)])), 'Bolt': (nut, dict(seed=q + 2)), 'Dark': (coat, dict(base=WDARK, seed=q + 3, gloss=.3, wear=.4, inks=[(im, box, cream, .95)])), 'Line': (coat, dict(base=(.03, .031, .03), seed=q + 4, gloss=.4, wear=.55, stain=0, primer=(.3, .26, .18))),
                 'Enamel': (coat, dict(base=(.6, .56, .43), seed=q + 5, gloss=.2, primer=(.03, .035, .05), wear=.55, stain=.3, rough_cast=.04, streaks=.2, inks=[(im, box, (.006, .006, .005), 1.5)], marks=[((-2.3, -.18, -1.1), (.05, .04, .05), .9), ((.92, -.18, .24), (.04, .04, .06), .9)])), 'Brass': (yellow_metal, dict(seed=q + 6, dull=.9)), 'Lens': (lit, dict(rgb=(.75, .74, .7)))}
     if name == 'FilterPanelBack':
@@ -296,8 +298,20 @@ def cull(p):
         if p.name == 'BreakerHandle': bmesh.ops.dissolve_degenerate(b, dist=.006 * STUD, edges=[e for e in b.edges if all(abs(v.co.z) > .73 * STUD for v in e.verts)]); b.faces.index_update()      # slivers at the plate's corners get no room on the texture
         me = bpy.data.meshes.new('cull'); b.to_mesh(me); me.calc_loop_triangles(); o = bpy.data.objects.new('cull', me); o['kind'] = 'wall' if p.kind == 'wall' or p.name.startswith('SamplePoint') and suf != '_Crate' else 'floor'
         gone = occluded_faces([o]).get(o, set()); b.faces.ensure_lookup_table(); dead = [b.faces[i] for i in gone if not (p.name == 'GaugeCase' and p.slots[suf][b.faces[i].material_index] == 'Face')]
+        if dead and '--dry' in ARGS: wrong(p, suf, b, dead)
         if dead: bmesh.ops.delete(b, geom=dead, context='FACES')
         bpy.data.objects.remove(o); bpy.data.meshes.remove(me)
+
+
+def wrong(p, suf, b, dead):
+    """A buried face is buried from both sides. One thrown away whose BACK looks out into the room was turned the wrong way: say so, bar.py only sees what is left."""
+    from mathutils.bvhtree import BVHTree
+    tree = BVHTree.FromBMesh(b); dirs = [Vector((math.cos(i * 2.4) * math.sqrt(1 - ((i + .5) / 24 - 1) ** 2), math.sin(i * 2.4) * math.sqrt(1 - ((i + .5) / 24 - 1) ** 2), (i + .5) / 24 - 1)) for i in range(48)]; area = {}
+    for f in dead:
+        c = f.calc_center_median(); out = sum(1 for d in dirs if d.dot(f.normal) < -.1 and d.y < .1 and tree.ray_cast(c - f.normal * 2e-5, d)[0] is None)
+        if out >= 6: k = p.slots[suf][f.material_index]; area[k] = area.get(k, 0) + f.calc_area() / STUD ** 2
+    for k, a in area.items():
+        if a > .004: log('TURNED', p.name + suf, k, '%.3f square studs' % a)
 
 
 def tally(p, when):
@@ -338,7 +352,7 @@ def look_works(res):
     m = bpy.data.materials.new('room'); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.1, .115, .095, 1); m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .6
     for nb in MATNB.values():
         k = nb.mat.name.split('_')[1]
-        if k in ('Glass', 'Water', 'Tube'): next(n for n in nb.N if n.type == 'BSDF_PRINCIPLED').inputs['Alpha'].default_value = .45 if k == 'Water' else .28
+        if k in ('Glass', 'Water', 'Tube', 'Stopper'): next(n for n in nb.N if n.type == 'BSDF_PRINCIPLED').inputs['Alpha'].default_value = (.9 if 'Raw' in nb.mat.name else .45) if k == 'Water' else .28
     def slab(size, at):
         me = bpy.data.meshes.new('s'); b = bmesh.new(); bmesh.ops.create_cube(b, size=1); bmesh.ops.scale(b, vec=Vector(size) * STUD, verts=b.verts); bmesh.ops.translate(b, vec=Vector(at) * STUD, verts=b.verts); b.to_mesh(me); b.free(); me.materials.append(m)
         o = bpy.data.objects.new('s', me); sc.collection.objects.link(o); return o
@@ -407,7 +421,7 @@ def show_baked():
         fbx = [f for f in os.listdir(folder) if f.endswith('.fbx')][0]; bpy.ops.import_scene.fbx(filepath=os.path.join(folder, fbx), use_image_search=False)
         for o in [o for o in bpy.data.objects if o not in old]:
             if o.type != 'MESH': continue
-            m = info[o.name.split('.')[0]]; T = m['texture_set']; soft = next((a for k, a in (('_Glass', .28), ('_Water', .45), ('_Tubes', .28)) if k in o.name), 1); key = (T, soft)
+            m = info[o.name.split('.')[0]]; T = m['texture_set']; soft = next((a for k, a in (('_Glass', .28), ('_Water', .45), ('_Tubes', .28)) if k in o.name), 1); soft = .9 if 'Raw_Water' in o.name else soft; key = (T, soft)
             if key not in mats:
                 x = mats[key] = bpy.data.materials.new(T); x.use_nodes = True; nt = x.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Alpha'].default_value = soft
                 def im(kind, data):

@@ -61,8 +61,8 @@ def table_body():
     # two pipes from the levers down into the floor, one from the glass through the back into the basin wall
     for x in (-.5, .5):
         p.cyl('Pipe', .13, 2.76, (x, -.02, 1.64), seg=14, bevel=0)
-        p.lathe('Pipe', [(.27, .24), (.27, .325), (.255, .34), (.12, .34)], (x, -.02, 0), seg=16)      # its bolts would sit behind the frame, nobody sees them
-        p.lathe('Pipe', [(.12, 1.685), (.2, 1.685), (.212, 1.7), (.212, 1.745), (.202, 1.755), (.202, 1.765), (.212, 1.775), (.212, 1.82), (.2, 1.835), (.12, 1.835)], (x, -.02, 0), seg=16)      # two flanges face to face
+             # its bolts would sit behind the frame, nobody sees them
+        p.lathe('Pipe', [(.12, 1.64), (.165, 1.645), (.18, 1.665), (.18, 1.845), (.165, 1.865), (.12, 1.87)], (x, -.02, 0), seg=16)      # a plain screwed socket
         p.lathe('Brass', [(.13, 2.255), (.2, 2.34), (.2, 2.54), (.13, 2.625)], (x, -.02, 0), seg=6)
     z = 1.0
     p.cyl('Pipe', .13, WALL - .05, (0, .05 + (WALL - .05) / 2, z), axis='Y', seg=14, bevel=0)
@@ -94,12 +94,12 @@ def table_top():
     # gauge: white dial in a deep case on a pipe (Thornton 1926)
     gx, gy, gz = -.82, .3, 4.02
     p.cyl('Brass', .05, .5, (gx, gy, t + .22), seg=8, bevel=0); p.cyl('Brass', .11, .08, (gx, gy, t + .04), seg=6, bevel=.01); p.cyl('Brass', .09, .09, (gx, gy, t + .36), seg=6, bevel=.01)
-    p.lathe('Black', [(0, .13), (.385, .13), (.42, -.13), (.42, -.18), (.35, -.19), (.34, -.12)][::-1], (gx, gy, gz), axis='Y', seg=sides(24))
+    p.lathe('Black', [(0, .13), (.385, .13), (.42, -.13), (.42, -.18), (.35, -.19), (.34, -.12)][::-1], (gx, gy, gz), axis='Y', seg=32)
     p.cyl('Face', .345, .02, (gx, gy - .12, gz), axis='Y', seg=sides(24), bevel=0)
     # sight glass (Walton 1927): brass ends, two guard rods, pale plate behind
     x, y = .82, .24
     p.lathe('Brass', [(.3, t), (.3, t + .06), (.24, t + .08), (.24, t + .2), (.27, t + .22), (.27, t + .28), (.2, t + .28)], (x, y, 0), seg=sides(16))
-    p.lathe('Brass', [(.2, t + 1.38), (.27, t + 1.38), (.27, t + 1.44), (.235, t + 1.49), (.19, t + 1.555), (.08, t + 1.6), (0, t + 1.6)], (x, y, 0), seg=sides(16))
+    p.lathe('Brass', [(.2, t + 1.38), (.27, t + 1.38), (.27, t + 1.44), (.255, t + 1.5), (.21, t + 1.555), (.14, t + 1.59), (.07, t + 1.605), (0, t + 1.608)], (x, y, 0), seg=sides(16))
     for s in (-1, 1): p.cyl('Brass', .022, 1.12, (x + s * .245, y - .06, t + .83), seg=6, bevel=0)
     p.box('Cream', (.74, .035, 1.2), (x, y + .3, t + .83), bevel=.012, seg=1)
     p.box('Dark', (.3, .012, .03), (x, y + .278, t + .52), bevel=0)                      # the marked line the float sinks to
@@ -139,15 +139,15 @@ def filter_panel():
     p.box('Line', (.07, .03, 2.72), (0, f - .01, -.06), bevel=.008, seg=1)                          # the main between the two rows
     for i in range(4): p.box('Line', (.5, .03, .035), (0, f - .012, -1.36 - .075 * i), bevel=.008, seg=1)   # the stair, at the near end
     for n, (x, z, s) in CELL.items():
-        frame_at(p, 'Line', 2.5, .7, [(0, .01), (0, -.02), (.01, -.03), (.035, -.03), (.045, -.02), (.045, .01)], x, f, z)            # the basin
+        frame_at(p, 'Line', 2.5, .7, [(0, .01), (0, -.022), (.0225, -.034), (.045, -.022), (.045, .01)], x, f, z)            # the basin
         p.box('Line', (.34, .03, .045), (s * .2, f - .012, z), bevel=.008, seg=1)
-        p.box('Enamel', (.56, .05, .56), (x - .92, f - .02, z), bevel=.014, seg=1)                         # number plate
-        for _, dx in LAMPS: p.lathe('Brass', [(.1, -.02), (.125, -.07), (.15, -.07), (.17, 0)], (x - .52 + dx, f, z + .05), axis='Y', seg=16)
+        p.box('Enamel', (.52, .05, .52), (x - .92, f - .02, z), bevel=.014, seg=1)                         # number plate
+        for _, dx in LAMPS: p.lathe('Brass', [(.1, -.02), (.125, -.07), (.15, -.07), (.17, 0)], (x - .52 + dx, f, z + .05), axis='Y', seg=18)
     for s in (-1, 1):
         for _, dx in LAMPS: p.box('Enamel', (.445, .03, .16), (s * 1.62 - .52 + dx, f - .012, 1.36), bevel=.008, seg=1)    # one word over each column of lamps
     for n, (x, z, s) in CELL.items():
         for name, dx in LAMPS:
-            p.part('_Lamp_%d_%s' % (n, name), 'lens, lit by the client'); p.lathe('Lens', [(0, -.112), (.045, -.106), (.08, -.075), (.1, 0)], (x - .52 + dx, f, z + .05), axis='Y', seg=14)
+            p.part('_Lamp_%d_%s' % (n, name), 'lens, lit by the client'); p.lathe('Lens', [(0, -.112), (.045, -.106), (.08, -.075), (.1, 0)], (x - .52 + dx, f, z + .05), axis='Y', seg=18)
     b = p.bm(''); bmesh.ops.delete(b, geom=[f for f in b.faces if f.normal.y > .5 or f.calc_center_median().y > -.139 and abs(f.normal.y) < .5 and (abs(f.calc_center_median().x) > 2.9 or abs(f.calc_center_median().z) > 1.7)], context='FACES')      # FilterPanelBack covers the sheet, the rest lies on it: faces nobody can see took a third of the texture
     p.main(); return metres(p)
 

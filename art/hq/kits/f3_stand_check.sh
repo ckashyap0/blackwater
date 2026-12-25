@@ -1,3 +1,4 @@
+while tasklist | grep -q "^blender.exe" || ! python C:/Users/chinm/blackwater/tools/studio/turn.py status | grep -q "^TURN: free"; do sleep 7; done   # quiet
 SP=C:/Users/chinm/AppData/Local/Temp/claude/s/895127657134/scratchpad
 D=C:/Users/chinm/Downloads/BlackWaterModels/BW3/f3_stand_dry; mkdir -p $D/_work $D/previews; touch $SP/start
 python art/hq/assemble.py art/hq/kits/f3_stand.py $SP/stand.py >/dev/null || exit 1

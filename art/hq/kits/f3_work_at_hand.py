@@ -73,7 +73,7 @@ def sample_board():
     fy = -.36
     p.sweep('Pipe', [(1.35, 0, 7.6), (1.35, fy + .12, 7.6), (1.35, fy, 7.48), (1.35, fy, 5.05)], .175, seg=26, miter=True)
     flange(p, 'Pipe', (1.35, -.04, 7.6), 'Y', .33); p.cyl('Pipe', .23, .16, (1.35, fy, 5.75), seg=12, bevel=.02)
-    p.sweep('Pipe', [(1.35, fy, 5.05), (1.35, fy, 4.72), (1.2, fy, 4.6), (-1.15, fy, 4.6)], .11, seg=8); p.cyl('Pipe', .135, .12, (-1.16, fy, 4.6), axis='X', seg=12, bevel=.02)      # its end is capped
+    p.sweep('Pipe', [(1.35, fy, 5.05), (1.35, fy, 4.78), (1.336, fy, 4.71), (1.296, fy, 4.65), (1.237, fy, 4.612), (1.17, fy, 4.6), (-1.15, fy, 4.6)], .11, seg=8); p.cyl('Pipe', .135, .12, (-1.16, fy, 4.6), axis='X', seg=12, bevel=.02)      # its end is capped
     # crate of bent wire for six bottles, on the floor under the trough
     p.part('_Crate', 'bottle crate, its own piece so the white outline of the board does not draw every wire')
     cx, cy, cw, cd, ch = -.95, -.72, 1.42, .98, .62
@@ -89,18 +89,18 @@ def sample_board():
 
 
 def lever(p, x, y, z, key='Brass'):
-    p.cyl(key, .085, .1, (x, y, z), seg=10, bevel=.015)
+    p.lathe(key, [(.085, -.05), (.085, .035), (.07, .05), (0, .05)], (x, y, z), seg=11)
     p.sweep(key, [(x, y, z + .03), (x, y - .2, z + .07), (x, y - .44, z + .1)], prof=[(-.06, -.02), (.06, -.02), (.06, .02), (-.06, .02)])
-    p.lathe(key, [(0, -.09), (.068, -.05), (.068, .05), (0, .09)], (x, y - .5, z + .105), axis='Y', seg=14)
+    p.lathe(key, [(0, -.09), (.05, -.075), (.07, -.035), (.07, .035), (.04, .08)], (x, y - .5, z + .105), axis='Y', seg=16)
 
 
 def sample_taps():
     p = mesh('SamplePointTaps', 1600); fy = -.36
     for i, x in enumerate((-.95, 0, .95)):
         p.cyl('Brass', .15, .1, (x, fy - .12, 4.6), axis='Y', seg=6, bevel=.012)
-        p.cyl('Brass', .09, .16, (x, fy - .24, 4.6), axis='Y', seg=10, bevel=0)
-        p.lathe('Brass', [(0, -.2), (.055, -.195), (.1, -.165), (.13, -.1), (.13, .1), (.1, .17), (.1, .205), (.085, .22), (0, .22)], (x, fy - .42, 4.6), seg=12)
-        p.sweep('Brass', [(x, fy - .5, 4.56), (x, fy - .66, 4.55), (x, fy - .73, 4.47), (x, fy - .74, 4.22)], .066, seg=8, lips=(.045, .05))
+        p.lathe('Brass', [(.09, -.08), (.09, .08)], (x, fy - .24, 4.6), axis='Y', seg=11)
+        p.lathe('Brass', [(0, -.2), (.095, -.17), (.13, -.1), (.13, .1), (.1, .17), (.1, .205), (.08, .222)], (x, fy - .42, 4.6), seg=12)
+        p.sweep('Brass', [(x, fy - .5, 4.56), (x, fy - .65, 4.55), (x, fy - .725, 4.475), (x, fy - .74, 4.22)], .066, seg=8, lips=(.045, .05))
         if i != 1: lever(p, x, fy - .42, 4.87)
     p.part('_Lever', 'TapLever1 / TapLever2: turns 90 degrees about its own upright stem')
     lever(p, 0, fy - .42, 4.87); AT['SamplePointTaps_Lever'] = ((0, fy - .42, 4.87), 'Z')
@@ -115,10 +115,10 @@ def plate(name, w, h, limit=60, y=-.19, z=5.3):
 def bottle(name, raw):
     """Four pieces: stopper and label, clear glass, water, and the black that settles in the raw one (it leans to the torch)."""
     p = mesh(name, 900)
-    p.lathe('Stopper', [(.055, .68), (.066, .735), (.05, .75), (.1, .765), (.1, .8), (.085, .81), (0, .81)], seg=14)
+    stop = lambda: p.lathe('Stopper', [(.055, .68), (.066, .735), (.05, .75), (.1, .765), (.1, .8), (.085, .81), (0, .81)], seg=14)
     p.sweep('Label', [(.1725 * math.sin(a), -.1725 * math.cos(a), .3) for a in np.linspace(-.9, .9, 10)], prof=[(-.001, -.11), (.001, -.11), (.001, .11), (-.001, .11)], ref=(0, 0, 1))
-    p.part('_Glass', 'clear'); p.lathe('Glass', [(.13, .0), (.17, .06), (.17, .5), (.162, .545), (.136, .585), (.097, .615), (.075, .65), (.075, .7), (.1, .715), (.09, .735)], seg=18)
-    p.part('_Water', 'clear'); p.lathe('Water', [(.128, .034), (.16, .064), (.16, .455), (.15, .465), (0, .465)], seg=16)
+    p.part('_Glass', 'clear'); stop(); p.lathe('Glass', [(.13, .0), (.17, .06), (.17, .5), (.162, .545), (.136, .585), (.097, .615), (.075, .65), (.075, .7), (.1, .715), (.09, .735)], seg=18)
+    p.part('_Water', 'clear'); p.lathe('Water', [(.128, .034), (.164, .064), (.164, .452), (.158, .46), (0, .46)], seg=18)
     if raw: p.part('_Black', 'turns about the foot of the bottle, about Y'); p.lathe('Black', [(.149, .06), (.149, .2), (.118, .23), (0, .216)], seg=14)
     p.main(); return metres(p)
 
@@ -173,12 +173,13 @@ def ped_scale():
 def gauge_case():
     p = mesh('GaugeCase', 900, kind='wall')
     plate_y(p, 'Case', roundrect(1.6, 1.1, .2, 6), -.34, -.03)
-    outer = roundrect(1.6, 1.1, .2, 6); steps = [(1.0, -.34), (.985, -.4), (.9, -.41), (.86, -.36), (.85, -.3)]
-    loft(p, 'Case', [[(x * k + (0 if k == 1 else math.copysign(0, x)), y, z * (1 - (1 - k) * 1.35)) for x, z in outer] for k, y in steps][::-1])
-    plate_y(p, 'Face', roundrect(1.37, .89, .13, 6), -.345, -.33)
-    for x in (-.86, .86):
-        for z in (-.36, .36): p.cyl('Case', .1, .06, (x, -.03, z), axis='Y', seg=8, bevel=.016); p.cyl('Bolt', .04, .05, (x, -.08, z), axis='Y', seg=6, bevel=0)
-        p.box('Case', (.16, .06, .16), (x * .93, -.03, .36), bevel=.014, seg=1); p.box('Case', (.16, .06, .16), (x * .93, -.03, -.36), bevel=.014, seg=1)
+    outer = roundrect(1.6, 1.1, .2, 6); steps = [(1.0, -.34), (.985, -.4), (.9, -.41), (.85, -.33)]
+    loft(p, 'Case', [[(x * k + (0 if k == 1 else math.copysign(0, x)), y, z * (1 - (1 - k) * 1.35)) for x, z in outer] for k, y in steps])      # front rim: turned the other way round it was thrown out as never seen
+    q = p.bm(); f = q.faces.new([q.verts.new((x, -.335, z)) for x, z in roundrect(1.37, .89, .13, 6)]); q.normal_update()
+    if f.normal.y > 0: f.normal_flip()
+    p._finish_faces([f], 'Face', None)
+    for x in (-.89, .89):       # one cast tab per bolt, running in under the case
+        for z in (-.36, .36): p.box('Case', (.26, .06, .2), (x * .955, -.03, z), bevel=0); p.cyl('Bolt', .04, .05, (x, -.08, z), axis='Y', seg=6, bevel=0)
     p.sweep('Brass', [(0, -.18, -.52), (0, -.18, -.74), (0, -.1, -.82), (0, 0, -.82)], .06, seg=8); p.cyl('Brass', .1, .1, (0, -.18, -.6), seg=6, bevel=.01)
     return metres(p)
 
@@ -188,12 +189,12 @@ def breaker_handle():
     plate_y(p, 'Steel', roundrect(.72, 1.5, .08, 2), -.05, 0)
     for x in (-.28, .28):
         for z in (-.66, .66): p.cyl('Bolt', .04, .03, (x, -.06, z), axis='Y', seg=6, bevel=0)
-    p.cyl('Steel', .22, .1, (0, -.1, 0), axis='Y', seg=16, bevel=.02)
+    p.lathe('Steel', [(.12, -.05), (.2, -.05), (.22, -.03), (.22, .05)], (0, -.1, 0), axis='Y', seg=24)
     slab_hole(p, 'Steel', .2, .26, .05, (-.03, -.05, .05, .05), pos=(.31, -.085, 0), bevel=0)          # lug with a hole for a padlock
     p.part('_Grip', 'BreakerHandle<i>: turns 180 degrees, down = off, up = on')
-    p.cyl('Black', .145, .16, (0, -.2, 0), axis='Y', seg=14, bevel=.02)
+    p.lathe('Black', [(0, -.08), (.125, -.08), (.145, -.06), (.145, .08), (0, .08)], (0, -.2, 0), axis='Y', seg=18)
     rings = []
-    for t, w, d in ((-.05, .1, .07), (.25, .075, .06), (.55, .09, .075), (.8, .1, .08), (.88, .06, .05)):
+    for t, w, d in ((-.05, .085, .034), (.25, .075, .06), (.55, .09, .075), (.8, .1, .08), (.88, .06, .05)):
         rings.append([(w * math.cos(k), -.24 - .1 * min(1, max(0, t) / .4) + d * math.sin(k), -t) for k in [TAU * j / 13 for j in range(13)]])
     loft(p, 'Black', [k[::-1] for k in rings]); b = p.bm()
     f = b.faces.new([b.verts.new(Vector(v)) for v in rings[-1][::-1]]); p._finish_faces([f], 'Black')
@@ -216,8 +217,8 @@ def comp_cabinet():
 
 
 def dial(p, x, y, z, r, a=.7):
-    p.lathe('Black', [(r, .0), (r, -.09), (r * .93, -.11), (r * .86, -.09), (r * .86, -.03)][::-1], (x, y, z), axis='Y', seg=24)
-    p.cyl('Face', r * .87, .02, (x, y - .03, z), axis='Y', seg=24, bevel=0)
+    p.lathe('Black', [(r, .0), (r, -.09), (r * .93, -.11), (r * .86, -.09), (r * .86, -.03)][::-1], (x, y, z), axis='Y', seg=36)
+    p.cyl('Face', r * .87, .02, (x, y - .03, z), axis='Y', seg=36, bevel=0)
     c, s = math.cos(a), math.sin(a); shift(plate_y(p, 'Black', [(u * c + v * s, v * c - u * s) for u, v in ((-.0075, -.05), (.0075, -.05), (.0025, r * .72), (-.0025, r * .72))], y - .052, y - .046), x, z); p.lathe('Black', [(0, -.016), (.014, -.014), (.02, 0), (.02, .012)], (x, y - .05, z), axis='Y', seg=10)      # a thin needle on its hub
 
 
@@ -234,7 +235,7 @@ def comp_unit():
     shift(plate_y(p, 'Black', roundrect(w - .1, .62, .05, 2), yf + .02, yf + .08), x0, z0 + 1.38)
     frame_at(p, 'Black', .98, .92, [(0, 0), (0, -.05), (.07, -.05), (.07, .3)], x0, yf + .06, z0 + .64)
     for s in (-1, 1): dial(p, x0 + s * .5, yf + .02, z0 + 1.4, .24, .75 if s > 0 else -.95)
-    p.lathe('Black', [(0, -.2), (.09, -.19), (.11, -.05), (.14, 0), (0, 0)], (x0, yf + .02, z0 + 1.42), axis='Y', seg=28)
+    p.lathe('Black', [(0, -.2), (.09, -.19), (.11, -.05), (.14, 0), (0, 0)], (x0, yf + .02, z0 + 1.42), axis='Y', seg=28); p.box('Face', (.016, .012, .07), (x0, yf - .177, z0 + 1.462), bevel=0)      # its white mark
     p.box('Steel', (.86, .22, .05), (x0, yf + .3, z0 + .27), bevel=.01, seg=1); p.box('Steel', (.86, .2, .03), (x0, yf + .3, z0 + .82), bevel=.008, seg=1)
     # recorder, its bed leaning to the reader
     rx, rw = .95, 1.02

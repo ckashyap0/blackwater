@@ -81,12 +81,12 @@ def stand_body():
     spin(p, C, [(.745, 0), (.745, .085), (.715, .12), (.585, .125), (.585, .25), (.55, .31), (.47, .36), (.4, .52), (.355, .7), (.394, .735), (.4, .768), (.337, .835)], 28)
     ring_bolts(p, B, 6, .655, .12, TAU / 12)
     fluted(p, C, .335, .272, .82, 2.46)
-    spin(p, C, [(.27, 2.44), (.312, 2.47), (.312, 2.53), (.288, 2.556), (.35, 2.66), (.455, 2.75), (.468, 2.826), (.446, 2.848), (.33, 2.93)], 21)
+    spin(p, C, [(.27, 2.44), (.312, 2.47), (.312, 2.53), (.29, 2.558), (.455, 2.75), (.468, 2.826), (.446, 2.848), (.33, 2.93)], 21)
     p.lathe(C, [(.2, -.45), (.345, -.44), (.53, -.42), (.558, -.392), (.558, -.3), (.525, -.262), (.525, .36), (.485, .4), (0, .41)], (0, 0, 3.3), axis='Y', seg=28)
     face_bolts(p, B, 6, .455, -.42, 3.3); neck(p, C, s, -.44)
     dome(p, s, 3.8, .27)
-    out, inn = arch(.5, 4.12, 5.34, 10), arch(FACE_W - .005, 4.175, 5.285, 10); frame(p, G, out, inn, .095, .19)
-    flat_y(p, C, arch(.499, 4.121, 5.339, 10), .19, 1)
+    out, inn = arch(.5, 4.12, 5.34, 14), arch(FACE_W - .005, 4.175, 5.285, 14); frame(p, G, out, inn, .095, .19)
+    flat_y(p, C, arch(.499, 4.121, 5.339, 14), .19, 1)
     p.sweep(C, [(0, .3, 3.7), (0, .36, 3.95), (0, .33, 4.2), (0, .22, 4.42)], radius=.075, seg=11)
     frame(p, G, at(oval(.455, .235), 0, 2.02), at(oval(.405, .19), 0, 2.02), -.4, -.285); flat_y(p, C, at(oval(.454, .234), 0, 2.02), -.285, 1)
     loft(p, C, [[(x, y, z + 1.38) for x, z in oval(a, b, 14)] for a, b, y in ((.25, .07, -.26), (.305, .12, -.328), (.305, .12, -.352), (.285, .1, -.37))]); flat_y(p, C, at(oval(.285, .1, 14), 0, 1.38), -.37, -1)      # its lip stands in front of the ribs, so its edge is a clean line
@@ -95,8 +95,8 @@ def stand_body():
 
 def stand_wheel():
     p = piece('PedestalWheel', 1600, 'hand', ''); K, R = 'Wheel', 'Rim'
-    p.torus(R, .75, .075, (0, W0, Z0), axis='Y', seg=35, side=10)
-    prof = ((.135, .078, .075, .002), (.3, .054, .048, .028), (.42, .049, .043, .032), (.495, .05, .043, .029), (.56, .052, .044, .022), (.61, .057, .047, .014), (.655, .072, .05, .007), (.69, .096, .053, .002), (.745, .135, .055, 0))
+    p.torus(R, .75, .075, (0, W0, Z0), axis='Y', seg=39, side=10)
+    prof = ((.135, .078, .075, .002), (.3, .054, .048, .028), (.43, .049, .043, .032), (.55, .051, .044, .023), (.61, .055, .049, .014), (.655, .063, .054, .007), (.69, .074, .06, .002), (.745, .085, .066, 0))
     for i in range(5):          # one soft S-bow, rings closest where it bends most. The last ones turn to face the rim, so the spoke spreads into the steel all round and shows no end
         a = TAU * i / 5 + TAU / 4; rings = []; path = lambda r: (lambda b: (math.cos(b) * r, math.sin(b) * r))(a + .27 * math.sin((r - .13) / .59 * math.pi) if r < .72 else a - .27 * math.pi / .59 * (r - .72))
         for r, w, t, dy in prof:
@@ -104,7 +104,7 @@ def stand_wheel():
             m = min(1, max(0, (r - .56) / .1)); m = m * m * (3 - 2 * m); c, n = c * (1 - m) + x / r * m, n * (1 - m) + z / r * m; q = math.hypot(c, n); c, n = c / q, n / q
             rings.append([(x - n * w * math.cos(k), W0 + dy + t * math.sin(k), Z0 + z + c * w * math.cos(k)) for k in [TAU * j / 8 for j in range(8)]])
         loft(p, K, [k[::-1] for k in rings])
-    p.lathe(K, [(.07, -.15), (.11, -.148), (.155, -.13), (.178, -.1), (.182, .1)], (0, W0, Z0), axis='Y', seg=19); p.lathe('Brass', [(0, -.178), (.05, -.172), (.085, -.15), (.092, -.12)], (0, W0, Z0), axis='Y', seg=11)
+    p.lathe(K, [(.075, -.15), (.155, -.13), (.178, -.1), (.182, .1)], (0, W0, Z0), axis='Y', seg=19); p.lathe('Brass', [(0, -.178), (.05, -.172), (.085, -.15), (.092, -.12)], (0, W0, Z0), axis='Y', seg=11)
     return metres(p)
 
 
@@ -112,8 +112,8 @@ def stand_scale():
     p = piece('PedestalScale', 400, 'hand', ''); G = 'Brass'
     flat_y(p, 'Scale', arch(FACE_W + .005, *FACE_Z, 14), .15, -1); flat_y(p, 'Plate', at(oval(.41, .195), 0, 2.02), -.385, -1)
     p.part('_Pointer', 'slides .6 studs with the brass spindle, OPEN at the top')
-    p.lathe(G, [(.046, 3.5), (.046, 4.78), (.06, 4.8), (.062, 4.83), (.045, 4.86), (0, 4.87)], seg=11)
-    plate_y(p, G, [(-.25, 4.72), (-.09, 4.68), (.07, 4.665), (.07, 4.775), (-.09, 4.76)], .03, .058); p.lathe(G, [(0, -.075), (.055, -.07), (.075, -.05), (.075, .02)], (0, .0, 4.72), axis='Y', seg=12)      # points at the marks only, so it never covers a word
+    p.lathe(G, [(.046, 3.5), (.046, 4.78), (.06, 4.8), (.064, 4.825), (.053, 4.852), (.03, 4.87), (0, 4.876)], seg=16)
+    plate_y(p, G, [(-.25, 4.72), (-.09, 4.68), (.03, 4.672), (.03, 4.768), (-.09, 4.76)], .03, .058); p.lathe(G, [(0, -.077), (.034, -.072), (.06, -.055), (.075, -.03), (.075, .02)], (0, .0, 4.72), axis='Y', seg=20)      # points at the marks only, so it never covers a word
     p.main(); return metres(p)
 
 

@@ -1,5 +1,11 @@
 # R60: painting batches 3 and 4, where it stands (24 December, 5:05 PM)
 
+## State 25 Dec, 5:50 AM
+- Critic try 2 (16 pictures, handle included): column, cabinet and panel back pass; the other 11 parts miss their grade. All its larger points are worked in, dry checks inside every limit, nothing baked or looked at since.
+- Real fault found on the way: the gauge case's front rim was missing in every bake (its faces pointed the wrong way, so `cull` threw them out before bar.py could see them). Fixed, and the dry run now prints `TURNED <piece> <surface> <square studs>` when a thrown-out face looks out into the room. Proven with the wrong rim on purpose; no other kit in f3_works_paint reports one.
+- The raw water piece `_Water` is meant nearly solid: Transparency about .1 in the game (clear bottle about .55). The stopper now belongs to `_Glass`.
+- Blender order from the lead: drive, floor4-build, yard, floor3, inside; one at a time, none while someone plays. Next here: quick previews (`%TEMP%/look.sh Sets --quick`, `f3_stand_check.sh --look`), look, then `f3_paint_run.sh` bake, bar, show for all eight, then critic try 3 (the last), then one sheet to the lead with the remaining faults named.
+
 ## State 25 Dec, 2:45 AM
 - Critic try 1 (pictures only): only the lamp panel's back passed. Its faults are worked into the kits in 023c176: trough front, black raw water, spoke ends, scale words and pointer, maker's plate, table pipes, needles, white crust, door handles. Shapes checked dry, previews looked at.
 - 2:42 AM: all eight kits baked again, bar.py 0 failed on each (point 27, lab 27, stand 67, table 61, panel 41, gauge 23, handle 26, bottles 25). 16 new pictures in BW3/f3_show/previews, NOT looked at yet. Stopped there at 87% usage.
