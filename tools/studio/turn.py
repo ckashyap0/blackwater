@@ -47,8 +47,15 @@ class Locked:
 
 
 def load():
-    if STATE.is_file():
-        return json.loads(STATE.read_text(encoding="utf-8"))
+    for _ in range(40):
+        if not STATE.is_file():
+            break
+        try:
+            return json.loads(STATE.read_text(encoding="utf-8"))
+        except PermissionError:  # Windows refuses the read for a moment while another session replaces the file
+            time.sleep(0.05)
+    else:
+        raise SystemExit("The turn file cannot be read. Try again.")
     return {"holder": None, "line": [], "log": []}
 
 

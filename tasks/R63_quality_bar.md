@@ -119,6 +119,15 @@ This covers every model, script, sound, light, word and movement added by `R60_f
 | LightTowerFrame | machine | 11,000 | no | R55 | Tyres with tread, ring hitch, four screw jacks, leaf springs |
 | LightTowerMast | machine | 5,000 | yes | R55 | Lattice, a hand winch with its cable |
 | LightTowerHead | large | 5,500 | yes | R55 | Two more lattice sections, four tipped lamp cases on a crosshead |
+| GatePier | machine | 1,500 | yes | R65 | Cast concrete with a day joint, cap with a drip groove, a broken corner with the bar showing |
+| GatePierTop | large | 700 | yes | R65 | Upper lift from the day joint at 9 studs, cap with a drip groove |
+| GateSignalHead | machine | 2,500 | yes | R65 | Three ribbed round lenses in deep hoods, cast case, bracket, cable entry |
+| GateSignalHeadB | machine | 2,500 | yes | R65 | As GateSignalHead with its own paint, on the same sheet |
+| GateHingeE | machine | 1,050 | yes | R65 | Plate with two rows of bolts, two lugs, a short pin with a washer and split pin |
+| GateHingeW | machine | 1,050 | yes | R65 | As GateHingeE, the other hand |
+| GateTrack | machine | 900 | yes | R65 | Cast sill flush for cars, wheel ruts, centre stop with the drop bolt socket |
+| GateSignBoard | hand | 500 | yes | R65 | Steel plate on two rails, one loose corner with a hard fold, text readable from the car |
+| GateReader | hand | 2,000 | no | R65 | Keypad with real keys, swipe slot, rain hood, conduit |
 
 ## Repainted, not rebuilt (E1)
 These keep their shape and get new surfaces. **The class, triangle limit and gate 3 apply to them like to any new model.**

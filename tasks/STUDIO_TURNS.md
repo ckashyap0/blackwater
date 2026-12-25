@@ -42,11 +42,17 @@ Ryan's agent works from Ryan's PC, so it is not in this line. It saved v1802 and
   - Hall light: **done**, the new, darker version is on for players since v1968, real solo chase played. Off switch: workspace attribute `BWHallLook` = false. Never write main's `FiltrationController` over the live one before floor3's branch is merged.
   - Floor 4 machines C1 to C3 and the pump knob: approved, paint them (floor4-build, offline).
   - Floor 3 batches 3 and 4: paint them after the game pictures (floor3). The lead gives the go before they stay on the live floor.
-  - Filter stand: three new shapes A, B, C in one picture. The lead picks if Chinmay has not when all other paint is done.
+  - Filter stand: **Chinmay picked shape A** (24 December, about 5:10 PM; `R63_bar/stand_abc.jpg` on floor3's branch). floor3 finishes and paints it with batch 3. OPEN, SHUT and the number plate at least as large as on the old stand.
   - Black water: old look stays until Chinmay has seen the game pictures.
   - Yard truck: **done**, v1971, seen in Play (`R63_bar/truck_wheels_before_after.jpg`).
-- **Studio line:** floor3 (one blackout picture), motion (why Floor 3 shows twice the triangles of 23 December). **Blender:** one bake at a time, floor3 and floor4-build take turns, none while frame times are read.
-- **Last save by us: v1971** (yard, 4:50 PM: truck repaired, hall light on, old Floor 3, not published). v1930 to v1962 are not from our sessions.
+- **Studio line:** floor3 (one blackout picture), motion (after the reset: Studio restart and the triangle count again). **Blender:** one bake at a time, floor3 and floor4-build take turns, none while frame times are read.
+- **Usage, 24 December, 5:55 PM: 90% reached, everything paused until 7:20 PM.** Chinmay had allowed 90% ("Until 90"). The override list is empty, the normal rule applies after the reset. lead, floor3 and floor4-build are on the resume list. Work order after the reset:
+  1. motion (the lead wakes it): the Studio restart at 5:34 PM did not help, Floor 3 still shows twice the triangles. Next: `wall_test.luau` in an empty baseplate with a few hundred meshes, then a separate copy of v1917, then the published game (end of `R61_frame_rate_and_room_light.md`). Settle this before publishing.
+  2. floor4-build: the SET lever and the new, lighter dial mark are baked. Look at the mark by torch from 6 studs, radio knob check, then the critic and the picture beside the old windows.
+  3. floor3: paints batch 3 with stand A, then batch 4. One bake at a time with floor4-build.
+- **Ryan's agent, 24 December, 6 PM** (8d153bd, in the note on main): works on Floor 4 tonight (lift scene, scares, lights, new walls and signs) and on the interact system. **Do not touch `InteractionService`, the client interaction controller or prompt points until their finish note.** `BW_PlayLock` counts only for the agents on Ryan's PC, so our Studio may play. They may save this evening: before grey or painted test models go into the place, write it in that note first, and write it again when they are out.
+- **New order from Chinmay, 24 December, 8:30 PM: `R65_drive_loading_yard.md`** (car and first skip, second skip and black shades, loading and 60 fps, yard, inside of the yard buildings). Studio line: short script jobs first (arrival, drive), then motion, then art. Bakes: floor3 and floor4-build first.
+- **Last save by us: v1973** (floor3, 4:57 PM: hall light on, truck repaired, old Floor 3, not published). v1930 to v1962 are not from our sessions.
 - **Black water seen in the game** (`R63_bar/batch2_in_game.jpg` on floor3's branch). The lead asked Chinmay: should players get the new look? Old look until the answer.
 - The normal usage rule applies. 24 December, 4 PM: 5-hour 21%, weekly 22%.
 - **Our Studio may play today.** Chinmay said yes on 24 December, about 3:40 PM, while Ryan's agents hold `workspace.BW_PlayLock` (3 since 2:00 PM). Leave that lock as it is. Order: motion (hall light picture), then floor3 (black water old and new, grey batches 3 and 4 in, played, out again).

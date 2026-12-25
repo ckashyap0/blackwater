@@ -99,3 +99,16 @@ Found 24 December 2026. A line counts only if I looked at the photo itself.
 | 2 | [Signal panel, R.C. Harris works, Toronto](https://www.geekygirlengineer.com/2016/05/30/r-c-harris-water-treatment-plant/) (Canadian) | photo 2016 | **Numbers that light up**, one round glass per machine in a brass ring, laid out in rows, read from across a hall |
 
 **No photo backs:** three lamps per filter, their words, and the six filters drawn as basins.
+
+## Yard gate and way in (R65): GatePier, GateLeaf, GateSignalLamp, entrance front
+Looked at on screen on 25 December, nothing downloaded.
+
+| Photo | Year | What it gives |
+|---|---|---|
+| [Colne Valley Water Company treatment plant, front, Bushey Heath](https://historicengland.org.uk/images-books/photos/item/BL51146), British | 1957 to 1959 | The best match in age (our works opened in 1962): square gate piers with flat caps, low open gates, railings, a tall plain brick front with a grid of windows over a small door and steps, long low wings, a lamp post at each side |
+| [Blackridge water works gates](https://commons.wikimedia.org/wiki/File:Blackridge_Water_Treatment_Works_-_geograph.org.uk_-_402236.jpg), British | 2007 | Two high piers, tall framed double gate behind a low tube gate, braced end posts |
+| [Blackridge water works fence](https://commons.wikimedia.org/wiki/File:Blackridge_water_treatment_works_-_geograph.org.uk_-_1331741.jpg), British | 2009 | Posts with bent-over tops, spacing, how the ground grows into the fence |
+| [Level crossing gate lamp](https://commons.wikimedia.org/wiki/File:Level_crossing_gate_lamp_-_geograph.org.uk_-_7058721.jpg), British | 2022 | Ribbed red lens in a pale rim with four screws, small roof, box foot, clamp |
+| [Swithland waterworks gates](https://commons.wikimedia.org/wiki/File:Entrance_gates,_Swithland_Reservoir_Waterworks_(geograph_7415585).jpg), British | 2023 | Brick bond, stone bands and wear on piers. Older and more ornate than ours: material only |
+
+[UNCLEAR] Still missing: real sizes in cm, a gate lamp dated 1975 or earlier (this one has a modern case, take the lens and proportions only), hinge and track close-ups. Gate 1 of the bar is not passed for GateSignalLamp, GateHinge and GateTrack.
