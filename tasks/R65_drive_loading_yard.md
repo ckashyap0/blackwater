@@ -139,3 +139,7 @@ The usage lines (75% and 85%) are off for the running jobs: yard, inside, drive,
 - **Blender, one at a time, now instead of after 3:20 PM:** inside (workbench, has it), yard (crumbled corner, then the full bake), drive (car). Each looks for a running Blender first and tells the next one when it is through.
 - **motion:** the fps measurement comes when Blender is quiet. The lead calls.
 - **This is no answer about who owns car, drive, skip button and yard.** Saves there stay on hold.
+
+## 25 December, 4:50 PM: Ryan's order on the skip buttons, and the new Floor 3 start
+- **Both skip buttons have their old look again (e018be2, Ryan's order).** The large touch plate `Touch` is gone, the fade and vote fixes stay, `ArrivalDrive` no longer sets `EHWarmHold`. The branches of drive and arrival still hold the plate: when they are merged, keep main's `ArrivalDrive` and `ArrivalController`.
+- Lead played Ryan's new Floor 3 start twice: checks 26 of 26, one bug (`F3Beats.Hush` line 30), reported in the note for Ryan's agent. It is their file, we do not fix it.
