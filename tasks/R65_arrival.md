@@ -105,3 +105,10 @@ The lead tells yard and inside about the floor.
 2. The dark hall walls: arrival fixes them itself. Details at the end of `tasks/R65_drive_loading_yard.md` on main, read them first.
 3. Side doors. 4. Phone size. 5. Code review of the server change.
 Then the rest of "Open" in section 7 (wider floor scan, rain at the front opening, ten times in and out, controller, late join).
+
+## 9. After the reset (25 December, 12:35 AM)
+- Floor scan done (`overlay_scan.luau`, whole yard with buildings and gatehouse): no other old floor under a newer surface.
+- Hall lamps at the top level, one group on at a time (`hall_groups.py`, level untouched): of 67 on the floor, 54 come from the two lamps of `02_ShaftHeadHouse.Lamps` outside, shining through the roof. The hall's nine lamps add little. Everything outside a cone is pure black: there is no fill light.
+- To prove next: the same test at level 10. If that leak lights walls and ceiling there, stop the leak, then light the hall with its own lamps and a soft fill. The lead was asked about 02 before any change.
+- Code review of the skip done. `FloorReadyGate` (used by ElevatorService, Ryan's agent) was missing in git: live text pulled.
+- In the Studio line. The graphics level stays 21 until drive has released.
