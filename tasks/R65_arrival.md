@@ -128,3 +128,4 @@ Then the rest of "Open" in section 7 (wider floor scan, rain at the front openin
 3. After the lead's yes: Edit with backup, `ride.py`, front pictures, save.
 4. Graphics mode back to Automatic at the very end of the level tests, by hand in the Play menu (Esc, Settings, Graphics Mode), then read `SavedQualityLevel` in Edit: it must say Automatic. Tell motion.
 5. Side doors (z -34, x -24 and x 39), gatehouse, phone size.
+- Told `inside` (12:40 AM, provisional): seven lamps stay in place, light at y 117.45 under a rim at 117.5, their new shade with CastShadow off. `inside` touches no light and waits for my final numbers (positions, count, angle, range, CastShadow): send them with the "done" report, and before saving if a lamp moves.
