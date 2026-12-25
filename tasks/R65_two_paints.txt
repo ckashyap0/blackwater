@@ -1,0 +1,52 @@
+25 parts with more than one surface
+
+DIFFERENT .Level4.Dressing.RecordsOffice.WallTelephone.WallUnit_Body 94955487656187,77290745841358
+
+DIFFERENT .Level4.Dressing.CorridorServices.WallTelephone.WallUnit_Body 94955487656187,77290745841358
+
+DIFFERENT .Level4.Dressing.CorridorServices.WallTelephone.WallUnit_Body 77290745841358,94955487656187
+
+DIFFERENT .Level4.Dressing.CorridorServices.WallTelephone.WallUnit_Body 94955487656187,77290745841358
+
+DIFFERENT .Level4.Dressing.CorridorServices.WallTelephone.WallUnit_Body 94955487656187,77290745841358
+
+DIFFERENT .Level4.Dressing.BreakRoom.WallTelephone.WallUnit_Body 77290745841358,94955487656187
+
+DIFFERENT .Level5.MaintenanceZones.WestServiceRun.DiagnosticTerminal.Term4_Keys 130614994222835,72650003195926
+
+DIFFERENT .Level5.MaintenanceZones.EastCorridorServices.DiagnosticTerminal.Term4_Keys 130614994222835,72650003195926
+
+DIFFERENT .Level5.MaintenanceZones.GalleryPumpPlant.DiagnosticTerminal.Term4_Keys 72650003195926,130614994222835
+
+DIFFERENT .Level5.MaintenanceZones.GalleryPumpPlant.DiagnosticTerminal.Term4_Keys 72650003195926,130614994222835
+
+DIFFERENT .Level5.MaintenanceZones.SouthCorridorServices.DiagnosticTerminal.Term4_Keys 72650003195926,130614994222835
+
+DIFFERENT .Level5.MaintenanceZones.SouthCorridorServices.DiagnosticTerminal.Term4_Keys 72650003195926,130614994222835
+
+DIFFERENT .Level5.MaintenanceZones.ElectricalSwitchroom.DiagnosticTerminal.Term4_Keys 130614994222835,72650003195926
+
+DIFFERENT .Level5.MaintenanceZones.WorkshopServices.DiagnosticTerminal.Term4_Keys 72650003195926,130614994222835
+
+DIFFERENT .Level5.PropCollections.JanitorCloset.MopSink.MopSink_Hose 107104187328816,134151886802581
+
+DIFFERENT .Level5.PropCollections.MaintenanceAccess.WallTelephone.WallUnit_Body 94955487656187,77290745841358
+
+DIFFERENT .Level5.PropCollections.MaintenanceAccess.ToolShadowBoard.ToolBoard_Steel 129139767905462,85535196465164
+
+DIFFERENT .Level5.PropCollections.PumpWorkshop.WorkshopToolBoard.ToolBoard_Steel 85535196465164,129139767905462
+
+DIFFERENT .Level5.PropCollections.ArrivalJunction.WallTelephone.WallUnit_Body 77290745841358,94955487656187
+
+DIFFERENT .Elevator.Doors.RightLeafVisual.DoorR_Trim ?,105065701211908
+
+DIFFERENT .Elevator.Doors.LeftLeafVisual.DoorL_Trim 105065701211908,?
+
+DIFFERENT .SurfaceYard.16_Approach.Checkpoint.Gatehouse.Kiosk_Metal 129139767905462,128657164283858
+
+DIFFERENT .SurfaceYard.04_PumpHouse.PumpSkid.PumpSkidBW.PumpSkid_Rail 129139767905462,121455748862814
+
+.SurfaceYard.16_Approach.Checkpoint.Gatehouse.StallInterior.Prop_CRT_BackPanel same x2
+
+.SurfaceYard.16_Approach.Checkpoint.Gatehouse.StallInterior.Stall_Phone same x2
+

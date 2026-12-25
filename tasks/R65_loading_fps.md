@@ -98,3 +98,28 @@ Its gain is not known. It needs a real phone before and after.
 3. Same Studio turn, after the shadow test (lead, new order): the yard's doubled textures. `pack_built.py`, then `tools/studio/r65/tex_swap.py swap` (undo: `undo`, old ids in `R65TexWas`, old surfaces in `BackupR65.YardTexDoubles`), then `WarmHolders.Build()`, else the old pictures are still loaded in advance. Look at every changed surface in Play at level 10 and 21. No save before the lead's yes.
    - Yard holds 18 copies too many that can go (all four maps equal at 64 x 64). Two more are worn as shared materials (WoodWorn, PaintRed): left. Three swaps would save the yard nothing: left.
 4. Floors 5, 4 and 3: doubled textures later, one floor at a time.
+
+## Studio turn, 25 December, 06:44 to 07:45 AM (nothing saved yet)
+**Shadows of the 252 parts off (tested on the player's screen only, not in the place).** Calm reading at level 21 (`shadow_pass.py`), with / without / with again:
+
+| Spot | Shadow triangles (M) | ms per frame |
+|---|---|---|
+| Lift landing | 4.06 / 3.49 / 4.06 | 25.2 / 25.5 / 25.8 |
+| Lift front | 3.30 / 3.06 / 3.29 | 21.3 / 21.4 / 21.2 |
+| Gate plaza | 4.01 / 3.71 / 3.97 | 24.1 / 23.6 / 23.4 |
+| Middle | 3.44 / 3.09 / 3.41 | 23.3 / 22.6 / 23.0 |
+| End of drive | 5.24 / 4.75 / 5.22 | 26.4 / 26.0 / 26.1 |
+| Site fence from the road | 3.54 / 3.24 / 3.69 | 25.1 / 24.1 / 26.1 |
+
+- 7 to 14% fewer shadow triangles. Time per frame: no gain that stands clear of the noise (spots differ by up to 1 ms between the two "with" runs). It does not bring 60 fps.
+- The 2,380 "nolamp" parts alone: 2 to 5% fewer shadow triangles, no clear gain in time. Leave them.
+- The first test (`shadow_ab.py`) read each state right after switching; its numbers rise with every switch, so do not use them. No calm reading was made at level 10.
+- Pictures: `r65_pictures/shadow_level21.jpg`, `shadow_level10.jpg`. No difference seen, site fence included. Two pairs are spoiled by lightning (end of drive at 21, middle at 10); each spot has a clean pair at the other level.
+
+**Yard's doubled textures: swapped in the open place, NOT saved.** 66 parts, 18 texture sets fewer in the yard, every new surface has a built pack. 57 surfaces photographed before and after at levels 21 and 10 (`yard_textures_level21.jpg`, `yard_textures_level10.jpg`): no white surface, no change that comes from the swap. Undo: `tex_swap.py undo` (used once, 66 of 66 back).
+- The larger numbers in the sheets are lightning, rain, Hale moving, and the pump railing (next point).
+- In two runs the screen went black at level 10. My test character had fallen through the ground (y -502). With it held still: 3 minutes bright, with and without the swap (`light_probe.py`). That the fall was the cause is likely, not proven.
+
+**New fault found: 25 parts carry TWO paints** (list: `R65_two_paints.txt`, tool `two_paints.luau`). Which one shows changes from playtest to playtest: the yard's pump railing was yellow in some runs and white in others, also with the swap undone (`r65_pictures/two_paints_railing.jpg`). 24 of the 25 have two different paints, the gatehouse phone has the same one twice. They sit on Floor 4 (6 wall telephones), Floor 5 (13), the lift doors (2) and the yard (4). Only the railing was seen changing. Fix: keep the right paint, remove the other, after a look at each kind. Not done.
+
+**Graphics mode** is Automatic again (all three values read in Edit). The way: `graphics_auto.py` on arrival's branch.
