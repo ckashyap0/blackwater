@@ -315,7 +315,7 @@ def chrome():
         if f > 0: path = list(reversed(path))
         p.strip(c, path, [(a, d) for a, d in prof], (0, 1, 0), caps=True)
         for sx in (-1, 1):
-            p.bx(c, (sx*1.52-.12, 1.02, z-.04), (sx*1.52+.12, 1.78, z+.2*f), .07, 3)
+            p.bx(c, (sx*1.52-.12, 1.17, z-.04), (sx*1.52+.12, 1.8, z+.2*f), .07, 3)   # (R65: no lower than the bumper, the ends hung under it like loose stubs)
     for sx in (-1, 1):
         s = lambda y, z, d=0: (sx*(side_x(y, z)+d), y, z)
         for a, b in ((-3.86, -2.62), (-2.5, .66), (.78, 3.98)):  # rubbing strip broken at each shut line
@@ -332,8 +332,8 @@ def chrome():
             p.disc_x(c, (sx*(x+.02), 2.42, z+.64), [(.05, 0), (.05, .03), (.02, .04), (0, .035)], sx, 12)
         p.rod(c, [(sx*3.13, 3.1, -2.2), (sx*3.3, 3.22, -2.24), (sx*3.45, 3.32, -2.26)], .03, 8)        # mirror stalk and shell
         p.bx(c, (sx*3.38, 3.2, -2.38), (sx*3.9, 3.56, -2.2), .075, 3)
-        q = (sx*2.42, 2.13, -7.74)                               # headlamp rim
-        p.disc_z(c, q, [(.36, .0), (.36, .1), (.345, .155), (.31, .165), (.295, .12)], -1, 32)
+        # headlamp ring: stands on the backing, its lip .09 in front of the lens (R65: the lens used to stick out of it)
+        p.disc_z(c, (sx*2.42, 2.13, -7.675), [(.36, .0), (.36, .2), (.352, .247), (.335, .265), (.316, .252), (.306, .2)], -1, 32)
         p.strip(c, [(sx*(2.72+a), 2.05+b, 7.93) for a, b in round_poly([(-.24, -.37), (.24, -.37), (.24, .37), (-.24, .37)], .07, 3)],
                 [(-.03, -.035), (.03, -.035), (.03, .035), (-.03, .035)], (0, 0, 1), closed=True)
     p.strip(c, [(a, 2.08+b, -7.84) for a, b in round_poly([(-1.88, -.4), (1.88, -.4), (1.88, .4), (-1.88, .4)], .06, 3)],
@@ -362,7 +362,11 @@ def trim():
         path = [(-3.0, 1.42, z-.1*f), (-1.68, 1.42, z)], [(-1.36, 1.42, z), (0, 1.42, z+.02*f), (1.36, 1.42, z)], [(1.68, 1.42, z), (3.0, 1.42, z-.1*f)]
         for seg in path:
             p.strip(r, seg, [(-.03, -.06), (.03, -.05), (.03, .05), (-.03, .06)], (0, 1, 0), caps=True)
-        for sx in (-1, 1): p.bx(k, (sx*1.5-.1, 1.3, min(7.7*f, 8.2*f)), (sx*1.5+.1, 1.5, max(7.7*f, 8.2*f)), .02, 1)
+        for sx in (-1, 1): p.bx(k, (sx*1.5-.1, 1.3, min(7.7*f, 8.29*f)), (sx*1.5+.1, 1.5, max(7.7*f, 8.29*f)), .02, 1)
+        for sx in (-1, 1):                                       # (R65) stays from the wing to the bumper's wrapped ends
+            x = side_x(1.42, 7.1*f)
+            p.bx(k, (sx*(x-.03), 1.34, 7.1*f-.09), (sx*3.6, 1.5, 7.1*f+.09), .015, 1)
+    p.bx(k, (-.7, 1.235, -8.47), (.7, 1.605, -8.33), .015, 1)    # (R65) carrier behind the front plate
     for front in (True, False):                                 # screen rubbers
         p.strip(r, screen_loop(front, .15), [(-.07, -.035), (.05, -.04), (.07, 0), (.05, .035), (-.07, .03)], (0, 0, 1), closed=True)
     for sx in (-1, 1):
@@ -381,7 +385,12 @@ def trim():
             wall = b.faces.new([b.verts.new(v.co) for v in A]); wall.normal_update()
             if wall.normal.dot(V(sx, 0, 0)) < 0: wall.normal_flip()
             p._finish_faces(fs + [wall], k, smooth=True)
-        p.disc_z(k, (sx*2.42, 2.13, -7.7), [(.385, .0), (.385, .06), (.34, .07)], -1, 28)
+        p.disc_z(k, (sx*2.42, 2.13, -7.67), [(.385, .0), (.385, .06), (.34, .07)], -1, 28)
+        p.disc_z(k, (sx*2.42, 2.13, -7.675), [(.311, .225), (.3, .09), (.24, .08)], -1, 32)      # (R65) dark bowl between ring and lens
+        # (R65) rear lamp housing: a floor on the body's recess and four walls up to the chrome frame
+        p.bx(k, (sx*2.72-.235, 1.685, 7.735), (sx*2.72+.235, 2.415, 7.8), .008, 1)
+        p.strip(k, [(sx*(2.72+a), 2.05+b, 7.82) for a, b in round_poly([(-.232, -.362), (.232, -.362), (.232, .362), (-.232, .362)], .06, 3)],
+                [(-.012, -.085), (.012, -.085), (.012, .085), (-.012, .085)], (0, 0, 1), closed=True)
         # wiper: spindle, arm and blade lying on the glass
         def ws(x, t): return (x, BELT+.02 + .8*t*2.6, -2.84 + .607*t*2.6 - .1*(1-(x/3.1)**2) - .05)
         x0 = -2.0 if sx < 0 else .5
@@ -403,20 +412,20 @@ def trim():
 def lamp_parts():
     L = Car('Car_Lights', 'floor', texture_set='CarLamps', density_class='hand')
     for sx in (-1, 1):
-        L.disc_z('CarHeadlamp', (sx*2.42, 2.13, -7.76), [(.295, .1), (.27, .14), (.2, .17), (.1, .185), (0, .19)], -1, 32)
-        L.bx('CarReverse', (sx*2.72-.2, 1.75, 7.86), (sx*2.72+.2, 1.9, 7.95), .02, 2)
+        L.disc_z('CarHeadlamp', (sx*2.42, 2.13, -7.675), [(.3, .088), (.27, .122), (.2, .15), (.1, .168), (0, .174)], -1, 32)
+        L.bx('CarReverse', (sx*2.72-.21, 1.735, 7.79), (sx*2.72+.21, 1.9, 7.875), .02, 2)
     A = Car('Car_Amber', 'floor', texture_set='CarLamps', density_class='hand')
     T = Car('Car_Tail', 'floor', texture_set='CarLamps', density_class='hand')
     for sx in (-1, 1):
         A.bx('CarAmberLens', (sx*2.42-.4, 1.685, -7.84), (sx*2.42+.4, 1.765, -7.68), .025, 2)
-        A.bx('CarAmberLens', (sx*2.72-.2, 2.2, 7.86), (sx*2.72+.2, 2.37, 7.95), .02, 2)
+        A.bx('CarAmberLens', (sx*2.72-.21, 2.2, 7.79), (sx*2.72+.21, 2.365, 7.875), .02, 2)
         x = side_x(2.2, -7.1)
         A.bx('CarAmberLens', (sx*(x-.02), 2.1, -7.2), (sx*(x+.03), 2.22, -6.86), .015, 2)
-        T.bx('CarTailLens', (sx*2.72-.2, 1.92, 7.86), (sx*2.72+.2, 2.18, 7.96), .02, 2)
+        T.bx('CarTailLens', (sx*2.72-.21, 1.92, 7.79), (sx*2.72+.21, 2.18, 7.88), .02, 2)
     P = Car('Car_Plate', 'floor', texture_set='CarLamps', density_class='hand')
-    P.box('CarPlateMetal', (1.52*STUD, .02*STUD, .46*STUD), V(0, 1.98, 7.79), bevel=.002, seg=2, rot=(0, 0, math.pi), front_surf='CarPlateFace')
-    P.box('CarPlateMetal', (1.52*STUD, .02*STUD, .4*STUD), V(0, 1.42, -8.52), bevel=.002, seg=2, front_surf='CarPlateFace')
-    for y, z, d in ((1.98, 7.8, 1), (1.42, -8.53, -1)):
+    P.box('CarPlateMetal', (1.52*STUD, .02*STUD, .46*STUD), V(0, 1.98, 7.748), bevel=.002, seg=2, rot=(0, 0, math.pi), front_surf='CarPlateFace')
+    P.box('CarPlateMetal', (1.52*STUD, .02*STUD, .4*STUD), V(0, 1.42, -8.478), bevel=.002, seg=2, front_surf='CarPlateFace')
+    for y, z, d in ((1.98, 7.758, 1), (1.42, -8.488, -1)):
         for sx in (-1, 1): P.screw('CarPlateMetal', V(sx*.62, y, z), tuple(V(0, 0, d)), r=.008)
     for q in (L, A, T, P): q.views = [(-20, 6), (160, 6), (90, 5)]
     L.detail = (V(2.42, 2.08, -7.9), .42, 20, 8); T.detail = (V(2.72, 2.05, 7.95), .4, 160, 8)
@@ -630,14 +639,44 @@ def carchrome(nb, dull=.24):
     return col, r, m, nb.add(nb.mul(pit, .06), nb.mul(f, .006))
 
 
-def fluted(nb, base, ribs, rough=.12, deep=.6):
-    """Moulded lens: prism ribs, a darker cell pattern behind and dirt in the corners."""
+def lamp_spill(nb):
+    """(R65) How much headlamp light falls on a point of the car itself: the glow on ring, grille, wing and bumper.
+    Baked as an emissive mask, so it moves with the car; a real light would leave a glint on the paint with no source."""
+    x, y, z = nb.xyz(); g = nb.n('ShaderNodeNewGeometry', 'Normal')
+    nx, ny, nz = (nb.n('ShaderNodeSeparateXYZ', k, Vector=g) for k in 'XYZ')
+    side = nb.math('SIGN', x)
+    dx = nb.sub(2.42, nb.math('DIVIDE', nb.math('ABSOLUTE', x), STUD)); dz = nb.sub(2.13, nb.math('DIVIDE', z, STUD))
+    dy = nb.sub(-8.08, nb.math('DIVIDE', y, STUD))
+    r2 = nb.add(nb.mul(dx, dx), nb.add(nb.mul(dy, dy), nb.mul(dz, dz))); r = nb.math('SQRT', nb.math('MAXIMUM', r2, 1e-4))
+    ndl = nb.math('DIVIDE', nb.add(nb.mul(nb.mul(nx, side), dx), nb.add(nb.mul(ny, dy), nb.mul(nz, dz))), r)
+    e = nb.math('DIVIDE', nb.add(.25, nb.mul(.75, nb.math('MAXIMUM', ndl, 0.0))), nb.add(1.0, nb.math('DIVIDE', r2, .2)))
+    return nb.mul(nb.mul(e, nb.smooth(r, 1.9, .5)), nb.smooth(nb.ao(.03), .1, .9))
+
+
+def spilled(fn):
+    def lit(nb, **kw):
+        nb.mask = lamp_spill(nb)
+        return fn(nb, **kw)
+    return lit
+
+
+def fluted(nb, base, ribs, rough=.12, deep=.6, lamp=None):
+    """Moulded lens: prism ribs, a darker cell pattern behind and dirt in the corners.
+    lamp = (x, y, half width, half height) in studs: bright in the middle, dark at the rim (R65: one flat value read as a white disc)."""
     x, y, z = nb.xyz()
     a = nb.math('PINGPONG', x, ribs); b = nb.math('PINGPONG', z, ribs*2.2)
     p = nb.math('DIVIDE', a, ribs); q = nb.math('DIVIDE', b, ribs*2.2)
     n = nb.noise(30, 5, .6); g = nb.smooth(nb.ao(.015), .85, .4, 0, .8)
     col = nb.mixc(nb.mul(p, deep), base, [c*.34 for c in base]); col = nb.mixc(nb.mul(q, .3), col, [min(1, c*1.5+.02) for c in base])
     col = nb.mixc(nb.math('MAXIMUM', g, nb.smooth(n, .55, .8, 0, .35)), col, (.10, .085, .065))
+    if lamp:
+        u = nb.math('DIVIDE', nb.sub(nb.math('DIVIDE', nb.math('ABSOLUTE', x), STUD), lamp[0]), lamp[2])
+        v = nb.math('DIVIDE', nb.sub(nb.math('DIVIDE', z, STUD), lamp[1]), lamp[3])
+        d2 = nb.add(nb.mul(u, u), nb.mul(v, v)); d = nb.math('SQRT', d2)
+        core = nb.math('DIVIDE', 1.0, nb.add(1.0, nb.math('DIVIDE', d2, .13)))
+        cell = nb.mul(nb.add(.45, nb.mul(p, .55)), nb.add(.7, nb.mul(q, .3)))
+        nb.mask = nb.mul(nb.mul(core, cell), nb.smooth(d, 1.05, .7, .12, 1))
+        col = nb.mixc(nb.smooth(d, .55, 1.0, 0, .75), col, [c*.12 for c in base])
     return col, nb.add(rough, nb.mul(n, .16)), 0.0, nb.mul(p, .35)
 
 
@@ -717,6 +756,7 @@ def lining(nb):
     col = nb.mixc(n, (.40, .36, .27), (.52, .48, .38)); col = nb.mixc(nb.mul(dots, .5), col, (.2, .17, .12)); return col, .88, 0.0, nb.add(nb.mul(dots, -.1), nb.mul(f, .04))
 
 
+SPILL = dict(emissive=1.2, tint=(1, .9, .74))
 # UV share per surface: faces nobody sees get less of the atlas.
 SURF_W = {'CarBlack': .55, 'CabinCarpet': .6, 'CabinLining': .7, 'WheelDark': .6, 'CarGlass': .15}
 
@@ -724,11 +764,11 @@ SURF_W = {'CarBlack': .55, 'CabinCarpet': .6, 'CabinLining': .7, 'WheelDark': .6
 def car_specs():
     side, top = car_masks(); plate, dial = plate_art(), dial_art()
     return {
-        'CarPaint': (carpaint, dict(side=side, top=top)), 'CarChrome': (carchrome, {}), 'CarChrome2': (carchrome, dict(dull=.6)),
-        'CarBlack': (black_steel, {}), 'CarRubber': (rubber, dict(base=(.022, .022, .022))),
-        'CarHeadlamp': surface(fluted, base=(.80, .80, .74), ribs=.006, deep=.35, emissive=2.0, tint=(1, .93, .8)),
+        'CarPaint': (carpaint, dict(side=side, top=top)), 'CarChrome': surface(spilled(carchrome), **SPILL), 'CarChrome2': (carchrome, dict(dull=.6)),
+        'CarBlack': surface(spilled(black_steel), **SPILL), 'CarRubber': surface(spilled(rubber), base=(.022, .022, .022), **SPILL),
+        'CarHeadlamp': surface(fluted, base=(.80, .80, .74), ribs=.0085, deep=.35, lamp=(2.42, 2.13, .3, .3), emissive=2.4, tint=(1, .9, .74)),
         'CarReverse': surface(fluted, base=(.66, .66, .62), ribs=.005),
-        'CarAmberLens': (fluted, dict(base=(.62, .22, .025), ribs=.0045)), 'CarTailLens': surface(fluted, base=(.42, .014, .01), ribs=.0045, emissive=1.4, tint=(1, .16, .1)),
+        'CarAmberLens': (fluted, dict(base=(.62, .22, .025), ribs=.0045)), 'CarTailLens': surface(fluted, base=(.42, .014, .01), ribs=.0065, lamp=(2.72, 2.05, .27, .17), emissive=1.8, tint=(1, .16, .1)),
         'CarPlateMetal': (metal, dict(base=(.5, .5, .48), rough=.45)), 'CarPlateFace': (imagesurf, dict(im=plate, gloss=.42, grime=.7)),
         'CarGlass': (flat, dict(c=(.10, .12, .125), rough=.08)),
         'Tyre': (tyre_rubber, {}), 'WheelSteel': (wheel_steel, {}), 'WheelDark': (black_steel, {}),
@@ -751,6 +791,8 @@ SHOTS_ALL = [('front34', (-13, 5.5, -17), (0, 2.5, -.5), 50), ('rear34', (13, 5,
          ('nose', (-4.2, 3.6, -13.6), (-1.3, 2.0, -7.6), 50), ('wheel', (8.6, 2.6, -8.6), (3.2, 1.7, -5.2), 50), ('cabin', (1.2, 4.3, .2), (-1.1, 2.5, -2.4), 22), ('seats', (.9, 4.6, -1.9), (-.2, 2.2, 1.2), 20), ('dash', (-1.2, 3.9, .1), (-.6, 2.6, -2.2), 24)]
 
 
+CLOSE = [('lampF', (-4.0, 2.9, -11.2), (-2.3, 2.0, -7.9), 50), ('frontlow', (-1.2, 1.1, -12.4), (-.9, 1.6, -8), 35), ('noseside', (-7.2, 2.4, -8.6), (-3.0, 1.7, -7.7), 50),
+         ('lampR', (4.6, 2.9, 10.8), (2.5, 2.0, 7.9), 50), ('rearlow', (1.0, 1.1, 12.2), (.8, 1.6, 7.9), 35), ('rearside', (7.2, 2.4, 8.6), (3.0, 1.7, 7.5), 50)]
 SHOTS = SHOTS_ALL[-3:] if "--only" in ARGS else SHOTS_ALL
 
 
@@ -814,6 +856,54 @@ def assembled(props, shots=SHOTS, clay=False, wheels=(AXF, AXR), sheet='assemble
     to_bpy('Assembled', out, save=os.path.join(OUT, sheet)); log('ASSEMBLED', sheet)
 
 
+def gaps(props, limit=.02):
+    """(R65) Every loose piece must touch a neighbour that hangs on the body. Prints each group that does not, with its distance in studs."""
+    from mathutils.bvhtree import BVHTree
+    global SURFMAT
+    SURFMAT = {n: type('M', (), {'mat': bpy.data.materials.new(n)})() for n in {s for p in props for q in p.slots.values() for s in q}}
+    isl = []
+    for p in props:
+        for o in finish_prop(p, SCN.collection, legacy_glass=False):
+            b = bmesh.new(); b.from_mesh(o.data); b.transform(o.matrix_world); bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-6); b.verts.ensure_lookup_table(); seen = set()
+            for v0 in b.verts:
+                if v0.index in seen: continue
+                stack, vs, fs = [v0], {}, set(); seen.add(v0.index)
+                while stack:
+                    v = stack.pop(); vs[v] = len(vs); fs.update(v.link_faces)
+                    for e in v.link_edges:
+                        w = e.other_vert(v)
+                        if w.index not in seen: seen.add(w.index); stack.append(w)
+                if not fs: continue
+                co = np.array([v.co for v in vs]) / STUD; F = [[vs[v] for v in f.verts] for f in fs]
+                pts = np.concatenate([co, [np.mean(co[f], 0) for f in F], [(co[f[i-1]] + co[f[i]]) / 2 for f in F for i in range(len(f))]])
+                isl.append((p.name, co.min(0), co.max(0), BVHTree.FromPolygons(co.tolist(), F), pts))
+            b.free()
+    root = list(range(len(isl))); near = {}
+    def find(i):
+        while root[i] != i: i = root[i]
+        return i
+    for i, A in enumerate(isl):
+        for j in range(i):
+            B = isl[j]
+            if (np.maximum(A[1], B[1]) - np.minimum(A[2], B[2])).max() > .3: continue
+            if A[3].overlap(B[3]): d = 0.0
+            else:
+                d = 9.0
+                for P, Q in ((A, B), (B, A)):
+                    q = P[4][((P[4] > Q[1] - .3) & (P[4] < Q[2] + .3)).all(1)]
+                    for c in q[::max(1, len(q)//4000)]: d = min(d, Q[3].find_nearest(c.tolist(), d + 1e-6)[3] or d if Q[3].find_nearest(c.tolist(), d + 1e-6)[0] is not None else d)
+            for a, b in ((i, j), (j, i)): near[a] = min(near.get(a, 9), d)
+            if d <= limit: root[find(i)] = find(j)
+    size = lambda k: float(np.prod(isl[k][2] - isl[k][1] + .01))
+    main_ = find(max((k for k in range(len(isl)) if isl[k][0] == 'Car_Body'), key=size)); bad = {}
+    for k in range(len(isl)):
+        if find(k) != main_: bad.setdefault(find(k), []).append(k)
+    print('GAPS', len(isl), 'pieces,', len(bad), 'groups that do not reach the body within', limit, 'stud')
+    for g in bad.values():
+        k = max(g, key=size); c = (isl[k][1] + isl[k][2]) / 2
+        print('GAP', isl[k][0], 'pieces', len(g), 'at X %.2f Y %.2f Z %.2f' % (-c[0], c[2], c[1]), 'size', np.round(isl[k][2]-isl[k][1], 2).tolist(), 'nearest %.3f' % min(near.get(q, 9) for q in g))
+
+
 def main():
     if '--plate' in ARGS:                       # one small set per number: same unwrap, only the colour map differs
         q = lamp_parts()[3]; q.texture_set = 'CarPlate'
@@ -822,6 +912,8 @@ def main():
     if WAGON and '--clay' not in ARGS: props = [body(), chrome(), trim(), glass(), interior()]
     if '--only' in ARGS:
         want = ARGS[ARGS.index('--only') + 1].split(','); props = [p for p in props if p.name in want]
+    if '--gaps' in ARGS: return gaps([p for p in props if p.name not in ('Car_Tyre', 'Car_Hub', 'Car_Seats', 'Car_Interior')])
+    if '--front' in ARGS: return assembled(props, shots=CLOSE, clay=True, sheet='close.png', size=(760, 480))
     if '--clay' in ARGS: return assembled(props, clay=True, sheet='clay.png', size=(640, 400))
     if '--assembled' in ARGS: return assembled(props)
     if '--review-only' in ARGS: return review_export('YardCar', props)

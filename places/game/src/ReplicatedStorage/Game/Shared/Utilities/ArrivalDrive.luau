@@ -197,13 +197,17 @@ end
 -- (R36) the real headlights are back (spot=1, with shadows), plus a faint cone of light through the rain (CONE)
 -- (Nov 17, Ryan: 'remove the light shadow, just keep the light beams') the real SpotLights are off in the drives
 -- (spot=0): only the road pools and the soft cones through the rain are drawn
-local POOL={start=.25,len=30,spread=1.4,w0=1.6,w1=12,y=.08,spot=0,bright=.8,layers={}}
-local CONE={len=26,w0=.5,w1=7,t0=.88,drop=-.06}
-for i=1,10 do table.insert(POOL.layers,{w=1-(i-1)*.075,t=.975}) end
+-- (R65) One Beam per lamp with a soft picture (BW_LightPool, alpha fades out on all four sides) instead of ten plain
+-- strips: plain strips keep hard sides however many are stacked, and read as two grey triangles on the road. Brightest
+-- three to eight studs ahead of the bumper, gone at the far end, and the colour of a sealed-beam lamp.
+local SOFT='rbxassetid://@@POOL@@'
+local POOL={start=-6,len=38,spread=1.1,w0=3.2,w1=15,y=.08,spot=0,bright=1.6,color=Color3.fromRGB(255,214,156),
+ t={{0,1},{.15,1},{.2,.62},{.3,.5},{.5,.66},{.75,.88},{1,1}}} -- {share of the length, transparency}: nothing under the car itself
+local CONE={start=.1,len=24,w0=.7,w1=8,t0=.86,drop=-.06}
 local function roadPools(copy)
  local out={}
  -- (Nov 8) the parked car carries the same authored pools; rebuild them fresh on the moving copy
- for _,d in copy:GetDescendants()do if d.Name=='HeadPool' or d.Name=='HeadPool0' or d.Name=='HeadPool1' then d:Destroy() end end
+ for _,d in copy:GetDescendants()do if d.Name=='HeadPool' or d.Name=='HeadPool0' or d.Name=='HeadPool1' or d.Name=='HeadCone' or d.Name=='HeadCone0' or d.Name=='HeadCone1' then d:Destroy() end end
  for _,att in copy:GetDescendants()do
   if att:IsA('Attachment') and att.Name=='Head' and att.Parent:IsA('BasePart') then
    local rig=att.Parent;local lc=rig:GetAttribute('CarLocal') or CFrame.identity -- the rig's place in the car frame
@@ -213,24 +217,22 @@ local function roadPools(copy)
     spot.Brightness*=POOL.spot
     if POOL.spot<=0 then spot.Enabled=false else spot.Enabled=true;spot.Shadows=true end
    end
-   local col=spot and spot.Color or Color3.fromRGB(255,240,214)
+   local col=POOL.color
    local side=p.X>=0 and 1 or -1
    local inv=lc:Inverse()
    local a0=Instance.new('Attachment');a0.Name='HeadPool0';a0.CFrame=inv*CFrame.new(p.X,POOL.y,p.Z-POOL.start);a0.Parent=rig
    local a1=Instance.new('Attachment');a1.Name='HeadPool1';a1.CFrame=inv*CFrame.new(p.X+side*POOL.spread,POOL.y,p.Z-POOL.start-POOL.len);a1.Parent=rig
-   for _,ly in POOL.layers do
-    local b=Instance.new('Beam');b.Name='HeadPool';b.Attachment0=a0;b.Attachment1=a1
-    b.FaceCamera=false;b.Segments=1;b.CurveSize0=0;b.CurveSize1=0
-    b.Width0=POOL.w0*ly.w;b.Width1=POOL.w1*ly.w
-    b.LightEmission=1;b.LightInfluence=0;b.Brightness=POOL.bright;b.Color=ColorSequence.new(col)
-    b.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.12,ly.t),NumberSequenceKeypoint.new(.65,ly.t+(1-ly.t)*.45),NumberSequenceKeypoint.new(1,1)})
-    b.Parent=rig;out[b]=b.Brightness
-   end
+   local keys={};for _,q in POOL.t do table.insert(keys,NumberSequenceKeypoint.new(q[1],q[2])) end
+   local b=Instance.new('Beam');b.Name='HeadPool';b.Attachment0=a0;b.Attachment1=a1
+   b.FaceCamera=false;b.Segments=14;b.CurveSize0=0;b.CurveSize1=0;b.Width0=POOL.w0;b.Width1=POOL.w1
+   b.Texture=SOFT;b.TextureMode=Enum.TextureMode.Stretch;b.TextureLength=1;b.TextureSpeed=0
+   b.LightEmission=1;b.LightInfluence=0;b.Brightness=POOL.bright;b.Color=ColorSequence.new(col)
+   b.Transparency=NumberSequence.new(keys);b.Parent=rig;out[b]=b.Brightness
    -- (R36) the visible beam: a soft cone from the lamp, tipped slightly down, that faces the camera
-   local c0=Instance.new('Attachment');c0.Name='HeadCone0';c0.CFrame=inv*CFrame.new(p.X,p.Y,p.Z-.2);c0.Parent=rig
+   local c0=Instance.new('Attachment');c0.Name='HeadCone0';c0.CFrame=inv*CFrame.new(p.X,p.Y,p.Z-CONE.start);c0.Parent=rig
    local c1=Instance.new('Attachment');c1.Name='HeadCone1';c1.CFrame=inv*CFrame.new(p.X+side*.8,p.Y+CONE.drop*CONE.len,p.Z-CONE.len);c1.Parent=rig
    local cb=Instance.new('Beam');cb.Name='HeadCone';cb.Attachment0=c0;cb.Attachment1=c1
-   cb.FaceCamera=true;cb.Segments=1;cb.Width0=CONE.w0;cb.Width1=CONE.w1
+   cb.FaceCamera=true;cb.Segments=8;cb.Texture=SOFT;cb.TextureMode=Enum.TextureMode.Stretch;cb.TextureLength=1;cb.TextureSpeed=0;cb.Width0=CONE.w0;cb.Width1=CONE.w1
    cb.LightEmission=1;cb.LightInfluence=0;cb.Brightness=1;cb.Color=ColorSequence.new(col)
    cb.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,CONE.t0),NumberSequenceKeypoint.new(.5,CONE.t0+(1-CONE.t0)*.5),NumberSequenceKeypoint.new(1,1)})
    cb.Parent=rig;out[cb]=cb.Brightness
@@ -266,6 +268,8 @@ local function skipPrompt(tpl,player,onPress)
  local prompt=tpl.SkipPrompt:Clone();prompt.GroupTransparency=0
  -- (Nov 13) the SPACE key chip only on a computer; phones, tablets and controllers just read "Skip"
  local pc=game:GetService('UserInputService').PreferredInput==Enum.PreferredInput.KeyboardAndMouse
+ -- (R65) a thumb needs a taller button: 48 authored px are 36 on the smallest phone (HudScale's floor is .75); it grows upwards
+ if game:GetService('UserInputService').TouchEnabled then prompt.Size=UDim2.new(prompt.Size.X.Scale,prompt.Size.X.Offset,0,48) end
  prompt.Button.Key.Visible=pc;prompt.Button.Key.Text='SPACE';prompt.Button.Label.Text='Skip'
  prompt.Button.Activated:Connect(onPress)
  local fades={} -- {part, property, its authored value}

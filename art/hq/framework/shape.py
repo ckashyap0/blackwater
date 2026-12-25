@@ -25,6 +25,7 @@ def build_surface(name, spec):
     tgt = nb.N.new('ShaderNodeTexImage'); nb.N.active = tgt; nb.tgt = tgt
     nb.mat['passes'] = 1
     nb.mat_sockets = {'color': sock(col), 'rough': sock(rr), 'metal': sock(met), 'height': hv}
+    if getattr(nb, 'mask', None) is not None: nb.mat_sockets['mask'] = sock(nb.mask)      # the surface draws its own glow (R65)
     return nb
 
 # ====================================================================== shape helpers

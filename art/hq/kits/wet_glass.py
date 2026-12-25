@@ -1,6 +1,6 @@
 """Black car glass with rain on it: colour, normal and roughness, 1024 px, tiles in both directions.
 Runs inside Blender in a few seconds (no bake):  blender -b --python art/hq/kits/wet_glass.py -- OUTDIR
-One tile covers 8 studs, so no pane shows it twice. V runs up the window: beads hang, runs go straight down.
+One tile covers 4 studs (1 px is about 1 mm), so a drop is 3 to 10 mm across. No pane shows a run twice in line of sight. V runs up the window: beads hang, runs go straight down.
 """
 import os
 import sys
@@ -42,27 +42,28 @@ def dry(cx, cy, w):
     h[np.ix_(iy, ix)] = 0
 
 
-# (the first version had 2,600 pinpoint beads: from ten studs the windscreen looked like a night sky)
-for n, a, b, f in ((420, 1.6, 2.8, .3), (620, 2.8, 5, .42), (230, 5, 9, .5), (60, 9, 15, .55)):
+# Fourth version (25 December). Black everywhere: the third one had pale tracks between the runs, and under a street
+# lamp they stood in the windscreen like lit curtains. Now only the shape of the water catches light, never its colour.
+for n, a, b, f in ((1500, .9, 1.7, .3), (760, 1.7, 2.8, .36), (170, 2.8, 4.2, .42), (26, 4.2, 6, .45)):
     for _ in range(n):
         bead(rng.uniform(0, N), rng.uniform(0, N), rng.uniform(a, b), rng.uniform(.95, 1.35), f)
-for _ in range(18):                    # runs: a wandering clean track, crumbs left on it, a heavy head
-    x, y, L, r = rng.uniform(0, N), rng.uniform(0, N), rng.uniform(180, 700), rng.uniform(5, 10)
+for _ in range(6):                    # runs: a wandering clean track, crumbs left on it, a heavy head
+    x, y, L, r = rng.uniform(0, N), rng.uniform(0, N), rng.uniform(260, 820), rng.uniform(2, 3.4)
     drift = 0.0
     for i in range(int(L)):
         drift = drift * .93 + rng.normal(0, .055) + (rng.normal(0, .5) if rng.random() < .008 else 0)
         x += drift
         dry(x, y + i, r * .9)
         # the track stays wet: a low, smooth swell, so a lamp draws a long thin line down it
-        w = int(r * .8)
+        w = max(1, int(r * .8))
         c = np.arange(-w, w + 1)
         iy, ix = int(y + i) % N, (int(x) + c) % N
         h[iy, ix] = np.maximum(h[iy, ix], np.sqrt(np.clip(1 - (c / (w + .5)) ** 2, 0, 1)) * r * .16 * min(1, i / 40))
-        if rng.random() < .045:
-            bead(x + rng.normal(0, 1.5), y + i, rng.uniform(1.4, 3.4), 1.5)
+        if rng.random() < .03:
+            bead(x + rng.normal(0, .8), y + i, rng.uniform(.9, 1.7), 1.4)
     bead(x, y + L, r * 1.25, 1.7, .65)
 
-for ax in (0, 1, 0, 1):               # water has no steps
+for ax in (0, 1):               # water has no steps
     h = (np.roll(h, 1, ax) + 2 * h + np.roll(h, -1, ax)) / 4
 gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2
 gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2
@@ -72,12 +73,10 @@ ln = np.sqrt(nx * nx + ny * ny + nz * nz)
 wet = np.clip(h / 1.2, 0, 1)
 # colour: near black; a bead holds the sky upside down, so its lower edge is a touch lighter
 sky = wet * np.clip(low - .5, 0, 1) * 2
-base = np.array([18, 21, 24], np.float32) / 255
-# (light enough to show under any lamp, not only where a bead mirrors it to the eye: the side windows read as holes)
-lift = np.array([118, 128, 134], np.float32) / 255
+base = np.array([6, 7, 8], np.float32) / 255
+lift = np.array([26, 28, 30], np.float32) / 255
 col = base + sky[..., None] * (lift - base)
-film = (np.sin(np.arange(N) / N * 6.283 * 3)[:, None] * np.cos(np.arange(N) / N * 6.283 * 2)[None, :]) * .02
-rough = np.clip(.38 + film, 0, 1) * (1 - wet) + .16 * wet   # the dry film spreads a lamp into a soft sheen
+rough = .2 * (1 - wet) + .1 * wet       # one even, smooth surface: a lamp shows as one narrow soft spot
 
 
 def save(name, rgb):
