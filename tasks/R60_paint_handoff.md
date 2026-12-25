@@ -5,7 +5,8 @@
 - Checked against the critic's second list: every fault of a failing part is in the scripts. The last one, the nick at the breaker plate's top right corner, was a bevel that stopped at the corner; it runs round now.
 - New since the last bake: RAW WATER and FILTERED WATER plates on the tap board (`SamplePointBoard_PlateRaw`, `_PlateFiltered`, the second drawn .8 studs higher), picture `point_plates`. Not measured or looked at.
 - Left on purpose (named on the sheet if the critic sees them): ragged edges on the scale's letters, corners on the FILTER plate's frame, rust patch on the stand's foot flange, faint stain on the cabinet door, conduit kinks and rail bolts on the panel's back.
-- First: `%TEMP%/dry2.sh` for all sets and `f3_stand_check.sh` (limits, no TURNED line), quick previews, then the bake.
+- Lead, 25 Dec, midday (weekly usage 77%): today only the handle check, the one bake, bar.py, one sheet. Critic try 3 and everything after it from Monday 28 December, 4 PM. If the bake has not started by 3 PM on the 25th, it waits for Monday too.
+- `bash art/hq/kits/f3_paint_all.sh` does it unattended: measures all sets and stops at the first fault (handle limit: coarse 6%, 700 triangles), then bake, bar, show; last line ALLDONE. Main's fix for the hidden faces (3a4417d) is merged.
 - Placing after the go: upload each folder with `kit_upload.py`, `r60b3/paint_kit.py build`, then `wash.py in`. Parse-checked only, never run in Studio.
 
 ## State 25 Dec, 5:50 AM
