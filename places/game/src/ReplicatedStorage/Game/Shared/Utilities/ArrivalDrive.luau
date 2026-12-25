@@ -76,6 +76,10 @@ local TYRE_R=1.2
 local SHOT_DIP=.32
 local function smooth(u)u=math.clamp(u,0,1);return u*u*(3-2*u)end
 local function smoother(u)u=math.clamp(u,0,1);return u*u*u*(u*(u*6-15)+10)end
+-- the black between two shots. (R65) It stays black for DIP_HOLD after the cut: the lighting controller gives the lamps
+-- near the new camera their shadows up to .25 s later, and that showed as a jump of light at the start of a shot
+local DIP_HOLD=.3
+local function dip(t,cut)return 1-smooth(math.max(math.abs(t-cut-DIP_HOLD/2)-DIP_HOLD/2,0)/SHOT_DIP)end
 ------------------------------------------------------------------ paths
 local Path={};Path.__index=Path
 local function newPath(pts)
@@ -251,10 +255,11 @@ local function newScreen(player,name)
  gui.Parent=player:WaitForChild('PlayerGui')
  return gui,black
 end
--- THE SKIP PROMPT (R65, Chinmay: 'the skip button fade-out'). It used to be moved into a second screen as it faded, and
--- the fade ran on the clock: a slow frame while the yard was still loading ate the whole .45 s and the button was
--- simply gone (Ryan, Dec 5: 'it just disappears'). Now it lives in its own screen from the start and moves by the
--- frame, never more than SLOW seconds in one, so it is always seen to fade. close() is final: nothing brings it back.
+-- THE SKIP PROMPT (R65, Chinmay: 'the skip button fade-out'). It used to be moved into a second screen to fade there. A
+-- CanvasGroup that changes screens stops being drawn: on film the button is gone from one frame to the next while the
+-- script still counts its fade (Ryan, Dec 5: 'it just disappears'). Now it lives in its own screen from the start and
+-- never moves. The fade goes by the frame, never more than SLOW seconds in one, so a slow frame while the yard is
+-- loading can't eat it either. close() is final: nothing brings it back.
 local SLOW=1/12
 local function skipPrompt(tpl,player,onPress)
  local gui=Instance.new('ScreenGui');gui.Name='ArrivalSkip';gui.IgnoreGuiInset=true;gui.ResetOnSpawn=false;gui.DisplayOrder=61;gui.ScreenInsets=Enum.ScreenInsets.None
@@ -536,7 +541,7 @@ function M.Play(opts)
    local b=1
    if t>=T.driveAt then b=1-smooth((t-T.driveAt)/T.reveal) end
    if t>=fadeAt then b=smooth((t-fadeAt)/T.fade) end
-   for _,tc in {tWide,tLast} do b=math.max(b,1-smooth(math.abs(t-tc)/SHOT_DIP)) end
+   for _,tc in {tWide,tLast} do b=math.max(b,dip(t,tc)) end
    black.BackgroundTransparency=1-b
    if t>=fadeAt+T.fade then finish();return end
    -- the car (fast off the highway, easing to a stop at the barrier)
@@ -679,7 +684,7 @@ function M.PlayGate(opts)
   -- black: down while you "get in", up on the barrier, a dip between shots, down once parked
   local b=0
   if t<G.reveal then b=1 else b=1-smooth((t-G.reveal)/G.revealLen) end -- (already black from getting in: one fade, straight onto the barrier)
-  b=math.max(b,1-smooth(math.abs(t-tSwitch)/SHOT_DIP))
+  b=math.max(b,dip(t,tSwitch))
   if t>=G.FADE_AT then b=smooth((t-G.FADE_AT)/G.fade) end
   black.BackgroundTransparency=1-b
   if t>=M.GateBlackAt then finish();return end
