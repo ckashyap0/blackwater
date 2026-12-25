@@ -107,6 +107,8 @@ Tested with pathfinding in Edit mode (controls passed). Not walked, and jumping 
 ## 6. Where this stands and the next steps (24 December, 9:10 PM, paused at 74% usage)
 **Done:** lists (without Play pictures), plan with the new border, Floor 4 half of the style note (`R65_inside/style_floors_5_4.md`), texture packs, inside-out check of all buildings, script for the grey batch (`art/hq/kits/hall_lift_a.py`: crane, lamp, bench, notice board, drum rack).
 
+**From the lead, 24 December, evening (not checked by me):** the black shades Chinmay saw came from the old dark overlays on `01_Ground.ShaftHallFloor`. The new slabs lie .017 studs above that old floor. arrival hides the overlays, backup in `BackupR65`. For our floor: hide what lies under it or leave at least .05 studs. arrival also looks at why the back wall and ceiling seem lit from outside and dark up close: read `tasks/R65_arrival.md` on branch `claude/r65-arrival-aec296` BEFORE judging this room's materials.
+
 **Next, in this order:**
 1. **Grey picture.** `tools/studio/r65/grey.ps1 hall_lift_a inside 50` was left waiting for the Blender slot (another session's job ran). Look in `art/hq/out/inside`: pictures, `clay.log` with the `TRIS` lines, `clay.err`. Nothing there: start it again. The kit has never run, so expect a shape or two to fix. Then `tools/studio/r55/inside_out.py`, one sheet with `sheet.py`, send it to the lead.
 2. **Studio turn.** `inside` LEFT the line for the pause. Join again: `python C:/Users/chinm/blackwater/tools/studio/turn.py wait inside "<what>" 110`. Then start Play, wait until the yard stands, `python tools/studio/r65/shoot_hall.py art/hq/out/inside/play` (never run yet), pictures of the head house and the stall, stop Play, release.
