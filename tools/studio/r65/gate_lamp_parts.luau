@@ -1,0 +1,9 @@
+local y=workspace.BlackwaterAuthoring.SurfaceYard local o={}
+for _,d in y:GetDescendants()do if d:IsA('BasePart') and d.Name=='Lens' and d.Parent.Name=='StreetLamp_R12' then local p=d.Position if (Vector3.new(-7,119,-270)-p).Magnitude<3 or (Vector3.new(7,119,-292)-p).Magnitude<3 then
+ table.insert(o,d:GetFullName()..' '..d.Parent.ClassName)
+ for _,c in d.Parent:GetDescendants()do if c:IsA('BasePart') then local r=c.Position-p table.insert(o,string.format('  %s %s size %.2f,%.2f,%.2f off %.2f,%.2f,%.2f mat %s col %s T%.2f castshadow %s sa %s fid %s up %.2f',c.Name,c.ClassName,c.Size.X,c.Size.Y,c.Size.Z,r.X,r.Y,r.Z,c.Material.Name,tostring(c.Color),c.Transparency,tostring(c.CastShadow),tostring(c:FindFirstChildOfClass('SurfaceAppearance')~=nil),c:IsA('MeshPart') and c.RenderFidelity.Name or '-',c.CFrame.UpVector.Y)) elseif c:IsA('Light') then table.insert(o,string.format('  LIGHT %s on %s face %s angle %s range %s br %s shadows %s hero %s',c.ClassName,c.Parent.Name,c:IsA('SpotLight') and c.Face.Name or '-',c:IsA('SpotLight') and c.Angle or '-',c.Range,c.Brightness,tostring(c.Shadows),tostring(c:GetAttribute('BWHeroShadow')))) elseif not c:IsA('SurfaceAppearance') then table.insert(o,'  '..c.ClassName..' '..c.Name) end end
+end end end
+local cs=0 local tot=0 for _,d in y:GetDescendants()do if d:IsA('Light') and d.Shadows then tot+=1 end end table.insert(o,'shadow lamps in the yard '..tot)
+for _,n in {'EntryBarrier','WorksGate','GateLeaf','Gate','RoadBarriers'}do for _,d in y:GetDescendants()do if d.Name==n then local ok,p=pcall(function()return d:IsA('BasePart') and d.Position or d:GetPivot().Position end) table.insert(o,n..' '..d.ClassName..' '..d.Parent.Name..' '..tostring(ok and p)) end end end
+local c=y['12_Props'].ArrivalCar table.insert(o,'car '..tostring(c:GetPivot().Position))
+return table.concat(o,'\n')

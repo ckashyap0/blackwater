@@ -13,6 +13,26 @@ Pictures in `tasks/r65_pictures`: `car2_drive.jpg` (round 1 beside round 2), `ca
 - "Rear, low", red smear beside the right rear lamp: looked at. It is the wall of the lamp's own recess, lit by the light point behind the lens (same place in two runs, absent before the point moved inside). No loose part, left as the lead said.
 - Only noted for later: real phone, two players, controller, published game.
 
+### PAUSED 25 December, about 6:50 AM, usage 75%. On the resume list (reset 10:20 AM). Left the Studio line: join again first
+Nothing of mine is in Studio since v2009. Order after the reset: ask arrival for its final plate numbers, build the walk counter (below, offline), then ONE Studio turn: steps 1 to 5 above, then the walk.
+
+**6. New order from the lead (6:45 AM): lamps that switch on the walk.** From the parked car along the road to the gate, through it, to the lift hall, at walking speed, turning round once at the gate, levels 10 and 21. List every lamp that switches in view, with its cause (distance, light budget, flicker script), and the smallest fix. Do NOT change `LightingTiersController` (Ryan's agent's file).
+The case that started it (from yard): `16_Approach.RoadLamps.StreetLamp_R12`, Lens at x -7, z -270 (authoring), SpotLight range 46, shadows on. In Play, camera (1.5, 25.4, -290.4) looking at (0, 28, -250), Automatic level: dark at 06:38:46 and 06:38:58, lit at 06:39:11. Pictures on this PC in the main folder: `art/hq/out/yard/gate_old/g40_torch.jpg`, `gate_new/g40.jpg`, `gate_new/g40_torch.jpg`.
+
+Known so far (read in the scripts and in Edit, NOTHING measured in Play yet):
+- In the two dark pictures the bulb and the wall behind are dark too, so the whole light is missing, not only its shadow.
+- No script turns a yard street lamp off on foot. `ArrivalDrive.cullFor` does it only while a drive runs (lamps over 170 studs from the shot's cameras) and `lampShadows(nil,false)` turns them on again at the end. To check: that this really happened before 06:38:46.
+- `LightingTiersController` writes only `Shadows`: of 76 lamps with shadows in the yard the 6 nearest within 110 studs keep them (level T1), checked every .25 s. The rule "nothing changes while you look at it" exists there, but only for Level5 (`SEAMLESS`), the yard is left out. It also drops to T2 or T3 by itself after 10 s of slow frames, and then nearly all shadows go at once.
+- Not the flicker script: only six parts carry `Flicker` (three `Lamps/Tube` or `Lens` near the hall, two `Workshop/HighBay`, the flare), none on the road or at the gate. `FixtureController` dips by 12 to 16 percent at most.
+- The yard is streamed as Persistent, so a late part is unlikely.
+- Two guesses left, both [UNCLEAR]: Roblox itself draws only so many lamps, by graphics level and distance (Automatic level was on, about 100 lamps in the yard), or the tier changed between the pictures.
+
+How to measure:
+1. Standing at yard's spot for 40 s: every .25 s log Enabled, Shadows, Brightness of the lamp, its parent, `workspace` tier, `settings().Rendering.QualityLevel`, frame time. A picture every 2 s. Then `BWForceTier` 1, 2, 3 and levels 10, 21: which change makes it dark.
+2. The walk with film. Scripts cannot see what the engine leaves out, so: a clock as black and white squares in a corner of the film, and per frame the screen place of every lamp within 250 studs with a free line of sight. Then the brightness of the patch at the lamp and on the ground under it from the film. A jump with no script change = the engine.
+3. The gate opens only with the key card after `GateDriveDone` (`YardGateOpen`, `GateOpenedAt`). The hall's `EntryBarrier` opens after `GateClosedAt`. arrival's `walk.py` moves the real character along a line.
+Helpers (read only, Edit): `yard_lamps.luau` (all lamps, flicker marks, lamps near the gate), `gate_lamp_parts.luau`.
+
 | Asked | Cause | Now |
 |---|---|---|
 | Glass: brown stripes like curtains | Paler areas between the water runs, lit by the street lamp; surface too rough, so a lamp shone over half the screen | Near black everywhere, small drops (one tile 4 studs), few thin runs, roughness .09: a lamp is one small spot |
