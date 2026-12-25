@@ -77,3 +77,7 @@ Kit `art/hq/kits/f3_stand.py` (shape, words, paint, two versions). Measure with 
 - `stations.py` now knows motion's changed line in the live FiltrationController, so "out" gives it back.
 - `wash.py in` writes scripts from HEAD: don't commit between "in" and "out".
 - Owed from 27 December: Codex review of the wash server code.
+
+## For the next Studio turn: work lamp at (-31,-286,-87) (from arrival, 25 Dec)
+- `06_Props.HighBays.WorkLamps`, SpotLight `LampLight`, brightness 1.6, range 23, tilted slightly up at `01_Shell.Hall.WallN_Low` 10 studs away. Without its shadow (LightingTiersController keeps only a few near ones) it may light the room above from below; that floor starts about 2 studs over the beam.
+- Look in Play at graphics level 21, in the room above. Read from numbers in Edit by arrival, not seen. If it shows: shorten the range or turn it down, don't rely on Shadows. Details: section 11 of tasks/R65_arrival.md on claude/r65-arrival-aec296. The other eight lamps look harmless by the same numbers.
