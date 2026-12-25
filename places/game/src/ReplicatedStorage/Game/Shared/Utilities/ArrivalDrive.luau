@@ -200,7 +200,7 @@ end
 -- (R65) One Beam per lamp with a soft picture (BW_LightPool, alpha fades out on all four sides) instead of ten plain
 -- strips: plain strips keep hard sides however many are stacked, and read as two grey triangles on the road. Brightest
 -- three to eight studs ahead of the bumper, gone at the far end, and the colour of a sealed-beam lamp.
-local SOFT='rbxassetid://@@POOL@@'
+local SOFT='rbxassetid://136709779544887'
 local POOL={start=-6,len=38,spread=1.1,w0=3.2,w1=15,y=.08,spot=0,bright=1.6,color=Color3.fromRGB(255,214,156),
  t={{0,1},{.15,1},{.2,.62},{.3,.5},{.5,.66},{.75,.88},{1,1}}} -- {share of the length, transparency}: nothing under the car itself
 local CONE={start=.1,len=24,w0=.7,w1=8,t0=.86,drop=-.06}
