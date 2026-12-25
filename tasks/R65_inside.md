@@ -188,7 +188,7 @@ Inside-out test: 534 closed pieces, 0 inside out, 195 open pieces the test canno
    - `python tools/studio/r65/grey_hall.py grey`: read scale, turn and the list of touching boxes before any picture. Never run yet.
    - `shoot_hall.py art/hq/out/inside/play_grey grey 21`, then the same with `10`.
    - Stop Play, graphics mode back to Automatic (`graphics_auto.py`), read `SavedQualityLevel` in Edit, second line for Ryan's agent, release.
-2. **Judge the room's materials** from those pictures, then the Floor 5 half of the style note: yard's `floor5_*.jpg` are in the shared folder since about 6:45 AM, not looked at yet.
+2. **Judge the room's materials** from those pictures. The Floor 5 half of the style note is written (25 December, 10:35 AM).
 3. **Sheet to the lead**, then paint the workbench (first finished model, goes to Chinmay).
 
 **Blender rule (lead, 5:35 AM):** one Blender at a time, previews and dry runs count, none while someone plays in Studio. Order: drive, floor4-build, yard, floor3, inside. `tools/studio/r65/pc_free.py` checks both and `grey.ps1` waits for it. My runs at 5:31 to 5:41 AM waited only for other Blenders and ran while arrival played.
