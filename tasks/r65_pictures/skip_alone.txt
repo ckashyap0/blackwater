@@ -1,0 +1,27 @@
+0.01 skip hidden
+0.01 server votes 0 crew 0 skipAt false ride nil
+10.27 skip act 'Skip' 0.0 x416 | tally - | key 'SPACE' 0.0 x364
+10.29 skip act 'Skip' 0.0 x569 | tally - | key 'SPACE' 0.0 x517
+10.34 skip act 'Skip' 0.1 x569 | tally - | key 'SPACE' 0.1 x517
+10.39 skip act 'Skip' 0.2 x569 | tally - | key 'SPACE' 0.2 x517
+10.42 skip act 'Skip' 0.3 x569 | tally - | key 'SPACE' 0.3 x517
+10.46 skip act 'Skip' 0.4 x569 | tally - | key 'SPACE' 0.4 x517
+10.49 skip act 'Skip' 0.5 x569 | tally - | key 'SPACE' 0.5 x517
+10.51 skip act 'Skip' 0.6 x569 | tally - | key 'SPACE' 0.6 x517
+10.54 skip act 'Skip' 0.7 x569 | tally - | key 'SPACE' 0.7 x517
+10.58 skip act 'Skip' 0.8 x569 | tally - | key 'SPACE' 0.8 x517
+10.61 skip act 'Skip' 0.9 x569 | tally - | key 'SPACE' 0.9 x517
+10.66 skip act 'Skip' 1.0 x569 | tally - | key 'SPACE' 1.0 x517
+11.82 server votes 0 crew 1 skipAt false ride true
+16.18 skip act 'Skip' 0.9 x569 | tally - | key 'SPACE' 0.9 x517
+16.22 skip act 'Skip' 0.8 x569 | tally - | key 'SPACE' 0.8 x517
+16.25 server votes 1 crew 1 skipAt true ride true
+16.26 skip act 'Skip' 0.7 x569 | tally - | key 'SPACE' 0.7 x517
+16.30 skip act 'Skip' 0.6 x569 | tally - | key 'SPACE' 0.6 x517
+16.33 skip act 'Skip' 0.5 x569 | tally - | key 'SPACE' 0.5 x517
+16.36 skip act 'Skip' 0.4 x569 | tally - | key 'SPACE' 0.4 x517
+16.43 skip act 'Skip' 0.3 x569 | tally - | key 'SPACE' 0.3 x517
+16.48 skip act 'Skip' 0.2 x569 | tally - | key 'SPACE' 0.2 x517
+16.55 skip act 'Skip' 0.1 x569 | tally - | key 'SPACE' 0.1 x517
+16.62 skip act 'Skip' 0.0 x569 | tally - | key 'SPACE' 0.0 x517
+16.67 skip hidden

@@ -69,6 +69,8 @@ def edits(arr, ele):
         (A, cut(arr, " -- (a vote that didn't reach the server is re-sent", " self._skip.Active=voteShown and not locked"), RESEND),
         (A, cut(arr, " if voteShown or tail then self:_FadeGui(self._skip,skipAlpha) end", " self:_Lids(cover)"), SHOW),
         (A, "  self._skipPrompt='Skip' -- (Nov 29) one press skips: it never asked for a hold\n", ""),
+        # the weak table forgot an object's own opacity at every garbage collection and took the faded one as the new base
+        (A, " self._fadeBase=self._fadeBase or setmetatable({},{__mode='k'})\n", " self._fadeBase=self._fadeBase or {} -- (Dec 24, R65) not weak: a collected entry was read again half faded, so the label jumped\n"),
         (E, cut(ele, "    local go=voted>0 and Intro.AllSkipped", "    if go then"), GO),
         (E, "        self._skipped=true;self._skipDeadline=nil;self._cabin:SetAttribute(\"SkipDeadline\",nil)\n", "        self._skipped=true\n"),
         (E, "local SKIP_GRACE=4\n", ""),

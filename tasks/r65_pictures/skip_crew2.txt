@@ -1,0 +1,47 @@
+0.01 skip hidden
+0.01 server votes 0 crew 0 skipAt false ride nil
+6.03 skip act 'Skip' 0.0 x416 | tally - | key 'SPACE' 0.0 x364
+6.05 skip act 'Skip' 0.0 x569 | tally - | key 'SPACE' 0.0 x517
+6.10 skip act 'Skip' 0.1 x569 | tally - | key 'SPACE' 0.1 x517
+6.15 skip act 'Skip' 0.2 x569 | tally - | key 'SPACE' 0.2 x517
+6.18 skip act 'Skip' 0.3 x569 | tally - | key 'SPACE' 0.3 x517
+6.21 skip act 'Skip' 0.4 x569 | tally - | key 'SPACE' 0.4 x517
+6.25 skip act 'Skip' 0.5 x569 | tally - | key 'SPACE' 0.5 x517
+6.27 skip act 'Skip' 0.6 x569 | tally - | key 'SPACE' 0.6 x517
+6.30 skip act 'Skip' 0.7 x569 | tally - | key 'SPACE' 0.7 x517
+6.33 skip act 'Skip' 0.8 x569 | tally - | key 'SPACE' 0.8 x517
+6.36 skip act 'Skip' 0.9 x569 | tally - | key 'SPACE' 0.9 x517
+6.41 skip act 'Skip' 1.0 x569 | tally - | key 'SPACE' 1.0 x517
+7.63 server votes 0 crew 1 skipAt false ride true
+8.36 server votes 0 crew 4 skipAt false ride true
+10.37 server votes 1 crew 4 skipAt false ride true
+10.50 skip act '1 of 4 want to skip' 1.0 x534 | tally - | key 'SPACE' 1.0 x482
+11.85 server votes 2 crew 4 skipAt false ride true
+11.98 skip act '2 of 4 want to skip' 1.0 x533 | tally - | key 'SPACE' 1.0 x481
+13.36 server votes 2 crew 3 skipAt false ride true
+13.50 skip act '2 of 3 want to skip' 1.0 x533 | tally - | key 'SPACE' 1.0 x481
+14.86 server votes 1 crew 2 skipAt false ride true
+14.99 skip act '1 of 2 want to skip' 1.0 x534 | tally - | key 'SPACE' 1.0 x482
+16.38 server votes 0 crew 1 skipAt false ride true
+16.51 skip act 'Skip' 1.0 x569 | tally - | key 'SPACE' 1.0 x517
+17.86 server votes 1 crew 2 skipAt false ride true
+18.00 skip act '1 of 2 want to skip' 1.0 x534 | tally - | key 'SPACE' 1.0 x482
+19.35 skip act '1 of 2 want to skip' 0.9 x534 | tally - | key 'SPACE' 0.9 x482
+19.35 server votes 2 crew 4 skipAt false ride true
+19.40 skip act '1 of 2 want to skip' 0.8 x534 | tally - | key 'SPACE' 0.8 x482
+19.45 skip act '1 of 2 want to skip' 0.7 x534 | tally - | key 'SPACE' 0.7 x482
+19.49 skip act '2 of 4 want to skip' 0.7 x533 | tally - | key 'SPACE' 0.7 x481
+20.87 server votes 3 crew 4 skipAt false ride true
+21.00 skip act '3 of 4 want to skip' 0.7 x533 | tally - | key 'SPACE' 0.7 x481
+21.88 server votes 2 crew 4 skipAt false ride true
+21.98 server votes 2 crew 3 skipAt false ride true
+22.00 server votes 3 crew 4 skipAt false ride true
+23.84 skip act '3 of 4 want to skip' 0.6 x533 | tally - | key 'SPACE' 0.6 x481
+24.06 skip act '3 of 4 want to skip' 0.5 x533 | tally - | key 'SPACE' 0.5 x481
+24.17 server votes 4 crew 4 skipAt false ride true
+24.29 skip act '3 of 4 want to skip' 0.4 x533 | tally - | key 'SPACE' 0.4 x481
+24.52 skip act '3 of 4 want to skip' 0.3 x533 | tally - | key 'SPACE' 0.3 x481
+24.76 skip act '3 of 4 want to skip' 0.2 x533 | tally - | key 'SPACE' 0.2 x481
+25.01 skip act '3 of 4 want to skip' 0.1 x533 | tally - | key 'SPACE' 0.1 x481
+25.22 skip act '3 of 4 want to skip' 0.0 x533 | tally - | key 'SPACE' 0.0 x481
+25.34 skip hidden
