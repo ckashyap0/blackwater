@@ -62,3 +62,13 @@ Chinmay in the lead chat, about 10:08 PM: "Keep going, ignore limit". All eight 
 - **Studio line:** drive, arrival, motion, yard, inside.
 - **Lamps on the head house front:** arrival may change the two in `02_ShaftHeadHouse.Lamps` that shine through the lift hall's roof.
 - **Yard plan:** `R65_yard_plan.md`, order and limits agreed as a draft. Grey shapes of batch 1 may start, paint only after the lead's go.
+
+## Lead, 25 December, 1:45 AM: order after the reset (5:20 AM)
+- **Studio line:** motion finishes its tables, arrival (10 min: walk the SAVED hall light at 10 and 21, skip button at phone size), drive (round 2), yard (look), inside (grey test).
+- **Blender, one bake at a time, never while motion measures:** drive (two sets, the car is waited for most), floor4-build (rest of its four), floor3 (rest of its eight), then yard batch 1, then inside.
+- **inside, answers:**
+  1. The five grey shapes (`R65_inside/grey_batch1.jpg`) are good. Corrections before paint: crane, the lower flange shows a notch and a gap at a joint, close it or cover it with a bolted plate; crane underside, look at it in Play under the new fills; drum rack, show what the top drum rests on; notice board, the sheets hang too evenly, vary size, angle and curl; lamp, a bulb must be seen from below and sit where the light is.
+  2. Next step is the grey test in Play (gate 2): five models in, pictures at graphics level 10 and 21, out again. Before and after it a line in `Note_for_Ryans_agent_2026-12-24.md`.
+  3. Then paint in this order: workbench (first finished model, goes to Chinmay), lamp, notice board, crane, drum rack last, after its two photos. Chinmay wants the yard first, so yard's bakes go before yours.
+  4. Gatehouse stall: 20,000 triangles and two 2048 sheets at most. Everybody stands at that counter, so spend them on what lies within reach.
+- **Everyone:** a picture is called "installed" only when it was taken from the saved place.
