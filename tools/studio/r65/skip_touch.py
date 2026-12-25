@@ -31,7 +31,7 @@ EDITS = [
 LABEL = """
 local gui=game.StarterGui.IntroHud local skip=gui.Root.Skip local bk=game.ServerStorage.BackupR65
 if not bk:FindFirstChild("IntroHud") then local c=gui:Clone() c.Enabled=false c:SetAttribute("BackupOf",gui:GetFullName()) c.Parent=bk end
-skip:SetAttribute("TouchSize",UDim2.fromOffset(300,64)) skip:SetAttribute("TouchPosition",UDim2.fromScale(.5,.925))
+skip:SetAttribute("TouchSize",UDim2.fromOffset(296,64)) skip:SetAttribute("TouchPosition",UDim2.fromScale(.5,.925))
 local old=skip:FindFirstChild("Touch") if old then old:Destroy() end
 local t=skip.Action:Clone() t.Name="Touch" t.Visible=false t.Text="Skip"
 for _,c in t:GetChildren() do c:Destroy() end
@@ -44,7 +44,7 @@ local c=Instance.new("UICorner") c.CornerRadius=UDim.new(0,%(corner)d) c.Parent=
 local p=Instance.new("UIPadding") p.PaddingLeft=UDim.new(0,%(pad)d) p.PaddingRight=UDim.new(0,%(pad)d) p.Parent=t
 t.Parent=skip
 """
-LOOK = {"plate": 48, "text": 30, "corner": 6, "pad": 20}
+LOOK = {"plate": 52, "text": 37, "corner": 6, "pad": 20}
 
 
 def main():

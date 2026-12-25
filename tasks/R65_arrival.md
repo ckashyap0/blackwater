@@ -178,16 +178,12 @@ Play stopped, graphics mode Automatic (read back in Edit), device simulator off,
 ### Still open
 Controller, real tap on a phone, real crew, late join, published game. Codex review of the skip vote from 27 December.
 
-## 12. Paused at 91% usage (25 December, 8:05 AM). One job left: the skip button on touch screens
-- **NOT in Studio.** The turn came at 8:02 AM and was given back at 8:03 AM: the 5-hour limit stood at 91%, my stop line is 75%. Nothing was changed, played or saved. This session is on the resume list (reset 10:20 AM).
-- **Lead's order:** touch screens only. Letters at least 16 px, the crew line too. A quiet dark, rounded, centred plate like the first skip button's key plate. Touch area at least 44 px high, clear of the lift door's edge, the jump button and the stick. Nothing changes on a PC. Picture from the saved place.
-- **Written, and checked at 8:03 AM against the live script (it fits, 44,902 characters after the change):** `tools/studio/r65/skip_touch.py`. Git's `ArrivalController.luau` already has the change, so git is AHEAD of Studio in that file.
-
-### Exact next steps
-1. `python C:/Users/chinm/blackwater/tools/studio/turn.py status`, then `join` or `take` as `arrival`. Announce 15 minutes.
-2. In Edit: `python tools/studio/r65/skip_touch.py check`, then `apply`.
-3. Play. `python tools/studio/r65/phone_skip.py OUTDIR "iPhone 16" "Samsung Galaxy A16"`. Look at the four pictures: the capital S must be 16 px high or more (change `text` in `LOOK` if not), the plate must clear the door edge, and no line may say OVER THE BUTTON. The part of this tool that prints plate, touch area and neighbours has not run in Play yet.
-4. Same Play or a new one, simulator off: on a PC the SPACE chip and "Skip" look as before, and one press of SPACE counts as a vote.
-5. Stop Play, save, Play again, take the two phone pictures from the saved place, replace `tasks/r65_pictures/skip_phone.jpg` (it shows the old look).
-6. Stop Play. `python tools/studio/r65/graphics_auto.py read` must say Automatic three times. Release the turn.
-7. Send [drive](local_61105aaa-bb4d-46f3-9b8d-39b09deb4331) the final numbers: it puts the same plate on the first skip button after me. Until then they are 48 high, text 30, corner 6, padding 20, colour of the key plate, text 200,200,200, button 300 x 64 on touch.
+## 12. Skip button on touch screens, DONE. Game v2015 (25 December, 10:35 AM), saved, NOT published
+- **On touch screens only:** the words stand on a dark, rounded, centred plate (colour and see-through of the SPACE key plate). Alone "Skip", with a crew "1 of 4 want to skip". Picture `r65_pictures/skip_phone.jpg`, taken in Play from the saved place v2015: top iPhone 16, middle Samsung Galaxy A16, bottom iPad 10th Generation (lower part of the screen).
+- **Measured there:** the capital S is 15.8 px high on the iPhone and 16.0 px on the Galaxy (one picture row is .8 px). Plate 39 px high, touch area 222 x 48 px on both phones, 272 x 58 on the iPad. The plate stays clear of the door's lower edge and of the stick's circle. No jump button was on the screen during the ride.
+- **The stick's invisible start zone** (left 40% of the screen) reaches 38 to 43 px under the left end of the touch area on the phones. The button lies above it (display order 51 against 0) and should take the tap. NOT tested with a real finger.
+- **On a PC nothing changed:** same place and size, SPACE chip and "Skip", one press of SPACE counted as a vote and the ride skipped (played before the save, same script).
+- **Numbers** (authored, x .75 on phones): plate 52, text 37, corner 6, padding 20, touch area 296 x 64, place (.5, .925). They live in `StarterGui.IntroHud.Root.Skip.Touch` and in the attributes `TouchSize` and `TouchPosition` of `Skip`: change them there. Installer `tools/studio/r65/skip_touch.py`. The script reads them in `ArrivalController:_SkipLayout`.
+- **Undo:** `ServerStorage.BackupR65.ArrivalController_v2013` (script text before this change) and `BackupR65.IntroHud`.
+- **Studio when the turn was released (10:36 AM):** Play stopped, graphics mode Automatic (read back), device simulator off. The menu part of `graphics_auto.py` was not needed and has still not run as one file.
+- **NOT tested:** a real tap, controller, real crew, late join, published game. Codex review of the skip vote from 27 December.
