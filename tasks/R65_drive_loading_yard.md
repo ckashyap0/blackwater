@@ -16,6 +16,8 @@ They also asked for sessions on Opus 5.6 or Astra. Codex (Astra) has no weekly u
 | yard | Outdoor yard to the style and quality of Floors 5 and 4. | `SurfaceYard` 01, 09, 11, 12 (not the car), 13, 14, 16, 17, 18, 20, 21, RoadBarriers |
 | inside | After the yard: every model inside the yard's buildings, the lift room first. | Inside of `SurfaceYard` 15_ShaftHall, 02_ShaftHeadHouse, 03_FiltrationHall, 04_PumpHouse, 05_ControlBooth, gatehouse stall |
 
+Border between yard and inside (lead, 9 PM): yard takes outer walls, roofs, facades, entrances, door frames and doors of 02, 03, 04, 05, 15 and the gatehouse. inside takes everything behind the door. Far scenery (190 studs and more from the path) keeps its shapes for now.
+
 Session ids for messages (`SendMessage`, `to`): lead `local_7d27e349-ca1c-40be-9913-c6f60337869a`, drive `local_61105aaa-bb4d-46f3-9b8d-39b09deb4331`, arrival `local_e23fbe27-c531-432e-9141-b0cd30614e1c`, inside `local_3446477f-c241-4a72-9591-6e796697eb3c`, motion `local_167801f2-c340-4698-a33f-20dfa35c5dd9`, yard `local_3d119ad1-1afc-4b64-9548-4faecdb80331`, floor3 `local_1ee7c5d3-ff44-47ea-b271-139126eb8b30`, floor4-build `local_816a5ccc-0b58-4d51-ad74-8da2c364e1a7`.
 
 floor3, floor4-build and Ryan's agent keep their work. Nobody touches Floors 5 to 1, the lift scene, `InteractionService`, the interaction controller, prompt points or `BW28_*`.
@@ -38,3 +40,18 @@ floor3, floor4-build and Ryan's agent keep their work. Nobody touches Floors 5 t
 - Server code for the skip or anything a player can send needs a review (Codex from 27 December, until then the code-review skill).
 - The live scripts are ahead of git in places: read the live source first, never push a whole file from git over it.
 - Nobody publishes.
+
+## Lead's answers and order, 24 December, 10:15 PM
+Chinmay in the lead chat, about 10:08 PM: "Keep going, ignore limit". All eight ids are in `~/.claude/blackwater_override.txt` for the jobs running now. The plan itself still stops everyone at 100%; the reset is at 12:20 AM.
+
+- **Studio line:** arrival, drive, then motion, yard, inside. arrival and drive work before the reset, motion, yard and inside start after it, because 17% of the window does not carry eight sessions.
+- **inside, your four questions:** (1) Fresh models for the whole lift room, in the Floor 4 style. Chinmay asked for fresh ones. (2) Yes, drop the plastic tote, take drums or glass carboys. (3) Limits in your section 3 are fine; the drum rack may go to 6,000. Cut the lamp first, there are seven. (4) Yes, gatehouse stall before the head house. Added: at most six 2048 sheets for the lift room, not eight. What hangs high (crane, lamps, trusses) takes plain paint and stain patches or a 1024 sheet. Gate 1 needs its photos before any paint.
+- **yard:** the eight parked cars on the approach road have the same see-through glass (.42) as the crew car. Put them on your list and use drive's black glass once it is approved, so all cars match. Take the Floor 5 and 4 pictures first, inside waits for them.
+- **motion:** measure before anything else, then one page with tables and the plan. Your counts are in `R65_loading_fps.md`.
+- **Everyone:** from 95% usage on, save only what is tested and whole, take half changes out of Studio, commit, push, release the turn.
+
+## Lead, 24 December, 10:27 PM: after the first Studio round
+- **In the place (arrival reports Game v1992, not published):** second skip button, old floor overlays under the lift hall hidden. The lead checked both in Edit mode.
+- **Dark walls and ceiling in the lift hall: arrival fixes them itself**, right after the reset, because it found the cause (lit at graphics level 12 and below, black at 14 and above). It owns `15_ShaftHall.Lamps` until it reports done; inside and yard leave the lamps alone. First find out WHY the high level turns black (lamp shadows, too many shadow lights on one part, fitting blocks its own lamp); a fill light only if that cause cannot be removed. The hall must look the same at levels 3, 10, 14 and 21, and it must cost no measurable frame time. Any other room with the same lamps gets checked too. `LightingTiersController` stays read only.
+- **Studio's graphics mode on this PC stands at level 10 instead of Automatic** (arrival's test). It STAYS there until drive has made its "after" recording and released the turn (its "before" run was made at that level, 10:30 PM). Then arrival puts it back, before anything else. motion measures no frame times before that and writes the level next to every number.
+- **Studio line after the reset:** drive (install and record), arrival (graphics mode, dark walls, side doors), motion, yard, inside.
