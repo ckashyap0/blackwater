@@ -60,20 +60,28 @@ def bench():
 
 
 def board():
-    """Framed board after the Rolls-Royce factory board of 1942 and the one in Yardley Wood bus garage: sheets overlap, curl off at the
-    bottom, and one hangs askew from a corner pin."""
+    """Framed board after the Rolls-Royce factory board of 1942 and the one in Yardley Wood bus garage. No two sheets hang alike:
+    a wide roster, a card, curls from below and from the side, one askew from a corner pin, a torn-off corner and a pin without a sheet."""
     p = Car('HallNoticeBoard', 'wall', texture_set='HallBoards', density_class='machine')
     p.bx(W, (-1.74, -1.04, -.05), (1.74, 1.04, 0), 0)
-    for a, b in (((-1.8, -1.1, -.14), (1.8, -.98, 0)), ((-1.8, .98, -.14), (1.8, 1.1, 0)), ((-1.8, -1.0, -.14), (-1.68, 1.0, 0)), ((1.68, -1.0, -.14), (1.8, 1.0, 0))): p.bx(W, a, b, .02)
-    # x, y of the pin, width, height, turn in degrees, pin off the middle, layer, how far the bottom edge stands off
-    for x, y, w, h, t, o, k, c in ((-1.2, .84, .72, .98, 1.5, 0, 0, .1), (-.42, .8, .68, .74, -2, 0, 0, 0), (-.62, .2, .62, .9, 3, 0, 1, .16), (.38, .83, .74, 1.04, -1, 0, 0, .05),
-                                   (1.2, .84, .62, .8, 2, 0, 0, 0), (.98, .12, .7, .74, -2.5, 0, 1, .12), (-1.28, -.3, .5, .36, -3, 0, 0, 0), (.16, -.34, .46, .5, 11, -.17, 2, 0)):
-        a = math.radians(t); dx, dy = -math.sin(a), -math.cos(a); z = -.054-.014*k
-        cx, cy = x-o*math.cos(a), y+o*math.sin(a)                                                           # middle of the sheet's top line
-        pt = lambda d, q: (cx+dx*d, cy+dy*d, z-q)
-        path = [pt(-.06, 0), pt(h*.55, 0), pt(h*.8, c*.35), pt(h-.06, c)] if c else [pt(-.06, 0), pt(h-.06, 0)]
-        p.strip(R, path, [(-w/2, -.003), (w/2, -.003), (w/2, .003), (-w/2, .003)], (0, 0, 1), caps=True)
-        p.disc_z(B, (x, y, z), [(.034, -.004), (.03, .05), (0, .062)], -1, 6)
+    for a, b in (((-1.8, -1.1, -.14), (1.8, -.98, 0)), ((-1.8, .98, -.14), (1.8, 1.1, 0)), ((-1.8, -1.0, -.14), (-1.68, 1.0, 0)), ((1.68, -1.0, -.14), (1.8, 1.0, 0))): p.bx(W, a, b, .02, 1)
+    pin = lambda x, y, z: p.disc_z(B, (x, y, z), [(.034, -.004), (.03, .05), (0, .062)], -1, 6)
+    # x, y of the pin, width, height, turn in degrees, pin off the middle, layer, how far the loose edge stands off, which edge
+    for x, y, w, h, t, o, k, c, edge in ((-.98, .84, 1.06, .7, -1.5, 0, 0, .07, 'low'), (-.1, .87, .5, .72, 4.5, 0, 0, .2, 'low'), (.66, .66, .56, .84, -5, 0, 1, .3, 'low'),
+                                         (1.24, .88, .6, .46, 1.2, .08, 0, 0, ''), (1.42, .2, .3, .21, -9, 0, 0, 0, ''), (-1.34, .0, .5, .74, 6, .04, 0, .16, 'right'),
+                                         (-.7, .06, .6, .88, -3, -.05, 1, .24, 'low'), (.1, -.16, .46, .6, 18, -.17, 0, .08, 'low'), (.98, -.2, .78, .54, 2.5, .1, 0, .2, 'left'),
+                                         (-.14, -.8, .15, .11, 32, 0, 0, 0, '')):
+        a = math.radians(t); z = -.054-.014*k; r = (math.cos(a), -math.sin(a)); d = (-math.sin(a), -math.cos(a))
+        cx, cy = x-o*r[0], y-o*r[1]                                                                         # middle of the sheet's top line
+        pt = lambda u, v, q: (cx+r[0]*u+d[0]*v, cy+r[1]*u+d[1]*v, z-q)
+        top, low = -min(.06, h*.3), h-min(.06, h*.3)
+        if edge in ('left', 'right'):                                                                       # one side lifts off
+            e = 1 if edge == 'right' else -1; m = (top+low)/2
+            path = [pt(-e*w/2, m, 0), pt(e*w*.12, m, 0), pt(e*w*.34, m, c*.4), pt(e*w*.47, m, c)]; half = h/2
+        else: path = [pt(0, top, 0), pt(0, low*.5, 0), pt(0, low*.78, c*.33), pt(0, low*.97, c)] if c else [pt(0, top, 0), pt(0, low, 0)]; half = w/2
+        p.strip(R, path, [(-half, -.003), (half, -.003), (half, .003), (-half, .003)], (0, 0, 1), caps=True)
+        pin(x, y, z)
+    pin(.5, -.82, -.05); pin(-1.42, .87, -.056)                                                              # one without a sheet, second pin of the roster
     for x in (-1.6, 1.6): p.disc_z(B, (x, 1.04, -.135), [(0, -.01), (.04, -.01), (.035, .015), (0, .02)], -1, 8)
     return p
 
@@ -92,15 +100,15 @@ def rack():
     p = Car('HallDrumRack', 'floor', texture_set='HallDrums', density_class='machine')
     lo, hi = 1.55, 3.9
     for x in (-2.42, 2.42):
-        for z in (-1.0, 1.0): p.bx(D, (x-.09, 0, z-.09), (x+.09, 5.2, z+.09), .022); p.bx(D, (x-.22, 0, z-.22), (x+.22, .06, z+.22), .015, 1)
-        for y in (.2, 2.6, 4.9): p.bx(D, (x-.07, y, -.95), (x+.07, y+.16, .95), .02, 1)
+        for z in (-1.0, 1.0): p.bx(D, (x-.09, 0, z-.09), (x+.09, 4.96, z+.09), .022); p.bx(D, (x-.22, 0, z-.22), (x+.22, .06, z+.22), .015, 1)
+        for y in (.2, 2.6, 4.72): p.bx(D, (x-.07, y, -.95), (x+.07, y+.16, .95), .02, 1)
         p.strip(D, [(x, .4, -.9), (x, 2.6, .9)], [(-.07, -.02), (.07, -.02), (.07, .02), (-.07, .02)], (1, 0, 0), caps=True)
     for c, xs in ((lo, (-1.2, 1.2)), (hi, (0,))):
         t = c-DRUM_R
         for z in (-.85, .85):
             p.bx(D, (-2.38, t-.18, z-.09), (2.38, t, z+.09), .02)
-            for x in xs:
-                for e in (-1, 1): p.bx(D, (min(x+e*.8, x+e*.98), t-.01, z-.07), (max(x+e*.8, x+e*.98), t+.34, z+.07), .02, 1)
+            for x in xs:                                                                                    # timber saddle, cut to the drum's body
+                p.strip(W, [(x, t-.005, z-.12), (x, t-.005, z+.12)], [(-.95, 0), (.95, 0), (.95, .635), (.65, .25), (.35, .095), (0, .033), (-.35, .095), (-.65, .25), (-.95, .635)], (0, 1, 0), caps=True)
         for x in xs: drum(p, x, c, c == lo)
     p.bx(S, (-2.0, .0, -2.55), (2.0, .05, -1.5), .012, 1)                                                      # drip tray
     for a, b in (((-2.0, 0, -2.55), (2.0, .2, -2.5)), ((-2.0, 0, -1.55), (2.0, .2, -1.5)), ((-2.0, 0, -2.52), (-1.95, .2, -1.53)), ((1.95, 0, -2.52), (2.0, .2, -1.53))): p.bx(S, a, b, .012, 1)
@@ -114,7 +122,7 @@ def lamp():
     up(p, S, [(0, 1.0), (.2, 1.0), (.34, .75), (.65, .4), (.785, .02), (.8, .0), (.82, .02), (.8, .07), (.775, .2), (.69, .42), (.53, .63), (.36, .8), (.27, .97), (.215, 1.36), (0, 1.36)], seg=20)
     up(p, B, [(0, 1.32), (.25, 1.32), (.25, 1.4), (.2, 1.42), (.24, 1.46), (.23, 1.52), (.12, 1.58), (0, 1.58)], seg=12)             # ribbed cap
     p.rod(D, [(0, 1.54, 0), (0, 2.38, 0)], .045, 7); up(p, D, [(0, 2.34), (.16, 2.35), (.18, 2.42), (0, 2.42)], seg=10)
-    up(p, R, [(0, .2), (.13, .23), (.2, .4), (.15, .58), (.08, .72), (.08, 1.02), (0, 1.02)], seg=10)                              # bulb
+    up(p, R, [(0, .04), (.12, .07), (.21, .25), (.16, .45), (.085, .62), (.085, 1.02), (0, 1.02)], seg=10)                            # bulb, its tip .09 over the light
     return p
 
 
@@ -122,7 +130,13 @@ def crane():
     p = Car('HallCrane', 'ceiling', texture_set='HallHigh', density_class='large'); L = 30.2
     for z in (-1.1, 1.1):                                                                                  # two plate girders
         p.bx(S, (-L, -.8, z-.05), (L, .78, z+.05), .012, 1); p.bx(S, (-L, -.9, z-.27), (L, -.79, z+.27), .03, 1); p.bx(S, (-L, .77, z-.27), (L, .88, z+.27), .03, 1); p.bx(D, (-L+.4, .87, z-.06), (L-.4, 1.0, z+.06), .02, 1)
-        for i in range(15): x = -28+4*i; [p.bx(S, (x-.03, -.8, min(z+e*.05, z+e*.24)), (x+.03, .78, max(z+e*.05, z+e*.24)), 0) for e in (-1, 1)]
+        for i in range(15): x = -28+4*i; [p.bx(S, (x-.03, -.6, min(z+e*.05, z+e*.22)), (x+.03, .78, max(z+e*.05, z+e*.22)), 0) for e in (-1, 1)]   # stop short of the lower flange, as on real cranes
+        for x in (-10, 10):                                                                                # bolted joints: a plate under the flange, one on the outer web
+            o = 1 if z > 0 else -1; p.bx(S, (x-.8, -.95, z-.25), (x+.8, -.89, z+.25), .012, 1); p.bx(S, (x-.55, -.7, min(z+o*.045, z+o*.1)), (x+.55, .68, max(z+o*.045, z+o*.1)), .012, 1)
+            for i in range(4):
+                for q in (-.15, .15): up(p, B, [(0, -.055), (.045, -.055), (.055, 0)], at=(x-.6+.4*i, -.945, z+q), seg=6)
+            for bx in (-.38, .38):
+                for by in (-.52, -.18, .16, .5): p.disc_z(B, (x+bx, by, z+o*.098), [(.055, 0), (.045, .05), (0, .05)], o, 6)
     for s in (-1, 1):                                                                                      # end carriages
         x = s*30.3; p.bx(S, (x-.38, -.85, -1.95), (x+.38, .15, 1.95), .05)
         for z in (-1.45, 1.45):
@@ -147,9 +161,35 @@ def crane():
 
 
 PLACE = {'HallBench': [(0, 0, 0)], 'HallDrumRack': [(7.6, 0, -.4)], 'HallNoticeBoard': [(-6.4, 4.6, 1.1)], 'HallHighBay': [(-13, 5.4, 0)], 'HallCrane': [(0, 40, 0)]}
-SHOTS = [('bench', (-4.4, 6.0, -9.2), (.1, 2.75, 0), 46), ('rack', (3.0, 5.4, -11.2), (7.6, 2.3, -.9), 40), ('board', (-7.4, 5.0, -4.4), (-6.4, 4.6, 1.1), 40),
-         ('lamp', (-15.2, 4.4, -5.6), (-13, 6.5, 0), 34), ('crab', (10, 44, -10.5), (6, 40, 0), 44), ('crane', (-9, 21, -27), (7, 40, 0), 50)]
+SHOTS = [('bench', (-4.4, 6.0, -9.2), (.1, 2.75, 0), 46), ('rack', (3.0, 5.4, -11.2), (7.6, 2.3, -.9), 40), ('saddle', (3.6, 2.2, -5.6), (7.6, 3.1, -.6), 38),
+         ('board', (-7.6, 5.0, -3.2), (-6.4, 4.6, 1.1), 46), ('lamp', (-14.6, 2.6, -2.6), (-13, 6.1, 0), 30), ('crab', (10, 44, -10.5), (6, 40, 0), 44),
+         ('joint', (-15.5, 34.6, -6.5), (-9.4, 39.6, -.6), 34), ('crane', (-9, 21, -27), (7, 40, 0), 50)]
 TONE = {S: (.42, .43, .42), W: (.34, .27, .19), D: (.13, .135, .14), B: (.3, .3, .29), R: (.62, .6, .53)}                         # grey pictures only
+
+
+def grey_export():
+    """One plain mesh per prop and surface, in studs, for the grey test in Studio (tools/studio/r65/grey_hall.py).
+    Middle and size are written in car axes, so the placing script needs nothing from the import but its scale."""
+    import json
+    import numpy as np
+    info, new = {}, []
+    for name in PLACE:
+        src = bpy.data.objects[name]; me = src.data
+        co = np.array([tuple(src.matrix_world @ v.co) for v in me.vertices]) / STUD
+        for i, m in enumerate(me.materials):
+            faces = [p for p in me.polygons if p.material_index == i]
+            if not faces: continue
+            used = sorted({v for p in faces for v in p.vertices}); at = {v: k for k, v in enumerate(used)}
+            out = bpy.data.meshes.new(f'{name}__{i}'); out.from_pydata([tuple(co[v]) for v in used], [], [[at[v] for v in p.vertices] for p in faces])
+            out.polygons.foreach_set('use_smooth', [p.use_smooth for p in faces]); out.set_sharp_from_angle(angle=math.radians(35)); out.update()
+            o = bpy.data.objects.new(f'{name}__{i}', out); SCN.collection.objects.link(o); new.append(o)
+            lo, hi = co[used].min(0), co[used].max(0); mid, size = (lo+hi)/2, hi-lo
+            info[o.name] = dict(prop=name, surf=next((k for k in TONE if k in m.name), m.name), mid=[-mid[0], mid[2], mid[1]], size=[size[0], size[2], size[1]], tris=sum(len(p.vertices)-2 for p in faces))
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in new: o.select_set(True)
+    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, 'hall_grey.fbx'), use_selection=True, object_types={'MESH'}, apply_unit_scale=True, axis_forward='-Z', axis_up='Y', mesh_smooth_type='OFF', bake_anim=False)
+    json.dump(info, open(os.path.join(OUT, 'hall_grey.json'), 'w'), indent=1)
+    print('GREY EXPORT', len(info), 'meshes', sum(v['tris'] for v in info.values()), 'triangles', flush=True)
 
 
 def hall_main():
@@ -164,6 +204,7 @@ def hall_main():
     for q in props: print('TRIS', q.name, sum(sum(len(f.verts)-2 for f in b.faces) for b in q.parts.values()), flush=True)
     stage(props, {k: [Matrix.Translation(V(*c)) for c in v] for k, v in PLACE.items()}, SHOTS, True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'grey.blend'))                                                          # for inside_out.py
+    grey_export()
 
 
 if not os.environ.get('BW_NOMAIN'):
