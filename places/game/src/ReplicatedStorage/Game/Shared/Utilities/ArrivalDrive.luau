@@ -568,13 +568,12 @@ function M.Play(opts)
   local function tellDone()
    doneAt=os.clock()
    local net=game.ReplicatedStorage.Game:FindFirstChild('Network');local r=net and net:FindFirstChild('ArrivalTextDone')
-   -- (Dec 22) the yard is first seen when the drive fades up: stay in the black until it has loaded (AssetWarmupController
-   -- sets EHWarmReady), but never past the server's own limit (40 s after ArrivalCarAt). A longer wait shows the loading
-   -- card (LoadingScreen, EHWarmHold)
+   -- The intro already gave preloading time. Bound any remaining pause after the last line.
+   local deadline=math.min(workspace:GetServerTimeNow()+3,t0+38)
    task.spawn(function()
     if player:GetAttribute('EHWarmReady')~=true then
      player:SetAttribute('EHWarmHold',true)
-     while not done and player:GetAttribute('EHWarmReady')~=true and yard.Parent and not yard:GetAttribute('ArrivalDriveAt') and workspace:GetServerTimeNow()-t0<38 do task.wait(.1) end
+     while not done and player:GetAttribute('EHWarmReady')~=true and yard.Parent and not yard:GetAttribute('ArrivalDriveAt') and workspace:GetServerTimeNow()<deadline do task.wait(.1) end
      player:SetAttribute('EHWarmHold',nil)
     end
     if r and not done then r:FireServer() end
