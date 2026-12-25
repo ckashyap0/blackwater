@@ -332,7 +332,7 @@ def strip_black(nb):
     s = film(nb, film(nb, s, nb.mul(back, .35), (.085, .072, .052), .9), nb.mul(ledge, .75), (.16, .14, .106), .94); front = nb.smooth(nb.mul(nb.nrm()[1], -1.0), .8, .95)
     dz = nb.sub(z, 7.36); q = nb.mul(nb.add(x, 14 * .24 / 2), 1 / .24); cell = nb.math('FLOOR', q); dx = nb.mul(nb.sub(nb.sub(q, cell), .5), .24); tape = nb.mul(nb.mul(front, near(nb, dz, 0, .026, .003)), nb.smooth(absd(nb, dx), .105, .1)); old = nb.noise(9, 6, .66, seed=8.8)
     s = film(nb, s, nb.mul(tape, .92), nb.mixc(nb.smooth(old, .4, .7), (.42, .36, .25), (.24, .185, .11)), .9); any_ = nb.n('ShaderNodeTexWhiteNoise', 'Value', Vector=nb.n('ShaderNodeCombineXYZ', 0, X=cell, Y=2.0, Z=5.0))
-    ink = nb.mul(tape, nb.mul(nb.mul(near(nb, dz, 0, .015, .003), near(nb, dx, 0, nb.add(.012, nb.mul(any_, .012)), .003)), nb.smooth(nb.noise(130, 3, .6, seed=5.5), .4, .52))); return film(nb, s, nb.mul(ink, .85), (.03, .027, .024), .85)
+    ink = nb.mul(tape, nb.mul(nb.mul(near(nb, dz, 0, .015, .003), nb.smooth(nb.math('ABSOLUTE', dx), nb.add(.015, nb.mul(any_, .012)), nb.add(.012, nb.mul(any_, .012)))), nb.smooth(nb.noise(130, 3, .6, seed=5.5), .4, .52))); return film(nb, s, nb.mul(ink, .85), (.03, .027, .024), .85)
 
 
 def strip_screws(nb):

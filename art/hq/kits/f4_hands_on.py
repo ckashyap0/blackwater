@@ -123,7 +123,7 @@ def dial_set():
         rs = [fork(x - .03, .93), fork(x - .018, 1), fork(x + .018, 1), fork(x + .03, .93)]; loft(p, 'Steel', rs); cap(p, 'Steel', rs[-1]); cap(p, 'Steel', rs[0], True)
         stud(p, 'Bolt', .05, .035, (x * 1.26, 0, .19), (x, 0, 0), 8, .012)
     p.part('_Arm', 'DialSetArm: swings 60 degrees towards the player')
-    p.cyl('Steel', .075, .15, (0, 0, .19), axis='X', seg=12, bevel=0)
+    p.cyl('Steel', .075, .138, (0, 0, .19), axis='X', seg=12, bevel=0)
     blade = lambda x: [(x, .16 * math.cos(a), .19 + .16 * math.sin(a)) for a in np.linspace(math.radians(-155), math.radians(-25), 7)] + [(x, 0, .2)]; loft(p, 'Steel', [blade(-.026), blade(.026)]); cap(p, 'Steel', blade(.026)); cap(p, 'Steel', blade(-.026), True)      # its tongue runs in the slot
     p.lathe('Steel', [(.05, .24), (.05, .62), (.042, .7), (.075, .705), (.085, .72), (.075, .74), (.05, .745)], seg=10)
     p.lathe('Red', [(.05, .73)] + [(.147 * math.sin(a), .87 - .147 * math.cos(a)) for a in np.linspace(.36, math.pi, 8)[:-1]] + [(0, 1.017)], seg=16)

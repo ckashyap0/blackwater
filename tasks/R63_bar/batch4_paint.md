@@ -40,12 +40,15 @@ Box sharpness 131 of 128 in the trial without a bake, split `Pipe` and `Black` 1
 - Dial mark: even sloped edge, corners and point a little blunt, 48 triangles.
 - Radio skirt: lower edge is .026 high and counts as thin. Still 594 triangles.
 - Porcelain blocks lost the 14 triangles against the plate each, the sockets got 12 sides. Still 1,520.
-Bakes of lever, radio, door and box wait in one row for a free PC (`gate.sh`: Studio in Edit, no Blender).
+
+**25 December, 2:20 AM, paused at 85% of the 5-hour limit** (reset 5:20 AM). Third bakes, bar.py:
+- radio 14 of 14, door with blocks 20 of 20, knob2 and knob3 16 of 16 (evening). Ready for the critic.
+- lever 22 of 23: the arm comes within .018 of the fork at -15 degrees (needs .02). By calculation it is the round hub on the arm against the fork cheeks, so the hub is .138 wide now, was .15. NOT baked or checked yet.
+- box NOT baked in its new shape: the paint of the terminal strip stopped with an error (a width that is itself a texture went into `near`). Line rewritten, NOT run yet. The strip is the first surface in the row, so another one may still stop. The 13 checks printed for the box belong to the FIRST try, ignore them.
 
 ## Next steps
-1. Bake lever, radio, door, box: `bash f4/gate.sh; bash f4/bake_full.sh <set>` for each one that has no new result.
-2. bar.py on all six sets: 0 failed.
-3. Pictures: `bash f4/look.sh <views> 700 18`. New views: `mark_1stud`, `mark_3studs`, `mark_8studs`.
-4. Second critic, only under 65% of the 5-hour limit. Brief: `f4/critic.txt`. Ask for the same grades. Third and last try after that.
-5. Whatever still fails goes into the picture with its faults named. `python f4/sheet.py` makes `batch4_machines_painted.jpg` (old window beside each machine).
-6. Copy deliveries to `Downloads/BlackWaterModels/F4_R64/`, update `batch4_floor4.md` (size of DialMark, new counts), `R64_floor4_build.md`, primer, report to the lead with the critic's words.
+1. `bash f4/gate.sh; bash f4/bake_full.sh lever`, the same for `box`. Both must say 0 failed.
+2. Pictures: `bash f4/look.sh <views> 700 18`. New views: `mark_1stud`, `mark_3studs`, `mark_8studs`.
+3. Second critic, only under 65% of the 5-hour limit. Brief: `f4/critic.txt`. Ask for the same grades. Third and last try after that.
+4. Whatever still fails goes into the picture with its faults named. `python f4/sheet.py` makes `batch4_machines_painted.jpg` (old window beside each machine).
+5. Copy deliveries to `Downloads/BlackWaterModels/F4_R64/`, update `batch4_floor4.md` (size of DialMark, new counts), `R64_floor4_build.md`, primer, report to the lead with the critic's words.
