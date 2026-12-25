@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, "tools/studio")
 import kit_upload as k
 
-SRC = "C:/Users/chinm/Downloads/BlackWaterModels/R65_drive/glass4"
+SRC = "C:/Users/chinm/Downloads/BlackWaterModels/R65_drive/glass5"
 OUT = "tools/studio/r65/carglass_ids.json"
 c = k.Client(timeout=100)
 _, t = c.tool("list_roblox_studios", {})

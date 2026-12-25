@@ -98,11 +98,11 @@ local ok,e=pcall(function()local n=0;for _ in require(m).RoadPools(car)do n+=1 e
 table.insert(out,'road light beams '..tostring(e)..' ok '..tostring(ok))
 local n=0;for _,d in car:GetDescendants()do if d:IsA('Beam')then n+=1 end end;table.insert(out,'beams on the car '..n)
 return table.concat(out,'\\n')
-""" % (lua(rows), lua(aid("Car_Body_Emissive.png")), lua(MAPS))
+""" % (lua(rows), lua(aid("Car_Body_Emissive2.png")), lua(MAPS))
 
 if __name__ == "__main__":
     if "--dry" in sys.argv:
-        print(len(LUAU), "characters,", len(rows), "parts, mask", aid("Car_Body_Emissive.png"))
+        print(len(LUAU), "characters,", len(rows), "parts, mask", aid("Car_Body_Emissive2.png"))
         sys.exit()
     c = k.Client(timeout=120)
     _, t = c.tool("list_roblox_studios", {})

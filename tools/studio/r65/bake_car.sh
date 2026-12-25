@@ -11,5 +11,5 @@ while kill -0 $P 2>/dev/null; do
   if python C:/Users/chinm/blackwater/tools/studio/turn.py status | head -1 | grep -q "motion since"; then kill $P; echo "stopped for motion, start again later"; exit 3; fi
 done
 wait $P; echo "exit $?"; grep -E "Error|error|wrote|median|tris" "$1/bake.log" | cut -c1-120 | tail -30
-"$B" -b --factory-startup --python-exit-code 1 --python art/hq/kits/car_body_glow.py -- C:/Users/chinm/Downloads/BlackWaterModels/YARD/body/YardBody.fbx "$1/Car_Body_Emissive.png" 2>&1 | grep -E "BODY|GLOW|rror"
+"$B" -b --factory-startup --python-exit-code 1 --python art/hq/kits/car_body_glow.py -- C:/Users/chinm/Downloads/BlackWaterModels/YARD/body/YardBody.fbx "$1/Car_Body_Emissive2.png" 2>&1 | grep -E "BODY|GLOW|rror"
 date +"end %T"
