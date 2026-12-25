@@ -37,7 +37,7 @@ def neck(p, C, s, y0):
 
 
 def dome(p, s, z, r=.26):
-    p.lathe('Brass' + s, [(r + .035, z), (r + .035, z + .025), (r + .012, z + .05), (r - .02, z + .1), (r * .68, z + .165), (.1, z + .2), (.085, z + .25), (.05, z + .25)], seg=21)
+    p.lathe('Brass' + s, [(r + .035, z), (r + .035, z + .025), (r + .012, z + .05), (r - .02, z + .1), (r * .6, z + .175), (.1, z + .2), (.085, z + .25), (.05, z + .25)], seg=21)
 
 
 def oval(w, h, n=20): return [(w * math.cos(TAU * i / n), h * math.sin(TAU * i / n)) for i in range(n)]
@@ -50,8 +50,8 @@ def fluted(p, key, r0, r1, z0, z1, n=12):
     for t, cut in ((0, 0), (.06, 1), (.94, 1), (1, 0)):
         r = r0 + (r1 - r0) * t; z = z0 + (z1 - z0) * t; ring = []
         for i in range(n):
-            for u, d in ((0, 0), (.4, 0), (.585, .85), (.815, .85)):
-                a = TAU * (i + u) / n; q = r - .034 * d * cut; ring.append((q * math.cos(a), q * math.sin(a), z))
+            for u, d in ((0, 0), (.44, 0), (.615, .85), (.825, .85)):
+                a = TAU * (i + u) / n; q = r - .034 * (r / r0) * d * cut; ring.append((q * math.cos(a), q * math.sin(a), z))
         rings.append(ring)
     fs = loft(p, key, rings)
     for f in fs: f.smooth = True
@@ -59,10 +59,13 @@ def fluted(p, key, r0, r1, z0, z1, n=12):
 
 def frame(p, key, out, inn, y0, y1):
     """A ring of metal between two outlines of the same count, front at y0."""
-    k = len(out); b = p.bm(); mid0 = [((a[0] * .62 + c[0] * .38), (a[1] * .62 + c[1] * .38)) for a, c in zip(out, inn)]; V = lambda pts, y: [b.verts.new((x, y, z)) for x, z in pts]
-    R = [V(out, y1), V(out, y0 + .02), V(mid0, y0), V(inn, y0 + .02), V(inn, y1)]; faces = []
+    k = len(out); b = p.bm(); mid0 = [((a[0] * .65 + c[0] * .35), (a[1] * .65 + c[1] * .35)) for a, c in zip(out, inn)]; V = lambda pts, y: [b.verts.new((x, y, z)) for x, z in pts]
+    R = [V(out, y1), V(out, y0 + .018), V(mid0, y0), V(inn, y0 + .025), V(inn, y1)]; faces = []
     for A, B in zip(R, R[1:]):
         for i in range(k): j = (i + 1) % k; faces.append(b.faces.new((A[i], A[j], B[j], B[i])))
+    for f in faces: f.smooth = True
+    for A in R:
+        for i in range(k): b.edges.get((A[i], A[(i + 1) % k])).smooth = False
     b.normal_update(); p._finish_faces(faces, key, None)
 
 
@@ -78,15 +81,15 @@ def stand_body():
     spin(p, C, [(.745, 0), (.745, .085), (.715, .12), (.585, .125), (.585, .25), (.55, .31), (.47, .36), (.4, .52), (.355, .7), (.394, .735), (.4, .768), (.337, .835)], 28)
     ring_bolts(p, B, 6, .655, .12, TAU / 12)
     fluted(p, C, .335, .272, .82, 2.46)
-    spin(p, C, [(.27, 2.44), (.325, 2.5), (.283, 2.56), (.35, 2.66), (.455, 2.75), (.47, 2.815), (.45, 2.855), (.38, 2.875)], 21)
-    p.lathe(C, [(.2, -.45), (.345, -.44), (.52, -.42), (.558, -.383), (.558, -.315), (.525, -.275), (.525, .36), (.485, .4), (0, .41)], (0, 0, 3.3), axis='Y', seg=28)
+    spin(p, C, [(.27, 2.44), (.312, 2.47), (.312, 2.53), (.288, 2.556), (.35, 2.66), (.455, 2.75), (.468, 2.826), (.446, 2.848), (.36, 2.872)], 21)
+    p.lathe(C, [(.2, -.45), (.345, -.44), (.53, -.42), (.558, -.392), (.558, -.3), (.525, -.262), (.525, .36), (.485, .4), (0, .41)], (0, 0, 3.3), axis='Y', seg=28)
     face_bolts(p, B, 6, .455, -.42, 3.3); neck(p, C, s, -.44)
     dome(p, s, 3.8, .27)
     out, inn = arch(.5, 4.12, 5.34, 10), arch(FACE_W - .005, 4.175, 5.285, 10); frame(p, G, out, inn, .095, .19)
     flat_y(p, C, arch(.499, 4.121, 5.339, 10), .19, 1)
     p.sweep(C, [(0, .3, 3.7), (0, .36, 3.95), (0, .33, 4.2), (0, .22, 4.42)], radius=.075, seg=11)
     frame(p, G, at(oval(.455, .235), 0, 2.02), at(oval(.405, .19), 0, 2.02), -.4, -.285); flat_y(p, C, at(oval(.454, .234), 0, 2.02), -.285, 1)
-    loft(p, C, [[(x, y, z + 1.38) for x, z in oval(a, b, 16)] for a, b, y in ((.305, .12, -.24), (.305, .12, -.335), (.285, .1, -.355))])
+    loft(p, C, [[(x, y, z + 1.38) for x, z in oval(a, b, 16)] for a, b, y in ((.305, .12, -.24), (.305, .12, -.335), (.285, .1, -.355))]); flat_y(p, C, at(oval(.285, .1, 16), 0, 1.38), -.355, -1)
     return metres(p)
 
 
@@ -135,13 +138,17 @@ def enamel(nb, seed=0.0, inks=(), marks=(), weeps=(), mid=(0, 4.73), half=(.4, .
     g = nb.mul(nb.smooth(nb.sub(1.0, nb.ao(.02)), .25, .7), .7); return nb.mixc(g, col, (.03, .025, .018)), nb.mixf(g, rr, .85), met, h
 
 
+def maker_ink():
+    P = 1600; W, H = int(.56 * P), int(.2 * P); return picture('StandMaker', sans_mask(W, H, [('HARGROVE', W / 2, H * .33, .062 * P), ('& PELL', W / 2, H * .72, .05 * P)])), (-.28, 1.28, .56, .2)
+
+
 def stand_specs(name, s, q):
     B = bool(s)
     boots = [((-.42, -.6, .12), (.16, .07, .05), .9), ((.62, -.4, .12), (.07, .16, .05), .8)] if not B else [((.4, -.62, .12), (.18, .06, .05), .9), ((-.68, -.26, .12), (.06, .13, .05), .8)]
     knock = [((.27, -.2, 1.05), (.05, .06, .09), .9), ((-.47, -.42, 3.05), (.07, .06, .06), .9)] if not B else [((-.28, -.2, .95), (.05, .06, .07), .9), ((.45, -.42, 3.5), (.07, .06, .07), .9)]
     grip = ((-.62, .42), (.7, -.1)) if not B else ((.55, .5), (-.68, -.24))
     if name == 'PedestalBody':
-        return {'Cast': (coat, dict(base=SGREEN, seed=q, gloss=.27, wear=.62, rough_cast=.35, streaks=.45, tide=.5 if not B else .62, marks=boots + knock,
+        return {'Cast': (coat, dict(base=SGREEN, seed=q, gloss=.27, wear=.62, rough_cast=.35, streaks=.45, tide=.5 if not B else .62, marks=boots + knock, inks=[(*maker_ink(), (.5, .46, .34), .85)],
                                     grease=[((0, -.44, 3.3), (.3, .14, .3), .9), ((.03 if B else -.04, -.46, 2.95), (.11, .13, .24), .9), ((.05 if B else -.05, -.36, 2.6), (.07, .16, .22), .75)],
                                     rust=[(-.36, 2.86, .5, .03, .8), (.3, 2.74, .34, .025, .7), (0, 1.8, .4, .03, .5)] if not B else [(.38, 2.86, .62, .03, .8), (-.2, 2.74, .3, .025, .6)],
                                     stains=[((.655 * math.cos(a), .655 * math.sin(a), .13), (.15, .15, .06), v) for a, v in zip([TAU * i / 6 + TAU / 12 for i in range(6)], (.6, .9, .5, .85, .7, .5) if not B else (.9, .5, .8, .5, .6, .9))])),
