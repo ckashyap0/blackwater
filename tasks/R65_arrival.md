@@ -1,6 +1,6 @@
 # R65 arrival: second skip button, black shades (24 December, evening)
 
-Session "arrival", branch `claude/r65-arrival-aec296`. Nothing in Studio is changed, saved or published until this file says so.
+Session "arrival", branch `claude/r65-arrival-aec296`. State: section 7 (newest). Sections 5 and 6 are history.
 
 ## 1. Black shades when you walk in from the rain
 
@@ -75,3 +75,26 @@ Both fixes are agreed. Do these on top of the steps above:
 2. AFTER: walk in from the rain through each entrance again, also at phone screen size, to prove the edge is gone.
 3. Walls and ceiling (cause 2) get ONE more playtest. Log, against distance to the lift and the roof test: Ambient, OutdoorAmbient, ExposureCompensation, ColorCorrection (AtmosphereController), and Enabled, Brightness and Range of the hall's own lamps (LightingTiersController or the arrival code may switch them). LightingTiersController is read only. No cause found: write down what is ruled out, send the lead two pictures, finish the rest.
 The lead tells yard and inside about the floor.
+
+## 7. State, 24 December 10:27 PM (Game v1992 saved, NOT published)
+**Done**
+- Skip button in Studio and git (v1991). Server count: 23 of 23 checks with made-up crews (`skip_server.luau`). Ride alone with a double press, and a made-up crew of 1 to 4 on the client (vote, join, leave, a late vote): one change of words per event, never a 0, one fade in, one fade out. Logs: `r65_pictures/skip_alone.txt`, `skip_crew2.txt`, `crew.jpg`.
+- Second fault found on the way: `_FadeGui` kept each label's own opacity in a weak table. A memory clean-up lost it in the middle of a fade, so a label jumped (chip .7 to .4). The table is not weak any more.
+- Floor (v1992): the six overlays of `ShaftHallFloor` are hidden (`floor_overlay.luau`, old value in `R65Was`, copy in `BackupR65`). Walk in through the front, 12 pictures, no edge: `r65_pictures/walk_in_after.jpg`.
+- `WarmHolders.Build()` NOT run: nothing new has to load, and it rewrites the pack list motion works on.
+
+**Dark walls and ceiling: cause found, NOT fixed**
+- It is the graphics level. Same camera, same lamps, stepped through: level 4, 7, 10, 12 = lit (ceiling 33, crates 44). Level 14, 16, 18, 21 = black (ceiling 5, crates 0.1). Picture `r65_pictures/hall_graphics_level.jpg`, tool `hall_series.py`.
+- On Automatic the level moves with the frame rate, so the hall can go dark in one step while you stand in it. Chinmay's own Roblox player is set to the top level, so there the hall is dark all the time.
+- Ruled out: ambient, outdoor ambient, exposure, colour effects and haze (outdoor values forced inside: no change), the hall lamps' Enabled, Brightness and Shadows (no change logged between a lit and a dark picture 2 s apart).
+- Likely reason [UNCLEAR]: at low levels Roblox draws lamps roughly and their light spills on walls and ceiling. At high levels only the narrow cones show.
+- Proposed fix, needs an owner (inside or motion): a soft fill without shadows in the hall, judged at level 10 AND 21.
+
+**My mistake, to undo first:** the level test changed Studio's saved graphics setting on this PC from Automatic to 10 (level 21). A script may not set it back. Undo: in a playtest Esc, Settings, Graphics Mode, Automatic. Until then frame times in Studio are measured at the top level.
+
+**Open**
+1. The setting above. Then never set `Rendering.QualityLevel` in Play without a way back.
+2. Wider floor scan (gatehouse, 02 to 05, 15, car park). Yard ground is done by yard: nothing else there.
+3. Side openings, gatehouse, ten times in and out, phone screen size, controller, late join.
+4. In the walk the rain streaks still showed at z -58, inside the front opening, and the character stood still there from 7.8 s on. Not explained. Look at `Utilities.Rain` and at what blocks the way.
+5. code-review skill on the server change (not run, usage). Codex from 27 December.
