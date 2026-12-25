@@ -35,11 +35,16 @@ Box sharpness 131 of 128 in the trial without a bake, split `Pipe` and `Black` 1
 - lever 20 of 23. `DialMark`: sharp edges 13.5% (at most 2%). `DialSet_Arm`: moving gap .016 studs at 0 degrees (at least .02). `DialSet`: 16 of 398 faces in one piece inside out, near (.05, .05, -.09).
 - radio 13 of 14. `RadioKnob`: sharp edges 78.9%. The first try passed, so it comes from the new skirt (three rings) or the 18-sided screw without an edge. Only 6 triangles are free.
 - door 19 of 20. `WireBoxTerminals`: the brass socket has 10 sides and needs 12. Eight blocks times 14 triangles = 112 more, 42 are free, so about 70 must go elsewhere in the wire box.
-None of these fixes is made yet. The causes of the lever and radio faults are guesses until looked at.
+**25 December, 12:35 AM: all of these are fixed** (commit 81d42d0), seen without a bake by `bash f4/shapecheck.sh lever,radio,door` (runs shape.py and inside_out.py on the raw shapes):
+- Lever tongue is .008 shorter, gap .021 over the whole swing. The slot lining starts at the desk, so it is a closed cup.
+- Dial mark: even sloped edge, corners and point a little blunt, 48 triangles.
+- Radio skirt: lower edge is .026 high and counts as thin. Still 594 triangles.
+- Porcelain blocks lost the 14 triangles against the plate each, the sockets got 12 sides. Still 1,520.
+Bakes of lever, radio, door and box wait in one row for a free PC (`gate.sh`: Studio in Edit, no Blender).
 
 ## Next steps
-1. Fix the shapes of lever, mark, radio knob and socket (list above), count again with `f4/tri.py`, bake lever, radio and door again.
-2. Bake the box: `bash f4/gate2.sh; bash f4/bake_full.sh box`. Then bar.py on all six sets: 0 failed.
+1. Bake lever, radio, door, box: `bash f4/gate.sh; bash f4/bake_full.sh <set>` for each one that has no new result.
+2. bar.py on all six sets: 0 failed.
 3. Pictures: `bash f4/look.sh <views> 700 18`. New views: `mark_1stud`, `mark_3studs`, `mark_8studs`.
 4. Second critic, only under 65% of the 5-hour limit. Brief: `f4/critic.txt`. Ask for the same grades. Third and last try after that.
 5. Whatever still fails goes into the picture with its faults named. `python f4/sheet.py` makes `batch4_machines_painted.jpg` (old window beside each machine).

@@ -9,17 +9,19 @@ The picture with the photos beside the models is not in the repo, because the ph
 Build again: `python art/hq/assemble.py art/hq/kits/f4_hands_on.py <out.py>`, then Blender with `-- <folder> --rough` (about 1 minute, one Blender at a time).
 
 ## Sizes (studs, wide x deep x high)
+Numbers of the painted models since 25 December (the grey ones were a little different, see `batch4_paint.md` for what changed).
+
 | Part | Size | Triangles | Limit |
 |---|---|---|---|
 | DialKnob (block) with DialKnob_Knob | block 1.10 x .90 x .52, knob .75 across, .38 high | 886 | 900 |
-| DialSet (plate, fork) with DialSet_Arm | plate .50 x .84, 1.02 high with the lever | 864 | 900 |
-| DialMark | .10 x .03 x .30 | 16 | 60 |
-| RadioKnob | .75 across, .34 deep | 576 | 600 |
-| WireBoxBody | box 6.0 x 1.4 x 5.6, conduits up to 16.0 above the floor | 3732 | 3735 |
-| WireBoxDoor | 5.94 x 5.54, open 110 degrees | 918 | 920 |
-| WireBoxTerminals | 8 blocks .60 x .34 x .50, 8 tags .50 x .36 | 1344 | 1345 |
+| DialSet (plate, fork) with DialSet_Arm | plate .50 x .84, 1.02 high with the lever | 830 | 900 |
+| DialMark | a segment of the dial, .19 x .03 x .17, covers r .62 to .79 (middle at r .705) | 48 | 60 |
+| RadioKnob | .75 across, .35 deep | 594 | 600 |
+| WireBoxBody | box 6.0 x 1.4 x 5.6, conduits up to 16.0 above the floor | 3,424 | 3,430 |
+| WireBoxDoor | 5.94 x 5.54, open 110 degrees | 1,014 | 1,040 |
+| WireBoxTerminals | 8 blocks .60 x .34 x .50, 8 tags .50 x .36 | 1,520 | 1,530 |
 
-The whole wire box is 5,994 of the planned 6,000.
+The whole wire box is 5,958 of the planned 6,000.
 
 ## Checked
 - **`art/hq/shape.py`:** no part is over the limits for hard edges (2%) and round sides (6%). Closest to the limit: DialMark with 1.96% hard edges, WireBoxBody with 4.6% on round sides.
@@ -45,11 +47,11 @@ Our scripts turn a part about its own middle and its own X, Y or Z.
 |---|---|---|---|---|---|
 | DialKnob | hand | 900 | no | C1 | block leaning to the player, skirt, grip with a white line, two screws |
 | DialSet | hand | 900 | no | C1 | ball on a collar, fork with a pin, slot, four screws |
-| DialMark | hand | 60 | no | C1 | point towards the scale |
+| DialMark | hand | 60 | no | C1 | radial sides, point towards the middle |
 | RadioKnob | hand | 600 | no | C2 | finger notches, metal screw, white line, covers the old knob |
-| WireBoxBody | machine | 3735 | no | C3 | folded lip, cream plate on screws, laced wires, terminal strip, conduits to the ceiling, cable loop |
-| WireBoxDoor | machine | 920 | no | C3 | two hinges, catch, stiffening ribs |
-| WireBoxTerminals | hand | 1345 | no | C3 | porcelain blocks with brass screws, a tag on two screws beside each |
+| WireBoxBody | machine | 3430 | no | C3 | folded lip, cream plate on screws, laced wires, terminal strip, conduits to the ceiling, cable loop |
+| WireBoxDoor | machine | 1040 | no | C3 | two hinges, catch, stiffening ribs |
+| WireBoxTerminals | hand | 1530 | no | C3 | porcelain blocks with brass screws, a tag on two screws beside each |
 
 ## Next
 1. The painted pump knob: `batch4_knob.md`. The numbers pass, the critic gives B+ in the last round (needs A-). Chinmay judges it by eye before anything else is painted.
