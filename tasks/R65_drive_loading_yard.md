@@ -1,0 +1,38 @@
+# R65: drive, loading, second skip, yard and yard buildings (24 December, 8:45 PM)
+
+Chinmay's order in the lead chat, 24 December, about 8:30 PM, in their words:
+
+> "First — a bit of a loading issue has occurred where it works but like the skip button fade-out and like sometimes when your driving it brings the blackwater loading screen. Fix this. Second so many little issues with the new car we drive like a lot of things aren't attached properly. Not secure. Also like in general right like when the car stops light flickers inside of it and we can see the inside. The point is to NOT see the inside of the thing at all it should be essentially pitch black. Next — model loading issues. My shaders and blender models load very late on my devices. We need you to make players not even notice these things. Optimize it so whatever so this never happens on ANY device. Players fps should also be high (60) min… next. A lot of work is being don't do do not interfere at all. Have blender open and utilize it but. I need you to fix the yard up everything single new model made needs to follow the model style on floors 5 - 4 and the quality I expect this out of you… also once done the elevator is good and all but fix the skip logic it's glitchy and a bit broken. Like it says 0/1 and also like glitches changes a lot as well. This is the second skip button by the way. Also like I said again after the yard every model like inside should be fixed. Also remove the black shades when you go inside the building from the rain it's very weird but like going back all the things in the room with the elevator should be a fresh blender model with no errors."
+
+They also asked for sessions on Opus 5.6 or Astra. Codex (Astra) has no weekly usage until Sunday 27 December, 8:19 AM, so all sessions run on Opus 5.6.
+
+## Who does what (no file or folder has two owners)
+
+| Session | Job | Files and models it may change |
+|---|---|---|
+| drive | The car: attached parts, pitch-black inside, no light flicker when it stops. First skip button: fade-out. | `Utilities.ArrivalDrive`, `SurfaceYard.12_Props.ArrivalCar`, `ServerStorage.BW_CrewCarTemplate` |
+| arrival | Second skip button (lift ride). Black shades when you walk in from the rain. | `ArrivalController`, the skip code in `ElevatorService`, `AtmosphereController`, `Utilities.Rain` |
+| motion | BlackWater card during the drive, late models and textures, 60 fps. | Studies and drafts for `AssetWarmupController`, `LoadingScreen`, `LightingTiersController`, `InteractionController` (all four are Ryan's agent's until they say yes), streaming settings, model settings |
+| yard | Outdoor yard to the style and quality of Floors 5 and 4. | `SurfaceYard` 01, 09, 11, 12 (not the car), 13, 14, 16, 17, 18, 20, 21, RoadBarriers |
+| inside | After the yard: every model inside the yard's buildings, the lift room first. | Inside of `SurfaceYard` 15_ShaftHall, 02_ShaftHeadHouse, 03_FiltrationHall, 04_PumpHouse, 05_ControlBooth, gatehouse stall |
+
+floor3, floor4-build and Ryan's agent keep their work. Nobody touches Floors 5 to 1, the lift scene, `InteractionService`, the interaction controller, prompt points or `BW28_*`.
+
+## What the lead found in the live scripts (Game, Edit mode, 8:40 PM). Starting points, not proof
+1. **BlackWater card in the drive:** `ArrivalDrive` lines 571 to 577. After the last opening line it sets `EHWarmHold` when `EHWarmReady` is not there yet. `LoadingScreen` line 94 on then fades the BlackWater card in after one second. So the card means: the yard's models are not loaded when the drive should start.
+2. **Culling is off on every floor:** the prompt outline `FocusEdge` is a `Highlight` directly under `Workspace`, set by `InteractionController` line 30. Moving it gave 1.4 to 3 ms per frame on Floor 3 (end of `R61_frame_rate_and_room_light.md`).
+3. **Second skip button:** `ArrivalController` lines 580 to 636 writes `0 / 1 voted` for a player alone, changes its words three times (Skip, Voted to skip, Skipping in 3) and cross-fades the number on every change. The server side is `ElevatorService` lines 147 to 168 and 502 to 504, which also sets the crew count to 0 at the start.
+4. **Light in the car:** `ArrivalDrive` `cullFar` and `lampShadows` switch far yard lamps off while the car moves and all on again at the end. The glass is see-through (`Car_Glass` .42) in front of `Car_Seats` and `Car_Interior`.
+5. **Two cars:** the yard's `ArrivalCar` (R55) and `BW_CrewCarTemplate` have different sizes for the same parts (for example `Car_Amber` 6.6 x .6 x 15.7 against 5.6 x .1 x 0). Find out which one each scene shows.
+6. **Black shades:** cause not found. `AtmosphereController` line 736 on tests for a roof overhead, `Rain` fades with `cover`. It can also be real black parts at the entrance.
+7. **Yard blocks:** plain block parts still seen outdoors: 21_Borderlands 1268, 20_Horizon 851, 17_Works 695, 18_Outskirts 264, 11_Landscape 255, 14_Enclosure 163. Inside or on buildings: 03 188, 15 149, 02 128, 05 95, 04 71. Meshes without a texture pack: 20_Horizon 428, 21_Borderlands 377, 18_Outskirts 171, 16_Approach 130, 17_Works 98, 15_ShaftHall 41.
+
+## Rules for all five
+- Quality bar: `R63_quality_bar.md`, checker `art/hq/bar.py`. Style: stand on Floors 5 and 4 in Play first and take reference pictures.
+- One Studio: `python C:/Users/chinm/blackwater/tools/studio/turn.py` (always this copy). Back up to `ServerStorage.BackupR65` first. Never roll the place back.
+- One Blender bake at a time on this PC. floor3 and floor4-build go first, ask before you start one.
+- Ryan's agent may save tonight: before unfinished models go into the place, write it in `Note_for_Ryans_agent_2026-12-24.md` on main, and again when they are out.
+- Usage rule of CLAUDE.md: nothing new at 75% of the 5-hour limit, no agents above 65%.
+- Server code for the skip or anything a player can send needs a review (Codex from 27 December, until then the code-review skill).
+- The live scripts are ahead of git in places: read the live source first, never push a whole file from git over it.
+- Nobody publishes.
