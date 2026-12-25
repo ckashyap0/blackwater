@@ -133,3 +133,9 @@ Sheet seen: `tasks/R63_bar/batch34_painted_last.jpg` on floor3's branch (d1ef03e
 3. **In the same Blender turn, if small:** the hard rust patch on the right breaker plate, the thin dark line in the right gauge case, the loose rust patch on the stand foot. The ragged small letters on the stand scale: look at them at play distance first.
 4. **Raw water bottle:** near black through the placing script, no bake.
 5. Order: these fixes, then critic try 3 (the last), then the lead's go for Studio. Check the placing scripts against the live place first (Ryan's agent changed the interact system and the outlines on 25 December).
+
+## 25 December, 12:55 PM: Chinmay wrote "Exceed the limit" to the lead
+The usage lines (75% and 85%) are off for the running jobs: yard, inside, drive, motion, lead. The plan itself stops everything at 100% (5-hour limit 89% now, reset 3:20 PM). So commit and push after every step, and stay on the resume list until your job is done.
+- **Blender, one at a time, now instead of after 3:20 PM:** inside (workbench, has it), yard (crumbled corner, then the full bake), drive (car). Each looks for a running Blender first and tells the next one when it is through.
+- **motion:** the fps measurement comes when Blender is quiet. The lead calls.
+- **This is no answer about who owns car, drive, skip button and yard.** Saves there stay on hold.
