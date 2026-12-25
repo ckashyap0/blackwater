@@ -27,11 +27,14 @@ Changed after that (commit of 8:45 PM and later, all in `f4_hands_on.py` and `f4
 - **Knobs 2 and 3:** no skirt nick, white line ends at the grip, more gloss, deeper ticks, chip on the right edge of knob 3 moved. **Radio:** 18-sided screw, 36-sided skirt, no skirt nick, white line is a painted groove (surface `White` is gone).
 - **Box:** bundles get thinner and end in the last block (`rope`), flanged gland, junction box for the cable at (3.4, 3.66), number strip painted on the terminal strip, box floor greener. **Door:** ten raised rivets, no lone rust blob. **Blocks:** 12-sided sunk screws, socket with a real hole, burn centred on it, white chips, painted tag screws, brighter tags.
 
-Triangles: the plan gives the wire box 6,000 in all. The split over its three rows in the bar table is mine: move it to the new counts, the sum must stay at 6,000 or less. DialSet with its arm must stay under 900, RadioKnob under 600.
+Triangles, counted at 9:08 PM: DialSet 830 of 900 (with its arm), DialMark 33 of 60, DialKnob 886 of 900, RadioKnob 594 of 600, wire box 5,958 of 6,000 (body 3,424, door 1,014, blocks 1,520; the split over the three rows in the bar table is mine). No surface without paint.
+Box sharpness 131 of 128 in the trial without a bake, split `Pipe` and `Black` 1.04, set in `build('box')`. The hidden bevels were the weak spots.
+
+**Paused at 9:15 PM, usage 80%.** Still running by itself (costs no usage): the bakes of lever (done), knob2, knob3, radio, door, one after another behind floor3. Read the result with `python art/hq/bar.py <f4>/done/<set>` for each. The watchdog or a restart may have cut the row: bake a set again when its `manifest.json` is older than 9:08 PM.
 
 ## Next steps
-1. `f4/tri.py` (made from `f4/tritail.py`) counts triangles and lists surfaces without paint: result in the log of that run. Cut where a limit is passed, set the `mesh(...)` limits and the bar rows.
-2. Bake lever, knob2, knob3, radio, box, door: `bash f4/gate2.sh; bash f4/bake_full.sh <set>`, about 3 to 8 minutes each, one at a time, floor3 takes turns with us. bar.py must say 0 failed. Box sharpness: ten splits of the map gave 121 to 127 of 128 with the OLD shapes (weak spots are tiny bevel corners against the wall). Measure again, then drop those bevels.
+1. Triangle count: done, all inside the limits.
+2. Bake the box: `bash f4/gate2.sh; bash f4/bake_full.sh box`. Then bar.py on all six sets: 0 failed.
 3. Pictures: `bash f4/look.sh <views> 700 18`. New views: `mark_1stud`, `mark_3studs`, `mark_8studs`.
 4. Second critic, only under 65% of the 5-hour limit. Brief: `f4/critic.txt`. Ask for the same grades. Third and last try after that.
 5. Whatever still fails goes into the picture with its faults named. `python f4/sheet.py` makes `batch4_machines_painted.jpg` (old window beside each machine).
