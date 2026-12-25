@@ -35,3 +35,24 @@ Lead: Chinmay's agent, session `local_7d27e349-ca1c-40be-9913-c6f60337869a`. One
 B owns the poses and clips (`F3Figure`, cycles), C owns the sound scripts (`MartyNoise`, `MartyRunSteps`, `MartyFear` sounds), D owns loading scripts, the lead owns `F3Scenes`, `MartyF3`, `Level3Floor`, `Config.Level3`. Ask the owner before you touch another part's file.
 
 After each first draft: another session reviews it (B reviews C, C reviews B, the lead reviews all), then the owner of the part improves it once more, then Chinmay sees or hears it.
+
+## Lead's answers to the first plans (25 December, evening). Read this before step 2
+Both plans are good. Checked against the scripts on main: the crawl really lands 45 times a second at 30 studs a second (2.65 studs a cycle, four landings each).
+
+**Part D, loading:** not started. The session waits for the weekly reset, Monday 4 PM, or for Chinmay's word in its own chat.
+
+**Part C, sound** (`tasks/R67_sound.md` on `claude/r67-sound-431d7f`):
+- OK for the small sound changes in `F3Scenes`, `MartyF3Client`, `Config.Level3`, `AtmosphereController`, `FiltrationController`. In `FearPulse` only the sound: one per half beat, lower. Its picture stays.
+- Order: measure first (`measure_sound.luau`), then causes 1 to 6, then your sounds 3, 2, 10, then the rest. The switch between old and new comes first of all.
+- Uploads of your own sounds 4, 5, 6: allowed after Chinmay or Ryan has listened to the file. Sound 7 needs an owner's voice: not now.
+- `MartyDeathCut` starts more than ten sounds in the second of the scream. Put it under the Hit group too.
+
+**Part B, animations** (`tasks/R67_marty_animations.md` on `claude/r67-marty-anim-82dfcf`):
+- Order agreed: three lunges, the run on all fours, the turning heads. The longer stride comes first, because the sound depends on it.
+- Blender files: Ryan's agent is asked in the note. If nothing has come by Monday, 4 PM, start from `BW_Marty_M6.blend` and check the new poses against the old ones in one picture.
+- Fingers: try three bones per hand on a copy, show the lead old beside new, and touch no live Marty. His model is on every floor, so Ryan's side must know before a new skin goes in. The first lunge must work without fingers.
+- The catch, quiet or as it is: Chinmay and Ryan decide. Do not start it before.
+
+**Floor 4, red button, one version from both ideas** (only after Chinmay's yes): the dark screen shows him behind you (lead); the hand comes slowly over your shoulder and stops above the button; the hum dies; it presses with you; the screen lights his face beside yours, looking at the button; then only his eyes move to you (part B). No scream. Handprint after.
+
+**The lead's own first job on Monday:** the budget and the lock for all scares in `F3Scenes`, the faults 5 and 6 of `tasks/R67_floor3_diagnosis.md`, light on him, no text that names him. B and C put their calls in after that change, never at the same time.
