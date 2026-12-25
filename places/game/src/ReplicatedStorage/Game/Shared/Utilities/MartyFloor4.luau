@@ -55,6 +55,7 @@ local BOOM='rbxassetid://134785366676981' -- 'Boom Power Deep' (APM): the low im
 -- quiet narrowing of the view and one low sound from the building (Utilities.MartyFear)
 local function hit(vol) Fear.Sting(.75*(vol or 1),{len=1.8}) end
 -- his footsteps are the same concrete steps as everyone's (ImmersionConfig) - heavier, slower
+local RunSteps=require(script.Parent.MartyRunSteps)
 local STEP_C=require(RS.Game.Shared.Config.ImmersionConfig).ConcreteSound or 'rbxasset://sounds/action_footsteps_plastic.mp3'
 -- a small, smooth camera jolt for the hits (eased out, never a jitter)
 local shake={t0=nil,amp=0}
@@ -354,6 +355,25 @@ end
 ------------------------------------------------------------------ Marty's body
 local A=nil -- the rig on this screen
 local function feetCF(pos,yaw) return CFrame.new(pos)*CFrame.Angles(0,yaw,0) end
+-- (Dec 23e, Ryan: 'it goes through his body, but his running stances are good') OPEN: measured on his real mesh over the whole
+-- cycle, his hands ran .64 studs into his thighs and .46 into his hips. The stances stay; each upper arm is only held a
+-- little further out from the ribs (OUT) and turned out along its own length (TURN), so elbows and hands pass outside him,
+-- and his steps are a touch wider (LEG). Degrees; w = how much. Under .03 studs everywhere now: running, turning,
+-- starting, stopping, swiping. Axes measured on the rig, + = away from him
+local OPEN={
+ Left={OUT=9.5,TURN=7,LEG=1.2,out=Vector3.new(-.2014,-.0615,.9776).Unit,along=Vector3.new(0,-1,0),leg=Vector3.new(-.0945,.0812,.9922).Unit},
+ Right={OUT=10,TURN=11,LEG=1.2,out=Vector3.new(-.2014,.0615,-.9776).Unit,along=Vector3.new(0,1,0),leg=Vector3.new(-.0945,-.0812,-.9922).Unit},
+}
+local OPEN_STAND=.4 -- (the share he keeps when he stands in the chase)
+local function openUp(want,w,legs)
+ for s,q in OPEN do
+  local u=s..'UpperArm'
+  if want[u] then want[u]=CFrame.fromAxisAngle(q.out,math.rad(q.OUT)*w)*want[u]*CFrame.fromAxisAngle(q.along,math.rad(q.TURN)*w) end
+  local l=s..'UpperLeg'
+  if legs>0 and want[l] then want[l]=CFrame.fromAxisAngle(q.leg,math.rad(q.LEG)*legs)*want[l] end
+ end
+ return want
+end
 local function build(pos,yaw)
  local a=Rig.Build(feetCF(pos,yaw),ALLSETS)
  if not a then return nil end
@@ -361,6 +381,8 @@ local function build(pos,yaw)
  a.model.Name='MartyF4Local';a.model.Parent=workspace
  a.base0=a.base;a.feet0=a.feet
  a.cur={};for _,n in Order do a.cur[n]=a.tf.Stand[n] end
+ a.tf.StandRun=openUp(table.clone(a.tf.Stand),OPEN_STAND,0) -- (Dec 23e)
+ for _,k in WALK_KEYS do if a.tf[k] then openUp(a.tf[k],.6,0) end end
  a.phase=0;a.pos=pos;a.yaw=yaw;a.headK=0;a.lastStep=0
  local att=Instance.new('Attachment');att.Name='Feet';att.Parent=a.model.PrimaryPart;a.feetAtt=att
  Rig.Eyes(a,EYE)
@@ -515,6 +537,10 @@ local LiftBang=require(script.Parent.MartyLiftBang) -- (Dec 23b) the end scene a
 local Roar=require(script.Parent.MartyRoar) -- (Dec 2) used by the hunt's roar (martyStep) and the unused hall run
 local function martyStep(floor,now,dt)
  local state=floor:GetAttribute('MartyState')
+ -- (Dec 24) the grab in the lift is over (Utilities.LiftScene drew him in it): this body goes too, and the next chase builds a
+ -- fresh one where he really is. It used to fade back in inside the cabin
+ local lift=floor:GetAttribute('LiftScene')
+ if A then if A.liftScene=='Grab' and lift~='Grab' then removeRig() else A.liftScene=lift end end
  local pos=floor:GetAttribute('MartyPos');local yaw=floor:GetAttribute('MartyYaw') or 0
  local visible=(state=='Standing' or state=='Walking' or state=='Frozen' or state=='Grab' or state=='Neck' or state=='Lean' or state=='Glitch' or state=='Chase' or state=='Kill' or state=='Vanish' or state=='Bang') and typeof(pos)=='Vector3'
  local blink=floor:GetAttribute('BlinkAt');local inDip=type(blink)=='number' and now-blink>=0 and now-blink<DIP
@@ -551,7 +577,7 @@ local function martyStep(floor,now,dt)
  -- lift ride, the reactor restart...) while he is on your screen: he poofs (MartyGlitchFx) and stays gone until it ends.
  -- Not his own death scene (MartyDeathCut draws its own him).
  do
-  local cine=player:GetAttribute('EHCinematic') and not (player:GetAttribute('EHMartyKillAt'))
+  local cine=player:GetAttribute('EHCinematic') and not (player:GetAttribute('EHMartyKillAt')) and floor:GetAttribute('LiftScene')~='Grab'
   if cine then
    if not A.cineFx and not A.cineHidden then local a=A;A.cineFx=GlitchFx.new(A,{att=A.feetAtt,setAlpha=function(k) fade(a,k) end}) end
    if A.cineFx and A.cineFx:Step(dt) then A.cineFx=nil;A.cineHidden=true end
@@ -595,7 +621,7 @@ local function martyStep(floor,now,dt)
   -- run a little over it to make up a gap (the old ease could throw him forward at 32 studs/s for a moment)
   local gap=Vector3.new(target.X-A.pos.X,0,target.Z-A.pos.Z)
   local go=Vector3.new(fwd.X*speed,0,fwd.Z*speed)+gap*4
-  local cap=math.max(speed*1.15,3)+math.max(0,gap.Magnitude-4)*1.5
+  local cap=math.max(math.abs(speed)*1.15,3)+math.max(0,gap.Magnitude-4)*1.5 -- (Dec 24: below 0 = dragged backwards out of the lift)
   if go.Magnitude>cap then go=go.Unit*cap end
   A.vel=(A.vel or Vector3.zero):Lerp(go,1-math.exp(-dt*12))
   A.pos=Vector3.new(A.pos.X,A.pos.Y+(target.Y-A.pos.Y)*(1-math.exp(-dt*7)),A.pos.Z)+A.vel*dt
@@ -629,9 +655,8 @@ local function martyStep(floor,now,dt)
   -- this floor is gone); here he only acts them. No plan (someone was left behind) = the loop as before.
   local plan=LiftBang.Plan()
   if plan then
-   if A.bangPlan~=plan then A.bangPlan=plan;A.bangClip=Anim.BangPlan(plan.hits) end
-   A.bangClip:apply(A,now-plan.at)
-   A.bangFrom=A.bangFrom or Rig.Snapshot(A);Rig.BlendFrom(A,A.bangFrom,math.clamp(A.bangT/.22,0,1),{ease=Rig.Ease.smooth})
+   -- (Dec 23e) his whole body, hands on the real door leaves, feet nailed down, staring at you (MartyLiftBang.Act)
+   LiftBang.Act(A,plan.hits,now-plan.at,e0,workspace.CurrentCamera.CFrame.Position)
   else Anim.Bang.Blend(A,A.bangT,math.clamp(A.bangT/.35,0,1)) end
   for _,n in Order do A.cur[n]=A.bones[n].Transform end
   local door=A.pos+Vector3.new(0,5.2,2.45)
@@ -652,12 +677,18 @@ local function martyStep(floor,now,dt)
   local sp=floor:GetAttribute('MartySpeed') or 0
   local v=moved/math.max(dt,1/240)
   A.runV=(A.runV or v)+(v-(A.runV or v))*(1-math.exp(-dt*14)) -- (Dec 23b: was 6; his speed is smooth now, so his legs match it)
-  if A.runV>1.2 then
+  -- (Dec 24, THE LIFT SCENE) his time rate (the server's LiftSceneRate): in slow motion he covers little ground but it is
+  -- still the full sprint, seen slowly. pv = the speed his pose is for; the cycle goes on with the ground he covers
+  local rate=math.clamp(floor:GetAttribute('LiftSceneRate') or 1,.1,1);local slowMo=rate<.97
+  if A.rate~=rate then A.rate=rate;A.model:SetAttribute('Rate',rate) end
+  local runStart=A.phase
+   local pv=slowMo and math.clamp(A.runV/rate,11,14.25) or A.runV
+  if pv>1.2 then
    local NF=Poses.RunFrames or 4
    local b0=A.phase
    -- (Dec 23b) starting and stopping: shorter, lower steps out of (and back into) standing, not a full sprint in slow motion
-   local gait=math.clamp(A.runV/9,0,1)^.7
-   A.phase+=A.runV*dt/(2*Poses.RunStride*SCALE*math.max(gait,.4))
+   local gait=math.clamp(pv/9,0,1)^.7
+   A.phase+=(speed<0 and -1 or 1)*(slowMo and math.max(A.runV,1.3) or A.runV)*dt/(2*Poses.RunStride*SCALE*math.max(gait,.4))
    local x=(A.phase%1)*NF;local i=math.floor(x);local u=x-i
     local A1,B1=A.tf['R'..(i+1)],A.tf['R'..((i+1)%NF+1)]
     local A0,B2=A.tf['R'..((i-1)%NF+1)],A.tf['R'..((i+2)%NF+1)]
@@ -672,7 +703,7 @@ local function martyStep(floor,now,dt)
       local c2=p2*CFrame.identity:Lerp(p3:Inverse()*p1,1/6)
       local q1,q2,q3=p1:Lerp(c1,u),c1:Lerp(c2,u),c2:Lerp(p2,u)
       want[n]=q1:Lerp(q2,u):Lerp(q2:Lerp(q3,u),u)
-      if gait<1 and A.tf.Stand[n] then want[n]=A.tf.Stand[n]:Lerp(want[n],gait) end
+      if gait<1 and A.tf.StandRun[n] then want[n]=A.tf.StandRun[n]:Lerp(want[n],gait) end
      end
     -- (Nov 25 g / Nov 26, Ryan: 'his whole arms should move - his first half moves but the other doesn't'; 'improve his
     -- running, a bit more movement from his upper arm') a sprinter's arms: the shoulder swings ~45-60 deg each way and
@@ -680,13 +711,14 @@ local function martyStep(floor,now,dt)
     -- shoulder only ~31 deg and held the elbow nearly fixed, so the arm read as a stiff L. On top of the keys now: the
     -- shoulder swings 20 deg further each way and the elbow +-16, in step with the stride (left arm furthest forward
     -- at R10), eased in with his speed. Hinge axes measured on the rig.
-    local k=math.clamp(A.runV/8,0,1)
+    local k=math.clamp(pv/8,0,1)
     local ph=2*math.pi*(A.phase%1)
     local swL=math.cos(ph-2*math.pi*.5625);local swR=math.cos(ph-2*math.pi*.0625)
     if want.LeftUpperArm then want.LeftUpperArm=want.LeftUpperArm*CFrame.fromAxisAngle(SHOULDER_L,math.rad(20)*k*swL) end
     if want.RightUpperArm then want.RightUpperArm=want.RightUpperArm*CFrame.fromAxisAngle(SHOULDER_R,-math.rad(20)*k*swR) end
     if want.LeftLowerArm then want.LeftLowerArm=want.LeftLowerArm*CFrame.fromAxisAngle(ELBOW_L,math.rad(16)*k*swL) end
     if want.RightLowerArm then want.RightLowerArm=want.RightLowerArm*CFrame.fromAxisAngle(ELBOW_R,math.rad(16)*k*swR) end
+    do local open=smooth((pv-1.2)/2.5);openUp(want,open,open) end -- (Dec 23e) arms clear of his body
     -- (Nov 29, Ryan: 'the running is much better but it still feels a bit off - look online') what real runs have and the
     -- keys lacked (run-cycle references: Animation Mentor, AnimSchool, Game Developer 'Animating the run cycle'):
     --   * the body is never level: lowest just after each footfall (the 'down'), highest in the flight between steps
@@ -736,13 +768,13 @@ local function martyStep(floor,now,dt)
     end
     drive(A,want,30,dt)
    end
-   if math.floor(A.phase*2)~=math.floor(b0*2) then
+   if slowMo and math.floor(A.phase*2)~=math.floor(b0*2) then
     -- (Nov 29, research - Outlast 2's chase audio: pursuer steps are exaggerated so he always feels close) the nearer he
     -- is, the heavier and louder each footfall, and it carries further down the halls
     local me=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
     local dm=me and (A.pos-me.Position).Magnitude or 999;local near=math.clamp(1-dm/95,0,1)^1.4 -- (Dec 1, Ryan: 'his footsteps approach you - the closer, the louder')
     -- (R62) the first two steps of a chase start low, then he is at full weight
-    A.chaseSteps=(A.chaseSteps or 0)+1;local soft=A.chaseSteps==1 and .4 or A.chaseSteps==2 and .7 or 1
+    A.chaseSteps=(A.chaseSteps or 0)+1;local soft=(A.chaseSteps==1 and .4 or A.chaseSteps==2 and .7 or 1)*(slowMo and .35 or 1) -- (Dec 24: Utilities.LiftScene plays the slow steps)
     local st=Instance.new('Sound');st.SoundId=STEP_C;st.Volume=(.55+2.6*near)*soft;st.PlaybackSpeed=Pitch.Get(.72-.1*near);st.RollOffMinDistance=16+14*near;st.RollOffMaxDistance=220;st.Parent=A.feetAtt;st:Play()
     if dm<28 then Fear.Cue('whomp',{at=A.feetAtt,vol=(.5+1.2*(1-dm/28))*soft,speed=.36,exact=true,near=8,far=60,life=1.2}) end
     if me then pcall(ChaseFx.Footfall,(A.pos-me.Position).Magnitude) end
@@ -751,7 +783,7 @@ local function martyStep(floor,now,dt)
   else
    -- (Dec 23b) standing at the lift he looks in at someone, then turns his head to the next one before he goes (the
    -- server's MartyLook: where he looks)
-   local want=A.tf.Stand;local look=floor:GetAttribute('MartyLook')
+   local want=A.tf.StandRun;local look=floor:GetAttribute('MartyLook')
    local y=0
    if typeof(look)=='Vector3' then
     local rel=feetCF(A.pos,A.yaw):PointToObjectSpace(look);y=math.clamp(math.atan2(-rel.X,-rel.Z),-1.15,1.15)
@@ -896,6 +928,13 @@ local function martyStep(floor,now,dt)
    if math.random()<dt*.35 then Fear.Cue('knock',{at=A.pos+Vector3.new(0,3.5,0),vol=1,speed=.7,near=8,far=90,life=2}) end
    if math.random()<dt*.15 then Fear.Cue('metal',{at=A.pos+Vector3.new(0,4,0),vol=.8,speed=.75,near=10,far=110,life=3}) end
    if math.random()<dt*.25 then Fear.Cue('elec',{at=A.pos+Vector3.new(0,9,0),vol=.7,near=6,far=60,life=1.5}) end
+  end
+  -- Sample after the held roar pose and its catch-up, including the extra phase on recovery.
+  if not slowMo and not snapped and not A.roarAt and moved>.001 and RunSteps.Contact(runStart,A.phase) then
+   local footPos=A.roarOut and A.model.PrimaryPart.Position or A.pos
+   local distance=root and (footPos-root.Position).Magnitude or 999
+   RunSteps.Strike(footPos,feetCF(A.pos,A.yaw).RightVector,A.phase,distance)
+   if root then pcall(ChaseFx.Footfall,distance) end
   end
   -- (Nov 22 e, Ryan: 'during the chase more sound effects - research past horror games') a layered chase mix in the
   -- way the big ones do it (Alien: Isolation's threat-driven mix, Outlast's chase beds, the old heartbeat trick) -
@@ -1733,6 +1772,7 @@ function M.Start()
  if started or not RunService:IsClient() then return end
  started=true
  pcall(LiftBang.Start)
+ pcall(function() require(script.Parent.LiftScene).Start() end) -- (Dec 24) the lift scene, seen and heard
  pcall(function() require(script.Parent.F4Ambience).Start() end) -- (Nov 25) Floor 4's soundscape
  RunService.PreSimulation:Connect(function(dt) pcall(heldStep,math.min(dt,1/20)) end)
  RunService:BindToRenderStep('BlackwaterMartyF4',Enum.RenderPriority.Camera.Value+8,function(dt)
@@ -1772,6 +1812,7 @@ function M.Start()
    end
    if type(ca)=='number' and F.chaseSeen~=ca and now-ca<3 then
     F.chaseSeen=ca;localDipAt=os.clock();player:SetAttribute('EHTorchDipAt',os.clock())
+     pcall(function() require(script.Parent.LiftScene).Blink() end) -- (Dec 25) tape and one blink: the chase is on
     Fear.Cue('clunk',{vol=.8,speed=.8,life=4});Fear.Threat('chase',.9,4)
    end
    local st=floor:GetAttribute('MartyState')

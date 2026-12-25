@@ -40,14 +40,45 @@ gui.Parent=player:WaitForChild('PlayerGui')
 pcall(function()ReplicatedFirst:RemoveDefaultLoadingScreen()end)
 local t0=os.clock();local fadeAt
 local STEP=.45 -- seconds per frame of the dots
+-- Log only slow joins. Never record crew names, ticket data or user IDs.
+local nextSample=6
+local function stage()
+ local scripts=player:FindFirstChild("PlayerScripts")
+ local client=scripts and scripts:FindFirstChild("GameClient")
+ if not client then return "replication" end
+ local state=client:GetAttribute("BootstrapState")
+ if state~="Running" then return "client-"..tostring(state) end
+ if player:GetAttribute("EHSpawnError") then return "spawn-error" end
+ if player:GetAttribute("ProfileStatus")=="Loading" then return "profile" end
+ if player:GetAttribute("EHSessionAdmitted")==false then return "admission" end
+ local ch=player.Character
+ if not ch or not ch:FindFirstChild("HumanoidRootPart") then return "crew-or-character" end
+ local rt=workspace:FindFirstChild("Runtime")
+ local env=rt and rt:FindFirstChild("DescentEnvironment")
+ local lift=env and env:FindFirstChild("Elevator")
+ if not lift then return "environment" end
+ if lift:GetAttribute("Boarding") then
+  local yard=env:FindFirstChild("SurfaceYard")
+  if not yard then return "yard-replication" end
+  if not yard:GetAttribute("ArrivalCarAt") then return "crew-placement" end
+ end
+ return player:GetAttribute("EHWarmReady") and "reveal" or "assets"
+end
 local conn
 conn=RunService.RenderStepped:Connect(function()
+ if not fadeAt and os.clock()-t0>=nextSample then
+  warn(("[BWJoin] v%d %.1fs %s"):format(game.PlaceVersion,os.clock()-t0,stage()))
+  nextSample+=12
+ end
  local now=os.clock()
  -- small screens: shrink the panel to fit
  local w=gui.AbsoluteSize.X;scale.Scale=math.clamp(w/420,.7,1.25)
  -- starts on 'Loading...', the same text the lobby's teleport card was showing
  status.Text=FRAMES[((math.floor((now-t0)/STEP)+2)%#FRAMES)+1]
- if not fadeAt and player:GetAttribute('EHArrivalReady')==true then fadeAt=now end
+ if not fadeAt and player:GetAttribute('EHArrivalReady')==true then
+  fadeAt=now
+  if nextSample>6 then print(("[BWJoin] v%d ready %.1fs"):format(game.PlaceVersion,now-t0)) end
+ end
  -- safety: never block the screen for ever if the arrival signal is lost
  -- (90 s: the crew's arrival window is 45 s, plus loading on slow devices)
  if not fadeAt and now-t0>90 then fadeAt=now end

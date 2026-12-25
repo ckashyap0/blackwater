@@ -11,7 +11,8 @@
 --      the camera it falls back to the old phone rule: authored-shadow lamps with Range over MINOR_RANGE.  T3: none.
 --  * particle rates x1 / .5 / .25 through MobilePerf (the one owner of ParticleEmitter.Rate scaling)
 --  * Lighting.FixtureBloom off on T3
---  * your own flashlight casts shadows on T1 and T2 (EquipmentController calls SetFlashlight); others' never do
+--  * (Dec 24 e5, Ryan) your own flashlight always casts shadows, whatever the tier, the room or the red light; only a
+--      phone on T3 goes without. Teammates' flashlights cast them on T1. Never inside a duct (the arms cut the beam)
 -- It writes only Light.Shadows, the FixtureBloom's Enabled, the moon on sealed floors (moonPass) and (through MobilePerf) rates. Enabled and Brightness on
 -- lamps stay with beats, blackouts and flicker. Authored values come back when an instance leaves or this stops.
 local Lighting = game:GetService('Lighting')
@@ -32,7 +33,7 @@ local MINOR_RANGE = 18 -- T2 fallback: lamps this short never cast shadows on ph
 local SHADOW_PERIOD = { 0.25, 0.5 } -- shadow re-check (s) on T1, T2
 
 type Lamp = SpotLight | SurfaceLight | PointLight
-type LampRecord = { authored: boolean, hero: boolean, on: boolean, lit: boolean }
+type LampRecord = { authored: boolean, hero: boolean, on: boolean, lit: boolean, stable: boolean }
 type Candidate = { light: Lamp, record: LampRecord, score: number }
 type Cleanup = typeof(Scope.new())
 
@@ -53,6 +54,9 @@ function Controller.new(player: Player)
 		_inDuct = false,
 		_moon = nil :: number?,
 		_seamlessFloor = nil :: Instance?,
+		_stablePending = false,
+		_torchPending = false,
+		_peerTorches = setmetatable({}, { __mode = 'k' }) :: { [SpotLight]: boolean }, -- true while in a duct
 	}, Controller)
 end
 
@@ -77,6 +81,9 @@ end
 -- iff more than half the samples are past it, except for an exact even split.
 -- Only that uncommon case needs the two sorted middle values.
 local function frameBand(samples: { number }, count: number): (number, boolean, boolean, boolean)
+	if count < 1 then -- (Dec 24 e5) no samples yet: a floor has only just finished loading
+		return 0, false, false, false
+	end
 	local span, slow, fast = 0, 0, 0
 	local first = count
 	while first > 0 do
@@ -145,6 +152,40 @@ local SEAMLESS_CAP = { 12, 3, 2 }
 local SEAMLESS_REACH = { 140, 60, 0 }
 local SIGHT = RaycastParams.new()
 SIGHT.FilterType = Enum.RaycastFilterType.Include
+
+-- (Dec 23 e5, Ryan: Floor 4 must be lit and shadowed from as far as you can see it) On these floors every lamp's shadow
+-- is decided once, when the lamp arrives, and never by distance: T1 all lamps authored with a shadow, T2 only the few
+-- tagged BWHeroShadow, T3 none. Measured on Ryan's PC: all 32 lit lamps cost the same as the nearest 12 (the engine
+-- skips the ones that are not in view). A tier change is only applied to a lamp while its light is out of sight.
+local STABLE: { [string]: boolean } = { Level4 = true }
+
+local function stableFloor(env: Instance?): Instance?
+	if env then
+		for _, floor in env:GetChildren() do
+			local id = floor:GetAttribute('EncounterId')
+			if type(id) == 'string' and STABLE[id] then
+				return floor
+			end
+		end
+	end
+	return nil
+end
+
+local function onStableFloor(item: Instance): boolean
+	local node = item.Parent
+	while node and node ~= workspace do
+		local id = node:GetAttribute('EncounterId')
+		if type(id) == 'string' then
+			return STABLE[id] == true
+		end
+		node = node.Parent
+	end
+	return false
+end
+
+local function stableWants(tier: number, record: LampRecord): boolean
+	return tier == 1 or (tier == 2 and record.hero)
+end
 
 local function seamlessFloor(env: Instance?): Instance?
 	if not env or env:FindFirstChild('SurfaceYard') then
@@ -244,6 +285,32 @@ local function seamlessPass(self: Tiers, floor: Instance, camera: Camera)
 	end
 end
 
+-- Only has work to do after a tier change: each lamp takes its new state while nobody on this screen can see its light.
+local function stablePass(self: Tiers, floor: Instance, camera: Camera)
+	local tier = self._tier
+	local ready = false
+	local pending = false
+	local shut = floor:GetAttribute('TaskActive') ~= true -- still riding down to it: nothing to see yet
+	for light, record in self._lamps do
+		if record.stable and record.on ~= stableWants(tier, record) then
+			if not ready then
+				ready = true
+				-- no walls counted: only a lamp whose whole reach is off screen may change (peeking through
+				-- doorways past a wall test was wrong 3 % of the time)
+				SIGHT.FilterDescendantsInstances = {}
+			end
+			local position = lampPosition(light)
+			if not shut and light.Enabled and position and inSight(camera, position, light.Range) then
+				pending = true
+			else
+				record.on = not record.on
+				shadow(light, record.on)
+			end
+		end
+	end
+	self._stablePending = pending
+end
+
 -- Runs every SHADOW_PERIOD and on a tier change, over the candidate lamps only.
 local function shadowPass(self: Tiers)
 	local tier = self._tier
@@ -258,6 +325,20 @@ local function shadowPass(self: Tiers)
 		return
 	end
 	self._seamlessFloor = nil
+	local stable = stableFloor(self._env)
+	if stable and camera then
+		-- (the floor's EncounterId can arrive after its lamps, so membership is settled here as well as in addLamp)
+		for light, record in self._lamps do
+			if not record.stable and light:IsDescendantOf(stable) then
+				record.stable = true
+				record.on = stableWants(tier, record)
+				shadow(light, record.on)
+			end
+		end
+		stablePass(self, stable, camera)
+	else
+		self._stablePending = false
+	end
 	local hold = if tier == 1 then HOLD else HERO_HOLD
 	local near: { Candidate } = {}
 	-- The fallback is decided where the camera is: it applies unless a lit hero lamp reaches
@@ -265,7 +346,7 @@ local function shadowPass(self: Tiers)
 	local heroNear = false
 	if tier == 2 and eye then
 		for light, record in self._lamps do
-			if record.hero and light.Enabled then
+			if record.hero and not record.stable and light.Enabled then
 				local position = lampPosition(light)
 				if position and (position - eye).Magnitude <= light.Range then
 					heroNear = true
@@ -275,8 +356,11 @@ local function shadowPass(self: Tiers)
 		end
 	end
 	for light, record in self._lamps do
+		if record.stable then
+			continue
+		end
 		local eligible = tier == 2 and (record.hero or (not heroNear and record.authored and light.Range > MINOR_RANGE))
-		local reach = if tier == 1 then RANGE elseif eligible then light.Range else nil
+		local reach = if tier == 1 then (if stable then math.huge else RANGE) elseif eligible then light.Range else nil
 		local position = if eye and reach and light.Enabled then lampPosition(light) else nil
 		local distance = if eye and position then (position - eye).Magnitude else math.huge
 		if reach and distance <= reach then
@@ -297,12 +381,25 @@ local function shadowPass(self: Tiers)
 	end
 end
 
--- EquipmentController builds a beam for every player with Shadows off. Only the
+-- (Dec 24 e5) The tier used to switch the torch's shadow off on T3, and a heavy moment (the blackout) is exactly what
+-- drops a PC to T3: the torch went flat when the lamps turned red. One light is cheap; it no longer depends on speed.
+local function torchWants(self: Tiers): boolean
+	return not self._inDuct and (self._tier < 3 or Input.PreferredInput ~= Enum.PreferredInput.Touch)
+end
+
+-- A teammate's beam: passed here on its first lit frame and when their duct pose changes.
+function Controller.SetPeerFlashlight(self: Tiers, light: SpotLight, inDuct: boolean)
+	self._peerTorches[light] = inDuct
+	shadow(light, self._tier == 1 and not inDuct)
+end
+
+-- EquipmentController builds a beam for every player with Shadows off. The
 -- local beam is passed here, on its first frame and when the duct pose changes.
 function Controller.SetFlashlight(self: Tiers, light: SpotLight, inDuct: boolean)
 	self._flashlight = light
 	self._inDuct = inDuct
-	shadow(light, self._tier < 3 and not inDuct)
+	self._torchPending = false
+	shadow(light, torchWants(self))
 end
 
 local function applyTier(self: Tiers, tier: number)
@@ -315,8 +412,16 @@ local function applyTier(self: Tiers, tier: number)
 	for bloom, authored in self._blooms do
 		bloom.Enabled = authored and tier < 3
 	end
-	if self._flashlight then
-		shadow(self._flashlight, tier < 3 and not self._inDuct)
+	local torch = self._flashlight
+	if torch then
+		-- (a phone's torch that is on changes only when it is next switched off)
+		self._torchPending = torch.Enabled and torch.Shadows ~= torchWants(self)
+		if not self._torchPending then
+			shadow(torch, torchWants(self))
+		end
+	end
+	for light, inDuct in self._peerTorches do
+		shadow(light, tier == 1 and not inDuct)
 	end
 end
 
@@ -337,8 +442,13 @@ local function addLamp(self: Tiers, light: Lamp): boolean
 			warn('[LightingTiers] Shadowed PointLight (use a SpotLight, R51 lighting spec): ' .. name)
 		end
 	end
-	self._lamps[light] = { authored = light.Shadows, hero = hero, on = false, lit = false }
-	shadow(light, false)
+	self._lamps[light] = { authored = light.Shadows, hero = hero, on = false, lit = false, stable = false }
+	local record = self._lamps[light]
+	if onStableFloor(light) then
+		record.stable = true
+		record.on = stableWants(self._tier, record)
+	end
+	shadow(light, record.on)
 	return true
 end
 
@@ -432,7 +542,7 @@ end
 -- screen: nothing looks different (every bit of it was already in shadow), but the engine stops drawing the whole level a
 -- second time for the moon's shadows - on Floor 5 that was about 1.3 million triangles a frame.
 -- The value found when the floor starts is put back as soon as the floor ends.
-local SEALED: { [string]: boolean } = { Level5 = true }
+local SEALED: { [string]: boolean } = { Level5 = true, Level4 = true } -- (Dec 23 e5) Level4: 3-4 million triangles a frame
 
 local function moonPass(self: Tiers)
 	local env = self._env
@@ -466,6 +576,7 @@ function Controller.Start(self: Tiers)
 	local base = 1
 	local automatic = 1
 	local forced: number? = nil
+	local settling = false -- (Dec 23 e5) a stable floor is still loading in: its hitches must not lower the tier
 
 	local function refresh()
 		local preferred = if Input.PreferredInput == Enum.PreferredInput.Touch then 2 else 1
@@ -512,13 +623,13 @@ function Controller.Start(self: Tiers)
 	end)
 
 	scope:Add(RunService.Heartbeat:Connect(function(dt: number)
-		if not forced then
+		if not forced and not settling then
 			count += 1
 			samples[count] = dt
 		end
 		shadowClock += dt
 		local tier = self._tier
-		if (tier < 3 or self._seamlessFloor) and shadowClock >= (SHADOW_PERIOD[tier] or 0.5) then
+		if (tier < 3 or self._seamlessFloor or self._stablePending) and shadowClock >= (SHADOW_PERIOD[tier] or 0.5) then
 			shadowClock = 0
 			shadowPass(self)
 		end
@@ -529,8 +640,24 @@ function Controller.Start(self: Tiers)
 		local interval = elapsed
 		elapsed = 0
 		moonPass(self)
+		local stable = stableFloor(self._env)
+		local loading = stable ~= nil and stable:GetAttribute('TaskActive') ~= true
+		if loading and not settling then
+			-- hitches while the game booted or the last ride loaded say nothing about this floor: judge it afresh
+			automatic = base
+			applyTier(self, forced or automatic)
+		end
+		settling = loading
+		if settling then
+			count, fastFor = 0, 0
+		end
+		local torch = self._flashlight
+		if self._torchPending and torch and not torch.Enabled then
+			self._torchPending = false
+			shadow(torch, torchWants(self))
+		end
 
-		if not forced then
+		if not forced and not settling then
 			local size, full, slow, fast = frameBand(samples, count)
 			count = size
 			fastFor = if fast and automatic > base then fastFor + interval else 0
