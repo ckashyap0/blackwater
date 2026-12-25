@@ -1,5 +1,13 @@
 # R60: painting batches 3 and 4, where it stands (24 December, 5:05 PM)
 
+## State 25 Dec, 12:55 PM: the one bake is done, STOPPED until Monday 28 December, 4 PM
+- All eight kits baked and photographed. Sheet: `tasks/R63_bar/batch34_painted_last.jpg`. Nothing in Studio, nothing uploaded.
+- bar.py: stand 75, gauge 25, handle 30, bottles 32 checks, 0 failed. Seven lines fail elsewhere:
+  - six say "left out as hidden" is above 30%: tap board 36%, RAW WATER plate 47%, milk glass 54%, the two table needles 31%, panel back 38%. With EVERY face counted these kits pass (sharp at most 1.8%, coarse at most 4.8%), so nothing is being missed. The lead decides whether they become named exceptions.
+  - one is real: lamp panel front, sharpness 214 at its lowest spot (middle 254), needs 256. It passed before only because those faces were skipped.
+- Seen on the pictures, not fixed: raw water is murky grey, not near black (the game colour is set in `r60b3/paint_kit.py`, no bake needed); small black scrap under number plate 3 on the lamp panel; thin dark line inside the right gauge case's rim; hard rust patch at the bolt of the right lever plate; ragged small letters on the scale; loose rust patch on the stand's foot.
+- Monday: critic try 3 (the last, pictures only, all parts), then the lead's word. No repaint without it. After the go: upload, `paint_kit.py build`, `wash.py in` (see below).
+
 ## State 25 Dec, 10:45 AM: ready for ONE bake, last in the Blender line
 - Lead's order today: floor4-build, yard, inside, then this. After the bake: bar.py, one critic run on all parts (try 3, the last), one sheet with each remaining fault in one line, then stop. No repaint after that and nothing in Studio without the lead's word.
 - Checked against the critic's second list: every fault of a failing part is in the scripts. The last one, the nick at the breaker plate's top right corner, was a bevel that stopped at the corner; it runs round now.
