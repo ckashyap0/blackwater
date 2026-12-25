@@ -124,7 +124,7 @@ def dial_set():
         stud(p, 'Bolt', .05, .035, (x * 1.26, 0, .19), (x, 0, 0), 8, .012)
     p.part('_Arm', 'DialSetArm: swings 60 degrees towards the player')
     p.cyl('Steel', .075, .138, (0, 0, .19), axis='X', seg=12, bevel=0)
-    blade = lambda x: [(x, .16 * math.cos(a), .19 + .16 * math.sin(a)) for a in np.linspace(math.radians(-155), math.radians(-25), 7)] + [(x, 0, .2)]; loft(p, 'Steel', [blade(-.026), blade(.026)]); cap(p, 'Steel', blade(.026)); cap(p, 'Steel', blade(-.026), True)      # its tongue runs in the slot
+    blade = lambda x, r=.16: [(x, r * math.cos(a), .19 + r * math.sin(a)) for a in np.linspace(math.radians(-155), math.radians(-25), 7)] + [(x, 0, .2)]; rs = [blade(-.026, .148), blade(-.014), blade(.014), blade(.026, .148)]; loft(p, 'Steel', rs); cap(p, 'Steel', rs[-1]); cap(p, 'Steel', rs[0], True)      # its tongue runs in the slot
     p.lathe('Steel', [(.05, .24), (.05, .62), (.042, .7), (.075, .705), (.085, .72), (.075, .74), (.05, .745)], seg=10)
     p.lathe('Red', [(.05, .73)] + [(.147 * math.sin(a), .87 - .147 * math.cos(a)) for a in np.linspace(.36, math.pi, 8)[:-1]] + [(0, 1.017)], seg=16)
     AT['DialSet_Arm'] = dict(kind='turn', pivot=[0, 0, .19], axis=[1, 0, 0], **{'from': -30, 'to': 30}, hub=.09, against=['DialSet'])
@@ -166,7 +166,7 @@ def wire_body():
     """Crayford 1966: steel box, folded lip, terminal strip across the top, wires laced into one bundle along the walls."""
     p = mesh('WireBoxBody', 3430, 'machine', 'wall')
     shell(p, 'Green', W, H, ZC, .14, [(0, 0), (0, -D + .05), (.015, -D + .015), (.05, -D), (.18, -D), (.2, -D + .02), (.2, -D + .04), (.18, -D + .06), (.08, -D + .06), (.08, -.05)], 3)
-    p.box('Cream', (W - .3, .06, H - .3), (0, PLATE + .03, ZC), bevel=0)      # its edge lies in the shadow of the lip
+    sheet = lambda w, h, y: [(sx * w / 2, y, ZC + sz * h / 2) for sx, sz in ((1, 1), (-1, 1), (-1, -1), (1, -1))]; rs = [sheet(W - .3, H - .3, PLATE + .06), sheet(W - .3, H - .3, PLATE + .025), sheet(W - .35, H - .35, PLATE)]; loft(p, 'Cream', rs); cap(p, 'Cream', rs[-1])      # sloped front edge, no back
     out = (0, -1, 0)
     for sx in (-1, 1):
         for sz in (-1, 1):
@@ -194,11 +194,12 @@ def wire_body():
     # conduits up to the ceiling, with a strap half way
     for x in (0, .9, 1.8):          # not further left: the emergency light hangs there
         p.cyl('Pipe', .12, 8.1, (x, -.7, 7.95 + 4.05), seg=12, bevel=0, caps=False); stud(p, 'Pipe', .15, .1, (x, -.7, ZC + H / 2), (0, 0, 1), 12, .02); stud(p, 'Pipe', .17, .14, (x, -.7, ZC + H / 2 + .1), (0, 0, 1), 6, .015)
-        p.box('Pipe', (.5, .06, .16), (x, -.03, 10.4), bevel=0); p.box('Pipe', (.1, .55, .12), (x, -.3, 10.4), bevel=0); band(p, 'Pipe', (x, -.7, 10.4), (0, 0, 1), [(.128, -.075), (.148, -.055), (.148, .055), (.128, .075)], 8)
+        p.box('Pipe', (.5, .028, .16), (x, -.014, 10.4), bevel=0, cull=((0, 1, 0),)); p.box('Pipe', (.028, .55, .12), (x, -.3, 10.4), bevel=0, cull=((0, 1, 0), (0, -1, 0)));      # flat steel, the arm on edge
+        band(p, 'Pipe', (x, -.7, 10.4), (0, 0, 1), [(.128, -.075), (.148, -.055), (.148, .055), (.128, .075)], 8)
     # one black cable: out of a flanged gland under the box, a loop, a clip, up into a round junction box on the wall
     pts = [(1.5, -.7, 2.2), (1.5, -.7, 1.75)] + [(2.45 - .95 * math.cos(a), -.7 + .25 * a / math.pi, 1.75 - .85 * math.sin(a)) for a in np.linspace(.35, math.pi, 7)] + [(3.4, -.3, 2.35), (3.4, -.2, 2.9), (3.4, -.18, 3.4)]
     p.sweep('Cable', pts, .058, seg=8, caps=False); stud(p, 'Pipe', .2, .05, (1.5, -.7, ZC - H / 2), (0, 0, -1), 12); stud(p, 'Pipe', .14, .15, (1.5, -.7, ZC - H / 2 - .05), (0, 0, -1), 6, .015)
-    stud(p, 'Pipe', .32, .3, (3.4, 0, 3.66), out, 12, .025); stud(p, 'Pipe', .12, .13, (3.4, -.18, 3.36), (0, 0, -1), 6, .015); p.box('Pipe', (.25, .42, .1), (3.4, -.21, 2.35), bevel=0)
+    stud(p, 'Pipe', .32, .3, (3.4, 0, 3.66), out, 12, .025); stud(p, 'Pipe', .12, .13, (3.4, -.18, 3.36), (0, 0, -1), 6, .015); p.box('Pipe', (.25, .42, .028), (3.4, -.21, 2.35), bevel=0, cull=((0, 1, 0),))
     for dx in (-.19, .19): stud(p, 'Bolt', .04, .02, (3.4 + dx, -.3, 3.66), out, 6)
     return metres(p)
 
