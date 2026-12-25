@@ -5,7 +5,8 @@
 --   Pulse.Kick(k)                     a scare just landed: the heart races at once, then slows down over a few seconds
 --   Pulse.On()                        true while the heart is heard (Utilities.MartyFear keeps its own heart quiet then)
 -- Same heart and picture as Utilities.LiftScene. Screen: StarterGui.FearPulse.Edges. The picture never beats more than 2.8
--- times a second, and only leans darker, so nothing flashes. Reduced motion: heart and edges only.
+-- times a second, and only leans darker, so nothing flashes.
+-- (Dec 25, Ryan: 'it should just be the vignette, not change the camera') it only closes the edges in on each beat: no zoom, no blur, no shake.
 local RunService = game:GetService('RunService')
 local Players = game:GetService('Players')
 local Lighting = game:GetService('Lighting')
@@ -14,7 +15,7 @@ local player = Players.LocalPlayer
 local P = { Far = 68, Close = 8, Slow = 62, Fast = 164 }
 local HEART = 'rbxassetid://9119872797'
 local near = {}
-local S = { k = 0, beat = 1, amp = 0, at = 0, bound = false, off = 0, idle = 0 }
+local S = { k = 0, beat = 1, amp = 0, at = 0, bound = false, idle = 0 }
 local function smooth(u) u = math.clamp(u, 0, 1) return u * u * (3 - 2 * u) end
 local function calm() return (player:GetAttribute('EHReduceMotion') == true or player:GetAttribute('EHReduceFlashing') == true) and 0 or 1 end
 local function thump(vol, speed)
@@ -30,40 +31,26 @@ local function beat(k, second)
 	thump((1 + 3.6 * k) * m, (second and .44 or .52) + .16 * k)
 	thump((.4 + 1.5 * k) * m, (second and .74 or .86) + .16 * k) -- (higher up, for small speakers)
 end
-local function lensBack()
-	if S.off ~= 0 then
-		local cam = workspace.CurrentCamera
-		if cam and math.abs(cam.FieldOfView - S.set) < .02 then cam.FieldOfView = S.set - S.off end
-		S.off = 0
-	end
-end
 local function picture()
 	local k = S.k
 	local a = os.clock() - S.at
 	local pulse = S.amp * smooth(a / .06) * math.exp(-math.max(a - .06, 0) * (4.4 + 4 * k)) * k
 	if not S.cc or not S.cc.Parent then S.cc = Instance.new('ColorCorrectionEffect') S.cc.Name = 'FearPulse' S.cc.Parent = Lighting end
-	if not S.blur or not S.blur.Parent then S.blur = Instance.new('BlurEffect') S.blur.Name = 'FearPulse' S.blur.Size = 0 S.blur.Parent = Lighting end
-	local c = calm()
 	S.cc.Saturation = -.5 * k S.cc.Contrast = .1 * k + .1 * pulse S.cc.Brightness = -.02 * k - .02 * pulse
-	S.blur.Size = 6 * pulse * c
 	local pg = player:FindFirstChild('PlayerGui')
 	local g = pg and pg:FindFirstChild('FearPulse')
 	if g then
 		g.Enabled = k > .02
-		for _, e in g.Edges:GetChildren() do if e:IsA('Frame') then e.BackgroundTransparency = 1 - math.clamp(.5 * k + .3 * pulse, 0, .85) end end
+		for _, e in g.Edges:GetChildren() do if e:IsA('Frame') then e.BackgroundTransparency = 1 - math.clamp(.42 * k + .5 * pulse * (calm() == 1 and 1 or .4), 0, .92) end end
 	end
-	local cam = workspace.CurrentCamera
-	local off = (-2.5 * k - 5.5 * pulse) * c
-	if cam and cam.CameraType == Enum.CameraType.Custom and math.abs(off) > .02 then cam.FieldOfView += off S.off, S.set = off, cam.FieldOfView end
 end
 local function clear()
 	S.k = 0 S.beat = 1
 	if S.cc then S.cc:Destroy() S.cc = nil end
-	if S.blur then S.blur:Destroy() S.blur = nil end
 	local pg = player:FindFirstChild('PlayerGui')
 	local g = pg and pg:FindFirstChild('FearPulse')
 	if g then g.Enabled = false end
-	if S.bound then S.bound = false RunService:UnbindFromRenderStep('FearPulseBack') RunService:UnbindFromRenderStep('FearPulse') end
+	if S.bound then S.bound = false RunService:UnbindFromRenderStep('FearPulse') end
 end
 local function step(dt)
 	dt = math.min(dt, 1 / 20)
@@ -91,7 +78,6 @@ end
 local function bind()
 	if S.bound then return end
 	S.bound = true S.idle = 0 S.beat = 1
-	RunService:BindToRenderStep('FearPulseBack', Enum.RenderPriority.First.Value + 1, lensBack)
 	RunService:BindToRenderStep('FearPulse', Enum.RenderPriority.Camera.Value + 12, function(dt)
 		local ok, e = pcall(step, dt)
 		if not ok then clear() if not S.warned then S.warned = true warn('[ElevatorHorror] fear pulse: ' .. tostring(e)) end end

@@ -40,6 +40,7 @@ local player=Players.LocalPlayer
 
 local Fear={}
 local Pulse=require(script.Parent.FearPulse)
+local Noise=require(script.Parent.MartyNoise)
 
 -- (all Pro Sound Effects unless noted; the floor-5 set and their neighbours in the library)
 local POOLS={
@@ -52,8 +53,8 @@ local POOLS={
 	hiss={'rbxassetid://9116496074'},
 	water={'rbxassetid://9113603652','rbxassetid://9125741935'},
 	drip={'rbxassetid://9120519525','rbxassetid://9120519909','rbxassetid://9114175929'},
-	exhale={ -- him, close: a slow exhale, never a voice
-		'rbxassetid://9113586909','rbxassetid://9113586144','rbxassetid://9120494464'},
+	exhale={ -- him, close: a deep, wet breath (Dec 25: PSE 'Weird Deep Monster Breathing' 1 to 3, was thin air)
+		'rbxassetid://9113984056','rbxassetid://9113984054','rbxassetid://9113983944'},
 	fall={'rbxassetid://9113471779'}, -- a body hitting the floor (you)
 	rumble={'rbxassetid://9112795571','rbxassetid://9112795463','rbxassetid://9112795583'}, -- hollow, foreboding beds (loops)
 	-- (Nov 22 d, Ryan: 'MUCH MORE SFX - unique, unsettling and fitting')
@@ -116,7 +117,8 @@ local START={[9116638811]=.6,[9116638410]=1,[9116638731]=.6,[9116637570]=1.4,[91
 	[9118714577]=.03,[9118714980]=.15,[9118714780]=.48,[9118723089]=.14,[9113983544]=.16,[9126149124]=.56,[9113983665]=.38,
 	[9126003568]=.46,[9120371080]=.1,[9125370141]=.14,[9125667612]=.18,[9119632615]=.38,[9113523963]=.06,[9113525391]=.08,
 	[9113525643]=.08,[9113080188]=.55,[9113080102]=.44,[9113080104]=.5,[9126228631]=.44,[9126228457]=.4}
-local TRIM={[9116637570]=2.6,[9116637317]=4,[9116637008]=3,[9116637795]=3,[9116877916]=2.6,[9116878304]=2,[9114304068]=1.25,[9119632603]=2,
+local TRIM={[9113984056]=5.5,[9113984054]=4.2,[9113983944]=4.8,
+	[9116637570]=2.6,[9116637317]=4,[9116637008]=3,[9116637795]=3,[9116877916]=2.6,[9116878304]=2,[9114304068]=1.25,[9119632603]=2,
 	[9114225758]=1.4,[9116799448]=.8,[9116604192]=2,[9116604318]=4,[9120839364]=4,[9120838740]=4,[9116604303]=4,[9114533169]=3,
 	[9116642648]=.45,[9116643292]=.4,[9116822056]=1.5,[9114624343]=.7,[9114624510]=.6,[9114624507]=.65,[9114624768]=.65,[9114624779]=.85,
 	[9113985604]=.8,[9113985717]=.65,[9113985598]=.95,[9125807311]=.8,[9125807237]=.7,[9125807054]=.9,
@@ -304,15 +306,7 @@ local function musicStep(dt)
 		music.on=true;music.beatT=.35
 		-- (Nov 23 d: louder) the chase hit
 		Fear.Duck(.8,.05)
-  if Foley.Active() then
-   if Foley.Hit() and not Foley.Play("Startle",nil,.76) then
-    Fear.Cue("metal",{id="rbxassetid://9120371080",startAt=.1,speed=.94,vol=1.1,life=1.5,fadeAfter=.42,fadeTime=.7})
-   end
-  else
-		Fear.Cue('sting',{vol=1.9,speed=.9,muffle=false,life=4,fadeAfter=2.5,fadeTime=.8})
-		Fear.Cue('metal',{vol=1.8,speed=.8,muffle=false,life=4})
-		Fear.Cue('whomp',{vol=2.2,speed=.45,life=2.5,exact=true})
-  end
+		if Foley.Hit() then Noise.Hit(nil,.9,'chase') end
 		-- (Dec 1, Ryan: 'when he runs at you there's a weird FOV change - just keep the sound') no view punch here any more
 	elseif music.k<.02 and want<=0 then music.on=false end
 	if music.on then
@@ -326,11 +320,6 @@ local function musicStep(dt)
 end
 -- the SUDDEN sound a scare lands with, in Floor 5's palette. Each scare id has its OWN sound: a different screech
 -- take, the stinger at a different pitch, a different hit under it - so no two scares in a run sound alike.
-local SIG={ -- id = {screech take, stinger speed, metal hit, screech speed}
-	door={1,1,1,.8},sweep={7,.86,2,.62},footsync={11,.94,3,.7},distract={4,1.06,1,.9},routine={14,.8,2,.58},
-	mimic={9,1.12,3,.75},behind={16,.9,1,.66},peek={2,.98,2,.85},strobe={13,.84,3,.6},lamps={6,1.02,1,.72},
-	drum={10,.92,2,.8},approach={12,.88,3,.68},neck={5,.96,1,.64},chase={8,.9,1,.7},kill={15,.78,2,.55}}
-local sigN=0
 -- (Nov 23 d, Ryan: 'it isn't SCARY - LOUDER SOUNDS, MORE IMPACT') research (Doors / The Mimic / film sound):
 -- the hit has to be the loudest thing in the whole game by a wide margin, it lands out of near-silence, it is
 -- WIDE (sound in both ears, not one point) and it has a body-felt low end. So every scare now: everything else
@@ -477,39 +466,6 @@ punch=function(k)
 		cam.FieldOfView=f0-14*k*u
 	end)
 end
--- (Nov 25 f, Ryan: 'I like the sounds and visuals but try to be a bit abstract and different sounds') the hit is no
--- longer the same recipe every time: the stinger and the low whomp stay (the bit that works), and the middle of it is
--- one of four ABSTRACT treatments of the same licensed sounds, cycled so two scares in a row never sound alike:
---   dive     a tape-stop: a screech that pitches down and dies, like a machine losing power
---   stutter  a noise burst chopped into a stuttering gate, a broken signal
---   cluster  three detuned takes of one screech beating against each other through a fast tremolo
---   rush     a reversed-feeling swell of air sucked past your ears into a dull metal hit
-local absN=0
-local function fx(s,class,props) if not s then return end;local e=Instance.new(class);for k,v in props do e[k]=v end;e.Parent=s end
-local function abstract(at,vol,s1)
-	absN=absN%4+1
-	if absN==1 then
-		local d=Fear.Cue('screech',{id=POOLS.screech[s1],at=at,vol=vol,speed=1.1,exact=true,near=14,far=160,life=2.4,fadeAfter=1.4,fadeTime=.6})
-		fx(d,'EqualizerSoundEffect',{HighGain=-4,MidGain=0,LowGain=2})
-		if d then task.spawn(function() local t0=os.clock();while d.Parent and os.clock()-t0<1.6 do local u=(os.clock()-t0)/1.6;d.PlaybackSpeed=1.1*(1-u)^1.6+.08;task.wait() end end) end
-		Fear.Ear('rumble',0,{vol=.8*vol,speed=.5,exact=true,life=2.5,fadeAfter=1.2,fadeTime=1})
-	elseif absN==2 then
-		local n=Fear.Cue('static',{vol=1.4*vol,speed=.7,exact=true,life=1.6,fadeAfter=1,fadeTime=.5})
-		fx(n,'PitchShiftSoundEffect',{Octave=.6})
-		if n then task.spawn(function() local base=n.Volume;local t0=os.clock();while n.Parent and os.clock()-t0<1 do n.Volume=(math.random()<.55) and base or 0;task.wait(.025+math.random()*.04) end;if n.Parent then n.Volume=base end end) end
-		Fear.Cue('screech',{id=POOLS.screech[s1],at=at,vol=.6*vol,speed=.55,exact=true,near=14,far=160,life=2,fadeAfter=1,fadeTime=.5})
-	elseif absN==3 then
-		for i,sp in {.74,.79,.37} do
-			local c=Fear.Ear('screech',i==1 and -1 or i==2 and 1 or 0,{id=POOLS.screech[s1],vol=(i==3 and .9 or .65)*vol,speed=sp,exact=true,life=2.6,fadeAfter=1.5,fadeTime=.8})
-			fx(c,'TremoloSoundEffect',{Depth=.85,Frequency=11+i*3.5,Duty=.5})
-		end
-	else
-		Fear.Cue('suck',{vol=1.4*vol,speed=1.5,exact=true,muffle=false,life=1.4,fadeAfter=.6,fadeTime=.4})
-		local r=Fear.Ear('whoosh',0,{vol=vol,speed=.45,exact=true,life=2,fadeAfter=1,fadeTime=.6})
-		fx(r,'ReverbSoundEffect',{DecayTime=4,WetLevel=-2,DryLevel=-6,Density=1,Diffusion=1})
-		Fear.Cue('screech',{id=POOLS.screech[s1],at=at,vol=.55*vol,speed=1.35,exact=true,near=14,far=160,life=1.5,fadeAfter=.7,fadeTime=.5})
-	end
-end
 -- (Dec 4 c, Ryan: 'ONLY have the gasping noises for intense events, not when you're normally doing things') your
 -- breathing / panting / gasps are heard ONLY during a real chase (Fear.Music on) or for a few seconds after a scare
 local intenseUntil=0
@@ -517,32 +473,10 @@ function Fear.Intense() return music.on or os.clock()<intenseUntil end
 function Fear.Scare(at,vol,id)
 	intenseUntil=os.clock()+5
 	vol=(vol or 1)*GAIN
-	local s=SIG[id or '']
-	if not s then sigN=sigN%#POOLS.screech+1;s={sigN,.95,sigN%#POOLS.metal+1,.75} end
 	Fear.Duck(1.2,.05)
 	Pulse.Kick(math.clamp(vol/GAIN,.4,1)*.9)
- if Foley.Active() then
-  if Foley.Hit() then
-   local close=id=="peek" or id=="behind" or id=="neck"
-   local scrape=id=="door" or id=="drum"
-   local k=math.clamp(vol/GAIN,.55,1.25)
-   local kind=close and "Whisper" or scrape and "Scratch" or "Startle"
-   if not Foley.Play(kind,at,k*(close and .46 or .73)) then
-    if close then
-     Fear.Cue("whisper",{at=at,vol=.54*k,speed=.98,near=12,life=2,fadeAfter=.94,fadeTime=.55})
-    else
-     Fear.Cue("metal",{id=scrape and "rbxassetid://9126149124" or "rbxassetid://9120371080",startAt=scrape and .56 or .1,at=at,vol=1.15*k,near=14,speed=scrape and .88 or .97,life=2,fadeAfter=scrape and .86 or .28,fadeTime=.6})
-    end
-   end
-  end
- else
-	Fear.Cue('sting',{vol=vol,speed=s[2],muffle=false,life=4,fadeAfter=2.6,fadeTime=.8})
-	pcall(abstract,at,vol,s[1])
-	Fear.Cue('metal',{id=POOLS.metal[s[3]],vol=.7*vol,speed=.65,muffle=false,life=3})
-	local sub=Fear.Cue('whomp',{vol=1.3*vol,speed=.42,life=2.5,exact=true})
-	if sub then local eq=Instance.new('EqualizerSoundEffect');eq.LowGain=10;eq.MidGain=-2;eq.HighGain=-20;eq.Parent=sub end
-	Fear.Cue('whomp',{vol=vol,speed=.6,life=2})
- end
+	-- (Dec 25, Ryan: 'some of the sounds are horrible') one scare sound for every floor: Utilities.MartyNoise. (Before: stingers, chopped static, screeches)
+	if Foley.Hit() then Noise.Hit(at,math.clamp(vol/GAIN,.45,1.3),id) end
 	if REALISM then
 		-- (R48) seen and close: the full jolt. Unseen or far: less of a jolt, a longer, slower dread
 		local k=math.clamp((vol/GAIN)/1.4,.5,1.2)
@@ -551,7 +485,7 @@ function Fear.Scare(at,vol,id)
 		if not seen then dreadUntil=os.clock()+8 end
 		Fear.Beat(1.4+1*i)
 		Fear.Sting(.65+.35*math.max(i,near*.6),{silent=true,len=2.6-.6*i})
-		pcall(flinch,k,at)
+		if id~='chase' then pcall(flinch,k,at) end
 		pcall(freeze,math.min(1,k*i))
 		return
 	end

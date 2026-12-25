@@ -28,6 +28,7 @@ local Rig=require(RS.Game.Shared.Utilities.MartyRig)
 local Poses=require(RS.Game.Shared.Config.MartyF4Poses)
 local Order=require(RS.Game.Shared.Config.MartyPeekPoses).Order
 local Fear=require(RS.Game.Shared.Utilities.MartyFear)
+local Noise=require(RS.Game.Shared.Utilities.MartyNoise)
 local Ledger=require(RS.Game.Shared.Utilities.ScareLedger)
 
 local SYNC=true -- (Dec 23) the server picks, spaces and times every scare (GameServer.Floors.F4ScareSync; the SYNC block below). false = each screen by itself, as on Dec 22
@@ -164,8 +165,7 @@ local function waitStep()
 end
 local function crack(at,long)
 	-- (Nov 23 b, Ryan: 'the door creak was not what I wanted') no creaks here at all: dry neck cracks only
-	Fear.Cue('crunch',{at=at,vol=long and 1.15 or 1,speed=long and .72 or .92,near=5,far=70,life=2})
-	if long then task.delay(.07,function() Fear.Cue('crunch',{at=at,vol=.9,speed=.62,near=5,far=70,life=2}) end) end
+	Noise.Play('Joints',at,long and 1.1 or .9,long and .85 or 1)
 	Fear.Beat(1.2)
 end
 local function step(dt,kit)
@@ -197,8 +197,8 @@ local function step(dt,kit)
 	if not e.yank and e.t>=GLITCH_AT then
 		if not e.glitched then
 			e.glitched=true
-			Fear.Cue('static',{at=head(rig),vol=1,near=5,far=70,life=(YANK-GLITCH_AT)+.4,fadeAfter=YANK-GLITCH_AT,fadeTime=.1})
-			Fear.Cue('elec',{at=head(rig),vol=.8,near=5,far=70,life=2})
+			Noise.Play('Gurgle',head(rig),1)
+			Noise.Play('Hiss',head(rig),.8)
 			Fear.Beat(1.3)
 		end
 		faceGlitch(e,rig,dt)
@@ -331,8 +331,8 @@ local function stepReal(dt,kit)
 	if not e.yank and e.t>=GLITCH_AT then
 		if not e.glitched then
 			e.glitched=true
-			Fear.Cue('static',{at=head(rig),vol=1,near=5,far=70,life=(YANK-GLITCH_AT)+.4,fadeAfter=YANK-GLITCH_AT,fadeTime=.1})
-			Fear.Cue('elec',{at=head(rig),vol=.8,near=5,far=70,life=2})
+			Noise.Play('Gurgle',head(rig),1)
+			Noise.Play('Hiss',head(rig),.8)
 			Fear.Beat(1.3)
 		end
 		faceGlitch(e,rig,dt)
@@ -392,11 +392,11 @@ local function witnessed(at)
 end
 -- ONE LOUD NOISE per scare, each in its own named slot: change a sound here and nowhere else. {id, start s, volume, speed}
 Scares.Sounds={
-	DoorScream={id='rbxassetid://9125474863',startAt=.49,vol=2.3,speed=.94},   -- PSE creature screech
-	BehindScream={id='rbxassetid://9125474518',startAt=.52,vol=2.2,speed=.92}, -- PSE creature screech
-	JobScream={id='rbxassetid://9125478014',startAt=.14,vol=2.4,speed=.95},    -- PSE spider screech
+	DoorScream={id='rbxassetid://9114038246',startAt=1.4,vol=3.4,speed=.92},   -- PSE 'Demon Scream By Pained Screeches' (Dec 25)
+	BehindScream={id='rbxassetid://9114038148',startAt=2.35,vol=2.6,speed=.8}, -- PSE 'Demon Scream By Pained Screeches' (Dec 25)
+	JobScream={id='rbxassetid://9114038123',startAt=2.6,vol=3,speed=.88},    -- PSE 'Demon Scream By Pained Screeches' (Dec 25)
 }
-function Scares._scream(slot) local s=Scares.Sounds[slot];if s then return Fear.Cue('kill',{id=s.id,startAt=s.startAt,vol=s.vol,speed=s.speed,exact=true,muffle=false,life=1.7,fadeAfter=.75,fadeTime=.45}) end end
+function Scares._scream(slot) local s=Scares.Sounds[slot];if s then Noise.screamAt=os.clock();return Fear.Cue('kill',{id=s.id,startAt=s.startAt,vol=s.vol,speed=s.speed,exact=true,muffle=false,life=1.7,fadeAfter=.75,fadeTime=.45}) end end
 -- THE SQUEEZE: the picture's edges slam dark (the authored MartyJumpscare.Vignette), hold as long as he is there and let go
 -- after; a small punch in of the view with it, one jolt, and a little blur only as it lets go. One slow pulse, never a flash.
 -- The view is put back exactly: ours is added last in the frame and taken off first in the next one
@@ -532,7 +532,7 @@ local function stepQuick(dt)
 	if e.at then e.t=workspace:GetServerTimeNow()-e.at;if e.t<0 then return end end
 	local top=Vector3.new(e.info.pos.X,e.info.top,e.info.pos.Z)-e.info.n*e.side*1.4
 	if not e.w then e.w=true
-		Fear.Duck(1.4,.05);Fear.Cue('creak',{at=top,vol=.8,speed=1.5,near=6,far=60,life=.5,fadeAfter=.1,fadeTime=.08})
+		Fear.Duck(1.4,.05);Noise.Play('Clicks',top,.7,1.5)
 		pcall(GlitchLamp,top);pcall(dust,CFrame.lookAt(top-Vector3.new(0,.3,0),top-Vector3.new(0,.3,0)+e.info.n))
 	end
 	-- step right in under him and he is gone at once
@@ -742,7 +742,7 @@ local function doorVariant(kind)
 		local top=Vector3.new(info.pos.X,info.top+.6,info.pos.Z)-toYou*1.5
 		start({step=function(e)
 			if e.t>.25 and not e.a then e.a=true;pcall(GlitchLamp,top);Fear.Cue('thump',{at=top,vol=.8,speed=.7,near=6,far=70,life=2}) end
-			if e.t>.95 and not e.b then e.b=true;Fear.Cue('crunch',{at=top,vol=.9,speed=.7,near=5,far=70,life=2}) end
+			if e.t>.95 and not e.b then e.b=true;Noise.Play('Joints',top,1) end
 			return e.t>2.2
 		end})
 		return
@@ -779,7 +779,7 @@ local function doorVariant(kind)
 			setPose(rig,'Stand')
 			if e.at then e.look=math.max(0,e.t-.35) elseif inView(spot+Vector3.new(0,5,0),.9) then e.look=(e.look or 0)+dt end
 			if (e.look or 0)>.4 then
-				if not e.glitch then e.glitch=GlitchFx.Glitch(rig,{});Fear.Cue('static',{at=head(rig),vol=.45,near=5,far=60,life=1.2,fadeAfter=.7,fadeTime=.2}) end
+				if not e.glitch then e.glitch=GlitchFx.Glitch(rig,{});Noise.Play('Gurgle',head(rig),.7) end
 				lerpPose(rig,'Stand','Tilt',smooth(((e.look or 0)-.4)/.3))
 				e.glitch:Step(dt,rig.cf*rig.feet:Inverse()*rig.base)
 			end

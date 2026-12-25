@@ -96,7 +96,7 @@ local function ensure()
 		local cam=workspace.CurrentCamera;if not cam then return end
 		if cam.CameraType==Enum.CameraType.Scriptable then return end -- (a cutscene owns the camera: no kicks)
 		local t=os.clock()
-		local a=kick*math.rad(.9)+jolt*math.rad(2.4)
+		local a=0 -- (Dec 25, Ryan: 'especially during chases ... not change the camera') no kick from his steps; FearPulse closes the edges instead
 		if a>1e-4 then
 			cam.CFrame=cam.CFrame*CFrame.Angles(math.sin(t*41)*a*.6-a*.4,math.sin(t*37)*a*.5,math.sin(t*29)*a*.35+side*kick*.004)
 		end

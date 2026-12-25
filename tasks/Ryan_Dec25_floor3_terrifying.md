@@ -28,3 +28,8 @@ Stop the leak (Dosing, Vent) / Test the water (Samples) / Shut the filters (Beds
 ## Later the same evening
 - `InteractionController`: a prompt goes away once used (0.6 s, then only if the server still has it on; multi-step labels keep theirs), no TALK while Marty talks or once his second talk is done, no prompts behind an open job window.
 - Floor 4 room signs: names centred (28 labels), the empty number block on the wall plates is covered (frame `Cover`). Old values in `R66Pos`/`R66Size`.
+
+## Sounds and heartbeat (17:30)
+- `Utilities.MartyNoise`: all his sounds (throat clicks, joints, gurgle, monster breath, inhale, giggle, hiss, six pained screams, shoe, palm). Pro Sound Effects only. Each clip has its measured peak (`AudioPlayer:GetWaveformAsync`), so all play at one level. `Fear.Scare` and the start of a chase use `Noise.Hit` on every floor; the stingers, chopped static and screeches are gone.
+- `ImmersionConfig.ConcreteSound` is really "Wood Grab Muted Thuds 17" and very quiet: his steps now use Foot Stomp takes. The players' own steps still use it.
+- `FearPulse`: edges, colour and heart only. No zoom, no blur. `MartyChaseFx` no longer kicks the view on his steps.

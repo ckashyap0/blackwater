@@ -20,6 +20,7 @@ local Fear = require(U.MartyFear)
 local Pulse = require(U.FearPulse)
 local RunSteps = require(U.MartyRunSteps)
 local GFX = require(U.MartyGlitchFx)
+local Noise = require(U.MartyNoise)
 local Refs = require(U.FloorRefs)
 local okL, Ledger = pcall(require, U.ScareLedger)
 local player = Players.LocalPlayer
@@ -148,7 +149,6 @@ function M.Room() local cf = cam().CFrame local h = ray(cf.Position, unit(cf.Loo
 function C:face(him, sec, id)
 	if not M.Room() then return self:vanish(him) end -- (nose against a wall: there is no room for him)
 	Fear.Scare(nil, 1, id)
-	Fear.Cue('kill', { vol = .8, speed = .78, life = 1.6, fadeAfter = .7, fadeTime = .5, muffle = false })
 	Pulse.Kick(1)
 	local t = os.clock()
 	him:Show() him.lamp.Enabled = true him.lamp.Range = 7 him.lamp.Brightness = 1.6
@@ -163,7 +163,7 @@ function C:face(him, sec, id)
 	if not self:wait(.28) then return false end
 	t = os.clock()
 	while os.clock() - t < .8 do if not self:ok() then return false end self:shade(1 - F.Smooth((os.clock() - t) / .8)) RunService.RenderStepped:Wait() end
-	Fear.Ear('exhale', 0, { vol = .9, speed = .8, life = 3 }) -- (after: still behind you)
+	Noise.Play('Giggle', cam().CFrame.Position - cam().CFrame.LookVector * 5, .8) -- (after: still behind you)
 	return true
 end
 -- the poof: a breath of black where he was, a rush of air, a creak that goes on without him
@@ -172,15 +172,14 @@ function C:vanish(him)
 	pcall(GFX.Puff, CFrame.new(p), 1)
 	self:gone(him)
 	Fear.Cue('whoosh', { at = p, vol = 1.6, speed = 1.1, near = 12, far = 90, life = 1.6, muffle = false })
-	Fear.Cue('metal', { at = p, vol = .9, speed = .7, near = 14, life = 2.5 })
 	Pulse.Kick(.7)
-	task.delay(1.3, function() Fear.Cue('creak', { at = p + V(6, 2, 0), vol = 1, speed = .6, life = 3 }) end)
+	task.delay(1.1, function() Noise.Play('Giggle', p + V(6, 1, 0), .7) end)
 	return true
 end
 -- on all fours at you, over open floor. true when he has reached you
 function C:rush(him, speed, reach)
 	local phase, last, at = 0, os.clock(), him.at.Position
-	Fear.Cue('growl', { at = at, vol = 2, speed = .8, near = 16, far = 120, life = 2 })
+	Noise.Play('Hiss', at + V(0, 3, 0), 1.6)
 	him.lamp.Range = 13
 	while true do
 		if not self:ok() then return false end
@@ -248,7 +247,12 @@ function X.Ceiling(c, kind)
 	local rot = CFrame.fromMatrix(Vector3.zero, dir:Cross(down), down)
 	-- build: the lamps sag, and something above and behind you moves
 	Fear.Duck(4, .1)
-	Fear.Cue('creak', { at = from, vol = 1.8, speed = .6, near = 12, life = 3, muffle = false })
+	Noise.Play('Clicks', from, 1.1)
+	if not c:wait(1.5) then return false end
+	local f2, d2, l2 = strip(c) -- (you walked on while it clicked)
+	if not f2 then return false end
+	from, dir, len = V(f2.X, y, f2.Z), d2, l2
+	rot = CFrame.fromMatrix(Vector3.zero, dir:Cross(down), down)
 	if not c:dip(.55, function() him:Cycle('K', 0):Place(rot + from):Show() c:lit(him) end) then return false end
 	local gone, phase, last, v = 0, 0, os.clock(), 0
 	while gone < len do
@@ -266,13 +270,13 @@ function X.Ceiling(c, kind)
 		c:lit(him)
 		if RunSteps.Contact(b, phase, 4) then
 			RunSteps.Crawl(p, him.at.RightVector, phase, 6)
-			Fear.Cue('creak', { at = p, vol = .7, speed = 1.1, life = 1, near = 10 })
 		end
 		Pulse.Near('scene', math.max(9, (p - root().Position).Magnitude), .3)
 		RunService.RenderStepped:Wait()
 	end
 	-- he stops in front of you, spins round where he hangs, and his face is upside down, looking at you
-	Fear.Cue('crunch', { at = from + dir * gone, vol = 1.6, speed = .8, near = 14, life = 1.6 })
+	Noise.Play('Joints', from + dir * gone, 1.4)
+	task.delay(.35, Noise.Play, 'Gurgle', from + dir * gone, .9)
 	local p, t0 = from + dir * gone, os.clock()
 	local seen = 0
 	while os.clock() - t0 < 1.6 and seen < .55 do
@@ -327,7 +331,7 @@ function X.Behind(c)
 	local ok, turned = c:wait(4, function() Pulse.Near('scene', 9, .3) return lookingAt(root().Position + d * 5 + V(0, 1, 0), .55) end)
 	if not ok then return false end
 	if turned then return c:face(him, .45, 'behind') end
-	Fear.Ear('exhale', 0, { vol = 1.6, speed = .75, life = 3 })
+	Noise.Play('Inhale', root().Position + d * 3 + V(0, 2, 0), 1)
 	return c:wait(1.2)
 end
 -- THE GAS
@@ -335,7 +339,7 @@ function X.Gas(c)
 	local r, y = root(), feetY()
 	if not (r and y) then return false end
 	Fear.Duck(6, .15)
-	for i = 0, 2 do task.delay(i * .9, function() if not c.dead and r.Parent then Fear.Cue('exhale', { at = r.Position + unit(cam().CFrame.LookVector) * 14, vol = 1.6, speed = .62, near = 10, far = 70, life = 3 }) end end) end
+	for i = 0, 2 do task.delay(i * .9, function() if not c.dead and r.Parent then Noise.Play(i == 1 and 'Inhale' or 'Breath', r.Position + unit(cam().CFrame.LookVector) * 14, .9) end end) end
 	if not c:wait(2.1) then return false end
 	local look = unit(cam().CFrame.LookVector)
 	local at
@@ -351,7 +355,7 @@ function X.Gas(c)
 	local him = c:man('S1')
 	if not him then return false end
 	if not c:dip(.6, function() him:Place(CFrame.lookAlong(at, unit(root().Position - at))):Show() c:lit(him) end) then return false end
-	Fear.Cue('groan', { at = at + V(0, 4, 0), vol = 1.8, speed = .8, near = 14, life = 5, muffle = false })
+	Noise.Play('Clicks', at + V(0, 5, 0), 1.2)
 	local seen = 0
 	if not c:wait(5, function(a)
 		Pulse.Near('scene', 30, .3)
@@ -371,7 +375,8 @@ function X.Glass(c, n)
 		-- nobody at the window. The knocking is on this side now
 		if not c:dip(.7) then return false end
 		for i = 0, 2 do Fear.Cue('knock', { at = c:W(62, -276, -76), vol = 1.7, speed = .8, near = 18, life = 1.5, muffle = false }) if not c:wait(.42) then return false end end
-		return c:wait(.4)
+		Noise.Play('Inhale', c:W(62, -275, -74), 1.2)
+	return c:wait(.4)
 	end
 	-- 1: far off by the window, on the ceiling, upside down. 2: the same, half the room nearer, and his mouth is open
 	local down, d = V(0, -1, 0), V(0, 0, 1)
@@ -389,9 +394,9 @@ function X.Glass(c, n)
 	if not him then return false end
 	him.lamp.Range = 12 him.lamp.Brightness = 1.4
 	local function pose(a) him:Pose('KI1'):Turn('Head', 'X', -25):Turn('Head', 'Z', n == 2 and 22 * F.Smoother(a) or 0):Place(CFrame.fromMatrix(at, d:Cross(down), down)):Face(FACE, n == 2 and .6 or 0) c:lit(him) end
-	for i = 0, n do Fear.Cue('creak', { at = at, vol = 1.3 + .4 * n, speed = .8, near = 20, life = 2, muffle = false }) if not c:wait(.3) then return false end end
+	Noise.Play('Clicks', at, .9 + .3 * n) if not c:wait(1.3) then return false end
 	if not c:dip(.75, function() him:Show() pose(0) end) then return false end
-	Fear.Cue('groan', { at = at, vol = 1.2 + .5 * n, speed = .85, near = 20, life = 4, muffle = false })
+	Noise.Play(n == 1 and 'Joints' or 'Gurgle', at, 1 + .3 * n)
 	local seen = 0
 	if not c:wait(6, function(a) pose(a - .8) Pulse.Near('scene', n == 1 and 42 or 22, .3) if lookingAt(him:Head().Position, .9) then seen += 1 / 60 end return seen > (n == 1 and .9 or 1.1) end) then return false end
 	if n == 2 and seen > .1 then Fear.Scare(at, .8, 'door') him:Face(FACE, 1) if not c:wait(.25) then return false end return c:vanish(him) end
@@ -411,6 +416,7 @@ function X.Pool(c, i)
 	Fear.Duck(6, .12)
 	for k = 0, 3 do Fear.Cue('drip', { at = at, vol = 1.6, near = 14, life = 1.5, muffle = false }) if not c:wait(.28) then return false end end
 	Fear.Cue('water', { at = at, vol = 2.2, speed = .7, near = 16, life = 4, muffle = false })
+	Noise.Play('Gurgle', at + V(0, 4, 0), 1.3)
 	local seen, t0 = 0, os.clock()
 	him:Show()
 	while true do
@@ -485,8 +491,8 @@ function X.Hatch(c)
 		RunService.RenderStepped:Wait()
 	end
 	out = unit(root().Position - top)
+	Noise.Play('Joints', top, 1.4)
 	if not c:wait(.45) then return false end
-	Fear.Cue('metal', { at = top, vol = 2, speed = .8, near = 20, life = 2 })
 	him:Pose('Land'):Place(CFrame.lookAlong(top + out * 3, out))
 	local there, why = c:rush(him, 26, 5)
 	if there then return c:face(him, .5, 'sweep') end

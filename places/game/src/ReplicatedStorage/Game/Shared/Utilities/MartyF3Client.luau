@@ -18,6 +18,7 @@ local GFX=require(Shared.Utilities.MartyGlitchFx)
 local RunSteps=require(Shared.Utilities.MartyRunSteps)
 local Pulse=require(Shared.Utilities.FearPulse)
 local Fear=require(Shared.Utilities.MartyFear)
+local Noise=require(Shared.Utilities.MartyNoise)
 local okL,Ledger=pcall(require,Shared.Utilities.ScareLedger)
 local okC,ChaseFx=pcall(require,Shared.Utilities.MartyChaseFx)
 local okD,DeathCut=pcall(require,Shared.Utilities.MartyDeathCut)
@@ -263,7 +264,7 @@ local function frame(floor,dt)
  if st=='Hunt' or st=='Search' then
   if okC then S.chase=true;pcall(ChaseFx.Step,dist) end
   Pulse.Near('hunt',st=='Hunt' and math.min(dist,50) or dist,.3)
-  if st=='Hunt' and not S.hit and dist<90 then S.hit=true;Fear.Scare(S.pos+Vector3.new(0,3,0),1,'chase');Fear.Cue('growl',{at=S.pos+Vector3.new(0,3,0),vol=2.2,speed=.75,near=18,far=140,life=3}) end -- the moment he comes
+  if st=='Hunt' and not S.hit and dist<90 then S.hit=true;Fear.Scare(S.pos+Vector3.new(0,3,0),1,'chase');task.delay(.9,Noise.Play,'Hiss',S.pos+Vector3.new(0,3,0),1.3) end -- the moment he comes
   if dist<4.5 and root and os.clock()-(S.touchAt or 0)>.3 then
    S.touchAt=os.clock()
    local net=game.ReplicatedStorage.Game:FindFirstChild('Network');local r=net and net:FindFirstChild('MartyF3Touch')

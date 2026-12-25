@@ -13,6 +13,7 @@ local Shared = game.ReplicatedStorage.Game.Shared
 local Config = require(Shared.Config.Level3)
 local F = require(Shared.Utilities.F3Figure)
 local Fear = require(Shared.Utilities.MartyFear)
+local Noise = require(Shared.Utilities.MartyNoise)
 local Pulse = require(Shared.Utilities.FearPulse)
 local Scenes = require(Shared.Utilities.F3Scenes)
 local M = {}
@@ -83,19 +84,19 @@ function M.Play(floor, t0, alive)
 			-- all together, and too far: the shoulders come a little, the head comes all the way round
 			local u = F.Smoother((t - T.Turn) / .55)
 			for i, m in men do m:Pose('S1'):Turn('UpperTorso', 'Y', 62 * u, F.ARMS):Turn('Head', 'Y', 104 * u):Turn('Head', 'X', -12 * u) end
-			if t > T.Turn and not said.a then said.a = true Fear.Cue('crunch', { vol = 1.6, speed = .8, life = 1.6 }) Fear.Cue('groan', { at = V(0, FLOOR_Y + 5, -50) + off, vol = 2, speed = .75, near = 26, life = 3, muffle = false }) end
+			if t > T.Turn and not said.a then said.a = true Noise.Play('Joints', nil, 1.2) Noise.Play('Joints', V(0, FLOOR_Y + 5, -50) + off, 1.6, .85) end
 		elseif not gone then
 			if not lined then
 				lined = true
 				for i, m in men do m:Pose('S1'):Turn('Head', 'X', -20):Place(CFrame.lookAlong(V((i - 4) * GAP, FLOOR_Y, LINE_Z) + off, V(0, 0, 1))) end
 			end
-			if not said.b then said.b = true Fear.Cue('metal', { vol = 1.8, speed = .7, life = 2 }) Pulse.Near('scene', 14, 1.5) end
+			if not said.b then said.b = true Noise.Play('Clicks', V(0, FLOOR_Y + 6, LINE_Z) + off, 1.2, 1.6) Pulse.Near('scene', 14, 1.5) end
 			if t > T.Face - .12 then
 				if not faced then
 					faced = true
 					for i, m in men do if i ~= 4 then m:Show(false) end end
 					said.room = Scenes.Room()
-					if said.room then Fear.Scare(nil, 1, 'behind') Fear.Cue('kill', { vol = .8, speed = .78, life = 1.6, fadeAfter = .6, fadeTime = .5, muffle = false }) else men[4]:Show(false) end
+					if said.room then Fear.Scare(nil, 1, 'behind') else men[4]:Show(false) end
 				end
 				if said.room then Scenes.Pin(men[4], t - T.Face + .12, T.Dark3 - T.Face + .2) end
 			end

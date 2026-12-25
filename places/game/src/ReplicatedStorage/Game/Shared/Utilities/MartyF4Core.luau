@@ -51,6 +51,7 @@ local SCALE=3.57
 local EYE=.3
 -- his footsteps are the SAME concrete steps as yours (ImmersionConfig) - heavier and slower. You can't tell them apart.
 local RunSteps=require(script.Parent.MartyRunSteps)
+local Noise=require(script.Parent.MartyNoise)
 local STEP=Imm.ConcreteSound or 'rbxasset://sounds/action_footsteps_plastic.mp3'
 
 -- room + reactor drum, measured in Studio. Level 4 is AUTHORED 150 studs lower than it plays, so everything here is
@@ -210,7 +211,7 @@ EV.drum=function(e,dt,kit)
 	local out=e.t<.9 and smooth(e.t/.9) or (e.t<life-.9 and 1 or 1-smooth((e.t-(life-.9))/.9))
 	alpha(rig,math.min(1,e.t/.3))
 	place(rig,standCF(e.hide:Lerp(e.show,out),e.faceTo))
-	if e.t>1.1 and not e.tilt then e.tilt=true;Fear.Cue('creak',{at=e.show+Vector3.new(0,5,0),vol=.6,speed=.8,near=8,far=60,life=4}) end
+	if e.t>1.1 and not e.tilt then e.tilt=true;Noise.Play('Joints',e.show+Vector3.new(0,5,0),.8) end
 	blendPose(rig,'Stand','Tilt',smooth((e.t-1.1)/1.4)*.8)
 	if e.t>.9 and not e.felt and inView(e.show+Vector3.new(0,6,0)) then e.felt=true;Fear.Scare(e.show+Vector3.new(0,6,0),.8,'drum') end
 	if e.t>=life then kill(rig);return true end
@@ -228,7 +229,7 @@ end
 -- CEILING: a drip, a creak above - and if you look up, he is hanging there upside down
 EV.ceiling=function(e,dt,kit)
 	local rig=e.rig;e.t+=dt
-	if e.t>.7 and not e.cued then e.cued=true;Fear.Cue('creak',{at=rig.cf.Position,vol=.7,speed=.7,near=6,far=50,life=4}) end
+	if e.t>.7 and not e.cued then e.cued=true;Noise.Play('Clicks',rig.cf.Position+Vector3.new(0,5,0),.8) end
 	alpha(rig,smooth((e.t-.2)/1))
 	if outStep(e) then return true end
 	local head=rig.bones.Head.TransformedWorldCFrame.Position
@@ -258,7 +259,7 @@ end
 EV.clang=function(e,dt,kit)
 	e.t+=dt
 	if not e.a then e.a=true;Fear.Cue('impact',{at=e.at,vol=.95,speed=.75,near=10,far=150,life=6}) end
-	if e.t>1.6 and not e.b then e.b=true;Fear.Cue('creak',{at=e.at,vol=.55,speed=.7,near=8,far=80,life=5});Fear.Threat('clang',.55,5) end
+	if e.t>1.6 and not e.b then e.b=true;Noise.Play('Gurgle',e.at,.7);Fear.Threat('clang',.55,5) end
 	return e.t>5
 end
 -- LAMPS: the red lamps sag and go out round you; a slow breath beside you in the black; they come back
@@ -281,7 +282,7 @@ end
 EV.tell=function(e,dt,kit)
 	e.t+=dt
 	if e.t>.5 and not e.a then e.a=true;Fear.Cue('elec',{at=e.from,vol=.5,near=8,far=80,life=2}) end
-	if e.t>2.6 and not e.b then e.b=true;Fear.Cue('growl',{at=e.from,vol=.55,speed=.5,near=6,far=90,life=3,fadeAfter=1.4,fadeTime=.5});Fear.Threat('tell',.5,4) end
+	if e.t>2.6 and not e.b then e.b=true;Noise.Play('Inhale',e.from,.8);Fear.Threat('tell',.5,4) end
 	return e.t>5
 end
 -- STROBE: the lamps strobe; in each flash he hangs upside down from the ceiling, closer each time; the last flash: nobody
@@ -351,7 +352,7 @@ EV.flicker=function(e,dt,kit)
 				local want=cam.CFrame.Position+cam.CFrame.LookVector*1.6
 				place(rig,rig.cf+(want-rig.bones.Head.TransformedWorldCFrame.Position))
 				local head=rig.bones.Head.TransformedWorldCFrame.Position
-				Fear.Scare(head,1.4,'flicker');Fear.Ear('scream',0,{vol=1.1,life=2.5})
+				Fear.Scare(head,1.4,'flicker');Noise.Play('Giggle',nil,.6)
 				e.rumble=os.clock();if kit.jolt then pcall(kit.jolt,3.2) end
 			end
 		end
@@ -377,7 +378,7 @@ end
 local PEEK_DROP=2.7
 EV.peek=function(e,dt,kit)
 	local rig=e.rig;e.t+=dt
-	if e.t>.25 and not e.c1 then e.c1=true;Fear.Cue('creak',{at=e.ceil,vol=.75,speed=.7,near=6,far=60,life=4}) end
+	if e.t>.25 and not e.c1 then e.c1=true;Noise.Play('Clicks',e.ceil,.95) end
 	local d
 	if e.back then
 		local u=(os.clock()-e.back)/(e.fast and .22 or .9)
@@ -389,8 +390,8 @@ EV.peek=function(e,dt,kit)
 		if e.t>1.4 and not e.seen and seenFor(e,dt,head,.45,.9) then e.seen=os.clock();Fear.Scare(e.ceil,1,'peek') end
 		if e.seen and os.clock()-e.seen>.85 then
 			e.back=os.clock();e.backFrom=d;e.fast=true
-			Fear.Cue('scrape',{at=e.ceil,vol=.85,near=6,far=70,life=3,fadeAfter=1.4})
-			Fear.Cue('rattle',{at=e.ceil,vol=.7,near=6,far=70,life=3})
+			Noise.Play('Joints',e.ceil,1.1)
+			task.delay(.7,Noise.Play,'Giggle',e.ceil,.8)
 		elseif e.t>7.5 then e.back=os.clock();e.backFrom=d end
 	end
 	place(rig,e.base-Vector3.new(0,d,0)) -- (world down: the frame itself is upside down)
@@ -484,7 +485,7 @@ EV.neck=function(e,dt,kit)
 			x.RollOffMode=Enum.RollOffMode.InverseTapered;x.RollOffMinDistance=8;x.RollOffMaxDistance=90
 			local at=Instance.new('Attachment');at.WorldPosition=head;at.Parent=workspace.Terrain;x.Parent=at;x:Play()
 			task.delay(4,function() at:Destroy() end)
-			if k[4]=='long' then Fear.Cue('creak',{at=head,vol=.4,speed=.6,near=6,far=60,life=4}) end
+			if k[4]=='long' then Noise.Play('Gurgle',head,.5) end
 		end
 	end
 	if e.t>.9 and not e.felt and inView(rig.cf.Position+Vector3.new(0,6,0),.8) then e.felt=true;Fear.Threat('neck',.7,8);Fear.Sting(.5,{silent=true,len=2.4}) end
@@ -505,7 +506,7 @@ EV.neck=function(e,dt,kit)
 		if near and inView(rig.cf.Position+Vector3.new(0,5,0),.6) then
 			e.crunch=os.clock();e.crunchSide=math.random()<.5 and 1 or -1
 			local head=rig.bones.Head.TransformedWorldCFrame.Position
-			Fear.Cue('crunch',{at=head,vol=1.2,speed=.85,near=6,far=70,life=2});Fear.Cue('crunch',{at=head,vol=1,speed=.7,near=6,far=70,life=2})
+			Noise.Play('Joints',head,1.3)
 			Fear.Scare(head,1.2,'neck');Rig.Eyes(rig,.95)
 		else
 			e.gfx=GlitchFx.new(rig,{len=.75,att=rig.att,setAlpha=function(k) alpha(rig,k) end,onScreen=function() return inView(rig.cf.Position+Vector3.new(0,5,0),.5) end,dip=kit.dip})
