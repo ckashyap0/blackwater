@@ -69,3 +69,23 @@ One of each: 6,710 triangles. Whole gate as placed (2 piers, 4 heads, 6 hinges, 
 - **GateReader** (944): sits on the pier face; the old post is already invisible. `Reader_Screen` and `ReaderLED` stay live parts.
 - **GatePier** changed (1,428): the foot was so high it cut through the lowest hinge, now .44 high; the inside cable pipe runs up the middle, clear of the hinge plates.
 - To take out when these go in: `R55_Props/Render_Panel` on both piers (24 meshes), `GatePier`, `PierCap`, `HingeBracket`, `HingePin`, `GateTrack`, `SafetyNotice.Board`, the reader's body, keypad and slot.
+
+## The look and the grey gate in Play (25 December, 6:35 to 6:44 AM)
+Studio on Automatic graphics. Nothing in the place changed, saved or published: the grey gate only existed inside the playtest.
+Pictures: `R65_yard/three_worst.jpg` (gate head and pier, brick hut, hedge), `R65_yard/gate_grey_in_play.jpg` (old left, grey right, all with the torch).
+- **Gate:** 17 pieces in, 97 old parts hidden, 12 lamps round and in their lenses. Leaves opened to 90 degrees and closed again. No cut seen from three places; not measured. Size reads right at 5, 15 and 40 studs.
+- The 40 stud pair is not a fair comparison: the street lamp was dark in the old picture and lit in the new one. Cause not looked for [UNCLEAR]. Take that pair again with the painted gate.
+- **What the interiors do that the yard does not** (Floor 4 props at 3 studs, Floor 5 locker and bench): parts made of real pieces with gaps between them, worn edges, small things on and beside them. Our weak ones are one big shape with one paint.
+- Three Floor 5 pictures (motor stand, gas cylinders, pump skid) did not frame their prop well.
+
+### Final order
+1. Gate (batch 1). 2. Hedge, three shapes, 1,800 triangles (18 hedges at 11,500 today, motion's count). 3. Brick hut (batch 4): a bare brick box beside the walk. 4. The way in (batch 2): the hall front holds up better than expected, so after the hut. 5. Signs and wall (batch 3). 6. Ground (batch 5). 7. Rest of the drive (batch 6). 8. Other fronts (batch 7): almost black at night, last.
+
+### Gate textures: two 2048 sheets (lead, 25 December), exception for this batch only
+- `GateSteel` passes: heads 132, hinges 139 and 148, board 283, reader 282 px per stud.
+- `GateConcrete` does NOT pass: GatePier 107 and GateTrack 114 (need 128), GatePierTop 52 (needs 64). Only 53% of the sheet is used, so the packing is the fault, not the size. Splitting the sill did not change it. GatePier also has 0.068% stacked texture (limit 0.05%).
+- Signal heads: road left A, road right B, inside left B, inside right A.
+- The gate frees no old texture set: the pier panels' set is used by 884 pieces, the reader post's by 404. The painted gate goes into the saved place only after motion has taken the 20 doubled yard sets out.
+
+### Next steps
+1. Fix the concrete packing (look at the islands first: `art/hq/out/yard/gate_shape.sh`, started through `HOLD=motion bash art/hq/when_free.sh`). 2. bar.py clean except roughness. 3. Paint GatePier, GatePierTop and GateSignalHead first, picture to Chinmay, after drive's and floor4-build's bakes. 4. Hedge.

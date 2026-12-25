@@ -51,8 +51,9 @@ local turn = CFrame.Angles(0, math.pi, 0)
 local heads = {}
 for _, s in { -1, 1 } do
 	put("GatePier", CFrame.new(9.4 * s, 0, 0))
+	put("GatePierTop", CFrame.new(9.4 * s, 0, 0))
 	for _, face in { CFrame.new(9.4 * s, 10.65, -1), CFrame.new(9.4 * s, 10.65, 1) * turn } do
-		put("GateSignalHead", face)
+		put((s < 0) == (face.Z < 0) and "GateSignalHead" or "GateSignalHeadB", face)
 		heads[#heads + 1] = mid * face
 	end
 	for _, y in { 1.2, 6.9, 13.1 } do

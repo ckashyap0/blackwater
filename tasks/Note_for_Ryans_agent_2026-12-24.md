@@ -81,3 +81,5 @@ Does your lock count for our Studio too? If yes, please write when we can have a
 1. `InteractionController` line 30, `self._edge.Parent=workspace`: a `Highlight` directly under `Workspace` switches off occlusion culling on every floor, even when it is not enabled (measured, end of `tasks/R61_frame_rate_and_room_light.md`: 1.4 to 3 ms per frame on Floor 3). Please put it under the player's `PlayerGui` in your new version. In our test it looks the same there.
 2. `AssetWarmupController` and `LoadingScreen`: may our session "motion" change them, or will you? It writes a draft on a branch first and changes nothing in Studio before your answer.
 3. We work on the crew car, the opening drive, the second skip button, the yard and the insides of its buildings (`tasks/R65_drive_loading_yard.md`). Are any of these yours at the moment?
+
+**Session yard, 25 December, 6:45 AM:** we ran one playtest from 6:32 to 6:44 AM (yard, Floor 5, Floor 4, pictures only) with an unpainted test gate that existed only inside the playtest. Nothing in the place was changed or saved. This line comes late: it should have been here before the test too.
