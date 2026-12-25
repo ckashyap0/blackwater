@@ -161,9 +161,9 @@ ROWS = [1.65, .55, -.55, -1.65]; BX = 2.2; PLATE = -.2
 
 def wire_body():
     """Crayford 1966: steel box, folded lip, terminal strip across the top, wires laced into one bundle along the walls."""
-    p = mesh('WireBoxBody', 3735, 'machine', 'wall')
+    p = mesh('WireBoxBody', 3430, 'machine', 'wall')
     shell(p, 'Green', W, H, ZC, .14, [(0, 0), (0, -D + .05), (.015, -D + .015), (.05, -D), (.18, -D), (.2, -D + .02), (.2, -D + .04), (.18, -D + .06), (.08, -D + .06), (.08, -.05)], 3)
-    p.box('Cream', (W - .3, .06, H - .3), (0, PLATE + .03, ZC), bevel=.012, seg=1)
+    p.box('Cream', (W - .3, .06, H - .3), (0, PLATE + .03, ZC), bevel=0)      # its edge lies in the shadow of the lip
     out = (0, -1, 0)
     for sx in (-1, 1):
         for sz in (-1, 1):
@@ -191,7 +191,7 @@ def wire_body():
     # conduits up to the ceiling, with a strap half way
     for x in (0, .9, 1.8):          # not further left: the emergency light hangs there
         p.cyl('Pipe', .12, 8.1, (x, -.7, 7.95 + 4.05), seg=12, bevel=0, caps=False); stud(p, 'Pipe', .15, .1, (x, -.7, ZC + H / 2), (0, 0, 1), 12, .02); stud(p, 'Pipe', .17, .14, (x, -.7, ZC + H / 2 + .1), (0, 0, 1), 6, .015)
-        p.box('Pipe', (.5, .06, .16), (x, -.03, 10.4), bevel=.015, seg=1); p.box('Pipe', (.1, .55, .12), (x, -.3, 10.4), bevel=0); band(p, 'Pipe', (x, -.7, 10.4), (0, 0, 1), [(.128, -.075), (.148, -.055), (.148, .055), (.128, .075)], 8)
+        p.box('Pipe', (.5, .06, .16), (x, -.03, 10.4), bevel=0); p.box('Pipe', (.1, .55, .12), (x, -.3, 10.4), bevel=0); band(p, 'Pipe', (x, -.7, 10.4), (0, 0, 1), [(.128, -.075), (.148, -.055), (.148, .055), (.128, .075)], 8)
     # one black cable: out of a flanged gland under the box, a loop, a clip, up into a round junction box on the wall
     pts = [(1.5, -.7, 2.2), (1.5, -.7, 1.75)] + [(2.45 - .95 * math.cos(a), -.7 + .25 * a / math.pi, 1.75 - .85 * math.sin(a)) for a in np.linspace(.35, math.pi, 7)] + [(3.4, -.3, 2.35), (3.4, -.2, 2.9), (3.4, -.18, 3.4)]
     p.sweep('Cable', pts, .1, seg=8, caps=False); stud(p, 'Pipe', .27, .05, (1.5, -.7, ZC - H / 2), (0, 0, -1), 12); stud(p, 'Pipe', .19, .17, (1.5, -.7, ZC - H / 2 - .05), (0, 0, -1), 6, .015)
@@ -202,7 +202,7 @@ def wire_body():
 
 def wire_door():
     """Glover and Crayford: heavy plain door, two hinges on the left, catch in the middle of the free edge."""
-    p = mesh('WireBoxDoor', 920, 'machine', 'wall')
+    p = mesh('WireBoxDoor', 1040, 'machine', 'wall')
     w, h = 5.94, 5.54; x0 = -W / 2
     with moved(p, Matrix.Translation((x0, -D - .02, 0)) @ Matrix.Rotation(math.radians(-110), 4, 'Z')):
         def ring(d, y): return [(x + w / 2 + .03, y, z + ZC) for x, z in roundrect(w - 2 * d, h - 2 * d, max(.12 - d, .02), 3)]
@@ -211,17 +211,17 @@ def wire_door():
         inner = [ring(.18, 0), ring(.198, -.018), ring(.2, -.06)]; loft(p, 'Green', inner[::-1]); cap(p, 'Green', inner[-1], True)
         for z in (ZC - 1.3, ZC + 1.3): p.box('Green', (w - .8, .04, .22), (w / 2 + .03, -.04, z), bevel=.012, seg=1)
         for z in (ZC - 1.3, ZC + 1.3):
-            for i in range(5): at = Vector((.9 + 1.05 * i, -.02, z)); ring8 = lambda r, y: [at + Vector((math.cos(TAU * k / 8) * r, y, -math.sin(TAU * k / 8) * r)) for k in range(8)]; rs = [ring8(.056, 0), ring8(.036, .024)]; loft(p, 'Green', rs); cap(p, 'Green', rs[-1])
+            for i in range(5): at = Vector((.9 + 1.05 * i, -.02, z)); ring8 = lambda r, y: [at + Vector((math.cos(TAU * k / 6) * r, y, -math.sin(TAU * k / 6) * r)) for k in range(6)]; rs = [ring8(.056, 0), ring8(.036, .024)]; loft(p, 'Green', rs); cap(p, 'Green', rs[-1])
         p.box('Steel', (.16, .1, .5), (w - .1, .03, ZC), bevel=.02, seg=1); stud(p, 'Steel', .11, .1, (w - .34, -.18, ZC), (0, -1, 0), 12, .02); p.box('Steel', (.1, .1, .42), (w - .34, -.31, ZC - .1), bevel=.03, seg=1)
     for z in (ZC - 1.9, ZC + 1.9):
         band(p, 'Steel', (x0 - .035, -D - .02, z), (0, 0, 1), [(.043, -.32), (.058, -.305), (.058, -.125), (.043, -.11), (.058, -.095), (.058, .095), (.043, .11), (.058, .125), (.058, .305), (.043, .32)], 8, True)
-        p.box('Steel', (.05, .3, .42), (x0 - .02, -D + .16, z), bevel=.012, seg=1)
+        p.box('Steel', (.05, .3, .42), (x0 - .02, -D + .16, z), bevel=0)
     return metres(p)
 
 
 def terminals():
     """Niglon porcelain connector blocks, five to six times real size so a letter reads from 6 studs."""
-    p = mesh('WireBoxTerminals', 1345, 'hand', 'wall')
+    p = mesh('WireBoxTerminals', 1530, 'hand', 'wall')
     for sx in (-1, 1):
         for r in ROWS:
             x, z = sx * BX, ZC + r

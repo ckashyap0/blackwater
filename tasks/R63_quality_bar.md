@@ -127,9 +127,9 @@ Three copies of DialKnob and DialMark, one of the rest.
 | DialSet | hand | 900 | no | C1 | Ball on a collar, fork with a pin, slot, four screws |
 | DialMark | hand | 60 | no | C1 | Point towards the scale |
 | RadioKnob | hand | 600 | no | C2 | Finger notches, metal screw, white line, covers the old knob. Limit was 500 until 24 Dec 2026: raised by the lead, eight round notches need 576 |
-| WireBoxBody | machine | 3,735 | no | C3 | Folded lip, cream plate on screws, laced wires, terminal strip, conduits to the ceiling, cable loop |
-| WireBoxDoor | machine | 920 | no | C3 | Two hinges, catch, stiffening ribs |
-| WireBoxTerminals | hand | 1,345 | no | C3 | Porcelain blocks with brass screws, a tag on two screws beside each |
+| WireBoxBody | machine | 3,430 | no | C3 | Folded lip, cream plate on screws, laced wires, terminal strip, conduits to the ceiling, cable loop |
+| WireBoxDoor | machine | 1,040 | no | C3 | Two hinges, catch, stiffening ribs |
+| WireBoxTerminals | hand | 1,530 | no | C3 | Porcelain blocks with brass screws, a tag on two screws beside each |
 
 ## Repainted, not rebuilt (E1)
 These keep their shape and get new surfaces. **The class, triangle limit and gate 3 apply to them like to any new model.**
