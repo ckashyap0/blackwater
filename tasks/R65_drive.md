@@ -4,9 +4,14 @@ Session "drive", branch `claude/r65-drive-046d65`. Order: `tasks/R65_drive_loadi
 
 ## Round 2 DONE (25 December, 6:35 AM). SAVED as Game v2009, NOT published. Branch pushed, NOT merged to main
 Pictures in `tasks/r65_pictures`: `car2_drive.jpg` (round 1 beside round 2), `car2_barrier.jpg`, `car2_eight_sides.jpg`, `car2_parked_cars.jpg`. Taken in Play minutes before the save, same contents. The torch in the eight-side sheet is opened to 95 degrees so a whole side shows; the last picture has the real torch.
-**Open since 6:32 AM (lead's message came after the save):** the lead wants these pictures again from the SAVED place, and the glass on the parked cars only after having seen them. It is already in v2009. Steps when the Studio turn comes (name `drive`, 4th in line):
-1. Lead says keep, or no answer: `python tools/studio/r65/apply_parked.py --undo` (old cars back), WarmHolders, save. If the lead says keep: nothing.
-2. `drive.py C:/Users/chinm/Downloads/BlackWaterModels/R65_drive/r2saved --gate --stills tools/studio/r65/stills2.json`, sheets as before (`car2_*.jpg`), push, release the turn.
+**Lead's answer (6:35 AM): car ACCEPTED, the black glass on the parked cars STAYS.** Left for the last Studio turn (name `drive`, 4th in line, after motion, inside, arrival):
+1. `python tools/studio/r65/final.py install` (touch label + script, saves). The first skip button gets the same dark plate on phones as the ride's (plate 48, text 30, corner 6, padding 20: arrival's numbers in `skip_touch.py`, ask arrival whether they changed). Written and linted, NOT in Studio.
+2. `python tools/studio/r65/final.py play C:/Users/chinm/Downloads/BlackWaterModels/R65_drive/saved` (run in the background, about 6 min): whole drive and gate drive at level 21, then 10. Then `compare.py` on both folders (lamps in view must be 0) and `console.txt`.
+3. `python tools/studio/r65/final.py phone OUT "Samsung Galaxy A16" "iPhone 16"`.
+4. `final.py state`: graphics mode must read Automatic, device default. If a script cannot set it back: by hand in Play, Esc, Settings, Graphics Mode.
+5. Release the turn, sheets `car2_saved_*.jpg`, final note, push, report.
+- "Rear, low", red smear beside the right rear lamp: looked at. It is the wall of the lamp's own recess, lit by the light point behind the lens (same place in two runs, absent before the point moved inside). No loose part, left as the lead said.
+- Only noted for later: real phone, two players, controller, published game.
 
 | Asked | Cause | Now |
 |---|---|---|
