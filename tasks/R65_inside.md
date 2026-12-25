@@ -143,6 +143,7 @@ Read in Edit mode on 25 December: 64 meshes, 35,274 triangles, 14 meshes without
 5. At most six 2048 sheets for the lift room. What hangs high (crane, lamps, trusses) takes plain paint and stain patches or one 1024 sheet.
 6. No paint before gate 1 has its photos.
 7. `15_ShaftHall.Lamps` belongs to arrival until it reports the dark walls fixed. The hall must look the same at graphics levels 3, 10, 14 and 21.
+8. **arrival's answer on the lamps (25 December, not final):** all seven stay where they are, light straight down from about y 117.45. Angle, range and brightness change, plus a soft fill. New lamp: rim at y 117.5, nothing below it, `CastShadow` off, own parts apart from `LightAnchors`. Final numbers come when arrival reports done.
 
 **New question:** the triangle limits for the stall in section 2, OK as proposed?
 
