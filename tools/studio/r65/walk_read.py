@@ -16,7 +16,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 D = sys.argv[1]
-CELL, BITS = 10, 14
+CELL, BITS, LEFT = 10, 14, 300
 W, H = 1104, 752
 
 
@@ -59,8 +59,8 @@ def frames(name):
 
 def code(im):
     g = im[2:8, :, :].mean((0, 2))
-    v = [g[CELL * i + 3:CELL * i + 7].mean() > 128 for i in range(1, BITS + 2)]
-    if not g[2:7].mean() > 128 or sum(v[:-1]) % 2 != v[-1]:
+    v = [g[LEFT + CELL * i + 3:LEFT + CELL * i + 7].mean() > 128 for i in range(1, BITS + 2)]
+    if not g[LEFT + 2:LEFT + 7].mean() > 128 or sum(v[:-1]) % 2 != v[-1]:
         return None
     return sum(1 << i for i in range(BITS) if v[i])
 

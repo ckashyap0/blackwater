@@ -2,7 +2,7 @@
 -- R65 walk recorder (Client, Play). Reads only, except for its own time code on the screen.
 -- Writes into ReplicatedStorage.R65Walk: lamps (once), rows (camera per frame), seen (what is in view, 5 times a second),
 -- events (Enabled, Shadows, Brightness of every yard lamp) and state (level, shadow lamps, sky). Every line starts with the
--- frame number that is drawn as black and white squares in the top left corner, so film and log can be laid together.
+-- frame number that is drawn as black and white squares at the top, so film and log can be laid together.
 local RunService = game:GetService('RunService')
 local player = game.Players.LocalPlayer
 local yard = workspace.Runtime:FindFirstChild('SurfaceYard', true)
@@ -38,7 +38,7 @@ local function flush()
 	end
 end
 
-local BITS, CELL = 14, 10
+local BITS, CELL, LEFT = 14, 10, 300 -- clear of Roblox's own button in the corner
 local gui = Instance.new('ScreenGui')
 gui.Name = 'R65Code'
 gui.IgnoreGuiInset = true
@@ -53,11 +53,11 @@ local function square(at: UDim2, white: boolean): Frame
 	f.Parent = gui
 	return f
 end
-square(UDim2.fromOffset(0, 0), true) -- corner marks: they show how the film is cut or scaled
+square(UDim2.fromOffset(LEFT, 0), true) -- corner marks: they show how the film is cut or scaled
 square(UDim2.new(1, -CELL, 1, -CELL), true)
 local cells: { Frame } = {}
 for i = 1, BITS + 1 do
-	cells[i] = square(UDim2.fromOffset(CELL * i, 0), false)
+	cells[i] = square(UDim2.fromOffset(LEFT + CELL * i, 0), false)
 end
 gui.Parent = player.PlayerGui
 
