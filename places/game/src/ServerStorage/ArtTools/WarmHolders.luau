@@ -30,6 +30,13 @@ local function holder(p,keepSA)
  h.CanCollide=false;h.CanQuery=false;h.CanTouch=false;h.CastShadow=false;h.Massless=true
  return h
 end
+-- (R65) old models kept invisible behind their replacements: nobody sees them, so nobody loads them in advance
+local RETIRED={'F5C_OldT','ShopAlpha','R46Collider'}
+local function retired(d)
+ if d.Transparency<1 then return false end
+ for _,k in RETIRED do if d:GetAttribute(k)~=nil then return true end end
+ return false
+end
 function T.Build()
  local A=workspace:FindFirstChild('BlackwaterAuthoring');assert(A,'no BlackwaterAuthoring')
  local variants={}
@@ -49,7 +56,7 @@ function T.Build()
    local from;for _,d in f:GetDescendants()do if d:IsA('BasePart') and (d:GetAttribute('Ref')=='PlayerRecovery' or d.Name=='YardSpawnLocation1') then from=d.Position;break end end
    local near={}
    if from then for i,d in f:GetDescendants()do
-    if d:IsA('BasePart') then
+    if d:IsA('BasePart') and not retired(d) then
      local r=(d.Position-from).Magnitude
      local function seen(k)if k and k~='' and r<(near[k] or 1e6) then near[k]=r end end
      if d:IsA('MeshPart') then seen(d.MeshId);local sa=d:FindFirstChildOfClass('SurfaceAppearance');seen(sa and mapKey(sa)) end
@@ -63,7 +70,7 @@ function T.Build()
     if pk then packs[pk]=true;return pk else noPack+=1;for _,k in MAPS do if d[k]~='' then maps[d[k]]=true end end end
    end
    for i,d in f:GetDescendants()do
-    if d:IsA('BasePart') then
+    if d:IsA('BasePart') and not retired(d) then
      local v=d.MaterialVariant
      if v~='' and variants[v] and not mv[v] then
       mv[v]=true;local pk=addSurface(variants[v])
