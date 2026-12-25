@@ -31,7 +31,7 @@ local function holder(p,keepSA)
  return h
 end
 -- (R65) old models kept invisible behind their replacements: nobody sees them, so nobody loads them in advance
-local RETIRED={'F5C_OldT','ShopAlpha','R46Collider'}
+local RETIRED={'F5C_OldT','ShopAlpha','R46Collider','place2OldT'}
 local function retired(d)
  if d.Transparency<1 then return false end
  for _,k in RETIRED do if d:GetAttribute(k)~=nil then return true end end
