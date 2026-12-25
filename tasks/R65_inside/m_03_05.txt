@@ -1,0 +1,36 @@
+## SurfaceYard/03_FiltrationHall/Vats  
+Basin_Wall x40 tri 876 closed 1 insideout 0 area 101 px 39/23 uv 0.13
+## SurfaceYard/03_FiltrationHall/Catwalks  
+Rail_Post x22 tri 392 closed 1 insideout 0 area 4 px 162/137 uv 0.09
+Rail_Tube x50 tri 56 closed 1 insideout 0 area 2 px 218/41 uv 0.06
+Rail_Bay3 x42 tri 504 closed 3 insideout 0 area 10 px 149/89 uv 0.19
+Rail_Bay5 x15 tri 504 closed 3 insideout 0 area 9 px 170/105 uv 0.23
+## SurfaceYard/03_FiltrationHall/Structure  
+Clad_Plain x114 tri 76 closed 1 insideout 0 area 92 px 42/25 uv 0.11
+## SurfaceYard/03_FiltrationHall/Pipework  
+Pipe_Arm x21 tri 196 closed 4 insideout 0 area 11 px 54/8 uv 0.02
+Pipe_Strut x14 tri 196 closed 1 insideout 0 area 9 px 47/9 uv 0.02
+Pipe_Saddle x21 tri 256 closed 3 insideout 0 area 3 px 70/67 uv 0.01
+Pipe_Valve x4 tri 2212 closed 8 insideout 0 area 20 px 71/39 uv 0.08
+Pipe_FlangeS x12 tri 792 closed 0 insideout 0 area 6 px 50/39 uv 0.01
+Pipe_FlangeL x12 tri 1080 closed 0 insideout 0 area 12 px 34/27 uv 0.01
+Pipe_Cap x4 tri 776 closed 1 insideout 0 area 13 px 34/30 uv 0.01
+Pipe_Grey x36 tri 336 closed 0 insideout 0 area 17 px 83/77 uv 0.11
+Pipe_Rust x12 tri 336 closed 0 insideout 0 area 23 px 71/67 uv 0.11
+## SurfaceYard/05_ControlBooth/Structure  
+Down_Pipe x10 tri 296 closed 1 insideout 0 area 5 px 52/38 uv 0.01
+Down_Shoe x2 tri 188 closed 1 insideout 0 area 2 px 52/31 uv 0.00
+Gutter x2 tri 600 closed 4 insideout 0 area 20 px 52/37 uv 0.04
+Flash_Eaves x8 tri 286 closed 2 insideout 0 area 23 px 51/32 uv 0.05
+Rack_Column x4 tri 404 closed 9 insideout 0 area 60 px 77/48 uv 0.30
+Booth_Panel x31 tri 1232 closed 4 insideout 0 area 54 px 26/2 uv 0.02
+Pipe_Strut x9 tri 196 closed 1 insideout 0 area 9 px 54/9 uv 0.02
+## SurfaceYard/05_ControlBooth/Access  
+Rail_Tube x28 tri 56 closed 1 insideout 0 area 3 px 145/31 uv 0.06
+Rail_Post x13 tri 392 closed 1 insideout 0 area 4 px 162/137 uv 0.09
+Rail_Bay5 x3 tri 504 closed 3 insideout 0 area 9 px 170/105 uv 0.23
+Rail_Bay3 x4 tri 504 closed 3 insideout 0 area 8 px 162/100 uv 0.19
+Rack_Column x7 tri 404 closed 9 insideout 0 area 13 px 156/156 uv 0.30
+Pipe_Strut x2 tri 196 closed 1 insideout 0 area 4 px 75/13 uv 0.02
+Stair_Tread x11 tri 220 closed 5 insideout 0 area 13 px 47/8 uv 0.02
+Stair_Stringer x4 tri 28 closed 1 insideout 0 area 21 px 54/8 uv 0.05

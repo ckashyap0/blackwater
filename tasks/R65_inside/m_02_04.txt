@@ -1,0 +1,45 @@
+## SurfaceYard/02_ShaftHeadHouse/ShaftTower  
+Down_Pipe x18 tri 296 closed 1 insideout 0 area 5 px 49/38 uv 0.01
+Down_Shoe x2 tri 188 closed 1 insideout 0 area 2 px 52/31 uv 0.00
+Flash_Eaves x18 tri 286 closed 2 insideout 0 area 20 px 55/34 uv 0.05
+Gutter x5 tri 600 closed 4 insideout 0 area 19 px 52/38 uv 0.04
+Clad_Plain x96 tri 76 closed 1 insideout 0 area 103 px 40/24 uv 0.11
+Win_Steel x4 tri 724 closed 6 insideout 0 area 27 px 50/30 uv 0.06
+Flash_Corner x12 tri 316 closed 1 insideout 0 area 47 px 52/51 uv 0.12
+## SurfaceYard/02_ShaftHeadHouse/Headframe  
+Rail_Bay5 x6 tri 504 closed 3 insideout 0 area 9 px 170/105 uv 0.23
+Rail_Post x2 tri 392 closed 1 insideout 0 area 4 px 159/135 uv 0.09
+Pipe_Strut x208 tri 196 closed 1 insideout 0 area 8 px 56/9 uv 0.02
+Rack_Column x24 tri 404 closed 9 insideout 0 area 119 px 52/44 uv 0.30
+## SurfaceYard/02_ShaftHeadHouse/Shell  
+Flash_Eaves x18 tri 286 closed 2 insideout 0 area 23 px 50/32 uv 0.05
+Gutter x5 tri 600 closed 4 insideout 0 area 20 px 51/37 uv 0.04
+Clad_Sheet x49 tri 696 closed 2 insideout 0 area 97 px 42/41 uv 0.16
+Plinth_Block x15 tri 436 closed 1 insideout 0 area 74 px 37/24 uv 0.08
+Clad_Plain x22 tri 76 closed 1 insideout 0 area 94 px 41/25 uv 0.11
+Flash_Corner x8 tri 316 closed 1 insideout 0 area 45 px 52/52 uv 0.12
+## SurfaceYard/04_PumpHouse/Interior  
+Pipe_Grey x6 tri 336 closed 0 insideout 0 area 168 px 26/25 uv 0.11
+Pipe_Elbow_Grey x1 tri 636 closed 1 insideout 0 area 62 px 26/16 uv 0.04
+Pipe_FlangeL x7 tri 1080 closed 0 insideout 0 area 23 px 23/21 uv 0.01
+## SurfaceYard/04_PumpHouse/PumpSkid  
+PumpSkid_Guard x1 tri 152 closed 2 insideout 0 area 7 px 407/344 uv 1.03
+PumpSkid_Steel x1 tri 1836 closed 19 insideout 0 area 54 px 409/393 uv 8.46
+PumpSkid_Pipe x1 tri 1484 closed 9 insideout 0 area 115 px 393/364 uv 16.82
+PumpSkid_Base x1 tri 88 closed 2 insideout 0 area 117 px 400/400 uv 17.71
+PumpSkid_Blue x1 tri 4120 closed 42 insideout 0 area 251 px 409/369 uv 38.05
+PumpSkid_Plinth x1 tri 108 closed 1 insideout 0 area 232 px 409/409 uv 37.03
+PumpSkid_Wheel x1 tri 1208 closed 4 insideout 0 area 2 px 393/331 uv 0.34
+PumpSkid_Rail x1 tri 1144 closed 24 insideout 0 area 98 px 402/344 uv 14.44
+## SurfaceYard/04_PumpHouse/Details  
+Win_Steel x10 tri 724 closed 6 insideout 0 area 23 px 55/8 uv 0.06
+## SurfaceYard/04_PumpHouse/Structure  
+Down_Pipe x10 tri 296 closed 1 insideout 0 area 5 px 50/38 uv 0.01
+Flash_Eaves x28 tri 286 closed 2 insideout 0 area 22 px 51/32 uv 0.05
+Gutter x7 tri 600 closed 4 insideout 0 area 19 px 52/38 uv 0.04
+Down_Shoe x2 tri 188 closed 1 insideout 0 area 2 px 52/31 uv 0.00
+Coping x14 tri 48 closed 1 insideout 0 area 30 px 41/7 uv 0.04
+Brick_Panel x28 tri 44 closed 1 insideout 0 area 83 px 41/25 uv 0.10
+Render_Panel x58 tri 44 closed 1 insideout 0 area 82 px 41/25 uv 0.10
+Shutter x1 tri 508 closed 4 insideout 0 area 139 px 41/25 uv 0.16
+Shutter_Box x1 tri 864 closed 6 insideout 0 area 86 px 52/31 uv 0.19

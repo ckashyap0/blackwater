@@ -2,6 +2,8 @@
 
 Session `inside` (`local_3446477f-c241-4a72-9591-6e796697eb3c`), 24 December 2026. Preparation only: nothing changed in Studio, nothing saved or published. Building starts on the lead's go.
 
+**Border with yard (lead, 24 December):** yard takes outer walls, roofs, facades, entrances, door frames and doors of 02, 03, 04, 05, 15 and the gatehouse. `inside` takes everything behind the door.
+
 Data read in Edit mode with `tools/studio/r65/mesh_read.py` and `contact.py`; raw output in `tasks/R65_inside/`.
 
 ## 1. The lift room, piece by piece (`SurfaceYard.15_ShaftHall`)
@@ -23,7 +25,7 @@ Two generations stand in this room, and neither is what Floors 4 and 5 look like
 | `F4Lockers` x2 | 1,716 each | **New, batch 2**, two door sets | Two identical copies side by side |
 | `F4PartsShelf` | 12,548, 7 meshes | **New, batch 2** | Old set, heaviest prop in the room |
 | `F4HoseReel` | 3,808 | **New, batch 2** | Old set |
-| Door frames: `Jamb` x8, `Head` x4, `Hazard` x16, `ShutterBox` | plain blocks | **New, batch 2** | Sharp edges at eye height beside the way in. Blocks stay as invisible colliders |
+| Door frames: `Jamb` x8, `Head` x4, `Hazard` x16, `ShutterBox` | plain blocks | **Yard's** | Door frames, doors, roof and outer walls belong to yard since 24 December, evening. Sharp edges at eye height beside the way in |
 | Column guards (`SH_Guards`, `SH_GuardBlack`) | 4,288 | **New, batch 2** | Flat yellow and black |
 | `F4OfficeDesk`, `F4SampleBench`, `F4ChemDosing`, `F4CableDrum`, `F4IBC`, `SH_Pallets`, `SH_Sacks` | 1,584 / 3,676 / 5,572 / 9,180 / 2,200 / 2,288 / 176 | **New, batch 3** | Old set. The caged tote (`F4IBC`) looks too young for these works: see question 2 |
 | Floor floods x2 (`SH_Floods`, `SH_FloodGlass`) | 1,168 | **New, batch 3** | Keep `LightAnchors` |
@@ -36,6 +38,8 @@ Two generations stand in this room, and neither is what Floors 4 and 5 look like
 | Floor slabs A to C, roof deck, skylights | | **Keep** | Structure. Roof is over 20 studs up |
 | `F4ArchiveBoxes` | empty model | Nothing to see | Leave it, a script may look for the name [UNCLEAR] |
 
+**Texture packs** (`tools/studio/r65/pack_inside.py SurfaceYard/15_ShaftHall`, 4 s): 35 of 35 are built on Roblox's side, so nothing in this room should show up blank.
+
 **Contact check** (`contact_15.txt`): 2 pieces without contact, the lockout board and the extinguisher. The other 131 findings compare bounding boxes of room-wide meshes, so they prove nothing. Crossing parts are judged by eye in the Studio turn.
 
 **Scripts:** the hall's parts carry no prompt, sound, script or `Ref`. `Rain` looks for the folder name `15_ShaftHall`, `ElevatorService` for `EntryBarrier`. Those names stay, and so do both `LightAnchors` groups.
@@ -46,12 +50,17 @@ Tested with pathfinding in Edit mode (controls passed). Not walked, and jumping 
 
 | Building | Can a player get in? | Seen from the road | Verdict |
 |---|---|---|---|
-| `02_ShaftHeadHouse` | **Yes**, straight from the lift room | Entrance frame, a little of the tower | Second. 35 blocks in `Entrance` first (beside the lift), then the tower inside and `ShaftSump` |
+| `02_ShaftHeadHouse` | **Yes**, straight from the lift room | Entrance frame, a little of the tower | Second: the tower inside and `ShaftSump`. The 35 blocks in `Entrance` are yard's |
 | `03_FiltrationHall` | No path found | Part of the structure, catwalks, vats (about 66 of 607 pieces) | Third: only what shows through the open side. 32 lamps are plain blocks |
 | `04_PumpHouse` | No path found | Shutter door, 4 of 14 inside pieces | Fourth: only what shows past the shutter |
 | `05_ControlBooth` | No path found | **Nothing** (0 of 230 pieces) | Last, or not at all. 67 blocks in the console nobody sees |
 | Gatehouse stall | No, but every player talks to Hale there | Yes, close up | Move it up to second: seen from 5 studs in every round. Hale, the desk and the window opening stay |
 
+**Mesh check of 02, 03, 04, 05 and the stall** (24 December, 9 PM, Edit mode, raw output `R65_inside/m_02_04.txt`, `m_03_05.txt`, `m_stall.txt`):
+- **Inside out: none.** 132 mesh kinds read. The test judges closed pieces only. It cannot judge 4 pipe kinds (`Pipe_Grey`, `Pipe_Rust`, `Pipe_FlangeS`, `Pipe_FlangeL`) and 9 stall kinds (`Stall_FloorMat`, `Stall_Bin`, `Stall_KeyCards`, `Stall_Papers`, `Prop_CRT_Screen`, `Prop_CRT_Case`, `Prop_CRT_Recess`, `Prop_KB_Keys`, `Prop_DocPaper`): look at those in Play.
+- **02 to 05:** the yard kits read 25 to 55 px per stud, if the maps are 1024 (real size not read; at 2048 it is double). `Pipe_Strut`, `Pipe_Arm`, `Stair_Tread`, `Stair_Stringer` and `Booth_Panel` drop below 15 px at their worst spots. `PumpSkid` in 04 is an older kind: 8 meshes, small pictures that repeat up to 38 times.
+- **Stall:** sharp, but the old way of working: 64 meshes for about 15 props, small pictures that repeat up to 49 times (`Prop_PC_Case`), 14 meshes with plain material and no texture pack. `Prop_KB_Keys` reads 0 px: look at it.
+- **No texture pack missing** on 02 to 05. Whether Roblox has built those packs was not checked here.
 ## 3. Plan for the lift room
 
 - **One mesh and one share of a texture sheet per prop**, like the new Floor 4 set. Today one drum rack is 6 meshes with 6 materials.
@@ -71,7 +80,6 @@ Tested with pathfinding in Edit mode (controls passed). Not walked, and jumping 
 | HallLockers x2 | machine | 4.9 x 6.8 x 2.1 | 2,000 each | 1,716 each | Stores |
 | HallPartsShelf | machine | 5.8 x 7 x 1.4 | 6,000 | 12,548 | Stores |
 | HallHoseReel | machine | 3 x 3.4 x .9 | 3,000 | 3,808 | Drums |
-| HallDoorFrame | machine | 12 high | 1,500 each | blocks | Steel |
 | HallGuard x12 | machine | .5 x 1.5 x 2 | 350 each | 4,288 in all | Steel |
 | HallDesk, HallSampleBench | machine | as now | 3,000 / 3,500 | 1,584 / 3,676 | Desk |
 | HallDosing, HallCableDrum, HallPallets | machine | as now | 5,000 / 4,000 / 2,500 | 5,572 / 9,180 / 2,464 | Dosing |
@@ -88,7 +96,7 @@ Tested with pathfinding in Edit mode (controls passed). Not walked, and jumping 
 | Drums | [Wikipedia, drum (container)](https://wikipedia.com/wiki/Oil_drums), size only | | 584 mm wide, 876 mm high = 2.09 x 3.13 studs |
 | Lamps | Dealer listings of Thorlux and Simplex shades, 1950s, size from the search text, no picture opened | 1950s | 40 to 46 cm wide = 1.4 to 1.65 studs |
 
-**Gate 1 is NOT complete.** The crane has two of three photos. Lamps, bench, notice board and drum rack still need theirs before paint. Two Historic England records (CC007959, AA031864) turned out to have no picture online.
+**Gate 1 is NOT complete.** The crane has two of three photos. Lamps, bench, notice board and drum rack still need theirs before paint. Two Historic England records (CC007959, AA031864) turned out to have no picture online. A second search (9 PM) gave leads, none opened yet: the belt-driven workshop of the Museum of Power in Essex and the 1900 workshop of Claymills for the bench; dealer pages for Benjamin shades of 14, 18 and 19 inches for the lamp. No photo of a real water works lift hall found.
 
 ## 5. Questions for the lead
 1. **Fresh models for all, or reuse?** Floor 4 now has good single-mesh versions of the drum rack, cable drum, tote, parts shelf and lockout board. Reusing them costs no new texture. Chinmay asked for "a fresh blender model", so my advice is fresh models here, in the same style.
@@ -96,8 +104,14 @@ Tested with pathfinding in Edit mode (controls passed). Not walked, and jumping 
 3. **Triangle limits** in section 3: OK as proposed?
 4. **Gatehouse stall before the head house?** My advice: yes.
 
-## 6. Where this stands and the next steps (24 December, about 9 PM)
-- **Done:** lists, plan, Floor 4 half of the style note (`R65_inside/style_floors_5_4.md`), measurements, script for the grey batch (`art/hq/kits/hall_lift_a.py`: crane, lamp, bench, notice board, drum rack).
-- **Grey picture:** `tools/studio/r65/grey.ps1 hall_lift_a inside` waits for the Blender slot, then renders to `art/hq/out/inside`. NOT run yet, so the shapes are unseen and the triangle counts unknown.
-- **Studio turn:** in the line as `inside`. Start Play, wait until the yard stands, run `python tools/studio/r65/shoot_hall.py art/hq/out/inside/play`, stop Play, release the turn. The script has NOT been run yet. The other buildings still need pictures.
-- **Missing for "done":** pictures in both lists, Floor 5 in the style note (yard shares its pictures), photos for lamp, bench, notice board and drum rack.
+## 6. Where this stands and the next steps (24 December, 9:10 PM, paused at 74% usage)
+**Done:** lists (without Play pictures), plan with the new border, Floor 4 half of the style note (`R65_inside/style_floors_5_4.md`), texture packs, inside-out check of all buildings, script for the grey batch (`art/hq/kits/hall_lift_a.py`: crane, lamp, bench, notice board, drum rack).
+
+**Next, in this order:**
+1. **Grey picture.** `tools/studio/r65/grey.ps1 hall_lift_a inside 50` was left waiting for the Blender slot (another session's job ran). Look in `art/hq/out/inside`: pictures, `clay.log` with the `TRIS` lines, `clay.err`. Nothing there: start it again. The kit has never run, so expect a shape or two to fix. Then `tools/studio/r55/inside_out.py`, one sheet with `sheet.py`, send it to the lead.
+2. **Studio turn.** `inside` LEFT the line for the pause. Join again: `python C:/Users/chinm/blackwater/tools/studio/turn.py wait inside "<what>" 110`. Then start Play, wait until the yard stands, `python tools/studio/r65/shoot_hall.py art/hq/out/inside/play` (never run yet), pictures of the head house and the stall, stop Play, release.
+3. **Style note.** Yard takes the Floor 5 and 4 pictures in its own turn and puts `floor5_*.jpg` and `floor4_*.jpg` into the shared notes folder. Write the Floor 5 half, then copy the note there.
+4. **Photos** for lamp, bench, notice board, drum rack, a third for the crane.
+5. **Report** to the lead. Open: the four questions in section 5.
+
+**Nothing changed, saved or published in Studio.**
