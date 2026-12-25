@@ -2,6 +2,17 @@
 
 Rules from the lead (Chinmay: "Good for the decided ones and your pick for 1. Please finish the rest"): paint taps with trough and plates, bottles, lab unit, breaker handle, Filter 4 gauge, then wash table and lamp panel. `bar.py` with M14 on each, at most three critic tries per model, a model that still fails goes into the picture for Chinmay with its faults. **Tell the lead with pictures before anything is placed for good.** Black water stays old. No batch 5.
 
+
+## State at 9:05 PM, 24 December (70% usage): read this first
+- **Shapes:** all fourteen models pass sharp, coarse, inside out, triangles and gaps. Stand A included (sharp 1.5%, coarse 4.8%). The wash lever test in the kit turned the wrong way, that is fixed.
+- **Paint:** every model looked at in a quick preview and corrected (trough back, brass, verdigris, words beside the breaker handle so the grip never covers OFF from the front, panel back covers the frame, stand spokes and maker's plate).
+- **Baked** into `Downloads/BlackWaterModels/BW3/f3_paint_<name>`: gauge, handle, bottles, point (board and taps), lab, stand, table, panel. The last bakes, the bar checks and the pictures run by themselves (`art/hq/kits/f3_paint_run.sh`). Result lines: `BW3/f3_paint_run.txt` (last line ALLDONE), bar text in each folder's `bar.txt`, pictures in `BW3/f3_show/previews`.
+- Bar results seen so far: gauge 23 of 23, bottles 25 of 25, stand 67 of 67 (before its last small change). Handle, point and lab had one or two faults each, fixed in the shape and baked again, NOT re-read yet.
+- **No critic has run yet** (usage above 65%). Nothing is in Studio, nothing is placed.
+
+**Next:** 1. read `f3_paint_run.txt` and the `bar.txt` files, look at the pictures; 2. fix, bake again what fails; 3. critic (fresh agent, pictures only, at most three tries per model, below 65% usage); 4. one sheet of pictures to the lead, wait for the go; 5. adapt the placing scripts (step 5 of the list below). Then the Studio round with the checks from the lead's answers.
+The older lists below are history except step 5 and the lead's answers.
+
 ## Done
 - Breaker lamps in the blackout: all 12 dark, seen in Play (`R63_bar/breakers_dark.jpg`). Everything taken out, Game v1973, not published.
 - Stand shapes A, B, C: `R63_bar/stand_abc.jpg`, sent. My pick is A. The picked shape still fails M2 and M3 (sharp and coarse edges) and needs that first, then paint.
