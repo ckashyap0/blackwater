@@ -2,9 +2,7 @@
 # R65: one playtest for the lead's last order, nothing is saved.   glass_round.sh OUT STRENGTH...
 O=$1; shift; H=tools/studio/r65
 python $H/drive.py $O/c_drive --gate --level 10 --keep
-python $H/cams.py $O/close10 parked $H/stills_close.json
 python $H/lamp_glass.py try $O/glass "$@"
-python $H/cams.py $O/close21 parked $H/stills_close.json
 python $H/graphics_auto.py
 python -c "
 import sys;sys.path.insert(0,'tools/studio')

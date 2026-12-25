@@ -7,7 +7,10 @@ Session "drive", branch `claude/r65-drive-046d65`. Order: `tasks/R65_drive_loadi
 2. Six torch pictures of chrome and trim at 3 studs: `cams.py OUT parked tools/studio/r65/stills_close.json` in a playtest after both drives. Send them to the lead, decide nothing. `bar.py` was never run on the car (say so).
 3. Lamp glass glows by itself, warm, colour of its own light (255,168,88), no white disc at level 10. No extra light, no script. ONE lamp first (`StreetLamp_R12` at -7.4, z -270), pictures at 21 and 10 from the ground at 15 and 40 studs; if right, all 21 street lamps of that kind, backup in `ServerStorage.BackupR65`, save. Flood poles (58 lenses, same paint 98170229548371) only if they have the same fault.
 4. A line for Ryan's agent BEFORE the save.
-- **Graphics mode is NOT on Automatic (Level10, saved level 5): run `graphics_auto.py` in Play after the drives, then `graphics_auto.py read` must say Automatic three times.**
+- 11:32 AM: graphics mode back on Automatic. Six torch pictures taken: `tasks/r65_pictures/car2_chrome_trim_3studs.jpg`.
+- 11:40 AM, cause of the black lamp glass: yard's kit (`ServerStorage.R55_Kits.Lamps`) glows with strength 3, but all 91 live glasses (33 street lamps, 58 flood lenses) have NO glow map any more. What dropped it is not known: `gen_rgb_swap.py` and `tex_swap.py` both copy it. A map set while Play runs does nothing (measured), it must be set in Edit.
+- **In Edit, NOT saved: two street lamps (x 7.4 and -7.4, z -292 and -270) and two flood poles (z -90, z -70) have the map back.** Trial playtest writes `saved/glass`. Then `lamp_glass.py apply STREET FLOOD`, line for Ryan's agent, save. To undo the trial: empty EmissiveMaskContent.
+- The white map 89658675689076 (uploaded 11:27 AM) is not used by anything.
 - The lens: MeshPart, Plastic, SurfaceAppearance, no glow map. `LightTower` and `Lamps` use Neon in the light's colour.
 
 ## Last turn, 25 December, 10:33 to 10:51 AM: Game v2016 SAVED (touch plate on the first skip button), NOT published. Studio turn released
