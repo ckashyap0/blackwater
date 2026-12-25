@@ -40,7 +40,7 @@ Hedge (large, 1,800, three shapes), ScrubClump (large, 500, three shapes), RoadR
 Booth outside (3 plain blocks at the steps, 25 in the structure), pump house front (14), filtration hall front (71). Props named after the look.
 
 ## Not on the list
-Horizon, Borderlands and pylons (190 studs and more). `15_ShaftHall.Lamps` belongs to `arrival`. Everything behind a door belongs to `inside`.
+Horizon, Borderlands and pylons (190 studs and more). `15_ShaftHall.Lamps` and, until it reports done, the two lamps in `02_ShaftHeadHouse.Lamps` belong to `arrival`; pictures of that front come after it. Everything behind a door belongs to `inside`.
 
 ## Textures and download size (to agree with motion)
 - One shared 2048 set per batch, and no part of it used twice on one model. Own sets only for what a player handles or reads.
