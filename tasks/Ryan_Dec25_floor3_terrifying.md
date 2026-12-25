@@ -24,3 +24,7 @@ Stop the leak (Dosing, Vent) / Test the water (Samples) / Shut the filters (Beds
 ## Other
 - `FiltrationController`: each breaker brings part of the hall back (`HallPart`), brighter than before once all are on. Your breaker pilot lamp lines are kept (they were only in Studio, now in git).
 - Loose pipes by filters 4 and 5 are capped and joined to the valve trees (trees moved 1.4 in X). Overlap sweep of props on Floors 3 and 4: nothing left that is not a joint.
+
+## Later the same evening
+- `InteractionController`: a prompt goes away once used (0.6 s, then only if the server still has it on; multi-step labels keep theirs), no TALK while Marty talks or once his second talk is done, no prompts behind an open job window.
+- Floor 4 room signs: names centred (28 labels), the empty number block on the wall plates is covered (frame `Cover`). Old values in `R66Pos`/`R66Size`.

@@ -95,12 +95,20 @@ local STEADY=.1 -- s another target has to stay picked before the prompt moves t
 local PULL,PULL_X,PULL_Y=.5,.1,.09 -- the prompt rests near the middle of the view and only leans towards the thing
 local REST=.009 -- (of the screen's height) moves smaller than this do not move it at all: no shake from walking
 local HOLD_GRACE=.25 -- a hold survives this long without its target in view
+local Talk=require(game.ReplicatedStorage.Game.Shared.Utilities.MartyTalk)
 local OutlineBody=require(game.ReplicatedStorage.Game.Shared.Utilities.OutlineBody)
 local Aim=require(game.ReplicatedStorage.Game.Shared.Utilities.InteractAim) -- the one rule for what you look at (server too)
 local function onTouch() return UserInputService.PreferredInput==Enum.PreferredInput.Touch end
 function Controller:_Allow(t)
 	local p=self._player
 	if t.Name=="MartyTalk" and t.Parent and t.Parent:GetAttribute("BWExitAt") then return false end
+	-- (Dec 25, Ryan) the prompt goes away once you have used it: no TALK while he is talking, or when he has nothing new to say
+	if t==self._usedTarget and os.clock()<(self._usedUntil or 0) then return false end
+	if t.Name=="MartyTalk" then
+		if Talk.State() then return false end
+		local spot=t.Parent and t.Parent:GetAttribute("TalkSets") or "Gate"
+		if p:GetAttribute("EHMartyTalked"..spot) and (not Talk.Sets[spot.."2"] or p:GetAttribute("EHMartyTalkSet")==spot.."2") then return false end
+	end
  local owner=t:GetAttribute("EHInUseBy")
 	if owner~=nil and owner~=p.UserId then return false end
 	-- some prompts only make sense for you right now: RETURN MOP shows only while you carry a mop
@@ -115,10 +123,17 @@ function Controller:_Allow(t)
 	end
 	return true
 end
+-- just used: hidden while the server answers. A job of several steps ("TURN (1/3)") keeps its prompt for the next step
+function Controller:_Used(t)
+	if not t or string.find(tostring(t:GetAttribute("EHInteractionLabel")),"%d+/%d+") then return end
+	self._usedTarget=t;self._usedUntil=os.clock()+.6
+end
 -- where you look from and what never counts as in the way
 function Controller:_View()
 	local context=self._input:GetContext()
 	if context~="ActiveFloor" and context~="Transit" then return nil end
+	-- (Dec 25) nothing to press behind an open job window
+	if self._player:GetAttribute("EHL3Task") or self._player:GetAttribute("EHL4Task") then return nil end
 	if (self._player:GetAttribute("EHProtectionUntil") or 0)>workspace:GetServerTimeNow() then return nil end
 	local character=self._player.Character;local root=character and character:FindFirstChild("HumanoidRootPart")
 	local camera=workspace.CurrentCamera;if not root or not camera then return nil end
@@ -307,6 +322,7 @@ function Controller:_Render()
 				local network=game.ReplicatedStorage.Game:FindFirstChild("Network");local remote=network and network:FindFirstChild(lh.remote)
 				if remote then remote:FireServer() end
 				self._progress=1;self._progressHold=.18;self._wasHolding=false
+				self:_Used(lh.target)
 			end
 		end
 	end
@@ -464,6 +480,7 @@ function Controller:Start()
 		-- (Dec 24 f) letting go and pressing again quickly: the answer to the first release must not end the new hold
 		if state=="Holding" or state=="Waiting" then self._ending=nil end
 		if state=="Canceled" and self._ending and self._holding and self._player:GetAttribute("EHInteractionReason")=="Released" then self._ending=nil;return end
+		if state=="Completed" and self._holding and self._progressTarget and self._progressTarget:GetAttribute("EHInteractionId")==self._holding.id then self:_Used(self._progressTarget) end
 		if state=="Completed" or state=="Rejected" or state=="Canceled" then self._holding=nil;self._press=nil;self._ending=nil;self:_EndWork() end
 		-- a finished job: the bar runs to full and closes (whether or not the key is still held)
 		if state=="Completed" then self._released=false;self._progress=math.max(self._progress or 0,.98);self._progressHold=math.max(self._progressHold or 0,.18);self._wasHolding=false end
