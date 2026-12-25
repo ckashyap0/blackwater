@@ -61,6 +61,35 @@ Tested with pathfinding in Edit mode (controls passed). Not walked, and jumping 
 - **02 to 05:** the yard kits read 25 to 55 px per stud, if the maps are 1024 (real size not read; at 2048 it is double). `Pipe_Strut`, `Pipe_Arm`, `Stair_Tread`, `Stair_Stringer` and `Booth_Panel` drop below 15 px at their worst spots. `PumpSkid` in 04 is an older kind: 8 meshes, small pictures that repeat up to 38 times.
 - **Stall:** sharp, but the old way of working: 64 meshes for about 15 props, small pictures that repeat up to 49 times (`Prop_PC_Case`), 14 meshes with plain material and no texture pack. `Prop_KB_Keys` reads 0 px: look at it.
 - **No texture pack missing** on 02 to 05. Whether Roblox has built those packs was not checked here.
+### Gatehouse stall: second after the lift room (lead, 24 December)
+Read in Edit mode on 25 December: 64 meshes, 35,274 triangles, 14 meshes without a texture pack. Players see it from about 5 studs, through the window.
+
+**What scripts need, so it stays:**
+- `Prop_KB_Keys`: Hale's fingers are fitted to the slope and height of these keys (`FrontDeskNPC`, `KEY_NORMAL`), and the key sounds sit on it. **The keyboard is not rebuilt.**
+- `Prop_CRT_Screen`: his gaze and his portrait in the talk panel aim at its position (`FrontDeskNPC`, `CheckInTalk`). Same name, same place.
+- `Prop_DocPaper`: he looks down at it. Same name, same place.
+- `CrtStaticPanel`: tag `CrtStatic`, with its picture and light. Not touched.
+- Desk top at the same height and place, because his arms rest on it. The window opening, `ServiceHatch` and Hale are not mine.
+
+| Prop | Now (triangles) | Proposed limit | Why new |
+|---|---|---|---|
+| Phone with handset and cord | 14,664 | 3,500 | Heaviest thing in the stall |
+| Thermos and mug | 5,968 | 1,500 | |
+| Monitor (without the static panel) | 3,354 | 2,500 | 10 meshes, small picture repeats 46 times |
+| Chair | 2,032 | 3,000 | 4 meshes. Hale sits on it: same seat height |
+| Desk with drawers and handles | 1,552 | 2,500 | 6 meshes, steel picture repeats 25 times |
+| Desk lamp | 1,280 | 1,200 | |
+| Filing cabinet | 936 | 1,500 | |
+| Wall clock | 764 | 700 | |
+| Bin with paper | 684 | 700 | |
+| Key rack with cards | 552 | 900 | |
+| Computer case | 512 | 1,200 | Small picture repeats 49 times |
+| Cork board, pins, papers | 416 | 900 | |
+| Footrest, floor mat | 284 | 400 | |
+| Clipboard, pen | 84 | 400 | |
+| Keyboard | 2,190 | stays | See above |
+| **Together** | **35,274** | **about 23,000** | Two 2048 sheets for everything |
+
 ## 3. Plan for the lift room
 
 - **One mesh and one share of a texture sheet per prop**, like the new Floor 4 set. Today one drum rack is 6 meshes with 6 materials.
@@ -70,23 +99,23 @@ Tested with pathfinding in Edit mode (controls passed). Not walked, and jumping 
 
 | Prop (proposed bar row) | Class | Size in studs | Most triangles | Now | Texture sheet (2048) |
 |---|---|---|---|---|---|
-| HallCrane | large | 61.5 x 4 x 3.2 | 9,000 | 7,900 | Crane |
-| HallHighBay x7, two looks | large | 1.7 wide, 2.4 high | 900 each | 1,924 each | Boards |
+| HallCrane | large | 61.5 x 4 x 3.2 | 9,000 | 7,900 | High (1024) |
+| HallHighBay x7, two looks | large | 1.7 wide, 2.4 high | 900 each | 1,924 each | High (1024) |
 | HallBench | machine | 6 x 5.6 x 2.3 | 6,000 | 2,860 | Bench |
 | HallNoticeBoard | machine | 3.6 x 2.2 x .15 | 900 | 700 | Boards |
-| HallDrumRack | machine | 5 x 5.2 x 2.9 | 5,000 | 5,184 | Drums |
+| HallDrumRack | machine | 5 x 5.2 x 2.9 | 6,000 | 5,184 | Drums |
 | HallLockout | machine | 3 x 2.4 x .3 | 2,500 | 90 blocks | Boards |
 | HallGaugeBoard | machine | 5.4 x 3.8 x .5 | 4,000 | 7,524 | Boards |
 | HallLockers x2 | machine | 4.9 x 6.8 x 2.1 | 2,000 each | 1,716 each | Stores |
 | HallPartsShelf | machine | 5.8 x 7 x 1.4 | 6,000 | 12,548 | Stores |
 | HallHoseReel | machine | 3 x 3.4 x .9 | 3,000 | 3,808 | Drums |
 | HallGuard x12 | machine | .5 x 1.5 x 2 | 350 each | 4,288 in all | Steel |
-| HallDesk, HallSampleBench | machine | as now | 3,000 / 3,500 | 1,584 / 3,676 | Desk |
+| HallDesk, HallSampleBench | machine | as now | 3,000 / 3,500 | 1,584 / 3,676 | Bench |
 | HallDosing, HallCableDrum, HallPallets | machine | as now | 5,000 / 4,000 / 2,500 | 5,572 / 9,180 / 2,464 | Dosing |
 | HallFlood x2, HallPipes | machine / large | as now | 700 each / 5,000 | 1,168 / 5,464 | Steel |
 | Columns, trusses, purlins | large | as now | 34,000 | 35,464 | plain paint plus stains |
 
-**Eight 2048 sheets for the whole room**, at most three in one batch (bar P4 allows six).
+**Six 2048 sheets for the whole room** (Bench with Desk, Boards, Drums, Stores, Steel, Dosing) and one 1024 sheet for crane and lamps (High).
 
 ## 4. Real photos (gate 1), state on 24 December, 9:30 PM
 | For | Photo | Year | Use |
@@ -98,11 +127,16 @@ Tested with pathfinding in Edit mode (controls passed). Not walked, and jumping 
 
 **Gate 1 is NOT complete.** The crane has two of three photos. Lamps, bench, notice board and drum rack still need theirs before paint. Two Historic England records (CC007959, AA031864) turned out to have no picture online. A second search (9 PM) gave leads, none opened yet: the belt-driven workshop of the Museum of Power in Essex and the 1900 workshop of Claymills for the bench; dealer pages for Benjamin shades of 14, 18 and 19 inches for the lamp. No photo of a real water works lift hall found.
 
-## 5. Questions for the lead
-1. **Fresh models for all, or reuse?** Floor 4 now has good single-mesh versions of the drum rack, cable drum, tote, parts shelf and lockout board. Reusing them costs no new texture. Chinmay asked for "a fresh blender model", so my advice is fresh models here, in the same style.
-2. **The caged plastic tote:** drop it from the lift room and put two more drums or glass carboys there? My advice: yes.
-3. **Triangle limits** in section 3: OK as proposed?
-4. **Gatehouse stall before the head house?** My advice: yes.
+## 5. Answers from the lead (24 December, 10:15 PM)
+1. Fresh models for the whole lift room, in the Floor 4 style. No reuse.
+2. The plastic tote goes. Drums or glass carboys take its place.
+3. The limits in section 3 are fine. The drum rack may go to 6,000. Lamp first, there are seven.
+4. Gatehouse stall before the head house: yes.
+5. At most six 2048 sheets for the lift room. What hangs high (crane, lamps, trusses) takes plain paint and stain patches or one 1024 sheet.
+6. No paint before gate 1 has its photos.
+7. `15_ShaftHall.Lamps` belongs to arrival until it reports the dark walls fixed. The hall must look the same at graphics levels 3, 10, 14 and 21.
+
+**New question:** the triangle limits for the stall in section 2, OK as proposed?
 
 ## 6. Where this stands and the next steps (24 December, 9:10 PM, paused at 74% usage)
 **Done:** lists (without Play pictures), plan with the new border, Floor 4 half of the style note (`R65_inside/style_floors_5_4.md`), texture packs, inside-out check of all buildings, script for the grey batch (`art/hq/kits/hall_lift_a.py`: crane, lamp, bench, notice board, drum rack).
