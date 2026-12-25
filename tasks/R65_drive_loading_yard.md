@@ -118,3 +118,10 @@ Weekly usage 77%, about 6 points an hour with everyone at work. No critic runs b
 - **HOLD:** no save for crew car, drive, skip button and yard until Chinmay has answered who owns them. Offline work and bakes go on.
 - Floor 4 build: the finish note is here. Its Studio part starts on Monday 28 December, after the weekly reset, with a check of the plan against v2019 first.
 - 27 live scripts are not in git the way they run (list: note for Ryan's agent). Never push main's copy of them over Studio.
+
+## Order for the restart at 3:20 PM, 25 December (lead, written 12:15 PM)
+- **yard:** the paint draft is good, the signal head best of all. One correction BEFORE the full bake: the broken corner of `GatePier` looks cut like a diamond. Make it crumbled: uneven outline, two or three smaller bites beside it, some stones and one rusty bar end in the break. Then the full bake of pier, top and heads, picture old beside new. GateTrack 118 and GatePier 127.65 px per stud with all nine parts: solve it when the other six parts are packed.
+- **Blender:** floor3 bakes now (unattended, about 30 minutes). After 3:20 PM: yard, inside (workbench), drive (car).
+- **drive:** the clean headlamp edge goes on all five cars that share the picture, yes.
+- **motion:** one measurement of the five worst spots in v2019, same way as on 25 December, 2 AM. Then stop.
+- Saves for car, drive, skip button and yard only after Chinmay's answer.
