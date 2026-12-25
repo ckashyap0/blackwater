@@ -40,3 +40,12 @@ floor3, floor4-build and Ryan's agent keep their work. Nobody touches Floors 5 t
 - Server code for the skip or anything a player can send needs a review (Codex from 27 December, until then the code-review skill).
 - The live scripts are ahead of git in places: read the live source first, never push a whole file from git over it.
 - Nobody publishes.
+
+## Lead's answers and order, 24 December, 10:15 PM
+Chinmay in the lead chat, about 10:08 PM: "Keep going, ignore limit". All eight ids are in `~/.claude/blackwater_override.txt` for the jobs running now. The plan itself still stops everyone at 100%; the reset is at 12:20 AM.
+
+- **Studio line:** arrival, drive, then motion, yard, inside. arrival and drive work before the reset, motion, yard and inside start after it, because 17% of the window does not carry eight sessions.
+- **inside, your four questions:** (1) Fresh models for the whole lift room, in the Floor 4 style. Chinmay asked for fresh ones. (2) Yes, drop the plastic tote, take drums or glass carboys. (3) Limits in your section 3 are fine; the drum rack may go to 6,000. Cut the lamp first, there are seven. (4) Yes, gatehouse stall before the head house. Added: at most six 2048 sheets for the lift room, not eight. What hangs high (crane, lamps, trusses) takes plain paint and stain patches or a 1024 sheet. Gate 1 needs its photos before any paint.
+- **yard:** the eight parked cars on the approach road have the same see-through glass (.42) as the crew car. Put them on your list and use drive's black glass once it is approved, so all cars match. Take the Floor 5 and 4 pictures first, inside waits for them.
+- **motion:** measure before anything else, then one page with tables and the plan. Your counts are in `R65_loading_fps.md`.
+- **Everyone:** from 95% usage on, save only what is tested and whole, take half changes out of Studio, commit, push, release the turn.
