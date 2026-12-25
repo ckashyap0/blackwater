@@ -55,3 +55,50 @@ Chinmay in the lead chat, about 10:08 PM: "Keep going, ignore limit". All eight 
 - **Dark walls and ceiling in the lift hall: arrival fixes them itself**, right after the reset, because it found the cause (lit at graphics level 12 and below, black at 14 and above). It owns `15_ShaftHall.Lamps` until it reports done; inside and yard leave the lamps alone. First find out WHY the high level turns black (lamp shadows, too many shadow lights on one part, fitting blocks its own lamp); a fill light only if that cause cannot be removed. The hall must look the same at levels 3, 10, 14 and 21, and it must cost no measurable frame time. Any other room with the same lamps gets checked too. `LightingTiersController` stays read only.
 - **Studio's graphics mode on this PC stands at level 10 instead of Automatic** (arrival's test). It STAYS there until drive has made its "after" recording and released the turn (its "before" run was made at that level, 10:30 PM). Then arrival puts it back, before anything else. motion measures no frame times before that and writes the level next to every number.
 - **Studio line after the reset:** drive (install and record), arrival (graphics mode, dark walls, side doors), motion, yard, inside.
+
+## Lead, 25 December, 12:40 AM
+- **Which year the yard shows (yard and inside):** today, about 30 years after 1996, never named (vault, `Floors/Floor 3.md`, line 115). Bar line T1 (4 March 1974) is for the floors below. Up here: works from 1962, mended ever since, a few worn things from the 1980s and 1990s (keypad reader, Hale's computer). Nothing that looks newer than about 2000, no printed year.
+- **Textures:** one 2048 sheet per batch, every model with its own area, nothing used twice (meets M6). Pixels per stud of each class still count.
+- **Studio line:** drive, arrival, motion, yard, inside.
+- **Lamps on the head house front:** arrival may change the two in `02_ShaftHeadHouse.Lamps` that shine through the lift hall's roof.
+- **Yard plan:** `R65_yard_plan.md`, order and limits agreed as a draft. Grey shapes of batch 1 may start, paint only after the lead's go.
+
+## Lead, 25 December, 1:45 AM: order after the reset (5:20 AM)
+- **Studio line:** motion finishes its tables, arrival (10 min: walk the SAVED hall light at 10 and 21, skip button at phone size), drive (round 2), yard (look), inside (grey test).
+- **Blender, one bake at a time, never while motion measures:** drive (two sets, the car is waited for most), floor4-build (rest of its four), floor3 (rest of its eight), then yard batch 1, then inside.
+- **inside, answers:**
+  1. The five grey shapes (`R65_inside/grey_batch1.jpg`) are good. Corrections before paint: crane, the lower flange shows a notch and a gap at a joint, close it or cover it with a bolted plate; crane underside, look at it in Play under the new fills; drum rack, show what the top drum rests on; notice board, the sheets hang too evenly, vary size, angle and curl; lamp, a bulb must be seen from below and sit where the light is.
+  2. Next step is the grey test in Play (gate 2): five models in, pictures at graphics level 10 and 21, out again. Before and after it a line in `Note_for_Ryans_agent_2026-12-24.md`.
+  3. Then paint in this order: workbench (first finished model, goes to Chinmay), lamp, notice board, crane, drum rack last, after its two photos. Chinmay wants the yard first, so yard's bakes go before yours.
+  4. Gatehouse stall: 20,000 triangles and two 2048 sheets at most. Everybody stands at that counter, so spend them on what lies within reach.
+- **Everyone:** a picture is called "installed" only when it was taken from the saved place.
+
+## Lead, 25 December, 2:50 AM: go for motion's plan (`R65_loading_fps.md`)
+Excellent tables. Point by point:
+1. **Highlight:** asked Ryan's agent on 24 December, 8:45 PM, no answer yet. Chinmay is asked whether we may change the one line ourselves. Until an owner says yes: do not touch it, not at run time either.
+2. **Start waits only for what the drive shows:** go for the draft on a branch. It goes into Studio after Ryan's agent or an owner says yes to `AssetWarmupController`. Drafted so that a slow phone sees the drive's 271 meshes and 60 packs first and the rest loads during the drive; the card stays as the last safety net.
+3. **Fewer shadow casters, yard and end of the drive:** go. Parts under 1 stud, parts nobody can see from the path, and anything a lamp cannot reach first. List before the change, attribute for the undo (`R65ShadowWas`), pictures of the six worst spots before and after to the lead before the save. The moving car keeps its shadows, Chinmay asked for them.
+4. **Last view of the drive, 3.3 M triangles:** go, together with 3. Precise to Automatic only for meshes under 6 studs that never fill much of the screen.
+5. **44 doubled texture sets:** go for the list with the chosen id for each, checked with `pack_built.py`. The change itself after yard batch 1, one floor at a time.
+6. **Phone tier:** write the proposal, no change (Ryan's agent's file).
+7. **Floor 4 preload list and the 50 ms stutter:** after Ryan's agent's finish note.
+8. **Oversized textures:** with 5, same method.
+yard and inside: no new small part casts a shadow unless a player sees that shadow.
+
+## Lead, 25 December, 5:35 AM: Blender rule and the gate
+- **One Blender at a time on this PC. Previews, clay pictures and dry runs count too.** At 5:27 AM three ran at once beside a playtest and 768 MB of memory were left. Look with `Get-Process blender` before each start; if one runs, wait. None while someone plays in Studio for pictures or frame times. Order: drive, floor4-build, yard, floor3, inside.
+- **Yard batch 1 (gate):** shapes good, five corrections sent (hinge bolts on both sides, sill flush, sign board with a crease, pipe end, picture of the centre stop). Then `bar.py`, grey test in Play, pictures to the lead, then paint.
+
+## Order after the reset, 25 December, 10:25 AM (lead). Newest order wins
+Weekly usage 71%, it has to last until Monday 28 December, 4 PM: no extra agents, no repeated scans, one critic run per job.
+- **Studio:** arrival (skip button on phones), drive (first skip button, saved pictures, gate lamp), inside (grey test), motion (Floor 5: 13 parts with two paints, then the doubled textures on Floor 5 only). yard joins when the painted gate is approved.
+- **Blender, one at a time, previews too:** floor4-build (knobs 2 and 3), yard (GatePier, GatePierTop, GateSignalHead), inside (workbench), floor3 (batches 3 and 4, last bake). None while somebody plays for pictures or frame times.
+- **Pictures to the lead before anything goes further:** yard's first three gate pieces, inside's grey sheet and workbench, floor4-build's big picture, floor3's last sheet, motion's Floor 5 kinds.
+
+Decided this morning:
+- Game v2013: 252 yard shadows off, 66 yard parts share textures, 6 parts with two paints fixed (lead checked in Edit). The 2,380 "nolamp" parts keep their shadows, closed.
+- Never add a second SurfaceAppearance to a part without taking the old one out. Floor 4's six telephones belong to Ryan's agent.
+- The gate may use two 2048 sheets, this batch only. The hedges come right after it.
+- Signal lamps: `.85` to `1` in the LIVE `MechanismController`, together with the painted gate, line for Ryan's agent before.
+- Crew car round 2 accepted, the parked cars keep the black glass.
+- `InteractionController` line 30 and the faster start (`AssetWarmupController`) wait for an owner. Nobody touches them.
