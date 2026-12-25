@@ -268,3 +268,30 @@ Studio closed and started again at 5:34 PM (same version, 0.751.0.7511598). Same
 - **Cause still not found.** Left over: something in the place changed after 7:35 PM on 23 December, or Roblox changed a setting on its side without a new Studio version.
 - **Check next, in this order:** (1) `wall_test.luau` in a Play of an empty baseplate with a few hundred meshes behind the wall. Wall hides nothing there either: it is Roblox or this PC, not our game. (2) If the wall does hide things there: compare the place with a separate copy of v1917 (never roll the Game back), first the `Lighting` and `Workspace` settings, then the client scripts changed since (`LightingTiersController`, `AssetWarmupController`, `LoadingScreen`). (3) The same count in the published game, to know whether players are affected.
 - **P3 stays open.** 23 December's numbers are no fair limit until this is settled. Standing still at the mezzanine is 2.96 M now against 2.20 M then.
+
+### CAUSE FOUND: one Highlight directly under Workspace (motion, 24 December, evening). Read only, nothing saved
+**A `Highlight` whose parent is `Workspace` itself switches off occlusion culling for the whole screen, even with `Enabled` false and no `Adornee`.** Ours is `Workspace.FocusEdge`, the white outline of the interact prompt. The live client script `InteractionController`, lines 29 to 30, puts it there at start-up: `self._edge=self._focus.FocusEdge:Clone()`, `self._edge.Parent=workspace`.
+
+Same playtest, tier 1, hall light off, everything else untouched. Seen triangles in M, middle frame time in ms (average of 4 readings out, 3 or 4 in):
+
+| Spot | 23 Dec | Highlight in Workspace | Highlight moved out | ms in | ms out |
+|---|---|---|---|---|---|
+| Hall from the mezzanine | .87 | 1.73 | .87 | 21.5 | 19.0 |
+| Mezzanine, west corner | 1.10 | 1.90 | 1.10 | 21.5 | 19.3 |
+| Hall floor, south end | .53 | 1.40 | .53 | 19.9 | 17.3 |
+| Just inside the door | 1.00 | 1.22 | 1.00 | 20.1 | 18.2 |
+| Dosing room | .18 | .78 | .17 | 21.7 | 20.1 |
+| Lab | .39 | 1.40 | .39 | 20.2 | 18.0 |
+| Landing | .41 | 1.78 | .41 | 23.8 | 20.8 |
+| Bypass chamber | .03 | .62 | .03 | 18.3 | 16.9 |
+
+- Switched back and forth on one screen, it follows every time (`tools/studio/r61/highlight_test.luau`). So the empty baseplate and the v1917 copy were not needed and not run.
+- It is one script for the whole game, so every floor pays, not only Floor 3. Only Floor 3 was measured with the Highlight out.
+- **Proposed fix, one line, NOT made:** line 30 to `self._edge.Parent=game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")`. A Folder in Workspace, the camera, the outlined part and ReplicatedStorage work as well: culling stays on in all five, idle and while outlining. Seen in Play: the outline looks the same from Workspace, a Folder, the part, PlayerGui and ReplicatedStorage.
+- **Owner of the fix: Ryan's agent.** They claimed the client interaction controller tonight. `ReplicatedStorage.BW_TMP_OldInteract` (a leftover copy) has the same line.
+- Rule for everybody: never parent a `Highlight` straight to `Workspace`. The outlines in `ObjectiveController` sit inside their own models, that is fine.
+- **P3 can be judged again**, with 23 December's numbers, once the line is changed. Until then take the Highlight out in the playtest first.
+- NOT tested: the changed script itself with a real prompt, a phone, two players, the published game.
+- The published build is probably not affected (inferred): it is from about 10 December, and `FocusEdge` is in no git version of our scripts. When exactly it came in is not known, some time after 7:35 PM on 23 December by the numbers.
+- **Check by a person after the next publish:** join in the Roblox app, stand on the Floor 3 landing with the back to the lift, press Shift+Ctrl+F2 (graphics overlay) and read the triangle count of the scene. Do the same facing a wall from close by: it must drop clearly. If it hardly drops, culling is off.
+- Source: a developer forum report of 10 June 2026 (thread 3561186, "Occlusion culling only working in certain experiences"); not confirmed by Roblox staff there, confirmed here by measuring.
