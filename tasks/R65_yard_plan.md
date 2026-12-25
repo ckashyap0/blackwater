@@ -5,19 +5,19 @@ Order = how long and how close a player sees it on the way car, checkpoint, gate
 Classes as in `R63_quality_bar.md`: hand 256, machine 128, large 64 pixels per stud. Sizes come from the parts that are there today; M1 (real proportions) is checked per piece before the grey model.
 
 ## Batch 1: the gate (everyone stops here, 0 to 12 studs)
-Today: 82 plain blocks, signal lamps are flat coloured squares. First model for Chinmay: GateSignalLamp together with GatePier.
+Read part by part on 25 December (Edit): the two leaves are already meshes with their own surfaces (`LeafW_*`, `LeafE_*`, eight meshes). Plain blocks: both piers and caps, four signal heads with three lamps each (12 lenses, 36 hood parts), hinges, track, hazard stripes, the sign board. First model for Chinmay: GateSignalHead together with GatePier.
 
-| Prop | Class | Most triangles | Copies | Fails without |
-|---|---|---|---|---|
-| GatePier | machine | 1,500 | 2 | Bonded brick, stone cap with a drip edge, a chipped corner at bumper height |
-| GateLeaf | machine | 4,000 | 2 | Tube frame with welds, brace, mesh or bars as geometry, mud at the foot |
-| GateHinge | machine | 700 | 4 | Pin, two straps, four bolts, grease run |
-| GateTrack | machine | 900 | 1 | Rail set in concrete, grit in the groove, end stop |
-| GateSignalLamp | machine | 1,200 | 2 | Ribbed round lens in a deep hood, cast case, cable entry |
-| GateMotorBox | machine | 1,500 | 1 | Door with hinges and a lock, conduit into the ground |
-| GateNamePlate | hand | 400 | 1 | Raised letters on a cast plate, four screws |
+| Prop | Class | Most triangles | Copies | Today | Fails without |
+|---|---|---|---|---|---|
+| GatePier | machine | 1,500 | 2 | block 2 x 18 x 2 and a cap | Bonded brick or cast concrete (after the look), cap with a drip edge, a chipped corner at bumper height |
+| GateSignalHead | machine | 2,500 | 4 | 13 blocks each, flat coloured squares | Three ribbed round lenses in deep hoods, cast case, bracket, cable entry |
+| GateHingeSet | machine | 900 | 6 | bracket, knuckle, strap as blocks | Pin, strap, four bolts, grease run |
+| GateTrack | machine | 900 | 1 | one block 16.8 long | Rail set in concrete, grit in the groove, end stop |
+| GateSignBoard | hand | 500 | 1 | board, plate and triangle | Pressed plate, two posts or clips, small print |
+| GateReader | hand | 2,000 | 1 | seven small meshes, one with a surface | One body on a post, wear at the slot. It has a keypad and a screen: the lead says which year the yard shows (T1) |
+| GateLeaf | machine | keep | 2 | eight meshes | Only if the look in Play says so. The moving parts, their names and `LeafCollision`, `NoClimbLeaf`, `GateCheckpoint` stay untouched |
 
-GateLeaf moves, so M12 applies and its name, pivot and collision stay exactly as the gate script expects. Read that script before the grey model. [UNCLEAR] which of the 42 meshes there already pass: the look decides.
+The lamps change colour by script: read which parts it switches before the lenses become one mesh, and keep each lens a part of its own.
 
 ## Batch 2: the way in (straight ahead during the whole walk)
 Today: 02 Entrance 39 plain blocks, Facade 18, ShaftHall Shell 52.
