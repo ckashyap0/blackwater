@@ -1,9 +1,9 @@
 # R60: painting batches 3 and 4, where it stands (24 December, 5:05 PM)
 
-## State 25 Dec, 1 AM
-- Critic try 1 (pictures only): only the lamp panel's back passed. Its faults are worked into the kits in 023c176: trough front, black raw water, spoke ends, scale words and pointer, maker's plate, table pipes, needles, white crust, door handles. Shapes checked dry, previews looked at; new bakes and bar.py NOT done yet.
-- Running: `f3_paint_run.sh bake`, then `bar`, then `show` for all eight kits, output in %TEMP%/r4.txt. It waits for a free Studio turn. If the PC restarted, start it again (full list in the script's head).
-- Next: check bar.txt (0 failed each), look at BW3/f3_show/previews, critic try 2 with a fresh agent (pictures only, usage under 65%, handle and stand scale included), at most one more try after that, one sheet to the lead. Nothing in Studio before the lead's go.
+## State 25 Dec, 2:45 AM
+- Critic try 1 (pictures only): only the lamp panel's back passed. Its faults are worked into the kits in 023c176: trough front, black raw water, spoke ends, scale words and pointer, maker's plate, table pipes, needles, white crust, door handles. Shapes checked dry, previews looked at.
+- 2:42 AM: all eight kits baked again, bar.py 0 failed on each (point 27, lab 27, stand 67, table 61, panel 41, gauge 23, handle 26, bottles 25). 16 new pictures in BW3/f3_show/previews, NOT looked at yet. Stopped there at 87% usage.
+- Next: look at the 16 pictures, critic try 2 with a fresh agent (pictures only, usage under 65%, handle and stand scale included), at most one more try after that, one sheet to the lead. Nothing in Studio before the lead's go.
 
 Rules from the lead (Chinmay: "Good for the decided ones and your pick for 1. Please finish the rest"): paint taps with trough and plates, bottles, lab unit, breaker handle, Filter 4 gauge, then wash table and lamp panel. `bar.py` with M14 on each, at most three critic tries per model, a model that still fails goes into the picture for Chinmay with its faults. **Tell the lead with pictures before anything is placed for good.** Black water stays old. No batch 5.
 
