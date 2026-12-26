@@ -44,3 +44,5 @@ Ryan's 25 ideas for Marty on Floor 3, checked against the scripts, with six pick
 20 more from Ryan's agent, checked against the scripts and the props on the floor: `R67_ryan_20_more_scares.md`. In the first list, 5 (swimmer) and 13 (wet prints) turned out to exist already; corrected there.
 
 **Owners choose first:** `R67_ryan_options_to_choose.md` has 8 directions, 6 quick choices and the first scares. Not decided yet (26 December, 4:30 PM). Do not treat Ryan's agent's picks in it as decisions.
+
+**Sound:** `R67_ryan_sound_research.md` adds to the plan in `R67_sound.md` (branch `claude/r67-sound-431d7f`): sources, 8 sound-only scares, 10 measured clips, 5 choices for the owners. Part C stays in charge of the scripts. Not decided yet.
