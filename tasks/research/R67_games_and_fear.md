@@ -37,3 +37,6 @@ What is there now: you press RESTART, stay close while it loads, then a cutscene
 - **After:** the core catches. The light shows the empty room. A wet handprint stays on the button.
 - **Cutscene:** it starts from your own eyes on that hand and stays one unbroken move round the core, back into your eyes. No hard cuts.
 - Each player near the screen sees it for themself. Part B makes the arm and the body, part C the silence, floor4-build builds it. A short preview goes to Chinmay before it goes in.
+
+## Added 26 December by Ryan's agent
+Ryan's 25 ideas for Marty on Floor 3, checked against the scripts, with six picked and a run plan inside this budget: `R67_ryan_25_marty_scares.md`. For the lead's scare work on Monday. One question for both owners: may he run at you in a scare (Ryan said never on 23 November)?
