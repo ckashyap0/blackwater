@@ -3,9 +3,9 @@
 Ryan's 25 ideas were made with Gemini. The full chat is in Ryan's vault. Each idea was checked against the scripts in git on 26 December. **Nothing here is built yet.**
 
 ## The short version
-1. **It feels repetitive because of the endings.** Floor 3 has 7 kinds of scene (`F3Scenes`). Six of them can end with the same thing: his face in the middle of your screen, then black. New ideas with that ending would feel old by the second one.
+1. **It feels repetitive because of the endings.** Floor 3 has 7 kinds of scene (`F3Scenes`). Six of them can end with the same thing: his face in the middle of your screen, then black. (The older beats, such as the swimmer and the climber, end in their own way.) New ideas with that ending would feel old by the second one.
 2. **So every scare gets its own ending.** His face fills the screen at most once a run.
-3. **Nine of the 25 are worth building or changing first:** 21, 1+3, 11, 5, 4, 14, 22, 25, 13.
+3. **Eight of the 25 are worth building or changing first:** 21, 1+3, 11, 4, 14, 22, 25. (Corrected: 5 and 13 are already in the game.)
 4. **A run never plays them all.** It picks from them, so the next run is different.
 
 ## All 25 ideas
@@ -18,7 +18,7 @@ Ryan's 25 ideas were made with Gemini. The full chat is in Ryan's vault. Each id
 | 2 | Floating Decoy: a figure face down in a tank | **Change** | A floating body is too much for 13+. Make it an empty works jacket. Next time you look it is gone, and a wet trail goes up the wall |
 | 3 | Draining Reveal: he appears as the water drops | **Change** | Join it with 1. The water goes down and he was standing in it the whole time, with his back to you |
 | 4 | Splash Behind You: only ripples when you turn | **Build** | Cheap and quiet. Nobody is ever there. Once a run |
-| 5 | Submerged Chase: he follows your steps under water | **Change** | `Swimmer` only passes by. Make him keep pace with you, stop when you stop, and go on when you go |
+| 5 | Submerged Chase: he follows your steps under water | **Have it** | Corrected: `Swimmer` already does this. Leave it as it is |
 
 ### Pipes and ceiling
 | # | Idea | Answer | What to do |
@@ -34,7 +34,7 @@ Ryan's 25 ideas were made with Gemini. The full chat is in Ryan's vault. Each id
 |---|---|---|---|
 | 11 | Under-Grate Slam: hits the walkway from below | **Build** | On the UPPER WALKWAY. The grating jumps, the camera does not. You see his palms between the bars, then nothing |
 | 12 | Railing Scuttle: along the outside of the rail | **Later** | Very good, but his crawl has to be fixed first |
-| 13 | Wet Footprints: they lead to a dead end | **Build** | Bare wet prints on dry floor. They stop in the middle of the floor. Nothing else happens |
+| 13 | Wet Footprints: they lead to a dead end | **Have it** | Corrected: already a filler (`F3Beats.Fillers`, F1) |
 | 14 | Ladder Ambush: he is on the ladder below | **Change** | `Hatch` is this, but it did not play when Chinmay's agent tested it: a cutscene blocks it. Fix that first |
 | 15 | Corner Lunge: swings off the door frame | **Skip** | Too close to Floor 4's door scare |
 
@@ -63,7 +63,7 @@ Ryan's 25 ideas were made with Gemini. The full chat is in Ryan's vault. Each id
 - **Shift manager watching from far away:** good as a quiet one. He stands, he watches, he steps back into the dark.
 - **Agitator shadow:** same cost problem as 8.
 
-## The six to build first
+## Five to build first, and one we have
 Seconds and distances are our starting guesses, to be tested.
 
 **A. Valve Lock-In (21).** *Dosing or Bypass, any crew size*
@@ -82,7 +82,7 @@ Seconds and distances are our starting guesses, to be tested.
 - **Hit:** one huge bang under your feet. The plate jumps and drops back. Palms on the bars for half a second.
 - **After:** ten seconds of nothing. Even the ticking has stopped.
 
-**D. The one under the water (5).** *Beds, seen from above*
+**D. The one under the water (5).** *Already in the game as `Swimmer`, nothing to build*
 - A pale shape keeps your speed. You stop, it stops. You go back, it goes back. Then it goes deep and never comes up.
 - No hit at all. This is the quiet one people will talk about.
 
@@ -100,9 +100,9 @@ The limits are from the R67 plan: at most 3 loud hits, 3 hunts plus the last run
 
 | Part | Quiet, pick from | Loud, pick from |
 |---|---|---|
-| Dosing, Vent | steps at the valve (A), wet prints (13) | steam (16) |
+| Dosing, Vent | steps at the valve (A), wet prints (13, exists) | steam (16) |
 | Samples | taps on glass (19), scrape in the pipe (9) | none: his hunt comes here |
-| Beds, Filter 4 | under the water (D), splash (4) | out of the filter (B), grating (C), drain arm (25) |
+| Beds, Filter 4 | under the water (D, exists), splash (4) | out of the filter (B), grating (C), drain arm (25) |
 | Power | on the wall (E), watching from far away | none: he drops from the roof here |
 | Bypass, Lift | the booth face | ladder (F), then the last run |
 

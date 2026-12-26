@@ -40,3 +40,5 @@ What is there now: you press RESTART, stay close while it loads, then a cutscene
 
 ## Added 26 December by Ryan's agent
 Ryan's 25 ideas for Marty on Floor 3, checked against the scripts, with six picked and a run plan inside this budget: `R67_ryan_25_marty_scares.md`. For the lead's scare work on Monday. One question for both owners: may he run at you in a scare (Ryan said never on 23 November)?
+
+20 more from Ryan's agent, checked against the scripts and the props on the floor: `R67_ryan_20_more_scares.md`. In the first list, 5 (swimmer) and 13 (wet prints) turned out to exist already; corrected there.
