@@ -359,6 +359,9 @@ function Service:_ExitBay(p)
 				root.AssemblyAngularVelocity=Vector3.zero
 				character:PivotTo(landing.CFrame*offset)
 			end
+	end
+	return true,"Left"
+end
 -- (Nov 29, Ryan: 'when I click PLAY AGAIN it should go DIRECTLY... not in the elevator... restart the whole game from
 -- the beginning') straight back down: a fresh solo run is reserved and they are sent into it the moment they land -
 -- no lift, no countdown. (Only if that can't be done does the old way below put them in a free lift, ready.)
@@ -412,9 +415,6 @@ function Service:_PlayAgain(p)
 	end
 end
 		end
-	end
-	return true,"Left"
-end
 function Service:Handle(p,action,payload)
 	if not self._active or self._environment.Role~="Lobby" or not self._profiles:IsReady(p) then return false,"Unavailable" end
 	local ok,code
