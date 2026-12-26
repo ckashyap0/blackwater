@@ -1038,7 +1038,7 @@ function Controller:_SpawnCover(dt)
 		local ready = false
 		if root and cabin then
 			if cabin:GetAttribute('Boarding') == true then
-				ready = not inCabin(root) -- placed out on the apron
+				ready = ch:GetAttribute("EHYardPlaced")==true or not inCabin(root) -- server placement can precede the local position update
 			elseif context and context ~= 'Lobby' then
 				ready = true
 			end -- a run already under way
@@ -1058,14 +1058,29 @@ function Controller:_SpawnCover(dt)
 		-- (a run already under way is only trusted after a few settled seconds: at the start of a run the
 		-- character and context can arrive a moment before the cabin's Boarding flag, which would skip
 		-- the arrival drive and wake-up)
-		local need = (cabin and cabin:GetAttribute('Boarding') == true) and 0.1 or 3
+		local boarding=cabin and cabin:GetAttribute("Boarding")==true
+        local activeFloor=false
+        if env and not boarding and ready then
+            for _,floor in env:GetChildren() do
+                if floor.Name:match("^Level%d$") and floor:GetAttribute("TaskActive")==true then activeFloor=true;break end
+            end
+        end
+        local need = boarding and 0.1 or (activeFloor and .35 or 3)
 		if c.stable >= need or (c.rootSince and os.clock() - c.rootSince > 15) or os.clock() - c.start > 90 then
 			c.readyAt = c.readyAt or os.clock()
 		end
-		-- (Dec 22, Ryan: 'when I join the models still load') the loading screen stays up until the place you start in has
-		-- loaded (AssetWarmupController), 10 s longer at most: the opening lines are skipped for anyone later than that
-		if c.readyAt and (self._player:GetAttribute('EHWarmReady') == true or os.clock() - c.readyAt > 10) then
-			c.revealAt = os.clock()
+		-- The opening lines run over black. Start them once the car and timeline are replicated,
+        -- so yard downloads run alongside the dialogue. Keep the cover for a mid-run rejoin.
+        local introReady=false
+        if c.readyAt and ready and cabin and cabin:GetAttribute('Boarding') and cabin:GetAttribute('ArrivalCar') and not self._woke then
+            local yard=env:FindFirstChild('SurfaceYard')
+            if yard and type(yard:GetAttribute('ArrivalCarAt'))=='number' then
+                local car=yard:FindFirstChild('ArrivalCar',true)
+                introReady=car and car:IsA('Model') and car.PrimaryPart~=nil and yard:FindFirstChild('YardSpawns')~=nil
+            end
+        end
+        if c.readyAt and (introReady or self._player:GetAttribute('EHWarmReady') == true or (activeFloor and os.clock()-c.readyAt>2) or os.clock() - c.readyAt > 10) then
+            c.revealAt = os.clock()
 			-- the loading screen (ReplicatedFirst) fades its words out over the black now
 			self._player:SetAttribute('EHArrivalReady', true)
 			-- first time on the surface: you wake up instead of the screen simply fading in

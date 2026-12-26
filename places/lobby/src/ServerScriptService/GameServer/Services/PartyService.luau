@@ -9,6 +9,7 @@ local Model=require(script.Parent.Parent.Data.PartyModel)
 local Policy=require(script.Parent.Parent.Data.SessionPolicy)
 local Directory=require(script.Parent.Parent.Data.SessionDirectory)
 local Gateway=require(script.Parent.Parent.Data.TeleportGateway)
+local LAUNCH_LEAD=.9 -- the same as FADE_LEAD in PartyController
 local Service={};Service.__index=Service
 function Service.new()
 	return setmetatable({
@@ -21,6 +22,9 @@ function Service.new()
 		_reconnecting={},
 		_collisionState={},
 		_countdowns={},
+		_prepared={},
+		_spare={},
+		_ownTickets={}, -- tickets of a countdown: not a run to go back to (_CheckReturn)
 		_doorClosed={},
 		_doorTweens={},
 	},Service)
@@ -207,18 +211,94 @@ function Service:_Join(p,bay)
 	end
 	self._joining[p]=nil
 end
+-- (Dec 26, Ryan: 'departing takes too long, it should be asap after the countdown runs out') the crew's server and its ticket are
+-- made while the countdown runs (about 2 to 4 seconds of waiting before), so at the end only the teleport itself is left.
+-- A countdown that stops (somebody leaves or is no longer ready) closes its ticket again; the reserved server is kept for the next one.
+local function sameCrew(a,b)
+	if #a~=#b then return false end
+	for i,id in a do if b[i]~=id then return false end end
+	return true
+end
+function Service:_Prepare(bay,party)
+	if RunService:IsStudio() then return end
+	local before=self._prepared[bay]
+	local prep={partyId=party.partyId,members=table.clone(party.members),done=false}
+	self._prepared[bay]=prep
+	task.spawn(function()
+		-- (the last ticket of this lift has to be closed first, or its members still count as leaving on it)
+		local t0=os.clock();while before and not before.closed and os.clock()-t0<4 do task.wait(.05) end
+		if not prep.dropped then
+			pcall(function()
+				local spare=self._spare[bay];self._spare[bay]=nil
+				prep.server=spare or table.pack(Gateway.Reserve())
+				local id=Http:GenerateGUID(false)
+				if not prep.dropped then self._ownTickets[id]=true;prep.ticket=self._directory:Create(id,prep.members,prep.server[1],prep.server[2]) end
+			end)
+		end
+		prep.done=true
+		if prep.dropped then self:_CloseTicket(bay,prep) end
+	end)
+end
+function Service:_CloseTicket(bay,prep)
+	if prep.closing then return end
+	prep.closing=true
+	if prep.server then self._spare[bay]=prep.server end
+	task.spawn(function()
+		if prep.ticket then
+			-- (tried again if it fails: a ticket left open would keep its crew from leaving again for a while)
+			for i=1,4 do
+				if pcall(function()self._directory:End(prep.ticket.id,true)end) then break end
+				task.wait(i*.5)
+			end
+		end
+		prep.closed=true
+	end)
+end
+function Service:_DropPrepared(bay)
+	local prep=self._prepared[bay]
+	if not prep or prep.taken or prep.dropped then return end
+	prep.dropped=true
+	if prep.done then self:_CloseTicket(bay,prep) end
+end
+-- the prepared trip for exactly this crew (waits for it if it is almost there), or nil: the launch makes its own
+function Service:_TakePrepared(party)
+	local prep=self._prepared[party.bayId]
+	if not prep or prep.dropped or prep.partyId~=party.partyId or not sameCrew(prep.members,party.members) then self:_DropPrepared(party.bayId);return nil end
+	prep.taken=true
+	local t0=os.clock();while not prep.done and os.clock()-t0<12 do task.wait(.03) end
+	if not prep.done then prep.dropped=true;return nil end
+	prep.closed=true
+	if prep.ticket then self._ownTickets[prep.ticket.id]=nil;return prep end
+	return nil
+end
 function Service:_Launch(p)
 	if RunService:IsStudio() then return false,"PublishedClientRequired" end
 	local places=require(Shared.Config.PlaceConfig);if places.GamePlaceId<=0 then return false,"GamePlaceNotConfigured" end
 	local ok,party=self._model:Launch(p.UserId);if not ok then return false,party end
 	self:_Publish()
 	task.spawn(function()
-		local ticket
-		local allocated,err=pcall(function()
-			local code,privateId=Gateway.Reserve()
-			ticket=self._directory:Create(Http:GenerateGUID(false),party.members,code,privateId)
-		end)
-		if not allocated then self._model:Recover(party.bayId,party.partyId);self:_Publish();if p.Parent==Players then self:_Feedback(p,"NetworkUnavailable")end;return end
+		local prep=self:_TakePrepared(party) -- (Dec 26) normally made during the countdown; the tries below are for when it was not
+		local ticket=prep and prep.ticket
+		-- (Nov 16, Ryan: 'connection problem in the lobby') reserving the game server or writing the ticket can
+		-- fail for a moment on Roblox's side; try up to 4 times with a short wait before giving up, and log why
+		local allocated,err=ticket~=nil,nil
+		for attempt=1,4 do
+			if allocated then break end
+			allocated,err=pcall(function()
+				local code,privateId=Gateway.Reserve()
+				ticket=self._directory:Create(Http:GenerateGUID(false),party.members,code,privateId)
+			end)
+			if allocated then break end
+			warn("[ElevatorHorror] Launch attempt "..attempt.." failed: "..tostring(err))
+			if attempt<4 then task.wait(attempt*1.5) end
+		end
+		if not allocated then
+			self._model:Recover(party.bayId,party.partyId);self:_Publish()
+			-- (Nov 16) the real reason is shown under the message too, so a live failure can be read straight off the screen
+			local why=tostring(err);why=why:match(":%d+: ([^:]+)$") or why:match(":%d+: (.+)$") or why
+			for _,id in party.members do local m=Players:GetPlayerByUserId(id);if m then self:_Feedback(m,"NetworkUnavailable");m:SetAttribute("EHPartyMessage","Connection problem ("..why:sub(1,70).."). Try again.") end end
+			return
+		end
 		local members={};for _,id in party.members do local member=Players:GetPlayerByUserId(id);if member then table.insert(members,member)end end
 		self._launches[party.partyId]={party=party,ticket=ticket,deadline=os.time()+45}
 		local sent= #members>0 and pcall(function()Gateway.Send(members,ticket)end)
@@ -248,7 +328,7 @@ end
 function Service:_CheckReturn(p)
 	if RunService:IsStudio() or p.Parent~=Players then return end
 	local ok,ticket=pcall(function()return self._directory:ForUser(p.UserId)end)
-	local offer=ok and Policy.ReturnOffer(ticket,p.UserId,os.time()) or nil
+	local offer=ok and not (ticket and self._ownTickets[ticket.id]) and Policy.ReturnOffer(ticket,p.UserId,os.time()) or nil
 	if p.Parent~=Players then return end
 	p:SetAttribute("EHReconnectAvailable",offer~=nil)
 end
@@ -261,7 +341,7 @@ function Service:_ExitBay(p)
 
 	local bay=self._environment.Model:FindFirstChild("Bay"..bayId)
 	local landing=bay and bay:FindFirstChild("ExitLanding")
-	self._countdowns[bayId]=nil
+	self._countdowns[bayId]=nil;self:_DropPrepared(bayId)
 
 	for index,memberId in party.members do
 		local left,code=self._model:Leave(memberId)
@@ -279,6 +359,58 @@ function Service:_ExitBay(p)
 				root.AssemblyAngularVelocity=Vector3.zero
 				character:PivotTo(landing.CFrame*offset)
 			end
+-- (Nov 29, Ryan: 'when I click PLAY AGAIN it should go DIRECTLY... not in the elevator... restart the whole game from
+-- the beginning') straight back down: a fresh solo run is reserved and they are sent into it the moment they land -
+-- no lift, no countdown. (Only if that can't be done does the old way below put them in a free lift, ready.)
+function Service:_PlayAgainDirect(p)
+	if RunService:IsStudio() then return false end
+	local places=require(Shared.Config.PlaceConfig);if places.GamePlaceId<=0 then return false end
+	p:SetAttribute("EHPartyMessage","Starting a new run...")
+	local ticket
+	for attempt=1,3 do
+		local ok,err=pcall(function()
+			local code,privateId=Gateway.Reserve()
+			ticket=self._directory:Create(Http:GenerateGUID(false),{p.UserId},code,privateId)
+		end)
+		if ok and ticket then break end
+		warn("[ElevatorHorror] Play again attempt "..attempt.." failed: "..tostring(err))
+		ticket=nil;task.wait(attempt)
+	end
+	if not ticket or p.Parent~=Players then return false end
+	local sent=pcall(function() Gateway.Send({p},ticket) end)
+	return sent
+end
+function Service:_PlayAgain(p)
+	if self:_PlayAgainDirect(p) then return end
+	-- (Nov 30, Ryan: 'when you click return to lobby you shouldnt be in the elevator') the lobby never puts anyone
+	-- into a lift on arrival any more: if the direct new run could not start, they stay in the lobby (where they
+	-- spawned) and can board a lift themselves.
+	p:SetAttribute("EHPartyMessage","Couldn't start a new run - board a lift to play again.")
+	if true then return end
+	local t0=os.clock()
+	while p.Parent==Players and not (p.Character and p.Character:FindFirstChild("HumanoidRootPart") and self._profiles:IsReady(p)) do
+		if os.clock()-t0>30 then return end;task.wait(.5)
+	end
+	task.wait(1.5)
+	if p.Parent~=Players or self._model:ForUser(p.UserId) then return end
+	for bay=1,4 do
+		local b=self._environment.Model:FindFirstChild("Bay"..bay);local zone=b and b:FindFirstChild("BoardingZone")
+		if zone and not self._model:Get(bay) and not self._countdowns[bay] then
+			p.Character.HumanoidRootPart.AssemblyLinearVelocity=Vector3.zero
+			p.Character:PivotTo(zone.CFrame*CFrame.new(0,1,0))
+			-- the bay's own watcher joins them (they are deep inside the boarding zone); then a crew of one, ready
+			local t1=os.clock()
+			while p.Parent==Players and not self._model:ForUser(p.UserId) and os.clock()-t1<6 do task.wait(.25) end
+			if self._model:ForUser(p.UserId)==bay then
+				local party=self._model:Get(bay)
+				pcall(function() self._model:Configure(p.UserId,1,party and party.accessMode) end)
+				pcall(function() self._model:Ready(p.UserId,true) end)
+				self:_Publish()
+			end
+			return
+		end
+	end
+end
 		end
 	end
 	return true,"Left"
@@ -301,7 +433,7 @@ function Service:Handle(p,action,payload)
 				if Policy.ReturnOffer(ticket,p.UserId,os.time())~="Rejoin" then code="SessionUnavailable";return end
 				Gateway.Send({p},ticket);ok=true;code="Launching"
 			end)
-			if not called then ok=false;code="NetworkUnavailable" end
+			if not called then ok=false;code="NetworkUnavailable";warn("[ElevatorHorror] Rejoin failed for "..p.Name) end
 			if code=="SessionUnavailable" then self:_CheckReturn(p)end
 			task.delay(5,function()self._reconnecting[p]=nil end)
 		end
@@ -329,6 +461,9 @@ function Service:Start()
 		pcall(function()
 			local data=p:GetJoinData();local d=data and data.TeleportData
 			if type(d)=="table" and type(d.notice)=="string" and #d.notice<=200 then p:SetAttribute("EHPartyMessage",d.notice)end
+			-- (Nov 26, Ryan: the death screen's PLAY AGAIN) back from a run with playAgain: straight into a free lift, crew
+			-- of one, ready - the usual 5-second departure takes them down again
+			if type(d)=="table" and d.playAgain==true then task.spawn(function() pcall(function() self:_PlayAgain(p) end) end) end
 		end)
 		task.delay(1.5,function()pcall(function()self:_CheckReturn(p)end)end)
 	end
@@ -385,6 +520,7 @@ function Service:Start()
 						partyId=party.partyId,
 						lastShown=5,
 					}
+					self:_Prepare(bay,party)
 					countdownChanged=true
 				else
 					local seconds=math.max(0,math.ceil(countdown.deadline-os.clock()))
@@ -392,13 +528,14 @@ function Service:Start()
 						countdown.lastShown=seconds
 						countdownChanged=true
 					end
-					if seconds<=0 then
+					if countdown.deadline-os.clock()<=LAUNCH_LEAD then -- (the teleport leaves while the screen goes black)
 						self._countdowns[bay]=nil
 						countdownChanged=true
 						local host=Players:GetPlayerByUserId(party.hostUserId)
 						if host and host.Parent==Players then
 							local launched,code=self:_Launch(host)
 							if not launched then
+								self:_DropPrepared(bay)
 								-- e.g. Studio (no cross-place teleports): stand the crew down instead of
 								-- restarting the countdown forever, and tell every member why.
 								for _,memberId in party.members do
@@ -407,11 +544,12 @@ function Service:Start()
 									if member then self:_Feedback(member,code) end
 								end
 							end
+						else self:_DropPrepared(bay)
 						end
 					end
 				end
 			elseif countdown then
-				self._countdowns[bay]=nil
+				self._countdowns[bay]=nil;self:_DropPrepared(bay)
 				countdownChanged=true
 			end
 

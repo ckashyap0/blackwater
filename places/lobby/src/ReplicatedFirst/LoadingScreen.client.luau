@@ -26,25 +26,35 @@ task.defer(function()
  if arriving then arriving:Destroy() end
 end)
 local t0=os.clock();local fadeAt
-local function ready()
- if not game:IsLoaded() then return false end
- local env=workspace:FindFirstChild('Runtime') and workspace.Runtime:FindFirstChild('LobbyEnvironment')
- local root=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
- return env~=nil and root~=nil
+-- The spawn area can be playable before unrelated lobby content finishes replicating.
+local function ready(world,p,elapsed)
+ local runtime=world:FindFirstChild("Runtime")
+ local env=runtime and runtime:FindFirstChild("LobbyEnvironment")
+ local character=p.Character
+ local root=character and character:FindFirstChild("HumanoidRootPart")
+ if not (env and root and world.CurrentCamera and character:IsDescendantOf(world)) then return false end
+ local shell=env:FindFirstChild("Architecture")
+ local spawnPoint=env:FindFirstChild("LobbySpawn")
+ if not (spawnPoint and shell and shell:FindFirstChildWhichIsA("BasePart",true)) then return false end
+ local subject=world.CurrentCamera.CameraSubject
+ return (subject and subject:IsDescendantOf(character)) or elapsed>=3
 end
+local framesReady=0
 local conn
 conn=RunService.RenderStepped:Connect(function()
  local now=os.clock()
- scale.Scale=math.clamp(gui.AbsoluteSize.X/420,.7,1.25)
+ scale.Scale=1.25*math.max(math.min(gui.AbsoluteSize.X/1280,gui.AbsoluteSize.Y/720),.75)
  status.Text=FRAMES[((math.floor((now-t0)/STEP)+2)%#FRAMES)+1]
- -- stay up a moment once everything is in, so the world has drawn before it shows
- if not fadeAt and now-t0>.8 and ready() then fadeAt=now+.35 end
- if not fadeAt and now-t0>30 then fadeAt=now end
- if fadeAt and now>=fadeAt then
-  local u=math.clamp((now-fadeAt)/.45,0,1);u=u*u*(3-2*u)
+ if not fadeAt then
+  local elapsed=now-t0
+  framesReady=ready(workspace,player,elapsed) and framesReady+1 or 0
+  if framesReady>=2 or elapsed>=30 then fadeAt=now end
+ end
+ if fadeAt then
+  local u=math.clamp((now-fadeAt)/.18,0,1);u=u*u*(3-2*u)
   for o,base in words do o.TextTransparency=base+(1-base)*u end
-  local b=math.clamp((now-fadeAt-.35)/.6,0,1);b=b*b*(3-2*b)
+  local b=math.clamp((now-fadeAt-.06)/.26,0,1);b=b*b*(3-2*b)
   back.BackgroundTransparency=backBase+(1-backBase)*b
-  if now-fadeAt>1 then conn:Disconnect();gui:Destroy() end
+  if now-fadeAt>=.32 then conn:Disconnect();gui:Destroy() end
  end
 end)

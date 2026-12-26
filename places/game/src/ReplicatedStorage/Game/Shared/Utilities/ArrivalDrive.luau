@@ -375,7 +375,9 @@ function M.Play(opts)
  local gui,black=newScreen(player,'ArrivalDrive')
  -- (Nov 4) the look is authored in StarterGui.ArrivalText (Line, SkipPrompt): same font and fixed size as the talk
  -- box; a long line wraps onto the next line, still centred (never shrinks)
- local tpl=player:WaitForChild('PlayerGui'):WaitForChild('ArrivalText',5) or game.StarterGui:FindFirstChild('ArrivalText')
+ -- (Dec 26, Ryan: 'fix the UI scaling on all devices for the starting text') copied from StarterGui, never from PlayerGui: the
+ -- PlayerGui one is already fitted to this screen (UiScaleController), and a copy of it was fitted a second time (wider than a phone)
+ local tpl=game.StarterGui:FindFirstChild('ArrivalText') or player:WaitForChild('PlayerGui'):WaitForChild('ArrivalText',5)
  local lines,sched={},{}
  for i=1,#M.Lines do
   local l=tpl.Line:Clone();l.Name='Line'..i;l.Text='';l.Parent=gui
@@ -489,7 +491,7 @@ function M.Play(opts)
    doneAt=os.clock()
    local net=game.ReplicatedStorage.Game:FindFirstChild('Network');local r=net and net:FindFirstChild('ArrivalTextDone')
    -- The intro already gave preloading time. Bound any remaining pause after the last line.
-   local deadline=math.min(workspace:GetServerTimeNow()+3,t0+38)
+   local deadline=math.min(workspace:GetServerTimeNow()+6,t0+38) -- (Dec 26: 6, was 3; the loading card no longer waits up to 10 s before this)
    task.spawn(function()
     if player:GetAttribute('EHWarmReady')~=true then
      -- (Dec 25, Ryan: 'the loading screen shouldnt appear after i press skip') it only stays black for a moment, no card

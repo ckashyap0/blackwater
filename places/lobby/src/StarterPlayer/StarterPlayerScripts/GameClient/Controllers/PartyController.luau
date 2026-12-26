@@ -67,8 +67,8 @@ function Controller:_BuildFade()
 	end
 	self._fadeBlack=self._fade:WaitForChild("Black").BackgroundTransparency
 end
--- same sizing rule as the Game loading screen: scale the card with the screen width
-local function cardScale(width)return math.clamp(width/420,.7,1.25)end
+-- same sizing rule as the Game loading screen (Dec 26): the same share of every screen, with a floor for phones
+local function cardScale(v)return 1.25*math.max(math.min(v.X/1280,v.Y/720),.75)end
 local DOTS={'Loading.  ','Loading.. ','Loading...'}
 function Controller:_TeleportCard()
 	local copy=self._fade:Clone();copy.Enabled=true
@@ -94,9 +94,9 @@ function Controller:_StepFade(dt)
 		if party.state~="Open" then target=1
 		elseif departAt then target=math.clamp((now-(departAt-FADE_LEAD))/FADE_LEAD,0,1) end
 	end
-	local width=self._fade.AbsoluteSize.X
-	if width<=0 and workspace.CurrentCamera then width=workspace.CurrentCamera.ViewportSize.X end
-	self._fadeScale.Scale=cardScale(width)
+	local size=self._fade.AbsoluteSize
+	if size.X<=0 and workspace.CurrentCamera then size=workspace.CurrentCamera.ViewportSize end
+	self._fadeScale.Scale=cardScale(size)
 	if target>=1 and not self._blackSince then
 		self._blackSince=os.clock()
 		pcall(function()TeleportService:SetTeleportGui(self:_TeleportCard())end)

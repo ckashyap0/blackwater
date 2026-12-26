@@ -18,10 +18,12 @@ local template=script:WaitForChild('BlackwaterLoading')
 local gui=template:Clone()
 -- any trip out of here (back to the lobby, or being sent back because this isn't your descent)
 -- shows this card instead of Roblox's default teleport screen
+-- (Dec 26, Ryan) the card keeps its share of the screen on every device (as on a 1280x720 window), with a floor for phones
+local function cardScale(v)return 1.25*math.max(math.min(v.X/1280,v.Y/720),.75) end
 local function card()
  local c=template:Clone();c.Panel.Status.Text='Loading...'
- local w=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.X or 420
- local s=c.Panel:FindFirstChildOfClass('UIScale');if s then s.Scale=math.clamp(w/420,.7,1.25) end
+ local v=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280,720)
+ local s=c.Panel:FindFirstChildOfClass('UIScale');if s then s.Scale=cardScale(v) end
  return c
 end
 pcall(function()TeleportService:SetTeleportGui(card())end)
@@ -72,7 +74,7 @@ conn=RunService.RenderStepped:Connect(function()
  end
  local now=os.clock()
  -- small screens: shrink the panel to fit
- local w=gui.AbsoluteSize.X;scale.Scale=math.clamp(w/420,.7,1.25)
+ scale.Scale=cardScale(gui.AbsoluteSize)
  -- starts on 'Loading...', the same text the lobby's teleport card was showing
  status.Text=FRAMES[((math.floor((now-t0)/STEP)+2)%#FRAMES)+1]
  if not fadeAt and player:GetAttribute('EHArrivalReady')==true then
