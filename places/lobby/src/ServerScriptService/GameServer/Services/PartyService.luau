@@ -359,6 +359,7 @@ function Service:_ExitBay(p)
 				root.AssemblyAngularVelocity=Vector3.zero
 				character:PivotTo(landing.CFrame*offset)
 			end
+		end
 	end
 	return true,"Left"
 end
@@ -414,7 +415,6 @@ function Service:_PlayAgain(p)
 		end
 	end
 end
-		end
 function Service:Handle(p,action,payload)
 	if not self._active or self._environment.Role~="Lobby" or not self._profiles:IsReady(p) then return false,"Unavailable" end
 	local ok,code
