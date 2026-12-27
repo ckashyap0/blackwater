@@ -27,7 +27,7 @@ local function screenSize()
  if v and v.X>=200 and v.Y>=120 then lastSize=v end
  return lastSize
 end
-local function cardScale(v)return 1.25*math.max(math.min(v.X/1280,v.Y/720),.75) end
+local function cardScale(v)return math.min(1.5*math.max(math.min(v.X/1280,v.Y/720),.75),v.X*.92/340) end -- (Dec 27, Ryan: 20% bigger; never wider than the screen)
 local function card()
  local c=template:Clone();c.Panel.Status.Text='Loading...'
  local v=screenSize() or Vector2.new(1280,720)
@@ -57,7 +57,7 @@ local FRAMES={'Loading.  ','Loading.. ','Loading...'}
 local arriving;pcall(function()arriving=TeleportService:GetArrivingTeleportGui()end)
 do
  local v=screenSize();local p=arriving and arriving:FindFirstChild('Panel');local s=p and p:FindFirstChildOfClass('UIScale')
- scale.Scale=v and cardScale(v) or s and s.Scale or 1.25
+ scale.Scale=v and cardScale(v) or s and s.Scale or 1.5
 end
 gui.Parent=player:WaitForChild('PlayerGui')
 pcall(function()ReplicatedFirst:RemoveDefaultLoadingScreen()end)
@@ -107,12 +107,12 @@ conn=RunService.RenderStepped:Connect(function()
  -- (180 s, was 90: as long as the server lets you load, SessionService LOAD_GRACE)
  if not fadeAt and now-t0>180 then fadeAt=now end
  if fadeAt then
-  local u=math.clamp((now-fadeAt)/.2,0,1);u=u*u*(3-2*u)
+  local u=math.clamp((now-fadeAt)/.45,0,1);u=u*u*(3-2*u)
   for o,base in words do o.TextTransparency=base+(1-base)*u end
   for o,base in lines do o.BackgroundTransparency=base+(1-base)*u end
   -- the black stays a moment longer so the eyes open out of the same black
-  back.BackgroundTransparency=backBase+(1-backBase)*math.clamp((now-fadeAt-.2)/.1,0,1)
-  if now-fadeAt>.32 then conn:Disconnect();gui:Destroy() end
+  back.BackgroundTransparency=backBase+(1-backBase)*math.clamp((now-fadeAt-.45)/.2,0,1)
+  if now-fadeAt>.7 then conn:Disconnect();gui:Destroy() end
  end
 end)
 -- (Dec 22) STILL LOADING after the opening lines (ArrivalDrive sets EHWarmHold while it waits in the black for the yard):

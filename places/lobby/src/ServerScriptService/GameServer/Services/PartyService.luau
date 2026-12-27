@@ -9,7 +9,7 @@ local Model=require(script.Parent.Parent.Data.PartyModel)
 local Policy=require(script.Parent.Parent.Data.SessionPolicy)
 local Directory=require(script.Parent.Parent.Data.SessionDirectory)
 local Gateway=require(script.Parent.Parent.Data.TeleportGateway)
-local LAUNCH_LEAD=.9 -- the same as FADE_LEAD in PartyController
+local LAUNCH_LEAD=0 -- (Dec 27, Ryan: 'it should depart at 0 not 01') the lift leaves when the countdown is at 0, never before
 local Service={};Service.__index=Service
 function Service.new()
 	return setmetatable({
@@ -537,7 +537,7 @@ function Service:Start()
 						countdown.lastShown=seconds
 						countdownChanged=true
 					end
-					if countdown.deadline-os.clock()<=LAUNCH_LEAD then -- (the teleport leaves while the screen goes black)
+					if countdown.deadline-os.clock()<=LAUNCH_LEAD then
 						self._countdowns[bay]=nil
 						countdownChanged=true
 						local host=Players:GetPlayerByUserId(party.hostUserId)

@@ -17,7 +17,7 @@ local function screenSize()
  if v and v.X>=200 and v.Y>=120 then lastSize=v end
  return lastSize
 end
-local function cardScale(v)return 1.25*math.max(math.min(v.X/1280,v.Y/720),.75) end
+local function cardScale(v)return math.min(1.5*math.max(math.min(v.X/1280,v.Y/720),.75),v.X*.92/340) end -- (Dec 27, Ryan: 20% bigger; never wider than the screen)
 local gui=script:WaitForChild('BlackwaterLoading'):Clone()
 local back=gui:WaitForChild('Black')
 local panel=gui:WaitForChild('Panel')
@@ -32,7 +32,7 @@ local STEP=.45
 local arriving;pcall(function()arriving=TeleportService:GetArrivingTeleportGui()end)
 do
  local v=screenSize();local p=arriving and arriving:FindFirstChild('Panel');local s=p and p:FindFirstChildOfClass('UIScale')
- scale.Scale=v and cardScale(v) or s and s.Scale or 1.25
+ scale.Scale=v and cardScale(v) or s and s.Scale or 1.5
 end
 gui.Parent=player:WaitForChild('PlayerGui')
 pcall(function()ReplicatedFirst:RemoveDefaultLoadingScreen()end)
@@ -40,29 +40,16 @@ pcall(function()ReplicatedFirst:RemoveDefaultLoadingScreen()end)
 task.delay(.1,function() if arriving then arriving:Destroy() end end)
 local t0=os.clock();local fadeAt
 -- The spawn area can be playable before unrelated lobby content finishes replicating.
--- (Dec 27, Ryan: 'as short as possible') your avatar no longer holds the screen up: once the room is here it is shown from where
--- the camera will be, and the camera is handed over the moment your character stands there.
-local view
-local function frame(env)
- local cam,at=workspace.CurrentCamera,env.LobbySpawn.CFrame
- local eye=at.Position+Vector3.new(0,5,0)
- cam.CameraType=Enum.CameraType.Scriptable;cam.CFrame=CFrame.lookAt(eye-at.LookVector*12+Vector3.new(0,2.5,0),eye);view=cam
-end
-local function handOver()
- local cam=view;view=nil
- if cam and cam.CameraType==Enum.CameraType.Scriptable then cam.CameraType=Enum.CameraType.Custom end
-end
+-- (Dec 27, Ryan: 'let it play out') the screen stays until the room is here AND your character stands in it
 local function ready(world,p,elapsed)
  local runtime=world:FindFirstChild("Runtime")
  local env=runtime and runtime:FindFirstChild("LobbyEnvironment")
  local character=p.Character
  local root=character and character:FindFirstChild("HumanoidRootPart")
- if not (env and world.CurrentCamera) then return false end
+ if not (env and root and world.CurrentCamera and character:IsDescendantOf(world)) then return false end
  local shell=env:FindFirstChild("Architecture")
  local spawnPoint=env:FindFirstChild("LobbySpawn")
  if not (spawnPoint and shell and shell:FindFirstChildWhichIsA("BasePart",true)) then return false end
- if not (root and character:IsDescendantOf(world)) then frame(env);return true end
- handOver()
  local subject=world.CurrentCamera.CameraSubject
  return (subject and subject:IsDescendantOf(character)) or elapsed>=1
 end
@@ -84,14 +71,5 @@ conn=RunService.RenderStepped:Connect(function()
   local b=math.clamp((now-fadeAt-.06)/.26,0,1);b=b*b*(3-2*b)
   back.BackgroundTransparency=backBase+(1-backBase)*b
   if now-fadeAt>=.32 then conn:Disconnect();gui:Destroy() end
- end
-end)
--- shown before your character was there: the camera goes to it as soon as it is
-task.spawn(function()
- while not fadeAt do task.wait() end
- while view do
-  local c=player.Character;local h=c and c:FindFirstChildOfClass('Humanoid')
-  if h and c:FindFirstChild('HumanoidRootPart') and c:IsDescendantOf(workspace) then view.CameraSubject=h;handOver() end
-  RunService.RenderStepped:Wait()
  end
 end)
