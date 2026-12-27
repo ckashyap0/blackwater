@@ -174,7 +174,10 @@ function Floor:_Publish()
  elseif st=='Samples' then
   if self._tapCount<NEED then for _,i in TAPS do if not self._taps[i] then table.insert(targets,'SampleTap'..i) end end
   else targets={'Analyser'} end
- elseif st=='Beds' then for _,i in self._order do if not self._beds[i] then table.insert(targets,'BedStand'..i) end end
+ elseif st=='Beds' then 
+  -- (Dec 27) the board first: once someone has been to it, every filter still open is outlined. Which one is next is only on
+  -- the board. A wrong one sends the outline back to the board
+  if not self._boardRead then targets={'BedBoard'} else for i=1,6 do if table.find(self._order,i) and not self._beds[i] then table.insert(targets,'BedStand'..i) end end end
  elseif st=='Filter4' then targets={'F4Wheel'}
  elseif st=='Power' then for i=1,4 do if not self._breakers[i] then table.insert(targets,'Breaker'..i) end end
  elseif st=='Bypass' then
@@ -331,6 +334,30 @@ function Floor:_HatchStep()
  if covered~=self._wasHatchCovered then self._wasHatchCovered=covered;self:_Publish() end
 end
 local HIDE_IN={Samples=true,Beds=true,Filter4=true,Power=true,Bypass=true}
+-- (Dec 27) the wrong filter: the lever does not take, it clanks, and the outline goes back to the board. Nothing you have shut opens
+function Floor:_WrongBed(player,i)
+ self._boardRead=false;self._boardAt=nil
+ self:_Toast(player,Config.Text.WrongBed);self.Model:SetAttribute('WrongBedAt',self:_Now());self:_Beat('BedWrong')
+ self:_Noise((Ref(self.Model,'BedStand'..i) or Ref(self.Model,'BedBoard')).Position,.7);self:_Publish()
+end
+local BOARD_NEAR=13
+function Floor:_BoardStep()
+ if self._stage~='Beds' or self._boardRead then return end
+ local b=Ref(self.Model,'BedBoard');if not b then self._boardRead=true;return self:_Publish() end
+ for _,p in Players:GetPlayers() do
+  local r=rootOf(p)
+  if r and p:GetAttribute('EHLifeState')=='Alive' then
+   local d=b.Position-r.Position;local flat=Vector3.new(d.X,0,d.Z)
+   -- in front of it and turned to it for a moment
+   if d.Magnitude<BOARD_NEAR and flat.Magnitude>.1 and r.CFrame.LookVector:Dot(flat.Unit)>.45 then
+    self._boardAt=self._boardAt or os.clock()
+    if os.clock()-self._boardAt>.8 then self._boardRead=true;self:_Publish() end
+    return
+   end
+  end
+ end
+ self._boardAt=nil
+end
 local HUNTING={Telegraph=true,Drop=true,Hunt=true,Search=true}
 function Floor:HideAllowed()
  -- (R60 A11) while he can come: the two hunt stages, or a hunt that is still running
@@ -469,7 +496,8 @@ function Floor:Prepare(context)
  m:SetAttribute('Stage','Arrival');m:SetAttribute('ExtractFanAt',nil);m:SetAttribute('FumesActive',true);m:SetAttribute('HallPower',1)
  -- the running filters (Filter 4 is out of service: it overflows later)
  self._order=table.clone(Config.Beds.Running)
- -- (Dec 25, Ryan) any order: every open filter is outlined, there is no wrong one
+ -- (Dec 27, Ryan: 'have the filters go back in order by looking at the board') a new order every round, written on the board
+ for i=#self._order,2,-1 do local j=self._rng:NextInteger(1,i);self._order[i],self._order[j]=self._order[j],self._order[i] end
  m:SetAttribute('BedOrder',table.concat(self._order,','))
  -- (R45) black water: the reaches, the lure lamps (the near dosing work lamp starts lit)
  self._water=BlackWater.new(m);self._water:Prepare(context)
@@ -561,6 +589,7 @@ function Floor:Prepare(context)
   job('BW3Tap'..i,'SampleTap'..i,'TAKE SAMPLE',{holdDuration=Config.Holds.Sample},
    function()if not at('Samples') or self._taps[i] then return false,'Unavailable' end;return true end,
    function(player)
+    if self._windows and not self._windows:Passed('Jar'..i) then return self._windows:Open(player,'Jar'..i) end -- (R69) turn the bottle in the light first
     self._taps[i]=player.UserId;self._tapCount+=1
     m:SetAttribute('Tap'..i..'At',self:_Now())
     self:_Noise(pos('SampleTap'..i),.25)
@@ -574,10 +603,12 @@ function Floor:Prepare(context)
    self._analyse={progress=0,started=os.clock()};m:SetAttribute('AnalyseStartedAt',self:_Now())
    self:_Publish();return true,'Started'
   end)
- -- 3 beds: a lever pull per running stand, in any order
+ -- 3 beds: a lever pull per running stand, in the order on the board (Dec 27)
  for i=1,6 do
   if i~=4 then
    stepJob('BW3Bed'..i,'BedStand'..i,'Beds',{steps=1,spin=true,firstLabel='SHUT FILTER',
+    check=function(j,phase)if phase=='land' and self._order[self._bedIdx]~=i then return 'WrongBed' end end,
+    kick=function(j,player)self:_WrongBed(player,i);return 0 end,
     done=function()
      self:_Noise(pos('BedStand'..i),.35)
      self._beds[i]=true;self._bedIdx+=1;m:SetAttribute('Bed'..i..'ShutAt',self:_Now())
@@ -647,11 +678,14 @@ function Floor:Prepare(context)
  for _,l in {{'HatchClimbTop','CLIMB DOWN',true},{'HatchClimbBottom','CLIMB UP',false}} do
   local target=Ref(m,l[1])
   if target then
-   context.RegisterInteraction({interactionId='BW3'..l[1],target=target,interactionType='Panel',label=l[2],holdDuration=.2,quick=true,requiresLineOfSight=false,allowedRunPhases={FloorActive=true},
+   target:SetAttribute('EHAimAssist',1.4) -- (Dec 27) looking roughly at the hatch is enough
+   context.RegisterInteraction({interactionId='BW3'..l[1],target=target,interactionType='Panel',label=l[2],holdDuration=.05,quick=true,requiresLineOfSight=false,allowedRunPhases={FloorActive=true},
     canUse=function(player)
-     if self._state~='Active' or self:InCut() or LG.Busy(player) or player:GetAttribute('EHHiding') then return false,'Unavailable' end
+     -- (Dec 27, Ryan: 'sometimes it doesn't work, this should NEVER happen') it also works once the floor is done (it used to
+     -- go dead then, with people still in the chamber) and in a cut; a plain tap is enough
+     if self._state=='Stopped' or LG.Busy(player) or player:GetAttribute('EHHiding') then return false,'Unavailable' end
      local r=rootOf(player);if not r then return false,'Unavailable' end
-     return (r.Position.Y>target.Position.Y-4 and r.Position.Y<target.Position.Y+7),'Unavailable'
+     return true
     end,
     complete=function(player)
      local r=rootOf(player);local h=player.Character and player.Character:FindFirstChildOfClass('Humanoid')
@@ -662,8 +696,9 @@ function Floor:Prepare(context)
      local x,z=top.X,top.Z
      local function at(yy,zz,back)return CFrame.lookAlong(Vector3.new(x,yy,zz),Vector3.new(0,0,back and -1 or 1)) end
      local off=top.Y-Config.Ladder.TopAt
-     local down={at(fT+off+y,z,false),at(fB+off+y,z,false),at(fB+off+y,z-1.6,true)}
-     local up={at(fB+off+y,z,false),at(fT+off+y+.6,z,false),at(fT+off+y,z-3.6,true)}
+     -- (Dec 27, Ryan) you face the ladder the whole way and still do when you let go: you back off it, no turning round
+     local down={at(fT+off+y,z,false),at(fB+off+y,z,false),at(fB+off+y,z-1.6,false)}
+     local up={at(fB+off+y,z,false),at(fT+off+y+.6,z,false),at(fT+off+y,z-3.6,false)}
      return LG.Go(player,{kind='ladder',seconds=Config.Ladder.Seconds,points=l[3] and down or up}),'Climbed'
     end})
   end
@@ -749,7 +784,7 @@ function Floor:_Step(dt)
  if self._water and self._stage=='Lift' then
   if not self._waterStopped then self._waterStopped=true;pcall(function()self._water:Stop()end) end
  elseif self._water then self._water:Step(dt) end
- self:_DosingStep();self:_F4Step();self:_HatchStep();self:_ChamberStep();self:_PayoffStep();self:_HideStep();self:_FinishStep(dt)
+ self:_DosingStep();self:_F4Step();self:_HatchStep();self:_ChamberStep();self:_PayoffStep();self:_HideStep();self:_BoardStep();self:_FinishStep(dt)
  -- the analyser runs while someone stands close to it
  local a=self._analyse
  if a and self._stage=='Samples' then

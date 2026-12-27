@@ -88,7 +88,7 @@ local function begin(p, text)
 	if d.k ~= 'ladder' then sound('creak', root.Position, .35, 1.7) end
 	active[p] = g
 end
-local function step(g)
+local function step(g, dt)
 	local u = (os.clock() - g.t0) / g.d
 	if u >= 1 or not g.root.Parent then finish(g.p) return end
 	local pts, v, yaw = g.pts, nil, nil
@@ -118,7 +118,16 @@ local function step(g)
 		if u > SHUT_AT and g.step ~= 1 then g.step = 1 sound('clunk', v, .3, 1.35) end
 	end
 	g.root.CFrame = CFrame.new(v) * CFrame.Angles(0, yaw, 0)
-	if g.p == me then -- your view turns with the body; you can still look up and down
+	if g.p == me and g.k == 'ladder' then -- (Dec 27, Ryan: 'don't turn around instantly') your view eases to the rungs while you take hold, then it is yours
+		local cam, t = workspace.CurrentCamera, os.clock() - g.t0
+		if cam and t < .6 then
+			local look = cam.CFrame.LookVector
+			local flat = math.sqrt(look.X * look.X + look.Z * look.Z)
+			local now = math.atan2(-look.X, -look.Z)
+			local y = turn(now, pts[2].y, 1 - math.exp(-7 * math.min(dt or 1 / 60, .05)))
+			cam.CFrame = CFrame.lookAlong(cam.CFrame.Position, Vector3.new(-math.sin(y) * flat, look.Y, -math.cos(y) * flat))
+		end
+	elseif g.p == me then -- your view turns with the body; you can still look up and down
 		local cam = workspace.CurrentCamera
 		if cam then
 			local look = cam.CFrame.LookVector
@@ -140,9 +149,9 @@ function M.Start(scope)
 	for _, p in Players:GetPlayers() do watch(p) end
 	scope:Add(Players.PlayerAdded:Connect(watch))
 	scope:Add(Players.PlayerRemoving:Connect(function(p) active[p] = nil if conns[p] then conns[p]:Disconnect() conns[p] = nil end end))
-	RunService:BindToRenderStep('BWGlide', Enum.RenderPriority.Camera.Value - 1, function()
+	RunService:BindToRenderStep('BWGlide', Enum.RenderPriority.Camera.Value - 1, function(dt)
 		for p, g in active do
-			if (p:GetAttribute("EHLifeState") or "Alive") ~= "Alive" then finish(p) else step(g) end
+			if (p:GetAttribute("EHLifeState") or "Alive") ~= "Alive" then finish(p) else step(g, dt) end
 		end
 	end)
 	scope:Add(function() RunService:UnbindFromRenderStep('BWGlide') for p in active do finish(p) end for _, c in conns do c:Disconnect() end end)

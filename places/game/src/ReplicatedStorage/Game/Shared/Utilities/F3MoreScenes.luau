@@ -8,6 +8,8 @@
 --   Ladder   down in the bypass: he comes down the ladder head first while your back is turned
 --   Friend   (two or more) he stands right behind your friend. Only you see him. His hand comes up to his mouth
 --   Locker   you are hiding. There is a second breath in there with you
+-- (R69, Ryan: 'having him just stare at you for a long time isn't scary, we need his quick witted actions') the moment you have
+-- seen him he DOES something, inside half a second, and it is over. Nobody stands and stares.
 -- His hands are always ON things (F3Figure:Arm). He moves in short bursts and stops dead; his head goes over in two ticks.
 local Players = game:GetService('Players')
 local RunService = game:GetService('RunService')
@@ -177,30 +179,29 @@ function M.Install(X, H)
 			local on = lookingAt(top - V(0, 2.5, 0), .84)
 			if on then seen += dt end
 			Pulse.Near('scene', 24, .3) Pulse.From(stand, .3)
-			if seen > 1.1 and not off then -- you have seen him. The water stops by itself
+			if seen > .4 and not off then -- you have seen him. The water stops by itself
 				off = t
 				for _, e in water do e.Enabled = false end
 				if rain then Fear.FadeOut(rain, .12) end
 				Fear.Cue('metal', { id = STEEL, at = top, vol = .8, speed = 1.5, near = 13, life = 1, muffle = false, exact = true })
 				for k = 0, 4 do task.delay(.5 + k * .62, function() if not c.dead then Fear.Cue('drip', { at = stand, vol = 1.5, near = 13, life = 1.2, muffle = false }) end end) end
 			end
-			local a = off and t - off - 1.3 or -1
-			if a > 0 and not turned then turned = t Noise.Play('Joints', top - V(0, 1.6, 0), 1.7) task.delay(.95, function() if not c.dead then Noise.Play('Joints', top - V(0, 1.6, 0), 2, .8) end end) end
+			local a = off and t - off - .55 or -1
+			if a > 0 and not turned then turned = t Noise.Play('Joints', top - V(0, 1.6, 0), 1.7) task.delay(.32, function() if not c.dead then Noise.Play('Joints', top - V(0, 1.6, 0), 2, .8) end end) end
 			-- his shoulder, a stop, and all the way
-			local turn = a > 0 and (62 * F.Smooth(a / .22) + 84 * F.Smoother((a - .95) / .5)) or 0
+			local turn = a > 0 and (62 * F.Smooth(a / .12) + 84 * F.Smooth((a - .34) / .14)) or 0
 			put(turn, 1 - .75 * F.Smooth(a / .5))
-			him:Face({ stare = 1, grin = .5 * F.Smooth((a - 1.3) / .5) }, F.Smooth(a / .3))
-			return a > 2.7
+			him:Face({ stare = 1, grin = F.Smooth((a - .4) / .12) }, F.Smooth(a / .12))
+			return a > .72
 		end) then return false end
 		if not turned then return true end
 		Pulse.Kick(.9)
-		if not c:dip(.95, function() c:gone(him) end, .5) then return false end
-		-- wet prints from where he stood to where you are
+		-- the lamps drop for a blink and he is off the plate. What you hear, and what the floor shows, runs at you and stops
+		if not c:dip(.95, function() c:gone(him) end, .18) then return false end
 		local p, side = stand, 1
 		local face = unit(root().Position - stand)
 		local n = math.clamp(math.floor(((flat(root().Position) - flat(stand)).Magnitude - 3) / 2.4), 1, 5)
-		for k = 1, n do p = p + face * 2.4 side = -side print_(p, face, side, 20) end
-		if not c:wait(.7) then return false end
+		for k = 1, n do p = p + face * 2.4 side = -side wetStep(p, face, side, .55 + .12 * k) if not c:wait(.13) then return false end end
 		wetStep(p + face * 1.2, face, -side, 1)
 		return c:wait(1.2) or true
 	end
@@ -238,14 +239,15 @@ function M.Install(X, H)
 			local t = os.clock() local dt = t - last last = t
 			local a = t - t0
 			-- a hand, the other hand, then slowly the head between them, only as far as his eyes
-			local up = F.Smoother((a - 1.5) / 1.5)
-			local sink = down and F.Smoother((t - down) / 1.1) or 0
-			local grip = down and 1 - F.Smooth((t - down - 1) / .5) or 1 -- (the hands go last)
+			local up = F.Smoother((a - 1.05) / .7)
+			local sink = down and F.Smooth((t - down) / .3) or 0
+			local grip = down and 1 - F.Smooth((t - down - .16) / .16) or 1 -- (the hands go last)
 			local feet = inside + V(0, -7.55 + 1.66 * up - 3.2 * sink, 0)
-			him:Pose('S1'):Turn('UpperTorso', 'X', -7):Turn('Head', 'X', -9 * up + 12 * sink):Turn('Head', 'Z', tilt0 and ticks(t - tilt0, 24) * (1 - sink) or 0)
-			him:Place(CFrame.lookAlong(feet, out))
+			him:Pose('S1'):Turn('UpperTorso', 'X', -7):Turn('Head', 'X', -9 * up + 12 * sink):Turn('Head', 'Z', tilt0 and 24 * F.Smooth((t - tilt0) / .1) * (1 - sink) or 0)
+			local lunge = tilt0 and F.Smooth((t - tilt0) / .12) * (1 - sink) or 0
+			him:Place(CFrame.lookAlong(feet + out * .7 * lunge + V(0, 1.1 * lunge, 0), out))
 			local face = unit(cam().CFrame.Position - rim)
-			for name, s in { Left = 1, Right = -1 } do
+			for name, s in { Left = -1, Right = 1 } do
 				local start = name == 'Left' and 0 or .62
 				local k = F.Smooth((a - start) / .16)
 				if a > start + .13 and not slap[name] then
@@ -254,20 +256,22 @@ function M.Install(X, H)
 					Noise.Palm(h, 1.1, .78) Pulse.Kick(.55)
 				end
 				local on = rim + along * (s * out.X * 1.15) + V(0, .3 + .7 * (1 - k), 0) - out * (.12 + .5 * (1 - k))
+				-- the grab: his near hand comes off the rim and at you, over the wheel, and is gone again
+				if name == 'Right' and tilt0 then local g = F.Smooth((t - tilt0) / .11) * (1 - sink) on = on:Lerp(rim + out * 1.9 + along * (s * out.X * .5) + V(0, 1.05, 0), g) end
 				him:Arm(name, on:Lerp(on - out * 1.4 - V(0, 1.6, 0), 1 - grip * k), (V(0, .3, 0) - out * .6 + along * (s * out.X * .9)).Unit, (out + V(0, -.5, 0)).Unit, 1, V(0, -1, 0) - out * .4)
 			end
 			him:Look(cam().CFrame.Position, up * (1 - sink), 35)
 			local head = him:Head().Position
 			him.light.CFrame = CFrame.new(rim + face * 2.6 + V(0, 1.6, 0))
 			him.lamp.Brightness = 1.5 * F.Smooth(a / .5) * (1 - .9 * sink)
-			him:Face({ stare = 1 }, up)
+			him:Face(tilt0 and { roar = 1 } or { stare = 1 }, up)
 			Pulse.Near('scene', 12, .3) Pulse.From(rim, .3)
 			if up > .7 and not down then
 				if lookingAt(head, .8) then seen += dt end
-				if seen > .5 and not tilt0 then tilt0 = t Noise.Play('Joints', head, 1.3) end
-				if (tilt0 and t - tilt0 > 2.1) or a > 9 then down = t Fear.Cue('water', { id = 'rbxassetid://9117644077', at = inside, vol = 4, startAt = .3, near = 12, life = 3, muffle = false, exact = true }) end
+				if seen > .16 and not tilt0 then tilt0 = t Noise.Play('Hiss', head, 1.9) Pulse.Kick(1) end
+				if (tilt0 and t - tilt0 > .42) or a > 5 then down = t Fear.Cue('water', { id = 'rbxassetid://9117644077', at = inside, vol = 4, startAt = .3, near = 12, life = 3, muffle = false, exact = true }) end
 			end
-			if down and t - down > 1.7 then break end
+			if down and t - down > .5 then break end
 			RunService.RenderStepped:Wait()
 		end
 		c:gone(him)
@@ -337,9 +341,9 @@ function M.Install(X, H)
 			Pulse.Near('scene', math.max(30 - 2.4 * n, 11), .3) Pulse.From(V(x, y, plane), .3)
 			local watching = lookingAt(him:Head().Position, .72)
 			if watching then seen += dt end
-			if freeze and seen > .95 and t - freeze > .8 then break end
+			if freeze and seen > .3 and t - freeze > .22 then break end
 			-- you never looked: he is there, he breathes, and when you do look the ladder is empty
-			if freeze and t - freeze > 5 then
+			if freeze and t - freeze > 3 then
 				Noise.Play('Breath', him:Head().Position, 2.4) if not c:wait(1.2) then return false end
 				return c:dip(.8, function() c:gone(him) end)
 			end
@@ -408,14 +412,22 @@ function M.Install(X, H)
 			local t = os.clock() local dt = t - last last = t
 			local on = lookingAt(g + V(0, 5, 0), .8)
 			if on then seen += dt end
-			if seen > .9 and not up then up = t Noise.Play('Clicks', nil, .7) end
-			pose(up and F.Smoother((t - up) / .9) or 0, up and ticks(t - up - .9, -16) or 0)
+			if seen > .3 and not up then up = t Noise.Play('Clicks', nil, .7) end
+			pose(up and F.Smooth((t - up) / .2) or 0, up and -16 * F.Smooth((t - up - .3) / .08) or 0)
 			Pulse.Near('scene', 20, .3)
 			-- your friend walked off, you looked away, or he has made his point
-			return (q.Position - start).Magnitude > 2.5 or (seen > .4 and not on) or (up and t - up > 2.4)
+			return (q.Position - start).Magnitude > 2.5 or (seen > .4 and not on) or (up and t - up > .95)
 		end)
 		if c.dead then return false end
-		return c:dip(.7, function() c:gone(him) end)
+		-- he ducks down behind them, quick, and that is all
+		local t0 = os.clock()
+		while os.clock() - t0 < .16 do
+			if not c:ok() then return false end
+			local u = (os.clock() - t0) / .16
+			him:Mix('S2', 'U1', u):Place(CFrame.lookAlong(g + unit(g - cam().CFrame.Position) * .8 * u, unit(cam().CFrame.Position - g)))
+			RunService.RenderStepped:Wait()
+		end
+		return c:dip(.6, function() c:gone(him) end, .12)
 	end
 
 	------------------------------------------------------------------ THE LOCKER: a second breath
@@ -437,9 +449,9 @@ function M.Install(X, H)
 		ear('Breath', 1, 1.5, .7) Pulse.Kick(.5)
 		if not c:wait(2.6) then return false end
 		-- you both hold it
-		if not c:wait(1.8) then return false end
+		if not c:wait(1) then return false end
 		ear('Joints', 1, .9, .9) -- something in there with you turns its head
-		if not c:wait(1.1) then return false end
+		if not c:wait(.45) then return false end
 		ear('Inhale', .6, 1.7, .86) Pulse.Kick(.9)
 		c:wait(12, function() return player:GetAttribute('EHHiding') ~= id end)
 		return true

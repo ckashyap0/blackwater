@@ -77,6 +77,7 @@ local INSET=.03           -- (Nov 13: was .012 - at range the stand-in z-fought 
 -- is drawn as geometry (smooth at any distance, no jagged pixel line, no crawl) and never hits Roblox's limit on
 -- how many Highlights can be on screen (going over it is what made outlines blink). It fades in from SHELL_FAR
 -- studs and is full strength inside SHELL_NEAR. 'Highlight' brings back the old pixel line.
+local LEAVE_FADE=.9 -- seconds a finished job's outline takes to fade away
 local OUTLINE_STYLE='Highlight' -- (Nov 13, later: Ryan prefers the white line back)
 local SHELL_NEAR,SHELL_FAR=260,320 -- studs
 local SHELL_T=.25 -- shell transparency when fully shown (0 = brightest)
@@ -299,7 +300,14 @@ function Controller:_DrawOutlines(dt)
   -- (Nov 21, Ryan: 'everything immersive') outlines ease in and out (about half a second) and come in together with the
   -- task bar after a cutscene (cutK), instead of popping on
   local barK=self._cutK or 1;barK=barK*barK*(3-2*barK)
-  if OUTLINE_ALWAYS then mk.alpha+=(((mk.leaving and 0 or 1)*barK)-mk.alpha)*(1-math.exp(-math.clamp(dt,0,.1)*7)) else mk.alpha+=((mk.leaving and 0 or 1)-mk.alpha)*(1-math.exp(-math.clamp(dt,0,.1)*9)) end
+  -- (Dec 27, Ryan: 'if you completed a task have the white outline fade out cleanly') a finished job's line goes in one even
+  -- fade from however bright it was, also when you stand right at it (it used to drop out at once up close)
+  if mk.leaving then
+   if not mk.leaveFrom then mk.leaveFrom=mk.alpha;mk.leaveT=0 end
+   mk.leaveT+=math.clamp(dt,0,.1);local u=math.min(1,mk.leaveT/LEAVE_FADE);mk.alpha=mk.leaveFrom*(1-u*u*(3-2*u))
+  else mk.leaveFrom=nil end
+  if mk.leaving then
+  elseif OUTLINE_ALWAYS then mk.alpha+=(((mk.leaving and 0 or 1)*barK)-mk.alpha)*(1-math.exp(-math.clamp(dt,0,.1)*7)) else mk.alpha+=((mk.leaving and 0 or 1)-mk.alpha)*(1-math.exp(-math.clamp(dt,0,.1)*9)) end
   -- the object itself has gone (picked up - even just predicted on this screen): its outline goes
   -- with it at once instead of fading out where the object used to be
   -- (Nov 13) a dropped item gets its outline only once it has landed and settled (it used to sit where the
@@ -383,7 +391,9 @@ function Controller:_DrawOutlines(dt)
      local u=math.clamp((dist-FAR_SOFT[1])/(FAR_SOFT[2]-FAR_SOFT[1]),0,1);u=u*u*(3-2*u)
      local look=OutlineBody.Look
      local lit=(look.obj==obj and os.clock()-look.at<.12) and look.k or 0
-     strength=mk.alpha*(1-FAR_SOFT[3]*u)*math.max(nearFade(groupD[obj] or dist),lit)
+     local shownK=math.max(nearFade(groupD[obj] or dist),lit)
+     if mk.leaving then shownK=mk.shownK or shownK else mk.shownK=shownK end
+     strength=mk.alpha*(1-FAR_SOFT[3]*u)*shownK
     end
     local t=1-(1-OUTLINE_T)*strength
     if math.abs(mk.h.OutlineTransparency-t)>.002 then mk.h.OutlineTransparency=t end

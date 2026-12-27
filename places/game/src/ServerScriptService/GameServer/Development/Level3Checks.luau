@@ -99,14 +99,24 @@ function Checks.Run()
   assert(f._stage=='Samples' and m:GetAttribute('ExtractFanAt'),'vent did not lead to the samples');line('Samples','SampleTap1,SampleTap2')
   f._cutUntil=0
   assert(not use(defs,'BW3Analyse'),'analyser ran without samples')
-  for _,i in Config.Samples.Taps do assert(use(defs,'BW3Tap'..i)) end
+  -- (R69) each tap opens the bottle window; only the right turn (or half a turn from it) counts
+  for _,i in Config.Samples.Taps do
+   local id,a='Jar'..i,win._jars[i]
+   local okJ,whyJ=use(defs,'BW3Tap'..i);assert(not okJ and whyJ=='NeedWindow','a sample was taken without the bottle window')
+   assert(win:Check(id,a) and win:Check(id,a+180) and win:Check(id,a-360) and not win:Check(id,a+40) and not win:Check(id,0/0) and not win:Check(id,'x'),'bottle check')
+   win:_OnTask(P,'Done',id,1,a);assert(not f._taps[i],'a Done with no open bottle was accepted')
+   win:_Finish(id,P);assert(f._taps[i]==P.UserId,'the sample was not taken')
+  end
   assert(not use(defs,'BW3Tap1'),'a tap was taken twice')
   local okA,whyA=use(defs,'BW3Analyse');assert(not okA and whyA=='NeedWindow' and not f._analyse,'the analyser ran without the scope window')
   local sr=win._scope;assert(type(m:GetAttribute('ScopeRef'))=='string' and type(m:GetAttribute('DoseLog'))=='string','window answers not published')
   assert(not win:Check('Scope',{sr[1],sr[2]%9+1}) and not win:Check('Scope',sr[1]) and win:Check('Scope',{sr[1],sr[2]}),'scope check')
   win:_Finish('Scope',P);assert(f._analyse,'a matched scope did not start the analyser');f._analyse.progress=100;f:_Step(.2);assert(f._stage=='Beds')
-  local order=f._order;assert(#order==5 and not table.find(order,4));line('Beds')
-  for _,i in {order[3],order[1],order[5],order[2],order[4]} do assert(use(defs,'BW3Bed'..i),'a filter was refused');assert(not use(defs,'BW3Bed'..i),'shut twice') end
+  local order=f._order;assert(#order==5 and not table.find(order,4));line('Beds','BedBoard')
+  -- (R69) in the board's order: the board is the outline until it is read, a wrong one is refused and sends you back to it
+  f._boardRead=true;f:_Publish();do local t={};for i=1,6 do if i~=4 then table.insert(t,'BedStand'..i) end end;line('Beds',table.concat(t,',')) end
+  local okW,whyW=use(defs,'BW3Bed'..order[2]);assert(not okW and whyW=='WrongBed' and f._bedIdx==1 and not f._beds[order[2]],'a filter out of order was shut');line('Beds','BedBoard')
+  for _,i in order do assert(use(defs,'BW3Bed'..i),'a filter was refused');assert(not use(defs,'BW3Bed'..i),'shut twice') end
   assert(f._stage=='Filter4');line('Filter4','F4Wheel')
   -- (R60 A11) HIDE: the two hunt stages, or while a hunt runs
   local function hideAt(stage,state)local s,o=f._stage,m:GetAttribute('MF3State');f._stage=stage;m:SetAttribute('MF3State',state);local a=f:HideAllowed();f._stage=s;m:SetAttribute('MF3State',o);return a end
@@ -293,7 +303,7 @@ function Checks.Run()
    return true,s.lifeState
   end
   mm:OnStage('Filter4');mm.pos=people[1].Character.PrimaryPart.Position
-  local function catch(p)mm:_Enter('Hunt',{repath=0});mm:_Kill(p);assert(mm.state=='Kill' and p.Character.PrimaryPart.Anchored);task.wait(3.9) end
+  local function catch(p)mm:_Enter('Hunt',{repath=0});mm:_Kill(p);assert(mm.state=='Kill' and p.Character.PrimaryPart.Anchored);task.wait(4.85) end
   local function revive(target,by)local s,why=Model.Revive(states[target.UserId],states[by.UserId],os.clock());assert(s,why);set(target,s) end
   mm:_Crew();for _,p in people do mm._grace[p].until_=0 end -- past the landing grace
   assert(#mm:_Crew()==count,'stand-ins are not in his crew')
@@ -329,13 +339,13 @@ function Checks.Run()
   k.mm:_Enter('Hunt',{repath=0});k.mm:_Kill(a)
   f:_SetStage('Lift');assert(k.mm.state=='Kill','the catch was cut short')
   f._paid=os.clock()-20;f:_Step(.2);assert(done==0,'the lift opened during a catch')
-  task.wait(3.9)
+  task.wait(4.85)
   assert(a:GetAttribute('EHLifeState')=='Downed','caught player is '..tostring(a:GetAttribute('EHLifeState')))
   assert(k.mm.state=='Hidden' and k.m:GetAttribute('MF3State')=='Hidden' and k.mm.data.until_==math.huge,'he is still about: '..k.mm.state)
   f:_Step(.2);assert(done==1,'the lift never opened')
  end)end)
  test('A catch that ends after the floor stopped hurts nobody',function()catchFixture(2,function(k)
-  local a=k.people[1];k.mm:_Enter('Hunt',{repath=0});k.mm:_Kill(a);k.mm.stopped=true;task.wait(3.9)
+  local a=k.people[1];k.mm:_Enter('Hunt',{repath=0});k.mm:_Kill(a);k.mm.stopped=true;task.wait(4.85)
   assert(#k.hits==0 and a:GetAttribute('EHLifeState')=='Alive' and not a.Character.PrimaryPart.Anchored)
  end)end)
  -- (R60 D4) the look of the black water, with plain parts in place of the art
