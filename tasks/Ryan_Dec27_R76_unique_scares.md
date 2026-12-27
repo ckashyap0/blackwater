@@ -16,4 +16,4 @@ Saved in Studio (Game place). NOT published. Lobby untouched.
 
 **Model**: `06_Props.HideSpots.Closet_Concourse` moved 3.2 studs (it overlapped the opening at the top of the grand stair). Original in `ServerStorage.BackupR76`. Old scripts: `BW_ScriptBackups.BackupR76` to `BackupR76f`.
 
-**Checked**: Level3Checks 26/26. Two live runs with a walking test player: 9 scenes in 150 s, none repeated. Film of Walkoff, Edge, Beside, Nearer, Pass, Turn, Cross, Door, the lab hunt and the prowl run through a one-frame-flash detector: clean. **Not tested**: two real players, phones, sound by ear.
+**Checked**: Level3Checks 26/26. Two live runs with a walking test player: 8 scenes in 150 s, then 2 more later on, none repeated. Not filmed after the last edits: Ajar, Peek, Runner, Ladder. Film of Walkoff, Edge, Beside, Nearer, Pass, Turn, Cross, Door, the lab hunt and the prowl run through a one-frame-flash detector: clean. **Not tested**: two real players, phones, sound by ear.
