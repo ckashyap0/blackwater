@@ -45,6 +45,8 @@ function M.New(pose)
 	f:Pose(pose or 'S1')
 	return f
 end
+-- the same reaching and looking for a body that somebody else poses (the hunting Marty of MartyF3Client)
+function M.Wrap(bones, model) return setmetatable({ bones = bones, model = model, a = {} }, C) end
 function C:Pose(name)
 	for n, t in self.a.tf[name] or {} do local b = self.bones[n] if b then b.Transform = t end end
 	return self
@@ -103,6 +105,80 @@ function C:Head()
 	local cf = CFrame.identity
 	while b and b:IsA('Bone') do cf = b.CFrame * b.Transform * cf b = b.Parent end
 	return b.CFrame * cf
+end
+-- any bone in the world, worked out the same way (no frame of delay)
+function C:World(name)
+	local b = self.bones[name]
+	if not b then return self.model:GetPivot() end
+	local cf = CFrame.identity
+	while b and b:IsA('Bone') do cf = b.CFrame * b.Transform * cf b = b.Parent end
+	return b.CFrame * cf
+end
+-- REACH (Dec 27): shoulder, elbow and wrist worked out so his hand really is on `at` (a rim, a rung, a door), and it stays there while
+-- the body moves. pole = the way the elbow points, fingers = the way the hand points, palm = the way the palm faces, k = 0..1 how much of it. Call it after Place
+local function swing(b, tip, toward, parentCF, k)
+	local cur = parentCF * b.CFrame * b.Transform
+	local from, to = tip - cur.Position, toward - cur.Position
+	if from.Magnitude < 1e-3 or to.Magnitude < 1e-3 then return end
+	from, to = from.Unit, to.Unit
+	local axis = from:Cross(to)
+	local ang = math.atan2(axis.Magnitude, from:Dot(to)) * (k or 1)
+	if axis.Magnitude < 1e-5 or math.abs(ang) < 1e-4 then return end
+	local want = CFrame.fromAxisAngle(axis.Unit, ang) * cur.Rotation + cur.Position
+	b.Transform = (parentCF * b.CFrame):Inverse() * want
+end
+function C:Arm(side, at, pole, fingers, k, palm)
+	local u, l, h = self.bones[side .. 'UpperArm'], self.bones[side .. 'LowerArm'], self.bones[side .. 'Hand']
+	if not (u and l and h) then return self end
+	k = k or 1
+	local chest = self:World(u.Parent.Name)
+	local S, E, W = (chest * u.CFrame * u.Transform).Position, self:World(side .. 'LowerArm').Position, self:World(side .. 'Hand').Position
+	local a, b = (E - S).Magnitude, (W - E).Magnitude
+	local d = at - S
+	local len = math.clamp(d.Magnitude, math.abs(a - b) + .05, (a + b) * .995)
+	local dir = d.Magnitude > 1e-3 and d.Unit or Vector3.new(0, -1, 0)
+	local bend = pole - dir * pole:Dot(dir)
+	bend = bend.Magnitude > 1e-3 and bend.Unit or Vector3.new(0, 0, 1)
+	local c = math.clamp((a * a + len * len - b * b) / (2 * a * len), -1, 1)
+	local elbow = S + dir * (a * c) + bend * (a * math.sqrt(1 - c * c))
+	swing(u, E, elbow, chest, k)
+	local ucf = self:World(side .. 'UpperArm')
+	swing(l, self:World(side .. 'Hand').Position, S + dir * len, ucf, k)
+	if fingers then
+		local lcf = self:World(side .. 'LowerArm')
+		local hcf = self:World(side .. 'Hand')
+		swing(h, hcf.Position + hcf.UpVector, hcf.Position + fingers, lcf, k)
+		if palm then
+			-- turn the hand about its own fingers until the palm faces `palm`
+			hcf = self:World(side .. 'Hand')
+			local ax = hcf.UpVector
+			local now = hcf.RightVector * (side == 'Left' and 1 or -1)
+			now -= ax * now:Dot(ax)
+			local want = palm - ax * palm:Dot(ax)
+			if now.Magnitude > .05 and want.Magnitude > .05 then
+				now, want = now.Unit, want.Unit
+				local ang = math.atan2(now:Cross(want):Dot(ax), now:Dot(want)) * k
+				h.Transform = (lcf * h.CFrame):Inverse() * (CFrame.fromAxisAngle(ax, ang) * hcf.Rotation + hcf.Position)
+			end
+		end
+	end
+	return self
+end
+-- his face toward a point, at most `max` degrees from where the pose has it, k = 0..1. roll = degrees about his own nose, after it
+function C:Look(at, k, max, roll)
+	local b = self.bones.Head
+	if not b then return self end
+	local chest = self:World(b.Parent.Name)
+	local cur = chest * b.CFrame * b.Transform
+	local d = at - cur.Position
+	if d.Magnitude < .05 then return self end
+	local from, to = cur.LookVector, d.Unit
+	local axis = from:Cross(to)
+	local ang = math.min(math.atan2(axis.Magnitude, from:Dot(to)), math.rad(max or 70)) * (k or 1)
+	local rot = axis.Magnitude > 1e-4 and CFrame.fromAxisAngle(axis.Unit, ang) or CFrame.identity
+	rot = rot * cur.Rotation * CFrame.Angles(0, 0, math.rad(roll or 0))
+	b.Transform = (chest * b.CFrame):Inverse() * (rot + cur.Position)
+	return self
 end
 function C:Destroy() self:Show(false) self.model:Destroy() end
 return M

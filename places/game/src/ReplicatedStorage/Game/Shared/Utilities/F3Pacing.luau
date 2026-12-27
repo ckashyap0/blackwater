@@ -1,0 +1,56 @@
+-- One client budget for optional Floor 3 events. Real hunts never wait for it.
+-- (Dec 27) two kinds. The floor's own scenes (key=true: set off by the work, Utilities.F3Scenes) always get their turn: at most KEYS a
+-- run, never within REST seconds of another event. Everything small shares what is left, and gives way to them.
+local P={}
+local KEYS,SMALL,REST,LOUD=8,6,26,50
+local runs=setmetatable({}, {__mode="k"})
+local threat={Hunt=true,Search=true,Kill=true,Closet=true,Telegraph=true,Drop=true,Climb=true}
+local function clock() return workspace:GetServerTimeNow() end
+local function state(f)
+ local act=f:GetAttribute("ActivatedAt")
+ if type(act)~="number" then return end
+ local r=runs[f]
+ if not r or r.act~=act then
+  r={act=act,nextAt=act+55,restAt=act+18,count=0,keys=0,seen={}}
+  runs[f]=r
+ end
+ return r
+end
+function P.Observe(f)
+ if threat[f:GetAttribute("MF3State")] then
+  local r=state(f)
+  if r then
+   r.nextAt=math.max(r.nextAt,clock()+30)
+   r.restAt=math.max(r.restAt,clock()+9)
+  end
+ end
+end
+function P.Ready(f,key)
+ local r=state(f)
+ if not r or threat[f:GetAttribute("MF3State")] then return false end
+ if key then if r.keys>=KEYS then return false end elseif r.count>=SMALL then return false end
+ local t=clock()
+ if r.lock and t-r.lock.at>50 then P.Finish(r.lock,true) end
+ return not r.lock and t>=(key and r.restAt or r.nextAt) and f:GetAttribute("Stage")~="Arrival" and f:GetAttribute("Stage")~="Lift"
+end
+function P.Begin(f,id,key)
+ if not P.Ready(f,key) then return end
+ local r=runs[f]
+ if r.seen[id] then return end
+ r.lock={r=r,id=id,at=clock(),key=key}
+ return r.lock
+end
+-- loud: the scene ended in a scream, so everything rests longer
+function P.Finish(token,played,loud)
+ if not token or token.r.lock~=token then return end
+ local r=token.r
+ r.lock=nil
+ local t=clock()
+ if played or t-token.at>.7 then
+  if token.key then r.keys+=1 else r.count+=1 end
+  r.seen[token.id]=true
+  r.restAt=math.max(r.restAt,t+(loud and LOUD or REST))
+  r.nextAt=math.max(r.nextAt,t+math.random(45,75))
+ end
+end
+return P

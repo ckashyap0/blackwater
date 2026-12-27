@@ -106,6 +106,31 @@ local function slipPose(g)
  end
  return pose
 end
+-- (Dec 27, Ryan: downed = down on your hands and knees and dragging yourself along, and when somebody picks you up you come up
+-- through a crouch, like after a slip) DOWNED, for every player's body on every screen.
+--   0 .. DOWN_FALL    the legs go: knees, then one hand
+--   while down        on the knees and one hand, the other arm held across the belly, head hanging, breathing hard. Moving, the hand
+--                     reaches and the knees are dragged up after it, one at a time, the body rolling over the arm that carries it
+--   revived           DOWN_RISE seconds: hand off the floor, onto one knee, a crouch, up, one unsteady sway
+local DOWN_FALL,DOWN_RISE=.8,1.9
+local KNEEL={drop=.5,z=.15,root={-12,0,5},waist={-16,0,0},lhip={14,0,-6},rhip={20,0,7},lknee={-104,0,0},rknee={-110,0,0},
+ lsh={24,0,-14},rsh={40,0,-18},lel={22,0,0},rel={84,0,0},neck={-22,0,0}}
+local function downPose(a,phase,move,breath)
+ local s,c=math.sin(phase),math.cos(phase)
+ local b=math.sin(breath)
+ local four={drop=.52,z=.2,root={-66+2*b+3*s*move,4*s*move,7*c*move+3*(1-move)},waist={-6-4*b,-5*s*move,0},
+  lhip={72+24*s*move,0,-7},rhip={66-24*s*move,0,8},lknee={-88-10*math.max(s,0)*move,0,0},rknee={-86-10*math.max(-s,0)*move,0,0},
+  lsh={76+30*c*move,0,-9},rsh={46+4*b,0,-24},lel={6+16*math.max(-c,0)*move,0,0},rel={98,0,0},neck={-20+5*b+26*move,8*s*move,0}}
+ if a>=1 then return four end
+ if a<.5 then return blend(ZERO,KNEEL,smooth(a/.5)) end
+ return blend(KNEEL,four,smooth((a-.5)/.5))
+end
+local function upPose(u,from)
+ -- (from the pose you were in, onto a knee, then the same crouch and stand as the slip get-up)
+ local pose=u<.3 and blend(from,getUpPose(.65),smooth(u/.3)) or getUpPose(.65+.35*((u-.3)/.7))
+ local w=math.clamp((u-.72)/.28,0,1);if w>0 then pose=blend(pose,pose,0);pose.root={pose.root[1],pose.root[2],pose.root[3]+4*math.sin(w*math.pi*2)*(1-w)} end
+ return pose
+end
 -- Climbing into a vent (every client, from the server's EHVentAt; the root itself follows the
 -- climber's replicated path): crouch under the opening, spring up with both arms reaching, catch the
 -- lip and hang, haul the chest over it, then fold forward into the crawl.
@@ -307,13 +332,18 @@ function Controller:_Pose(p,t)
  if r then r.lastC=now end
  -- lying down: only ever inside a duct (the local player's own state is used straight away)
  -- (Nov 22 f) and DOWNED: a downed crew member lies prone and drags themselves along (same crawl pose)
- local lying=p:GetAttribute('EHInVent')~=nil or (p==self._player and Crawl.state=='Vent') or p:GetAttribute('EHLifeState')=='Downed'
+ local lying=p:GetAttribute('EHInVent')~=nil or (p==self._player and Crawl.state=='Vent')
+ -- (Dec 27) downed has a body of its own (downPose), and a way up again (upPose)
+ local down=not lying and p:GetAttribute('EHLifeState')=='Downed'
  local crawlTarget=lying and 1 or 0
  local crawlW=r and r.crawlW or 0
- if crawlW<.001 and crawlTarget==0 and k<.001 and not g then if r then r.lift=0;r.crawlW=0 end;return end
+ if crawlW<.001 and crawlTarget==0 and k<.001 and not g and not down and not (r and (r.downAt or r.upAt)) then if r then r.lift=0;r.crawlW=0 end;return end
  if not r or r.c~=c then local j,parts=rig(c);r={c=c,j=j,parts=parts,lift=0,crawlW=0,lastC=now};self._rigs[p]=r end
  r.crawlW=crawlW+(crawlTarget-crawlW)*(1-math.exp(-dt*7));if math.abs(r.crawlW-crawlTarget)<.002 then r.crawlW=crawlTarget end
  local pose
+ if down then r.downAt=r.downAt or now;r.upAt=nil
+ elseif r.downAt then r.downAt=nil;r.upAt=not lying and p:GetAttribute('EHLifeState')=='Alive' and now or nil end
+ if r.upAt and (now-r.upAt>=DOWN_RISE or lying) then r.upAt=nil;r.downPose=nil end
  local ventAt=p:GetAttribute('EHVentAt')
  local climbU=p:GetAttribute('EHInVent')~=nil and type(ventAt)=='number' and (t-ventAt)/CLIMB_SECONDS or nil
  -- the torch arm comes up (and goes back down) smoothly when the flashlight is switched
@@ -332,6 +362,15 @@ function Controller:_Pose(p,t)
     snd.RollOffMinDistance=4;snd.RollOffMaxDistance=45;snd.Parent=root;snd:Play();game:GetService('Debris'):AddItem(snd,3)
    end)
   end
+ elseif down or r.upAt then
+  if down then
+   local v=root.AssemblyLinearVelocity;local speed=Vector3.new(v.X,0,v.Z).Magnitude;if speed<.4 then speed=0 end
+   r.downSpeed=(r.downSpeed or 0)+(speed-(r.downSpeed or 0))*(1-math.exp(-dt*6))
+   r.downPhase=(r.downPhase or 0)+dt*math.clamp(r.downSpeed,0,5)*1.9
+   pose=downPose((now-r.downAt)/DOWN_FALL,r.downPhase,math.clamp(r.downSpeed/1.8,0,1),now*2.9)
+   r.downPose=pose
+  else pose=upPose((now-r.upAt)/DOWN_RISE,r.downPose or KNEEL) end
+  k,g,style=1,nil,'Down'
  elseif r.crawlW>.001 then
   local v=root.AssemblyLinearVelocity;local speed=Vector3.new(v.X,0,v.Z).Magnitude
   -- (tiny physics creep while lying still is not crawling: below this the body is perfectly still)
@@ -380,20 +419,22 @@ function Controller:_Pose(p,t)
    end
   end
   local err=(floorY+.03)-lowest
-  local settled=g~=nil or k>.85 or style=='Crawl'
+  local settled=g~=nil or k>.85 or style=='Crawl' or style=='Down'
   if err>0 or settled then
    -- crawling: eased toward the fit at a frame-rate independent rate (no per-frame overshoot, so
    -- the body never shimmers up and down on the duct floor); falls keep the quick catch-up
-   local gain=style=='Crawl' and (1-math.exp(-dt*10)) or .8
+   local gain=(style=='Crawl' or style=='Down') and (1-math.exp(-dt*10)) or .8
    r.lift=math.clamp(r.lift+err*gain,-1.5,2.5)
   end
   -- standing again: hand the height back to the Humanoid
   if g and g>.9 then r.lift*=1-smooth((g-.9)/.1) end
+  if r.upAt then local u=(now-r.upAt)/DOWN_RISE;if u>.8 then r.lift*=1-smooth((u-.8)/.2) end end
  else r.lift=0 end
  local drop=(base+root.Size.Y/2-.62)*pose.drop
  -- In the duct the crawl owns the limbs: the Animator's walk/idle swing is faded out underneath
  -- it (otherwise the arm swing of the walk cycle throws the elbows out into the duct walls).
  local keep=style=='Crawl' and 1-smooth(r.crawlW) or 1
+ if style=='Down' then keep=r.upAt and smooth(((now-r.upAt)/DOWN_RISE-.6)/.4) or 1-smooth((now-r.downAt)/.4) end
  local function base_(t)return keep<1 and CFrame.identity:Lerp(t,keep) or t end
  local function apply(joint,v)if joint and joint.Parent then pcall(function()joint.Transform=CFrame.Angles(math.rad(v[1]),math.rad(v[2]),math.rad(v[3]))*base_(joint.Transform)end)end end
  local j=r.j

@@ -6,6 +6,7 @@
 local Steps = {}
 local Debris = game:GetService('Debris')
 local random = Random.new()
+local lastCrawl = 0
 local Noise = require(script.Parent.MartyNoise)
 local function holder(position)
 	local a = Instance.new('Attachment')
@@ -25,7 +26,8 @@ function Steps.Strike(position, right, phase, distance)
 end
 -- on all fours: a bare palm (light, quick) and a shoe dragged down after it
 function Steps.Crawl(position, right, phase, distance)
-	if distance >= 130 then return end
+	if distance >= 130 or os.clock() - lastCrawl < .115 then return end -- (Dec 27: never more than eight hands and feet a second, or it is only a rattle)
+	lastCrawl = os.clock()
 	local q = math.floor(phase * 4) % 4
 	local side = (q == 0 or q == 3) and -1 or 1
 	local hand = q % 2 == 0
