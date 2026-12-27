@@ -1,11 +1,10 @@
 --!nonstrict
 -- (Dec 27, Ryan: 'you're reusing spider Marty too much ... I want an ABSTRACT horror game ... he is running on his legs, comes out of
--- nowhere and goes all over your screen but doesn't kill you'). Three scenes, none of them on all fours, each used once a run.
+-- nowhere and goes all over your screen but doesn't kill you'). Two scenes, none of them on all fours, each used once a run.
 -- Installed into Utilities.F3Scenes after F3MoreScenes (same scene class). Client only.
 --   Runner   you climb a stair. He comes over the top of it at a sprint, is all over you for half a second, goes THROUGH you, and
 --            you hear him run on down behind you
 --   Hatch    (Ladder) down in the bypass, your back to the ladder. He is let down through the hatch upside down, stiff as a board
---   Hole     a man-shaped piece of nothing. Your torch does not land on it. Then it opens its eyes, and then it is everywhere
 -- What makes them work (vault Research 'Dec27 - Perfect Jumpscare (R74)'): you are busy or walking when it starts, it comes from where
 -- you are not looking, the sound starts at full strength, the picture never stops moving, and it is over in under a second.
 local Players = game:GetService('Players')
@@ -138,7 +137,7 @@ function M.Install(X, H)
 		if seen <= .1 then -- you never turned round. A breath on your neck, and when you do turn the hatch is shut
 			Noise.Play('Breath', cam().CFrame.Position - cam().CFrame.LookVector * 1.5, 2.6)
 			if not c:wait(1.1) then return false end
-			c:gone(him)
+			c:gone(him, true)
 			return true
 		end
 		-- (R76) he does not come any closer. He puts his head on one side, and something takes him back up, all at once
@@ -151,91 +150,10 @@ function M.Install(X, H)
 			him.lamp.Brightness = 1.9 * (1 - smooth((a - .8) / .22))
 			RunService.RenderStepped:Wait()
 		end
-		c:gone(him)
+		c:gone(him, true)
 		Fear.Cue('metal', { id = STEEL, at = V(x, top, z), vol = 1, speed = .62, near = 13, life = 2, muffle = false, exact = true }) -- the hatch falls shut
 		return c:wait(.6) or true
 	end
 
-	------------------------------------------------------------------ THE HOLE
-	local function spot()
-		local r, y = root(), feetY()
-		if not (r and y) then return nil end
-		local look = unit(cam().CFrame.LookVector)
-		for _, d in { 17, 14, 20, 12 } do
-			for _, turn in { 62, -62, 80, -80, 100, -100, 130, -130 } do -- (beside you, out of sight: you find it, it does not appear)
-				local dir = CFrame.Angles(0, math.rad(turn), 0):VectorToWorldSpace(look)
-				local g = ground(r.Position + dir * d, y)
-				if g and sees(cam().CFrame.Position, g + V(0, 5, 0)) and sees(cam().CFrame.Position, g + V(0, 1.5, 0)) then return g end
-			end
-		end
-		return nil
-	end
-	function X.CanHole() return spot() ~= nil end
-	function X.Hole(c)
-		local g = spot()
-		if not g then return false end
-		local him = c:man('S1')
-		if not him then return false end
-		him.lamp.Brightness = 0
-		-- everything that is him is taken away; what is left is the shape
-		for _, p in him.model:GetDescendants() do
-			if p:IsA('SurfaceAppearance') or p:IsA('Decal') then p:Destroy()
-			elseif p:IsA('BasePart') then
-				if p:IsA('MeshPart') then p.TextureID = '' end
-				p.Material = Enum.Material.Neon p.Color = Color3.new(0, 0, 0) p.CastShadow = false
-			end
-		end
-		-- a weak light on the wall behind it, so there is something for it to be missing from
-		local back = him.light
-		local eyes = {}
-		for _, k in { -1, 1 } do
-			local e = Instance.new('Part')
-			e.Name = 'F3HoleEye' e.Shape = Enum.PartType.Ball e.Anchored = true e.CanCollide = false e.CanQuery = false e.CanTouch = false e.CastShadow = false
-			e.Material = Enum.Material.Neon e.Color = Color3.fromRGB(236, 240, 240) e.Size = V(.085, .085, .085) e.Transparency = 1 e.Parent = workspace
-			table.insert(c.made, e) eyes[k] = e
-		end
-		local function put(p, s)
-			local face = unit(cam().CFrame.Position - p)
-			him:Pose('S1'):Place(CFrame.lookAlong(p, face))
-			back.CFrame = CFrame.new(p - face * 2.6 + V(0, 5, 0))
-			local h = him:Head()
-			local to = unit(cam().CFrame.Position - h.Position)
-			local rt = V(-to.Z, 0, to.X)
-			for k, e in eyes do e.CFrame = CFrame.new(h.Position + V(0, .3, 0) + to * .62 + rt * (.15 * k)) end
-			if s then for _, e in eyes do e.Transparency = 1 - s end end
-		end
-		put(g, 0)
-		him.lamp.Range = 10 him.lamp.Brightness = 1.1
-		him:Show()
-		local rate = Fear.Duck(20, .12)
-		local seen, t0, last, open = 0, os.clock(), os.clock(), nil
-		while true do
-			if not c:ok() then return false end
-			local t = os.clock()
-			local dt = t - last last = t
-			local on = lookingAt(g + V(0, 4.5, 0), .9)
-			if on then seen += dt end
-			-- its eyes open when you have looked long enough to wonder
-			if seen > .7 and not open then open = t Noise.Play('Clicks', g + V(0, 5, 0), .6) end
-			put(g, open and smooth((t - open) / .12) or 0)
-			if open and t - open > .55 then break end
-			if t - t0 > 14 or (root().Position - g).Magnitude < 6 and not open then if seen < .1 then return c:wait(.1) and false end open = open or t end
-			RunService.RenderStepped:Wait()
-		end
-		-- (R76) it does not come for you. It has seen you, that is all. The eyes close, first one and then the other, and then the dark it was
-		-- standing in is only dark
-		Pulse.Kick(.8)
-		local s0 = os.clock()
-		while os.clock() - s0 < 1.7 do
-			if not c:ok() then return false end
-			local a = os.clock() - s0
-			put(g, 1)
-			eyes[-1].Transparency = smooth((a - .5) / .12) eyes[1].Transparency = smooth((a - .85) / .12)
-			him.lamp.Brightness = 1.1 * (1 - smooth((a - .95) / .7))
-			RunService.RenderStepped:Wait()
-		end
-		c:gone(him)
-		return c:wait(.6) or true
-	end
 end
 return M

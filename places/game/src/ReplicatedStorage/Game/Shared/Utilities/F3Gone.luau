@@ -7,6 +7,7 @@
 --   Gone.Hidden(p)              true when nothing of a man standing at p can be seen from your camera
 --   Gone.Go(him, floor, speed, alive)   he leaves: behind something, or on into the dark until you lose him, or (boxed in) the light fails
 --   Gone.Run(him, to, speed, alive)   a F3Figure sprints there. Yields. alive() false = stop at once
+--   Gone.Out(him, o)            (R77) he leaves by himself and is only removed once you cannot see him. Never yields
 --   Gone.Blink(at)              one breath of dark (never two within a second), the air closing where he stood, dust coming down
 local Players = game:GetService('Players')
 local RunService = game:GetService('RunService')
@@ -39,11 +40,12 @@ local function blocked(a, b)
 	end
 	return true
 end
-function M.Clear(p, y, keep)
+-- (wide: how much room, 2.2 for a man on his feet, 4.4 on all fours)
+function M.Clear(p, y, keep, wide)
 	if not keep then refresh() end
 	local h = workspace:Raycast(V(p.X, y + 5, p.Z), V(0, -7, 0), rp)
 	if not h or math.abs(h.Position.Y - y) > .7 then return nil end
-	for _, x in workspace:GetPartBoundsInBox(CFrame.new(p.X, h.Position.Y + 3.3, p.Z), V(2.2, 5, 2.2), op) do if x ~= h.Instance then return nil end end
+	for _, x in workspace:GetPartBoundsInBox(CFrame.new(p.X, h.Position.Y + 3.3, p.Z), V(wide or 2.2, 5, wide or 2.2), op) do if x ~= h.Instance then return nil end end
 	return h.Position
 end
 function M.Hidden(p, keep)
@@ -58,25 +60,25 @@ function M.Aside(p)
 	return look.Magnitude > .1 and to.Magnitude > .1 and look.Unit:Dot(to.Unit) < .5
 end
 -- every place round `at` that he can run to in a straight line and be out of sight: { p, dir, d }. n directions
-function M.Ends(at, far, n, view)
+function M.Ends(at, far, n, view, wide)
 	refresh()
 	local list = {}
 	local spin = math.random() * 360
 	for k = 0, n - 1 do
 		local dir = CFrame.Angles(0, math.rad(spin + k * 360 / n), 0).LookVector
 		for d = 2.5, far, 2.5 do
-			local g = M.Clear(at + dir * d, at.Y, true)
+			local g = M.Clear(at + dir * d, at.Y, true, wide)
 			if not g then break end
 			if d >= 5 and (M.Hidden(g, true) or view and M.Aside(g)) then table.insert(list, { p = g, dir = dir, d = d }) break end
 		end
 	end
 	return list
 end
-function M.Path(at, _, far)
+function M.Path(at, _, far, wide)
 	local toYou = flat(workspace.CurrentCamera.CFrame.Position - at)
 	toYou = toYou.Magnitude > .1 and toYou.Unit or V(0, 0, 1)
 	local best = nil
-	for _, e in M.Ends(at, far or 27, 20) do if e.dir:Dot(toYou) < .6 and (not best or e.d < best.d) then best = e end end
+	for _, e in M.Ends(at, far or 27, 20, nil, wide) do if e.dir:Dot(toYou) < .6 and (not best or e.d < best.d) then best = e end end
 	return best and best.p
 end
 -- the longest clear run away from you
@@ -170,16 +172,149 @@ function M.Blink(at)
 		cc:Destroy()
 	end)
 end
--- a copy of him standing at cf leaves by himself (for whoever has already taken his own body away). Never yields
-function M.Leave(cf, floor)
+-- (R77, Ryan: 'one time I saw him walking and like disappear, shouldn't happen') NOBODY IS EVER TAKEN AWAY WHILE YOU CAN SEE HIM.
+-- Unseen(him) = nothing of him is on your screen. Out(him) owns a figure from then on: he goes on, by himself, round as many corners as it
+-- takes, and only when he is out of your sight is he removed. Never yields. o: gait 'run' | 'walk' | 'crawl', speed, bones (a pose to start from)
+function M.Unseen(him)
+	if not him.at then return true end
+	refresh()
+	local cam = workspace.CurrentCamera
+	local eye = cam.CFrame.Position
+	local size = cam.ViewportSize
+	local up = him.at.UpVector
+	local toEye = eye - him.at.Position
+	local across = toEye:Cross(up)
+	across = across.Magnitude > .1 and across.Unit * 1.5 or V(1.5, 0, 0)
+	-- (his middle and both sides: a post in front of him does not hide him)
+	for _, q in { V(6, 0), V(3.6, 0), V(1, 0), V(4, 1), V(4, -1) } do
+		local p = him.at.Position + up * q.X + across * q.Y
+		local v = cam:WorldToViewportPoint(p)
+		local m = size.X * .12
+		if v.Z > 0 and v.X > -m and v.X < size.X + m and v.Y > -m and v.Y < size.Y + m and (p - eye).Magnitude < 130 and not blocked(eye, p) then return false end
+	end
+	return true
+end
+local PF = game:GetService('PathfindingService')
+-- the points of a way out: straight behind something if there is one, or by a path round a corner
+local function wayOut(at, wide)
+	local straight = M.Path(at, nil, 30, wide)
+	if straight then return { straight } end
+	refresh()
+	local list = {}
+	local spin = math.random() * 360
+	for _, d in { 16, 26, 38, 54 } do
+		for k = 0, 11 do
+			local g = M.Clear(at + CFrame.Angles(0, math.rad(spin + k * 30), 0).LookVector * d, at.Y, true, wide)
+			if g and M.Hidden(g, true) then table.insert(list, g) end
+		end
+		if #list >= 3 then break end
+	end
+	-- boxed in with you between him and the door: then he comes past you, and is behind you
+	local n = math.min(3, #list)
+	local cf = workspace.CurrentCamera.CFrame
+	local back = flat(cf.LookVector)
+	back = back.Magnitude > .1 and back.Unit or V(0, 0, -1)
+	for _, s in { 3, -3, 0 } do
+		local g = M.Clear(V(cf.Position.X, at.Y, cf.Position.Z) - back * 11 + V(-back.Z, 0, back.X) * s, at.Y, true)
+		if g then n += 1 table.insert(list, n, g) end
+	end
+	for i = 1, n do
+		local path = PF:CreatePath({ AgentRadius = wide and 2.4 or 1.6, AgentHeight = 6, AgentCanJump = false })
+		local ok = pcall(path.ComputeAsync, path, at, list[i])
+		if ok and path.Status == Enum.PathStatus.Success then
+			local pts = {}
+			for n, w in path:GetWaypoints() do if n > 1 then table.insert(pts, w.Position) end end
+			if #pts > 0 then return pts end
+		end
+	end
+	local far = away(at)
+	return far and { far } or nil
+end
+local GAIT = { run = 34, walk = 9.5, crawl = 21 }
+function M.Out(him, o)
+	o = o or {}
 	task.spawn(function()
-		local him = require(U.F3Figure).New('S2')
-		if not him then return end
-		him:Place(cf):Show()
+		local F, Steps = require(U.F3Figure), require(U.MartyRunSteps)
+		local gait = o.gait or 'run'
+		local top = o.speed or GAIT[gait]
 		local t0 = os.clock()
-		pcall(M.Go, him, floor, 36, function() return os.clock() - t0 < 2.4 end)
+		local ok, err = pcall(function()
+			local kept, k0 = him:Keep(), os.clock()
+			local at, phase, v, last, face = him.at.Position, math.random(), 0, os.clock(), nil
+			local rot0 = him.at.Rotation
+			-- off a wall, a pipe or the air: down first
+			refresh()
+			local h = workspace:Raycast(at + V(0, 1.5, 0), V(0, -60, 0), rp)
+			local floorY = h and h.Position.Y or at.Y
+			local fall = 0
+			local pts, i, stuck = nil, 1, 0
+			local thinking, lost = false, 0
+			while os.clock() - t0 < 16 do
+				RunService.RenderStepped:Wait()
+				local t = os.clock()
+				local dt = math.min(t - last, 1 / 20) last = t
+				lost = M.Unseen(him) and lost + dt or 0
+				if lost > .16 then return end -- (behind something, and still behind it a moment later)
+				local mix = F.Smooth((t - k0) / .18)
+				if at.Y > floorY + .05 then
+					fall += 95 * dt
+					at = V(at.X, math.max(floorY, at.Y - fall * dt), at.Z)
+					him:Pose('Land'):From(kept, mix)
+					local flatLook = flat(rot0.LookVector)
+					him:Place(rot0:Lerp(CFrame.lookAlong(Vector3.zero, flatLook.Magnitude > .1 and flatLook.Unit or V(0, 0, -1)), mix) + at)
+					if at.Y <= floorY + .05 then Steps.Strike(at, V(1, 0, 0), 0, (workspace.CurrentCamera.CFrame.Position - at).Magnitude) end
+				else
+					if not pts and not thinking then
+						thinking = true
+						task.spawn(function() pts = wayOut(at, gait == 'crawl' and 4.4 or nil) or wayOut(at) or {} i = 1 thinking = false end)
+					end
+					local goal = pts and pts[i]
+					if pts and not goal then
+						pts = nil stuck += 1
+						if stuck > 3 then return M.Blink(him:Head().Position) end
+					end
+					local dir = goal and flat(goal - at) or nil
+					if dir and dir.Magnitude < 1 then i += 1 dir = nil end
+					local want = dir and dir.Unit or face or flat(rot0.LookVector)
+					if want.Magnitude < .1 then want = V(0, 0, -1) end
+					face = face and face:Lerp(want, 1 - math.exp(-dt * 12)) or want
+					face = face.Magnitude > .1 and face.Unit or want
+					v += ((dir and top or v * .6) - v) * (1 - math.exp(-dt * 9))
+					if dir then at += dir.Unit * math.min(v * dt, dir.Magnitude) at = V(at.X, at.Y + (goal.Y - at.Y) * math.min(1, dt * 8), at.Z) end
+					local b = phase
+					if gait == 'crawl' then
+						phase += v * dt / (F.Stride or 2.65) / 1.6
+						him:Cycle('C', phase)
+					else
+						phase += v * dt / (F.RunStride * (gait == 'walk' and .52 or 1))
+						him:Run(phase) if gait == 'walk' then him:Blend('S1', .5) end
+					end
+					him:From(kept, mix):Place(rot0:Lerp(CFrame.lookAlong(Vector3.zero, face) * CFrame.Angles(gait == 'run' and math.rad(-7) or 0, 0, 0), mix) + at)
+					local eye = workspace.CurrentCamera.CFrame.Position
+					if him.light then
+						local n = him:Head().Position
+						him.light.CFrame = CFrame.new(n + (eye - n).Unit * 3 + V(0, 1, 0))
+						him.lamp.Brightness = math.min(him.lamp.Brightness, 2 * math.clamp(1 - ((eye - at).Magnitude - 16) / 30, 0, 1))
+					end
+					if gait == 'crawl' then if Steps.Contact(b, phase, 4) then Steps.Crawl(at, him.at.RightVector, phase, (eye - at).Magnitude) end
+					elseif Steps.Contact(b, phase, 2) then Steps.Strike(at, him.at.RightVector, phase, (eye - at).Magnitude) end
+				end
+			end
+			M.Blink(him:Head().Position)
+			task.wait(.1)
+		end)
+		if not ok then warn('[ElevatorHorror] F3 leave: ' .. tostring(err)) end
+		if him.lamp then him.lamp.gone = true end
 		him:Destroy()
 	end)
 	return true
+end
+-- a copy of him standing at cf leaves by himself (for whoever has already taken his own body away). bones = the pose he had. Never yields
+function M.Leave(cf, floor, bones, gait)
+	local him = require(U.F3Figure).New('S2')
+	if not him then return false end
+	if bones then for n, b in bones do local x = him.bones[n] if x then x.Transform = b.Transform end end end
+	him:Place(cf):Show()
+	return M.Out(him, { gait = gait or 'run' })
 end
 return M

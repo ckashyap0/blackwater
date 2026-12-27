@@ -416,14 +416,14 @@ function M:Appear(spot,warn)
  self.huntStart=t+warn-GRACE
  local n=self:_Nearest()
  if n then local f=flat(n.pos-feet);if f.Magnitude>.1 then self.yaw=math.atan2(-f.X,-f.Z) end end
- self.model:SetAttribute('MF3Gait','Run')
+ self.model:SetAttribute('MF3Gait','Run');self.resumed=nil
  self:_Enter('Hunt',{repath=0,holdUntil=t+warn,last=n and n.pos,lastAt=t+warn})
  return true
 end
 -- the emptiest of these places: nobody within `least` studs, then the nearest one
 -- (R76, Ryan: 'I want a SEAMLESS experience') and one nobody is looking at, if there is one: he is never simply switched on in front of you
 function M:_PlaceFor(list,least,crew,unseen)
- local best,bd=nil,1e9
+ local best,bd=nil,math.huge -- (nobody in sight: every place is as good, and one of them is still taken)
  for _,v in list do
   local w=self:_W(v);local d=1e9
   for _,c in crew do d=math.min(d,(c.pos-w).Magnitude) end
@@ -443,16 +443,39 @@ local function hallSpots()
  end end
  return list
 end
+-- is this point on anybody's screen? Hidden players look out through the slats, so they count too
+function M:_Watched(p)
+ for _,q in self.floor:_Crew() do
+  local h=q.Character and q.Character:FindFirstChild('Head')
+  if h then local d=p-h.Position;if d.Magnitude<140 and (d.Magnitude<8 or h.CFrame.LookVector:Dot(d.Unit)>.3) and self:_Clear(h.Position,p) then return true end end
+ end
+ return false
+end
+-- the nearest place to walk off to that nobody is looking at
+function M:_WayOut()
+ local list=self:_InHall(self.pos) and hallSpots() or {Vector3.new(34,-280,-66),Vector3.new(28,-280,-40),Vector3.new(142,-280,-66),Vector3.new(144,-280,-40),Vector3.new(-34,-280,-60),Vector3.new(-142,-280,-60)}
+ local best,bd=nil,1e9
+ for _,v in list do
+  local w=self:_W(v);local g=self:_Ground(w);local d=flat(w-self.pos).Magnitude
+  if g and math.abs(g.Y-w.Y+.5)<1.1 and d>12 and d<bd and not self:_Watched(w+Vector3.new(0,4,0)) then best,bd=w,d end
+ end
+ return best
+end
 function M:_LabHunt(crew)
  local inLab={}
  for _,c in crew do local a=c.pos-self._offset;if a.X>50 and a.X<130 and a.Z>-80 and a.Z<-28 and a.Y>-284 then table.insert(inLab,c) end end
- if #inLab==0 or self.state=='Kill' or self.state=='Closet' then return false end
+ -- (R77) somebody already in the locker when the machine stops: he comes all the same, and looks round the room
+ local tucked=false
+ for _,p in self.floor:_Crew() do local h=p:GetAttribute('EHHiding')~=nil and p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+  if h then local a=h.Position-self._offset;if a.X>50 and a.X<130 and a.Z>-80 and a.Z<-28 and a.Y>-284 then tucked=true end end end
+ if (#inLab==0 and not tucked) or self.state=='Kill' or self.state=='Closet' then return false end
  -- (R76, Ryan: 'as soon as the water task is completed it should say HIDE') the word first, whatever he does next
  if not self.labSaid then self.labSaid=true;for _,c in inLab do self.floor:_Toast(c.p,Config.Text.RoomWarning) end end
  -- he comes in through the door, at a run: from the concourse, or from the office if somebody would see him start
  local spot=self:_PlaceFor({Vector3.new(40,-280,-66),Vector3.new(36,-280,-38),Vector3.new(28,-280,-62),Vector3.new(142,-280,-66),Vector3.new(144,-280,-40)},24,crew,true)
   or self:_PlaceFor({Vector3.new(90,-280,-74),Vector3.new(74,-280,-73),Vector3.new(106,-280,-73),Vector3.new(60,-280,-70),Vector3.new(120,-280,-70)},22,crew)
  if not spot or not self:Appear(spot,.15) then return false end
+ if not self.data.last then self.data.last=self:_W(Vector3.new(90,-280,-42)) end
  self.data.lastAt=os.clock()+3.5 -- (he knows where the noise was: he does not lose heart in the doorway)
  self.leaveTo=self:_W(Vector3.new(34,-280,-66))
  self.model:SetAttribute('MF3LabAt',now())
@@ -673,13 +696,23 @@ function M:_HuntStep(dt,crew)
   self:_Pub(0);return
  end
  if self.closet and self:_ClosetStep(dt) then return end
- -- (R76, Ryan: 'after he leaves make it obvious') done in here: he straightens up and goes out the way he came, at a walk. He is not looking any more
+ -- (R76, Ryan: 'after he leaves make it obvious'; R77: 'one time I saw him walking and like disappear') he has lost interest: he goes off at a walk, and
+ -- he is only gone once nobody has him in sight, the ones in the lockers included
  if d.leaving then
+  local eyes=self.pos+Vector3.new(0,3,0)
+  -- come out too soon, right in front of him, and he has not left at all. Once
+  if not self.resumed and os.clock()-d.leftAt>.8 then for _,c in crew do if (c.head-eyes).Magnitude<24 and self:_Sees(eyes,c,false) then
+   self.resumed=true;self.huntStart=os.clock();self:_Enter('Hunt',{repath=0,target=c.p,targetSince=os.clock(),last=c.pos,lastAt=os.clock()});return
+  end end end
   local res=self:_MoveTo(d.leaving,10.5,dt)
-  if flat(d.leaving-self.pos).Magnitude<2.5 or res=='stuck' or os.clock()>d.leaveBy then
-   self.model:SetAttribute('MF3LabLeftAt',now())
-   self:_Enter('Hidden',{until_=os.clock()+math.random(45,70)})
+  local watched=self:_Watched(eyes) or self:_Watched(self.pos+Vector3.new(0,5.4,0))
+  d.unseen=watched and 0 or (d.unseen or 0)+dt
+  local there=flat(d.leaving-self.pos).Magnitude<2.5 or res=='stuck'
+  if d.unseen>.7 and (there or os.clock()-d.leftAt>3) or os.clock()-d.leftAt>32 then
+   if self.leaveTo then self.model:SetAttribute('MF3LabLeftAt',now()) end
+   self:_Enter('Hidden',{until_=os.clock()+math.random(45,70)});return
   end
+  if there then d.leaving=self:_WayOut() or d.leaving;self.path=nil end
   return
  end
  local eye=self.pos+Vector3.new(0,3,0)
@@ -728,7 +761,10 @@ function M:_HuntStep(dt,crew)
   d.giveUp=math.min(d.giveUp or math.huge,(self.huntStart or self.stateAt)+HUNT_MAX+6)
   if self.leaveTo then d.giveUp=math.min(d.giveUp,self.stateAt+9) end
   if os.clock()>=d.giveUp or self.menace>=100 then
-   if self.leaveTo then d.leaving=self.leaveTo;d.leaveBy=os.clock()+11;self.path=nil;return end
+   if self.leaveTo or self.model:GetAttribute('MF3Gait')=='Run' then -- (only the crawler goes back to the roof)
+    d.leaving=self.leaveTo or self:_WayOut()
+    if d.leaving then d.leftAt=os.clock();d.unseen=0;self.path=nil;return end
+   end
    self:_Enter('Climb');return
   end
   speed=SPEED_SEARCH

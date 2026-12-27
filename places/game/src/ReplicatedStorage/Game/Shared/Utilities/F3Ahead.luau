@@ -2,20 +2,15 @@
 -- SCARES THAT FIND YOU (R75; R76 Dec 27, Ryan: 'you can only use each type of scare MAXIMUM twice ... I need EVERYTHING to be a UNIQUE experience').
 -- Installed into Utilities.F3Scenes. None belongs to a job: each is built round what you are doing this second. Each plays ONCE a run, and no
 -- two share an ending. Only one of them goes for your face: Door. The rest are things you see, hear or nearly see.
---   Cross    you run. He sprints across in front of you, from behind one thing to behind another
 --   Pass     somebody is running up behind you. He overtakes you and looks back
---   Turn     you look over your shoulder. He was right there. He bolts
---   Tilt     he runs out in front of you, stops dead, puts his head on one side, and goes back
---   Nearer   the lamps stutter. Each time he is nearer. The last time there is nobody
---   Walkoff  far down the hall a man stands with his back to you. When you have seen him he walks away
 --   Peek     knuckles, a cheek and one eye round the side of something. Gone when you look at it
---   Edge     he keeps to the rim of your torch light, whichever way you turn it
 --   Beside   your hands are busy. A face comes in next to yours, looking at what you are doing. It looks at you, and goes back out
 --   Ajar     a locker you could have hidden in opens an inch. He is in it. It shuts
 --   Above    somebody runs over the ceiling. Dust comes down where his feet land. He stops over you
 --   Bolt     a loose bolt rolls out of the dark and stops at your shoe
 --   Steam    a joint lets go beside you. That is all
 --   Door     after the lab: he has gone. You go for the door
+-- (R77) the ones where he moves some other way than running are in Utilities.F3Moves, which borrows the helpers in M.K
 -- SOUND (R76, Ryan: 'the sounds shouldn't just all of a sudden be hella loud except when he screams and grabs you'): everything here is at the
 -- level of a real thing at that distance and comes in on a slope. Only Maul is allowed to be sudden.
 -- SAFETY: at most two darks a second, no white flash, the camera is never moved, no wounds.
@@ -133,7 +128,7 @@ function M.Install(X, H)
 		return true
 	end
 	-- a point in front of you, and two places round it he can come out of and go into
-	local function crossing(near, far)
+	local function crossing(near, far, wide)
 		local p = here()
 		if not p then return nil end
 		local d, v = going()
@@ -143,7 +138,7 @@ function M.Install(X, H)
 			local mid = Gone.Clear(p + d * (near + math.random() * (far - near)) + side * (math.random() - .5) * 8, p.Y)
 			local chest = mid and mid + V(0, 4.6, 0) -- (nothing between you and the place it happens)
 			if mid and lookingAt(chest, .86) and sees(cam().CFrame.Position, chest) then
-				local ends = Gone.Ends(mid, 25, 14, true)
+				local ends = Gone.Ends(mid, 25, 14, true, wide)
 				local a, b, w = nil, nil, -.1
 				for i, x in ends do for j = 1, i - 1 do
 					local y = ends[j]
@@ -156,48 +151,7 @@ function M.Install(X, H)
 		end
 		return nil
 	end
-	------------------------------------------------------------------ CROSS
-	function X.CanCross(c) c.found = { crossing(14, 32) } return c.found[1] ~= nil end
-	function X.Cross(c)
-		local a, b, mid = table.unpack(c.found or { crossing(14, 32) })
-		if not a then return false end
-		local him = c:man('S1')
-		if not him then return false end
-		him.lamp.Range = 12 him.lamp.Brightness = 1.7
-		him:Place(CFrame.lookAlong(a, unit(mid - a))):Show()
-		local seen, turned = false, false
-		return sprint(c, him, a, function() if not turned and flat(him.at.Position - mid).Magnitude < 1.2 then turned = true end return turned and b or mid end, 37, function(at, far)
-			him:Look(cam().CFrame.Position, 1, 80):Face({ stare = 1 }, 1)
-			if not seen and sees(cam().CFrame.Position, at + V(0, 4.6, 0)) then seen = true jolt(.75) end
-			Pulse.Near('scene', math.min(far, 16), .3)
-			return false
-		end) and leave(c, him, 37)
-	end
-	------------------------------------------------------------------ TILT
-	local function tiltSpot() local a, _, mid, _, one = crossing(13, 19) a = a or one if a and lane(a, mid) then return a, mid end return nil end
-	function X.CanTilt(c) c.found = { tiltSpot() } return c.found[1] ~= nil end
-	function X.Tilt(c)
-		local a, mid = table.unpack(c.found or { tiltSpot() })
-		if not a then return false end
-		local him = c:man('S1')
-		if not him then return false end
-		him.lamp.Range = 11 him.lamp.Brightness = 1.8
-		him:Place(CFrame.lookAlong(a, unit(mid - a))):Show()
-		if not sprint(c, him, a, mid, 33, function() him:Look(cam().CFrame.Position, .5, 80) return false end) then return false end
-		-- one foot still up. He has forgotten it
-		jolt(.8)
-		local from, r0, t0, ticked = him:Keep(), him.at.Rotation, os.clock(), 0
-		if not c:wait(1.25, function(a_)
-			local to = unit(cam().CFrame.Position - mid)
-			him:Run(.42):From(from, smooth(a_ / .13)):Place(r0:Lerp(CFrame.lookAlong(Vector3.zero, to), smooth(a_ / .2)) + mid)
-			local deg = 21 * smooth((a_ - .32) / .07) + 23 * smooth((a_ - .72) / .06)
-			if a_ > .32 and ticked == 0 or a_ > .72 and ticked == 1 then ticked += 1 Noise.Play('Joints', him:Head().Position, .7) end
-			him:Look(cam().CFrame.Position, 1, 70, deg):Face({ stare = 1 }, 1)
-			c:lit(him) Pulse.Near('scene', 14, .3)
-			return false
-		end) then return false end
-		return sprint(c, him, mid, a, 36) and leave(c, him, 36)
-	end
+	M.K = { going = going, here = here, dirAt = dirAt, coin = coin, lane = lane, jolt = jolt, crossing = crossing }
 	------------------------------------------------------------------ PASS
 	local function behindYou()
 		local p = here()
@@ -247,145 +201,15 @@ function M.Install(X, H)
 		if not ok then return false end
 		return leave(c, him, 41)
 	end
-	------------------------------------------------------------------ TURN
-	local function backThere()
-		local p = here()
-		if not p then return nil end
-		local look = unit(cam().CFrame.LookVector)
-		for _, far in { 8, 10, 7 } do for _, deg in { 0, 14, -14 } do
-			local d = dirAt(look, deg)
-			local g = Gone.Clear(p + d * far, p.Y, true)
-			if g and lane(p + d * 3.4, g) and Gone.Path(g, nil, 27) then return g end
-		end end
-		return nil
-	end
-	function X.CanTurn(c) c.found = backThere() return c.found ~= nil end
-	function X.Turn(c)
-		local g = c.found or backThere()
-		if not g then return false end
-		local him = c:man('S2')
-		if not him then return false end
-		him.lamp.Range = 11 him.lamp.Brightness = 1.8
-		-- caught in the middle of a step, one hand already out
-		local to = unit(root().Position - g)
-		him:Run(.3):Place(CFrame.lookAlong(g, to) * CFrame.Angles(math.rad(-9), 0, 0)):Look(cam().CFrame.Position, 1, 60)
-		him:Arm('Right', him:World('RightUpperArm').Position + to * 3 + V(0, .3, 0), V(0, 1, 0), to, 1, V(0, -1, 0)):Face({ stare = 1 }, 1):Show()
-		c:lit(him)
-		jolt(1)
-		Noise.Play('Inhale', g + V(0, 5, 0), .9)
-		if not c:wait(.42, function() c:lit(him) return false end) then return false end
-		return leave(c, him, 40)
-	end
-	------------------------------------------------------------------ NEARER
-	local function row()
-		local p = here()
-		if not p then return nil end
-		local d, v = going()
-		local look = unit(cam().CFrame.LookVector)
-		if v > 0 and look:Dot(d) < .6 then return nil end
-		for _, deg in { 0, 12, -12, 24, -24 } do
-			local e = dirAt(look, deg)
-			if lane(p + e * 6, p + e * 30) and not Gone.Hidden(p + e * 30, true) then return e, p end
-		end
-		return nil
-	end
-	function X.CanNearer(c) c.found = { row() } return c.found[1] ~= nil end
-	function X.Nearer(c)
-		local e, p = table.unpack(c.found or { row() })
-		if not e then return false end
-		local him = c:man('S1')
-		if not him then return false end
-		him.lamp.Range = 11 him.lamp.Brightness = 1.7
-		local poses, tilt = { 'S1', 'S2', 'S3' }, { 0, 24, -31 }
-		for i, far in { 27, 16, 8 } do
-			local h_ = here()
-			if not h_ then return false end
-			local at = h_ + e * far
-			if not Gone.Clear(at, p.Y) then return c:vanish(him) end
-			if not c:dip(.97, function()
-				him:Pose(poses[i]):Place(CFrame.lookAlong(at, unit(h_ - at))):Look(cam().CFrame.Position, i > 1 and 1 or 0, 60, tilt[i]):Face({ grin = 1, stare = 1 }, (i - 1) / 2)
-				him:Show() c:lit(him)
-			end, .16) then return false end
-			jolt(.35 + .2 * i)
-			Pulse.Near('scene', far, .8)
-			if not c:wait(({ .7, .45, .3 })[i] + math.random() * .3) then return false end
-		end
-		-- the last one: you brace for it, and there is nobody
-		if not c:dip(1, function() c:gone(him) end, .3) then return false end
-		if not c:wait(.9) then return false end
-		Noise.Play('Breath', cam().CFrame.Position - cam().CFrame.LookVector * 2.2, 1.1, .9)
-		return c:wait(1.4) or true
-	end
-	------------------------------------------------------------------ WALKOFF
-	local function farOff()
-		local p = here()
-		if not p then return nil end
-		local look = unit(cam().CFrame.LookVector)
-		for _ = 1, 3 do
-			local e = dirAt(look, (math.random() - .5) * 44)
-			local g = Gone.Clear(p + e * (25 + math.random() * 14), p.Y, true)
-			if g and not Gone.Hidden(g, true) then
-				for _, deg in { 0, 30, -30, 60, -60 } do
-					local w = dirAt(e, deg)
-					local far = 0
-					for s = 3, 18, 3 do if Gone.Clear(g + w * s, p.Y, true) then far = s else break end end
-					if far >= 12 then return g, w, far end
-				end
-			end
-		end
-		return nil
-	end
-	function X.CanWalkoff(c) c.found = { farOff() } return c.found[1] ~= nil end
-	function X.Walkoff(c)
-		local g, w, far = table.unpack(c.found or { farOff() })
-		if not g then return false end
-		local him = c:man('S1')
-		if not him then return false end
-		him.lamp.Range = 9 him.lamp.Brightness = 0
-		him:Place(CFrame.lookAlong(g, w)):Show()
-		local function put(p, bright)
-			local h = him:Head().Position
-			him.light.CFrame = CFrame.new(h + unit(cam().CFrame.Position - h) * 2.6 + V(0, 1.6, 0))
-			him.lamp.Brightness = bright
-		end
-		-- he was always there. It is only that your eyes have found him
-		local seen = 0
-		if not c:wait(9, function(a)
-			him:Pose('S1'):Turn('Head', 'X', -14)
-			put(g, 1.15 * smooth(a / 1.8))
-			if a > 1 and lookingAt(g + V(0, 4, 0), .93) then seen += DT end
-			return seen > .8
-		end) then return false end
-		if seen <= .1 then him.lamp.Brightness = 0 return c:wait(.5) or true end
-		jolt(.5)
-		-- one look over the shoulder, no hurry, and he goes on with his round
-		local s = coin()
-		if not c:wait(1.5, function(a) him:Pose('S1'):Turn('Head', 'X', -14 * (1 - smooth(a / .7))):Turn('Head', 'Y', 72 * s * smooth(a / .7) * (1 - smooth((a - 1.1) / .4))) put(g, 1.15) return false end) then return false end
-		local at, phase, last, gone, v = g, 0, os.clock(), 0, 0
-		while gone < far do
-			if not c:ok() then return false end
-			local t = os.clock() local dt = math.min(t - last, 1 / 20) last = t
-			v += (5.6 - v) * (1 - math.exp(-dt * 3))
-			local b = phase
-			phase += v * dt / (F.RunStride * .52)
-			gone += v * dt at += w * v * dt
-			him:Run(phase):Blend('S1', .52):Place(CFrame.lookAlong(at, w))
-			put(at, 1.15 * (1 - smooth(gone / (far - 2))))
-			if RunSteps.Contact(b, phase, 2) then RunSteps.Strike(at, V(-w.Z, 0, w.X), phase, (cam().CFrame.Position - at).Magnitude + 20) end
-			RunService.RenderStepped:Wait()
-		end
-		c:gone(him)
-		return true
-	end
 	------------------------------------------------------------------ PEEK
 	local function corner()
 		local p = here()
 		if not p then return nil end
 		local look = unit(cam().CFrame.LookVector)
 		local eye = cam().CFrame.Position
-		for _ = 1, 8 do
-			local e = dirAt(look, (12 + math.random() * 26) * coin())
-			local g = Gone.Clear(p + e * (9 + math.random() * 12), p.Y, true)
+		for _ = 1, 14 do
+			local e = dirAt(look, (10 + math.random() * 26) * coin())
+			local g = Gone.Clear(p + e * (7 + math.random() * 15), p.Y, true)
 			if g and Gone.Hidden(g, true) then
 				local r = V(-e.Z, 0, e.X)
 				for _, s in { 1, -1 } do
@@ -421,56 +245,6 @@ function M.Install(X, H)
 		RunSteps.Strike(g + e, r, 0, 16)
 		c:gone(him)
 		return c:wait(.5) or true
-	end
-	------------------------------------------------------------------ EDGE
-	local function rim()
-		local p = here()
-		if not p or player:GetAttribute('EHFlashlightOn') ~= true then return nil end
-		local look = unit(cam().CFrame.LookVector)
-		local s = coin()
-		for _, k in { s, -s } do
-			local g = Gone.Clear(p + dirAt(look, 46 * k) * 15, p.Y, true)
-			local h = Gone.Clear(p + dirAt(look, 70 * k) * 15, p.Y, true)
-			if g and h and lane(h, g) and not Gone.Hidden(g, true) then return h, k end
-		end
-		return nil
-	end
-	function X.CanEdge(c) c.found = { rim() } return c.found[1] ~= nil end
-	function X.Edge(c)
-		local g, k = table.unpack(c.found or { rim() })
-		if not g then return false end
-		local him = c:man('S1')
-		if not him then return false end
-		him.lamp.Range = 8 him.lamp.Brightness = .75
-		local at, y, phase, face, last, stuck = g, g.Y, 0, nil, os.clock(), 0
-		him:Place(CFrame.lookAlong(at, unit(root().Position - at))):Show()
-		local still = 0
-		local ok = c:wait(6.5, function()
-			local t = os.clock() local dt = math.min(t - last, 1 / 20) last = t
-			local p = here()
-			if not p then return true end
-			local want = p + dirAt(unit(cam().CFrame.LookVector), 39 * k) * 15
-			local d = flat(want - at)
-			local sp = math.clamp((d.Magnitude - .8) * 5, 0, 19)
-			local to = unit(cam().CFrame.Position - at)
-			if sp > .4 then
-				local nxt = at + d.Unit * math.min(sp * dt, d.Magnitude)
-				if not Gone.Clear(nxt + d.Unit * 1.2, y, true) then stuck += dt if stuck > .25 then return true end else
-					stuck = 0 at = nxt
-					local b = phase phase += sp * dt / F.RunStride
-					if RunSteps.Contact(b, phase, 2) then RunSteps.Strike(at, to, phase, 34) end
-				end
-			end
-			still += (math.clamp(sp / 9, 0, 1) - still) * (1 - math.exp(-dt * 9))
-			local f = unit(to:Lerp(sp > .4 and d.Unit or to, still), to)
-			face = unit(face and face:Lerp(f, 1 - math.exp(-dt * 10)) or f, f)
-			him:Run(phase):Blend('S2', 1 - still):Place(CFrame.lookAlong(at, face)):Look(cam().CFrame.Position, 1, 95):Face({ stare = 1, grin = .4 }, 1)
-			c:lit(him)
-			Pulse.Near('scene', 18, .3) Pulse.From(at, .3)
-			return false
-		end)
-		if not ok then return false end
-		return leave(c, him, 34)
 	end
 	------------------------------------------------------------------ BESIDE
 	local function working() return player:GetAttribute('EHActiveInteraction') ~= nil end
@@ -515,7 +289,7 @@ function M.Install(X, H)
 			if out and t - out > .75 then break end
 			RunService.RenderStepped:Wait()
 		end
-		c:gone(him)
+		c:gone(him, true)
 		return true
 	end
 	------------------------------------------------------------------ AJAR

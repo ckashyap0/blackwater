@@ -47,7 +47,7 @@ end
 -- the free edge of a door at height y (world), for the hand that holds it
 local function edge(l, a, y)
 	local h = l.hinge * CFrame.Angles(0, math.rad(-l.side * a), 0)
-	local p = h * V(-l.side * (l.wide - .1), 0, l.face - .05)
+	local p = h * V(-l.side * (l.wide + .12), 0, 0) -- (R77: the flat of his hand against the edge itself, never in the steel)
 	return V(p.X, y, p.Z)
 end
 local function metal(at, vol, speed) Fear.Cue('metal', { id = 'rbxassetid://9126003568', at = at, vol = vol, speed = speed, near = 14, life = 2.4, muffle = false, exact = true }) end
@@ -99,7 +99,8 @@ function M.Play(m, clock, mine)
 	local feet0 = V(spot.X, fy, spot.Z)
 	local him = F.New('S2')
 	if not him then return false end
-	local S = { m = m, him = him, leaves = leaves(m), hid = {}, open = 0, fired = {} }
+	local L = leaves(m)
+	local S = { m = m, him = him, leaves = L, low = #L == 0, hid = {}, open = 0, fired = {} }
 	now = S
 	local cam = workspace.CurrentCamera
 	local eye0 = cam.CFrame
@@ -126,8 +127,8 @@ function M.Play(m, clock, mine)
 			local x = t - RIP
 			local a = 0
 			if x > 0 then
-				a = 112 * (1 - (1 - sat(x / .13)) ^ 3)
-				if x > .13 then a -= 9 * math.sin(math.min((x - .13) / .5, 1) * math.pi) * (1 - sat((x - .13) / .5)) end
+				a = 86 * (1 - (1 - sat(x / .13)) ^ 3) -- (R77: 86, so the edges end up where his arms reach)
+				if x > .13 then a -= 7 * math.sin(math.min((x - .13) / .5, 1) * math.pi) * (1 - sat((x - .13) / .5)) end
 			end
 			S.open = a
 			swingTo(S.leaves, a)
@@ -136,35 +137,45 @@ function M.Play(m, clock, mine)
 			local grab = smooth((t - GRAB) / .17)
 			local eye = mine and cam.CFrame.Position or P * V(0, 5.2, -.3)
 			local at = feet0 + out * (.55 - 1.25 * near) - out * .55 * grab
-			him:Pose('S2'):Place(CFrame.lookAlong(at, -out))
+			if S.low then
+				-- (R77) under a table there are no doors to throw open. He drops onto his hands in front of it and comes in at you, and he
+				-- does not stop coming
+				local d = 6.5 - 3.6 * smooth(x / .2) - .9 * near - 1.2 * grab
+				him:Cycle('C', (6.5 - d) * .3 + near * .35):PlaceHead(V(eye.X, eye.Y, eye.Z) + out * d, CFrame.lookAlong(Vector3.zero, -out))
+				him:Place(him.at + V(0, fy + 2.6 * (1 - smooth(x / .12)) - him.at.Y, 0))
+			else him:Pose('S2'):Place(CFrame.lookAlong(at, -out)) end
 			local bow = -7 - 9 * near - 10 * grab
-			him:Turn('LowerTorso', 'X', bow * .35):Turn('UpperTorso', 'X', bow * .65)
+			if not S.low then him:Turn('LowerTorso', 'X', bow * .35):Turn('UpperTorso', 'X', bow * .65) end
 			-- his head: straight at first. While he laughs it goes over, further than it should; it comes up straight for the grab
 			local tilt = 38 * smoother((t - LAUGH + .06) / (HUSH - LAUGH)) * (1 - grab)
 			him:Look(eye, smooth(t / .2), 60, tilt)
 			for _, s in { 1, -1 } do -- s = his right / left
 				local name = s == 1 and 'Right' or 'Left'
 				local leaf for _, q in S.leaves do if q.side == -s then leaf = q end end -- (he faces the locker: his right hand has the door on YOUR right)
-				-- on the doors as they go and until he laughs; then they hang; then they are on you
-				local hold = smooth((t - RIP + .1) / .1) * (1 - smooth((t - LAUGH - .1) / .45))
-				if hold > .001 and leaf then him:Arm(name, edge(leaf, math.min(a, 78), fy + 4.7 + .2 * s) + right * (.36 * s), (V(0, -1, 0) - right * (.9 * s) + out * .3).Unit, V(0, 1, 0) - out * .2 + right * (.12 * s), hold, right * -s) end
+				-- (R77, Ryan: 'his hand went through the thing when I was in the locker') his palms are on the edges of the two doors from the moment
+				-- they move, wherever the doors are, and he pulls himself in between them. Nothing of him is raised while they are shut
+				local hold = smooth((x - .015) / .05) * (1 - smooth((near - .12) / .25)) -- (he lets go before he is past them)
+				if hold > .001 and leaf then him:Arm(name, edge(leaf, a, fy + 4.6 + .25 * s), (V(0, -1, 0) - right * (.9 * s) + out * .3).Unit, (V(0, 1, 0) - right * (.25 * s)).Unit, hold, -out) end
+				-- and then they are on their way to you, slowly, inside the opening, one a little ahead of the other
+				local slow = S.low and 0 or smooth((near - (s == 1 and .2 or .38)) / .5) * (1 - grab)
+				if slow > .001 and grab < 1 then him:Arm(name, eye - right * (.95 * s) + V(0, -.9 + .25 * s, 0) + out * (3.3 - 1 * near), (V(0, -1, 0) - right * (.6 * s)).Unit, (V(0, .55, 0) - out).Unit, slow, V(0, -1, 0)) end
 				if grab > 0 then him:Arm(name, eye - right * (.75 * s) + V(0, -.3, 0) + out * (1.4 - 1.35 * grab), (V(0, -1, 0) - right * (.9 * s) + out * .3).Unit, -out, sat(grab * 2), V(0, -1, 0)) end
 			end
 			him:Face({ grin = 1 - grab, stare = 1 - .5 * grab, roar = .8 * grab }, 1)
 			local head = him:Head()
 			mouth.WorldPosition = head.Position
 			-- one lamp, low and to one side: half his face is white and the other half is gone
-			lp.CFrame = CFrame.new(head.Position - out * 1.5 + right * -1.2 + V(0, -.6, 0))
-			l.Range = 7 l.Brightness = 2.6 * smooth(x / .06)
+			lp.CFrame = CFrame.new(head.Position - out * (S.low and 1.9 or 1.5) + right * -1.2 + V(0, S.low and .9 or -.6, 0))
+			l.Range = S.low and 9 or 7 l.Brightness = 2.6 * smooth(x / .06)
 			-- your eyes
 			if mine then
 				for p in S.hid do if p.Parent then p.LocalTransparencyModifier = 1 end end
 				if not player:GetAttribute('EHMartyKillAt') or t < M.Pre then
 					Mono.Set(smooth(t / .2), .1 * smooth(t / .2) + .8 * smooth((t - M.Pre + .05) / .05))
 					local jolt = x > 0 and .055 * math.exp(-x * 11) or 0
-					local home = P * V(0, 0, .35)
+					local home = S.low and eye0.Position or P * V(0, 0, .35) -- (under a table your eyes stay at the edge of the sheet)
 					local base = V(home.X, eye0.Position.Y, home.Z)
-					local look = (doorAt + V(0, 1.2, 0)):Lerp(head.Position, smooth((t - RIP + .06) / .16))
+					local look = (S.low and eye0.Position + eye0.LookVector * 4 or doorAt + V(0, 1.2, 0)):Lerp(head.Position, smooth((t - RIP + .06) / .16))
 					local p = base:Lerp(head.Position - out * 1.2 - V(0, .15, 0), grab * .7) - out * jolt
 					cam.CFrame = eye0:Lerp(CFrame.lookAt(p, look), smoother(t / .3)) * CFrame.Angles(math.rad(-16) * jolt * 4, 0, 0)
 					cam.FieldOfView = S.fov + (52 - S.fov) * smoother((t - RIP) / (GRAB - RIP)) + 20 * grab
@@ -174,6 +185,7 @@ function M.Play(m, clock, mine)
 		if not ok then warn('[ElevatorHorror] F3 closet: ' .. tostring(err)) finish(S, true) return end
 		once('stand', .02, t, function() Noise.Play('Breath', mouth, 1.7, .8) end)
 		once('rip', RIP, t, function()
+			if S.low then Noise.Palm(doorAt, 2.4) Fear.Cue('thump', { at = doorAt, vol = 1.6, near = 14, life = 1.4, muffle = false }) if mine then Pulse.Kick(1) end return end
 			metal(doorAt, 2.8, .55)
 			Fear.Cue('metal', { id = 'rbxassetid://9114203990', at = doorAt, vol = 2.6, speed = .9, near = 16, life = 2.2, startAt = .2, muffle = false, exact = true })
 			if mine then Pulse.Kick(1) end

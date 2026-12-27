@@ -203,9 +203,10 @@ end
 -- far = there is a wall between you: the top is gone and the room is in it, so you can hear that he is not in here with you
 local FAR = { low = 3, mid = -3, high = -14, room = 1.3 }
 function M.Step(holder, vol, rate, far) voice(pick('step', 4), holder, vol, rate, 0, far and FAR or { low = 3 }) end
-function M.Palm(holder, vol, rate) voice(pick('palm', 3), holder, vol, rate, 0, { low = 2, high = -2 }) end
+function M.Palm(holder, vol, rate) voice(pick("palm", 3), holderOf(holder), vol, rate, 0, { low = 2, high = -2 }) end
 -- one limb of him coming down on a floor (hand = light and quick, else a knee), and the clothes dragged up behind it
 function M.Limb(holder, vol, hand, far)
+	holder = holderOf(holder)
 	voice(pick('limb', 6), holder, vol * (hand and .8 or 1.1), hand and 1.08 or .74, 0, far and FAR or { low = hand and 1 or 6, high = -4 })
 	if not hand then voice(pick('drag', 3), holder, vol * .5, .72, .05, far and FAR or { low = 3, high = -10 }) end
 end

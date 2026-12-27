@@ -59,3 +59,4 @@ Format: `area | who (person / agent and PC) | since | what | status`
 | R61 hall light sample (F3HallLook, hall hooks in FiltrationController), off by default | Chinmay's agent (Claude, Chinmay's PC, motion) | 2026-12-23 | in Studio v1915, not published, waits for Chinmay's yes: tasks/R61_frame_rate_and_room_light.md |
 - 2026-12-27 Ryan's agent: R69 Floor 3 samples, filter order, Marty body, ladder: DONE (see tasks/Ryan_Dec27_floor3_samples_and_body.md)
 - 2026-12-27 Ryan's agent: R76 Floor 3 unique scares, lab hunt, prowl: DONE (see tasks/Ryan_Dec27_R76_unique_scares.md)
+- 2026-12-27 Ryan's agent: R77 Floor 3 new movement scares, no vanishing, locker hand: DONE (see tasks/Ryan_Dec27_R77_how_he_moves.md)

@@ -1,14 +1,8 @@
 --!nonstrict
 -- (Dec 25, Ryan: 'I want it to be terrifying ... add occasional jumpscares ... introduce him climbing on the ceiling, not in the giant
 -- room, closer to you, and then he poofs') FLOOR 3'S SCENES. Client only; the server only runs the real hunts (Floors.MartyF3).
--- Each part of the floor has ONE scene that always comes, set off by the work itself, never by chance:
---   Gas      the fan clears the fumes and somebody is standing in them. Then he runs.
---   Glass    while the analyser works the lights dip, and each time he is nearer, on the ceiling behind you. Then he is in the room (server).
---   Pool     the third filter drains and he comes up out of it, beside the wheel you just turned.
---   Breakers every breaker lights a part of the hall, and shows him a part nearer. The last one: all light, nobody. Then he drops (server).
---   Hatch    you climb out of the bypass, and hear hands on the ladder below you.
--- (Dec 27) Valve, Shower, Pool, Ladder, Friend and Locker are in Utilities.F3MoreScenes.
--- Between them, from a bag that is shuffled every run, a few that nobody can expect: Ceiling (small rooms only) and Behind.
+-- This is the director: what plays, when, how often. The scenes themselves are in F3MoreScenes (Valve, Ladder, Friend, Locker), F3Abstract
+-- (Runner, Ladder), F3Ahead (what finds you) and F3Moves (R77: every way he moves that is not running).
 -- Every scare is a build (small sounds, a dip of light), a hit (Fear.Scare) and an after (the heart, Utilities.FearPulse).
 -- SAFETY: a scene makes at most three darks a second and no white flash; nothing touches the camera; a hunt, a cut, a hiding place or going
 -- down ends it at once and removes all it made. No blood, no wounds. Studio, in Edit: ServerStorage.ArtTools.SceneTest (M.Test, M.Char, M.Floor).
@@ -30,11 +24,6 @@ local M = { Log = {} }
 local Pace=require(script.Parent.F3Pacing)
 local Ahead = require(U.F3Ahead) -- (R75) scares built round what you are doing, not round a place
 local Gone = require(U.F3Gone) -- (R75) how he leaves
-local BAG={'Hole'} -- (Dec 27: was Ceiling, on all fours over your head. He crawls in one hunt a run and nowhere else)
-local GAP,FIRST={90,140},92
--- the small rooms (authored space): x from, x to. All z -80..-30, floor -280, ceiling -264
-local ROOMS = { { -200, -130 }, { -130, -50 }, { -50, 50 }, { 50, 130 }, { 130, 200 } }
-local CEIL, HALL = -264, -292.5
 local R = nil -- this run
 
 local function root() local c = M.Char or player.Character return c and c:FindFirstChild('HumanoidRootPart') end
@@ -128,7 +117,14 @@ function C:man(pose)
 	return f
 end
 function C:lit(f) local h = f:Head().Position f.light.CFrame = CFrame.new(h + (cam().CFrame.Position - h).Unit * 3 + V(0, 1, 0)) end
-function C:gone(f) f:Show(false) end
+-- (R77) he is done here. If any of him is on your screen he is not taken away: he goes on by himself until you have lost him (Gone.Out).
+-- now = true only when the picture is black, or he is under water, or up in the dark
+function C:gone(f, now, gait)
+	if now or not f.shown or M.Test or Gone.Unseen(f) then f:Show(false) return end
+	local i = table.find(self.made, f)
+	if i then table.remove(self.made, i) end
+	Gone.Out(f, { gait = gait })
+end
 -- the picture sinks to black (k 0..1) on this screen only
 function C:shade(k)
 	if not self.cc then self.cc = Instance.new('ColorCorrectionEffect') self.cc.Name = 'F3Scene' self.cc.Parent = Lighting table.insert(self.made, self.cc) end
@@ -151,7 +147,15 @@ end
 function C:clean()
 	if self.undo then pcall(self.undo) self.undo = nil end
 	for _, x in self.made do
-		if type(x) == 'table' and x.lamp then x.lamp.gone = true end -- (his light fades out by itself)
+		if type(x) == 'table' and x.lamp then
+			-- (cut short while he is in front of you: by a hunt, the light fails for one breath; by anything else he leaves on his own feet)
+			if x.shown and not M.Test and self.floor.Parent and not Gone.Unseen(x) then
+				if hunted(self.floor) then pcall(Gone.Blink, x:Head().Position) task.delay(.1, function() x.lamp.gone = true x:Destroy() end)
+				else Gone.Out(x, { gait = 'run' }) end
+				continue
+			end
+			x.lamp.gone = true -- (his light fades out by itself)
+		end
 		-- (a scene that was cut short while the picture was dark eases back; it never jumps)
 		if x == self.cc and self.cc.Parent and self.cc.Brightness < -.02 then
 			local cc, b, t0 = self.cc, self.cc.Brightness, os.clock()
@@ -180,7 +184,7 @@ function C:face(him, sec, id)
 	if not M.Room() then return self:vanish(him) end -- (nose against a wall: there is no room for him)
 	if not Ahead.Maul(self, him, math.max(sec, .55), id) then return false end -- (R75: his head and both hands, never still, and far louder)
 	self:shade(1)
-	self:gone(him)
+	self:gone(him, true)
 	if not self:wait(.2 + math.random() * .35) then return false end
 	local t = os.clock()
 	while os.clock() - t < .8 do if not self:ok() then return false end self:shade(1 - F.Smooth((os.clock() - t) / .8)) RunService.RenderStepped:Wait() end
@@ -193,369 +197,33 @@ function C:vanish(him)
 	self:gone(him)
 	return ok
 end
--- on all fours at you, over open floor. true when he has reached you
-function C:rush(him, speed, reach)
-	local phase, last, at = 0, os.clock(), him.at.Position
-	Noise.Play('Hiss', at + V(0, 3, 0), 1.6)
-	him.lamp.Range = 13
-	while true do
-		if not self:ok() then return false end
-		local t = os.clock() local dt = math.min(t - last, 1 / 20) last = t
-		local to = flat(root().Position - at)
-		if to.Magnitude < reach then return true end
-		if t - self.t0 > 28 or ray(at + V(0, 2.4, 0), to.Unit * math.min(to.Magnitude, 3)) then return false, 'wall' end
-		at += to.Unit * math.min(speed * dt, to.Magnitude)
-		local b = phase
-		phase += speed * dt / (F.Stride or 2.65)
-		him:Cycle('C', phase):Place(CFrame.lookAlong(at, to.Unit))
-		him:Face(FACE, 1)
-		self:lit(him)
-		if RunSteps.Contact(b, phase, 4) then RunSteps.Crawl(at, him.at.RightVector, phase, to.Magnitude) end
-		Pulse.Near('scene', to.Magnitude, .3)
-		RunService.RenderStepped:Wait()
-	end
-end
 
 ------------------------------------------------------------------ the scenes
 local X = {}
 M.X = X
--- which small room, if any
-local function room(c)
-	local r = root()
-	if not r then return nil end
-	local p = r.Position - c.off
-	if p.Y > -271 or p.Y < -279.5 or p.Z > -31 or p.Z < -79 then return nil end
-	for i, e in ROOMS do if p.X > e[1] + 1 and p.X < e[2] - 1 then return e, i end end
-	return nil
-end
--- a clear strip of ceiling over your head, from behind you to in front of you: from, direction, length
-local function strip(c)
-	local e = room(c)
-	if not e then return nil end
-	local r, look = root(), unit(cam().CFrame.LookVector)
-	local y = CEIL + c.off.Y
-	for _, turn in { 0, 25, -25, 50, -50, 80, -80 } do
-		local dir = CFrame.Angles(0, math.rad(turn), 0):VectorToWorldSpace(look)
-		local side = V(-dir.Z, 0, dir.X)
-		local a, b = nil, nil
-		for d = -16, 11, 1.5 do
-			local good = true
-			for _, s in { 0, 1.6, -1.6 } do
-				local p = r.Position + dir * d + side * s
-				local q = p - c.off
-				if q.X < e[1] + 2 or q.X > e[2] - 2 or q.Z > -32 or q.Z < -78 then good = false break end
-				local h = ray(V(p.X, y - 5, p.Z), V(0, 9, 0))
-				if not h or math.abs(h.Position.Y - y) > .3 then good = false break end
-			end
-			if good then a = a or d b = d elseif d < 6 then a = nil b = nil else break end
-		end
-		if a and b and a <= -5 and b >= 7 and sees(cam().CFrame.Position, r.Position + dir * b + V(0, y - 2.2 - r.Position.Y, 0)) then return r.Position + dir * a, dir, b - a, y end
-	end
-	return nil
-end
-function X.CanCeiling(c) return strip(c) ~= nil end
-function X.Ceiling(c, kind)
-	local from, dir, len, y = strip(c)
-	if not from then return false end
-	local him = c:man('KI1')
-	if not him then return false end
-	from = V(from.X, y, from.Z)
-	local down = V(0, -1, 0)
-	local rot = CFrame.fromMatrix(Vector3.zero, dir:Cross(down), down)
-	-- build: the lamps sag, and something above and behind you moves
-	Fear.Duck(4, .1)
-	Noise.Play('Clicks', from, 1.1)
-	if not c:wait(1.5) then return false end
-	local f2, d2, l2 = strip(c) -- (you walked on while it clicked)
-	if not f2 then return false end
-	from, dir, len = V(f2.X, y, f2.Z), d2, l2
-	rot = CFrame.fromMatrix(Vector3.zero, dir:Cross(down), down)
-	if not c:dip(.55, function() him:Cycle('K', 0):Place(rot + from):Show() c:lit(him) end) then return false end
-	local gone, phase, last, v = 0, 0, os.clock(), 0
-	while gone < len do
-		if not c:ok() then return false end
-		local t = os.clock() local dt = math.min(t - last, 1 / 20) last = t
-		-- he comes in rushes: quick, dead still over your head, quick again
-		local over = math.abs(gone - (len - 9)) < 1.2 and (c.held or 0) < .55
-		if over then c.held = (c.held or 0) + dt end
-		v += ((over and 0 or 15) - v) * (1 - math.exp(-dt * 14))
-		gone += v * dt
-		local b = phase
-		phase += v * dt / (F.Stride or 2.65)
-		local p = from + dir * gone
-		him:Cycle('K', phase):Place(rot + p)
-		c:lit(him)
-		if RunSteps.Contact(b, phase, 4) then
-			RunSteps.Crawl(p, him.at.RightVector, phase, 6)
-		end
-		Pulse.Near('scene', math.max(9, (p - root().Position).Magnitude), .3)
-		RunService.RenderStepped:Wait()
-	end
-	-- he stops in front of you, spins round where he hangs, and his face is upside down, looking at you
-	Noise.Play('Joints', from + dir * gone, 1.4)
-	task.delay(.35, Noise.Play, 'Gurgle', from + dir * gone, .9)
-	local p, t0 = from + dir * gone, os.clock()
-	local seen = 0
-	while os.clock() - t0 < 1.6 and seen < .2 do
-		if not c:ok() then return false end
-		local u = F.Smoother((os.clock() - t0) / .38)
-		him:Cycle('K', phase + u):Blend('KI1', F.Smooth((u - .5) * 2)):Turn('Head', 'X', -25 * u):Place(CFrame.fromAxisAngle(down, math.pi * u) * rot + p):Face(FACE, u * .6)
-		c:lit(him)
-		if lookingAt(p, .7) then seen += frameDt end
-		Pulse.Near('scene', 10, .3)
-		RunService.RenderStepped:Wait()
-	end
-	if kind == 'Face' then return c:face(him, .5, 'behind') end
-	Fear.Scare(p, .75, 'lamps')
-	him:Face(FACE, 1)
-	if not c:wait(.12) then return false end
-	return c:vanish(him)
-end
--- running steps come up behind you and stop. Turn round.
-local function behind(c)
-	local r = root()
-	local y = feetY()
-	if not (r and y) then return nil end
-	local back = -unit(cam().CFrame.LookVector)
-	for _, turn in { 0, 20, -20, 40, -40 } do
-		local d = CFrame.Angles(0, math.rad(turn), 0):VectorToWorldSpace(back)
-		if clear(r.Position, r.Position + d * 22) and ground(r.Position + d * 5, y) then return d, y end
-	end
-	return nil
-end
-function X.CanBehind(c) return behind(c) ~= nil end
-function X.Behind(c)
-	local d, y = behind(c)
-	if not d then return false end
-	local him = c:man('S3')
-	if not him then return false end
-	local p0 = flat(root().Position) + V(0, y, 0)
-	Fear.Duck(5, .1)
-	local s, phase = 24, 0
-	local last = os.clock()
-	while s > 4.5 do
-		if not c:ok() then return false end
-		local t = os.clock() local dt = math.min(t - last, 1 / 20) last = t
-		s -= 13 * dt
-		local b = phase
-		phase += 13 * dt / 9
-		if RunSteps.Contact(b, phase) then RunSteps.Strike(p0 + d * s, V(-d.Z, 0, d.X), phase, s) end
-		Pulse.Near('scene', s, .3)
-		if lookingAt(p0 + d * s + V(0, 4, 0), .75) then break end -- (you turned early: he is there early)
-		RunService.RenderStepped:Wait()
-	end
-	-- silence. Whoever turns, meets him; whoever does not, hears him leave
-	local ok, turned = c:wait(4, function() Pulse.Near('scene', 9, .3) return lookingAt(root().Position + d * 5 + V(0, 1, 0), .55) end)
-	if not ok then return false end
-	if turned then return c:face(him, .45, 'behind') end
-	Noise.Play('Inhale', root().Position + d * 3 + V(0, 2, 0), 1)
-	return c:wait(1.2)
-end
--- THE GAS
-function X.Gas(c)
-	local r, y = root(), feetY()
-	if not (r and y) then return false end
-	Fear.Duck(6, .15)
-	for i = 0, 2 do task.delay(i * .9, function() if not c.dead and r.Parent then Noise.Play(i == 1 and 'Inhale' or 'Breath', r.Position + unit(cam().CFrame.LookVector) * 14, .9) end end) end
-	if not c:wait(2.1) then return false end
-	local look = unit(cam().CFrame.LookVector)
-	local at
-	for _, dist in { 26, 21, 17, 13 } do
-		for _, turn in { 0, 18, -18, 36, -36, 60, -60, 100, -100, 150, -150, 180 } do
-			local p = root().Position + CFrame.Angles(0, math.rad(turn), 0):VectorToWorldSpace(look) * dist
-			local g = ground(p, y)
-			if g and clear(root().Position, g + V(0, 3, 0)) and clear(root().Position - V(0, 1.6, 0), g + V(0, 1.4, 0)) then at = g break end
-		end
-		if at then break end
-	end
-	if not at then return false end
-	local him = c:man('S1')
-	if not him then return false end
-	if not c:dip(.6, function() him:Place(CFrame.lookAlong(at, unit(root().Position - at))):Show() c:lit(him) end) then return false end
-	Noise.Play('Clicks', at + V(0, 5, 0), 1.2)
-	local seen = 0
-	if not c:wait(5, function(a)
-		Pulse.Near('scene', 30, .3)
-		him:Pose('S1'):Turn('Head', 'Z', 30 * F.Smoother((a - .5) / 1.2)):Place(CFrame.lookAlong(at, unit(root().Position - at)))
-		c:lit(him)
-		if lookingAt(at + V(0, 4, 0), .82) then seen += frameDt end
-		return seen > 1.1
-	end) then return false end
-	Fear.Cue('metal', { at = at, vol = 1.8, speed = .8, near = 20, life = 2 })
-	local there, why = c:rush(him, 30, 5)
-	if not there then if why == 'wall' then return c:vanish(him) end return false end
-	return c:face(him, .55, 'approach')
-end
--- THE GLASS (n = 1, 2, 3): the lab, while the analyser works (the lab window is at z -80, you stand at z -36)
-function X.Glass(c, n)
-	if n == 3 then
-		-- nobody at the window. The knocking is on this side now
-		-- A pair beyond the glass. Wait for the listener to turn before answering on their side.
-		local glass=c:W(62,-276,-76)
-		local function tap(at,vol,speed)
-			Fear.Cue('knock',{at=at,vol=vol,speed=speed,near=18,life=1.5,muffle=false})
-		end
-		tap(glass,.92,.78)
-		if not c:wait(.32) then return false end
-		tap(glass,.62,.73)
-		if not c:wait(1.3) then return false end
-		local ok,turned=c:wait(2.8,function() return lookingAt(glass,.78) end)
-		if not ok then return false end
-		local here=root().CFrame
-		local reply=here:PointToWorldSpace(V(2,1,4))
-		tap(reply,1.1,.78)
-		if turned and c:wait(.32) then tap(reply,.72,.73) end
-		return true
-	end
-	-- 1: far off by the window, on the ceiling, upside down. 2: the same, half the room nearer, and his mouth is open
-	local down, d = V(0, -1, 0), V(0, 0, 1)
-	local at
-	for _, x in n == 1 and { 100, 80, 110, 70, 90 } or { 88, 94, 82, 100, 76 } do
-		for _, z in n == 1 and { -73, -69 } or { -57, -61, -53 } do
-			local p, good = c:W(x, CEIL, z), true
-			for _, s in { V(0, 0, 0), V(2, 0, 0), V(-2, 0, 0), V(0, 0, 2), V(0, 0, -2) } do local h = ray(p + s - V(0, 5, 0), V(0, 9, 0)) if not h or math.abs(h.Position.Y - p.Y) > .3 then good = false break end end
-			if good and sees(cam().CFrame.Position, p - V(0, 2, 0)) then at = p break end
-		end
-		if at then break end
-	end
-	if not at then return false end
-	local him = c:man('KI1')
-	if not him then return false end
-	him.lamp.Range = 12 him.lamp.Brightness = 1.4
-	local function pose(a) him:Pose('KI1'):Turn('Head', 'X', -25):Turn('Head', 'Z', n == 2 and 22 * F.Smoother(a) or 0):Place(CFrame.fromMatrix(at, d:Cross(down), down)):Face(FACE, n == 2 and .6 or 0) c:lit(him) end
-	Noise.Play('Clicks', at, .9 + .3 * n) if not c:wait(1.3) then return false end
-	if not c:dip(.75, function() him:Show() pose(0) end) then return false end
-	Noise.Play(n == 1 and 'Joints' or 'Gurgle', at, 1 + .3 * n)
-	local seen = 0
-	if not c:wait(6, function(a) pose(a - .8) Pulse.Near('scene', n == 1 and 42 or 22, .3) if lookingAt(him:Head().Position, .9) then seen += frameDt end return seen > (n == 1 and .9 or 1.1) end) then return false end
-	if n == 2 and seen > .1 then Fear.Scare(at, .8, 'door') him:Face(FACE, 1) if not c:wait(.25) then return false end return c:vanish(him) end
-	return c:dip(.9, function() c:gone(him) end)
-end
--- THE POOL of filter i
-function X.Pool(c, i)
-	local w = Refs.Find(c.floor, 'BedWater' .. i)
-	local st = Refs.Find(c.floor, 'BedStand' .. i)
-	if not (w and st) then return false end
-	local out = unit(st.Position - w.Position)
-	out = math.abs(out.X) > .5 and V(math.sign(out.X), 0, 0) or out
-	local at = V(st.Position.X, w.Position.Y - .7, root().Position.Z) - out * 8.5
-	at = V(at.X, at.Y, math.clamp(at.Z, w.Position.Z - w.Size.Z / 2 + 4, w.Position.Z + w.Size.Z / 2 - 4))
-	local him = c:man('S1')
-	if not him then return false end
-	Fear.Duck(6, .12)
-	for k = 0, 3 do Fear.Cue('drip', { at = at, vol = 1.6, near = 14, life = 1.5, muffle = false }) if not c:wait(.28) then return false end end
-	Fear.Cue('water', { at = at, vol = 2.2, speed = .7, near = 16, life = 4, muffle = false })
-	Noise.Play('Gurgle', at + V(0, 4, 0), 1.3)
-	local seen, t0 = 0, os.clock()
-	him:Show()
-	while true do
-		if not c:ok() then return false end
-		local a = os.clock() - t0
-		local u = F.Smoother(a / 2)
-		local face = unit(root().Position - at)
-		him:Pose('S1'):Turn('Head', 'X', 28 * (1 - u) - 8 * u):Turn('Head', 'Z', 26 * F.Smoother((a - 1.8) / .8)):Place(CFrame.lookAlong(at - V(0, 6.6 * (1 - u) + .6, 0), face))
-		c:lit(him)
-		Pulse.Near('scene', 12, .3)
-		if a > 1.2 and lookingAt(him:Head().Position, .85) then seen += frameDt end
-		if (a > 2.3 and seen > .7) or a > 5 then break end
-		RunService.RenderStepped:Wait()
-	end
-	if seen>.2 then Noise.Play('Inhale',at+V(0,4,0),.8) end
-	return c:vanish(him)
-end
--- BREAKER i was the n-th one: how far down the hall he stands now
-function X.Breaker(c, i, n)
-	local b = Refs.Find(c.floor, 'Breaker' .. i)
-	if not b then return false end
-	-- the filter beds lie right behind the cabinets: he stands up on a rim of them, over the water. The far bed, the near bed's far
-	-- side, the near rim over your shoulder
-	local far = ({ 55, 36, 10 })[n]
-	local span = ({ { -140, -150 }, { -123, -131 }, { -90, -98 } })[n]
-	if not far then return false end
-	local at
-	for _, dx in { 0, 5, -5, 10, -10, 16, -16 } do
-		for z = span[1], span[2], -.5 do
-			local h = ray(V(b.Position.X + dx, HALL + 14 + c.off.Y, z + c.off.Z), V(0, -12, 0))
-			if h and h.Instance.Name == 'Coping' and sees(root().Position + V(0, 1.5, 0), h.Position + V(0, 5.7, 0)) then at = h.Position break end
-		end
-		if at then break end
-	end
-	if not at then return false end
-	local him = c:man(n == 1 and 'S1' or 'S2')
-	if not him then return false end
-	him.lamp.Range = 18 him.lamp.Brightness = 3.2
-	him:Place(CFrame.lookAlong(at, unit(root().Position - at))):Show()
-	c:lit(him)
-	if not c:wait(.7) then return false end
-	-- three steps, then nothing: you turn round
-	for k = 1, 3 do RunSteps.Strike(at, V(1, 0, 0), k / 2, far * .45) if not c:wait(.36) then return false end end
-	local seen = 0
-	if not c:wait(5, function() c:lit(him) Pulse.Near('scene', far, .3) if lookingAt(at + V(0, 4, 0), .9) then seen += frameDt end return seen > .25 end) then return false end
-	if seen <= .1 then return c:dip(.95, function() c:gone(him) end, .5) end
-	-- (R69, Ryan: quick, not staring) the moment you have him he drops off the back of the rim, into the water you just shut
-	Noise.Play('Hiss', at + V(0, 4, 0), 1.4)
-	local away, t0 = unit(at - root().Position), os.clock()
-	while os.clock() - t0 < .42 do
-		if not c:ok() then return false end
-		local u = (os.clock() - t0) / .42
-		him:Mix('S2', 'Land', F.Smooth(u * 2.2)):Place(CFrame.lookAlong(at + away * 3.2 * u + V(0, 2.6 * u - 11 * u * u, 0), -away)):Face({ grin = 1 }, 1)
-		c:lit(him)
-		RunService.RenderStepped:Wait()
-	end
-	Fear.Cue('water', { id = 'rbxassetid://9117644077', at = at + away * 3, vol = 4, startAt = .3, near = 14, life = 3, muffle = false, exact = true })
-	Pulse.Kick(.8)
-	c:gone(him)
-	return c:wait(.6) or true
-end
--- THE HATCH: he is on the ladder below you
-function X.Hatch(c)
-	local top = c:W(0, HALL, -127.2)
-	Fear.Duck(5, .1)
-	local him = c:man('C1')
-	if not him then return false end
-	for k = 0, 3 do Fear.Cue('clunk', { at = top - V(0, 11 - 2 * k, 0), vol = 1.5 + .3 * k, speed = 1.1, near = 18, life = 1.5, muffle = false }) if not c:wait(.34) then return false end end
-	local out = -unit(root().Position - top) -- (his face and his hands toward you)
-	him:Show()
-	local t0, phase = os.clock(), 0
-	while os.clock() - t0 < 1.3 do
-		if not c:ok() then return false end
-		local u = (os.clock() - t0) / 1.3
-		local b = phase
-		phase += 1.6 / 60
-		if RunSteps.Contact(b, phase, 4) then Fear.Cue('clunk', { at = top, vol = 1.2, speed = 1.2, near = 16, life = 1, muffle = false }) end
-		him:Cycle('C', phase):Turn('Head', 'X', -30 * F.Smooth(u)):Place(CFrame.fromMatrix(top - V(0, 11 * (1 - F.Smooth(u)) + .1, 0) + out * -.4, V(0, 1, 0):Cross(out), out)):Face(FACE, u)
-		c:lit(him)
-		Pulse.Near('scene', 12, .3)
-		RunService.RenderStepped:Wait()
-	end
-	out = unit(root().Position - top)
-	Noise.Play('Joints', top, 1.4)
-	if not c:wait(.45) then return false end
-	him:Pose('Land'):Place(CFrame.lookAlong(top + out * 3, out))
-	local there, why = c:rush(him, 26, 5)
-	if there then return c:face(him, .5, 'sweep') end
-	if why == 'wall' then return c:vanish(him) end
-	return false
-end
-
 -- (Dec 27) the new ones, and the pool again
 local More = require(U.F3MoreScenes)
 M.More = More
 More.Install(X, { root = root, flat = flat, unit = unit, cam = cam, lookingAt = lookingAt, sees = sees, ground = ground, feetY = feetY, ray = ray, showers = setmetatable({}, { __mode = 'k' }) })
 require(U.F3Abstract).Install(X, { root = root, flat = flat, unit = unit, cam = cam, lookingAt = lookingAt, sees = sees, ground = ground, feetY = feetY }) -- (Dec 27) Runner, Hole, and the ladder again
-Ahead.Install(X, { root = root, flat = flat, unit = unit, cam = cam, lookingAt = lookingAt, sees = sees, feetY = feetY, ray = ray, test = function() return M.Test == true end })
-local KEY = { Runner = true, Valve = true, Ladder = true, Friend = true, Locker = true, Glass = true, Door = true,
-	Cross = true, Pass = true, Turn = true, Tilt = true, Nearer = true, Walkoff = true, Peek = true, Edge = true, Beside = true, Ajar = true, Above = true, Bolt = true, Steam = true, Hole = true }
-local LOUD = { Ladder = true, Door = true, Runner = true }
+local help = { root = root, flat = flat, unit = unit, cam = cam, lookingAt = lookingAt, sees = sees, feetY = feetY, ray = ray, test = function() return M.Test == true end }
+Ahead.Install(X, help)
+require(U.F3Moves).Install(X, help, Ahead.K) -- (R77) wall, water, pipe, floor, duct: every way of moving but running
+local KEY = { Runner = true, Valve = true, Ladder = true, Friend = true, Locker = true, Door = true, Pass = true, Peek = true, Beside = true, Ajar = true, Above = true, Bolt = true, Steam = true,
+	Slam = true, Wrap = true, Plunge = true, Swing = true, Flip = true, Spill = true, Lanes = true, Drift = true, Barrel = true, Turn = true }
+local LOUD = { Ladder = true, Door = true, Runner = true, Slam = true, Flip = true }
 -- (R76, Ryan: 'you can only use each type of scare MAXIMUM twice ... space out the same scares') every one of these plays ONCE a run. What it is
 -- made of (KIND) never comes twice running, and never again near the place where one of the last three happened
+-- (R77, Ryan: 'he shouldn't run all that ... never have Marty stand still') he runs in two of them (Pass, and Runner on the stair). In the rest he
+-- climbs, falls, swings, slides or is a noise, and none of them has him stand there
 local WILD = {
-	run = { 'Cross', 'Pass', 'Tilt', 'Nearer', 'Walkoff', 'Peek', 'Edge', 'Ajar', 'Above', 'Bolt', 'Steam' },
-	work = { 'Beside', 'Above', 'Steam' },
-	still = { 'Hole', 'Walkoff', 'Peek', 'Bolt', 'Above', 'Edge' },
+	run = { 'Pass', 'Drift', 'Wrap', 'Plunge', 'Swing', 'Flip', 'Spill', 'Lanes', 'Barrel', 'Slam', 'Peek', 'Ajar', 'Above', 'Bolt', 'Steam' },
+	work = { 'Beside', 'Above', 'Steam', 'Plunge', 'Wrap' },
+	still = { 'Wrap', 'Plunge', 'Flip', 'Spill', 'Slam', 'Peek', 'Bolt', 'Above' },
 }
-local KIND = { Cross = 'run', Pass = 'run', Tilt = 'run', Turn = 'run', Runner = 'run', Nearer = 'stand', Walkoff = 'stand', Edge = 'stand', Hole = 'stand', Friend = 'stand',
-	Peek = 'hide', Ajar = 'hide', Beside = 'close', Ladder = 'close', Door = 'close', Locker = 'sound', Valve = 'sound', Above = 'sound', Glass = 'sound', Bolt = 'thing', Steam = 'thing' }
+local HERE = { Wrap = true, Plunge = true, Swing = true, Flip = true, Spill = true, Slam = true, Ajar = true } -- they need one certain thing of the floor: when it is there they go first
+local KIND = { Pass = 'run', Runner = 'run', Drift = 'fours', Wrap = 'fours', Spill = 'fours', Lanes = 'fours', Plunge = 'air', Swing = 'air', Turn = 'air', Slam = 'hit', Flip = 'hit', Friend = 'stand',
+	Peek = 'hide', Ajar = 'hide', Beside = 'close', Ladder = 'close', Door = 'close', Locker = 'sound', Valve = 'sound', Above = 'sound', Bolt = 'thing', Steam = 'thing', Barrel = 'thing' }
 local LONG = { BW3DosingValve = true, BW3FanPrime = true, BW3F4Wheel = true } -- jobs long enough for somebody to walk up behind you
 
 ------------------------------------------------------------------ playing them
@@ -618,12 +286,11 @@ local function watch(floor)
 	local r = root()
 	if not r then return end
 	local q = r.Position - off
-	if fresh('MetMartyAt') then R.nextAt = os.clock() + FIRST end
 	-- No fake charge when ventilation succeeds. Let the machinery winding down be audible.
 	local a = floor:GetAttribute('AnalyseProgress')
 	if a and R.glass==0 and a>=55 then
 		R.glass=3
-		queue('Glass', 4, R.glass, nil, function() local p = root().Position - off return p.X > 50 and p.X < 130 and p.Z > -78 and p.Y > -284 end)
+		if not R.count.Slam then queue('Slam', 14, nil, nil, function() return X.CanSlam({ floor = floor, off = off }) end) end -- (R77) you wait for the machine; he hits the window
 	end
 	for i = 1, 6 do
 		if i ~= 4 and fresh('Bed' .. i .. 'ShutAt', 'Bed' .. i) then
@@ -673,7 +340,7 @@ function wild(floor, t)
 		if kind == 'still' and t - R.since < 5 then return false end
 		for _, p in R.last do if kind ~= 'work' and (p - r.Position).Magnitude < 24 then return false end end -- (never where the last ones were)
 		R.list = {}
-		for _, id in WILD[kind] do if not R.count[id] and not (R.tried and R.tried[id]) and KIND[id] ~= R.kindWas then table.insert(R.list, { id = id, k = R.rng:NextNumber() }) end end
+		for _, id in WILD[kind] do if not R.count[id] and KIND[id] ~= R.kindWas and (id ~= 'Slam' or R.glass == 3) then table.insert(R.list, { id = id, k = R.rng:NextNumber() + (HERE[id] and .55 or 0) }) end end
 		table.sort(R.list, function(a, b) return a.k > b.k end)
 	end
 	local e = table.remove(R.list, 1)
@@ -723,24 +390,7 @@ local function step(floor)
 		local c = new(floor)
 		if X.CanDoor(c) and play(floor, 'Door', nil, nil, nil, c) then return end
 	end
-	if wild(floor, t) then return end
-	if not Pace.Ready(floor) then return end
-	-- the ones nobody can expect: never beside a scene that is due, never on top of another scare
-	if true or #R.q > 0 or #R.bag == 0 or not R.nextAt or t < R.nextAt or t - lastEnd < 18 then return end
-	local st = floor:GetAttribute('Stage')
-	if st == 'Arrival' or st == 'Lift' or player:GetAttribute('EHL3Task') or player:GetAttribute('EHActiveInteraction') then return end
-	if st == 'Vent' or (floor:GetAttribute('AnalyseProgress') and st == 'Samples') then return end -- (their own scene is close)
-	if (R.tryAt or 0) > t then return end
-	R.tryAt = t + .6
-	for i, id in R.bag do
-		local c = new(floor)
-		if (i == 1 or #R.bag < #BAG) and X['Can' .. id](c) then
-			table.remove(R.bag, i)
-			R.nextAt = t + R.rng:NextNumber(GAP[1], GAP[2])
-			play(floor,id)
-			return
-		end
-	end
+	wild(floor, t)
 end
 function M.Start(getFloor, scope)
 	local acc = 0

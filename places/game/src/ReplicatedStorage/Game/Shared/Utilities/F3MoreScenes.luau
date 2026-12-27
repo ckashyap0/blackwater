@@ -197,7 +197,7 @@ function M.Install(X, H)
 		if not turned then return true end
 		Pulse.Kick(.9)
 		-- the lamps drop for a blink and he is off the plate. What you hear, and what the floor shows, runs at you and stops
-		if not c:dip(.95, function() c:gone(him) end, .18) then return false end
+		if not c:dip(.95, function() c:gone(him, true) end, .18) then return false end
 		local p, side = stand, 1
 		local face = unit(root().Position - stand)
 		local n = math.clamp(math.floor(((flat(root().Position) - flat(stand)).Magnitude - 3) / 2.4), 1, 5)
@@ -345,7 +345,7 @@ function M.Install(X, H)
 			-- you never looked: he is there, he breathes, and when you do look the ladder is empty
 			if freeze and t - freeze > 3 then
 				Noise.Play('Breath', him:Head().Position, 2.4) if not c:wait(1.2) then return false end
-				return c:dip(.8, function() c:gone(him) end)
+				return c:dip(.8, function() c:gone(him, true) end)
 			end
 			RunService.RenderStepped:Wait()
 		end
@@ -427,7 +427,7 @@ function M.Install(X, H)
 			him:Mix('S2', 'U1', u):Place(CFrame.lookAlong(g + unit(g - cam().CFrame.Position) * .8 * u, unit(cam().CFrame.Position - g)))
 			RunService.RenderStepped:Wait()
 		end
-		return c:dip(.6, function() c:gone(him) end, .12)
+		return c:dip(.6, function() c:gone(him, true) end, .12)
 	end
 
 	------------------------------------------------------------------ THE LOCKER: a second breath

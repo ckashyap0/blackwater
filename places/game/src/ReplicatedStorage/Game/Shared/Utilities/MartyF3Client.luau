@@ -191,18 +191,23 @@ local function frame(floor,dt)
  local cam=workspace.CurrentCamera;local eye=cam and cam.CFrame.Position or Vector3.zero
  local visible=((st=='Overhead' and not F3_NO_SIGHT and not (okF and Figure.Shown>0)) or st=='Telegraph' or st=='Drop' or st=='Hunt' or st=='Search' or (st=='Climb' and not upright(floor)) or st=='Kill') and typeof(pos)=='Vector3'
  if not visible then
+  -- (R77) the copy that leaves for him takes a moment to be drawn: he stays for those three frames, so there is never a gap
+  if S.linger then S.linger-=1;if S.linger<=0 then S.linger=nil;show(false) end;return end
   Presence.Off()
+  local handed=false
   if S.shown and S.pos and st~='Closet' and onScreen(S.pos) then -- (R75, Ryan: 'make the poof more realistic') he runs out of your sight; only where he cannot does the light fail for a breath
-   if S.roof then pcall(Gone.Blink,S.pos+Vector3.new(0,-2.5,0)) else pcall(Gone.Leave,CFrame.new(S.pos)*CFrame.Angles(0,S.yaw or 0,0),floor) end
+   if S.roof then pcall(Gone.Blink,S.pos+Vector3.new(0,-2.5,0)) else local okL,on=pcall(Gone.Leave,CFrame.new(S.pos)*CFrame.Angles(0,S.yaw or 0,0),floor,A.bones,S.lastState=='Search' and 'walk' or 'run');handed=okL and on==true end
   end
   if F3_NO_SIGHT and st=='Overhead' and typeof(pos)=='Vector3' and speed>.5 then -- (Dec 14 martymech) unseen on the roof: a creak above you
    local rt=player.Character and player.Character:FindFirstChild('HumanoidRootPart');local dist=rt and (rt.Position-pos).Magnitude or 999
    if dist<60 and os.clock()-S.stepAt>1+math.random()*1.4 then S.stepAt=os.clock();sound(Config.Sounds.creak,atPoint(pos),.1+.22*(1-dist/60),.55,3) end
   end
-  show(false);S.pos=nil;S.lastState=st;S.hit=nil
+  if handed then S.linger=3 else show(false) end
+  S.pos=nil;S.lastState=st;S.hit=nil
   if okC and S.chase then S.chase=false;pcall(ChaseFx.Clear) end
   return
  end
+ S.linger=nil
  local reset=not S.pos or (S.pos-pos).Magnitude>40
  if reset then S.pos=pos;S.yaw=yaw;S.gait=0;S.unfoldAt=nil end
  if S.motionFloor~=floor then
