@@ -144,7 +144,8 @@ local BREAKER={'BW5_BreakerBody','Brk_Housing'}
 local OUTLINE_AS={LinkSocket={'BW5_FuseBoxBody','DisconnectHousing'},GateRelease={'BW5_GateReleaseBody','GateReleaseHousing'},ValveWheel={'WheelMesh'},IsolationValve={'WheelMesh'},
  SwitchA=BREAKER,SwitchB=BREAKER,SwitchC=BREAKER,TankFill=TANK,TankBleed=TANK,TankLock=TANK,ControlBox={'Cab_PanelPlate'},WirePanel={'BW5_WireBox'},
  BreakerHit1=LEVERS,BreakerHit2=LEVERS,BreakerHit3=LEVERS,BreakerHit4=LEVERS,BreakerHit5=LEVERS,
- DialDesk={'BW5_ControlDeskBody'},RadioSet={'BW5_RadioSetBody'},UploadTerminal={'BW5_UploadTerminalBody'},RebootButton={'BW28_RebootConsole__05'}}
+ DialDesk={'BW5_ControlDeskBody'},RadioSet={'BW5_RadioSetBody'},UploadTerminal={'BW5_UploadTerminalBody'},RebootButton={'BW28_RebootConsole__05'},
+ FanStarter={'StarterBox__PaintGreen'},HeaderPump={'Pump__PaintBlue'}} -- (R75) the new box and pump: one line round the casting
 local function objectOf(part)
  -- (Nov 21, Ryan: the lift panel's line didn't go round the panel) the lift's ControlBox sits behind the face plate,
  -- so the face plate (the whole visible panel) is outlined instead

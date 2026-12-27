@@ -2,7 +2,9 @@
 -- (Dec 27) two kinds. The floor's own scenes (key=true: set off by the work, Utilities.F3Scenes) always get their turn: at most KEYS a
 -- run, never within REST seconds of another event. Everything small shares what is left, and gives way to them.
 local P={}
-local KEYS,SMALL,REST,LOUD=8,6,26,50
+-- (R75, Ryan: 'more more more ... it seems too staged') more of them, and no two gaps alike: a rest is drawn from a range every time
+local KEYS,SMALL=26,6
+local function rest(loud) return loud and math.random(11,27) or math.random(5,15) end
 local runs=setmetatable({}, {__mode="k"})
 local threat={Hunt=true,Search=true,Kill=true,Closet=true,Telegraph=true,Drop=true,Climb=true}
 local function clock() return workspace:GetServerTimeNow() end
@@ -33,10 +35,10 @@ function P.Ready(f,key)
  if r.lock and t-r.lock.at>50 then P.Finish(r.lock,true) end
  return not r.lock and t>=(key and r.restAt or r.nextAt) and f:GetAttribute("Stage")~="Arrival" and f:GetAttribute("Stage")~="Lift"
 end
-function P.Begin(f,id,key)
+function P.Begin(f,id,key,again)
  if not P.Ready(f,key) then return end
  local r=runs[f]
- if r.seen[id] then return end
+ if r.seen[id] and not again then return end
  r.lock={r=r,id=id,at=clock(),key=key}
  return r.lock
 end
@@ -49,7 +51,7 @@ function P.Finish(token,played,loud)
  if played or t-token.at>.7 then
   if token.key then r.keys+=1 else r.count+=1 end
   r.seen[token.id]=true
-  r.restAt=math.max(r.restAt,t+(loud and LOUD or REST))
+  r.restAt=math.max(r.restAt,t+rest(loud))
   r.nextAt=math.max(r.nextAt,t+math.random(45,75))
  end
 end

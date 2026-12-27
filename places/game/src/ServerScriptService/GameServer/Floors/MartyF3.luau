@@ -181,9 +181,9 @@ function M:OnStage(stage)
  -- (Dec 25, Ryan: 'not scary at all') he can catch you from the samples on. Filter 4: from the roof, soon. The lights come back
  -- on: he is gone, and a moment later he drops. The samples are done: he is already standing in the lab.
  local HC=Config.Hunts
- if stage=='Filter4' then self.huntArmed=os.clock()+HC.Filter4 end
- self.forceAt=stage=='Bypass' and os.clock()+HC.Power or nil
- if stage=='Beds' then self.labAt=os.clock()+.9 end
+ -- (R75, Ryan: 'I had to wait an awful long time before it said HIDE ... it should be INSTANT after I do it') all three come on the next step
+ self.forceAt=(stage=='Bypass' and os.clock()+HC.Power) or (stage=='Filter4' and os.clock()+HC.Filter4) or nil
+ if stage=='Beds' then self.labAt=os.clock() end
  -- (R45 playtest) the blackout is the scariest window: cut any breather short so he is back in the roof for it
  if stage=='Power' and self.state=='Hidden' and self.data then self.data.until_=math.min(self.data.until_ or 0,math.max(os.clock()+4,self.downUntil or 0)) end -- (R58) never while someone he caught can still be revived
  if stage=='Lift' then self.huntArmed=nil;self.forceAt=nil;self.labAt=nil;if self.state~='Kill' then self:_Enter('Hidden',{until_=math.huge}) end end
@@ -352,7 +352,7 @@ function M:Step(dt)
   for _,c in crew do if self.pos and flat(c.vel or Vector3.zero).Magnitude>15 and flat(c.pos-self.pos).Magnitude<40 and (not self.noise or os.clock()-self.noise.at>4) then self:Noise(c.pos,.3) end end
   self:_OverheadStep(dt,crew)
  elseif s=='Telegraph' then
-  if os.clock()-self.stateAt>=4 then self:_Drop() end
+  if os.clock()-self.stateAt>=3 then self:_Drop() end -- (R75: was 4; the client's crouch before the drop moves with it)
  elseif s=='Drop' then
   if os.clock()-self.stateAt>=.9 then local n=self:_Nearest();self:_Enter('Hunt',{repath=0,last=n and n.pos});self.menace=40 end -- (Dec 14) the director's hint: roughly where the nearest one is
  elseif s=='Hunt' or s=='Search' then self:_HuntStep(dt,crew)

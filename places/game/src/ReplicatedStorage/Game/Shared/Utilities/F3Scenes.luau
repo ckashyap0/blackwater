@@ -28,6 +28,8 @@ local player = Players.LocalPlayer
 local V = Vector3.new
 local M = { Log = {} }
 local Pace=require(script.Parent.F3Pacing)
+local Ahead = require(U.F3Ahead) -- (R75) scares built round what you are doing, not round a place
+local Gone = require(U.F3Gone) -- (R75) how he leaves
 local BAG={'Hole'} -- (Dec 27: was Ceiling, on all fours over your head. He crawls in one hunt a run and nowhere else)
 local GAP,FIRST={90,140},92
 -- the small rooms (authored space): x from, x to. All z -80..-30, floor -280, ceiling -264
@@ -152,33 +154,23 @@ function M.Room() local cf = cam().CFrame local h = ray(cf.Position, unit(cf.Loo
 -- IN YOUR FACE: from wherever he is, at arm's length in the middle of your view, his mouth open; then black, then nobody
 function C:face(him, sec, id)
 	if not M.Room() then return self:vanish(him) end -- (nose against a wall: there is no room for him)
-	Fear.Scare(nil, 1, id)
-	Pulse.Kick(1)
-	local t = os.clock()
-	him:Show() him.lamp.Enabled = true him.lamp.Range = 7 him.lamp.Brightness = 1.6
-	while os.clock() - t < sec do
-		if not self:ok() then return false end
-		local a = os.clock() - t
-		pin(him, a, sec)
-		RunService.RenderStepped:Wait()
-	end
+	if not Ahead.Maul(self, him, math.max(sec, .55), id) then return false end -- (R75: his head and both hands, never still, and far louder)
 	self:shade(1)
 	self:gone(him)
-	if not self:wait(.28) then return false end
-	t = os.clock()
+	if not self:wait(.2 + math.random() * .35) then return false end
+	local t = os.clock()
 	while os.clock() - t < .8 do if not self:ok() then return false end self:shade(1 - F.Smooth((os.clock() - t) / .8)) RunService.RenderStepped:Wait() end
-	Noise.Play('Giggle', cam().CFrame.Position - cam().CFrame.LookVector * 5, .8) -- (after: still behind you)
+	-- after: never the same twice. Sometimes nothing at all, and that is no better
+	local n = math.random(1, 4)
+	if n < 4 then Noise.Play(({ 'Giggle', 'Breath', 'Clicks' })[n], cam().CFrame.Position - cam().CFrame.LookVector * 5, .8) end
 	return true
 end
--- the poof: a breath of black where he was, a rush of air, a creak that goes on without him
+-- (R75) he leaves: at a sprint, behind the nearest thing that hides him. Nowhere to go: the light fails for one breath and he is not there
 function C:vanish(him)
-	local p = him:Head().Position
-	pcall(GFX.Puff, CFrame.new(p), 1)
-	self:gone(him)
-	Fear.Cue('whoosh', { at = p, vol = 1.6, speed = 1.1, near = 12, far = 90, life = 1.6, muffle = false })
 	Pulse.Kick(.7)
-	task.delay(1.1, function() Noise.Play('Giggle', p + V(6, 1, 0), .7) end)
-	return true
+	local ok = Gone.Go(him, self.floor, 38, function() return self:ok() end)
+	self:gone(him)
+	return ok
 end
 -- on all fours at you, over open floor. true when he has reached you
 function C:rush(him, speed, reach)
@@ -530,20 +522,28 @@ local More = require(U.F3MoreScenes)
 M.More = More
 More.Install(X, { root = root, flat = flat, unit = unit, cam = cam, lookingAt = lookingAt, sees = sees, ground = ground, feetY = feetY, ray = ray, showers = setmetatable({}, { __mode = 'k' }) })
 require(U.F3Abstract).Install(X, { root = root, flat = flat, unit = unit, cam = cam, lookingAt = lookingAt, sees = sees, ground = ground, feetY = feetY }) -- (Dec 27) Runner, Hole, and the ladder again
-local KEY = { Runner = true, Valve = true, Shower = true, Pool = true, Ladder = true, Friend = true, Locker = true, Glass = true, Breaker = true }
-local LOUD = { Ladder = true, Hole = true, Runner = true }
+Ahead.Install(X, { root = root, flat = flat, unit = unit, cam = cam, lookingAt = lookingAt, sees = sees, feetY = feetY, ray = ray, test = function() return M.Test == true end })
+local KEY = { Cross = true, Lunge = true, Pass = true, Turn = true, Nearer = true, Beside = true, Echo = true, Steam = true, Behind = true, Hole = true, Runner = true, Valve = true, Shower = true, Pool = true, Ladder = true, Friend = true, Locker = true, Glass = true, Breaker = true }
+local LOUD = { Ladder = true, Hole = true, Runner = true, Lunge = true, Nearer = true, Beside = true, Turn = true, Behind = true }
+-- (R75, Ryan: 'it seems too staged ... the player genuinely doesn't know what is coming') what can find you, by what you are doing. The
+-- number is how often a run may use it. Which one, when, and whether it is anything at all is drawn again every time
+local WILD = {
+	run = { Cross = 3, Lunge = 2, Pass = 2, Nearer = 2, Echo = 2, Steam = 2 },
+	work = { Beside = 2, Steam = 1 },
+	still = { Behind = 1, Nearer = 1, Hole = 1, Steam = 1 },
+}
 local LONG = { BW3DosingValve = true, BW3FanPrime = true, BW3F4Wheel = true } -- jobs long enough for somebody to walk up behind you
 
 ------------------------------------------------------------------ playing them
 local running, lastEnd = nil, -math.huge
-local function play(floor,id,a,b,debugRun)
+local function play(floor,id,a,b,debugRun,pre)
 	if running then return false end
 	local token
 	if not debugRun then
-		token=Pace.Begin(floor,id,KEY[id])
+		token=Pace.Begin(floor,id,KEY[id],Ahead.Again[id])
 		if not token then return false end
 	end
-	local c = new(floor)
+	local c = pre or new(floor) -- (pre: the one that already found its spot)
 	running = c
 	player:SetAttribute('EHF3Scene', id)
 	task.spawn(function()
@@ -570,13 +570,13 @@ end
 local function queue(id, seconds, a, b, can) table.insert(R.q, { id = id, untilT = os.clock() + seconds, a = a, b = b, can = can }) end
 local function start(floor)
 	local rng = Random.new(math.floor((floor:GetAttribute('ActivatedAt') or os.clock()) * 10) % 1e6 + player.UserId % 1e4)
-	local bag = table.clone(BAG)
-	R = { floor = floor, q = {}, seen = {}, bag = bag, rng = rng, shut = 0, count = {} }
+	R = { floor = floor, q = {}, seen = {}, bag = {}, rng = rng, shut = 0, count = {}, yaws = {}, wildAt = os.clock() + rng:NextNumber(12, 30) }
 	for _, k in { 'ExtractFanAt', 'BypassOpenAt', 'MetMartyAt' } do R.seen[k] = floor:GetAttribute(k) end
 	for i = 1, 6 do R.seen['Bed' .. i] = floor:GetAttribute('Bed' .. i .. 'ShutAt') if R.seen['Bed' .. i] and i ~= 4 then R.shut += 1 end end
 	for i = 1, 4 do R.seen['Br' .. i] = floor:GetAttribute('Breaker' .. i .. 'At') end
 	R.glass = (floor:GetAttribute('AnalyseProgress') or 0)>=55 and 3 or 0
 end
+local wild
 local function near(p, d) local r = root() return p ~= nil and r ~= nil and (r.Position - p).Magnitude < d end
 local function watch(floor)
 	local function fresh(attr, key)
@@ -599,16 +599,10 @@ local function watch(floor)
 	for i = 1, 6 do
 		if i ~= 4 and fresh('Bed' .. i .. 'ShutAt', 'Bed' .. i) then
 			R.shut += 1
-			if R.shut == 2 then local st = Refs.Find(floor, 'BedStand' .. i) queue('Pool', 9, i, nil, function() return st ~= nil and near(st.Position, 26) end) end
 		end
 	end
-	for i = 1, 4 do
-		if fresh('Breaker' .. i .. 'At', 'Br' .. i) then
-			local n = floor:GetAttribute('HallPart') or 0
-			local b = Refs.Find(floor, 'Breaker' .. i)
-			if n == 2 then queue('Breaker', 4, i, n, function() return b ~= nil and near(b.Position, 34) end) end
-		end
-	end
+	-- (R75, Ryan: 'the water stuff shouldn't be overused'; 'as soon as I'm done with a task I'm outta there') Pool, Shower and the figure
+	-- on the filter rim (Breaker) no longer play: they waited at the job you had already left. X.* stays for M.Run
 	-- Leave the hatch clear for the real escape sequence.
 	-- (Dec 27) down in the bypass: the first turn of the wheel, your back to the ladder
 	local turns = floor:GetAttribute('WheelTurns') or 0
@@ -616,6 +610,50 @@ local function watch(floor)
 	local job = player:GetAttribute('EHActiveInteraction')
 	if LONG[job] and R.job ~= job then queue('Valve', 2, job, nil, function() return player:GetAttribute('EHActiveInteraction') == job end) end
 	R.job = job
+end
+-- how far you have turned in the last half second (radians, signed)
+local function turned(t)
+	local look = cam().CFrame.LookVector
+	local y = math.atan2(-look.X, -look.Z)
+	table.insert(R.yaws, { t = t, y = y })
+	while #R.yaws > 0 and t - R.yaws[1].t > .55 do table.remove(R.yaws, 1) end
+	local sum = 0
+	for i = 2, #R.yaws do local d = R.yaws[i].y - R.yaws[i - 1].y sum += math.atan2(math.sin(d), math.cos(d)) end
+	return math.abs(sum)
+end
+-- (R75) one try a tenth of a second, so a search for the right spot never costs a frame
+function wild(floor, t)
+	local swing = turned(t)
+	if player:GetAttribute('EHL3Task') or #R.q > 0 or not Pace.Ready(floor, true) then R.list = nil return false end
+	local st = floor:GetAttribute('Stage')
+	if st == 'Arrival' or st == 'Lift' then return false end
+	-- you looked over your shoulder. Most of the time there is nothing there
+	if swing > 1.9 and t > (R.turnAt or 0) and (R.count.Turn or 0) < 2 then
+		R.turnAt = t + 7
+		if R.rng:NextNumber() < .42 then
+			local c = new(floor)
+			if X.CanTurn(c) then return play(floor, 'Turn', nil, nil, nil, c) end
+		end
+	end
+	if t < R.wildAt then return false end
+	local r = root()
+	local kind = player:GetAttribute('EHActiveInteraction') and 'work' or flat(r.AssemblyLinearVelocity).Magnitude > 7 and 'run' or 'still'
+	if R.kind ~= kind then R.kind = kind R.list = nil R.since = t end
+	if not R.list then
+		-- standing about is not enough: a while of it is
+		if kind == 'still' and t - R.since < 5 then return false end
+		R.list = {}
+		for id, n in WILD[kind] do if (R.count[id] or 0) < n and id ~= R.last then table.insert(R.list, { id = id, k = R.rng:NextNumber() * (id == 'Steam' and .6 or 1) }) end end
+		table.sort(R.list, function(a, b) return a.k > b.k end)
+	end
+	local e = table.remove(R.list, 1)
+	if not e then R.list = nil R.wildAt = t + .4 return false end
+	local c = new(floor)
+	if X['Can' .. e.id] == nil or X['Can' .. e.id](c) then
+		R.list = nil R.last = e.id R.wildAt = t + R.rng:NextNumber(3, 17)
+		return play(floor, e.id, nil, nil, nil, c)
+	end
+	return false
 end
 local function step(floor)
 	if not R or R.floor ~= floor then start(floor) end
@@ -644,11 +682,12 @@ local function step(floor)
 		-- the two that wait for the right picture: your friend standing still, a shower in front of you
 		if #R.q == 0 and (R.tryKey or 0) < t and not player:GetAttribute('EHL3Task') and not player:GetAttribute('EHActiveInteraction') then
 			R.tryKey = t + .5
-			for _, id in { 'Friend', 'Shower' } do
+			for _, id in { 'Friend' } do
 				if not R.count[id] and X['Can' .. id](new(floor)) then play(floor, id) return end
 			end
 		end
 	end
+	if wild(floor, t) then return end
 	if not Pace.Ready(floor) then return end
 	-- the ones nobody can expect: never beside a scene that is due, never on top of another scare
 	if #R.q > 0 or #R.bag == 0 or not R.nextAt or t < R.nextAt or t - lastEnd < 18 then return end

@@ -226,9 +226,9 @@ function Checks.Run()
   assert(mm.state=='Telegraph' and mm.pos==pos,'Marty acted during a cut')
   f._cutUntil=0;mm:Step(.2)
   assert(mm.state=='Telegraph' and mm.model:GetAttribute('MF3TeleAt')~=stamp,'warning did not restart')
-  mm.stateAt=os.clock()-3.8;mm:Step(.2)
-  assert(mm.state=='Telegraph','Marty dropped before four seconds')
-  mm.stateAt=os.clock()-4.1;mm:Step(.2)
+  mm.stateAt=os.clock()-2.8;mm:Step(.2)
+  assert(mm.state=='Telegraph','Marty dropped before three seconds')
+  mm.stateAt=os.clock()-3.1;mm:Step(.2)
   assert(mm.state=='Drop','Marty did not drop after the restarted warning')
  end)end)
  -- (R60 A6) no payoff at all, a pause in the middle, a refused completion
@@ -272,6 +272,25 @@ function Checks.Run()
   key.CFrame=CFrame.new(ladder.Position+Vector3.new(.5,0,0));key:SetAttribute('EHItemState','Dropped');task.wait(1.4)
   assert((key.Position-stand.Position).Magnitude<7,'the drop was not watched')
   assert(string.find(m:GetAttribute('TaskTargets') or '','BypassKey',1,true),'the dropped key lost its outline')
+ end)end)
+ -- (R75) 'it should be INSTANT after I do it' and 'after I turn the breaker on there is nowhere to hide'
+ test('He comes the moment a job is done, and there is a place for a crew near every breaker',function()fixture(function(f,defs,m)
+  local mm=f._marty;f:_OpenPassage()
+  mm:OnStage('Beds');assert(mm.labAt and mm.labAt-os.clock()<.05,'the lab hunt waits')
+  mm:OnStage('Filter4');assert(mm.forceAt and mm.forceAt-os.clock()<.2,'the filter 4 hunt waits')
+  mm:OnStage('Bypass');assert(mm.forceAt and mm.forceAt-os.clock()<.2,'the breaker hunt waits')
+  local spots={};for _,s in f._hideSpots or {} do table.insert(spots,s) end
+  assert(#spots>=20,'hiding places: '..#spots)
+  for i=1,4 do
+   local b=Refs.Get(m,'Breaker'..i).Position;local n=0
+   for _,s in spots do if (s.seat.Position-b).Magnitude<62 and math.abs(s.seat.Position.Y-b.Y)<9 then n+=1 end end
+   assert(n>=1,'nowhere to hide near breaker '..i)
+  end
+  -- one person a place: a second one is refused there and welcome in the next
+  f:_SetStage('Power');f._cutUntil=0
+  local Q={UserId=1,GetAttribute=function()return nil end};local a,b=spots[1],spots[2];a.who={UserId=-1}
+  assert(not defs['BW3Hide'..a.id].canUse(Q) and defs['BW3Hide'..b.id].canUse(Q),'two people in one place')
+  a.who=nil;assert(defs['BW3Hide'..a.id].canUse(Q),'a freed place stays shut')
  end)end)
  test('His first warning tells the hall once, and only the hall',function()fixture(function(f)
   local mm=f._marty;f:_OpenPassage();mm.stage='Filter4'

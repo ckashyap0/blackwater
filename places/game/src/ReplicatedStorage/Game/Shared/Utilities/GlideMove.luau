@@ -85,7 +85,12 @@ local function begin(p, text)
 			if okT then g.track = track track.Priority = Enum.AnimationPriority.Action track.Looped = true track:Play(.15) end
 		end
 	end
-	if d.k ~= 'ladder' then sound('creak', root.Position, .35, 1.7) end
+	if d.k == 'slide' or d.k == 'slideout' then
+		-- (R75) no door to creak: work clothes over concrete, and a hand going down
+		local N = require(Shared.Utilities.MartyNoise)
+		N.Drag(root.Position - Vector3.new(0, 2, 0), .9, 1.35)
+		sound('crawl', root.Position - Vector3.new(0, 2, 0), .8, 1.25)
+	elseif d.k ~= 'ladder' then sound('creak', root.Position, .35, 1.7) end
 	active[p] = g
 end
 local function step(g, dt)
@@ -107,6 +112,20 @@ local function step(g, dt)
 			v += CFrame.Angles(0, yaw, 0).RightVector * math.sin(v.Y / 1.5 * math.pi) * .07
 			if rung ~= g.step then if g.step ~= -1 then sound('clunk', v, .22, 1.7) end g.step = rung end
 		end
+	elseif g.k == 'slide' or g.k == 'slideout' then
+		-- (R75) THE SLIDE. In: two quick steps' worth of speed, your weight drops at the edge, you go under leaning back and the floor
+		-- slows you down. Out: the same, backwards, and up on your feet at the end
+		local out = g.k == 'slideout'
+		local e = out and smooth(u) or 1 - (1 - math.clamp(u, 0, 1)) ^ 2.3
+		local a, b, c = pts[1].v, pts[2].v, pts[#pts].v
+		v = a:Lerp(b, e):Lerp(b:Lerp(c, e), e)
+		-- height on its own clock: down before the table's edge, up only once you are past it
+		local h = out and smooth((u - .45) / .55) or smooth(u / .42)
+		v = Vector3.new(v.X, a.Y + (c.Y - a.Y) * h, v.Z)
+		yaw = turn(pts[1].y, pts[#pts].y, smooth((u - .25) / .7))
+		swing(g.leaves, math.sin(math.pi * math.clamp((u - .1) / .85, 0, 1)))
+		local lean = math.sin(math.pi * math.clamp(u / .95, 0, 1)) ^ 1.3
+		g.tilt = CFrame.Angles(math.rad((out and 14 or 38) * lean), 0, math.rad((out and -6 or 13) * lean))
 	else
 		local e = smooth(u)
 		if #pts >= 3 then
@@ -117,7 +136,7 @@ local function step(g, dt)
 		swing(g.leaves, u < OPEN_AT and smooth(u / OPEN_AT) or 1 - smooth((u - SHUT_AT) / (1 - SHUT_AT)))
 		if u > SHUT_AT and g.step ~= 1 then g.step = 1 sound('clunk', v, .3, 1.35) end
 	end
-	g.root.CFrame = CFrame.new(v) * CFrame.Angles(0, yaw, 0)
+	g.root.CFrame = CFrame.new(v) * CFrame.Angles(0, yaw, 0) * (g.tilt or CFrame.identity)
 	if g.p == me and g.k == 'ladder' then -- (Dec 27, Ryan: 'don't turn around instantly') your view eases to the rungs while you take hold, then it is yours
 		local cam, t = workspace.CurrentCamera, os.clock() - g.t0
 		if cam and t < .6 then

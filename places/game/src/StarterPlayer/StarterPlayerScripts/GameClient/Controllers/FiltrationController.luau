@@ -40,39 +40,56 @@ local function clearPowered(b)
   entry.dip=nil
  end
 end
+-- (R75, multiplayer) everything _Bind reads has to be here: the floor is taken on once its parts have stopped arriving for .6 s (or after 9 s)
+function Controller:_Arrived(m)
+ local a=self._arriving;local t=os.clock()
+ if not a or a.m~=m then a={m=m,n=-1,t0=t,same=t,ask=0};self._arriving=a end
+ if t>=a.ask then a.ask=t+.2;local n=#m:GetDescendants();if n~=a.n then a.n=n;a.same=t end end
+ return t-a.same>.6 or t-a.t0>9
+end
 function Controller:_Floor()
  local f=self._floor
  if f and f.Parent and f:GetAttribute('EncounterId')=='Level3' then return f end
  clearPowered(self._bound);self._floor=nil;self._bound=nil
  local rt=workspace:FindFirstChild('Runtime');local env=rt and rt:FindFirstChild('DescentEnvironment')
- if env then for _,m in env:GetChildren() do if m:GetAttribute('EncounterId')=='Level3' then self._floor=m;self:_Bind(m);return m end end end
+ if env then for _,m in env:GetChildren() do if m:GetAttribute('EncounterId')=='Level3' then if not self:_Arrived(m) then return nil end;self._floor=m;self:_Bind(m);return m end end end
  return nil
 end
 function Controller:_Offset(floor)
  local dock=floor:FindFirstChild('ElevatorDock',true)
  return dock and (dock.Position-Vector3.new(0,-280,-8)) or Vector3.zero
 end
+-- (R75) the floor reaches a phone or a slow connection in pieces, and the first piece used to decide what moves for the whole run: a pump or a
+-- starter that arrived a moment later stayed dead. So this is asked again until everything is there
+local function bindMachines(m,b)
+ if not b.fanDone then
+  local kept=m:FindFirstChild('00_Kept');local fan=kept and kept:FindFirstChild('Fan')
+  b.rotor=fan and fan:FindFirstChild('FanRotor')
+  if b.rotor then
+   b.fanCentre=b.rotor:GetPivot().Position
+   b.pilot=fan:FindFirstChild('FanPilot')
+   local panel=fan:FindFirstChild('StarterAssembly')
+   if panel then
+    b.needle=panel:FindFirstChild('Needle')
+    b.gauge=panel:FindFirstChild('Spindle')
+    b.plunger={}
+    for _,p in panel:GetChildren() do if p:GetAttribute('Plunger') then b.plunger[p]=p.CFrame end end -- (R75) the T handle: three meshes that move as one
+   end
+  end
+  b.fanDone=b.rotor~=nil and b.pilot~=nil and b.needle~=nil and b.gauge~=nil and (function()local n=0;for _ in b.plunger do n+=1 end;return n>=3 end)()
+ end
+ if b.pump then return end
+ -- (R75) the header's hand pump: a lever on a pin, the rod it lifts, a needle
+ local acts=m:FindFirstChild('04_Interactables');local set=acts and acts:FindFirstChild('HeaderPumpSet')
+ local lever,rod,needle=set and set:FindFirstChild('Lever'),set and set:FindFirstChild('Rod__Galv'),set and set:FindFirstChild('Needle')
+ if lever and rod and needle and lever.PrimaryPart and needle.PrimaryPart and #lever:GetChildren()>=4 and #needle:GetChildren()>=3 then b.pump={lever=lever,rod=rod,needle=needle,l0=lever:GetPivot(),r0=rod.CFrame,n0=needle:GetPivot()*CFrame.Angles(0,0,-math.rad(120)),show=0} end
+end
 function Controller:_Bind(m)
  local b={emitters={},bedWater={}}
  local kept=m:FindFirstChild('00_Kept')
  local fog=kept and kept:FindFirstChild('Fog')
  if fog then for _,e in fog:GetDescendants() do if e:IsA('ParticleEmitter') then table.insert(b.emitters,{e=e,rate=MobilePerf.AuthoredRate(e),hall=string.find(e.Parent.Name,'^HallFog')~=nil}) end end end
- local fan=kept and kept:FindFirstChild('Fan')
- b.rotor=fan and fan:FindFirstChild('FanRotor')
- if b.rotor then
-  b.fanCentre=b.rotor:GetPivot().Position
-  b.pilot=fan:FindFirstChild('FanPilot')
-  local panel=fan:FindFirstChild('StarterAssembly')
-  if panel then
-   b.needle=panel:FindFirstChild('Needle')
-   b.gauge=panel:FindFirstChild('Spindle')
-   b.plunger={}
-   for _,n in {'Grip','Face'} do
-    local p=panel:FindFirstChild(n)
-    if p then b.plunger[p]=p.CFrame end
-   end
-  end
- end
+ bindMachines(m,b)
  -- (Dec 11, Ryan: 'the gas ONLY in the fan area') the fume zone is the fan room (01_Shell.FanRoom); the fan clears it
  b.fanRoomZone={c=Vector3.new(-165,-272,-55),h=Vector3.new(35,8,25)}
  -- (Dec 11 vfx) fumes run at half rate on low graphics quality
@@ -131,6 +148,7 @@ function Controller:_Threat(floor)
   and not self._player:GetAttribute('EHCinematic') and not self._player:GetAttribute('EHF3Scene')
   and (self._player:GetAttribute('EHLifeState') or 'Alive')=='Alive'
  local danger=state=='Telegraph' or state=='Drop' or state=='Hunt'
+ if not danger and state~='Search' then self._freshHunt=true end
  if not eligible or not danger then
   self._threat=nil
   local h=self._screen:FindFirstChild("HallWarning")
@@ -144,7 +162,11 @@ function Controller:_Toast(text)
  if text==Config.Text.RoomWarning or text==Config.Text.RoofWarning then
   if self._player and (self._player:GetAttribute('EHHiding') or self._player:GetAttribute('EHInVent') or self._player:GetAttribute('EHMartyKillAt')) then return end
   local existing=self._screen:FindFirstChild("HallWarning")
-  if os.clock()-(self._warnAt or -30)<18 then return end -- (Dec 27, Ryan: too repetitive) once a chase, however often it is asked for
+  -- (Dec 27, Ryan: too repetitive) once a chase, however often it is asked for. (R75: 'it should be INSTANT') but every new chase shows it at
+  -- once: he has been away since the last one
+  local ago=os.clock()-(self._warnAt or -30)
+  if ago<3 or (ago<18 and not self._freshHunt) then return end
+  self._freshHunt=false
   self._warnN=(self._warnN or 0)+1
   self._warnAt=os.clock()
   self._toastSerial=(self._toastSerial or 0)+1
@@ -153,7 +175,7 @@ function Controller:_Toast(text)
   local h=self._screen:FindFirstChild("HallWarning") or Instance.new("TextLabel")
   h.Name="HallWarning";h.Visible=true;h.BackgroundTransparency=1;h.AnchorPoint=Vector2.new(.5,.5)
   h.Position=UDim2.fromScale(.5,.34);h.Size=UDim2.fromOffset(360,38)
-  h.Text=({"HIDE","RUN","DON'T LOOK BACK","HE HEARS YOU"})[(self._warnN-1)%4+1];h.Font=Enum.Font.GothamBold;h.TextSize=26.4;h.TextColor3=Color3.new(1,1,1)
+  h.Text=({"HIDE","RUN","HIDE","HE HEARS YOU"})[(self._warnN-1)%4+1];h.Font=Enum.Font.GothamBold;h.TextSize=26.4;h.TextColor3=Color3.new(1,1,1)
   h.TextStrokeTransparency=.35;h.TextTransparency=0;h.ZIndex=20;h.Parent=self._screen
   if self._hideFade then self._hideFade:Cancel() end
   self._hideFade=TweenService:Create(h,TweenInfo.new(.6,Enum.EasingStyle.Sine,Enum.EasingDirection.Out,0,false,1.65),{TextTransparency=.38,TextStrokeTransparency=.6})
@@ -232,6 +254,21 @@ function Controller:_CoughStep(dt)
  self._coughBlur.Size=(3+7*bark)*k*fade
  self._coughCC.TintColor=Color3.new(1,1,1):Lerp(Color3.fromRGB(232,224,196),.6*fade*k);self._coughCC.Saturation=-.15*fade*k
 end
+-- (R75) every stroke of the header throws the lever down and lets it rise; the needle climbs with the pressure
+function Controller:_Pump(floor,b,dt)
+ if not (b.pump and b.fanDone) and os.clock()>(b.askAt or 0) then b.askAt=os.clock()+.5;bindMachines(floor,b) end
+ local p=b.pump
+ if not p or not p.lever.Parent then return end
+ local since=workspace:GetServerTimeNow()-(tonumber(floor:GetAttribute('Beat_StepPump')) or -100)
+ local k=since<0 and 0 or since<.16 and smooth(since/.16) or 1-smooth((since-.16)/.42)
+ local want=(floor:GetAttribute('HeaderPressure') or 0)/100
+ local show=p.show+(want-p.show)*(1-math.exp(-dt*4))
+ if k==p.k and math.abs(show-p.show)<1e-4 then return end
+ p.k=k;p.show=show
+ p.lever:PivotTo(p.l0*CFrame.Angles(math.rad(33)*k,0,0))
+ p.rod.CFrame=p.r0+Vector3.new(0,-.34*k,0)
+ p.needle:PivotTo(p.n0*CFrame.Angles(0,0,math.rad(120-190*show-9*k)))
+end
 function Controller:_Fan(floor,b,dt)
  local fanAt=floor:GetAttribute('ExtractFanAt')
  if not b.rotor or not b.rotor.Parent then return end
@@ -246,9 +283,9 @@ function Controller:_Fan(floor,b,dt)
   b.lastPrime=stroke;b.lastStart=start
   local since=t-math.max(tonumber(stroke) or -100,start or -100)
   local push=math.sin(math.pi*math.clamp(since/.36,0,1))^2
-  for p,cf in b.plunger do p.CFrame=cf*CFrame.new(-.116*push,0,0) end
+  for p,cf in b.plunger do p.CFrame=cf+Vector3.new(-p:GetAttribute('Plunger')*push,0,0) end
   if b.needle and b.gauge then
-   b.needle.CFrame=b.gauge.CFrame*CFrame.new(-.019,0,0)*CFrame.Angles(-.86+1.53*spin+.27*push,0,0)*CFrame.new(0,.197,0)
+   b.needle.CFrame=b.gauge.CFrame*CFrame.new(-.019,0,0)*CFrame.Angles(2.09-2.9*spin-.4*push,0,0)*CFrame.new(0,.14,0)
   end
   b.moving=since<.37 or start and u<1
  end
@@ -378,7 +415,7 @@ function Controller:Start()
   self:_Threat(floor)
   local cam=workspace.CurrentCamera;local eye=cam and cam.CFrame.Position or Vector3.zero
   if floor and b then
-   local ok,err=pcall(function()self:_Fog(floor,b,dt,eye);self:_Fan(floor,b,dt);self:_Board(floor,b);self:_Beds(floor,b);HallLook.Step(self._hallLook,self._player,eye,dt,b.power,self._fog,b.thin,Config.Fumes.HallThin)end)
+   local ok,err=pcall(function()self:_Fog(floor,b,dt,eye);self:_Fan(floor,b,dt);self:_Pump(floor,b,dt);self:_Board(floor,b);self:_Beds(floor,b);HallLook.Step(self._hallLook,self._player,eye,dt,b.power,self._fog,b.thin,Config.Fumes.HallThin)end)
    if not ok and not self._warned then self._warned=true;warn('[ElevatorHorror] Level 3 client: '..tostring(err)) end
   elseif self._fogBase then
    self:_RestoreLighting()

@@ -21,6 +21,7 @@ local RunSteps=require(Shared.Utilities.MartyRunSteps)
 local Pulse=require(Shared.Utilities.FearPulse)
 local Fear=require(Shared.Utilities.MartyFear)
 local Noise=require(Shared.Utilities.MartyNoise)
+local Gone=require(Shared.Utilities.F3Gone) -- (R75) how he leaves
 local Presence=require(Shared.Utilities.F3Presence) -- (Dec 27) where he is: a light on him, one voice, the edges of the picture
 local Closet=require(Shared.Utilities.F3Closet) -- (Dec 27) he saw you get in the locker
 local okL,Ledger=pcall(require,Shared.Utilities.ScareLedger)
@@ -191,7 +192,9 @@ local function frame(floor,dt)
  local visible=((st=='Overhead' and not F3_NO_SIGHT and not (okF and Figure.Shown>0)) or st=='Telegraph' or st=='Drop' or st=='Hunt' or st=='Search' or (st=='Climb' and not upright(floor)) or st=='Kill') and typeof(pos)=='Vector3'
  if not visible then
   Presence.Off()
-  if S.shown and S.pos and st~='Closet' and onScreen(S.pos) then pcall(GFX.ShadowIn,A.model,.25);pcall(GFX.Puff,CFrame.new(S.pos+(S.roof and Vector3.new(0,-2.5,0) or Vector3.new(0,2,0))),1);sound(Config.Sounds.static,atPoint(S.pos),.35,.7,2) end
+  if S.shown and S.pos and st~='Closet' and onScreen(S.pos) then -- (R75, Ryan: 'make the poof more realistic') he runs out of your sight; only where he cannot does the light fail for a breath
+   if S.roof then pcall(Gone.Blink,S.pos+Vector3.new(0,-2.5,0)) else pcall(Gone.Leave,CFrame.new(S.pos)*CFrame.Angles(0,S.yaw or 0,0),floor) end
+  end
   if F3_NO_SIGHT and st=='Overhead' and typeof(pos)=='Vector3' and speed>.5 then -- (Dec 14 martymech) unseen on the roof: a creak above you
    local rt=player.Character and player.Character:FindFirstChild('HumanoidRootPart');local dist=rt and (rt.Position-pos).Magnitude or 999
    if dist<60 and os.clock()-S.stepAt>1+math.random()*1.4 then S.stepAt=os.clock();sound(Config.Sounds.creak,atPoint(pos),.1+.22*(1-dist/60),.55,3) end
@@ -242,7 +245,7 @@ local function frame(floor,dt)
   if crawling then S.phase+=run/strideStuds end
   Rig.Locomote(A,dt,{prefix='K',n=Poses.Frames,phase=S.phase,moving=crawling,idle={from='KI1',to='KI2',u=.5,breath=1.2,roll=st=='Overhead' and 16 or nil}})
   local tele=st=='Telegraph' and now()-(floor:GetAttribute('MF3TeleAt') or now()) or 0
-  S.gather=tele>3.75 and Rig.Ease.inOut((tele-3.75)/.25) or 0
+  S.gather=tele>2.75 and Rig.Ease.inOut((tele-2.75)/.25) or 0
   if S.gather>0 then Rig.Nudge(A,'UpperTorso',Rig.Rot(A,'UpperTorso','X',math.rad(-12)*S.gather),Rig.ARMS);Rig.Nudge(A,'Head',Rig.Rot(A,'Head','X',math.rad(-10)*S.gather)) end
  elseif st=='Drop' then
   -- (Dec 11 anim) STRAIGHT down (never toward anyone): falls .55 s under gravity with the half twist, a .08 s
@@ -554,7 +557,7 @@ local function scareCrawl(floor)
   local s0=os.clock()
   sound(Config.Sounds.crawl,atPoint(p0.Position),.8,1.4,3)
   while os.clock()-s0<1.2 do local u=(os.clock()-s0)/1.2;m:PivotTo(p0+dir*u*u*26);task.wait() end
-  pcall(GFX.Puff,CFrame.new(m:GetPivot().Position),1)
+  pcall(Gone.Blink,m:GetPivot().Position)
  end
  m:Destroy()
 end
@@ -666,7 +669,7 @@ local function scareScream(floor)
  shake(.75,.09)
  s0=os.clock()
  while os.clock()-s0<.12 do local u=(os.clock()-s0)/.12;at(hit:Lerp(hide,u),face);task.wait() end
- pcall(GFX.Puff,CFrame.new(hide+Vector3.new(0,3,0)),1)
+ pcall(Gone.Blink,hide+Vector3.new(0,3,0))
  m:Destroy()
 end
 local function scareReflect(floor)
@@ -923,7 +926,7 @@ local function floorUnder(pos,ignore)
  local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.FilterDescendantsInstances=ignore or {player.Character};rp.RespectCanCollide=true
  local h=workspace:Raycast(pos+Vector3.new(0,2,0),Vector3.new(0,-30,0),rp);return h and h.Position.Y
 end
-local function vanish(m,at)pcall(GFX.Puff,CFrame.new(at or m:GetPivot().Position),1);m:Destroy() end
+local function vanish(m,at)pcall(Gone.Blink,at or m:GetPivot().Position);m:Destroy() end
 local function take(id)if FORCED then return true end;return (okL and Ledger.Take('f3_'..id)) or not okL end
 X.last=0;X.start=nil
 -- one scan of the floor per run (mobile: never walk thousands of parts every tick)
@@ -1177,7 +1180,7 @@ function X.dust(floor)
  task.wait(1.6)
  local t0=os.clock()
  while os.clock()-t0<1.2 do local u=(os.clock()-t0)/1.2;for _,p in m:GetDescendants() do if p:IsA('BasePart') then p.LocalTransparencyModifier=.35+.65*u end end;task.wait() end
- pcall(GFX.Puff,CFrame.new(s.Position),1.6);m:Destroy();return true
+ pcall(Gone.Blink,s.Position);m:Destroy();return true
 end
 ------------------------------------------------------------------ 11 mimic: a crewmate stands facing a wall far away; walk closer and its head turns too far
 function X.mimic(floor)

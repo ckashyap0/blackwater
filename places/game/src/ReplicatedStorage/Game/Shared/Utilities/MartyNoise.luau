@@ -70,6 +70,9 @@ local function voice(clip, holder, level, speed, delay, tone)
 			local r = Instance.new('ReverbSoundEffect')
 			r.DecayTime = tone.room r.WetLevel = -9 r.DryLevel = 0 r.Density = 1 r.Diffusion = 1 r.Parent = s
 		end
+		if tone.dist then local d = Instance.new('DistortionSoundEffect') d.Level = tone.dist d.Priority = 2 d.Parent = s end
+		if tone.rough then local r = Instance.new('TremoloSoundEffect') r.Frequency = 20 r.Depth = tone.rough r.Duty = .5 r.Priority = 1 r.Parent = s end
+		if tone.bus then s.SoundGroup = tone.bus end
 		s.Parent = holder
 		s.TimePosition = c[3]
 		s:Play()
@@ -135,13 +138,32 @@ end
 local TAKE = { door = 1, peek = 2, behind = 3, neck = 4, approach = 5, chase = 6, drum = 2, lamps = 1, strobe = 5, sweep = 6, flicker = 3, kill = 4 }
 local RATE = { .92, .84, .78, .88, .82, .9 }
 local turn = 0
+-- (R75, Ryan: 'when he's in your face it has to be LOUD') a peak cannot go past full scale, so louder means DENSER: everything in the hit goes
+-- through one limiter that lifts what is under the peak. The peak itself stays where it was, so nobody's ears are hurt
+local bus = nil
+local function hitBus()
+	if bus and bus.Parent then return bus end
+	bus = Instance.new('SoundGroup')
+	bus.Name = 'MartyHitBus' bus.Volume = 1
+	local c = Instance.new('CompressorSoundEffect')
+	c.Threshold = -24 c.Ratio = 9 c.Attack = .003 c.Release = .16 c.GainMakeup = 11 c.Priority = 1 c.Parent = bus
+	bus.Parent = SoundService
+	return bus
+end
 function M.Hit(at, vol, id)
 	local h = holderOf(at)
 	local n = TAKE[id or '']
 	if not n or n == M.lastHit then turn = turn % 6 + 1 if turn == M.lastHit then turn = turn % 6 + 1 end n = turn end
 	M.lastHit = n
 	vol = vol or 1
-	if os.clock() - (M.screamAt or 0) > .6 then voice('demon' .. n, h, 2.3 * vol, RATE[n], 0, { low = 4, room = 1 }) end -- (a scene with a scream of its own: only the body of it)
+	local b = hitBus()
+	if at == nil then
+		-- in your face: two screams that do not agree, a torn one chopped at 20 Hz on top (that roughness is what the ear cannot ignore), and the floor under it
+		voice('demon' .. n, h, 2.6 * vol, RATE[n], 0, { low = 5, mid = 2, bus = b, room = .7 })
+		voice('demon' .. (n + 2) % 6 + 1, h, 1.7 * vol, .6, .02, { low = 8, bus = b, dist = .3 })
+		voice('demon' .. (n + 4) % 6 + 1, h, 1.5 * vol, 1.12, 0, { mid = 3, high = 4, bus = b, dist = .5, rough = .6 })
+		voice('blow', SoundService, 2.6 * vol, .42, 0, { low = 10, high = -14, bus = b })
+	elseif os.clock() - (M.screamAt or 0) > .6 then voice('demon' .. n, h, 2.6 * vol, RATE[n], 0, { low = 4, room = 1, bus = b }) end -- (a scene with a scream of its own: only the body of it)
 	M.hitAt = os.clock()
 	voice(pick('gurgle', 3), h, 1.1 * vol, .55, .03, { low = 7, high = -6 })
 	voice('blow', SoundService, 1.5 * vol, .7, 0, { low = 6, high = -8 })
