@@ -24,3 +24,8 @@ Saved in both places, **not published**, **not timed in a real join** (Studio ca
 - Departure at 0: `LAUNCH_LEAD` 0 (was .9), fade starts at 0. Label shows 00 while launching.
 - Card 20% bigger (1.5) in all three, capped to 92% of the screen width. Lobby card stays until your character stands in the room; game card fades as before R70.
 - NOT measured: live load times (no BlackWater join in the PC's Roblox logs). Still heavy for players in the Game: SurfaceYard 27,000 objects, sent whole (Persistent); Lobby: ShopArt 6,900 + ShopControls 6,800.
+
+## R73 (Dec 27, 11:48) THE ROOT CAUSE of "the game never loads" and of the kick
+- `Shared.Utilities.MobileLayout` line 13 in Studio read `s local bottom=...`: a stray "s" (probably a missed Ctrl+S). The module could not compile, so InputController and TalkPanel failed, and the client Bootstrap died at line 50. The client never said it was ready: endless loading card, and before R71 the 45 s cut-off sent the player back.
+- Fixed in Studio (now equal to git). Studio Play works again on Ryan's PC: client Running at 0.8 s, card gone at 1.2 s, arrival drive, yard, first objective. 198 client/shared + 70 server modules all load.
+- If the game ever hangs on the card again: Play in Studio and look for `[ElevatorHorror] Client startup failed` / `[BWJoin] ... client-Failed`.
