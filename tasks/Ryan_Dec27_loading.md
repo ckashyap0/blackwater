@@ -17,7 +17,7 @@ Saved in both places, **not published**, **not timed in a real join** (Studio ca
 - Backups `BW_ScriptBackups.BackupR71` in both places. Not tested: a real teleport.
 
 ## R72 (Dec 27, 11:34, Ryan: "find the root cause ... pull it out", "changing the backup files out then yes go right ahead")
-- Backups out of both places: Game ServerStorage 237,236 -> 60,005 objects (65 folders), Lobby 61,599 -> 174 (28 folders). Every new server had to load them before anyone could join.
+- Backups out of both places: Game ServerStorage 237,236 -> 47,249 objects (65 folders, plus a stale test copy of Level3 left in GameAssets.FloorTemplates by ArtTools.CheckRun; the tool now cleans up and always tests the current floor, 23/23), Lobby 61,599 -> 174 (28 folders). Every new server had to load them before anyone could join.
 - Saved as .rbxm on Ryan's PC: `Downloads/BlackWater/Assets/Backups/Dec27 Game` and `Dec27 Lobby` (SHA-256 checked, read back from disk). Also in place versions Game v2106, Lobby v622.
 - Left in the Game: BW4_Old_Nov6, BW_F4Fix_Backup_Nov15, WirePanel_BW30Visual_bak (BW28 parts), BackupR42, PeekRig_SkinCards_Nov25bak, BackupR43e_* (export skipped a few pieces), RBX_ANIMSAVES, all kits.
 - `Level2_R50` is parked at run time (EnvironmentService): 2,600 unused objects were sent to players.
