@@ -95,7 +95,7 @@ end
 local function place(F) A.model:PivotTo(F*A.feet:Inverse()*A.base) end
 local function show(on)
  if not A then return end
- if on and not S.shown then A.model.Parent=workspace;S.shown=true
+ if on and not S.shown then A.model.Parent=workspace;S.shown=true;pcall(Figure.Reveal,A.model) -- (R76) never a frame of him with his arms out
  elseif not on and S.shown then A.model.Parent=nil;S.shown=false end
 end
 local function onScreen(pos)
@@ -358,7 +358,7 @@ local function frame(floor,dt)
  if st=='Hunt' or st=='Search' then
   if okC then S.chase=true;pcall(ChaseFx.Step,dist) end
   Pulse.Near('hunt',st=='Hunt' and math.min(dist,50) or dist,.3)
-  if st=='Hunt' and not S.hit and dist<90 and os.clock()-(S.hitAt or -60)>35 then S.hit=true;S.hitAt=os.clock();Fear.Scare(S.pos+Vector3.new(0,3,0),1,'chase');task.delay(.9,Noise.Play,'Hiss',S.pos+Vector3.new(0,3,0),1.3) end -- the moment he comes
+  if st=='Hunt' and not S.hit and dist<90 and os.clock()-(S.hitAt or -60)>35 then S.hit=true;S.hitAt=os.clock();Fear.Scare(S.pos+Vector3.new(0,3,0),1,'chase') end -- the moment he comes
   if dist<4.5 and root and os.clock()-(S.touchAt or 0)>.3 then
    S.touchAt=os.clock()
    local net=game.ReplicatedStorage.Game:FindFirstChild('Network');local r=net and net:FindFirstChild('MartyF3Touch')
@@ -1480,7 +1480,7 @@ function X.earshot(floor)
  restore();return true
 end
 local Pace=require(script.Parent.F3Pacing)
-local POOL={'crossing','late','earshot','phones'}
+local POOL={'late','earshot','phones'} -- (R76: 'crossing' is F3Ahead.Cross now; one of a kind)
 local REACT={'mimic'}
 local ABSTRACT={'crossing','earshot','breathe','late','knock'}
 local MARTY={reflect=true,sweep=true,closet=true,bed=true,crawl=true,window=true,table=true,arrival=true,scream=true,peek=true,duct=true,fan=true,dust=true,fingers=true,stairs=true}

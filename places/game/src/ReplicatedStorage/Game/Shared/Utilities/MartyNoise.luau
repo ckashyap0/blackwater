@@ -33,12 +33,26 @@ local C = {
 	duct1 = { 9116888694, .31, .12, .55 }, duct2 = { 9116888694, .45, .48, .55 }, duct3 = { 9116888694, .6, 3.08, .6 }, duct4 = { 9116888694, .57, 4.94, .6 },
 }
 M.Clips = C
+local SLOPE = { breath = .3, inhale = .16, gurgle = .3, hiss = .22, glottal = .1, drag = .06, duct = .02 }
 local last = {}
 local function pick(kind, n)
 	local i = math.random(1, n)
 	if i == last[kind] then i = i % n + 1 end
 	last[kind] = i
 	return kind .. i
+end
+-- (R76) a wall between his mouth and your ear takes the top off a sound and leaves the room in it, as it does in life
+local wp = RaycastParams.new()
+wp.FilterType = Enum.RaycastFilterType.Exclude wp.RespectCanCollide = true
+local function walled(h)
+	local cam = workspace.CurrentCamera
+	local me = game:GetService('Players').LocalPlayer
+	local p = h:IsA('Attachment') and h.WorldPosition or h:IsA('BasePart') and h.Position or nil
+	if not (cam and p) then return false end
+	local d = p - cam.CFrame.Position
+	if d.Magnitude < 4 then return false end
+	wp.FilterDescendantsInstances = { cam, me and me.Character }
+	return workspace:Raycast(cam.CFrame.Position, d * .97, wp) ~= nil
 end
 local function holderOf(at)
 	if typeof(at) == 'Vector3' then
@@ -50,10 +64,17 @@ local function holderOf(at)
 	return typeof(at) == 'Instance' and at or SoundService
 end
 -- one clip at a level (1 = a loud voice beside you), whatever the recording's own loudness
+local soften = false -- (true while a voice of his is being placed in a room: M.Play)
 local function voice(clip, holder, level, speed, delay, tone)
+	local soften = soften
 	local function go()
 		local c = C[clip]
 		if holder ~= SoundService and not holder.Parent then return end
+		if soften and holder ~= SoundService and not (tone and tone.bus) and walled(holder) then
+			tone = table.clone(tone or {})
+			tone.high = (tone.high or 0) - 13 tone.mid = (tone.mid or 0) - 4 tone.room = math.max(tone.room or 0, 1.4)
+			level *= .75
+		end
 		local s = Instance.new('Sound')
 		s.Name = clip s.SoundId = 'rbxassetid://' .. c[1] s:SetAttribute('Fear', true)
 		speed = speed or 1
@@ -76,6 +97,9 @@ local function voice(clip, holder, level, speed, delay, tone)
 		s.Parent = holder
 		s.TimePosition = c[3]
 		s:Play()
+		-- breath and throat come in on a slope; a joint or a click is a click
+		local slope = tone.attack or (soften and SLOPE[string.match(clip, '^%a+')])
+		if slope then local v = s.Volume s.Volume = 0 game:GetService('TweenService'):Create(s, TweenInfo.new(slope, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { Volume = v }):Play() end
 		local len = c[4] / speed
 		task.delay(math.max(.05, len - .25), function() if s.Parent then game:GetService('TweenService'):Create(s, TweenInfo.new(.25), { Volume = 0 }):Play() end end)
 		Debris:AddItem(s, len + (tone.room or 0) + .4)
@@ -132,7 +156,7 @@ end
 function M.Play(name, at, vol, speed)
 	if name == 'Giggle' then M.Laugh(at, (vol or 1) * .45, 1.35) return end -- (it was a small high giggle: nobody was afraid of it)
 	local f = R[name]
-	if f then f(holderOf(at), vol or 1, speed or 1) end
+	if f then soften = true pcall(f, holderOf(at), vol or 1, speed or 1) soften = false end
 end
 -- every scare id keeps its own scream, so a run never repeats one back to back
 local TAKE = { door = 1, peek = 2, behind = 3, neck = 4, approach = 5, chase = 6, drum = 2, lamps = 1, strobe = 5, sweep = 6, flicker = 3, kill = 4 }
@@ -149,6 +173,14 @@ local function hitBus()
 	c.Threshold = -24 c.Ratio = 9 c.Attack = .003 c.Release = .16 c.GainMakeup = 11 c.Priority = 1 c.Parent = bus
 	bus.Parent = SoundService
 	return bus
+end
+-- something of his, over there, that rises and goes: never a scream (Fear.Scare on Floor 3)
+function M.Swell(at, vol)
+	local h = holderOf(at)
+	soften = true
+	voice(pick('inhale', 3), h, .75 * (vol or 1), .62, 0, { low = 4, room = 1.2, attack = .25 })
+	voice(pick('gurgle', 3), h, .5 * (vol or 1), .5, .15, { low = 6, high = -8, attack = .4 })
+	soften = false
 end
 function M.Hit(at, vol, id)
 	local h = holderOf(at)

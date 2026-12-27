@@ -57,11 +57,12 @@ function M.Install(X, H)
 		local x = math.clamp((root().Position - c.off).X, -s.w + 1.4, s.w - 1.4)
 		local z = s.z1 + up.Z * 7
 		local v, phase, last = 33, math.random(), os.clock()
+		local side, passed = (root().Position - c.off).X > 0 and -1 or 1, false -- (the roomier side)
 		local function at() return V(x, stairY(s, z), z) + c.off end
 		him.lamp.Range = 15 him.lamp.Brightness = 2.3
 		-- no warning but his feet: they are already running
 		Fear.Duck(2.5, .05)
-		for k = 0, 1 do RunSteps.Strike(at(), V(1, 0, 0), k / 2, 8) if not c:wait(.13) then return false end end
+		for k = 0, 2 do RunSteps.Strike(at(), V(1, 0, 0), k / 2, 26 - 5 * k) if not c:wait(.15) then return false end end
 		Pulse.Kick(.8)
 		him:Show()
 		last = os.clock()
@@ -70,62 +71,27 @@ function M.Install(X, H)
 			local t = os.clock()
 			local dt = math.min(t - last, 1 / 20) last = t
 			local d = flat(root().Position - at())
-			if d.Magnitude < 3.6 then break end
+			-- (R76, Ryan: 'you can only use each type of scare maximum twice': the face-in-yours is the start's and the door's) he does not stop for
+			-- you. He goes by, close enough that you feel the air, looking at you all the way, and on down behind you
+			local along = d:Dot(up) -- (below 0: he is still above you)
+			if along > 26 or (at() - c.off - V(x, stairY(s, s.z0), s.z0)):Dot(up) < -22 then break end
 			z -= up.Z * v * dt
-			x += ((root().Position - c.off).X - x) * (1 - math.exp(-dt * 9))
+			local me = (root().Position - c.off).X
+			local want = math.clamp(me + side * 1.9, -s.w + .9, s.w - .9)
+			x += (want - x) * (1 - math.exp(-dt * 9))
 			local b = phase
 			phase += v * dt / F.RunStride
-			if RunSteps.Contact(b, phase, 2) then RunSteps.Strike(at(), V(1, 0, 0), phase, math.min(d.Magnitude, 14)) end
-			-- leaning down the stair, his face already on you
-			him:Run(phase):Place(CFrame.lookAlong(at(), d.Unit) * CFrame.Angles(math.rad(-9), 0, 0)):Look(cam().CFrame.Position, 1, 60):Face({ roar = .7, stare = 1 }, 1)
+			if RunSteps.Contact(b, phase, 2) then RunSteps.Strike(at(), V(1, 0, 0), phase, d.Magnitude) end
+			him:Run(phase):Place(CFrame.lookAlong(at(), -up) * CFrame.Angles(math.rad(-9), 0, 0)):Look(cam().CFrame.Position, 1, 100):Face({ stare = 1, grin = .6 }, 1)
 			c:lit(him)
-			Mono.Set(smooth((26 - d.Magnitude) / 12), .02)
-			RunService.RenderStepped:Wait()
-		end
-		-- ALL OVER YOU: his face and both hands go round your eyes in one unbroken movement, nearer all the time
-		Fear.Scare(nil, 1, 'approach') Pulse.Kick(1) Mono.Face(.72)
-		local t0, side = os.clock(), math.random() < .5 and -1 or 1
-		local LEN = .52
-		while true do
-			if not c:ok() then return false end
-			local a = os.clock() - t0
-			if a > LEN then break end
-			local u = a / LEN
-			local cf = cam().CFrame
-			local look, right = cf.LookVector, cf.RightVector * side
-			local w = u * math.pi * 2.5
-			local d = 1.9 - .95 * smooth(u)
-			local p = cf.Position + look * d + right * (.72 * math.sin(w) * (1 - .4 * u)) + cf.UpVector * (.38 * math.cos(w * 1.2) - .1)
-			him:Run(phase + u * .5):PlaceHead(p, CFrame.lookAlong(Vector3.zero, -look, cf.UpVector) * CFrame.Angles(0, 0, math.rad(34 * math.sin(w + .6) * side)))
-			him:Face({ roar = 1, stare = .5 }, smooth(a / .06))
-			for _, k in { -1, 1 } do
-				local h = w + k * 1.4
-				him:Arm(k == 1 and 'Right' or 'Left', cf.Position + look * (1.05 - .3 * u) - cf.RightVector * (k * .62 * math.abs(math.cos(h))) + cf.UpVector * (.42 * math.sin(h)), -cf.UpVector - cf.RightVector * k, cf.UpVector * .8 + look * -.6, smooth(a / .09), cf.RightVector * k)
+			if not passed and along > -1 then
+				passed = true Pulse.Kick(1)
+				Fear.Cue('whoosh', { at = him:Head().Position, vol = 1.1, speed = .95, near = 9, life = 1.2, muffle = false, attack = .12 })
 			end
-			him.light.CFrame = CFrame.new(cf.Position + look * .35 + V(0, .5, 0)) him.lamp.Range = 6 him.lamp.Brightness = 2
-			Mono.Set(1, .04 + .9 * smooth((u - .88) / .12))
+			if passed then him.lamp.Brightness = 2 * smooth(1 - along / 20) end
 			RunService.RenderStepped:Wait()
 		end
-		-- and through you. Black for a blink; his feet go on down behind you; he thinks it is funny
 		c:gone(him)
-		Mono.Set(1, 1)
-		Fear.Cue('whoosh', { at = cam().CFrame.Position - cam().CFrame.LookVector * 3, vol = 2, speed = 1.1, near = 10, life = 1.4, muffle = false })
-		z = (root().Position - c.off).Z
-		local n, nextAt = 0, os.clock()
-		local t1, off_ = os.clock(), false
-		local stop
-		while os.clock() - t1 < 1.8 do
-			if not c:ok() then break end
-			local t = os.clock() - t1
-			if t < .16 then Mono.Set(1, 1) elseif not off_ then off_ = true Mono.Off(.45) end
-			if os.clock() >= nextAt and n < 8 then
-				n += 1 nextAt = os.clock() + .145
-				z -= up.Z * 4.8
-				RunSteps.Strike(at(), V(1, 0, 0), n / 2, 10 + 5 * n)
-			end
-			if t > .75 and not stop then stop = Noise.Laugh(at() + V(0, 4, 0), .7, .95) end
-			RunService.RenderStepped:Wait()
-		end
 		return true
 	end
 
@@ -175,29 +141,18 @@ function M.Install(X, H)
 			c:gone(him)
 			return true
 		end
-		-- and he lets go of the hatch
-		Fear.Scare(nil, 1, 'sweep') Pulse.Kick(1) Mono.Face(.75)
-		local from, s0 = head, os.clock()
-		while os.clock() - s0 < .5 do
+		-- (R76) he does not come any closer. He puts his head on one side, and something takes him back up, all at once
+		Pulse.Kick(.9)
+		local y0, s0 = head.Y, os.clock()
+		while os.clock() - s0 < 1.05 do
 			if not c:ok() then return false end
 			local a = os.clock() - s0
-			local cf = cam().CFrame
-			local k = 1 - (1 - math.min(a / .13, 1)) ^ 3
-			local near = cf.Position + cf.LookVector * (1.75 - .8 * smooth(a / .5)) + cf.UpVector * .1
-			him:Pose('S1'):PlaceHead(from:Lerp(near, k), CFrame.lookAlong(Vector3.zero, -cf.LookVector, cf.UpVector) * OVER * CFrame.Angles(0, 0, math.rad(16 * math.sin(a * 13))))
-			him:Face({ roar = 1, stare = .5 }, smooth(a / .07))
-			for _, h in { -1, 1 } do
-				him:Arm(h == 1 and 'Right' or 'Left', cf.Position + cf.LookVector * (1 - .35 * smooth(a / .4)) + cf.RightVector * (h * .55) - cf.UpVector * .25, cf.UpVector + cf.RightVector * h, -cf.UpVector * .8 - cf.LookVector * .6, smooth((a - .05) / .1), cf.RightVector * -h)
-			end
-			him.light.CFrame = CFrame.new(cf.Position + cf.LookVector * .35 + V(0, .5, 0)) him.lamp.Range = 6 him.lamp.Brightness = 2
-			Mono.Set(smooth(a / .06), .03 + .95 * smooth((a - .42) / .07))
+			hang(y0 + (top + 2 - y0) * smooth((a - .72) / .3) ^ 2, 0, 24 * smooth(a / .1))
+			him.lamp.Brightness = 1.9 * (1 - smooth((a - .8) / .22))
 			RunService.RenderStepped:Wait()
 		end
 		c:gone(him)
-		local s1 = os.clock()
-		while os.clock() - s1 < .15 do if not c:ok() then break end Mono.Set(1, 1) RunService.RenderStepped:Wait() end
-		Mono.Off(.5)
-		Fear.Cue('metal', { id = STEEL, at = V(x, top, z), vol = 2, speed = .62, near = 16, life = 2, muffle = false, exact = true }) -- the hatch falls shut
+		Fear.Cue('metal', { id = STEEL, at = V(x, top, z), vol = 1, speed = .62, near = 13, life = 2, muffle = false, exact = true }) -- the hatch falls shut
 		return c:wait(.6) or true
 	end
 
@@ -267,27 +222,19 @@ function M.Install(X, H)
 			if t - t0 > 14 or (root().Position - g).Magnitude < 6 and not open then if seen < .1 then return c:wait(.1) and false end open = open or t end
 			RunService.RenderStepped:Wait()
 		end
-		-- it does not run. There is just more and more of it, until there is nothing else
-		Fear.Scare(nil, .9, 'neck') Pulse.Kick(1) Mono.Face(1.1)
+		-- (R76) it does not come for you. It has seen you, that is all. The eyes close, first one and then the other, and then the dark it was
+		-- standing in is only dark
+		Pulse.Kick(.8)
 		local s0 = os.clock()
-		local LEN = .42
-		while os.clock() - s0 < LEN do
+		while os.clock() - s0 < 1.7 do
 			if not c:ok() then return false end
-			local u = (os.clock() - s0) / LEN
-			local e = u * u
-			local eye = cam().CFrame.Position
-			local to = flat(eye - g)
-			put(g + to * e * .985 + V(0, (eye.Y - 5.3 - g.Y) * e, 0), 1)
-			Mono.Set(smooth(u * 3), .02 + .98 * smooth((u - .9) / .1))
+			local a = os.clock() - s0
+			put(g, 1)
+			eyes[-1].Transparency = smooth((a - .5) / .12) eyes[1].Transparency = smooth((a - .85) / .12)
+			him.lamp.Brightness = 1.1 * (1 - smooth((a - .95) / .7))
 			RunService.RenderStepped:Wait()
 		end
 		c:gone(him)
-		for _, e in eyes do e.Transparency = 1 end
-		-- inside it: black, and something breathing at one ear
-		Noise.Play('Breath', cam().CFrame.Position + cam().CFrame.RightVector * 1.2, 2.2)
-		local s1 = os.clock()
-		while os.clock() - s1 < .5 do if not c:ok() then break end Mono.Set(1, 1) RunService.RenderStepped:Wait() end
-		Mono.Off(.5)
 		return c:wait(.6) or true
 	end
 end

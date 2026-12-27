@@ -145,14 +145,15 @@ function Controller:_Threat(floor)
  if self._concealed then self._concealed.Visible=not not concealed and not floor:GetAttribute('MF3ClosetAt');self._concealed.Text=concealed and floor:GetAttribute('MF3SawUserId')==self._player.UserId and '—  HE SAW YOU  —' or '—  HIDDEN  —' end
  if concealed then self._screen.Enabled=true end
  local eligible=floor and not self._player:GetAttribute('EHHiding') and not self._player:GetAttribute('EHInVent')
-  and not self._player:GetAttribute('EHCinematic') and not self._player:GetAttribute('EHF3Scene')
+  and not self._player:GetAttribute('EHCinematic') -- (R76: a small scene that was running no longer holds HIDE back)
   and (self._player:GetAttribute('EHLifeState') or 'Alive')=='Alive'
- local danger=state=='Telegraph' or state=='Drop' or state=='Hunt'
+ local danger=state=='Telegraph' or state=='Drop' or state=='Hunt' or state=='Search' and floor:GetAttribute('MF3Prowl')==true
  if not danger and state~='Search' then self._freshHunt=true end
  if not eligible or not danger then
   self._threat=nil
   local h=self._screen:FindFirstChild("HallWarning")
-  if h then h.Visible=false end
+  -- (R76) the word can arrive a moment before he does. It used to be wiped on that very frame and never came back: that was the long wait for HIDE
+  if h and (not eligible or os.clock()-(self._warnAt or -30)>2.7) then h.Visible=false end
   return
  end
  if not self._threat then self:_Toast(Config.Text.RoomWarning) end
@@ -175,7 +176,9 @@ function Controller:_Toast(text)
   local h=self._screen:FindFirstChild("HallWarning") or Instance.new("TextLabel")
   h.Name="HallWarning";h.Visible=true;h.BackgroundTransparency=1;h.AnchorPoint=Vector2.new(.5,.5)
   h.Position=UDim2.fromScale(.5,.34);h.Size=UDim2.fromOffset(360,38)
-  h.Text=({"HIDE","RUN","HIDE","HE HEARS YOU"})[(self._warnN-1)%4+1];h.Font=Enum.Font.GothamBold;h.TextSize=26.4;h.TextColor3=Color3.new(1,1,1)
+  -- (R76) the word is the right advice for that hunt: in the lab and after the breakers you hide, after the filters you run
+  local at=self._floor and self._floor:GetAttribute('Stage')
+  h.Text=(at=='Filter4' and 'RUN') or 'HIDE';h.Font=Enum.Font.GothamBold;h.TextSize=26.4;h.TextColor3=Color3.new(1,1,1)
   h.TextStrokeTransparency=.35;h.TextTransparency=0;h.ZIndex=20;h.Parent=self._screen
   if self._hideFade then self._hideFade:Cancel() end
   self._hideFade=TweenService:Create(h,TweenInfo.new(.6,Enum.EasingStyle.Sine,Enum.EasingDirection.Out,0,false,1.65),{TextTransparency=.38,TextStrokeTransparency=.6})

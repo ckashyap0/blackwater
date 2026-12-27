@@ -4,7 +4,7 @@
 local P={}
 -- (R75, Ryan: 'more more more ... it seems too staged') more of them, and no two gaps alike: a rest is drawn from a range every time
 local KEYS,SMALL=26,6
-local function rest(loud) return loud and math.random(11,27) or math.random(5,15) end
+local function rest(loud) return loud and math.random(18,34) or math.random(8,20) end
 local runs=setmetatable({}, {__mode="k"})
 local threat={Hunt=true,Search=true,Kill=true,Closet=true,Telegraph=true,Drop=true,Climb=true}
 local function clock() return workspace:GetServerTimeNow() end
@@ -27,16 +27,16 @@ function P.Observe(f)
   end
  end
 end
-function P.Ready(f,key)
+function P.Ready(f,key,owed)
  local r=state(f)
  if not r or threat[f:GetAttribute("MF3State")] then return false end
  if key then if r.keys>=KEYS then return false end elseif r.count>=SMALL then return false end
  local t=clock()
  if r.lock and t-r.lock.at>50 then P.Finish(r.lock,true) end
- return not r.lock and t>=(key and r.restAt or r.nextAt) and f:GetAttribute("Stage")~="Arrival" and f:GetAttribute("Stage")~="Lift"
+ return not r.lock and (owed or t>=(key and r.restAt or r.nextAt)) and f:GetAttribute("Stage")~="Arrival" and f:GetAttribute("Stage")~="Lift"
 end
-function P.Begin(f,id,key,again)
- if not P.Ready(f,key) then return end
+function P.Begin(f,id,key,again,owed)
+ if not P.Ready(f,key,owed) then return end
  local r=runs[f]
  if r.seen[id] and not again then return end
  r.lock={r=r,id=id,at=clock(),key=key}

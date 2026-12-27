@@ -107,11 +107,28 @@ function C:Turn(bone, axis, deg, keep)
 	return self
 end
 function C:Place(cf) self.at = cf self.model:PivotTo(cf * self.a.feet:Inverse() * self.a.base) return self end
+-- (R76, Ryan: 'I shouldn't see flash frames') a rig that has just arrived is drawn once in its rest pose, arms out, before its bones move: that
+-- was the flash. So he arrives unseen, and is let through two frames later, when the pose is on him. Used for every copy of him
+function M.Reveal(model)
+	local parts = {}
+	for _, d in model:GetDescendants() do if d:IsA('BasePart') or d:IsA('Decal') then d.LocalTransparencyModifier = 1 table.insert(parts, d) end end
+	task.spawn(function()
+		for _ = 1, 3 do game:GetService('RunService').RenderStepped:Wait() end
+		for _, d in parts do if d.Parent then d.LocalTransparencyModifier = 0 end end
+	end)
+end
 function C:Show(on)
 	local want = on ~= false
-	if want ~= (self.shown == true) then self.shown = want M.Shown += want and 1 or -1 self.model.Parent = want and workspace or nil end
+	if want ~= (self.shown == true) then
+		self.shown = want M.Shown += want and 1 or -1
+		self.model.Parent = want and workspace or nil
+		if want then M.Reveal(self.model) end
+	end
 	return self
 end
+-- the bones as they are now; and, after a new pose, a way from there to here (k 0..1): no limb ever jumps between two poses
+function C:Keep() local t = {} for n, b in self.bones do t[n] = b.Transform end return t end
+function C:From(kept, k) if k < 1 then for n, t in kept do local b = self.bones[n] if b then b.Transform = t:Lerp(b.Transform, k) end end end return self end
 -- his face, part of the way (k 0..1) toward these weights of Config.MartyFacePoses: {roar=1,stare=.5}. Call it after Place
 function C:Face(weights, k)
 	if not self.a.fp then return self end

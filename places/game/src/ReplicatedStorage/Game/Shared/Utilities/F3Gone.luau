@@ -101,6 +101,8 @@ function M.Go(him, floor, speed, alive)
 	local to = him.at.UpVector.Y > .7 and (M.Path(at, floor, 27) or away(at)) or nil
 	if to then return M.Run(him, to, speed or 38, alive) end
 	M.Blink(him:Head().Position)
+	local t = os.clock()
+	while os.clock() - t < .08 do RunService.RenderStepped:Wait() end
 	return true
 end
 function M.Run(him, to, speed, alive)
@@ -155,13 +157,14 @@ function M.Blink(at)
 	if os.clock() - blinkAt < 1 then return end
 	blinkAt = os.clock()
 	local cc = Instance.new('ColorCorrectionEffect')
-	cc.Name = 'F3Gone' cc.Brightness = -1 cc.Parent = Lighting
+	cc.Name = 'F3Gone' cc.Brightness = 0 cc.Parent = Lighting
 	task.spawn(function()
 		local t0 = os.clock()
 		while true do
 			local a = os.clock() - t0
-			if a > .52 then break end
-			cc.Brightness = a < .13 and -1 or -(1 - require(U.F3Figure).Smooth((a - .13) / .39))
+			if a > .62 then break end
+			local S = require(U.F3Figure).Smooth
+			cc.Brightness = a < .2 and -S(a / .07) or -(1 - S((a - .2) / .42)) -- (down on a slope too: a cut to black is a flash)
 			RunService.RenderStepped:Wait()
 		end
 		cc:Destroy()

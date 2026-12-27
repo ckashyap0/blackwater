@@ -50,7 +50,7 @@ return Freeze({
 	-- InteractionService job modes: Crank turns, Pump strokes
 	Work={DosingValve=2,F4Wheel=4,FanPrime=14,BypassWheel=3,Header=20,Breaker=1.2},
 	Header={WheelNeeds=60,Decay=1.1,PumpGap={min=.32,max=1.25}},
-	Analyse={Seconds=20,Range=16},
+	Analyse={Seconds=12,Range=16},
 	-- (R45 playtest) taps in use: hall west (1) and hall east (2). Tap 3 in the pump house was a long detour.
 	Samples={Taps={1,2}},
 	Beds={Running={1,2,3,5,6}},

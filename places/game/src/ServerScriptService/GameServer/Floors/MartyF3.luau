@@ -91,7 +91,7 @@ function M:Prepare(context)
   self.floor._scope:Add(t.OnServerEvent:Connect(function(player)
    if self._cutHeldAt or cameraHeld(self.floor) or context.IsSuspended() then return end
    if os.clock()-(lastT[player] or 0)<.25 then return end;lastT[player]=os.clock()
-    if self.state~='Hunt' and self.state~='Search' then return end
+    if self.state~='Hunt' and self.state~='Search' or self.data.leaving then return end
     -- (Dec 14 martymech) believable only: not hidden or in a vent, past the landing grace, and no wall between the
     -- bodies (6.5 studs covers the network delay between your screen and the server)
     if player:GetAttribute('EHHiding')~=nil or player:GetAttribute('EHInVent')~=nil or player:GetAttribute('EHMartyKillAt') then return end
@@ -165,6 +165,7 @@ function M:_Enter(state,data)
  m:SetAttribute('MF3Roof',state=='Overhead' or state=='Telegraph' or state=='Hidden')
  if state=='Telegraph' then m:SetAttribute('MF3TeleAt',now()) end
  if state=='Search' then self.data.giveUp=os.clock()+math.random(18,26) end -- (Dec 14) was 25-35
+ if state~='Search' and state~='Hunt' then self.leaveTo=nil;m:SetAttribute('MF3Prowl',nil) end -- (R76)
  self:_Pub(0)
 end
 ------------------------------------------------------------------ noise (from Level3Floor) and stage hooks
@@ -183,7 +184,7 @@ function M:OnStage(stage)
  local HC=Config.Hunts
  -- (R75, Ryan: 'I had to wait an awful long time before it said HIDE ... it should be INSTANT after I do it') all three come on the next step
  self.forceAt=(stage=='Bypass' and os.clock()+HC.Power) or (stage=='Filter4' and os.clock()+HC.Filter4) or nil
- if stage=='Beds' then self.labAt=os.clock() end
+ if stage=='Beds' then self.labAt=os.clock();self.labUntil=os.clock()+25 end
  -- (R45 playtest) the blackout is the scariest window: cut any breather short so he is back in the roof for it
  if stage=='Power' and self.state=='Hidden' and self.data then self.data.until_=math.min(self.data.until_ or 0,math.max(os.clock()+4,self.downUntil or 0)) end -- (R58) never while someone he caught can still be revived
  if stage=='Lift' then self.huntArmed=nil;self.forceAt=nil;self.labAt=nil;if self.state~='Kill' then self:_Enter('Hidden',{until_=math.huge}) end end
@@ -340,10 +341,10 @@ function M:Step(dt)
  else self.menace=math.max(0,self.menace-6*dt) end
  self.model:SetAttribute('MF3Menace',math.floor(self.menace))
  -- (Dec 25) the two scenes that always happen
- if self.labAt and os.clock()>=self.labAt then self.labAt=nil;self:_LabHunt(crew);s=self.state end
+ if self.labAt and os.clock()>=self.labAt then if self:_LabHunt(crew) or os.clock()>(self.labUntil or 0) then self.labAt=nil end;s=self.state end
  if self.forceAt and os.clock()>=self.forceAt and (s=='Hidden' or s=='Overhead') and os.clock()>=(self.downUntil or 0) then
   local inHall=false;for _,c in crew do if self:_InHall(c.pos) then inHall=true end end
-  if inHall then self.forceAt=nil;self:_StartTelegraph();return end
+  if inHall then self.forceAt=nil;if self.stage~='Bypass' or not self:_Prowl(crew) then self:_StartTelegraph() end;return end
  end
  if s=='Hidden' then
   if os.clock()>=(self.data.until_ or 0) and self.stage and self.stage~='Arrival' and self.stage~='Lift' and #crew>0 and not self:_OnLanding() then self:_SpawnOverhead() end
@@ -420,24 +421,56 @@ function M:Appear(spot,warn)
  return true
 end
 -- the emptiest of these places: nobody within `least` studs, then the nearest one
-function M:_PlaceFor(list,least,crew)
+-- (R76, Ryan: 'I want a SEAMLESS experience') and one nobody is looking at, if there is one: he is never simply switched on in front of you
+function M:_PlaceFor(list,least,crew,unseen)
  local best,bd=nil,1e9
  for _,v in list do
   local w=self:_W(v);local d=1e9
   for _,c in crew do d=math.min(d,(c.pos-w).Magnitude) end
-  if d>=least and d<bd then best,bd=w,d end
+  local g=self:_Ground(w) -- (on the floor itself: never on a bed wall or a plinth he cannot get down from)
+  if d>=least and g and math.abs(g.Y-w.Y+.5)<1.1 then
+   if self:_Seen(w+Vector3.new(0,3,0)) or self:_Seen(w+Vector3.new(0,5,0)) then if unseen then continue end;d+=500 end
+   if d<bd then best,bd=w,d end
+  end
  end
  return best
+end
+-- places in the hall with a way out to everywhere else (checked with a path from each, Dec 27: some spots between the beds have none)
+local function hallSpots()
+ local list={}
+ for _,z in {-110,-150,-185,-215,-245,-262} do for _,x in {-125,-90,-50,-20,20,50,90,125} do
+  if not (z==-150 and (x==20 or x==50)) then table.insert(list,Vector3.new(x,FLOOR+1,z)) end
+ end end
+ return list
 end
 function M:_LabHunt(crew)
  local inLab={}
  for _,c in crew do local a=c.pos-self._offset;if a.X>50 and a.X<130 and a.Z>-80 and a.Z<-28 and a.Y>-284 then table.insert(inLab,c) end end
- if #inLab==0 then return end
- local spot=self:_PlaceFor({Vector3.new(90,-280,-74),Vector3.new(74,-280,-73),Vector3.new(106,-280,-73),Vector3.new(60,-280,-70),Vector3.new(120,-280,-70)},22,crew)
- if spot and self:Appear(spot,.55) then
-  self.model:SetAttribute('MF3LabAt',now())
-  for _,c in inLab do self.floor:_Toast(c.p,Config.Text.RoomWarning) end
- end
+ if #inLab==0 or self.state=='Kill' or self.state=='Closet' then return false end
+ -- (R76, Ryan: 'as soon as the water task is completed it should say HIDE') the word first, whatever he does next
+ if not self.labSaid then self.labSaid=true;for _,c in inLab do self.floor:_Toast(c.p,Config.Text.RoomWarning) end end
+ -- he comes in through the door, at a run: from the concourse, or from the office if somebody would see him start
+ local spot=self:_PlaceFor({Vector3.new(40,-280,-66),Vector3.new(36,-280,-38),Vector3.new(28,-280,-62),Vector3.new(142,-280,-66),Vector3.new(144,-280,-40)},24,crew,true)
+  or self:_PlaceFor({Vector3.new(90,-280,-74),Vector3.new(74,-280,-73),Vector3.new(106,-280,-73),Vector3.new(60,-280,-70),Vector3.new(120,-280,-70)},22,crew)
+ if not spot or not self:Appear(spot,.15) then return false end
+ self.data.lastAt=os.clock()+3.5 -- (he knows where the noise was: he does not lose heart in the doorway)
+ self.leaveTo=self:_W(Vector3.new(34,-280,-66))
+ self.model:SetAttribute('MF3LabAt',now())
+ return true
+end
+-- (R76) HE IS LOOKING FOR YOU. The one after the breakers is not a chase: he comes walking, from far off, listening, to where the last lever went
+-- over, and then round about. Keep out of his sight and he goes past. HIDE shows just the same (MF3Prowl)
+function M:_Prowl(crew)
+ local list=hallSpots()
+ local at=self:_PlaceFor(list,44,crew,true) or self:_PlaceFor(list,44,crew)
+ local near=self:_Nearest()
+ if not at or not near or not self:Appear(at,0) then return false end
+ self:_Enter('Search',{repath=0,heard=self.noise and self.noise.pos or near.pos,heardAt=os.clock(),last=near.pos})
+ self.data.giveUp=os.clock()+24
+ self.data.dazed=os.clock()+7 -- (you get these seconds to hide: he only notices what is right in front of him)
+ self.model:SetAttribute('MF3Prowl',true)
+ for _,c in crew do if self:_InHall(c.pos) then self.floor:_Toast(c.p,Config.Text.RoomWarning) end end
+ return true
 end
 -- (Dec 25) THE LAST RUN: the bypass is open, the lights die, and he comes down the hall behind whoever is still in it. A catch here
 -- only takes you back to the foot of the stairs, so it can never strand a crew at the lift.
@@ -457,9 +490,8 @@ function M:_StartTelegraph()
  -- (Dec 27, Ryan: 'only be used at max twice, be abstract') he comes out of the roof on all fours ONCE a run. After that he is simply there, at the
  -- far end of what you can see, and runs
  if self.crawled then
-  local crew=self:_Crew();local list={}
-  for _,z in {-120,-150,-180,-210,-240,-262} do for _,x in {-110,-70,-30,0,30,70,110} do table.insert(list,Vector3.new(x,FLOOR+1,z)) end end
-  local at=self:_PlaceFor(list,40,crew)
+  local crew=self:_Crew();local list=hallSpots()
+  local at=self:_PlaceFor(list,40,crew,true) or self:_PlaceFor(list,40,crew)
   if at and self:Appear(at,.45) then self:_WarnHall();return end
  end
  self.crawled=true;self.hunts+=1
@@ -641,6 +673,15 @@ function M:_HuntStep(dt,crew)
   self:_Pub(0);return
  end
  if self.closet and self:_ClosetStep(dt) then return end
+ -- (R76, Ryan: 'after he leaves make it obvious') done in here: he straightens up and goes out the way he came, at a walk. He is not looking any more
+ if d.leaving then
+  local res=self:_MoveTo(d.leaving,10.5,dt)
+  if flat(d.leaving-self.pos).Magnitude<2.5 or res=='stuck' or os.clock()>d.leaveBy then
+   self.model:SetAttribute('MF3LabLeftAt',now())
+   self:_Enter('Hidden',{until_=os.clock()+math.random(45,70)})
+  end
+  return
+ end
  local eye=self.pos+Vector3.new(0,3,0)
  local locked=self.state=='Hunt' and d.lastAt~=nil and os.clock()-d.lastAt<1.5
  -- SIGHT: the nearest he can see - but not the one he has chased for CAMP s if someone else is in view, and an AFK
@@ -648,7 +689,7 @@ function M:_HuntStep(dt,crew)
  local active=0;for _,c in crew do if not c.afk then active+=1 end end
  local seen,best=nil,math.huge
  for _,c in crew do
-  if self:_Sees(eye,c,locked) then
+  if self:_Sees(eye,c,locked) and not (d.dazed and os.clock()<d.dazed and (c.head-eye).Magnitude>13) then
    local score=(c.head-eye).Magnitude
    if c.afk and active>0 then score+=1000 end
    if d.target==c.p and d.targetSince and os.clock()-d.targetSince>CAMP then score+=25 end
@@ -664,15 +705,16 @@ function M:_HuntStep(dt,crew)
  end
  if d.heardAt and os.clock()-d.heardAt>6 then d.heard=nil;d.heardAt=nil end
  local age=os.clock()-(self.huntStart or self.stateAt)
+ local huntMax=self.leaveTo and 24 or HUNT_MAX -- (R76) the lab is one room: a short, hard chase
  if seen then
   if self.state=='Search' then
    -- (R54) past HUNT_MAX the chase is over: seeing someone no longer restarts it
-   if age<=HUNT_MAX then self:_Enter('Hunt',{repath=0,target=d.target,targetSince=d.targetSince});d=self.data end
+   if age<=huntMax then self:_Enter('Hunt',{repath=0,target=d.target,targetSince=d.targetSince});d=self.data end
   end
   if d.target~=seen.p then d.target=seen.p;d.targetSince=os.clock() end
   d.last=seen.pos;d.lastVel=seen.vel;d.lastAt=os.clock()
  end
- if self.state=='Hunt' and ((not seen and os.clock()-(d.lastAt or self.stateAt)>LOST_AFTER) or age>HUNT_MAX) then
+ if self.state=='Hunt' and ((not seen and os.clock()-(d.lastAt or self.stateAt)>LOST_AFTER) or age>huntMax) then
   local h,l,v=d.heard,d.last,d.lastVel
   self:_Enter('Search',{repath=0,heard=h,heardAt=h and os.clock() or nil,last=l,lastVel=v});d=self.data
   seen=nil
@@ -684,7 +726,11 @@ function M:_HuntStep(dt,crew)
   if not d.angry and os.clock()-self.stateAt>8 then d.angry=true;self.model:SetAttribute('MF3AngryAt',now()) end
   -- (R54) however the search began, it ends 6 s after HUNT_MAX
   d.giveUp=math.min(d.giveUp or math.huge,(self.huntStart or self.stateAt)+HUNT_MAX+6)
-  if os.clock()>=d.giveUp or self.menace>=100 then self:_Enter('Climb');return end
+  if self.leaveTo then d.giveUp=math.min(d.giveUp,self.stateAt+9) end
+  if os.clock()>=d.giveUp or self.menace>=100 then
+   if self.leaveTo then d.leaving=self.leaveTo;d.leaveBy=os.clock()+11;self.path=nil;return end
+   self:_Enter('Climb');return
+  end
   speed=SPEED_SEARCH
   if d.pauseUntil and os.clock()<d.pauseUntil then
    d.turn=d.turn or (math.random()<.5 and -1 or 1);self.yaw+=dt*1.1*d.turn;self:_Pub(0);return -- listening, looking round
