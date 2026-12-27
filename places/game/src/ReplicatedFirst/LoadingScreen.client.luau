@@ -19,8 +19,8 @@ local gui=template:Clone()
 -- any trip out of here (back to the lobby, or being sent back because this isn't your descent)
 -- shows this card instead of Roblox's default teleport screen
 -- (Dec 27, Ryan: 'make it identical on both') ONE size rule, the same lines in the Lobby and the Game: a share of the real screen.
--- For the first moments a screen can report a size of nothing, which drew a small card that then jumped (and sent a small card
--- along on the next trip): until the real size is known the words are simply not shown.
+-- For the first moments a screen can report a size of nothing: until the real size is known the card keeps the size of the one
+-- that came along with you (startScale). The words are always shown.
 local lastSize
 local function screenSize()
  local cam=workspace.CurrentCamera;local v=cam and cam.ViewportSize
@@ -53,13 +53,16 @@ for _,o in panel:GetChildren() do if o:IsA('Frame') then lines[o]=o.BackgroundTr
 local backBase=back.BackgroundTransparency
 -- the dots grow without the word sliding sideways: pad with spaces to a fixed width
 local FRAMES={'Loading.  ','Loading.. ','Loading...'}
+-- same size as the card that came along, from the very first frame
+local arriving;pcall(function()arriving=TeleportService:GetArrivingTeleportGui()end)
+do
+ local v=screenSize();local p=arriving and arriving:FindFirstChild('Panel');local s=p and p:FindFirstChildOfClass('UIScale')
+ scale.Scale=v and cardScale(v) or s and s.Scale or 1.25
+end
 gui.Parent=player:WaitForChild('PlayerGui')
 pcall(function()ReplicatedFirst:RemoveDefaultLoadingScreen()end)
 -- the card the teleport carried over is identical; ours is now on top, so it can go
-task.defer(function()
- local arriving;pcall(function()arriving=TeleportService:GetArrivingTeleportGui()end)
- if arriving then arriving:Destroy() end
-end)
+task.delay(.1,function() if arriving then arriving:Destroy() end end)
 local t0=os.clock();local fadeAt
 local STEP=.45 -- seconds per frame of the dots
 -- Log only slow joins. Never record crew names, ticket data or user IDs.
@@ -93,7 +96,7 @@ conn=RunService.RenderStepped:Connect(function()
   nextSample+=12
  end
  local now=os.clock()
- local size=screenSize();panel.Visible=size~=nil;if size then scale.Scale=cardScale(size) end
+ local size=screenSize();if size then scale.Scale=cardScale(size) end
  -- starts on 'Loading...', the same text the lobby's teleport card was showing
  status.Text=FRAMES[((math.floor((now-t0)/STEP)+2)%#FRAMES)+1]
  if not fadeAt and player:GetAttribute('EHArrivalReady')==true then
@@ -101,8 +104,8 @@ conn=RunService.RenderStepped:Connect(function()
   if nextSample>6 then print(("[BWJoin] v%d ready %.1fs"):format(game.PlaceVersion,now-t0)) end
  end
  -- safety: never block the screen for ever if the arrival signal is lost
- -- (90 s: the crew's arrival window is 45 s, plus loading on slow devices)
- if not fadeAt and now-t0>90 then fadeAt=now end
+ -- (180 s, was 90: as long as the server lets you load, SessionService LOAD_GRACE)
+ if not fadeAt and now-t0>180 then fadeAt=now end
  if fadeAt then
   local u=math.clamp((now-fadeAt)/.2,0,1);u=u*u*(3-2*u)
   for o,base in words do o.TextTransparency=base+(1-base)*u end

@@ -300,19 +300,24 @@ function Service:_Launch(p)
 			return
 		end
 		local members={};for _,id in party.members do local member=Players:GetPlayerByUserId(id);if member then table.insert(members,member)end end
-		self._launches[party.partyId]={party=party,ticket=ticket,deadline=os.time()+45}
+		self._launches[party.partyId]={party=party,ticket=ticket,deadline=os.time()+140,stuckAt=os.time()+90} -- (Dec 27: was 45 s; a game server that was slow to start had its trip cancelled under the crew)
 		local sent= #members>0 and pcall(function()Gateway.Send(members,ticket)end)
-		if not sent then for _,member in members do self:_Feedback(member,"TransferFailed")end end
+		if not sent then self._launches[party.partyId].stuckAt=os.time()+30;for _,member in members do self:_Feedback(member,"TransferFailed")end end
 		-- Do not allocate a second server after an uncertain transport result. Poll this ticket.
 	end)
 	return true,"Launching"
+end
+-- somebody of this crew is still standing in the lobby: their teleport never happened
+function Service:_StillHere(party)
+	for _,id in party.members do if Players:GetPlayerByUserId(id) then return true end end
+	return false
 end
 function Service:_Poll()
 	for key,launch in self._launches do
 		local ok,ticket=pcall(function()return self._directory:Get(launch.ticket.id)end)
 		if ok and ticket and ticket.arrivals>0 then
 			self._model:Finish(launch.party.bayId,launch.party.partyId);self._launches[key]=nil;self:_Publish()
-		elseif os.time()>=launch.deadline then
+		elseif os.time()>=launch.deadline or (os.time()>=launch.stuckAt and self:_StillHere(launch.party)) then
 			local canceled,didCancel=pcall(function()return self._directory:End(launch.ticket.id,true)end)
 			if canceled and didCancel then
 				self._model:Recover(launch.party.bayId,launch.party.partyId);self._launches[key]=nil;self:_Publish()
@@ -469,7 +474,11 @@ function Service:Start()
 	end
 	self._scope:Add(Players.PlayerAdded:Connect(arrive));for _,p in Players:GetPlayers()do arrive(p)end
 	self._scope:Add(game:GetService("TeleportService").TeleportInitFailed:Connect(function(p)
-		if p.Parent==Players then self._reconnecting[p]=nil;self:_Feedback(p,"TransferFailed")end
+		if p.Parent==Players then
+			self._reconnecting[p]=nil;self:_Feedback(p,"TransferFailed")
+			-- a crew of one gets the screen back at once; a bigger crew's other members may still be on their way
+			for _,launch in self._launches do if table.find(launch.party.members,p.UserId) then launch.stuckAt=math.min(launch.stuckAt,os.time()+(#launch.party.members==1 and 1 or 45)) end end
+		end
 	end))
 	local elapsed,poll=0,0
 	self._scope:Add(RunService.Heartbeat:Connect(function(dt)

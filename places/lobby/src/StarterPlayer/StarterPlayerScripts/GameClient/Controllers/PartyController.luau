@@ -95,7 +95,12 @@ function Controller:_StepFade(dt)
 		elseif departAt then target=math.clamp((now-(departAt-FADE_LEAD))/FADE_LEAD,0,1) end
 	end
 	local size=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize -- (Dec 27: read the same way as both loading screens)
-	if size and size.X>=200 and size.Y>=120 then self._fadeScale.Scale=cardScale(size) end
+	if size and size.X>=200 and size.Y>=120 then
+		self._fadeScale.Scale=cardScale(size)
+		-- (Dec 27) the card for the trip is handed over long before the lift leaves (and again if the screen changes size): set only
+		-- at the last moment, a quick departure could go without it
+		if self._cardFor~=self._fadeScale.Scale then self._cardFor=self._fadeScale.Scale;pcall(function()TeleportService:SetTeleportGui(self:_TeleportCard())end) end
+	end
 	if target>=1 and not self._blackSince then
 		self._blackSince=os.clock()
 		pcall(function()TeleportService:SetTeleportGui(self:_TeleportCard())end)

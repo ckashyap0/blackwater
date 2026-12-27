@@ -9,8 +9,8 @@ local ReplicatedFirst=game:GetService('ReplicatedFirst')
 local TeleportService=game:GetService('TeleportService')
 local player=Players.LocalPlayer
 -- (Dec 27, Ryan: 'make it identical on both') ONE size rule, the same lines in the Lobby and the Game: a share of the real screen.
--- For the first moments a screen can report a size of nothing, which drew a small card that then jumped (and sent a small card
--- along on the next trip): until the real size is known the words are simply not shown.
+-- For the first moments a screen can report a size of nothing: until the real size is known the card keeps the size of the one
+-- that came along with you (startScale). The words are always shown.
 local lastSize
 local function screenSize()
  local cam=workspace.CurrentCamera;local v=cam and cam.ViewportSize
@@ -28,13 +28,16 @@ for _,o in panel:GetChildren() do if o:IsA('TextLabel') then words[o]=o.TextTran
 local backBase=back.BackgroundTransparency
 local FRAMES={'Loading.  ','Loading.. ','Loading...'}
 local STEP=.45
+-- same size as the card that came along, from the very first frame
+local arriving;pcall(function()arriving=TeleportService:GetArrivingTeleportGui()end)
+do
+ local v=screenSize();local p=arriving and arriving:FindFirstChild('Panel');local s=p and p:FindFirstChildOfClass('UIScale')
+ scale.Scale=v and cardScale(v) or s and s.Scale or 1.25
+end
 gui.Parent=player:WaitForChild('PlayerGui')
 pcall(function()ReplicatedFirst:RemoveDefaultLoadingScreen()end)
 -- the card the teleport carried over is identical; ours is now on top, so it can go
-task.defer(function()
- local arriving;pcall(function()arriving=TeleportService:GetArrivingTeleportGui()end)
- if arriving then arriving:Destroy() end
-end)
+task.delay(.1,function() if arriving then arriving:Destroy() end end)
 local t0=os.clock();local fadeAt
 -- The spawn area can be playable before unrelated lobby content finishes replicating.
 -- (Dec 27, Ryan: 'as short as possible') your avatar no longer holds the screen up: once the room is here it is shown from where
@@ -67,12 +70,13 @@ local framesReady=0
 local conn
 conn=RunService.RenderStepped:Connect(function()
  local now=os.clock()
- local size=screenSize();panel.Visible=size~=nil;if size then scale.Scale=cardScale(size) end
+ local size=screenSize();if size then scale.Scale=cardScale(size) end
  status.Text=FRAMES[((math.floor((now-t0)/STEP)+2)%#FRAMES)+1]
  if not fadeAt then
   local elapsed=now-t0
   framesReady=ready(workspace,player,elapsed) and framesReady+1 or 0
-  if framesReady>=2 or elapsed>=30 then fadeAt=now end
+  -- (Dec 27) at least .8 s, so it is a loading screen and not a flicker
+  if framesReady>=2 and elapsed>=.8 or elapsed>=30 then fadeAt=now end
  end
  if fadeAt then
   local u=math.clamp((now-fadeAt)/.18,0,1);u=u*u*(3-2*u)
