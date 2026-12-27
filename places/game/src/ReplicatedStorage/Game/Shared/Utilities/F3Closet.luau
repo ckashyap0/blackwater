@@ -1,17 +1,16 @@
 --!nonstrict
--- HE SAW YOU GET IN (Dec 27, Ryan: 'if he sees you and you stay in it, make a custom animation where he bangs open the door and grabs
--- you. have him laugh like a very realistic laugh, then have him scream at you'). Client only: every screen plays it at the locker, and
--- the one inside sees it through their own eyes. The server (Floors.MartyF3:_ClosetCatch) stamps MF3ClosetAt / MF3ClosetId /
--- MF3ClosetUserId, keeps the player still for PRE seconds, then the shared catch (Utilities.MartyCatch: his face, the crack, the ROAR)
--- takes over exactly where the grab ends. Every value is a function of the time alone, so it is the same on every screen.
---   0.00  he stands up outside. The line of light between the doors goes out
---   0.62  one fist on the door      1.00  the other, harder
---   1.14  his hands find the gap    1.36  both doors torn open, his hands still on them
---   1.36  dead still. He looks at you, his head slowly going over
---   1.78  he laughs. A man's real laugh: chest, shoulders, head and jaw go on every 'ha'
---   3.42  it stops half way. Nothing
---   3.50  both hands come past your eyes and you are pulled out        3.65  = PRE, the catch
--- No blood, no wounds, no flashing (one dark-to-light change when the doors go).
+-- HE SAW YOU GET IN (Dec 27, Ryan: 'if he sees you and you stay in it, he bangs open the door and grabs you'). Client only: every
+-- screen plays it at the locker, the one inside sees it through their own eyes. The server (Floors.MartyF3:_ClosetCatch) stamps
+-- MF3ClosetAt / MF3ClosetId / MF3ClosetUserId and keeps the player still for PRE seconds, then the shared catch (Utilities.MartyCatch)
+-- takes over exactly where the grab ends. Every value is a function of the time alone: the same on every screen, at any frame rate.
+-- (Dec 27, second pass, Ryan: 'very glitchy, not smooth, so unrealistic when he laughs ... dark white gray black ... insanely quick')
+--   0.00  the light between the doors goes out: somebody is standing there. The colour goes with it
+--   0.34  ONE blow, and both doors are gone (.13 s). Everything is black round him; only he is lit
+--   0.34  he does not move at all. His face is a grin that does not change
+--   0.62  he laughs, and the face still does not move: no bobbing, no jaw. Only his head goes over, slowly, and he comes nearer
+--   1.70  the laugh is cut off in the middle. Nothing
+--   1.80  both hands. 2.05 = PRE, the catch
+-- No blood, no wounds, no flashing (one light-to-dark change).
 local Players = game:GetService('Players')
 local RunService = game:GetService('RunService')
 local CollectionService = game:GetService('CollectionService')
@@ -22,11 +21,9 @@ local Noise = require(U.MartyNoise)
 local Pulse = require(U.FearPulse)
 local player = Players.LocalPlayer
 local V = Vector3.new
-local M = { Pre = 3.65 }
-local BANG1, BANG2, FIND, RIP, LAUGH, HUSH, GRAB = .62, 1, 1.14, 1.36, 1.78, 3.42, 3.5
--- 'Male Laughs, Long Semi Demented Laughs 3' (Pro Sound Effects): where each 'ha' is in the recording, and how loud it is
-local LAUGH_ID, LAUGH_FROM, LAUGH_RATE = 'rbxassetid://9116453058', .3, .86
-local HA = { { .45, 1 }, { .69, .85 }, { .94, .8 }, { 1.18, .9 }, { 1.43, .75 }, { 1.67, .55 }, { 1.93, .4 } }
+local Mono = require(U.F3Mono)
+local M = { Pre = 2.05 }
+local RIP, LAUGH, HUSH, GRAB = .34, .62, 1.7, 1.8
 local smooth, smoother = F.Smooth, F.Smoother
 local function sat(u) return math.clamp(u, 0, 1) end
 
@@ -53,14 +50,6 @@ local function edge(l, a, y)
 	local p = h * V(-l.side * (l.wide - .1), 0, l.face - .05)
 	return V(p.X, y, p.Z)
 end
-local function laugh(at)
-	local s = Instance.new('Sound')
-	s.Name = 'F3Laugh' s:SetAttribute('Fear', true) s.SoundId = LAUGH_ID s.PlaybackSpeed = LAUGH_RATE s.Volume = 5
-	s.RollOffMode = Enum.RollOffMode.InverseTapered s.RollOffMinDistance = 9 s.RollOffMaxDistance = 90
-	local q = Instance.new('EqualizerSoundEffect') q.LowGain = 4 q.MidGain = 1 q.HighGain = -2 q.Parent = s
-	s.Parent = at s.TimePosition = LAUGH_FROM s:Play() s.TimePosition = LAUGH_FROM
-	return s
-end
 local function metal(at, vol, speed) Fear.Cue('metal', { id = 'rbxassetid://9126003568', at = at, vol = vol, speed = speed, near = 14, life = 2.4, muffle = false, exact = true }) end
 
 local now -- the scene that is playing
@@ -70,7 +59,8 @@ local function finish(S, quick)
 	if S.conn then S.conn:Disconnect() end
 	if S.him then S.him:Destroy() end
 	if S.light then S.light:Destroy() end
-	if S.laugh then S.laugh:Destroy() end
+	if S.laugh then S.laugh() end
+	if S.cam then Mono.Off(player:GetAttribute('EHMartyKillAt') and .05 or .5) end
 	if S.mouth then S.mouth:Destroy() end
 	for p, v in S.hid do if p.Parent then p.LocalTransparencyModifier = v end end
 	if S.cam and not player:GetAttribute('EHMartyKillAt') then
@@ -107,7 +97,7 @@ function M.Play(m, clock, mine)
 	local hit = workspace:Raycast(spot + V(0, 1, 0), V(0, -12, 0), rp)
 	local fy = hit and hit.Position.Y or P.Position.Y
 	local feet0 = V(spot.X, fy, spot.Z)
-	local him = F.New('Land')
+	local him = F.New('S2')
 	if not him then return false end
 	local S = { m = m, him = him, leaves = leaves(m), hid = {}, open = 0, fired = {} }
 	now = S
@@ -128,86 +118,69 @@ function M.Play(m, clock, mine)
 	him:Show()
 	local function once(k, at, t, fn) if t >= at and not S.fired[k] then S.fired[k] = true if t < at + .5 then fn() end end end
 	local doorAt = door.Position
-	-- a fist: back, through, and off again. 0 = not there, 1 = on the door
-	local function fist(t, h) local x = t - h if x < -.2 then return 0 elseif x < 0 then return smooth((x + .2) / .2) ^ 2 end return 1 - smooth((x - .05) / .22) end
 	S.conn = RunService.RenderStepped:Connect(function()
 		local t = clock()
 		if not m.Parent or t > M.Pre + .3 then finish(S) return end
 		local ok, err = pcall(function()
-			-- the doors
+			-- the doors: gone in .13 s, one soft rebound off the end of their hinges
 			local x = t - RIP
 			local a = 0
-			for _, h in { { BANG1, 2.2 }, { BANG2, 4.5 } } do local y = t - h[1] if y > 0 then a += h[2] * math.exp(-y * 9) * math.abs(math.cos(y * 26)) end end
-			if x > 0 then a = 112 * (1 - (1 - sat(x / .17)) ^ 2.4) + 7 * math.exp(-math.max(x - .17, 0) * 8) * math.sin(math.max(x - .17, 0) * 30) * sat((x - .17) / .02) end
+			if x > 0 then
+				a = 112 * (1 - (1 - sat(x / .13)) ^ 3)
+				if x > .13 then a -= 9 * math.sin(math.min((x - .13) / .5, 1) * math.pi) * (1 - sat((x - .13) / .5)) end
+			end
 			S.open = a
 			swingTo(S.leaves, a)
-			-- 'ha' (0..1, a quick rise and a softer fall for each)
-			local ha = 0
-			if t > LAUGH and t < HUSH then
-				for _, h in HA do local y = t - LAUGH - (h[1] - LAUGH_FROM) / LAUGH_RATE + .03 if y > 0 then ha = math.max(ha, h[2] * smooth(y / .05) * math.exp(-math.max(y - .05, 0) * 9)) end end
-			end
-			local laughing = smooth((t - LAUGH) / .2) * (1 - smooth((t - HUSH) / .06))
-			-- his body
-			local up = smoother(t / .52)
-			local grab = smooth((t - GRAB) / .15)
-			local at = feet0 + out * (.35 * (1 - smooth((t - 1.05) / .2)) - .2 * smooth(x / .2)) - out * .75 * grab
+			-- him: standing there before you know it, and then nearer. One slow line in, no steps, no bob
+			local near = smoother((t - LAUGH) / (HUSH - LAUGH))
+			local grab = smooth((t - GRAB) / .17)
 			local eye = mine and cam.CFrame.Position or P * V(0, 5.2, -.3)
-			him:Mix('Land', 'S2', up):Place(CFrame.lookAlong(at, -out))
-			local bow = -9 * up - 6 * smooth(x / .5) - 12 * grab
-			him:Turn('LowerTorso', 'X', bow * .35)
-			him:Turn('UpperTorso', 'X', bow * .65 + 6.5 * ha + 2 * laughing + .7 * math.sin(t * 2.1))
-			for _, s in { 'Left', 'Right' } do him:Turn(s .. 'UpperArm', 'Z', (s == 'Left' and 1 or -1) * 7 * ha) end
-			-- his head: level with you, going slowly over; it is thrown back a little on the laugh and comes up straight for the grab
-			local tilt = 24 * smoother((t - RIP - .08) / .55) * (1 - .55 * laughing) * (1 - grab)
-			him:Turn('Head', 'X', -10 * up + 9 * laughing + 8 * ha + 16 * grab):Turn('Head', 'Z', tilt)
-			-- his hands: a fist on the door, another, then both in the gap, on the doors as they go, and at last on you
-			local y1, y2 = fy + 5.7, fy + 5.2
-			local f1, f2 = fist(t, BANG1), fist(t, BANG2)
-			local find = smooth((t - FIND) / .16) * (1 - smooth((t - RIP - .3) / .3))
+			local at = feet0 + out * (.55 - 1.25 * near) - out * .55 * grab
+			him:Pose('S2'):Place(CFrame.lookAlong(at, -out))
+			local bow = -7 - 9 * near - 10 * grab
+			him:Turn('LowerTorso', 'X', bow * .35):Turn('UpperTorso', 'X', bow * .65)
+			-- his head: straight at first. While he laughs it goes over, further than it should; it comes up straight for the grab
+			local tilt = 38 * smoother((t - LAUGH + .06) / (HUSH - LAUGH)) * (1 - grab)
+			him:Look(eye, smooth(t / .2), 60, tilt)
 			for _, s in { 1, -1 } do -- s = his right / left
 				local name = s == 1 and 'Right' or 'Left'
 				local leaf for _, q in S.leaves do if q.side == -s then leaf = q end end -- (he faces the locker: his right hand has the door on YOUR right)
-				local k, goal, fingers, palm = 0, nil, -out, V(0, -1, 0)
-				local f = s == 1 and f1 or f2
-				if f > 0 then k = 1 goal = doorAt - right * (.55 * s) + V(0, (s == 1 and y1 or y2) - doorAt.Y, 0) + out * (.45 + 1.5 * (1 - f)) + V(0, .5 * (1 - f), 0) k = sat(f * 2.2) end
-				if find > .001 and leaf then goal = edge(leaf, a, fy + 4.7 + .2 * s) + right * (.36 * s) k = math.max(k, find) fingers = V(0, 1, 0) - out * .2 + right * (.12 * s) palm = right * -s end
-				if grab > 0 then goal = eye - right * (.8 * s) + V(0, -.25, 0) + out * (1.5 - 1.45 * grab) k = sat(grab * 2.4) fingers = -out end
-				if goal and k > .001 then him:Arm(name, goal, (V(0, -1, 0) - right * (.9 * s) + out * .3).Unit, fingers, k, palm) end
+				-- on the doors as they go and until he laughs; then they hang; then they are on you
+				local hold = smooth((t - RIP + .1) / .1) * (1 - smooth((t - LAUGH - .1) / .45))
+				if hold > .001 and leaf then him:Arm(name, edge(leaf, math.min(a, 78), fy + 4.7 + .2 * s) + right * (.36 * s), (V(0, -1, 0) - right * (.9 * s) + out * .3).Unit, V(0, 1, 0) - out * .2 + right * (.12 * s), hold, right * -s) end
+				if grab > 0 then him:Arm(name, eye - right * (.75 * s) + V(0, -.3, 0) + out * (1.4 - 1.35 * grab), (V(0, -1, 0) - right * (.9 * s) + out * .3).Unit, -out, sat(grab * 2), V(0, -1, 0)) end
 			end
-			him:Face({ grin = 1, stare = .5 }, smooth((t - .9) / .4) * (1 - grab))
-			if ha > 0 or grab > 0 then him:Face({ grin = 1 - grab, stare = .4, roar = math.max(.34 * ha, .75 * grab) }, 1) end
+			him:Face({ grin = 1 - grab, stare = 1 - .5 * grab, roar = .8 * grab }, 1)
 			local head = him:Head()
 			mouth.WorldPosition = head.Position
-			local side = right * -1.5
-			lp.CFrame = CFrame.new(head.Position - out * 1.7 + side + V(0, -.7, 0))
-			l.Brightness = 1.7 * smooth(x / .1) + .5 * grab
+			-- one lamp, low and to one side: half his face is white and the other half is gone
+			lp.CFrame = CFrame.new(head.Position - out * 1.5 + right * -1.2 + V(0, -.6, 0))
+			l.Range = 7 l.Brightness = 2.6 * smooth(x / .06)
 			-- your eyes
 			if mine then
 				for p in S.hid do if p.Parent then p.LocalTransparencyModifier = 1 end end
 				if not player:GetAttribute('EHMartyKillAt') or t < M.Pre then
-					local jolt = 0
-					for _, h in { { BANG1, .035 }, { BANG2, .07 }, { RIP, .09 } } do local y = t - h[1] if y > 0 then jolt += h[2] * math.exp(-y * 10) end end
+					Mono.Set(smooth(t / .2), .1 * smooth(t / .2) + .8 * smooth((t - M.Pre + .05) / .05))
+					local jolt = x > 0 and .055 * math.exp(-x * 11) or 0
 					local home = P * V(0, 0, .35)
 					local base = V(home.X, eye0.Position.Y, home.Z)
-					local look = head.Position:Lerp(doorAt + V(0, 1.2, 0), 1 - smooth((t - 1.2) / .3))
-					local p = base:Lerp(head.Position - out * 1.15 - V(0, .15, 0), grab * .75) - out * jolt * 2
-					local w = smoother(t / .45)
-					cam.CFrame = eye0:Lerp(CFrame.lookAt(p, look), w) * CFrame.Angles(math.rad(-22) * jolt, 0, math.rad(14) * jolt)
-					cam.FieldOfView = S.fov + (62 - S.fov) * smooth((t - RIP) / .9) + 10 * grab
+					local look = (doorAt + V(0, 1.2, 0)):Lerp(head.Position, smooth((t - RIP + .06) / .16))
+					local p = base:Lerp(head.Position - out * 1.2 - V(0, .15, 0), grab * .7) - out * jolt
+					cam.CFrame = eye0:Lerp(CFrame.lookAt(p, look), smoother(t / .3)) * CFrame.Angles(math.rad(-16) * jolt * 4, 0, 0)
+					cam.FieldOfView = S.fov + (52 - S.fov) * smoother((t - RIP) / (GRAB - RIP)) + 20 * grab
 				end
 			end
 		end)
 		if not ok then warn('[ElevatorHorror] F3 closet: ' .. tostring(err)) finish(S, true) return end
-		once('stand', .05, t, function() Noise.Play('Joints', mouth, 1.3) end)
-		once('b1', BANG1, t, function() metal(doorAt, 1.5, .8) if mine then Pulse.Kick(.8) end end)
-		once('b2', BANG2, t, function() metal(doorAt, 2.2, .68) if mine then Pulse.Kick(1) end end)
+		once('stand', .02, t, function() Noise.Play('Breath', mouth, 1.7, .8) end)
 		once('rip', RIP, t, function()
-			metal(doorAt, 2.6, .58)
+			metal(doorAt, 2.8, .55)
 			Fear.Cue('metal', { id = 'rbxassetid://9114203990', at = doorAt, vol = 2.6, speed = .9, near = 16, life = 2.2, startAt = .2, muffle = false, exact = true })
+			if mine then Pulse.Kick(1) end
 		end)
-		once('laugh', LAUGH, t, function() S.laugh = laugh(mouth) end)
-		once('hush', HUSH, t, function() if S.laugh then S.laugh:Destroy() S.laugh = nil end if mine then Pulse.Kick(1) end end)
-		once('grab', GRAB, t, function() Noise.Play('Inhale', mouth, 1.6) Fear.Cue('whoosh', { at = mouth, vol = 1.8, near = 12, life = 1.2, muffle = false }) end)
+		once('laugh', LAUGH, t, function() S.laugh = Noise.Laugh(mouth, 1, 3) end)
+		once('hush', HUSH, t, function() if S.laugh then S.laugh() S.laugh = nil end end)
+		once('grab', GRAB, t, function() Noise.Play('Inhale', mouth, 1.8) Fear.Cue('whoosh', { at = mouth, vol = 1.8, near = 12, life = 1.2, muffle = false }) end)
 	end)
 	return true
 end
@@ -221,7 +194,7 @@ function M.Step(floor)
 		if now and now.floor and not player:GetAttribute('EHMartyKillAt') and workspace:GetServerTimeNow() - now.at < M.Pre - .1 then finish(now, true) end
 		return
 	end
-	if workspace:GetServerTimeNow() - at > 1.2 then return end
+	if workspace:GetServerTimeNow() - at > .9 then return end
 	local id = floor:GetAttribute('MF3ClosetId')
 	for _, m in CollectionService:GetTagged('BWHideSpot') do
 		if m:IsDescendantOf(floor) and m:GetAttribute('HideId') == id then

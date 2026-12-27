@@ -25,6 +25,12 @@ local C = {
 	blow = { 9113524237, .68, .03, .5 },
 	step1 = { 9114523161, .03, 0, .45 }, step2 = { 9114523345, .03, 0, .45 }, step3 = { 9114523612, .02, 0, .45 }, step4 = { 9114523636, .02, 0, .45 },
 	palm1 = { 9114771792, .08, 0, .5 }, palm2 = { 9113512097, .15, 0, .5 }, palm3 = { 9114771899, .05, 0, .5 },
+	-- (Dec 27) ON ALL FOURS. It was two recordings of people clapping and a shoe, over a clip of lapping water. Now: knees, elbows and
+	-- the heels of hands coming down (body foley), work clothes dragged along the floor after them, and sheet metal giving way over your head
+	limb1 = { 9120899933, .08, 1.5, .3 }, limb2 = { 9113480386, .06, 1.68, .3 }, limb3 = { 9113480386, .15, 4.54, .28 }, limb4 = { 9113480386, .08, 4.72, .3 },
+	limb5 = { 9113480386, .08, 2.04, .2 }, limb6 = { 9113480814, .16, .04, .35 },
+	drag1 = { 9113597626, .17, .4, .7 }, drag2 = { 9113597625, .14, .26, .75 }, drag3 = { 9113597552, .15, .22, .7 },
+	duct1 = { 9116888694, .31, .12, .55 }, duct2 = { 9116888694, .45, .48, .55 }, duct3 = { 9116888694, .6, 3.08, .6 }, duct4 = { 9116888694, .57, 4.94, .6 },
 }
 M.Clips = C
 local last = {}
@@ -93,7 +99,35 @@ function R.Breath(h, v, p) voice(pick('breath', 3), h, v, p * .86, 0, { low = 4,
 function R.Inhale(h, v, p) voice(pick('inhale', 3), h, v, p * .74, 0, { low = 4, room = .8 }) end
 function R.Giggle(h, v, p) voice(pick('giggle', 3), h, v * .8, p * .66, 0, { room = 1.6, low = 3 }) end
 function R.Hiss(h, v, p) voice(pick('hiss', 2), h, v * .9, p * .72, 0, { low = 5 }) end
+-- HIS LAUGH (Dec 27, Ryan: 'when he laughs it should be a scary laugh'). One man's real laugh (Pro Sound Effects), three times over:
+-- far too deep, a torn copy on top, and a throat under it. The torn copy is chopped 20 times a second: that roughness (30 to 150 Hz,
+-- Arnal 2015) is what makes a scream frightening. Returns stop(): cut it dead in the middle, it is worse than letting it end.
+local LAUGH = 'rbxassetid://9116453058'
+function M.Laugh(at, vol, len)
+	local h = holderOf(at)
+	vol = vol or 1
+	local list = {}
+	local function layer(id, from, rate, v, eq, torn)
+		local s = Instance.new('Sound')
+		s.Name = 'F3Laugh' s:SetAttribute('Fear', true) s.SoundId = id s.PlaybackSpeed = rate s.Volume = v * vol
+		s.RollOffMode = Enum.RollOffMode.InverseTapered s.RollOffMinDistance = 9 s.RollOffMaxDistance = 90
+		local q = Instance.new('EqualizerSoundEffect') q.LowGain, q.MidGain, q.HighGain = eq[1], eq[2], eq[3] q.Priority = 0 q.Parent = s
+		if torn then
+			local d = Instance.new('DistortionSoundEffect') d.Level = torn d.Priority = 2 d.Parent = s
+			local t = Instance.new('TremoloSoundEffect') t.Frequency = 20 t.Depth = .5 t.Duty = .5 t.Priority = 1 t.Parent = s
+		end
+		s.Parent = h s.TimePosition = from s:Play() s.TimePosition = from
+		table.insert(list, s)
+	end
+	layer(LAUGH, .3, .6, 5, { 6, 1, -8 })
+	layer(LAUGH, .3, .74, 2.1, { -4, 3, 2 }, .55)
+	layer('rbxassetid://' .. C.glottal1[1], C.glottal1[3], .5, 1.6, { 6, 0, -8 })
+	local function stop() for _, s in list do if s.Parent then s:Stop() s:Destroy() end end table.clear(list) end
+	task.delay(len or 3, stop)
+	return stop
+end
 function M.Play(name, at, vol, speed)
+	if name == 'Giggle' then M.Laugh(at, (vol or 1) * .45, 1.35) return end -- (it was a small high giggle: nobody was afraid of it)
 	local f = R[name]
 	if f then f(holderOf(at), vol or 1, speed or 1) end
 end
@@ -112,11 +146,22 @@ function M.Hit(at, vol, id)
 	voice(pick('gurgle', 3), h, 1.1 * vol, .55, .03, { low = 7, high = -6 })
 	voice('blow', SoundService, 1.5 * vol, .7, 0, { low = 6, high = -8 })
 end
-function M.Step(holder, vol, rate) voice(pick('step', 4), holder, vol, rate, 0, { low = 3 }) end
+-- far = there is a wall between you: the top is gone and the room is in it, so you can hear that he is not in here with you
+local FAR = { low = 3, mid = -3, high = -14, room = 1.3 }
+function M.Step(holder, vol, rate, far) voice(pick('step', 4), holder, vol, rate, 0, far and FAR or { low = 3 }) end
 function M.Palm(holder, vol, rate) voice(pick('palm', 3), holder, vol, rate, 0, { low = 2, high = -2 }) end
+-- one limb of him coming down on a floor (hand = light and quick, else a knee), and the clothes dragged up behind it
+function M.Limb(holder, vol, hand, far)
+	voice(pick('limb', 6), holder, vol * (hand and .8 or 1.1), hand and 1.08 or .74, 0, far and FAR or { low = hand and 1 or 6, high = -4 })
+	if not hand then voice(pick('drag', 3), holder, vol * .5, .72, .05, far and FAR or { low = 3, high = -10 }) end
+end
+function M.Drag(at, vol, rate) voice(pick('drag', 3), holderOf(at), vol or 1, (rate or 1) * .72, 0, { low = 3, high = -9 }) end
+-- his weight on sheet metal above you: it booms, and gives
+function M.Duct(at, vol, rate) voice(pick('duct', 4), holderOf(at), (vol or 1) * .8, (rate or 1) * .62, 0, { low = 5, high = -9, room = 1.2 }) end
 if game:GetService('RunService'):IsClient() then
 	task.defer(function()
 		local list = {}
+		do local s = Instance.new('Sound') s.SoundId = LAUGH table.insert(list, s) end
 		for _, c in C do local s = Instance.new('Sound') s.SoundId = 'rbxassetid://' .. c[1] table.insert(list, s) end
 		pcall(function() game:GetService('ContentProvider'):PreloadAsync(list) end)
 		for _, s in list do s:Destroy() end

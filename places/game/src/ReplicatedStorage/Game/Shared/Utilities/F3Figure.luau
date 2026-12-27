@@ -11,17 +11,20 @@
 local Shared = game.ReplicatedStorage.Game.Shared
 local Rig = require(Shared.Utilities.MartyRig)
 local Poses = require(Shared.Config.MartyF3Poses)
+local F4 = require(Shared.Config.MartyF4Poses)
 local M = { Shown = 0, Frames = Poses.Frames, ARMS = Rig.ARMS or { 'LeftUpperArm', 'RightUpperArm' } }
 local A = nil
 function M.Master()
 	if A and A.model then return A end
 	local sets = {}
 	for k, v in Poses.Poses do sets[k] = v end
+	for i = 1, F4.RunFrames do sets['R' .. i] = F4.Poses['R' .. i] end -- (Dec 27) his sprint on two legs, Floor 4's
 	A = Rig.Build(CFrame.new(0, -1000, 0), sets)
 	if not A then return nil end
 	A.model.Name = 'F3FigureMaster'
 	A.model.Parent = nil
 	M.Stride = Poses.Stride / (Poses.Duty or 1) * (A.scale or 3.57)
+	M.RunStride = 2 * F4.RunStride * (A.scale or 3.57) -- studs in one cycle of the run (two steps)
 	return A
 end
 -- where this copy of the floor stands compared with its authored place (dock at 0,-280,-8)
@@ -72,6 +75,25 @@ function C:Cycle(prefix, phase)
 	local f = (phase % 1) * n
 	local i = math.floor(f)
 	return self:Mix(prefix .. (i % n + 1), prefix .. ((i + 1) % n + 1), f - i)
+end
+-- one moment of the sprint: a smooth curve through the four keys round it, so no limb jolts from key to key
+function M.RunPose(tf, phase, put)
+	local n = F4.RunFrames
+	local x = (phase % 1) * n
+	local i = math.floor(x)
+	local u = x - i
+	local a0, a1, a2, a3 = tf['R' .. ((i - 1) % n + 1)], tf['R' .. (i % n + 1)], tf['R' .. ((i + 1) % n + 1)], tf['R' .. ((i + 2) % n + 1)]
+	for name, p1 in a1 do
+		local p0, p2, p3 = a0[name], a2[name], a3[name]
+		local c1 = p1 * CFrame.identity:Lerp(p0:Inverse() * p2, 1 / 6)
+		local c2 = p2 * CFrame.identity:Lerp(p3:Inverse() * p1, 1 / 6)
+		local q1, q2, q3 = p1:Lerp(c1, u), c1:Lerp(c2, u), c2:Lerp(p2, u)
+		put(name, q1:Lerp(q2, u):Lerp(q2:Lerp(q3, u), u))
+	end
+end
+function C:Run(phase)
+	M.RunPose(self.a.tf, phase, function(n, t) local b = self.bones[n] if b then b.Transform = t end end)
+	return self
 end
 function C:Turn(bone, axis, deg, keep)
 	local b = self.bones[bone]

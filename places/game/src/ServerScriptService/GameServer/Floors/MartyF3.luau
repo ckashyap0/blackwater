@@ -22,6 +22,7 @@
 local Players=game:GetService('Players')
 local PathfindingService=game:GetService('PathfindingService')
 local Config=require(game.ReplicatedStorage.Game.Shared.Config.Level3)
+local StairMotion=require(game.ReplicatedStorage.Game.Shared.Utilities.BW3Motion)
 local M={};M.__index=M
 local ROOF=-238.5          -- underside of the hall roof slab (authored; +300 in game)
 local FLOOR=-292.5         -- the hall floor (authored)
@@ -30,7 +31,7 @@ local BAYS={}              -- mid-lines between trusses (trusses every 25 from -
 for z=-105,-255,-25 do table.insert(BAYS,z) end
 local SPEED_CRAWL,SPEED_SKITTER,SPEED_HUNT,SPEED_SEARCH=5.5,12,17,9
 local SIGHT=70
-local KILL_SECONDS=3.6
+local KILL_SECONDS=2.3 -- (Dec 27, was 4.5) = MartyF3Client CATCH.len
 -- (Dec 14 martymech) SENSES AND FAIRNESS. Nobody sees him on the ROOF except in a chase (clients hide him on the
 -- roof; MartyF3Client F3_NO_SIGHT), and the chase must be fair. Alien: Isolation's two brains: the director (menace,
 -- the drop) may know roughly where you are; the hunter only knows what he SEES (a cone ahead, all round when close or
@@ -38,7 +39,8 @@ local KILL_SECONDS=3.6
 -- where you were heading, a few spots round it, then he gives up and climbs away. Players walk 12 and sprint 18 (5 s,
 -- then ~3 s at a walk = ~15.75 on average): seen he runs 15.5 (a walker is caught, a runner who keeps going holds
 -- his lead), lost he runs 13, searching 9. Breaking his line of sight or hiding is how you get away.
-SPEED_HUNT=15.5
+SPEED_HUNT=16.2 -- (Dec 27, Ryan: 'a bit faster') on two legs; sprint 18, walk 12
+local SPEED_CRAWL_HUNT=17 -- the one hunt on all fours
 local SPEED_LOST=13
 local VIEW_COS=math.cos(math.rad(75)) -- 150 degree cone ahead
 local NEAR=10                          -- inside this he feels you all round
@@ -46,6 +48,7 @@ local HEAR_SPRINT,HEAR_WALK=42,14      -- footsteps heard this far (half as far 
 local GRACE=2                          -- from the drop: fall + unfold, no catch before this
 local HUNT_MAX=55                      -- the longest chase; then he loses interest (search, then gone)
 local CAMP=20                          -- chasing one player this long: anyone else in view comes first
+local CLOSET_PRE=2.05                -- (Dec 27) = Utilities.F3Closet Pre: the doors, the laugh, the grab; then the catch
 local AFK=45                           -- not moved this long (and not working a job): last pick as a target
 local LOST_AFTER=3.5                   -- out of sight this long: the chase becomes a search
 local REACH=4                          -- the catch (flat studs, clear line between bodies)
@@ -103,7 +106,7 @@ end
 -- still goes down or back to the checkpoint. Not Stop(), which would cut it short.
 function M:Retire()
  self.retired=true;self.huntArmed=nil
- if not self.stopped and self.state~='Kill' and self.state~='Hidden' then self:_Enter('Hidden',{until_=math.huge}) end
+ if not self.stopped and self.state~='Kill' and self.state~='Closet' and self.state~='Hidden' then self:_Enter('Hidden',{until_=math.huge}) end
 end
 function M:Activate()self.activeAt=os.clock();self:_Enter('Hidden',{until_=os.clock()+40}) end
 function M:Stop()self.stopped=true;self.state='Gone';pcall(function()self.model:SetAttribute('MF3State','Gone')end) end
@@ -405,13 +408,14 @@ end
 function M:_OnLanding()local n=self.floor._npc;return n~=nil and n.Parent~=nil end
 -- (Dec 25) HE IS ALREADY HERE: no drop, he stands on the floor at `spot`, looks at you for `warn` seconds, then he comes
 function M:Appear(spot,warn)
- if self.stopped or self.state=='Kill' then return false end
+ if self.stopped or self.state=='Kill' or self.state=='Closet' then return false end
  local feet=self:_Ground(spot);if not feet then return false end
  local t=os.clock()
  self.pos=feet;self.path=nil;self._prog=nil;self._pathFail=0;self.menace=0;self.huntArmed=nil;self.hunts+=1
  self.huntStart=t+warn-GRACE
  local n=self:_Nearest()
  if n then local f=flat(n.pos-feet);if f.Magnitude>.1 then self.yaw=math.atan2(-f.X,-f.Z) end end
+ self.model:SetAttribute('MF3Gait','Run')
  self:_Enter('Hunt',{repath=0,holdUntil=t+warn,last=n and n.pos,lastAt=t+warn})
  return true
 end
@@ -430,7 +434,7 @@ function M:_LabHunt(crew)
  for _,c in crew do local a=c.pos-self._offset;if a.X>50 and a.X<130 and a.Z>-80 and a.Z<-28 and a.Y>-284 then table.insert(inLab,c) end end
  if #inLab==0 then return end
  local spot=self:_PlaceFor({Vector3.new(90,-280,-74),Vector3.new(74,-280,-73),Vector3.new(106,-280,-73),Vector3.new(60,-280,-70),Vector3.new(120,-280,-70)},22,crew)
- if spot and self:Appear(spot,1.7) then
+ if spot and self:Appear(spot,.55) then
   self.model:SetAttribute('MF3LabAt',now())
   for _,c in inLab do self.floor:_Toast(c.p,Config.Text.RoomWarning) end
  end
@@ -438,18 +442,28 @@ end
 -- (Dec 25) THE LAST RUN: the bypass is open, the lights die, and he comes down the hall behind whoever is still in it. A catch here
 -- only takes you back to the foot of the stairs, so it can never strand a crew at the lift.
 function M:Final()
- if self.state=='Kill' then return false end
+ if self.state=='Kill' or self.state=='Closet' then return false end
  self.stopped=false;self.retired=nil;self.final=true;self.state=self.state=='Gone' and 'Hidden' or self.state
  local dock=self.model:FindFirstChild('ElevatorDock',true);if dock then self._offset=dock.Position-Vector3.new(0,-280,-8) end
  local crew={};for _,c in self:_Crew() do if self:_InHall(c.pos) and (c.pos-self._offset).Y>-297 then table.insert(crew,c) end end
  if #crew==0 then return false end
  local list={};for _,z in {-265,-240,-215,-190} do for _,x in {0,-25,25,-50,50} do table.insert(list,Vector3.new(x,FLOOR+1,z)) end end
  local spot=self:_PlaceFor(list,42,crew)
- return spot~=nil and self:Appear(spot,1.1)
+ return spot~=nil and self:Appear(spot,.45)
 end
 function M:_StartTelegraph()
  if not self.stage or self.stage=='Arrival' or self.stage=='Lift' then return end -- (Dec 20) never on arrival or at the lift
- self.huntArmed=nil;self.hunts+=1
+ self.huntArmed=nil
+ -- (Dec 27, Ryan: 'only be used at max twice, be abstract') he comes out of the roof on all fours ONCE a run. After that he is simply there, at the
+ -- far end of what you can see, and runs
+ if self.crawled then
+  local crew=self:_Crew();local list={}
+  for _,z in {-120,-150,-180,-210,-240,-262} do for _,x in {-110,-70,-30,0,30,70,110} do table.insert(list,Vector3.new(x,FLOOR+1,z)) end end
+  local at=self:_PlaceFor(list,40,crew)
+  if at and self:Appear(at,.45) then self:_WarnHall();return end
+ end
+ self.crawled=true;self.hunts+=1
+ self.model:SetAttribute('MF3Gait','Crawl')
  -- (Dec 14 martymech) the telegraph happens WHERE he will drop: for its 4 s he hangs above that spot (the first time
  -- anyone sees him), the lamps round it stutter, the groan and drips come from it - so everyone can tell where the
  -- chase comes from and has time to move
@@ -551,6 +565,11 @@ function M:_RunClear(from,to)
  for _,h in {1.2,3} do for _,o in {Vector3.zero,side,-side} do if workspace:Raycast(from+Vector3.new(0,h,0)+o,d,params) then return false end end end
  return true
 end
+function M:_Level(from,to)
+ local d=flat(to-from);local n=math.floor(d.Magnitude/5)
+ for i=1,n do local p=from+d*(i/(n+1));local g=self:_Ground(Vector3.new(p.X,from.Y,p.Z));if not g or math.abs(g.Y-from.Y)>1.5 then return false end end
+ return true
+end
 -- paths are worked out off the step (ComputeAsync yields): the step never stalls and two never run at once
 function M:_RequestPath(to)
  if self._computing then return end
@@ -571,7 +590,9 @@ end
 function M:_MoveTo(target,speed,dt)
  local feet=self:_Ground(target) or Vector3.new(target.X,self.pos.Y,target.Z)
  local d=self.data
- local direct=flat(feet-self.pos).Magnitude<30 and math.abs(feet.Y-self.pos.Y)<1.5 and self:_RunClear(self.pos,feet)
+ -- (Dec 27) he once sat still for 3.5 s where he had landed, 33 studs from someone, waiting for his first path. An open level floor
+ -- needs none: now up to 70 studs, with the floor itself checked every few studs (so never over an edge or a pit)
+ local direct=flat(feet-self.pos).Magnitude<70 and math.abs(feet.Y-self.pos.Y)<1.5 and self:_RunClear(self.pos,feet) and self:_Level(self.pos,feet)
  local pos,dir=self.pos,nil
  local left=speed*dt
  if direct then
@@ -589,7 +610,7 @@ function M:_MoveTo(target,speed,dt)
  end
  local moved=flat(pos-self.pos).Magnitude
  if dir then local want=math.atan2(-dir.X,-dir.Z);local dy=(want-self.yaw+math.pi)%(2*math.pi)-math.pi;self.yaw+=math.clamp(dy,-10*dt,10*dt) end
- self.pos=pos
+ self.pos=StairMotion.Ground(pos,self._offset)
  self:_Pub(moved/math.max(dt,1e-3))
  if (self._pathFail or 0)>=2 then self._pathFail=0;return 'stuck' end
  local pr=self._prog
@@ -619,6 +640,7 @@ function M:_HuntStep(dt,crew)
   local n=self:_Nearest();if n then local f=flat(n.pos-self.pos);if f.Magnitude>.1 then self.yaw=math.atan2(-f.X,-f.Z) end end
   self:_Pub(0);return
  end
+ if self.closet and self:_ClosetStep(dt) then return end
  local eye=self.pos+Vector3.new(0,3,0)
  local locked=self.state=='Hunt' and d.lastAt~=nil and os.clock()-d.lastAt<1.5
  -- SIGHT: the nearest he can see - but not the one he has chased for CAMP s if someone else is in view, and an AFK
@@ -657,7 +679,7 @@ function M:_HuntStep(dt,crew)
  end
  local target,speed
  if self.state=='Hunt' then
-  if seen then target,speed=seen.pos,SPEED_HUNT else target,speed=d.heard or d.last,SPEED_LOST end
+  if seen then target,speed=seen.pos,self.model:GetAttribute('MF3Gait')=='Crawl' and SPEED_CRAWL_HUNT or SPEED_HUNT else target,speed=d.heard or d.last,SPEED_LOST end
  else
   if not d.angry and os.clock()-self.stateAt>8 then d.angry=true;self.model:SetAttribute('MF3AngryAt',now()) end
   -- (R54) however the search began, it ends 6 s after HUNT_MAX
@@ -674,7 +696,11 @@ function M:_HuntStep(dt,crew)
    target=d.queue[1]
   end
  end
- if not target then self:_Pub(0);return end
+ if not target then
+  -- (Dec 27) nobody to go for (everyone hidden or just revived): he prowls, he never just sits there
+  if self.state=='Hunt' and os.clock()-self.stateAt>1 then self:_Enter('Search',{repath=0}) end
+  self:_Pub(0);return
+ end
  local res=self:_MoveTo(target,speed,dt)
  local arrived=flat(target-self.pos).Magnitude<3
  if self.state=='Search' and (arrived or res=='stuck') then
@@ -691,18 +717,70 @@ function M:_HuntStep(dt,crew)
  -- THE CATCH: only someone he can see, past the landing grace, within REACH on his level, nothing between
  if seen and age>GRACE and flat(seen.pos-self.pos).Magnitude<REACH and math.abs(seen.pos.Y-3-self.pos.Y)<5 and self:_Clear(self.pos+Vector3.new(0,2.5,0),seen.pos) then self:_Kill(seen.p) end
 end
-function M:_Kill(p)
+------------------------------------------------------------------ (Dec 27, Ryan) HE SAW YOU GET IN THE LOCKER
+-- HideSpots tells him when someone gets in. If he was looking at you (or had you a second ago) he comes to the door. Get out and
+-- run before he is there and it is an ordinary chase again; stay, and he opens it (Utilities.F3Closet, then the shared catch).
+-- Get in while he can't see you and he never knows: that rule has not changed.
+function M:OnHide(p,s)
+ if self.stopped or self.state~='Hunt' or self.closet or not self.pos or self:_Graced(p) then return end
+ local r=p.Character and p.Character:FindFirstChild('HumanoidRootPart');local h=p.Character and p.Character:FindFirstChild('Head')
+ if not (r and h) or flat(r.Position-self.pos).Magnitude>60 then return end
+ local d=self.data
+ local saw=d.target==p and d.lastAt~=nil and os.clock()-d.lastAt<1 and not d.holdUntil
+ if not saw and not self:_Sees(self.pos+Vector3.new(0,3,0),{p=p,head=h.Position,pos=r.Position},false) then return end
+ self.closet={p=p,s=s,char=p.Character,at=os.clock(),stuck=0}
+ self.model:SetAttribute('MF3SawUserId',p.UserId)
+end
+function M:_ForgetCloset()self.closet=nil;self.model:SetAttribute('MF3SawUserId',nil) end
+local function inside(k)
+ return k.p.Parent~=nil and k.p.Character==k.char and k.s.who==k.p and k.p:GetAttribute('EHHiding')==k.s.id and (k.p:GetAttribute('EHLifeState') or 'Alive')=='Alive'
+end
+function M:_ClosetStep(dt)
+ local k,d=self.closet,self.data
+ local out=k.s.seat.CFrame.LookVector
+ local front=self:_Ground(k.s.door.Position+out*2.5-Vector3.new(0,2.5,0))
+ local r=k.char and k.char:FindFirstChild('HumanoidRootPart')
+ if not front or not r or not inside(k) or os.clock()-k.at>16 then
+  self:_ForgetCloset();d.lastAt=os.clock();if r and r.Parent then d.last=r.Position end;return false
+ end
+ d.lastAt=os.clock();d.last=front
+ local res=self:_MoveTo(front,SPEED_HUNT,dt)
+ if flat(front-self.pos).Magnitude<1.3 and math.abs(front.Y-self.pos.Y)<4 then self:_ClosetCatch(k,front,out)
+ elseif res=='stuck' then k.stuck+=1;if k.stuck>=2 then self:_ForgetCloset();self:_Enter('Search',{repath=0,last=front}) end end
+ return true
+end
+function M:_ClosetCatch(k,front,out)
+ local r=k.char:FindFirstChild('HumanoidRootPart')
+ self.closet=nil;k.s.held=true;r.Anchored=true
+ self.pos=front;self.yaw=math.atan2(out.X,out.Z)
+ self:_Enter('Closet');self:_Pub(0)
+ local m=self.model
+ m:SetAttribute('MF3ClosetId',k.s.id);m:SetAttribute('MF3ClosetUserId',k.p.UserId);m:SetAttribute('MF3ClosetAt',now())
+ task.delay(CLOSET_PRE,function()
+  k.s.held=nil
+  m:SetAttribute('MF3ClosetAt',nil);m:SetAttribute('MF3SawUserId',nil)
+  local still=inside(k)
+  if still then pcall(k.s.out,k.p) end -- (out of the locker, standing in front of him)
+  if self.stopped or self.state~='Closet' then return end
+  if still and r.Parent then self:_Kill(k.p,'Closet') else self:_Enter('Climb') end
+ end)
+end
+function M:_Kill(p,from)
  if self.state=='Kill' then return end
  local r=p.Character and p.Character:FindFirstChild('HumanoidRootPart');if not r then return end
  self:_Enter('Kill')
  local t0=now()
- -- (R45 council) a lone player is not wiped: decided when the catch starts, so a teammate's revive or exit
- -- during the scare cannot flip it; the push needs the same character, a live floor and a real checkpoint part
+ -- (Dec 27, Ryan: 'add the UI back when you died, it shouldn't just respawn you') alone you die like everywhere else: the death screen
+ -- (ReviveService). It used to put a lone player back at the stairs. Only the last run with a crew still does that, so nobody is left
+ -- behind while the lift is waiting; the push needs the same character, a live floor and a real checkpoint part
  local crew=self.floor and self.floor._Crew and self.floor:_Crew() or {}
- local cp=(#crew<=1 or self.final) and require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs).Find(self.model,'SoloCheckpoint')
+ -- (the last one standing while a friend is still down on the floor also gets up again: they are that friend's only way back)
+ local cp=((self.final and #crew>1) or (#crew<=1 and self.downP~=nil and self.downP~=p and self.downP:GetAttribute('EHLifeState')=='Downed')) and require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs).Find(self.model,'SoloCheckpoint')
  if cp and not cp:IsA('BasePart') then cp=nil end
  local char=p.Character
+ self.model:SetAttribute('MF3CatchFrom',from)
  self.model:SetAttribute('MF3KillUserId',p.UserId)
+ self.model:SetAttribute('MF3CatchAt',t0)
  p:SetAttribute('EHMartyKillAt',t0)
  r.Anchored=true
  task.delay(KILL_SECONDS,function()
@@ -720,9 +798,10 @@ function M:_Kill(p)
    -- his crew scan only sees people standing, so note the fall here or the grace after a revive never starts
    local e=self._grace and self._grace[p];if ok and e and (code=='Downed' or code=='Dead') then e.life=code end
    if not ok then warn('[ElevatorHorror] Marty F3 catch not applied: '..tostring(code))
-   elseif code=='Downed' then self.downUntil=os.clock()+require(game.ReplicatedStorage.Game.Shared.Config.SurvivalConfig).DownedSeconds end
+   elseif code=='Downed' then self.downP=p;self.downUntil=os.clock()+require(game.ReplicatedStorage.Game.Shared.Config.SurvivalConfig).DownedSeconds end
   end
-  p:SetAttribute('EHMartyKillAt',nil);self.model:SetAttribute('MF3KillUserId',nil)
+  if p:GetAttribute('EHMartyKillAt')==t0 then p:SetAttribute('EHMartyKillAt',nil) end
+  self.model:SetAttribute('MF3KillUserId',nil);self.model:SetAttribute('MF3CatchAt',nil)
   if not self.stopped then if self.retired then self:_Enter('Hidden',{until_=math.huge}) else self:_Enter('Climb') end end
  end)
 end

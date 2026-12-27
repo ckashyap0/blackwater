@@ -34,8 +34,9 @@ return Freeze({
 		RoomWarning='He is in the room. Run or hide',
 		NoPressure="It won't move. Pump the header on the upper walkway.",
 		NeedSamples='You need both samples first.',
+		WrongBed="That's not the next one. The order is on the board.",
 	},
-	Holds={Sample=1.2,Analyse=1,Bed=1.6,Key=.5,Socket=.8,Lamp=.4,Step=.3,Breaker=.8},
+	Holds={Sample=.35,Analyse=1,Bed=1.6,Key=.5,Socket=.8,Lamp=.4,Step=.3,Breaker=.8},
 	-- (Dec 11 tasks) StepHold jobs (Floors.StepHold): each step is a Holds.Step hold (+ InteractionService's .5 s).
 	-- (Dec 25, Ryan) no gauges and no timing: the machine itself shows how far it is.
 	Step={
@@ -94,11 +95,11 @@ return Freeze({
 	-- outside a chase (on the roof too), MartyMax = beats that show him, Max = beats a floor, Picks of the pool, Quiet after each.
 	-- (Dec 25) the hatch ladder (Floors.Glide): seconds for the whole climb; authored floor heights and the top target's height
 	Ladder={Seconds=2.3,TopFloor=-292.5,BottomFloor=-306.5,TopAt=-291.4},
-	Scares={ShowMarty=true,MartyMax=3,Max=8,Picks=5,Quiet={35,55}},
+	Scares={ShowMarty=true,MartyMax=1,Max=3,Picks=4,Quiet={60,95}},
 	-- (Dec 25, Ryan) Marty=false: he does not stand on the landing. The passage opens ShiftSeconds after the floor starts,
 	-- when the old shift has gone (Utilities.F3OldShift). true = the Dec 21 landing talk again.
 	-- (Dec 25, Ryan: 'terrifying') his hunts on this floor: how many a run, the first one no sooner than this after the start
-	Hunts={Max=6,After=45,Filter4=5,Power=3.5},
+	Hunts={Max=4,After=45,Filter4=5,Power=3.5},
 	Arrival={Marty=false,ShiftSeconds=3.6,LeaveDistance=25,LeaveAfter=4,LeaveNearAfter=60,OpenAtLine=8},
 	-- (R45) the payoff cut plays once the grey face is over and the crew is out of the chamber (or after this long)
 	Payoff={After=8},
@@ -155,7 +156,8 @@ return Freeze({
 		click='rbxassetid://9118026602',clunk='rbxassetid://9114533169',creak='rbxassetid://9116799448',lever='rbxassetid://9119630180',
 		drip='rbxassetid://9120519525',motor='rbxassetid://9112889325',fan='rbxassetid://9114776167',drone='rbxassetid://9112839813',
 		static='rbxassetid://9117060042',torchOn='rbxassetid://9116283749',torchOff='rbxassetid://9116283546',heart='rbxassetid://9119872797',
-		crawl='rbxassetid://9120570661',gasp='rbxassetid://9114555843',
+		crawl='rbxassetid://9113597625', -- (Dec 27: was a clip of lapping water; the black water itself still laps: `lap`) clothes dragged over a floor
+		gasp='rbxassetid://9114555843',
 		squelch='rbxassetid://9118023324',crackle='rbxassetid://9116279339',lap='rbxassetid://9120570661',fizz='rbxassetid://9119380766',
 		cough='rbxassetid://9116457892',bulb='rbxassetid://9112823811',scour='rbxassetid://9125741935',lurePop='rbxassetid://9114592817',
 		-- (Dec 13 D) STAND-INS (licensed ids already in this table) until the owner uploads the original set in

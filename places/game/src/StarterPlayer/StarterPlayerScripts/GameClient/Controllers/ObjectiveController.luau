@@ -600,6 +600,7 @@ function Controller:_FadeStep()
  if not away and pg then for _,n in {'ArrivalCover','DescentFade','WakeLids','ArrivalText','IntroHud'} do local g=pg:FindFirstChild(n);if g and g.Enabled then away=true;break end end end
  self._cutK=self._cutK or (away and 0 or 1)
  self._cutK+=((away and 0 or 1)-self._cutK)*math.min(1,dt*(away and 9 or 4))
+ if self._player:GetAttribute('EHFaceClose') then self._cutK=0 end -- (R74) a face against yours: gone at once
  local ck=self._cutK*self._cutK*(3-2*self._cutK)
  a*=ck
  local function inK(key) local t=self[key];if not t then return 1 end;local u=math.clamp((os.clock()-t)/.45,0,1);if u>=1 then self[key]=nil end;return u*u*(3-2*u) end

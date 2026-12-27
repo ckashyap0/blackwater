@@ -303,7 +303,7 @@ function Checks.Run()
    return true,s.lifeState
   end
   mm:OnStage('Filter4');mm.pos=people[1].Character.PrimaryPart.Position
-  local function catch(p)mm:_Enter('Hunt',{repath=0});mm:_Kill(p);assert(mm.state=='Kill' and p.Character.PrimaryPart.Anchored);task.wait(4.85) end
+  local function catch(p)mm:_Enter('Hunt',{repath=0});mm:_Kill(p);assert(mm.state=='Kill' and p.Character.PrimaryPart.Anchored);task.wait(2.65) end
   local function revive(target,by)local s,why=Model.Revive(states[target.UserId],states[by.UserId],os.clock());assert(s,why);set(target,s) end
   mm:_Crew();for _,p in people do mm._grace[p].until_=0 end -- past the landing grace
   assert(#mm:_Crew()==count,'stand-ins are not in his crew')
@@ -320,6 +320,7 @@ function Checks.Run()
   assert(k.mm.state=='Hidden' and k.mm.data.until_-os.clock()>28,'he is back before the downed time ends')
   k.revive(a,b);assert(a:GetAttribute('EHLifeState')=='Alive')
   local seen=k.mm:_Crew();assert(#seen==1 and seen[1].p==b,'he can hunt somebody just revived')
+  task.wait(2.6) -- (the catch is quicker now: let the protection after a revive run out first)
   k.catch(a);assert(a:GetAttribute('EHLifeState')=='Dead','second catch on the floor was not death')
  end)end)
  test('The last one standing goes to the checkpoint and can come back for the other',function()catchFixture(2,function(k)
@@ -332,6 +333,16 @@ function Checks.Run()
   assert((a.Character.PrimaryPart.Position-cp.Position).Magnitude>12 or (downAt-cp.Position).Magnitude<=12,'the push moved the one who is down')
   k.revive(a,b)
  end)end)
+ -- (Dec 27, Ryan: 'add the UI back when you died, it shouldn't just respawn you')
+ test('Alone, a catch is death and the death screen, not a trip back to the stairs',function()catchFixture(1,function(k)
+  local a=k.people[1];local at=a.Character.PrimaryPart.Position
+  k.catch(a);assert(#k.hits==1 and k.hits[1].lethal==true,'he was only put back')
+  task.wait(1.3);assert((a.Character.PrimaryPart.Position-at).Magnitude<12,'moved to the checkpoint')
+ end)end)
+ test('He crawls in one hunt a run, after that he runs',function()catchFixture(1,function(k)
+  k.mm.stage='Filter4';k.mm:_StartTelegraph();assert(k.mm.state=='Telegraph' and k.m:GetAttribute('MF3Gait')=='Crawl','the first is not the crawl')
+  k.mm:_Enter('Hidden',{until_=math.huge});k.mm:_StartTelegraph();assert(k.mm.state=='Hunt' and k.m:GetAttribute('MF3Gait')=='Run','the second is not the run: '..k.mm.state)
+ end)end)
  -- (R60 A8) the floor ends in the middle of a catch
  test('A catch at the very end still lands, then he is gone',function()catchFixture(2,function(k)
   local a=k.people[1];local f=k.f;local done=0
@@ -339,13 +350,13 @@ function Checks.Run()
   k.mm:_Enter('Hunt',{repath=0});k.mm:_Kill(a)
   f:_SetStage('Lift');assert(k.mm.state=='Kill','the catch was cut short')
   f._paid=os.clock()-20;f:_Step(.2);assert(done==0,'the lift opened during a catch')
-  task.wait(4.85)
+  task.wait(2.65)
   assert(a:GetAttribute('EHLifeState')=='Downed','caught player is '..tostring(a:GetAttribute('EHLifeState')))
   assert(k.mm.state=='Hidden' and k.m:GetAttribute('MF3State')=='Hidden' and k.mm.data.until_==math.huge,'he is still about: '..k.mm.state)
   f:_Step(.2);assert(done==1,'the lift never opened')
  end)end)
  test('A catch that ends after the floor stopped hurts nobody',function()catchFixture(2,function(k)
-  local a=k.people[1];k.mm:_Enter('Hunt',{repath=0});k.mm:_Kill(a);k.mm.stopped=true;task.wait(4.85)
+  local a=k.people[1];k.mm:_Enter('Hunt',{repath=0});k.mm:_Kill(a);k.mm.stopped=true;task.wait(2.65)
   assert(#k.hits==0 and a:GetAttribute('EHLifeState')=='Alive' and not a.Character.PrimaryPart.Anchored)
  end)end)
  -- (R60 D4) the look of the black water, with plain parts in place of the art

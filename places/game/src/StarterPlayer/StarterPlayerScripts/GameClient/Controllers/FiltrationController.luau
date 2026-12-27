@@ -7,8 +7,7 @@
 --    (ExtractFanAt). The hall dust motes thin less. You only cough in the fan room.
 --  * LIGHTS (Dec 11 vfx): safe flicker (Config.Level3.Lighting.Flicker: <=8 Hz dips, short bursts, long gaps, none
 --    with EHReduceMotion/EHReduceFlashing); hall dust beams dim with the hall power; sparks when the power goes.
---  * FAN: the kept extract fan's ROTOR spins about its own shaft (the blade mesh's LookVector: out of the wall). The
---    old client turned the ExtractFan part about its local Z, which lies in the wall plane - the wrong axis.
+-- Fan shaft runs along local X. Both the power-up and reverse scare use the hub pivot.
 --  * BED BOARD: the authored SurfaceGui on BedBoard shows this run's order (BedOrder) and dims the shut ones.
 --  * BEDS: a shut bed's water sinks a little (Bed<n>ShutAt).
 --  * TOAST: EHL3Toast in the authored FiltrationHud (Toast).
@@ -61,10 +60,18 @@ function Controller:_Bind(m)
  local fan=kept and kept:FindFirstChild('Fan')
  b.rotor=fan and fan:FindFirstChild('FanRotor')
  if b.rotor then
-  b.rotorBase=b.rotor:GetPivot()
-  local blade=b.rotor:FindFirstChildWhichIsA('BasePart',true)
-  b.fanAxis=blade and blade.CFrame.LookVector or Vector3.xAxis
-  b.fanCentre=blade and blade.Position or b.rotorBase.Position
+  b.fanCentre=b.rotor:GetPivot().Position
+  b.pilot=fan:FindFirstChild('FanPilot')
+  local panel=fan:FindFirstChild('StarterAssembly')
+  if panel then
+   b.needle=panel:FindFirstChild('Needle')
+   b.gauge=panel:FindFirstChild('Spindle')
+   b.plunger={}
+   for _,n in {'Grip','Face'} do
+    local p=panel:FindFirstChild(n)
+    if p then b.plunger[p]=p.CFrame end
+   end
+  end
  end
  -- (Dec 11, Ryan: 'the gas ONLY in the fan area') the fume zone is the fan room (01_Shell.FanRoom); the fan clears it
  b.fanRoomZone={c=Vector3.new(-165,-272,-55),h=Vector3.new(35,8,25)}
@@ -75,7 +82,8 @@ function Controller:_Bind(m)
  b.beams={};if fog then for _,d in fog:GetDescendants() do if d:IsA('Beam') then table.insert(b.beams,{b=d,base=d.Brightness}) end end end
  local shell=m:FindFirstChild('01_Shell');local beds=shell and shell:FindFirstChild('Beds')
  if beds then for i=1,6 do local bf=beds:FindFirstChild('Bed'..i);local w=bf and bf:FindFirstChild('Water');if w then b.bedWater[i]={part=w,base=w.CFrame} end end end
- b.board=Refs.Find(m,'BedBoard')
+ local it=m:FindFirstChild('04_Interactables')
+ b.board=it and it:FindFirstChild('BedBoard')
  -- (Dec 5 b) air-scour bubbles on each running bed, and the old lamps that flicker (BW3Flicker attribute on the light)
  b.bubbles={};b.flicker={};b.hall={}
  -- hall lights that go out with the hall power (Power job)
@@ -104,7 +112,54 @@ function Controller:_Bind(m)
  self._hallLook=HallLook.new(m,self:_Offset(m),b.powered,b.beams,b.emitters)
  self._bound=b
 end
+function Controller:_Threat(floor)
+ local state=floor and floor:GetAttribute('MF3State')
+ local concealed=floor and self._player:GetAttribute('EHHiding') and not self._player:GetAttribute('EHInVent')
+  and not self._player:GetAttribute('EHCinematic') and (self._player:GetAttribute('EHLifeState') or 'Alive')=='Alive' and state~='Kill'
+ if concealed and not self._concealed then
+  local label=Instance.new('TextLabel')
+  label.Name='ShelterState';label.BackgroundTransparency=1;label.AnchorPoint=Vector2.new(.5,.5)
+  label.Size=UDim2.fromOffset(140,22);label.Position=UDim2.fromScale(.5,.73)
+  label.Text='—  HIDDEN  —';label.Font=Enum.Font.Code;label.TextSize=15;label.TextStrokeTransparency=.45
+  label.TextColor3=Color3.fromRGB(207,218,210);label.ZIndex=19;label.Parent=self._screen
+  self._concealed=label
+ end
+ -- (Dec 27) he saw you get in: say so, while there is still time to run
+ if self._concealed then self._concealed.Visible=not not concealed and not floor:GetAttribute('MF3ClosetAt');self._concealed.Text=concealed and floor:GetAttribute('MF3SawUserId')==self._player.UserId and '—  HE SAW YOU  —' or '—  HIDDEN  —' end
+ if concealed then self._screen.Enabled=true end
+ local eligible=floor and not self._player:GetAttribute('EHHiding') and not self._player:GetAttribute('EHInVent')
+  and not self._player:GetAttribute('EHCinematic') and not self._player:GetAttribute('EHF3Scene')
+  and (self._player:GetAttribute('EHLifeState') or 'Alive')=='Alive'
+ local danger=state=='Telegraph' or state=='Drop' or state=='Hunt'
+ if not eligible or not danger then
+  self._threat=nil
+  local h=self._screen:FindFirstChild("HallWarning")
+  if h then h.Visible=false end
+  return
+ end
+ if not self._threat then self:_Toast(Config.Text.RoomWarning) end
+ self._threat=state
+end
 function Controller:_Toast(text)
+ if text==Config.Text.RoomWarning or text==Config.Text.RoofWarning then
+  if self._player and (self._player:GetAttribute('EHHiding') or self._player:GetAttribute('EHInVent') or self._player:GetAttribute('EHMartyKillAt')) then return end
+  local existing=self._screen:FindFirstChild("HallWarning")
+  if os.clock()-(self._warnAt or -30)<18 then return end -- (Dec 27, Ryan: too repetitive) once a chase, however often it is asked for
+  self._warnN=(self._warnN or 0)+1
+  self._warnAt=os.clock()
+  self._toastSerial=(self._toastSerial or 0)+1
+  self._toast.Visible=false
+  self._screen.Enabled=true
+  local h=self._screen:FindFirstChild("HallWarning") or Instance.new("TextLabel")
+  h.Name="HallWarning";h.Visible=true;h.BackgroundTransparency=1;h.AnchorPoint=Vector2.new(.5,.5)
+  h.Position=UDim2.fromScale(.5,.34);h.Size=UDim2.fromOffset(360,38)
+  h.Text=({"HIDE","RUN","DON'T LOOK BACK","HE HEARS YOU"})[(self._warnN-1)%4+1];h.Font=Enum.Font.GothamBold;h.TextSize=26.4;h.TextColor3=Color3.new(1,1,1)
+  h.TextStrokeTransparency=.35;h.TextTransparency=0;h.ZIndex=20;h.Parent=self._screen
+  if self._hideFade then self._hideFade:Cancel() end
+  self._hideFade=TweenService:Create(h,TweenInfo.new(.6,Enum.EasingStyle.Sine,Enum.EasingDirection.Out,0,false,1.65),{TextTransparency=.38,TextStrokeTransparency=.6})
+  self._hideFade:Play()
+  return
+ end
  local t=self._toast;self._screen.Enabled=true;t.Visible=true;self._toastLabel.Text=text
  TweenService:Create(t,TweenInfo.new(.25),{GroupTransparency=0}):Play()
  local serial=(self._toastSerial or 0)+1;self._toastSerial=serial
@@ -179,11 +234,39 @@ function Controller:_CoughStep(dt)
 end
 function Controller:_Fan(floor,b,dt)
  local fanAt=floor:GetAttribute('ExtractFanAt')
- if not b.rotor or type(fanAt)~='number' then return end
- local spin=smooth((workspace:GetServerTimeNow()-fanAt)/Config.Fumes.FanSpinUp)
- b.fanAngle=((b.fanAngle or 0)+dt*spin*14)%(math.pi*2)
+ if not b.rotor or not b.rotor.Parent then return end
+ local start=type(fanAt)=='number' and fanAt or nil
+ local t=workspace:GetServerTimeNow()
+ local elapsed=start and math.max(0,t-start) or 0
+ local duration=math.max(.1,Config.Fumes.FanSpinUp)
+ local u=math.min(1,elapsed/duration)
+ local spin=u*u*(3-2*u)
+ local stroke=floor:GetAttribute('Beat_StepFan')
+ if b.plunger and (b.lastPrime~=stroke or b.lastStart~=start or b.moving) then
+  b.lastPrime=stroke;b.lastStart=start
+  local since=t-math.max(tonumber(stroke) or -100,start or -100)
+  local push=math.sin(math.pi*math.clamp(since/.36,0,1))^2
+  for p,cf in b.plunger do p.CFrame=cf*CFrame.new(-.116*push,0,0) end
+  if b.needle and b.gauge then
+   b.needle.CFrame=b.gauge.CFrame*CFrame.new(-.019,0,0)*CFrame.Angles(-.86+1.53*spin+.27*push,0,0)*CFrame.new(0,.197,0)
+  end
+  b.moving=since<.37 or start and u<1
+ end
+ if not start or elapsed<=0 then return end
+ if not b.running then
+  b.running=true
+  b.rotorBase=b.rotor:GetPivot()
+  b.fanCentre=b.rotorBase.Position
+  if b.pilot then
+   b.pilot.Color=Color3.fromRGB(88,177,109)
+   local lamp=b.pilot:FindFirstChildWhichIsA('Light')
+   if lamp then lamp.Color=b.pilot.Color end
+  end
+ end
  local c=b.fanCentre
- b.rotor:PivotTo(CFrame.new(c)*CFrame.fromAxisAngle(b.fanAxis,b.fanAngle)*CFrame.new(-c)*b.rotorBase)
+ -- Integral of smoothstep. No accumulating angle error on a slow phone.
+ local angle=14*(duration*(u^3-.5*u^4)+math.max(0,elapsed-duration))
+ b.rotor:PivotTo(b.rotorBase*CFrame.Angles(angle%(math.pi*2),0,0))
  if not b.fanSound then
   local s=Instance.new('Sound');s.Name='ExtractFanLoop';s.SoundId=Config.Sounds.fan;s.Looped=true;s.Volume=0;s.RollOffMinDistance=10;s.RollOffMaxDistance=110
   local at=Instance.new('Attachment');at.WorldPosition=c;at.Parent=workspace.Terrain;s.Parent=at;s:Play();b.fanSound=s
@@ -192,7 +275,13 @@ function Controller:_Fan(floor,b,dt)
  b.fanSound.Volume=.55*spin;b.fanSound.PlaybackSpeed=.6+.9*spin
 end
 function Controller:_Board(floor,b)
- local board=b.board;if not board then return end
+ local board=b.board
+ if not board or not board.Parent then
+  local it=floor:FindFirstChild('04_Interactables')
+  board=it and it:FindFirstChild('BedBoard')
+  b.board=board;b.boardKey=nil
+ end
+ if not board then return end
  local g=board:FindFirstChildOfClass('SurfaceGui');local list=g and g:FindFirstChild('List',true)
  if not list then return end
  local order=floor:GetAttribute('BedOrder') or ''
@@ -203,7 +292,7 @@ function Controller:_Board(floor,b)
  for n in string.gmatch(order,'%d+') do
   i+=1
   local row=list:FindFirstChild('Row'..i)
-  if row then row.Text=string.format('FILTER %s',n);row.TextTransparency=table.find(down,n) and .7 or 0 end
+  if row then row.Text=string.format('%d.  FILTER %s',i,n);row.TextTransparency=table.find(down,n) and .7 or 0 end
  end
 end
 function Controller:_Beds(floor,b)
@@ -286,6 +375,7 @@ function Controller:Start()
  self._scope:Add(RunService.RenderStepped:Connect(function(dt)
   dt=math.min(dt,1/20)
   local floor=self:_Floor();local b=self._bound
+  self:_Threat(floor)
   local cam=workspace.CurrentCamera;local eye=cam and cam.CFrame.Position or Vector3.zero
   if floor and b then
    local ok,err=pcall(function()self:_Fog(floor,b,dt,eye);self:_Fan(floor,b,dt);self:_Board(floor,b);self:_Beds(floor,b);HallLook.Step(self._hallLook,self._player,eye,dt,b.power,self._fog,b.thin,Config.Fumes.HallThin)end)
