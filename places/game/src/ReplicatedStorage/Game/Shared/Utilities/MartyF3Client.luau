@@ -71,11 +71,11 @@ local function upright(floor)return floor:GetAttribute('MF3Gait')=='Run' end
 local function runStep(st,travel,dt,speed,eye)
  local v=travel/math.max(dt,1/240)
  S.runV=(S.runV or v)+(v-(S.runV or v))*(1-math.exp(-dt*12))
- local k=math.clamp((S.runV-.8)/6,0,1);k=k*k*(3-2*k)
+ local k=math.clamp((S.runV-.5)/2.5,0,1);k=k*k*(3-2*k)
  local before=S.phase
- S.phase+=travel/(2*F4Poses.RunStride*(A.scale or 3.57)*math.max(math.clamp(S.runV/11,.45,1),.45))
+ S.phase+=travel/Figure.GaitStride(S.runV) -- (R78) walk, jog or run, by how fast he is going (F3Figure.GaitPose)
  for n,t in A.tf[st=='Search' and 'S2' or 'S1'] do local b=A.bones[n];if b then b.Transform=t end end
- if k>.01 then Figure.RunPose(A.tf,S.phase,function(n,t)local b=A.bones[n];if b then b.Transform=b.Transform:Lerp(t,k) end end) end
+ if k>.01 then Figure.GaitPose(A.tf,S.phase,S.runV,function(n,t)local b=A.bones[n];if b then b.Transform=b.Transform:Lerp(t,k) end end) end
  if k>.3 and RunSteps.Contact(before,S.phase,2) then
   RunSteps.Strike(S.pos,CFrame.Angles(0,S.yaw,0).RightVector,S.phase,(eye-S.pos).Magnitude)
   if okC then pcall(ChaseFx.Footfall,(eye-S.pos).Magnitude,true) end
@@ -86,6 +86,7 @@ local function build()
  local sets={}
  for k,v in Poses.Poses do sets[k]=v end
  for k,v in Stride do sets[k]=v end
+ for i=1,8 do sets['W'..i]=F4Poses.Poses['W'..i] end -- (R78) his walk
  for i=1,F4Poses.RunFrames do sets['R'..i]=F4Poses.Poses['R'..i] end -- (Dec 27) his sprint on two legs
  A=Rig.Build(CFrame.new(0,-1000,0),sets)
  if not A then return nil end
@@ -327,14 +328,16 @@ local function frame(floor,dt)
  end
  if st~='Climb' then S.climbAt=nil end
  place(F)
- if upright(floor) and okAn and (st=='Hunt' or st=='Search') then
+ if upright(floor) and okAn and (st=='Hunt' or st=='Search') and (S.runV or 0)>12.5 then -- (R78: the run's foot planting would fight the walk)
   if not S.runLayer or S.runLayer.model~=A.model then S.runLayer=AnimRun.NewRun(A.model) end
   local hd=player.Character and player.Character:FindFirstChild('Head')
   if S.runLayer then pcall(S.runLayer.Step,S.runLayer,dt,hd and hd.Position or nil) end
  end
  -- (Dec 27) close behind you his right arm comes off the floor and reaches for your back
  do local rt=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
-  local near=st=='Hunt' and rt and (rt.Position-S.pos).Magnitude or 99
+  -- (R78, Ryan: 'his hand went through the closet again after I hid') this was it: he reached for you through the shut doors
+  local near=st=='Hunt' and rt and not player:GetAttribute('EHHiding') and not player:GetAttribute('EHInVent') and (rt.Position-S.pos).Magnitude or 99
+  if near>12 and player:GetAttribute('EHHiding') then S.reach=0 end
   S.reach=(S.reach or 0)+((near<12 and math.clamp((12-near)/5,0,1) or 0)-(S.reach or 0))*(1-math.exp(-dt*9))
   if okF and rt and S.reach>.02 and Figure.Wrap then
    if not S.wrap or S.wrap.model~=A.model then S.wrap=Figure.Wrap(A.bones,A.model) end

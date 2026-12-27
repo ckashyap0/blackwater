@@ -194,6 +194,12 @@ function M.Unseen(him)
 	end
 	return true
 end
+-- (R78) his whole body goes, part by part of the way: k 0..1. His light goes with it
+function M.Fade(him, k)
+	if not him.fadeParts then him.fadeParts = {} for _, d in him.model:GetDescendants() do if d:IsA('BasePart') or d:IsA('Decal') then table.insert(him.fadeParts, d) end end end
+	for _, d in him.fadeParts do d.LocalTransparencyModifier = k end
+	if him.lamp then him.lampFull = him.lampFull or him.lamp.Brightness him.lamp.Brightness = him.lampFull * (1 - k) end
+end
 local PF = game:GetService('PathfindingService')
 -- the points of a way out: straight behind something if there is one, or by a path round a corner
 local function wayOut(at, wide)
@@ -230,7 +236,7 @@ local function wayOut(at, wide)
 	local far = away(at)
 	return far and { far } or nil
 end
-local GAIT = { run = 34, walk = 9.5, crawl = 21 }
+local GAIT = { run = 34, walk = 9.5, crawl = 21 } -- (walk is a jog at this speed: F3Figure.GaitPose)
 function M.Out(him, o)
 	o = o or {}
 	task.spawn(function()
@@ -254,6 +260,12 @@ function M.Out(him, o)
 				local t = os.clock()
 				local dt = math.min(t - last, 1 / 20) last = t
 				lost = M.Unseen(him) and lost + dt or 0
+				-- (R78, Ryan: 'make it happen once, then fade out and disappear') on all fours he does not run a race to a corner: the dark takes him
+				if gait == 'crawl' and at.Y <= floorY + .05 and t - t0 > .35 then
+					local k = math.clamp((t - t0 - .35) / .75, 0, 1)
+					M.Fade(him, F.Smooth(k))
+					if k >= 1 then return end
+				end
 				if lost > .16 then return end -- (behind something, and still behind it a moment later)
 				local mix = F.Smooth((t - k0) / .18)
 				if at.Y > floorY + .05 then
@@ -286,8 +298,7 @@ function M.Out(him, o)
 						phase += v * dt / (F.Stride or 2.65) / 1.6
 						him:Cycle('C', phase)
 					else
-						phase += v * dt / (F.RunStride * (gait == 'walk' and .52 or 1))
-						him:Run(phase) if gait == 'walk' then him:Blend('S1', .5) end
+						if gait == 'walk' then phase += v * dt / F.GaitStride(v) him:Gait(phase, v) else phase += v * dt / F.RunStride him:Run(phase) end
 					end
 					him:From(kept, mix):Place(rot0:Lerp(CFrame.lookAlong(Vector3.zero, face) * CFrame.Angles(gait == 'run' and math.rad(-7) or 0, 0, 0), mix) + at)
 					local eye = workspace.CurrentCamera.CFrame.Position

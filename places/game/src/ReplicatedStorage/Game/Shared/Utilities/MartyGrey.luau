@@ -246,6 +246,77 @@ local function run(floor, at)
 	M.Active = false
 end
 
+-- (R78, Dec 27, Ryan: 'after you're done he quickly glitches in the little window, just like in the elevator while going down to floor 4') the
+-- same body, the same half second and the same sounds as Utilities.MartyFlash. The bulb comes on over him and goes off with him: one light, once
+local function glitch(floor, at)
+	local Rig = require(script.Parent.MartyRig)
+	local Audio = require(script.Parent.Floor5ScareAudio)
+	local mk = floor:FindFirstChild('MartyMarkers')
+	mk = mk and mk:FindFirstChild(Config.Stands.C)
+	local stand = mk and mk:FindFirstChild('MartyStand')
+	if not stand or floor:GetAttribute('BoothMartyAt') ~= at then return end
+	M.Active = true
+	local bulb = Refs.Find(floor, 'BoothBulb')
+	local lights = {}
+	if bulb then for _, d in bulb:GetDescendants() do if d:IsA('Light') then table.insert(lights, d) end end end
+	local dark = bulb and bulb.Color
+	local a
+	local ok, err = pcall(function()
+		local look = (stand.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
+		local feet = Vector3.new(stand.Position.X, stand.Position.Y - stand.Size.Y / 2, stand.Position.Z)
+		local sets, order, fps = Rig.GlitchSets()
+		a = Rig.Build(CFrame.lookAt(feet, feet + look), sets)
+		if not a then return end
+		Rig.Set(a, 'G' .. order[1])
+		local parts = {}
+		for _, d in a.model:GetDescendants() do if d:IsA('BasePart') then d.CastShadow = false if d.Name ~= 'RootPart' then d.LocalTransparencyModifier = 1 table.insert(parts, d) end end end
+		a.model.Parent = workspace.CurrentCamera
+		local base = a.model:GetPivot()
+		while workspace:GetServerTimeNow() < at and floor.Parent do RunService.RenderStepped:Wait() end
+		pcall(function() require(script.Parent.MartyFear).Duck(1.6, .05) end)
+		Audio.Play('LiftHush')
+		local function lamp(on, k)
+			for _, l in lights do l.Enabled = on end
+			if bulb then bulb.Material = on and Enum.Material.Neon or Enum.Material.Glass bulb.Color = on and Color3.fromRGB(255, 214, 150) or dark end
+		end
+		-- two eyes are open in the dark in there first
+		local t0 = os.clock()
+		while os.clock() - t0 < .42 and floor.Parent do Rig.Halo(a, math.clamp((os.clock() - t0) / .3, 0, 1) * .8) RunService.RenderStepped:Wait() end
+		for _, q in parts do q.LocalTransparencyModifier = 0 end
+		visible[floor] = at
+		lamp(true)
+		Audio.Play('Lift')
+		local crackle = oneShot('rbxassetid://9116279339', .24, 1.1, nil, 1.2)
+		local there, lastF = .78, -1
+		t0 = os.clock()
+		while floor.Parent do
+			local t = os.clock() - t0
+			if t >= there then break end
+			local f = t < .22 and math.floor(t * fps) or t < there - .12 and 14 or 22 + math.floor((t - (there - .12)) * fps)
+			f = math.clamp(f, 0, #order - 1)
+			if f ~= lastF then lastF = f Rig.Set(a, 'G' .. order[f + 1]) end
+			local lean = math.clamp((t - .2) / (there - .3), 0, 1) ^ 2
+			a.model:PivotTo(base + look * .7 * lean) -- (his face to the glass)
+			pcall(Rig.Face, a, math.clamp((t - .1) / .32, 0, 1) * 1.05)
+			Rig.Eyes(a, 1) Rig.Halo(a, 1.2)
+			RunService.RenderStepped:Wait()
+		end
+		-- the light and he go on the same frame
+		for _, q in parts do q.LocalTransparencyModifier = 1 end
+		Rig.Eyes(a, 0) Rig.Halo(a, 0)
+		lamp(false)
+		if crackle and crackle.Parent then crackle:Stop() end
+		Audio.Play('LiftOut')
+	end)
+	visible[floor] = nil
+	if a then a.model:Destroy() end
+	for _, l in lights do l.Enabled = false end
+	if bulb then bulb.Material = Enum.Material.Glass bulb.Color = dark end
+	M.Active = false
+	if not ok then warn('[ElevatorHorror] booth glitch: ' .. tostring(err)) end
+end
+M.Glitch = glitch
+
 function M.Start()
 	if started or not RunService:IsClient() then return end
 	started = true
@@ -263,7 +334,7 @@ function M.Start()
 					if type(at) == 'number' and played[floor] ~= at and player:GetAttribute('EHL3InChamber')
 						and workspace:GetServerTimeNow() - at < G.Hold + G.Dark + G.Empty then
 						played[floor] = at
-						task.spawn(run, floor, at)
+						task.spawn(glitch, floor, at)
 					end
 				end
 			end

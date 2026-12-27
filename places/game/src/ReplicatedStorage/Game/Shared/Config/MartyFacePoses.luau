@@ -23,16 +23,13 @@ local P = {
 		LowerTeeth={0,0,-0.01396,0.9999,-0.0005,-0.00003,0},
 		LowerLipL={0,0,-0.01396,0.9999,-0.0005,-0.00003,0},
 		LowerLipR={0,0,-0.01396,0.9999,-0.0005,-0.00003,0},
-		LipCornerL={0,0,0,1,0.0007,0,-0.0035},
-		LipCornerR={0,0,0,1,-0.0084,0.0056,0.0126},
-		UpperLipR={0,0,0,1,-0.00025,-0.00075,0.0035},
+		UpperLipR={0,0.18224,0,0.98325,-0.68473,0.002,0.12487},
 		BrowInnerL={0,0,0,1,-0.0052,-0.002,-0.0082},
 		BrowOuterL={0,0,0,1,0,0,-0.0024},
 		LidUpperR={0.04397,0,0,0.99903,0,0.1706,0.02071},
 		LidLowerR={-0.05373,0,0,0.99856,0,-0.20995,-0.00484},
 		NoseR={0,0,0,1,0,0,0.00075},
 		BrowInnerR={0,0,0,1,0.0028,-0.0008,-0.0016},
-		CheekR={0,0,0,1,0,-0.0042,0.0105},
 	},
 	-- (Nov 25 b, Ryan's side-profile reference) the jaw now hinges by the ear (Blender HINGE 0,-0.015,1.872), so the chin
 	-- drops DOWN and the mouth opens forward instead of folding back into his neck; full lips; fangs slide out further
@@ -95,20 +92,20 @@ local P = {
 	-- (Dec 22 m, hand-derived from the poses above, for Utilities.MartyCatch) grin: a smile held too wide and too still, one
 	-- corner higher, the lower lids pushed up under eyes that stay open. roar: the scream with the jaw let down to 33 degrees
 	-- about the same hinge (solved from the 'jaw' pose: y -0.0119, z 1.8607), the corners pulled down with it.
+	-- (R78, Dec 27, Ryan: 'have him smile ... his cheeks puff up very weirdly, fix that') the LipCorner bones carry his CHEEKS, not the corners of
+	-- his mouth: every smile blew them up and the mouth never moved. The smile is in the four lip bones now: each half of the mouth turned up
+	-- about its middle (25 degrees his left, 21 his right) and drawn out sideways. The cheeks stay where they are
 	grin={
-		LipCornerL={0,0,0,1,0.024,0.012,0.036},
-		LipCornerR={0,0,0,1,-0.022,0.012,0.028},
-		UpperLipL={0,0,0,1,0.004,0.002,0.001},
-		UpperLipR={0,0,0,1,-0.004,0.002,0},
-		LowerLipL={0,0,0,1,0.004,0.002,-0.001},
-		LowerLipR={0,0,0,1,-0.004,0.002,-0.002},
-		CheekL={0,0,0,1,0.001,-0.003,0.007},
-		CheekR={0,0,0,1,-0.001,-0.003,0.005},
+		UpperLipL={0,-0.21644,0,0.9763,0.80652,0.002,0.17614},
+		UpperLipR={0,0.18224,0,0.98325,-0.68473,0.002,0.12487},
+		LowerLipL={0,-0.21644,0,0.9763,0.80652,0.002,0.17614},
+		LowerLipR={0,0.18224,0,0.98325,-0.68473,0.002,0.12487},
 		LidUpperL={-0.05234,0,0,0.99863,0,-0.20448,-0.00501},
 		LidUpperR={-0.05234,0,0,0.99863,0,-0.20448,-0.00501},
 		LidLowerL={-0.03490,0,0,0.99939,0,-0.13628,-0.00572},
 		LidLowerR={-0.03490,0,0,0.99939,0,-0.13628,-0.00572},
 	},
+
 	roar={
 		Jaw={0.28402,0,0,0.95882,0,1.01150,0.30664},
 		LowerTeeth={0.28402,0,0,0.95882,0,0.99450,0.32364},

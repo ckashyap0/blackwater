@@ -140,15 +140,23 @@ function M.Play(m, clock, mine)
 			if S.low then
 				-- (R77) under a table there are no doors to throw open. He drops onto his hands in front of it and comes in at you, and he
 				-- does not stop coming
-				local d = 6.5 - 3.6 * smooth(x / .2) - .9 * near - 1.2 * grab
-				him:Cycle('C', (6.5 - d) * .3 + near * .35):PlaceHead(V(eye.X, eye.Y, eye.Z) + out * d, CFrame.lookAlong(Vector3.zero, -out))
-				him:Place(him.at + V(0, fy + 2.6 * (1 - smooth(x / .12)) - him.at.Y, 0))
+				-- (R78, Ryan: 'if he sees you go under the table: a ducking animation, then he grabs you') only his legs at first. Then he ducks: his
+				-- knees go, one hand comes down on the floor, and his face comes down into the gap sideways, already smiling
+				local duck = smoother(x / .55)
+				local d = 4.4 - 1.1 * near - 1.5 * grab
+				local base = V(eye.X, 0, eye.Z) + out * (d + 1.1)
+				him:Mix('S2', 'Land', duck):Place(CFrame.lookAlong(V(base.X, fy, base.Z), -out))
+				local h = him:Head().Position
+				local want = V(eye.X, math.min(eye.Y + .15, fy + 3), eye.Z) + out * d
+				him:Place(him.at + (want - h) * V(duck, duck * .55, duck))
+				if him.at.Y < fy - .1 then him:Place(him.at + V(0, fy - .1 - him.at.Y, 0)) end
 			else him:Pose('S2'):Place(CFrame.lookAlong(at, -out)) end
 			local bow = -7 - 9 * near - 10 * grab
 			if not S.low then him:Turn('LowerTorso', 'X', bow * .35):Turn('UpperTorso', 'X', bow * .65) end
 			-- his head: straight at first. While he laughs it goes over, further than it should; it comes up straight for the grab
 			local tilt = 38 * smoother((t - LAUGH + .06) / (HUSH - LAUGH)) * (1 - grab)
-			him:Look(eye, smooth(t / .2), 60, tilt)
+			him:Look(eye, smooth(t / .2), S.low and 85 or 60, S.low and 52 * smoother((x - .1) / .5) * (1 - grab) or tilt)
+			if S.low and grab < 1 then him:Arm('Left', V(him.at.X, fy + .1, him.at.Z) - right * 1.7 - out * .4, (V(0, .3, 0) - right).Unit, (-out - right * .3).Unit, smooth((x - .3) / .25) * (1 - grab), V(0, -1, 0)) end
 			for _, s in { 1, -1 } do -- s = his right / left
 				local name = s == 1 and 'Right' or 'Left'
 				local leaf for _, q in S.leaves do if q.side == -s then leaf = q end end -- (he faces the locker: his right hand has the door on YOUR right)

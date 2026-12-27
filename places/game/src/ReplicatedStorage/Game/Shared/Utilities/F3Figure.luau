@@ -19,6 +19,7 @@ function M.Master()
 	local sets = {}
 	for k, v in Poses.Poses do sets[k] = v end
 	for i = 1, F4.RunFrames do sets['R' .. i] = F4.Poses['R' .. i] end -- (Dec 27) his sprint on two legs, Floor 4's
+	for i = 1, 8 do sets['W' .. i] = F4.Poses['W' .. i] end -- (R78) and his walk
 	A = Rig.Build(CFrame.new(0, -1000, 0), sets)
 	if not A then return nil end
 	A.model.Name = 'F3FigureMaster'
@@ -93,6 +94,40 @@ function M.RunPose(tf, phase, put)
 end
 function C:Run(phase)
 	M.RunPose(self.a.tf, phase, function(n, t) local b = self.bones[n] if b then b.Transform = t end end)
+	return self
+end
+-- (R78, Ryan: 'when he's jogging or walking he should have a different animation than when he runs') THREE GAITS, by how fast he goes
+-- (studs a second): under 8 he walks (Floor 4's walk), up to 14 he jogs (upright, short steps, arms low), over that he runs.
+-- GaitStride = the studs one cycle covers, so his feet stay where they land; GaitPose puts the pose
+M.WalkStride = 5.165
+local function lerpIn(u, a, b) return M.Smooth((u - a) / (b - a)) end
+function M.GaitStride(v)
+	local run = 2 * F4.RunStride * 3.57
+	return M.WalkStride + (run * .74 - M.WalkStride) * lerpIn(v, 7.4, 8.6) + run * .26 * lerpIn(v, 13, 15)
+end
+function M.GaitPose(tf, phase, v, put)
+	local jog, run = lerpIn(v, 7.4, 8.6), lerpIn(v, 13, 15)
+	local W = {}
+	if jog < 1 then
+		local x = (phase % 1) * 8
+		local i = math.floor(x)
+		local A1, B1 = tf['W' .. (i % 8 + 1)], tf['W' .. ((i + 1) % 8 + 1)]
+		for n, t in A1 do W[n] = B1[n] and t:Lerp(B1[n], x - i) or t end
+	end
+	if jog <= 0 then for n, t in W do put(n, t) end return end
+	local rest = tf.S1
+	M.RunPose(tf, phase, function(n, t)
+		-- a jog is the run with the reach taken out of it: arms and trunk most, legs a little
+		if run < 1 and rest[n] then
+			local k = (n:find('Leg') or n:find('Foot')) and .26 or n:find('Hand') and .5 or (n:find('Arm') or n:find('Torso')) and .52 or .4
+			t = t:Lerp(rest[n], k * (1 - run))
+		end
+		if jog < 1 and W[n] then t = W[n]:Lerp(t, jog) end
+		put(n, t)
+	end)
+end
+function C:Gait(phase, v)
+	M.GaitPose(self.a.tf, phase, v, function(n, t) local b = self.bones[n] if b then b.Transform = t end end)
 	return self
 end
 function C:Turn(bone, axis, deg, keep)

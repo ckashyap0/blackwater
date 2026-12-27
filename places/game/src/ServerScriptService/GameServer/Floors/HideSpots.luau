@@ -13,9 +13,7 @@ local IN,OUT=.5,.42
 local KINDS={Closet=true,Table=true}
 local H={}
 local HOLD=.39 -- (Dec 27, Ryan: .06 quicker)
--- (Dec 6 review) a closet is not a permanent safe room: after MAX_HIDE seconds the doors are forced open and you
--- stumble out with a loud bang (a Marty noise), so you have to move on.
-local MAX_HIDE=45
+-- (R78, Dec 27, Ryan: 'don't make the player auto get out of closets or under the table') you stay in for as long as you like
 local function rootOf(p)return p.Character and p.Character:FindFirstChild('HumanoidRootPart') end
 local function hum(p)return p.Character and p.Character:FindFirstChildOfClass('Humanoid') end
 function H.Prepare(floor,context)
@@ -58,7 +56,7 @@ function H.Prepare(floor,context)
     s.out=out
     context.RegisterInteraction({interactionId='BW3Hide'..s.id,target=door,interactionType='Panel',label='HIDE',holdDuration=floor.Number==3 and .18 or HOLD,quick=floor.Number==3,allowedRunPhases={FloorActive=true},
      canUse=function(player)
-      if floor._state~='Active' or s.who or context.IsSuspended() then return false,'Unavailable' end
+      if (floor._state~='Active' and not (floor.Number==3 and floor._state=='Completed')) or s.who or context.IsSuspended() then return false,'Unavailable' end
       -- (R45b) a floor can say when hiding makes sense, and nobody hides during a camera cut
       if floor.HideAllowed and not floor:HideAllowed() then return false,'Unavailable' end
       if floor.InCut and floor:InCut() then return false,'Unavailable' end
@@ -102,9 +100,6 @@ function H.Prepare(floor,context)
      -- died, respawned (a new body never inherits the hiding) or left
      if p.Parent then p:SetAttribute('EHHiding',nil);p:SetAttribute('EHHidingAt',nil) end
      if p.Parent and p.Character==s.char then pcall(s.out,p) else s.who=nil;s.char=nil;context.SetInteractionEnabled('BW3Hide'..s.id,allowed());context.SetInteractionEnabled('BW3Leave'..s.id,false) end
-    elseif workspace:GetServerTimeNow()-(p:GetAttribute('EHHidingAt') or math.huge)>MAX_HIDE and not s.held then
-     pcall(s.out,p,true)
-     if floor._Noise then pcall(floor._Noise,floor,s.door.Position,1) end
     end
    end
   end

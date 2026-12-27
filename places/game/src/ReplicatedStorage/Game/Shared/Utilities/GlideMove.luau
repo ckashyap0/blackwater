@@ -98,20 +98,26 @@ local function step(g, dt)
 	if u >= 1 or not g.root.Parent then finish(g.p) return end
 	local pts, v, yaw = g.pts, nil, nil
 	if g.k == 'ladder' then
+		-- (R78, Ryan: 'the ladder animation a tad slower and much, much smoother') one line with no corners in it: every point is the middle
+		-- of a stretch of the path round it, so you swing on, climb and step off in one move. No sideways bob
 		local len = g.len
-		local at = len[#len] * smooth(u)
-		local i = 2
-		while i < #pts and at > len[i] do i += 1 end
-		local a, b = pts[i - 1], pts[i]
-		local k = math.clamp((at - len[i - 1]) / math.max(len[i] - len[i - 1], .01), 0, 1)
-		v = a.v:Lerp(b.v, k)
-		yaw = turn(a.y, b.y, smooth(math.min(k * 2, 1)))
-		if math.abs(b.v.Y - a.v.Y) > 4 then
-			-- weight goes hand to hand, one rung a beat
-			local rung = math.floor(v.Y / 1.5)
-			v += CFrame.Angles(0, yaw, 0).RightVector * math.sin(v.Y / 1.5 * math.pi) * .07
-			if rung ~= g.step then if g.step ~= -1 then sound('clunk', v, .22, 1.7) end g.step = rung end
+		local total = len[#len]
+		local e = math.clamp(u, 0, 1)
+		e = .25 * e + .75 * e * e * e * (e * (e * 6 - 15) + 10) -- (a slow start and end, and an even climb between them)
+		local s = total * e
+		local function on(d)
+			d = math.clamp(d, 0, total)
+			local i = 2
+			while i < #pts and d > len[i] do i += 1 end
+			return pts[i - 1].v:Lerp(pts[i].v, math.clamp((d - len[i - 1]) / math.max(len[i] - len[i - 1], .01), 0, 1))
 		end
+		local w = math.min(2.6, s, total - s) -- (the stretch closes at both ends, so it starts and stops exactly where it should)
+		local sum = Vector3.zero
+		for n = -4, 4 do sum += on(s + w * n / 4) end
+		v = sum / 9
+		yaw = turn(pts[1].y, pts[2].y, smooth(u * 3.2))
+		local rung = math.floor(v.Y / 2)
+		if rung ~= g.step then if g.step ~= -1 then sound('clunk', v, .13, 1.7) end g.step = rung end
 	elseif g.k == 'slide' or g.k == 'slideout' then
 		-- (R75) THE SLIDE. In: two quick steps' worth of speed, your weight drops at the edge, you go under leaning back and the floor
 		-- slows you down. Out: the same, backwards, and up on your feet at the end
@@ -139,11 +145,11 @@ local function step(g, dt)
 	g.root.CFrame = CFrame.new(v) * CFrame.Angles(0, yaw, 0) * (g.tilt or CFrame.identity)
 	if g.p == me and g.k == 'ladder' then -- (Dec 27, Ryan: 'don't turn around instantly') your view eases to the rungs while you take hold, then it is yours
 		local cam, t = workspace.CurrentCamera, os.clock() - g.t0
-		if cam and t < .6 then
+		if cam and t < 1 then
 			local look = cam.CFrame.LookVector
 			local flat = math.sqrt(look.X * look.X + look.Z * look.Z)
 			local now = math.atan2(-look.X, -look.Z)
-			local y = turn(now, pts[2].y, 1 - math.exp(-7 * math.min(dt or 1 / 60, .05)))
+			local y = turn(now, pts[2].y, 1 - math.exp(-4.2 * smooth(t / .3) * math.min(dt or 1 / 60, .05)))
 			cam.CFrame = CFrame.lookAlong(cam.CFrame.Position, Vector3.new(-math.sin(y) * flat, look.Y, -math.cos(y) * flat))
 		end
 	elseif g.p == me then -- your view turns with the body; you can still look up and down

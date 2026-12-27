@@ -40,6 +40,7 @@ M.Doors = { { 50, -51, 3.5 }, { 130, -51, 3.5 }, { -50, -51, 3.5 }, { -130, -51,
 function M.Maul(c, him, sec, id)
 	local cam = workspace.CurrentCamera
 	Fear.Scare(nil, 1.3, id)
+	Noise.Scream(nil, 1.2) -- (R78)
 	Pulse.Kick(1)
 	Mono.Face(sec + .1)
 	him:Show()
@@ -228,7 +229,7 @@ function M.Install(X, H)
 		him.lamp.Range = 7 him.lamp.Brightness = 0
 		local function put(k)
 			local to = unit(cam().CFrame.Position - g)
-			him:Pose('S2'):Place(CFrame.lookAlong(g + r * (.15 + .95 * k), to) * CFrame.Angles(0, 0, math.rad(9 * k * (r:Dot(V(-to.Z, 0, to.X)) > 0 and -1 or 1)))):Look(cam().CFrame.Position, 1, 50, 8 * k):Face({ stare = 1 }, 1)
+			him:Pose('S2'):Place(CFrame.lookAlong(g + r * (.15 + .95 * k), to) * CFrame.Angles(0, 0, math.rad(9 * k * (r:Dot(V(-to.Z, 0, to.X)) > 0 and -1 or 1)))):Look(cam().CFrame.Position, 1, 50, 8 * k):Face({ grin = 1, stare = 1 }, 1)
 			local h = him:Head().Position
 			him.light.CFrame = CFrame.new(h + to * 1.8 + r * .8 + V(0, .5, 0))
 		end
@@ -502,7 +503,7 @@ function M.Install(X, H)
 		local function wait_(k) -- flat against the wall on the far side, four fingers already round the frame
 			him:Pose('S2'):Place(CFrame.lookAlong(hid, unit(-side - dir * .3)))
 			him:Arm('Left', jamb + V(0, 4.3, 0), (V(0, -1, 0) + dir).Unit, (-dir - side * .3).Unit, k, side)
-			him:Look(at - dir * 4 + V(0, 5, 0), 1, 60):Face({ stare = 1 }, 1)
+			him:Look(at - dir * 4 + V(0, 5, 0), 1, 60):Face({ grin = 1, stare = 1 }, 1)
 			him.light.CFrame = CFrame.new(jamb - dir * 1.6 + V(0, 5, 0) - side)
 		end
 		wait_(1) him:Show()
@@ -526,7 +527,7 @@ function M.Install(X, H)
 			c:lit(him)
 			return false
 		end) then return false end
-		return c:face(him, .85, 'door')
+		return c:face(him, 1.15, 'door')
 	end
 end
 return M

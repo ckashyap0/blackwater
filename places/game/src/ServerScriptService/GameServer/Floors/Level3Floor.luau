@@ -168,7 +168,7 @@ function Floor:_Publish()
  local m=self.Model;local st=self._stage
  local text,targets='',{}
   -- (Dec 25, Ryan) one steady line for each part (Config.Text); only the outlines move with the work
- text=Config.Text[st] or ''
+ text=self:_Line2(st)
  if st=='Dosing' then targets={'DosingValve'}
  elseif st=='Vent' then targets={'FanStarter'}
  elseif st=='Samples' then
@@ -187,7 +187,7 @@ function Floor:_Publish()
    if key=='AtSpawn' or key=='Dropped' then targets={'BypassKey'} elseif key=='Carried' then targets={'BypassStand'} elseif self._latched then targets={'BypassWheel'} end
    if not self._latched then table.insert(targets,'HeaderPump') end
   end
- elseif st=='Lift' then targets={'ControlBox'} end
+ elseif st=='Lift' then targets=next(self._inChamber)~=nil and {'HatchLadder','ControlBox'} or {'ControlBox'} end -- (R78: the way out of the hatch stays lit while somebody is down there)
  if self._windows then text,targets=self._windows:Objective(st,text,targets) end -- (Dec 14 f3windows)
  local enable=self._context.SetInteractionEnabled
  if enable then
@@ -203,13 +203,15 @@ function Floor:_Publish()
   -- (R45b playtest) the key stays on its hook until the bypass job; HIDE only shows while Marty can hunt
   if self:_KeyState()=='AtSpawn' then enable(Config.KeyItemId,live and st=='Bypass') end
   if self._hideSpots then
-   local on=live and self:HideAllowed()
+   local on=(live or self._state=='Completed') and self:HideAllowed() -- (R78) the last stretch is played with the lift already open
    for _,s in self._hideSpots do if not s.who then enable('BW3Hide'..s.id,on) end end
   end
   enable('BW3FanPrime',live and st=='Vent')
   for i=1,4 do enable('BW3Breaker'..i,live and st=='Power' and not self._breakers[i]) end
-  enable('BW3BypassWheel',live and st=='Bypass')
-  enable('BW3Header',live and st=='Bypass')
+  -- (R78, Ryan: 'when something is finished fade out the prompt, same if you can't use the thing yet')
+  local keyIn=st=='Bypass' and (Ref(m,'BypassStand') and Ref(m,'BypassStand'):GetAttribute('EHInstalledItem'))==Config.KeyItemId
+  enable('BW3BypassWheel',live and st=='Bypass' and self._latched==true and keyIn and not self._bypassOpen)
+  enable('BW3Header',live and st=='Bypass' and not self._latched)
   if self._windows then self._windows:Enable(enable,live) end -- (Dec 14 f3windows) (after the floor's own enables)
  end
  m:SetAttribute('TaskText',text)
@@ -333,10 +335,11 @@ function Floor:_HatchStep()
  local covered=self:_HatchCovered()
  if covered~=self._wasHatchCovered then self._wasHatchCovered=covered;self:_Publish() end
 end
-local HIDE_IN={Samples=true,Beds=true,Filter4=true,Power=true,Bypass=true}
+local HIDE_IN={Samples=true,Beds=true,Filter4=true,Power=true,Bypass=true,Lift=true}
 -- (Dec 27) the wrong filter: the lever does not take, it clanks, and the outline goes back to the board. Nothing you have shut opens
 function Floor:_WrongBed(player,i)
- self._boardRead=false;self._boardAt=nil
+ -- (R78, Ryan: 'the water treatment task glitches') the outlines used to jump back to the board and the filters you still had to shut lost
+ -- theirs. Nothing moves now: he is told, and the board is where it was
  self:_Toast(player,Config.Text.WrongBed);self.Model:SetAttribute('WrongBedAt',self:_Now());self:_Beat('BedWrong')
  self:_Noise((Ref(self.Model,'BedStand'..i) or Ref(self.Model,'BedBoard')).Position,.7);self:_Publish()
 end
@@ -424,6 +427,7 @@ function Floor:_ChamberStep()
   if (p:GetAttribute('EHL3InChamber')==true)~=inC then p:SetAttribute('EHL3InChamber',inC or nil) end
   self._inChamber[p]=inC or nil
  end
+ local some=next(self._inChamber)~=nil;if some~=self._someBelow then self._someBelow=some;if self._stage=='Lift' then self:_Publish() end end
 end
 function Floor:_OpenBypass()
  if self._bypassOpen then return end
@@ -436,6 +440,10 @@ function Floor:_OpenBypass()
  local roof=self._marty
  local at=t+G.Delay
  local clear=roof and not roof:_OnLanding() and (roof.state=='Hidden' or roof.state=='Overhead' or roof.state=='Gone')
+ -- (R78) with everybody down here with you there is nobody up there to see that he is in two places: he is always at that window
+ if roof and not clear and not roof:_OnLanding() and roof.state~='Kill' and roof.state~='Closet' then
+  local crew=self:_Crew();local all=#crew>0;for _,p in crew do if not self._inChamber[p] then all=false end end;clear=all
+ end
  if clear then
   roof.huntArmed=nil;roof.noise=nil
   roof:Stop()
@@ -450,27 +458,28 @@ function Floor:_OpenBypass()
   self._greyDoneAt=os.clock();self:_SetStage('Lift')
  end)
 end
+-- (R78, Ryan: 'remove the cutscene at the end'; 'he's back now ... Marty should be angry and consistently try to find you ... the goal is to
+-- escape without him seeing') nothing takes your view any more. The hall lights die, he is back, and he does not stop looking
 function Floor:_Payoff()
  if self._paid then return end
  self._paid=os.clock()
- local m=self.Model
- self:_Cut('Payoff')
- m:SetAttribute('Beat_ClearWaterTurns',self:_Now())
- task.delay(Cinematic.LEAD+CUT.Payoff+1,function()if self._state~='Stopped' then m:SetAttribute('Beat_LightsDie',self:_Now());if self._marty then pcall(self._marty.Final,self._marty) end end end)
+ self.Model:SetAttribute('Beat_LightsDie',self:_Now())
 end
 function Floor:_PayoffStep()
- if self._stage~='Lift' or self._paid or not self._greyDoneAt then return end
- if next(self._inChamber)==nil or os.clock()-self._greyDoneAt>Config.Payoff.After then self:_Payoff() end
+ if self._stage~='Lift' then return end
+ if not self._paid then self:_Payoff() end
+ if not self._lastRun and self._marty and os.clock()-self._paid>=Config.Hunts.Last and not self:InCut() then
+  local ok,on=pcall(self._marty.Final,self._marty);self._lastRun=ok and on==true
+  if not ok and not self._lastWarned then self._lastWarned=true;warn('[ElevatorHorror] Level 3 last run: '..tostring(on)) end
+ end
 end
 -- (R60 A6) the lift opens for them once the camera is back from the payoff cut. No payoff at all: after LIFT_WAIT s in
 -- Lift, counted here so suspended time never counts. A catch in progress ends first (A8), KILL_WAIT s at most.
-local LIFT_WAIT,KILL_WAIT=18,6
+local LIFT_WAIT,KILL_WAIT=.4,6 -- (R78: no cut to wait for)
 function Floor:_FinishStep(dt)
  if self._stage~='Lift' or self._state~='Active' then return end
  self._liftFor=(self._liftFor or 0)+dt
- if self._paid then
-  if os.clock()-self._paid<Cinematic.LEAD+CUT.Payoff+1.5 then return end
- elseif self._liftFor<LIFT_WAIT then return end
+ if self._liftFor<LIFT_WAIT then return end
  if self._marty and self._marty.state=='Kill' then
   self._killWait=(self._killWait or 0)+dt;if self._killWait<KILL_WAIT then return end
  end
@@ -486,6 +495,21 @@ end
 -- (Dec 25, Ryan: no bars) the header: Step.Header.Strokes strokes by anyone and it stays up. Before: each pump stroke pushes it up, it drains Step.Header.Decay %/s; latched (solo) it holds
 function Floor:_Pressure()
  return self._latched and 100 or 100*(self._pumps or 0)/Config.Step.Header.Strokes
+end
+-- (R78, Ryan: 'guide the player more') the one thing to do next, in plain words (Config.Text)
+function Floor:_Line2(st)
+ local T=Config.Text;local k=st
+ if st=='Dosing' and self._windows and self._windows._hasDose and not self._windows:Passed('Dose') then k='Dose'
+ elseif st=='Samples' and self._tapCount>=NEED then k=self._analyse and 'Analysing' or 'Scope'
+ elseif st=='Beds' and not self._boardRead then k='Board'
+ elseif st=='Bypass' then
+  local key=self:_KeyState();local free=key=='AtSpawn' or key=='Dropped'
+  if self._bypassOpen then k='Out'
+  elseif free then k=self._latched and 'Key' or 'Bypass'
+  elseif not self._latched then k='Pump1'
+  elseif key=='Carried' then k='Socket' else k='Wheel' end
+ end
+ return T[k] or T[st] or ''
 end
 -- a set piece on every screen (SetPieceController plays Config.Level3.Beats[name])
 function Floor:_Beat(name)self.Model:SetAttribute('Beat_'..name,self:_Now()) end
@@ -623,7 +647,7 @@ function Floor:Prepare(context)
  stepJob('BW3F4Wheel','F4Wheel','Filter4',{steps=F4.Heaves,spin=true,firstLabel='SHUT FILTER 4',
   label=function(j)return string.format(T.Heave,math.min(j.step+1,F4.Heaves),F4.Heaves) end,
   step=function()self:_Beat('StepHeave') end,
-  done=function()m:SetAttribute('Bed4ShutAt',self:_Now());self:_Noise(pos('F4Wheel'),1);self:_Cut('Filter4');self:_Next();return true,'Shut' end},
+  done=function()m:SetAttribute('Bed4ShutAt',self:_Now());self:_Noise(pos('F4Wheel'),1);self:_Next();return true,'Shut' end},
   function()
    if not at('Filter4') then return false,'Unavailable' end
    if self:_F4Covered() then return false,'BlackWater' end
@@ -766,7 +790,7 @@ end
 function Floor:_Step(dt)
  -- the floor is complete (_FinishStep); the crew is on its way into the lift
  if self._state=='Completed' and not self._context.IsSuspended() then
-  self:_ChamberStep();self:_PayoffStep()
+  self:_ChamberStep();self:_PayoffStep();self:_HideStep()
   if self._marty and self._marty.final then pcall(self._marty.Step,self._marty,dt) end -- (Dec 25) the last run to the lift
   return
  end

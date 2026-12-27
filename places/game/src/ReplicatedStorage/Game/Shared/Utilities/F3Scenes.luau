@@ -250,6 +250,7 @@ local function play(floor,id,a,b,debugRun,pre)
 		if R and ok and res and R.floor == floor then
 			R.count[id] = (R.count[id] or 0) + 1
 			R.kindWas = KIND[id]
+			if KIND[id] == 'fours' then R.crawled = true end -- (R78, Ryan: the crawling is good, 'make it happen once')
 			local r = root()
 			if r then table.insert(R.last, 1, r.Position) R.last[4] = nil end
 		end
@@ -340,7 +341,7 @@ function wild(floor, t)
 		if kind == 'still' and t - R.since < 5 then return false end
 		for _, p in R.last do if kind ~= 'work' and (p - r.Position).Magnitude < 24 then return false end end -- (never where the last ones were)
 		R.list = {}
-		for _, id in WILD[kind] do if not R.count[id] and KIND[id] ~= R.kindWas and (id ~= 'Slam' or R.glass == 3) then table.insert(R.list, { id = id, k = R.rng:NextNumber() + (HERE[id] and .55 or 0) }) end end
+		for _, id in WILD[kind] do if not R.count[id] and KIND[id] ~= R.kindWas and not (KIND[id] == 'fours' and R.crawled) and (id ~= 'Slam' or R.glass == 3) then table.insert(R.list, { id = id, k = R.rng:NextNumber() + (HERE[id] and .55 or 0) }) end end
 		table.sort(R.list, function(a, b) return a.k > b.k end)
 	end
 	local e = table.remove(R.list, 1)

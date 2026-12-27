@@ -4,7 +4,7 @@
 -- Installed into Utilities.F3Scenes after F3MoreScenes (same scene class). Client only.
 --   Runner   you climb a stair. He comes over the top of it at a sprint, is all over you for half a second, goes THROUGH you, and
 --            you hear him run on down behind you
---   Hatch    (Ladder) down in the bypass, your back to the ladder. He is let down through the hatch upside down, stiff as a board
+--   Hatch    (Ladder) down in the bypass, your back to the ladder. He comes down it fast, lets go and jumps at you; you blink, he is gone (R78)
 -- What makes them work (vault Research 'Dec27 - Perfect Jumpscare (R74)'): you are busy or walking when it starts, it comes from where
 -- you are not looking, the sound starts at full strength, the picture never stops moving, and it is over in under a second.
 local Players = game:GetService('Players')
@@ -95,64 +95,96 @@ function M.Install(X, H)
 	end
 
 	------------------------------------------------------------------ THE HATCH
-	-- (first take: only his head on an endless neck. It read as a loose head and broke up close.) All of him, upside down and straight
-	-- as a nail, let down through the hatch until his face is level with yours, the right way up for nobody
+	-- (R78, Dec 27, Ryan: 'while players are underneath turning the wheel he quickly climbs down the ladder, climbing animation, jumps, and then
+	-- you blink and then he's gone') hand under hand, fast, his back to you; half way down he lets go, turns in the air and comes at you. Your
+	-- eyes shut. When they open there is only the ladder
+	local LADDER = { gap = 1.45, rung = 2, reach = 5.1, down = 9.6, let = 4.6 } -- his feet from the rails; studs a hand or a foot goes at once; first hold over his feet; studs a second; where he lets go
+	M.LadderPose = function(him, x, z, f, s) -- f = the height of his feet, s = studs climbed so far
+		him:Pose('S1'):Place(CFrame.lookAlong(V(x, f, z - LADDER.gap), V(0, 0, 1)))
+		for _, k in { 1, -1 } do
+			local side = k == 1 and 'Right' or 'Left'
+			local q = (s + (k == 1 and 0 or LADDER.rung / 2)) / LADDER.rung
+			local i, u = math.floor(q), q % 1
+			local go = smooth((u - .55) / .45) -- (holds while his body goes down past it, then moves to the next)
+			-- how far the hold is above the first height, as his body goes by it
+			local up = u * LADDER.rung - go * LADDER.rung
+			him:Arm(side, V(x + .62 * k, f + LADDER.reach + 1 + up, z - .1 - .55 * math.sin(go * math.pi)), V(.5 * k, -1, -.35), V(0, .9, .45), 1, V(0, 0, 1))
+			-- the leg of the other side goes with it
+			local leg = k == 1 and 'Left' or 'Right'
+			local bend = 30 + 34 * (u < .55 and u / .55 or 1 - go)
+			him:Turn(leg .. 'UpperLeg', 'X', bend):Turn(leg .. 'LowerLeg', 'X', -bend * 1.35):Turn(leg .. 'Foot', 'X', bend * .35)
+		end
+		him:Turn('UpperTorso', 'Z', 4 * math.sin(s / LADDER.rung * math.pi * 2))
+		return him
+	end
 	function X.Ladder(c)
 		if not X.CanLadder(c) then return false end
 		local l = Refs.Find(c.floor, 'HatchLadder')
-		local x, z = l.Position.X, l.Position.Z - 2.6
-		local top = l.Position.Y + 9.4
+		local x, z = l.Position.X, l.Position.Z
+		local low = l.Position.Y - 6.5
+		local top = low + 13.5
 		local him = c:man('S1')
 		if not him then return false end
-		him.lamp.Range = 11 him.lamp.Brightness = 0
-		local OVER = CFrame.Angles(0, 0, math.pi)
-		local head
-		local function hang(y, open, sway)
-			head = V(x, y, z)
-			local face = flat(cam().CFrame.Position - head).Unit
-			him:Pose('S1'):PlaceHead(head, CFrame.lookAlong(Vector3.zero, face) * OVER * CFrame.Angles(0, 0, math.rad(sway or 0)))
-			him:Face({ stare = 1, grin = 1 - open, roar = open }, 1)
-			him.light.CFrame = CFrame.new(head + face * 2.4 + V(0, -1.2, 0))
-		end
-		hang(top, 0)
-		Fear.Duck(9, .07)
-		Fear.Cue('creak', { id = 'rbxassetid://9116799448', at = V(x, top, z), vol = 1.2, near = 14, life = 2, muffle = false }) -- the hatch
-		if not c:wait(.7) then return false end
-		him:Show()
-		local seen, t0, last, crack = 0, os.clock(), os.clock(), 0
-		while true do
+		him.lamp.Range = 12 him.lamp.Brightness = 0
+		local function rung(y, v) Fear.Cue('metal', { id = STEEL, at = V(x, y, z), vol = v, speed = 1.35 + .2 * math.random(), near = 13, life = .9, muffle = false, exact = true }) end
+		Fear.Duck(6, .07)
+		rung(top, .5)
+		if not c:wait(.45) then return false end
+		rung(top, .7)
+		-- he waits for you to look round, but not for ever
+		if not c:wait(4.5, function() return lookingAt(V(x, low + 8, z), .55) end) then return false end
+		M.LadderPose(him, x, z, top, 0) him:Show()
+		local s, last, held = 0, os.clock(), -1
+		while top - s > low + LADDER.let do
 			if not c:ok() then return false end
 			local t = os.clock()
-			local dt = t - last last = t
-			local a = t - t0
-			local u = smoother(a / 2.4)
-			hang(top + (cam().CFrame.Position.Y - .2 - top) * u, 0, 1.6 * math.sin(a * 1.7))
-			him.lamp.Brightness = 1.9 * smooth(a / .8)
-			if a > crack and u < .97 then crack = a + .42 Noise.Play('Joints', head, .8 + .9 * u, .9 - .25 * u) end
-			Pulse.Near('scene', 26 - 14 * u, .3) Pulse.From(head, .3)
-			if lookingAt(head, .8) then seen += dt end
-			if (seen > .22 and u > .72) or a > 7 then break end
+			s += LADDER.down * math.min(t - last, 1 / 20) last = t
+			M.LadderPose(him, x, z, top - s, s)
+			him:Look(cam().CFrame.Position, smooth((s - 5) / 3), 80):Face({ grin = 1, stare = 1 }, 1) -- (he looks over his shoulder)
+			local h = him:Head().Position
+			him.light.CFrame = CFrame.new(h + V(1.6, -.4, -3.2)) him.lamp.Brightness = 2 * smooth(s / 2)
+			local n = math.floor(s / (LADDER.rung / 2))
+			if n ~= held then held = n rung(top - s + 5, .8) Noise.Limb(V(x, top - s, z), .5, n % 2 == 0) end
+			Pulse.Near('scene', 18, .3)
 			RunService.RenderStepped:Wait()
 		end
-		if seen <= .1 then -- you never turned round. A breath on your neck, and when you do turn the hatch is shut
-			Noise.Play('Breath', cam().CFrame.Position - cam().CFrame.LookVector * 1.5, 2.6)
-			if not c:wait(1.1) then return false end
-			c:gone(him, true)
-			return true
-		end
-		-- (R76) he does not come any closer. He puts his head on one side, and something takes him back up, all at once
-		Pulse.Kick(.9)
-		local y0, s0 = head.Y, os.clock()
-		while os.clock() - s0 < 1.05 do
+		-- off the ladder
+		local kept, r0, from = him:Keep(), him.at.Rotation, him.at.Position
+		Noise.Play('Inhale', him:Head().Position, 1.5)
+		Fear.Cue('whoosh', { at = him:Head().Position, vol = 1.3, speed = .9, near = 10, life = 1.2, muffle = false, attack = .06 })
+		Pulse.Kick(1)
+		local T, t0, shut = .46, os.clock(), false
+		while true do
 			if not c:ok() then return false end
-			local a = os.clock() - s0
-			hang(y0 + (top + 2 - y0) * smooth((a - .72) / .3) ^ 2, 0, 24 * smooth(a / .1))
-			him.lamp.Brightness = 1.9 * (1 - smooth((a - .8) / .22))
+			local a = os.clock() - t0
+			local u = math.clamp(a / T, 0, 1)
+			local eye = cam().CFrame.Position
+			local d = unit(eye - from)
+			-- (his face ends an arm's length from yours, and never past you)
+			local goal = eye - d * 2.4
+			local head = from + V(0, 5.6, 0)
+			local at = head:Lerp(goal, u * u * .35 + u * .65) + V(0, 1.7 * math.sin(u * math.pi), 0)
+			him:Pose('S3'):From(kept, smooth(a / .16))
+			him:PlaceHead(at, r0:Lerp(CFrame.lookAlong(Vector3.zero, d) * CFrame.Angles(math.rad(-28 * u), 0, 0), smooth(a / .22)))
+			for _, k in { 1, -1 } do
+				him:Arm(k == 1 and 'Right' or 'Left', eye + CFrame.lookAlong(Vector3.zero, -d).RightVector * (-.9 * k) + V(0, -.2, 0) - d * (1.1 + 2.5 * (1 - u)), V(0, -1, 0), d, smooth((a - .1) / .16), V(0, -1, 0))
+				local leg = k == 1 and 'Right' or 'Left'
+				local tuck = 62 * math.sin(math.min(u * 1.25, 1) * math.pi / 2)
+				him:Turn(leg .. 'UpperLeg', 'X', tuck * (k == 1 and 1 or .6)):Turn(leg .. 'LowerLeg', 'X', -tuck * 1.3)
+			end
+			him:Face({ roar = 1, stare = .6 }, smooth(a / .2))
+			him.light.CFrame = CFrame.new(at + d * 2.2 + V(0, .8, 0)) him.lamp.Brightness = 2.2
+			-- the blink: shut just before he is there
+			c:shade(smooth((a - (T - .11)) / .1))
+			if a >= T then break end
 			RunService.RenderStepped:Wait()
 		end
 		c:gone(him, true)
-		Fear.Cue('metal', { id = STEEL, at = V(x, top, z), vol = 1, speed = .62, near = 13, life = 2, muffle = false, exact = true }) -- the hatch falls shut
-		return c:wait(.6) or true
+		if not c:wait(.13) then return false end
+		t0 = os.clock()
+		while os.clock() - t0 < .26 do if not c:ok() then return false end c:shade(1 - smooth((os.clock() - t0) / .26)) RunService.RenderStepped:Wait() end
+		c:shade(0)
+		return c:wait(.8) or true
 	end
 
 end

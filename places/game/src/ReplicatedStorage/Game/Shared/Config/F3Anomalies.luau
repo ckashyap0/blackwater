@@ -9,7 +9,7 @@ return {
 	Hook={
 		Solo={Base=45,Lo=0,Hi=20},   -- you are the only player: 45-65 s (alone is scarier, and more boring)
 		Crew={Base=55,Lo=-10,Hi=15}, -- 2+ players: 45-70 s (talking with friends is itself a hook)
-		FirstAfter=20,   -- s after the floor's ActivatedAt before the clock starts counting
+		FirstAfter=70,   -- s after the floor's ActivatedAt before the clock starts counting
 		PassChance=.2,   -- when a gap runs out: chance that nothing happens (the 'pass'), at most MaxPasses a run
 		MaxPasses=1,
 		AloneStuds=35,   -- crew: a filler prefers the moment you are this far from everyone (same test as X.Step)
@@ -17,10 +17,10 @@ return {
 		Retry=4,         -- s before trying again when a filler could not play right now (busy, critical, no spot)
 	},
 	Fillers={
-		Max=4,           -- fillers per run, each one at most once per run
-		Ids={'footprints','clank','door','lamp','chime','drips'}, -- F1..F6 (F3Beats.Fillers); order shuffled per run
+		Max=1,           -- fillers per run, each one at most once per run
+		Ids={'clank','door','lamp','chime','drips'}, -- F2..F6 (F3Beats.Fillers; R78: footprints out, they were plain boxes); order shuffled per run
 	},
-	SkipChance=.15,      -- each star beat (not fillers, not beats with noSkip=true) sits this run out
+	SkipChance=.5,      -- each star beat (not fillers, not beats with noSkip=true) sits this run out
 	MaxBeatSeconds=40,   -- the runner's 'a beat is playing' lock never lasts longer than this
 	Tick=.25,            -- s between runner polls (one Heartbeat, throttled)
 	VariantWeights={},   -- optional per beat id, e.g. timeslip={a=2,b=1,c=1}; missing = equal weights

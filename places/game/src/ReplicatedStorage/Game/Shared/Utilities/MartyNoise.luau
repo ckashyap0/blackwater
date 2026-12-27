@@ -22,6 +22,8 @@ local C = {
 	hiss1 = { 9125476001, .07, .3, 2.2 }, hiss2 = { 9125475724, .09, .02, 1.9 },
 	demon1 = { 9114038246, .35, 1.4, 1.7 }, demon2 = { 9114038256, .34, 1.6, 1.6 }, demon3 = { 9114038148, .48, 2.35, 1.7 }, demon4 = { 9114038123, .41, 2.6, 1.6 },
 	demon5 = { 9114038117, .42, 1.65, 1.6 }, demon6 = { 9114038427, .38, 1.5, 1.6 },
+	-- (R78, Ryan: 'I need a yelling and screaming sound, like LOUD') a man's throat at full stretch (PSE 'Male Scream Short Yelling Bursts') and two long ones
+	yell1 = { 9125652949, .23, .05, .5 }, yell2 = { 9125652666, .34, .12, .5 }, yell3 = { 9125652443, .41, .1, .42 }, long1 = { 9125474863, .45, .42, 1.45 }, long2 = { 9125474518, .22, .4, 1.5 },
 	blow = { 9113524237, .68, .03, .5 },
 	step1 = { 9114523161, .03, 0, .45 }, step2 = { 9114523345, .03, 0, .45 }, step3 = { 9114523612, .02, 0, .45 }, step4 = { 9114523636, .02, 0, .45 },
 	palm1 = { 9114771792, .08, 0, .5 }, palm2 = { 9113512097, .15, 0, .5 }, palm3 = { 9114771899, .05, 0, .5 },
@@ -181,6 +183,29 @@ function M.Swell(at, vol)
 	voice(pick('inhale', 3), h, .75 * (vol or 1), .62, 0, { low = 4, room = 1.2, attack = .25 })
 	voice(pick('gurgle', 3), h, .5 * (vol or 1), .5, .15, { low = 6, high = -8, attack = .4 })
 	soften = false
+end
+-- (R78) HE SCREAMS. Right at you, for a second and a half: three yells that run into each other, never on the same note, over two long torn
+-- ones, all of it through its own limiter, so it is as loud as a sound can be here without a peak that hurts
+local screamBus = nil
+function M.Scream(at, vol)
+	local h = holderOf(at)
+	vol = vol or 1
+	if not (screamBus and screamBus.Parent) then
+		screamBus = Instance.new('SoundGroup')
+		screamBus.Name = 'MartyScreamBus' screamBus.Volume = 1 -- (R78: measured on film; at 1.7 it was so far over the top that it only crackled)
+		local c = Instance.new('CompressorSoundEffect')
+		c.Threshold = -26 c.Ratio = 12 c.Attack = .002 c.Release = .09 c.GainMakeup = 13 c.Parent = screamBus
+		screamBus.Parent = SoundService
+	end
+	local b = screamBus
+	M.screamAt = os.clock()
+	voice('yell2', h, 3 * vol, .8, 0, { low = 4, mid = 4, high = 2, bus = b, dist = .15, attack = .015 })
+	voice('yell1', h, 2.6 * vol, .7, .03, { low = 5, mid = 3, bus = b, dist = .3 })
+	voice('yell3', h, 3 * vol, .76, .4, { low = 4, mid = 5, high = 2, bus = b, dist = .2 })
+	voice('yell2', h, 2.8 * vol, .66, .74, { low = 5, mid = 4, bus = b, dist = .3 })
+	voice('long1', h, 2.2 * vol, .8, 0, { mid = 3, high = 3, bus = b, dist = .4, rough = .45 })
+	voice('long2', h, 2 * vol, .66, .05, { low = 7, bus = b, dist = .25 })
+	voice('blow', SoundService, 2.6 * vol, .42, 0, { low = 10, high = -14, bus = b })
 end
 function M.Hit(at, vol, id)
 	local h = holderOf(at)

@@ -24,7 +24,6 @@ local Noise = require(U.MartyNoise) :: any
 local RunSteps = require(U.MartyRunSteps) :: any
 local Gone = require(U.F3Gone) :: any
 local Refs = require(U.FloorRefs) :: any
-local FX = require(U.SetPieceFX) :: any
 local V = Vector3.new
 local UP = Vector3.yAxis
 local M = {}
@@ -109,7 +108,7 @@ function M.Install(X: any, H: any, K: any)
 		if not run(c, .3, function(a)
 			local u = a / .3
 			him:Run(.3 + u * .5) put(from:Lerp(hit, u) + V(0, 2.2 * math.sin(u * math.pi), 0), .5 * s * (1 - u)) light(2.6 * u)
-			him:Face({ stare = 1 }, 1)
+			him:Face({ grin = 1, stare = 1 }, 1)
 			return false
 		end) then return false end
 		Fear.Cue('thump', { at = at, vol = 1.15, near = 16, life = 1.6, muffle = false })
@@ -234,9 +233,17 @@ function M.Install(X: any, H: any, K: any)
 			v += 88 * dt h -= v * dt
 			-- arms first, straight as a post, his belly to you
 			local back = CFrame.Angles(math.rad(8), 0, 0)
-			him:Pose('S1'):PlaceHead(p + V(0, h, 0), rotOf(toYou, -UP) * back * CFrame.Angles(0, spin * a, 0))
-			for _, k in { -1, 1 } do him:Arm(k == 1 and 'Right' or 'Left', him:Head().Position + him.at.UpVector * 2.7 + him.at.RightVector * (.3 * k), him.at.RightVector * k, him.at.UpVector, 1, him.at.LookVector) end
-			him:Face({ stare = 1, roar = .6 }, 1)
+			-- (R78, Ryan: 'he's in an idle pose, put him in form') a diver: bent double as he lets go, then he opens out until he is one line from his
+			-- finger ends to his toes, and he goes in without a bend in him
+			local pike = 1 - smooth((a - .04) / .34)
+			local function form()
+				him:Turn('LowerTorso', 'X', -4 - 4 * pike):Turn('UpperTorso', 'X', -7 - 9 * pike)
+				for _, n in { 'Left', 'Right' } do him:Turn(n .. 'UpperLeg', 'X', 84 * pike):Turn(n .. 'LowerLeg', 'X', -12 * pike):Turn(n .. 'Foot', 'X', -40) end
+			end
+			him:Pose('S1') form()
+			him:PlaceHead(p + V(0, h, 0), rotOf(toYou, -UP) * back * CFrame.Angles(0, spin * a, 0))
+			for _, k in { -1, 1 } do him:Arm(k == 1 and 'Right' or 'Left', him:Head().Position + him.at.UpVector * 2.7 + him.at.RightVector * (.2 * k), him.at.RightVector * k, him.at.UpVector, 1, him.at.LookVector) end
+			him:Face({ stare = 1, grin = 1 }, 1)
 			him.light.CFrame = CFrame.new(him:Head().Position + toYou * 3.4 + V(0, 1, 0))
 			him.lamp.Brightness = 2.2 * smooth((24 - h) / 6)
 			if h < 1.5 and not ripple then
@@ -268,7 +275,7 @@ function M.Install(X: any, H: any, K: any)
 		end) then return false end
 		c:gone(him, true)
 		-- and nothing comes up
-		if ripple then FX.Burst(ripple, 'Boil', 1.6) end
+		-- (R78: the bubbles over the spot were one pale ball in the torch: out)
 		return c:wait(2) or true
 	end
 

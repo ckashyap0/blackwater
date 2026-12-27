@@ -201,8 +201,9 @@ end
 -- a body made of two pieces that belong in the same line
 local WITH={BW28_RebootConsole__05={'BW28_RebootConsole__04'}}
 local RING={WheelMesh={r=.475,w=.01,z=-.1,n=56,circleZ=0},
- -- (Dec 25) Floor 3's wheels: one circle, not a line round every spoke
- F3BedWheel__Red={r=.475,w=.01,z=0,n=56,circleZ=0},F3BypassWheel__Red={r=.475,w=.01,z=0,n=56,circleZ=0}}
+}
+-- (R78, Dec 27, Ryan: 'the outlines around the wheels, make it like the pixel one like the rest') Floor 3's wheels are drawn by the same
+-- Highlight as everything else now
 local OutlineBody=require(game.ReplicatedStorage.Game.Shared.Utilities.OutlineBody)
 -- (Nov 21, Ryan: 'the wheel outline is good but make it like the other ones - it's a bit far out, not right on the
 -- wheel') the circle now hugs the rim's outer edge in the wheel's own plane and keeps the same on-screen width as
@@ -597,6 +598,8 @@ function Controller:_FadeStep()
  local away=self._player:GetAttribute('EHCinematic')~=nil or (ctx~=nil and ctx~='ActiveFloor')
  -- (Nov 16) a line that is about to change is never shown fading back in: the bar waits until it is current
  if self._pending~=nil and self._pending~=self._shownState and (self._cutK or 1)<.995 then away=true end
+ -- (R78, Ryan: 'at the start don't have the objective wait, just fade the objectives in after that') no line yet: no bar at all
+ if self._pending=='\n' or self._shownState=='\n' then away=true end
  local pg=self._player:FindFirstChild('PlayerGui')
  if not away and pg then for _,n in {'ArrivalCover','DescentFade','WakeLids','ArrivalText','IntroHud'} do local g=pg:FindFirstChild(n);if g and g.Enabled then away=true;break end end end
  self._cutK=self._cutK or (away and 0 or 1)

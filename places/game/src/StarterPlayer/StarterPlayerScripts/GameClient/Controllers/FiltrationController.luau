@@ -137,14 +137,15 @@ function Controller:_Threat(floor)
   local label=Instance.new('TextLabel')
   label.Name='ShelterState';label.BackgroundTransparency=1;label.AnchorPoint=Vector2.new(.5,.5)
   label.Size=UDim2.fromOffset(140,22);label.Position=UDim2.fromScale(.5,.73)
-  label.Text='—  HIDDEN  —';label.Font=Enum.Font.Code;label.TextSize=15;label.TextStrokeTransparency=.45
+  label.Text='';label.Font=Enum.Font.Code;label.TextSize=15;label.TextStrokeTransparency=.45
   label.TextColor3=Color3.fromRGB(207,218,210);label.ZIndex=19;label.Parent=self._screen
   self._concealed=label
  end
  -- (Dec 27) he saw you get in: say so, while there is still time to run
- if self._concealed then self._concealed.Visible=not not concealed and not floor:GetAttribute('MF3ClosetAt');self._concealed.Text=concealed and floor:GetAttribute('MF3SawUserId')==self._player.UserId and '—  HE SAW YOU  —' or '—  HIDDEN  —' end
+ if self._concealed then self._concealed.Visible=not not concealed and not floor:GetAttribute('MF3ClosetAt');self._concealed.Text=concealed and floor:GetAttribute('MF3SawUserId')==self._player.UserId and '—  HE SAW YOU  —' or '' end -- (R78, Ryan: no HIDDEN label)
  if concealed then self._screen.Enabled=true end
  local eligible=floor and not self._player:GetAttribute('EHHiding') and not self._player:GetAttribute('EHInVent')
+  and not self._player:GetAttribute('EHL3InChamber') -- (R78: he is up there, not down here with you: the word comes as you climb out)
   and not self._player:GetAttribute('EHCinematic') -- (R76: a small scene that was running no longer holds HIDE back)
   and (self._player:GetAttribute('EHLifeState') or 'Alive')=='Alive'
  local danger=state=='Telegraph' or state=='Drop' or state=='Hunt' or state=='Search' and floor:GetAttribute('MF3Prowl')==true
@@ -153,11 +154,23 @@ function Controller:_Threat(floor)
   self._threat=nil
   local h=self._screen:FindFirstChild("HallWarning")
   -- (R76) the word can arrive a moment before he does. It used to be wiped on that very frame and never came back: that was the long wait for HIDE
-  if h and (not eligible or os.clock()-(self._warnAt or -30)>2.7) then h.Visible=false end
+  if h and os.clock()>(self._sayUntil or 0) and (not eligible or os.clock()-(self._warnAt or -30)>2.7) then h.Visible=false end
   return
  end
  if not self._threat then self:_Toast(Config.Text.RoomWarning) end
  self._threat=state
+end
+-- (R78, Ryan: 'show it where HIDE was, don't have another weird UI thing for that') every word on this floor is in the one place
+function Controller:_Word(text,size,hold)
+ local h=self._screen:FindFirstChild("HallWarning") or Instance.new("TextLabel")
+ self._screen.Enabled=true
+ h.Name="HallWarning";h.Visible=true;h.BackgroundTransparency=1;h.AnchorPoint=Vector2.new(.5,.5)
+ h.Position=UDim2.fromScale(.5,.34);h.Size=UDim2.fromOffset(620,38)
+ h.Text=text;h.Font=Enum.Font.GothamBold;h.TextSize=size;h.TextColor3=Color3.new(1,1,1);h.TextWrapped=true
+ h.TextStrokeTransparency=.35;h.TextTransparency=0;h.ZIndex=20;h.Parent=self._screen
+ if self._hideFade then self._hideFade:Cancel() end
+ self._hideFade=TweenService:Create(h,TweenInfo.new(.6,Enum.EasingStyle.Sine,Enum.EasingDirection.Out,0,false,hold),{TextTransparency=1,TextStrokeTransparency=1})
+ self._hideFade:Play()
 end
 function Controller:_Toast(text)
  if text==Config.Text.RoomWarning or text==Config.Text.RoofWarning then
@@ -173,23 +186,14 @@ function Controller:_Toast(text)
   self._toastSerial=(self._toastSerial or 0)+1
   self._toast.Visible=false
   self._screen.Enabled=true
-  local h=self._screen:FindFirstChild("HallWarning") or Instance.new("TextLabel")
-  h.Name="HallWarning";h.Visible=true;h.BackgroundTransparency=1;h.AnchorPoint=Vector2.new(.5,.5)
-  h.Position=UDim2.fromScale(.5,.34);h.Size=UDim2.fromOffset(360,38)
-  -- (R76) the word is the right advice for that hunt: in the lab and after the breakers you hide, after the filters you run
-  local at=self._floor and self._floor:GetAttribute('Stage')
-  h.Text=(at=='Filter4' and 'RUN') or 'HIDE';h.Font=Enum.Font.GothamBold;h.TextSize=26.4;h.TextColor3=Color3.new(1,1,1)
-  h.TextStrokeTransparency=.35;h.TextTransparency=0;h.ZIndex=20;h.Parent=self._screen
-  if self._hideFade then self._hideFade:Cancel() end
-  self._hideFade=TweenService:Create(h,TweenInfo.new(.6,Enum.EasingStyle.Sine,Enum.EasingDirection.Out,0,false,1.65),{TextTransparency=.38,TextStrokeTransparency=.6})
-  self._hideFade:Play()
+  -- (R76) the word is the right advice for that hunt: in the lab and after the breakers you hide, after the filters you run. (R78) the end: he is back
+  local at=self._floor and self._floor:GetAttribute('Stage');self._sayUntil=0
+  self:_Word((at=='Filter4' and 'RUN') or (at=='Lift' and "HE'S BACK") or 'HIDE',26.4,1.65)
   return
  end
- local t=self._toast;self._screen.Enabled=true;t.Visible=true;self._toastLabel.Text=text
- TweenService:Create(t,TweenInfo.new(.25),{GroupTransparency=0}):Play()
- local serial=(self._toastSerial or 0)+1;self._toastSerial=serial
- -- (R60) a long line stays long enough to read
- task.delay(math.max(2.6,1+#text*.05),function()if self._toastSerial==serial then local tw=TweenService:Create(t,TweenInfo.new(.4),{GroupTransparency=1});tw:Play();tw.Completed:Wait();if self._toastSerial==serial then t.Visible=false end end end)
+ if self._threat then return end -- (his word stands while he is about)
+ self._sayUntil=os.clock()+math.max(2.2,.8+#text*.05)+.6
+ self:_Word(text,19,math.max(2.2,.8+#text*.05))
 end
 function Controller:_Fog(floor,b,dt,eye)
  local fanAt=floor:GetAttribute('ExtractFanAt')
