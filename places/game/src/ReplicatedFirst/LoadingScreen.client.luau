@@ -18,15 +18,30 @@ local template=script:WaitForChild('BlackwaterLoading')
 local gui=template:Clone()
 -- any trip out of here (back to the lobby, or being sent back because this isn't your descent)
 -- shows this card instead of Roblox's default teleport screen
--- (Dec 26, Ryan) the card keeps its share of the screen on every device (as on a 1280x720 window), with a floor for phones
+-- (Dec 27, Ryan: 'make it identical on both') ONE size rule, the same lines in the Lobby and the Game: a share of the real screen.
+-- For the first moments a screen can report a size of nothing, which drew a small card that then jumped (and sent a small card
+-- along on the next trip): until the real size is known the words are simply not shown.
+local lastSize
+local function screenSize()
+ local cam=workspace.CurrentCamera;local v=cam and cam.ViewportSize
+ if v and v.X>=200 and v.Y>=120 then lastSize=v end
+ return lastSize
+end
 local function cardScale(v)return 1.25*math.max(math.min(v.X/1280,v.Y/720),.75) end
 local function card()
  local c=template:Clone();c.Panel.Status.Text='Loading...'
- local v=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280,720)
+ local v=screenSize() or Vector2.new(1280,720)
  local s=c.Panel:FindFirstChildOfClass('UIScale');if s then s.Scale=cardScale(v) end
  return c
 end
-pcall(function()TeleportService:SetTeleportGui(card())end)
+-- the card for the next trip always fits the screen as it is now
+task.spawn(function()
+ while not screenSize() do task.wait() end
+ while true do
+  local v=screenSize();pcall(function()TeleportService:SetTeleportGui(card())end)
+  while screenSize()==v do task.wait(1) end
+ end
+end)
 local back=gui:WaitForChild('Black')
 local panel=gui:WaitForChild('Panel')
 local scale=panel:FindFirstChildOfClass('UIScale') or Instance.new('UIScale',panel)
@@ -40,6 +55,11 @@ local backBase=back.BackgroundTransparency
 local FRAMES={'Loading.  ','Loading.. ','Loading...'}
 gui.Parent=player:WaitForChild('PlayerGui')
 pcall(function()ReplicatedFirst:RemoveDefaultLoadingScreen()end)
+-- the card the teleport carried over is identical; ours is now on top, so it can go
+task.defer(function()
+ local arriving;pcall(function()arriving=TeleportService:GetArrivingTeleportGui()end)
+ if arriving then arriving:Destroy() end
+end)
 local t0=os.clock();local fadeAt
 local STEP=.45 -- seconds per frame of the dots
 -- Log only slow joins. Never record crew names, ticket data or user IDs.
@@ -73,8 +93,7 @@ conn=RunService.RenderStepped:Connect(function()
   nextSample+=12
  end
  local now=os.clock()
- -- small screens: shrink the panel to fit
- scale.Scale=cardScale(gui.AbsoluteSize)
+ local size=screenSize();panel.Visible=size~=nil;if size then scale.Scale=cardScale(size) end
  -- starts on 'Loading...', the same text the lobby's teleport card was showing
  status.Text=FRAMES[((math.floor((now-t0)/STEP)+2)%#FRAMES)+1]
  if not fadeAt and player:GetAttribute('EHArrivalReady')==true then
@@ -85,12 +104,12 @@ conn=RunService.RenderStepped:Connect(function()
  -- (90 s: the crew's arrival window is 45 s, plus loading on slow devices)
  if not fadeAt and now-t0>90 then fadeAt=now end
  if fadeAt then
-  local u=math.clamp((now-fadeAt)/.45,0,1);u=u*u*(3-2*u)
+  local u=math.clamp((now-fadeAt)/.2,0,1);u=u*u*(3-2*u)
   for o,base in words do o.TextTransparency=base+(1-base)*u end
   for o,base in lines do o.BackgroundTransparency=base+(1-base)*u end
   -- the black stays a moment longer so the eyes open out of the same black
-  back.BackgroundTransparency=backBase+(1-backBase)*math.clamp((now-fadeAt-.45)/.2,0,1)
-  if now-fadeAt>.7 then conn:Disconnect();gui:Destroy() end
+  back.BackgroundTransparency=backBase+(1-backBase)*math.clamp((now-fadeAt-.2)/.1,0,1)
+  if now-fadeAt>.32 then conn:Disconnect();gui:Destroy() end
  end
 end)
 -- (Dec 22) STILL LOADING after the opening lines (ArrivalDrive sets EHWarmHold while it waits in the black for the yard):

@@ -1078,19 +1078,20 @@ function Controller:_SpawnCover(dt)
 		-- The opening lines run over black. Start them once the car and timeline are replicated,
         -- so yard downloads run alongside the dialogue. Keep the cover for a mid-run rejoin.
         local introReady=false
-        if c.readyAt and ready and cabin and cabin:GetAttribute('Boarding') and cabin:GetAttribute('ArrivalCar') and not self._woke then
+        if cabin and cabin:GetAttribute('Boarding') and cabin:GetAttribute('ArrivalCar') and not self._woke then
             local yard=env:FindFirstChild('SurfaceYard')
             if yard and type(yard:GetAttribute('ArrivalCarAt'))=='number' then
                 local car=yard:FindFirstChild('ArrivalCar',true)
                 introReady=car and car:IsA('Model') and car.PrimaryPart~=nil and yard:FindFirstChild('YardSpawns')~=nil
             end
         end
-        if c.readyAt and (introReady or self._player:GetAttribute('EHWarmReady') == true or (activeFloor and os.clock()-c.readyAt>2) or os.clock() - c.readyAt > 10) then
+        -- (Dec 27) the lines do not wait for your avatar either: it is hidden until the drive is over
+        if introReady or (c.readyAt and (self._player:GetAttribute('EHWarmReady') == true or (activeFloor and os.clock()-c.readyAt>2) or os.clock() - c.readyAt > 10)) then
             c.revealAt = os.clock()
 			-- the loading screen (ReplicatedFirst) fades its words out over the black now
 			self._player:SetAttribute('EHArrivalReady', true)
 			-- first time on the surface: you wake up instead of the screen simply fading in
-			if ready and cabin and cabin:GetAttribute('Boarding') == true and not self._woke then
+			if (ready or introReady) and cabin and cabin:GetAttribute('Boarding') == true and not self._woke then
 				self._woke = true
 				-- the black screen after joining lasts exactly JOIN_BLACK seconds before the eyes start to
 				-- open (if your character is ready sooner, the rest of that second is held black here)

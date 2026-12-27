@@ -94,9 +94,8 @@ function Controller:_StepFade(dt)
 		if party.state~="Open" then target=1
 		elseif departAt then target=math.clamp((now-(departAt-FADE_LEAD))/FADE_LEAD,0,1) end
 	end
-	local size=self._fade.AbsoluteSize
-	if size.X<=0 and workspace.CurrentCamera then size=workspace.CurrentCamera.ViewportSize end
-	self._fadeScale.Scale=cardScale(size)
+	local size=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize -- (Dec 27: read the same way as both loading screens)
+	if size and size.X>=200 and size.Y>=120 then self._fadeScale.Scale=cardScale(size) end
 	if target>=1 and not self._blackSince then
 		self._blackSince=os.clock()
 		pcall(function()TeleportService:SetTeleportGui(self:_TeleportCard())end)

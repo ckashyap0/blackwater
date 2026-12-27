@@ -593,6 +593,7 @@ function M.Play(opts)
    end
    if shot~=lastShot or not camPos then camPos,camLook=wantPos,wantLook;lastShot=shot;cullFor(shotCams[shot]) end
    camPos=shot==0 and wantPos or camPos:Lerp(wantPos,1-math.exp(-dt*(shot==1 and 3 or shot==2 and 6 or 12)));camLook=camLook:Lerp(wantLook,1-math.exp(-dt*8))
+   if camera.CameraType~=Enum.CameraType.Scriptable then camera.CameraType=Enum.CameraType.Scriptable end -- (your character can arrive during the lines)
    camera.CFrame=CFrame.lookAt(camPos,camLook)
   end)
  end)

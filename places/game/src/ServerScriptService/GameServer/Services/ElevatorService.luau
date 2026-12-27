@@ -635,7 +635,9 @@ function Service:_BeginBoarding()
 	local template=self._preloadEnabled and (assets:FindFirstChild("SurfaceYard"))
 	if not template then return end
 	if self._yard then self._yard:Destroy() end
-	self._yard=template:Clone();self._yard.Parent=self._environment.Model
+	-- (Dec 27) normally the copy made in Start: it has been on its way to every client since they joined
+	local early=self._earlyYard;self._earlyYard=nil
+	self._yard=early and early.Parent and early or template:Clone();self._yard.Parent=self._environment.Model
 	self._boarding={started=os.clock(),ready=0,closing=false}
 	-- the arrival drive (ArrivalDrive): the crew's car pulls into the gatehouse driveway first
 	self._carVotes={}
@@ -1420,17 +1422,9 @@ function Service:_ArrivalCar(s)
 	local b=self._boarding;local yard=self._yard
 	if not b or not yard or not yard:GetAttribute("ArrivalCar") then return end
 	if not b.carAt then
-		local ready,total=0,0
-		for _,p in self._players:GetPlayers()do
-			local rec=s.participants[tostring(p.UserId)]
-			if rec and rec.connectionState=="Connected" then
-				total+=1
-				if p.Character and p.Character:GetAttribute("EHYardPlaced") then ready+=1 end
-			end
-		end
-		if (total>0 and ready>=total) or os.clock()-b.started>15 then
-			b.carAt=workspace:GetServerTimeNow()+1;yard:SetAttribute("ArrivalCarAt",b.carAt);self._textDone={}
-		end
+		-- (Dec 27, Ryan: 'it never loads quick') the opening lines run over black, so they no longer wait for anyone's avatar;
+		-- the drive itself does (below)
+		b.carAt=workspace:GetServerTimeNow();self._textDone={};yard:SetAttribute("ArrivalCarAt",b.carAt)
 		return
 	end
 	-- (Nov 21, Ryan) everyone reads the opening lines at their own pace (skipping only their own line); the drive
@@ -1439,7 +1433,7 @@ function Service:_ArrivalCar(s)
 		local done,total=0,0
 		for _,p in self._players:GetPlayers()do
 			local rec=s.participants[tostring(p.UserId)]
-			if rec and rec.connectionState=="Connected" then total+=1;if (self._textDone or {})[p.UserId] then done+=1 end end
+			if rec and rec.connectionState=="Connected" then total+=1;if (self._textDone or {})[p.UserId] and ((p.Character and p.Character:GetAttribute("EHYardPlaced")) or os.clock()-b.started>15) then done+=1 end end
 		end
 		local now=workspace:GetServerTimeNow()
 		if (total>0 and done>=total) or now>b.carAt+40 then yard:SetAttribute("ArrivalDriveAt",now+.5) end
@@ -1463,7 +1457,11 @@ function Service:Start()
 	end
 	-- Every run begins on the surface: until boarding has started, no character is created (see
 	-- CharacterService.Spawn), so nobody ever appears in the lift before the yard.
-	if self._players==Players and self._preloadEnabled and game.ServerStorage.GameAssets:FindFirstChild("SurfaceYard") then game.ReplicatedStorage.Game:SetAttribute("SurfacePending",true) end
+	if self._players==Players and self._preloadEnabled and game.ServerStorage.GameAssets:FindFirstChild("SurfaceYard") then 
+		game.ReplicatedStorage.Game:SetAttribute("SurfacePending",true)
+		-- (Dec 27) the yard is the biggest thing a new player waits for: put it out now, not once the whole crew has loaded
+		if not self._yard then local early=game.ServerStorage.GameAssets.SurfaceYard:Clone();early.Parent=self._environment.Model;self._earlyYard=early end
+	end
 	-- Any character created while boarding is placed on its apron spot in the same frame.
 	local function watch(p)
 		if typeof(p)~="Instance" or not p:IsA("Player") then return end
@@ -1544,7 +1542,7 @@ function Service:Start()
 	end))
 end
 function Service:Destroy()
-	self._active=false;pcall(function()self:_EndBoarding()end);if self._preloaded then self._preloaded:Destroy();self._preloaded=nil end;self:_DisposeFloor();if self._scope then self._scope:Destroy()end
+	self._active=false;pcall(function()self:_EndBoarding()end);if self._earlyYard then self._earlyYard:Destroy();self._earlyYard=nil end;if self._preloaded then self._preloaded:Destroy();self._preloaded=nil end;self:_DisposeFloor();if self._scope then self._scope:Destroy()end
 	if self._survival then self._survival:SetCabinProtection(nil)end
 end
 return table.freeze(Service)
