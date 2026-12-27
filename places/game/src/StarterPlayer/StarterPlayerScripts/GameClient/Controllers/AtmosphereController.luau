@@ -231,6 +231,12 @@ function Controller:_Audio(dt)
 		setVolume(self:_Sound('arrivalHum'), 0)
 	end
 	local g = self._ambDb <= -59 and 0 or db(self._ambDb)
+	-- (Dec 27) the quiet before a scare (MartyFear.Duck): down fast, back slowly
+	local duckUntil = game:GetService('SoundService'):GetAttribute('FearDuckUntil')
+	local duckTo = type(duckUntil) == 'number' and os.clock() < duckUntil and (game:GetService('SoundService'):GetAttribute('FearDuckLevel') or .12) or 1
+	self._fearDuck = self._fearDuck or 1
+	self._fearDuck += (duckTo - self._fearDuck) * (1 - math.exp(-dt * (duckTo < self._fearDuck and 14 or 1.2)))
+	g *= self._fearDuck
 	setVolume(self:_Sound('drone'), SOUNDS.drone[2] * g)
 	setVolume(self:_Sound('hum'), SOUNDS.hum[2] * g)
 end

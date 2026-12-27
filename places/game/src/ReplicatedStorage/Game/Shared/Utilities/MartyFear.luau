@@ -190,6 +190,8 @@ end
 local ducked={}
 function Fear.Duck(sec,level)
 	level=level or .12
+	-- (Dec 27) AtmosphereController sets the drone and the hum every frame, so it has to be told as well (it eases down and back)
+	SoundService:SetAttribute('FearDuckLevel',level);SoundService:SetAttribute('FearDuckUntil',os.clock()+sec+.24)
 	for _,s in SoundService:GetDescendants() do
 		if s:IsA('Sound') and s.Looped and not s:GetAttribute('Fear') and not ducked[s] then
 			local base=s.Volume;ducked[s]=base
