@@ -116,7 +116,8 @@ local function runStep(st,travel,dt,speed,eye)
  -- his head goes first: to you when he has you, from side to side when he has not
  local yaw,pitch=0,0
  local hd=player.Character and player.Character:FindFirstChild('Head')
- if st=='Hunt' and hd then
+ local sa=S.stareAt;local stare=type(sa)=='number' and now()-sa<2.2 -- (R81: everybody is in the lift; he looks in at you)
+ if (st=='Hunt' or stare) and hd then
   local rel=(CFrame.new(S.pos+Vector3.new(0,6,0))*CFrame.Angles(0,S.yaw,0)):PointToObjectSpace(hd.Position)
   if rel.Magnitude<70 then yaw=math.clamp(math.atan2(-rel.X,-rel.Z),-1.1,1.1);pitch=math.clamp(math.atan2(rel.Y,math.sqrt(rel.X^2+rel.Z^2)),-.5,.4) end
  elseif st=='Search' then
@@ -362,7 +363,7 @@ local function frame(floor,dt)
   local d=S.pos-previous
   local travel=math.min(Vector3.new(d.X,0,d.Z).Magnitude,dt*math.max(4,speed*1.55))
   local moving=travel>.35*dt and (st=='Search' or st=='Hunt')
-  if upright(floor) and okF then S.gait=0;runStep(st,travel,dt,speed,eye);F=CFrame.new(S.pos+Vector3.new(0,S.lift or 0,0))*CFrame.Angles(0,S.yaw,0) else
+  if upright(floor) and okF then S.gait=0;S.stareAt=floor:GetAttribute('MF3StareAt');runStep(st,travel,dt,speed,eye);F=CFrame.new(S.pos+Vector3.new(0,S.lift or 0,0))*CFrame.Angles(0,S.yaw,0) else
   S.gait=(S.gait or 0)+((moving and 1 or 0)-(S.gait or 0))*(1-math.exp(-dt*12))
   if moving then
    local before=S.phase

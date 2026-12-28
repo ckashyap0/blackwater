@@ -319,7 +319,11 @@ function M.Install(X, H, K)
 			Hold.On = true Hold.K = k
 			Hold.Beam = CFrame.lookAlong(t.Position + out * .75, out, math.abs(out.Y) > .95 and V(0, 0, 1) or UP)
 		end
-		local function handOn(t, pole, k) him:Arm('Left', t * grip, pole, t:VectorToWorldSpace(fingers), k, t:VectorToWorldSpace(palm)) end
+		-- back 0..1 = the torch lies in his palm, not at his wrist (turning the palm to you as well wrung his wrist: it stays as it took hold)
+		local function handOn(t, pole, k, back)
+			back = back or 0
+			him:Arm('Left', t * grip - UP * (.22 * back) - t:VectorToWorldSpace(fingers) * (.3 * back), pole, t:VectorToWorldSpace(fingers), k, t:VectorToWorldSpace(palm))
+		end
 		local function beside() return cam().CFrame * CFrame.new(2.75, -5.6, .55) end
 		-- 1. the hand comes in from the side, low, and shuts
 		local shown = false
@@ -361,9 +365,10 @@ function M.Install(X, H, K)
 			local yaw1 = math.atan2(-to.X, -to.Z)
 			local dy = (yaw1 - yaw0) % (2 * math.pi) -- (always the way round that turns him towards you)
 			if dy > math.pi * 1.4 then dy -= 2 * math.pi end
-			local at = p0:Lerp(g, u) + r * (1.3 * math.sin(math.pi * u)) + to * (.35 * lean)
+			local at = p0:Lerp(g, u) + r * (1.3 * math.sin(math.pi * u))
 			him:Gait(u * .62, 5):Blend('S1', math.max(smooth(1 - u * 5), smooth((u - .7) / .3))):From(kept, smooth(u / .3))
-			him:Turn('LowerTorso', 'X', -9 * lean):Turn('UpperTorso', 'X', -10 * lean)
+			-- (he stoops to you: his face is level with yours, not up behind the writing at the top of the screen)
+			him:Turn('UpperTorso', 'X', (-15 - 33 * lean) * u)
 			him:Place(CFrame.new(at) * CFrame.Angles(0, yaw0 + dy * u, 0)):Look(eye(), smooth(u * 1.6), 60, tilt)
 			local h = him:Head().Position
 			-- its nose up at his face from just below and in front of it
@@ -380,7 +385,7 @@ function M.Install(X, H, K)
 			local to = body(u, 0)
 			last = tFrom:Lerp(chin, u)
 			torch(last, 1) Hold.Dim = 1 - .45 * u
-			handOn(last, (to:Cross(UP) * -1 - UP).Unit, 1)
+			handOn(last, (to:Cross(UP) * -1 - UP).Unit, 1, smooth(u * 1.4 - .4))
 			him.lamp.Brightness = .6 * (1 - u) him:Face({ stare = 1 }, u)
 			return false
 		end) then return false end
@@ -394,7 +399,7 @@ function M.Install(X, H, K)
 			if lean > 0 and not near then near = true jolt(1.1) Noise.Play('Inhale', him:Head().Position, 1) end
 			local to = body(1, 17 * smooth((a - .5) / .8) - 9 * lean)
 			last = chin * CFrame.new(0, .02 * math.sin(a * 2.2), 0)
-			torch(last, 1) handOn(last, (to:Cross(UP) * -1 - UP).Unit, 1)
+			torch(last, 1) handOn(last, (to:Cross(UP) * -1 - UP).Unit, 1, 1)
 			him:Face({ stare = 1, grin = smooth((a - .65) / .6), roar = .3 * lean }, 1)
 			Pulse.Near('scene', 6, .3)
 			gone = flat(eye() - g).Magnitude > 9

@@ -410,7 +410,7 @@ function M:Step(dt)
  if self.final and (s=='Hunt' or s=='Search') then
   if self:_AllAboard() then
    if not self.boardAt then
-    self.boardAt=os.clock();self.boardFor=.55
+    self.boardAt=os.clock();self.boardFor=.55;self.model:SetAttribute('MF3StareAt',now())
     -- (R81) he was somewhere down the hall: then he comes out of the black right in front of the doors first, so that you do see him go
     local sill=self:_W(Vector3.new(0,-280,-10))
     if flat(self.pos-sill).Magnitude>32 or math.abs(self.pos.Y-sill.Y)>4 or not self:_Clear(sill+Vector3.new(0,4,0),self.pos+Vector3.new(0,4,0)) then
@@ -639,7 +639,7 @@ function M:Real(p,at)
   for _,c in crew do if spot and flat(c.pos-spot).Magnitude<14 then spot=nil end end
  end
  spot=spot or self:_PlaceFor(hallSpots(),26,crew,true)
- if not spot or not self:Appear(spot,.5) then return false end
+ if not spot or not self:Appear(spot,1.2) then return false end -- (he looks at you for a second first: time to run)
  self.reals=(self.reals or 0)+1;self.realNext=t+REAL_REST
  self.data.target=p;self.data.targetSince=t
  self:_WarnHall()
