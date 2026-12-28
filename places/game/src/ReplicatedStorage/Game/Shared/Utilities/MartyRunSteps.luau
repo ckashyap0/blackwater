@@ -24,6 +24,15 @@ local function walled(position)
 	local from = cam.CFrame.Position
 	return workspace:Raycast(from, position + Vector3.new(0, 2.5, 0) - from, rp) ~= nil
 end
+-- (R82, Ryan: 'improve his footstep thing') on Floor 3 (Steps.Full) a step has a weight and an end: the heel, the man on top of it, and the sole
+-- that comes down after it; on steel the plate gives
+local STEEL = { [Enum.Material.Metal] = true, [Enum.Material.DiamondPlate] = true, [Enum.Material.CorrodedMetal] = true }
+local function onSteel(position)
+	local me = game:GetService('Players').LocalPlayer
+	rp.FilterDescendantsInstances = me and me.Character and { me.Character, workspace.CurrentCamera } or { workspace.CurrentCamera }
+	local h = workspace:Raycast(position + Vector3.new(0, 1, 0), Vector3.new(0, -2.5, 0), rp)
+	return h ~= nil and STEEL[h.Material] == true
+end
 -- two contacts a run cycle; four on all fours
 function Steps.Contact(before, after, n) n = n or 2 return math.floor(before * n) ~= math.floor(after * n) end
 function Steps.Strike(position, right, phase, distance)
@@ -31,7 +40,9 @@ function Steps.Strike(position, right, phase, distance)
 	local side = math.floor(phase * 2) % 2 == 0 and -1 or 1
 	local at = holder(position + right * (.4 * side) + Vector3.new(0, .12, 0))
 	local v = (.34 + .5 * math.clamp(1 - distance / 80, 0, 1)) * random:NextNumber(.86, 1.06)
-	Noise.Step(at, v, (side < 0 and .95 or .9) * random:NextNumber(.96, 1.04), walled(position))
+	local rate, far = (side < 0 and .95 or .9) * random:NextNumber(.96, 1.04), walled(position)
+	Noise.Step(at, v, rate, far)
+	if Steps.Full then Noise.Tread(at, v, rate, far, onSteel(position)) end
 	return at
 end
 -- on all fours: the heel of a hand (light, quick), then a knee and the drag behind it; now and then a joint that should not bend so far
@@ -48,4 +59,4 @@ function Steps.Crawl(position, right, phase, distance)
 	if distance < 60 and os.clock() - lastJoint > 1.5 then lastJoint = os.clock() + random:NextNumber(0, .9) Noise.Play('Joints', at, .55, 1.05) end
 	return at
 end
-return table.freeze(Steps)
+return Steps

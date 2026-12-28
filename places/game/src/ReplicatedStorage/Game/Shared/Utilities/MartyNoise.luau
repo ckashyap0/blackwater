@@ -228,6 +228,12 @@ end
 -- far = there is a wall between you: the top is gone and the room is in it, so you can hear that he is not in here with you
 local FAR = { low = 3, mid = -3, high = -14, room = 1.3 }
 function M.Step(holder, vol, rate, far) voice(pick('step', 4), holder, vol, rate, 0, far and FAR or { low = 3 }) end
+-- the rest of a step (R82): his weight going into the floor, the sole after the heel, and the plate if he is on one
+function M.Tread(holder, vol, rate, far, steel)
+	voice(pick('limb', 6), holder, vol * .5, rate * .56, .012, far and FAR or { low = 8, mid = -4, high = -16 })
+	voice(pick('step', 4), holder, vol * .42, rate * 1.22, .085, far and FAR or { low = -3, high = 2 })
+	if steel then voice(pick('duct', 4), holder, vol * .16, rate * 1.5, .01, far and FAR or { low = -4, mid = 2, room = .7 }) end
+end
 function M.Palm(holder, vol, rate) voice(pick("palm", 3), holderOf(holder), vol, rate, 0, { low = 2, high = -2 }) end
 -- one limb of him coming down on a floor (hand = light and quick, else a knee), and the clothes dragged up behind it
 function M.Limb(holder, vol, hand, far)

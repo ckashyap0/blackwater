@@ -236,7 +236,7 @@ local help = { root = root, flat = flat, unit = unit, cam = cam, lookingAt = loo
 Ahead.Install(X, help)
 require(U.F3Moves).Install(X, help, Ahead.K) -- (R77) wall, water, pipe, floor, duct: every way of moving but running
 require(U.F3Fresh).Install(X, help, Ahead.K) -- (R79) seven that answer what you do
-local KEY = { Plank = true, Under = true, Drum = true, Chair = true, Rewind = true, Torch = true, Echo = true, Over = true, Twin = true,
+local KEY = { Plank = true, Under = true, Drum = true, Chair = true, Torch = true, Echo = true, Over = true, Twin = true,
 	 Runner = true, Valve = true, Ladder = true, Friend = true, Locker = true, Door = true, Pass = true, Peek = true, Beside = true, Ajar = true, Above = true, Bolt = true, Steam = true,
 	Slam = true, Wrap = true, Plunge = true, Swing = true, Flip = true, Spill = true, Lanes = true, Drift = true, Barrel = true, Turn = true }
 local LOUD = { Ladder = true, Door = true, Runner = true, Slam = true, Flip = true }
@@ -247,18 +247,21 @@ local LOUD = { Ladder = true, Door = true, Runner = true, Slam = true, Flip = tr
 local WILD = {
 	-- (R79, Ryan: 'when he's on the side of your screen it looks so bad'; 'when he crawls there are two of them, flickering') Peek, Beside, Drift, Lanes
 	-- and Spill no longer play. The one crawl of a run is the one he likes: round the side of the tank (Wrap)
-	run = { 'Pass', 'Wrap', 'Plunge', 'Swing', 'Flip', 'Barrel', 'Slam', 'Ajar', 'Above', 'Chair', 'Rewind', 'Twin', 'Echo', 'Torch', 'Drum', 'Plank', 'Under' },
+	run = { 'Pass', 'Wrap', 'Plunge', 'Swing', 'Flip', 'Barrel', 'Slam', 'Ajar', 'Above', 'Chair', 'Twin', 'Echo', 'Torch', 'Drum', 'Plank', 'Under' },
+	-- (R82, Ryan: 'the tape rewind needs to go') Rewind is out
 	work = { 'Over', 'Above', 'Plunge', 'Drum' },
 	still = { 'Over', 'Drum', 'Torch', 'Wrap', 'Plunge', 'Flip', 'Slam', 'Above', 'Plank', 'Under' },
 }
-local FRESH = { Plank = true, Under = true, Drum = true, Chair = true, Rewind = true, Torch = true, Echo = true, Over = true, Twin = true }
+local FRESH = { Plank = true, Under = true, Drum = true, Chair = true, Torch = true, Echo = true, Over = true, Twin = true }
 local HERE = { Wrap = true, Plunge = true, Swing = true, Flip = true, Spill = true, Slam = true, Ajar = true } -- they need one certain thing of the floor: when it is there they go first
-local KIND = { Plank = 'hide', Under = 'floor', Drum = 'thing', Chair = 'turn', Rewind = 'tape', Torch = 'hand', Echo = 'sound', Over = 'air', Twin = 'twin', Pass = 'run', Runner = 'run', Drift = 'fours', Wrap = 'fours', Spill = 'fours', Lanes = 'fours', Plunge = 'air', Swing = 'air', Turn = 'air', Slam = 'hit', Flip = 'hit', Friend = 'stand',
+local KIND = { Plank = 'hide', Under = 'floor', Drum = 'thing', Chair = 'turn', Torch = 'hand', Echo = 'sound', Over = 'air', Twin = 'twin', Pass = 'run', Runner = 'run', Drift = 'fours', Wrap = 'fours', Spill = 'fours', Lanes = 'fours', Plunge = 'air', Swing = 'air', Turn = 'air', Slam = 'hit', Flip = 'hit', Friend = 'stand',
 	Peek = 'hide', Ajar = 'hide', Beside = 'close', Ladder = 'close', Door = 'close', Locker = 'sound', Valve = 'sound', Above = 'sound', Bolt = 'thing', Steam = 'thing', Barrel = 'thing' }
 -- (R80, Ryan: 'reduce how often he just runs past you and use the more creative ones instead ... trigger the creative ones way more often')
 -- running past you (Pass) and running at you on the stair (Runner) each happen in about one run in three, and Pass only when nothing better
 -- fits. A creative one may come back once, somewhere else, a good while later: AGAIN seconds and at least four others in between
 local RUNS, AGAIN = .34, 170
+-- (R82, Ryan: 'I love the pipe climb and the chair one, use that as well') these go first when there is room for them, and may come back sooner
+local LOVED = { Swing = true, Chair = true, Drum = true }
 local LONG = { BW3DosingValve = true, BW3FanPrime = true, BW3F4Wheel = true } -- jobs long enough for somebody to walk up behind you
 
 ------------------------------------------------------------------ playing them
@@ -382,7 +385,7 @@ local function mayPlay(id, t)
 	local n = R.count[id]
 	if not n then return true end
 	local w = R.when[id]
-	return n < 2 and (FRESH[id] or HERE[id]) and KIND[id] ~= 'fours' and w ~= nil and t - w.at > AGAIN and (R.played or 0) - w.n >= 4
+	return n < 2 and (FRESH[id] or HERE[id]) and KIND[id] ~= 'fours' and w ~= nil and t - w.at > (LOVED[id] and 100 or AGAIN) and (R.played or 0) - w.n >= (LOVED[id] and 3 or 4)
 end
 -- (R75) one try a tenth of a second, so a search for the right spot never costs a frame
 function wild(floor, t)
@@ -407,7 +410,7 @@ function wild(floor, t)
 		if kind == 'still' and t - R.since < 5 then return false end
 		for _, p in R.last do if kind ~= 'work' and (p - r.Position).Magnitude < 24 then return false end end -- (never where the last ones were)
 		R.list = {}
-		for _, id in WILD[kind] do if mayPlay(id, t) and KIND[id] ~= R.kindWas and not (KIND[id] == 'fours' and R.crawled) and (id ~= 'Slam' or R.glass == 3) then table.insert(R.list, { id = id, k = R.rng:NextNumber() + (id == 'Pass' and -3 or R.count[id] and -1.2 or (id == 'Flip' or id == 'Ajar') and 1.3 or HERE[id] and .75 or FRESH[id] and .7 or 0) }) end end
+		for _, id in WILD[kind] do if mayPlay(id, t) and KIND[id] ~= R.kindWas and not (KIND[id] == 'fours' and R.crawled) and (id ~= 'Slam' or R.glass == 3) then table.insert(R.list, { id = id, k = R.rng:NextNumber() + (LOVED[id] and not R.count[id] and .7 or 0) + (id == 'Pass' and -3 or R.count[id] and (LOVED[id] and -.2 or -1.2) or (id == 'Flip' or id == 'Ajar') and 1.3 or HERE[id] and .75 or FRESH[id] and .7 or 0) }) end end
 		table.sort(R.list, function(a, b) return a.k > b.k end)
 	end
 	local e = table.remove(R.list, 1)
@@ -479,10 +482,10 @@ function M.Start(getFloor, scope)
 	scope:Add(RunService.RenderStepped:Connect(function(dt)
 		local floor = getFloor()
 		if not floor then
-			if R then R = nil Fear.Soft = nil Pulse.Clear() pcall(Fear.Clear) end
+			if R then R = nil RunSteps.Full = nil Fear.Soft = nil Pulse.Clear() pcall(Fear.Clear) end
 			return
 		end
-		Fear.Soft = true -- (R76) on this floor only a scream in your face is loud
+		RunSteps.Full = true Fear.Soft = true -- (R76) on this floor only a scream in your face is loud
 		pcall(Fear.Step, dt)
 		Fear.Quiet(.3) -- (Utilities.FearPulse is the heart here; no panting)
 		acc += dt

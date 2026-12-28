@@ -5,13 +5,13 @@
 --   Slam    the lab. He hits the window from the outside, sideways, at full speed. There is no floor out there. He drops out of sight
 --   Wrap    on all fours round the side of a bulk tank, up on the wall of it. The tank takes him away again
 --   Plunge  head first out of the dark over the hall into a filter bed that still has water in it
---   Swing   the concourse. Hand over hand along the pipe under the ceiling, at you, over you and behind you
+--   Swing   the concourse. Hand over hand along the pipe under the ceiling, at you. He stops, hangs by one hand and reaches down (R82). Then over you
 --   Flip    a length of the floor trench grate is thrown open in front of you. He looks up out of it, and pulls it shut
 --   Spill   the cover of a crawl duct swings up. He pours out of it head first, down the wall and off along the floor
 --   Lanes   the lamps dip three times: on the wall, on the ceiling, on the other wall. He never stops moving
 --   Drift   round a corner on all fours, far too fast. He slides, one hand down, and is gone the other way
 --   Barrel  a drum rolls out of the dark across your way. Nobody comes after it
---   Turn    you look back. He was right behind you. He goes straight up
+--   Turn    you look back. He was right behind you, smiling. He goes straight up (R82: his mouth stays shut)
 -- PLACES are authored space (the lift dock at 0,-280,-8); c.off carries them to this copy of the floor.
 -- SAFETY: at most two darks a second, no white flash, the camera is never moved, no wounds. Everything that opens is put back.
 local Players = game:GetService('Players')
@@ -334,21 +334,34 @@ function M.Install(X: any, H: any, K: any)
 		local last, holds = -1, math.min(9, math.floor((s > 0 and p.x1 - x0 or x0 - p.x0) / 4.6))
 		local shown = false
 		local function hold(k: number): Vector3 return V(x0 + s * step * k, p.y + p.r * .6, p.z) + c.off end
-		if not run(c, T * holds, function(a)
-			local k = math.floor(a / T)
-			local u = a / T - k
+		-- (R82, Ryan: 'I love the pipe climb') short of you he stops. He hangs there by one hand, and the other comes down for you
+		local clk, held, w, HOLD = 0, 0, 0, 1.35
+		local PK = math.clamp(holds - 4, 2, 5)
+		if not run(c, T * holds + HOLD + 1, function(a, dt)
+			local stop = held < HOLD and clk / T >= PK + .5
+			if stop then
+				if held == 0 then jolt(1) Fear.Duck(1.4, .05) Noise.Play('Joints', hold(PK) - UP * 2, .8) end
+				held += dt
+			else clk += dt * (held > 0 and 1.3 or 1) end
+			w += ((stop and 1 or 0) - w) * (1 - math.exp(-dt * (stop and 8 or 16)))
+			if clk >= T * holds then return true end
+			local k = math.floor(clk / T)
+			local u = clk / T - k
 			if k ~= last then
 				last = k
 				metal(hold(k), .34, 1.25 + .1 * (k % 2), 9) Noise.Limb(hold(k), .5, true)
 			end
-			local th = -A * math.cos(u * math.pi)
+			local th = -A * math.cos(u * math.pi) + w * math.rad(5) * math.sin(held * 4.6) * math.exp(-held * .8)
 			local up = (UP * math.cos(th) - dir * math.sin(th)).Unit
 			local look = (dir * math.cos(th) + UP * math.sin(th)).Unit
 			local on, free = k % 2 == 0 and 'Right' or 'Left', k % 2 == 0 and 'Left' or 'Right'
-			him:Run(.2 + (k + u) * .5):Blend('S1', .45):Place(rotOf(look, up) + (hold(k) - up * L))
+			him:Run(.2 + (k + u) * .5):Blend('S1', .45 + .5 * w):Place(rotOf(look, up) + (hold(k) - up * L))
 			him:Arm(on, hold(k), -dir, UP, 1, -dir)
-			him:Arm(free, hold(k - 1):Lerp(hold(k + 1), smoother(u)) - UP * (1.7 * math.sin(u * math.pi)), -dir, UP, 1, -dir)
-			him:Look(eye(), 1, 85):Face({ stare = 1, grin = .7 }, 1)
+			local chest = him:World(free .. 'UpperArm').Position
+			local down = chest + unit(flat(eye() - chest)) * 2.1 - UP * 1.7
+			local at = (hold(k - 1):Lerp(hold(k + 1), smoother(u)) - UP * (1.7 * math.sin(u * math.pi))):Lerp(down, w)
+			him:Arm(free, at, (-dir):Lerp(-UP, w * .6).Unit, UP:Lerp((eye() - chest).Unit, w).Unit, 1, (-dir):Lerp(-UP, w * .9).Unit)
+			him:Look(eye(), 1, 85, 40 * w):Face({ stare = 1, grin = .7 + .5 * w }, 1)
 			if not shown then shown = true him:Show() end
 			c:lit(him)
 			Pulse.Near('scene', 14, .3) Pulse.From(him.at.Position, .3)
@@ -695,7 +708,7 @@ function M.Install(X: any, H: any, K: any)
 		local p = here()
 		if not q or not p or not inHall(q) then return nil end
 		local look = unit(cam().CFrame.LookVector)
-		for _, far in { 8, 10, 7 } do for _, deg in { 0, 14, -14 } do
+		for _, far in { 6.5, 8, 10 } do for _, deg in { 0, 14, -14 } do
 			local g = Gone.Clear(p + dirAt(look, deg) * far, p.Y, true)
 			if g and sees(eye(), g + V(0, 4, 0)) and H.ray(g + V(0, 3, 0), V(0, 34, 0)) == nil then return g end
 		end end
@@ -712,11 +725,20 @@ function M.Install(X: any, H: any, K: any)
 		local to = unit(r.Position - g)
 		-- caught with one hand already out, his weight still coming forward
 		him:Run(.3) him:Place(rotOf(to, UP) * CFrame.Angles(math.rad(-9), 0, 0) + g)
-		him:Look(eye(), 1, 60):Arm('Right', him:World('RightUpperArm').Position + to * 3 + V(0, .3, 0), UP, to, 1, -UP):Face({ stare = 1 }, 1):Show()
+		him:Look(eye(), 1, 60):Arm('Right', him:World('RightUpperArm').Position + to * 3 + V(0, .3, 0), UP, to, 1, -UP):Face({ stare = 1, grin = 1 }, 1):Show()
 		c:lit(him) jolt(1)
-		Noise.Play('Inhale', g + V(0, 5, 0), .9)
+		Fear.Duck(1.6, .04)
+		-- (R82, Ryan: 'I don't like that he opens his mouth when he's behind, just have him smile') he does not make a sound. The hand comes down,
+		-- his head goes over, and the smile goes on getting wider
+		local at0, kept0 = him.at, him:Keep()
+		if not run(c, .85, function(a)
+			local u = smoother((a - .15) / .6)
+			him:Pose('S2'):From(kept0, u):Place(at0:Lerp(rotOf(to, UP) + g + to * .4, u)):Look(eye(), 1, 60, 20 * u):Face({ stare = 1, grin = 1 + .25 * u }, 1)
+			c:lit(him) Pulse.Near('scene', 6, .3)
+			return false
+		end) then return false end
 		local from = him:Keep()
-		if not run(c, .2, function(a) him:Pose('Compress'):From(from, smooth(a / .16)):Place(rotOf(to, UP) + g + to * .6 * smooth(a / .2)):Look(eye(), 1, 70):Face({ stare = 1, grin = .6 }, 1) c:lit(him) return false end) then return false end
+		if not run(c, .2, function(a) him:Pose('Compress'):From(from, smooth(a / .16)):Place(rotOf(to, UP) + g + to * (.4 + .2 * smooth(a / .2))):Look(eye(), 1, 70):Face({ stare = 1, grin = 1.2 }, 1) c:lit(him) return false end) then return false end
 		-- and straight up
 		local kept, y, v = him:Keep(), 0, 46
 		Fear.Cue('whoosh', { at = g + V(0, 8, 0), vol = .9, speed = 1.05, near = 9, life = 1.2, muffle = false, attack = .06 })
@@ -724,7 +746,7 @@ function M.Install(X: any, H: any, K: any)
 			v += 40 * dt y += v * dt
 			him:Pose('D1'):From(kept, smooth(a / .12)):Place(rotOf(to, UP) + g + to * .6 + V(0, y, 0))
 			for _, k in { -1, 1 } do him:Arm(k == 1 and 'Right' or 'Left', him:World('Head').Position + V(0, 2.6, 0) + him.at.RightVector * (.5 * k), him.at.RightVector * k, UP, smooth(a / .1), him.at.LookVector) end
-			him:Look(eye(), 1, 80):Face({ stare = 1 }, 1)
+			him:Look(eye(), 1, 80):Face({ stare = 1, grin = 1.2 }, 1)
 			c:lit(him) him.lamp.Brightness = 1.9 * (1 - smooth((y - 8) / 18))
 			return y > 33
 		end) then return false end
