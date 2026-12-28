@@ -190,6 +190,7 @@ function C:clean()
 	table.clear(self.made)
 end
 local FACE = { roar = 1, stare = .5 }
+local smooth_ = F.Smooth
 -- his head at arm's length in the middle of your view, a seconds in
 local function pin(him, a, sec)
 	local cf = cam().CFrame
@@ -215,6 +216,61 @@ function C:face(him, sec, id)
 	while os.clock() - t < .8 do if not self:ok() then return false end self:shade(1 - F.Smooth((os.clock() - t) / .8)) RunService.RenderStepped:Wait() end
 	return true -- (R76: and then nothing. The quiet after it is his)
 end
+-- (R83, Ryan: 'make sure every scare is on the player's feet: frightened') THE SAME SCARE, AND THIS TIME IT DOES NOT STOP. Any scene that has him in
+-- front of you may end like this instead: a breath of silence, and he is at your face from where he is, smiling, both hands up. You cannot tell
+-- beforehand which it will be, so none of them is safe to stand and watch. Your view is never moved; one dark at the end of it
+function C:hot(p)
+	if M.Hot ~= nil then return M.Hot end -- (tests)
+	if M.Test then return false end
+	if not R or R.floor ~= self.floor then return false end
+	local t = os.clock()
+	if t - (R.rushAt or -999) < 75 or (R.played or 0) < 1 or R.rng:NextNumber() > p then return false end
+	R.rushAt = t
+	return true
+end
+function C:rush(him, dark)
+	local head0 = him:Head().Position
+	if not M.Room() or not sees(cam().CFrame.Position, head0) then self:gone(him) return self:wait(.3) or true end
+	self.loud = true
+	Fear.Duck(1.1, .02)
+	local from, rot0 = him:Keep(), him.at.Rotation
+	him:From(from, 0)
+	if not self:wait(.16) then return false end
+	local T = math.clamp((cam().CFrame.Position - head0).Magnitude / 42, .24, .55)
+	Fear.Cue('whoosh', { at = head0, vol = 1.5, speed = 1.1, near = 14, life = 1.2, muffle = false, attack = .04 })
+	local t0, seed, hit = os.clock(), math.random() * 99, false
+	while true do
+		if not self:ok() then return false end
+		local a = os.clock() - t0
+		if a > T + .62 then break end
+		local cf = cam().CFrame
+		local u = math.clamp(a / T, 0, 1) u = u * u * (1.6 - .6 * u) -- (he is fastest when he gets to you)
+		local after = math.max(0, a - T)
+		local into = smooth_(a / (T * .8))
+		local j = .045 * smooth_(after / .08)
+		local aim = cf.Position + cf.LookVector * (2.05 - .4 * smooth_(after / .6)) + V(math.noise(a * 23, seed) * j * 2, -.06 + math.noise(a * 27, seed + 4) * j * 2, 0)
+		local rot = CFrame.lookAlong(Vector3.zero, -cf.LookVector, cf.UpVector) * CFrame.Angles(0, 0, math.rad(16 * smooth_(after / .5)))
+		him:Run(.2 + a * 1.9):From(from, smooth_(a / .14)):PlaceHead(head0:Lerp(aim, u), rot0:Lerp(rot, into))
+		for _, s in { -1, 1 } do
+			local on = smooth_((a - T * (s > 0 and .45 or .6)) / (T * .45))
+			if on > 0 then him:Arm(s == 1 and 'Left' or 'Right', cf.Position + cf.LookVector * (1.25 - .2 * smooth_(after / .5)) + cf.RightVector * (s * .74) + cf.UpVector * (.1 * s - .12), -cf.UpVector + cf.RightVector * s, cf.UpVector * .8 - cf.LookVector * .45, on, -cf.LookVector) end
+		end
+		him:Face({ stare = 1, grin = 1 + .3 * into }, 1)
+		him.lamp.Range = 6 + 4 * (1 - into) him.lamp.Brightness = 2
+		him.light.CFrame = CFrame.new(him:Head().Position:Lerp(cf.Position + cf.LookVector * .4 + V(.35, .4, 0), into))
+		if a >= T * .92 and not hit then hit = true Noise.Hit(nil, 1, 'rush') Pulse.Kick(1.2) end
+		RunService.RenderStepped:Wait()
+	end
+	self:shade(1)
+	self:gone(him, true)
+	if dark then dark() end
+	if not self:wait(.45 + math.random() * .5) then return false end
+	Noise.Play('Breath', cam().CFrame * V(math.random() < .5 and -.8 or .8, 0, 1), .9, .8) -- (still there, somewhere behind you, in the dark)
+	if not self:wait(.5) then return false end
+	local t = os.clock()
+	while os.clock() - t < .8 do if not self:ok() then return false end self:shade(1 - F.Smooth((os.clock() - t) / .8)) RunService.RenderStepped:Wait() end
+	return true
+end
 -- (R75) he leaves: at a sprint, behind the nearest thing that hides him. Nowhere to go: the light fails for one breath and he is not there
 function C:vanish(him)
 	Pulse.Kick(.7)
@@ -236,7 +292,7 @@ local help = { root = root, flat = flat, unit = unit, cam = cam, lookingAt = loo
 Ahead.Install(X, help)
 require(U.F3Moves).Install(X, help, Ahead.K) -- (R77) wall, water, pipe, floor, duct: every way of moving but running
 require(U.F3Fresh).Install(X, help, Ahead.K) -- (R79) seven that answer what you do
-local KEY = { Plank = true, Under = true, Drum = true, Chair = true, Torch = true, Echo = true, Over = true, Twin = true,
+local KEY = { Plank = true, Grip = true, Under = true, Drum = true, Chair = true, Torch = true, Echo = true, Over = true, Twin = true,
 	 Runner = true, Valve = true, Ladder = true, Friend = true, Locker = true, Door = true, Pass = true, Peek = true, Beside = true, Ajar = true, Above = true, Bolt = true, Steam = true,
 	Slam = true, Wrap = true, Plunge = true, Swing = true, Flip = true, Spill = true, Lanes = true, Drift = true, Barrel = true, Turn = true }
 local LOUD = { Ladder = true, Door = true, Runner = true, Slam = true, Flip = true }
@@ -247,14 +303,14 @@ local LOUD = { Ladder = true, Door = true, Runner = true, Slam = true, Flip = tr
 local WILD = {
 	-- (R79, Ryan: 'when he's on the side of your screen it looks so bad'; 'when he crawls there are two of them, flickering') Peek, Beside, Drift, Lanes
 	-- and Spill no longer play. The one crawl of a run is the one he likes: round the side of the tank (Wrap)
-	run = { 'Pass', 'Wrap', 'Plunge', 'Swing', 'Flip', 'Barrel', 'Slam', 'Ajar', 'Above', 'Chair', 'Twin', 'Echo', 'Torch', 'Drum', 'Plank', 'Under' },
+	run = { 'Pass', 'Wrap', 'Plunge', 'Swing', 'Flip', 'Barrel', 'Slam', 'Ajar', 'Above', 'Chair', 'Twin', 'Echo', 'Torch', 'Drum', 'Plank', 'Under', 'Grip' },
 	-- (R82, Ryan: 'the tape rewind needs to go') Rewind is out
 	work = { 'Over', 'Above', 'Plunge', 'Drum' },
-	still = { 'Over', 'Drum', 'Torch', 'Wrap', 'Plunge', 'Flip', 'Slam', 'Above', 'Plank', 'Under' },
+	still = { 'Over', 'Drum', 'Torch', 'Wrap', 'Plunge', 'Flip', 'Slam', 'Above', 'Plank', 'Under', 'Grip' },
 }
-local FRESH = { Plank = true, Under = true, Drum = true, Chair = true, Torch = true, Echo = true, Over = true, Twin = true }
+local FRESH = { Plank = true, Grip = true, Under = true, Drum = true, Chair = true, Torch = true, Echo = true, Over = true, Twin = true }
 local HERE = { Wrap = true, Plunge = true, Swing = true, Flip = true, Spill = true, Slam = true, Ajar = true } -- they need one certain thing of the floor: when it is there they go first
-local KIND = { Plank = 'hide', Under = 'floor', Drum = 'thing', Chair = 'turn', Torch = 'hand', Echo = 'sound', Over = 'air', Twin = 'twin', Pass = 'run', Runner = 'run', Drift = 'fours', Wrap = 'fours', Spill = 'fours', Lanes = 'fours', Plunge = 'air', Swing = 'air', Turn = 'air', Slam = 'hit', Flip = 'hit', Friend = 'stand',
+local KIND = { Plank = 'hide', Grip = 'trace', Under = 'floor', Drum = 'thing', Chair = 'turn', Torch = 'hand', Echo = 'sound', Over = 'air', Twin = 'twin', Pass = 'run', Runner = 'run', Drift = 'fours', Wrap = 'fours', Spill = 'fours', Lanes = 'fours', Plunge = 'air', Swing = 'air', Turn = 'air', Slam = 'hit', Flip = 'hit', Friend = 'stand',
 	Peek = 'hide', Ajar = 'hide', Beside = 'close', Ladder = 'close', Door = 'close', Locker = 'sound', Valve = 'sound', Above = 'sound', Bolt = 'thing', Steam = 'thing', Barrel = 'thing' }
 -- (R80, Ryan: 'reduce how often he just runs past you and use the more creative ones instead ... trigger the creative ones way more often')
 -- running past you (Pass) and running at you on the stair (Runner) each happen in about one run in three, and Pass only when nothing better
@@ -281,7 +337,7 @@ local function play(floor,id,a,b,debugRun,pre)
 	task.spawn(function()
 		local ok, res = pcall(X[id], c, a, b)
 		c.dead = true
-		Pace.Finish(token,ok and res,LOUD[id])
+		Pace.Finish(token,ok and res,LOUD[id] or c.loud)
 		c:clean()
 		if not (ok and res) then require(U.F3Mono).Off(.4) end
 		if not ok then warn('[ElevatorHorror] F3 scene ' .. id .. ': ' .. tostring(res)) end

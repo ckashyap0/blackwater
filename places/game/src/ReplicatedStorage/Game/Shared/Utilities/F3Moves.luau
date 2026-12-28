@@ -124,7 +124,7 @@ function M.Install(X: any, H: any, K: any)
 				local hand = him:Head().Position + cf.RightVector * (1.5 * k) + cf.UpVector * (k == 1 and .7 or -.9)
 				him:Arm(k == 1 and 'Right' or 'Left', V(hand.X, hand.Y, at.Z - .22), cf.RightVector * k, (cf.UpVector + cf.RightVector * k * .4).Unit, smooth(a / .06), IN)
 			end
-			him:Look(eye(), .5 * smooth(a / .12), 42):Face({ stare = 1, roar = .35 }, 1)
+			him:Look(eye(), .5 * smooth(a / .12), 42):Face({ stare = 1, grin = 1.2 }, 1)
 			light(2.6)
 		end
 		if not run(c, .42, function(a, dt) slid += 2.6 * a * dt * 3 flatOn(a, -slid) return false end) then return false end
@@ -167,24 +167,32 @@ function M.Install(X: any, H: any, K: any)
 		local s = coin()
 		local to = flat(eye() - p)
 		local mid = math.atan2(to.Z, to.X)
-		local arc, T, R = math.rad(118), 1.15, M.TankRadius -- (R79: he starts behind it and he goes on round it until it hides all of him)
+		local arc, T, R = math.rad(118), 1.45, M.TankRadius -- (R79: he starts behind it and he goes on round it until it hides all of him)
 		local phase, was, shown = 0, nil, false
 		for k = 0, 2 do RunSteps.Crawl(p - to.Unit * R + V(0, 6, 0), UP, k * .25, 22) if not c:wait(.1) then return false end end
-		if not run(c, T * 1.7, function(a)
-			local u = a / T
+		-- (R83) half way round, in the middle of your light, he stops dead. Only his head goes on turning, until it has found you
+		local clk, held, drive = 0, 0, 1
+		if not run(c, T * 1.7 + 1.6, function(a, dt)
+			local stop = clk / T > .47 and held < .95
+			if stop then held += dt end
+			drive += ((stop and 0 or 1) - drive) * (1 - math.exp(-dt * (stop and 16 or 9)))
+			clk += dt * drive * (held >= .95 and 1.35 or 1)
+			local still = smooth(held / .3) * (1 - smooth((clk / T - .52) / .1))
+			local u = clk / T
 			local w = mid + s * arc * (2 * u - 1)
 			-- (behind it as you stand NOW: you may have walked round it a little)
 			local mine = flat(eye() - p)
 			if u > .6 and math.cos(w - math.atan2(mine.Z, mine.X)) < -.4 then return true end
 			local n = V(math.cos(w), 0, math.sin(w))
 			local at = p + n * R + V(0, 4.5 + 5 * smoother(u) + .5 * math.sin(u * 9), 0)
-			local look = was and (at - was).Magnitude > 1e-3 and (at - was).Unit or V(-n.Z * s, 0, n.X * s)
-			look = (look - n * look:Dot(n)).Unit
+			-- (the way he is going, worked out, not measured: measured it shook)
+			local look = (V(-n.Z * s, 0, n.X * s) * (R * 2 * arc) + UP * (30 * (u * (1 - u)) ^ 2 * 5 + 4.5 * math.cos(u * 9))).Unit
 			local b = phase
 			if was then phase += (at - was).Magnitude / (F.Stride or 2.65) / 1.5 end
 			was = at
 			crawl(him, phase, at, look, n)
-			him:Look(eye(), 1, 75):Face({ stare = 1, grin = .5 }, 1)
+			him:Look(eye(), 1, 75, 40 * still):Face({ stare = 1, grin = .5 + .7 * still }, 1)
+			if still > .3 and not c.found2 then c.found2 = true jolt(1) Noise.Play('Joints', him:Head().Position, .8) end
 			if not shown then shown = true him:Show() end
 			c:lit(him) steps(b, phase, him, at)
 			Pulse.Near('scene', 16, .3) Pulse.From(at, .3)
@@ -296,7 +304,7 @@ function M.Install(X: any, H: any, K: any)
 		end) then return false end
 		-- his light stays on what he left behind
 		if not run(c, 1.5, function(a)
-			him:PlaceHead(p + V(0, -14, 0), rotOf(toYou, -UP))
+			h -= 9 * math.exp(-a * 4) * .016 him:PlaceHead(p + V(0, h, 0), rotOf(toYou, -UP) * CFrame.Angles(math.rad(8), 0, 0) * CFrame.Angles(0, spin * 1, 0))
 			him.light.CFrame = CFrame.new(p + toYou * 3 + V(0, 3.5, 0)) him.lamp.Brightness = 2.4 * (1 - smooth((a - .5) / 1))
 			return false
 		end) then return false end
@@ -328,15 +336,15 @@ function M.Install(X: any, H: any, K: any)
 		local him = c:man('S1')
 		if not him then return false end
 		him.lamp.Range = 12 him.lamp.Brightness = 0
-		local x0, step, T = q.X - s * 31, 4.6, .24
+		local x0, step, T = q.X - s * 31, 3.7, .235
 		local dir = V(s, 0, 0)
-		local L, A = 7.9, math.rad(27)
-		local last, holds = -1, math.min(9, math.floor((s > 0 and p.x1 - x0 or x0 - p.x0) / 4.6))
+		local L = 7.9
+		local last, holds = -1, math.min(11, math.floor((s > 0 and p.x1 - x0 or x0 - p.x0) / 3.7))
 		local shown = false
 		local function hold(k: number): Vector3 return V(x0 + s * step * k, p.y + p.r * .6, p.z) + c.off end
 		-- (R82, Ryan: 'I love the pipe climb') short of you he stops. He hangs there by one hand, and the other comes down for you
 		local clk, held, w, HOLD = 0, 0, 0, 1.35
-		local PK = math.clamp(holds - 4, 2, 5)
+		local PK = math.clamp(holds - 4, 2, 6)
 		if not run(c, T * holds + HOLD + 1, function(a, dt)
 			local stop = held < HOLD and clk / T >= PK + .5
 			if stop then
@@ -345,17 +353,24 @@ function M.Install(X: any, H: any, K: any)
 			else clk += dt * (held > 0 and 1.3 or 1) end
 			w += ((stop and 1 or 0) - w) * (1 - math.exp(-dt * (stop and 8 or 16)))
 			if clk >= T * holds then return true end
+			if held >= HOLD and not c.asked then c.asked = true if c:hot(.45) then c.rushed = true return true end end -- (or he does not go over you at all)
 			local k = math.floor(clk / T)
 			local u = clk / T - k
 			if k ~= last then
 				last = k
 				metal(hold(k), .34, 1.25 + .1 * (k % 2), 9) Noise.Limb(hold(k), .5, true)
 			end
-			local th = -A * math.cos(u * math.pi) + w * math.rad(5) * math.sin(held * 4.6) * math.exp(-held * .8)
+			-- (R83, Ryan: 'fix un-smooth movement') he used to swing from one hand to the next like a clock hand that is put back at every tick: the
+			-- whole of him jumped three studs. Now his weight goes along the pipe without a break, sinks between the hands and comes up to each new
+			-- hold, his legs swing after it, and his shoulders turn so that the arm that is reaching is the one in front
+			local tau = 2 * math.pi * u
+			local th = math.rad(11) * math.sin(tau - .7) * (1 - w) + w * math.rad(5) * math.sin(held * 4.6) * math.exp(-held * .8)
 			local up = (UP * math.cos(th) - dir * math.sin(th)).Unit
-			local look = (dir * math.cos(th) + UP * math.sin(th)).Unit
 			local on, free = k % 2 == 0 and 'Right' or 'Left', k % 2 == 0 and 'Left' or 'Right'
-			him:Run(.2 + (k + u) * .5):Blend('S1', .45 + .5 * w):Place(rotOf(look, up) + (hold(k) - up * L))
+			local turn = math.rad(44) * math.cos(math.pi * u) * (on == 'Right' and 1 or -1) * (1 - w)
+			local look = CFrame.fromAxisAngle(up, turn):VectorToWorldSpace((dir * math.cos(th) + UP * math.sin(th)).Unit)
+			local mid = hold(k) + dir * (step * (u - .5)) + UP * (.24 * (1 + math.cos(tau)) - .1)
+			him:Run(.2 + (k + u) * .5):Blend('S1', .55 + .4 * w):Place(rotOf(look, up) + (mid - UP * .3 - up * (L - .3)))
 			him:Arm(on, hold(k), -dir, UP, 1, -dir)
 			local chest = him:World(free .. 'UpperArm').Position
 			local down = chest + unit(flat(eye() - chest)) * 2.1 - UP * 1.7
@@ -369,6 +384,7 @@ function M.Install(X: any, H: any, K: any)
 			if k == 2 and not c.kicked then c.kicked = true jolt(.7) end
 			return false
 		end) then return false end
+		if c.rushed then return c:rush(him) end
 		c:gone(him, nil, 'crawl') -- (behind you by now; if you turned with him, he lets go and is off along the floor)
 		return true
 	end
@@ -740,12 +756,13 @@ function M.Install(X: any, H: any, K: any)
 		local from = him:Keep()
 		if not run(c, .2, function(a) him:Pose('Compress'):From(from, smooth(a / .16)):Place(rotOf(to, UP) + g + to * (.4 + .2 * smooth(a / .2))):Look(eye(), 1, 70):Face({ stare = 1, grin = 1.2 }, 1) c:lit(him) return false end) then return false end
 		-- and straight up
-		local kept, y, v = him:Keep(), 0, 46
+		if c:hot(.4) then return c:rush(him) end
+		local kept, y, v = him:Keep(), 0, 5
 		Fear.Cue('whoosh', { at = g + V(0, 8, 0), vol = .9, speed = 1.05, near = 9, life = 1.2, muffle = false, attack = .06 })
 		if not run(c, .75, function(a, dt)
-			v += 40 * dt y += v * dt
-			him:Pose('D1'):From(kept, smooth(a / .12)):Place(rotOf(to, UP) + g + to * .6 + V(0, y, 0))
-			for _, k in { -1, 1 } do him:Arm(k == 1 and 'Right' or 'Left', him:World('Head').Position + V(0, 2.6, 0) + him.at.RightVector * (.5 * k), him.at.RightVector * k, UP, smooth(a / .1), him.at.LookVector) end
+			v = math.min(62, v + 330 * dt) y += v * dt -- (his legs throw him: it starts from nothing)
+			him:Pose('D1'):From(kept, smooth(a / .22)):Place(rotOf(to, UP) + g + to * .6 + V(0, y, 0))
+			for _, k in { -1, 1 } do him:Arm(k == 1 and 'Right' or 'Left', him:World('Head').Position + V(0, 2.6, 0) + him.at.RightVector * (.5 * k), him.at.RightVector * k, UP, smooth(a / .26), him.at.LookVector) end
 			him:Look(eye(), 1, 80):Face({ stare = 1, grin = 1.2 }, 1)
 			c:lit(him) him.lamp.Brightness = 1.9 * (1 - smooth((y - 8) / 18))
 			return y > 33

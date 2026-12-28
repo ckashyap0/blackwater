@@ -74,10 +74,7 @@ function C:PlaceHead(point, rot)
 	return self:Place(self.at + (point - self:Head().Position))
 end
 function C:Cycle(prefix, phase)
-	local n = M.Frames
-	local f = (phase % 1) * n
-	local i = math.floor(f)
-	return self:Mix(prefix .. (i % n + 1), prefix .. ((i + 1) % n + 1), f - i)
+	return self:Crawl(prefix, phase)
 end
 -- one moment of the sprint: a smooth curve through the four keys round it, so no limb jolts from key to key
 local function curve(tf, set, n, phase, put)
@@ -92,6 +89,12 @@ local function curve(tf, set, n, phase, put)
 		local q1, q2, q3 = p1:Lerp(c1, u), c1:Lerp(c2, u), c2:Lerp(p2, u)
 		put(name, q1:Lerp(q2, u):Lerp(q2:Lerp(q3, u), u))
 	end
+end
+-- (R83, Ryan: 'fix un-smooth movement') on all fours he went from key to key in straight lines, so every limb had a corner in its path at each key
+function C:Crawl(set, phase)
+	self.lift = nil
+	curve(self.a.tf, set, M.Frames, phase, function(n, t) local b = self.bones[n] if b then b.Transform = t end end)
+	return self
 end
 function M.RunPose(tf, phase, put) curve(tf, 'R', F4.RunFrames, phase, put) end
 -- (R80, Ryan: 'his movement is very rigid ... it needs to match Floor 4's smoothness') THE BODY ROUND THE LEGS. The keys were made to have all of

@@ -7,6 +7,7 @@
 --   Echo    your own steps, and one more every time you stop. Turn round: he is there, caught in the middle of a step (R82)
 --   Over    a face comes down upside down where your hands are busy. It waits until you look. Then it learns to smile. Then it goes back up
 --   Plank   four fingers come round a corner. Then he hangs out sideways by them, further than anybody could, and smiles (R82)
+--   Grip    a hand is round a corner. Only that (R83)
 --   Under   he walks at you, and goes on walking, down a stair that is not there, into the concrete
 --   Twin    a man down the hall does exactly what you do. You stop. He stops. Then he goes on without you
 -- What makes a smile wrong (research note in tasks/): the eyes do not take part, it comes too late, it goes on too long, and it is for you only.
@@ -76,6 +77,7 @@ local function ink(c, things, at, sec, set)
 	Fear.Cue('whomp', { at = at, vol = 1.1, speed = .62, exact = true, near = 6, far = 80, life = .9, fadeAfter = .25, fadeTime = .2 })
 	return true
 end
+M.Tuck = 5 -- (degrees each arm is turned in towards the body)
 M.Crown = 1.08 -- (from the bone in his neck to the top of his hair)
 function M.Install(X, H, K)
 	local root, flat, unit, cam, lookingAt, sees = H.root, H.flat, H.unit, H.cam, H.lookingAt, H.sees
@@ -214,7 +216,7 @@ function M.Install(X, H, K)
 		-- (R82, Ryan: 'I love the chair one, use that as well') the second time in a run it comes empty. It turns once, and then it is not
 		M.Chairs = (M.Chairs or 0) + 1
 		local empty = M.Chairs % 2 == 0
-		local held = 0
+		local held, held0 = 0, nil
 		local pts = { a, mid, b }
 		local L1, L2 = flat(mid - a).Magnitude, flat(b - mid).Magnitude
 		local spin, w = math.random() * 6, 5.2 * coin()
@@ -248,8 +250,14 @@ function M.Install(X, H, K)
 				held += dt v = 0
 				local t = unit(flat(eye() - q.Position))
 				local d = (math.atan2(-t.X, -t.Z) - spin + math.pi) % (2 * math.pi) - math.pi
-				spin += d * (1 - math.exp(-dt * 13))
-				if held >= 1.05 then v = 9 metal(q.Position, .7, 1.7, 12) end
+				-- (R83: it turns to you on its own weight and rocks once; it used to snap round)
+				held0 = held0 or w
+				held0 += (math.clamp(d * 9, -10, 10) - held0) * (1 - math.exp(-dt * 11))
+				spin += held0 * dt
+				if held >= 1.05 then
+					if c:hot(.45) then c.rushed = true return true end
+					v = 2 metal(q.Position, .7, 1.7, 12)
+				end
 				put() Pulse.Near('scene', 8, .3)
 				if not c.kicked then c.kicked = true jolt(.9) end
 				return false
@@ -263,6 +271,7 @@ function M.Install(X, H, K)
 			return x >= L1 + L2
 		end)
 		if not ok then return false end
+		if c.rushed then return c:rush(him, function() q.Parent = nil end) end
 		c:gone(him, Gone.Unseen(him))
 		return true
 	end
@@ -477,6 +486,7 @@ function M.Install(X, H, K)
 				Pulse.Near('scene', 8, .3)
 				return seen > 1.9 or flat(eye() - g).Magnitude < 4.5
 			end) then return false end
+			if first and c:hot(.4) then return c:rush(him) end
 			if first and not Gone.Unseen(him) then
 				-- gone, between one moment and the next. And then one more step. Behind you
 				local fx = GFX.Vanish(him, { len = .32 })
@@ -535,7 +545,12 @@ function M.Install(X, H, K)
 		local y, near = 6.4, 0
 		local function put(t, look)
 			local p = at + to * near + V(0, y, 0) + V(-to.Z, 0, to.X) * (.07 * math.sin(t * 1.3 + sway))
-			him:Pose('S1'):PlaceHead(p, rotOf(to, -UP) * CFrame.Angles(0, 0, math.rad(2.5 * math.sin(t * 1.3 + sway))))
+			him:Pose('S1')
+			-- (R83, Ryan: 'don't have his arms out, also fix his shoulders') both arms straight down his sides, both shoulders level: he hangs there as
+			-- stiff as something in a cupboard. (S1 stands a little crooked, and upside down that was all you saw)
+			for _, n in { 'UpperTorso', 'LowerTorso', 'LeftUpperArm', 'LeftLowerArm', 'LeftHand', 'RightUpperArm', 'RightLowerArm', 'RightHand' } do local b = him.bones[n] if b then b.Transform = CFrame.identity end end
+			him:Turn('LeftUpperArm', 'Z', M.Tuck):Turn('RightUpperArm', 'Z', -M.Tuck)
+			him:PlaceHead(p, rotOf(to, -UP) * CFrame.Angles(0, 0, math.rad(2.5 * math.sin(t * 1.3 + sway))))
 			him:Look(eye(), look, 55)
 			him.light.CFrame = CFrame.new(p + to * 1.5 + V(-to.Z, 0, to.X) * 1.1 + V(0, -1.2, 0)) -- (from under him and to one side: half of the face stays dark)
 		end
@@ -561,6 +576,7 @@ function M.Install(X, H, K)
 				return flat(eye() - at).Magnitude > 9
 			end) then return false end
 		end
+		if seen > .3 and c:hot(.35) then return c:rush(him) end
 		Noise.Play('Joints', him:Head().Position, .8)
 		local g = seen > .3 and 1.25 or 0
 		if not run(c, .34, function(a) y = 8.5 * (a / .34) ^ 2 put(os.clock() - t0, 1) him:Face({ stare = 1, grin = g }, 1) him.lamp.Brightness = .8 * (1 - smooth(a / .28)) return false end) then return false end
@@ -661,6 +677,7 @@ function M.Install(X, H, K)
 		local function hold(a) him:From(kept, 0):Place(CFrame.lookAlong(at, unit(flat(eye() - at)))):Look(eye(), .4, 60, 4) him:Face({ stare = 1, grin = 1 }, 1) c:lit(him) end
 		jolt(.9)
 		if math.random() < .6 and c:real(him, hold) then return true end
+		if c:hot(.5) then return c:rush(him) end
 		if not run(c, .25, function(a) him:From(kept, 0) c:lit(him) return false end) then return false end
 		c:gone(him) -- (and he is off)
 		return c:wait(.3) or true
@@ -676,29 +693,31 @@ function M.Install(X, H, K)
 		for _ = 1, 8 do local m = (a + b) / 2 if sees(eye(), g + o * m + y) then b = m else a = m end end
 		local d = g + o * a + y - eye()
 		local hit = H.ray(eye(), d)
-		return hit and hit.Instance.Anchored and hit.Position or nil
+		return hit and hit.Instance.Anchored and hit.Position or nil, hit and hit.Normal
 	end
 	local LOW, HIGH = 2.5, 4.3
 	local function edge()
 		local p = here()
 		if not p then return nil end
 		local look = unit(cam().CFrame.LookVector)
-		for _ = 1, 16 do
+		for _ = 1, 24 do
 			local e = dirAt(look, (3 + math.random() * 30) * coin())
 			local g = Gone.Clear(p + e * (8 + math.random() * 14), p.Y, true)
 			if g and Gone.Hidden(g, true) then
 				local r = V(-e.Z, 0, e.X)
 				for _, s in { 1, -1 } do
 					local o = r * s
-					local P, Q = lip(g, o, LOW), lip(g, o, HIGH)
+					local P = lip(g, o, LOW)
+					local Q, n = lip(g, o, HIGH)
 					-- one straight edge, not two things that happen to line up; and he is close behind it
-					if P and Q and flat(P - Q).Magnitude < .45 then
+					if P and Q and n and math.abs(n.Y) < .2 and flat(P - Q).Magnitude < .45 then
 						local E = flat(P + Q) / 2
 						local to = unit(flat(eye()) - E)
-						for _, back in { 1.1, 1.6, 2.2 } do
+						if unit(n):Dot(to) < .3 then continue end -- (R83: a flat face turned towards you, or you never see his fingers on it)
+						for _, back in { 1.1, 1.6, 2.2, 3 } do
 							local f = Gone.Clear(E - to * back - o * 1.25, p.Y, true)
-							if f and flat(f - g).Magnitude < 5 and Gone.Hidden(f, true) and not sees(eye(), f - o * 1.6 + V(0, 3, 0)) and Gone.Clear(E - to * .6 + o * 2.2, p.Y, true) and sees(eye(), E - to * .8 + o * 2.8 + V(0, 3 + p.Y, 0)) then
-								return f, o, P, Q
+							if f and Gone.Hidden(f, true) and not sees(eye(), f - o * 1.6 + V(0, 3, 0)) and Gone.Clear(E - to * .6 + o * 2.2, p.Y, true) and sees(eye(), E - to * .8 + o * 2.8 + V(0, 3 + p.Y, 0)) then
+								return f, o, P, Q, unit(n)
 							end
 						end
 					end
@@ -707,45 +726,71 @@ function M.Install(X, H, K)
 		end
 		return nil
 	end
-	function X.CanPlank(c) c.found = { edge() } return c.found[1] ~= nil end
-	function X.Plank(c)
-		local g, o, P, Q = table.unpack(c.found or { edge() })
-		if not g then return false end
+	-- (R83, Ryan: 'have one of his hands look like it's gripping the wall') his hands have no joints in the fingers, so there is a second body mesh
+	-- with one hand shut round an edge (MartyStages.GripHands, art/r83/grip_hands.py). Four fingers on the face you see, the thumb behind the corner
+	local function shut(him, side)
+		local kit = game.ReplicatedStorage:FindFirstChild('MartyStages') and game.ReplicatedStorage.MartyStages:FindFirstChild('GripHands')
+		local t, old = kit and kit:FindFirstChild('SkinGrip' .. side:sub(1, 1)), him.model:FindFirstChild('Skin')
+		-- (the mesh goes onto the part he has: a part put in its place is not joined to his bones, and its arms stay where they were)
+		if t and old then pcall(old.ApplyMesh, old, t) end
+	end
+	-- him behind the edge, and the one function that poses all of it
+	local function hanger(c)
+		local g, o, P, Q, n = table.unpack(c.found or { edge() })
+		if not g then return nil end
 		local him = c:man('S1')
-		if not him then return false end
+		if not him then return nil end
 		him.lamp.Range = 8 him.lamp.Brightness = 0
 		local to = unit(flat(eye()) - flat(P + Q) / 2)
 		o = unit(o - to * o:Dot(to)) -- straight out from the edge, as you see it
 		local right = V(-to.Z, 0, to.X) -- (his right hand: he faces you)
 		local near = o:Dot(right) > 0 and 'Right' or 'Left' -- the arm on the side he leans to takes the low hold
 		local far = near == 'Right' and 'Left' or 'Right'
+		shut(him, far)
+		local into = unit(-o + n * o:Dot(n)) -- along the face, away from the corner: the way his fingers lie
+		-- the wrist, so that the corner lies in the crook between his fingers and his thumb
+		local GRIP, FLAT = Q - into * .47 + n * .19, P - into * .42 + n * .1
+		local wait_ = flat(P + Q) / 2 - to * 1.2 - o * .8
+		wait_ = V(wait_.X, g.Y, wait_.Z)
 		local roll = nil
-		-- k = how far he has leaned out, hi/lo = the two hands on the edge 0..1, up = how far his head has gone over, slip = the fingers going back
-		local function put(k, hi, lo, up, grin, slip)
-			slip = slip or 0
+		-- k = how far he has leaned out, hi/lo = the two hands on the edge 0..1, up = how far his head has gone over
+		local function put(k, hi, lo, up, grin)
 			local th = math.rad(-4 + 58 * k)
 			local axis = (UP * math.cos(th) + o * math.sin(th)).Unit
-			him:Pose('S1'):Place(rotOf(to, axis) + g + to * (.35 * k) - UP * (2.7 * math.clamp(1 - k * 1.6, 0, 1))) -- (down behind it until he comes: most of these walls are lower than he is)
+			-- while he waits he is close behind the corner, side on, the arm that holds it nearest to you; he turns to you and steps out to where he hangs from as he comes
+			him:Pose('S1'):Place(rotOf(to:Lerp(o, 1 - smooth(k * 1.7)).Unit, axis) + wait_:Lerp(g, smooth(k * 1.6)) + to * (.35 * k) - UP * (2.7 * math.clamp(1 - k * 1.6, 0, 1))) -- (down behind it until he comes: most of these walls are lower than he is)
 			-- his knees give a little and one leg goes back to hold him: a plank does not have weight, a man has
 			him:Turn(near .. 'UpperLeg', 'X', 30 * k):Turn(near .. 'LowerLeg', 'X', -52 * k):Turn(far .. 'UpperLeg', 'X', 8 * k):Turn(far .. 'LowerLeg', 'X', -14 * k)
 			him:Turn('UpperTorso', 'X', -10 * k)
 			local pole = (V(0, -.7, 0) + o * .5 + to * .4).Unit
 			-- his hand never comes up short of the edge: if his arm is not long enough from here, it is he who comes nearer
-			local grip = Q - o * .24 + to * .1
 			local S, E, W = him:World(far .. 'UpperArm').Position, him:World(far .. 'LowerArm').Position, him:World(far .. 'Hand').Position
 			local long = (E - S).Magnitude + (W - E).Magnitude
-			for _ = 1, 2 do
-				local d = grip - him:World(far .. 'UpperArm').Position
-				local over = d.Magnitude - long * .96
-				if over > 0 then him:Place(him.at + flat(d).Unit * math.min(over * d.Magnitude / math.max(flat(d).Magnitude, .5), 1.6)) end
+			for _ = 1, 3 do
+				local d = GRIP - him:World(far .. 'UpperArm').Position
+				local over = d.Magnitude - long * .95
+				if over > 0 and k > .02 then him:Place(him.at + flat(d).Unit * math.min(over * d.Magnitude / math.max(flat(d).Magnitude, .5), 1.6) * smooth(k * 2.5)) end
 			end
-			if hi > 0 then him:Arm(far, Q + o * (.06 - .5 * (1 - hi)) + to * (.1 - .5 * (1 - hi)) - o * (.3 * hi) - o * slip, pole, (-o - UP * .15):Lerp(to, 1 - hi).Unit, 1, -to) end
+			-- a hand comes round from behind the corner, open towards you, and shuts on the face of it
+			local function hold(side, at, u, k1)
+				local from = at - n * .95 - into * .1
+				local bow = -into * (.3 * math.sin(math.pi * u))
+				him:Arm(side, from:Lerp(at, u) + bow, pole, (n * (1 - u) * 1.3 + into * u - UP * .12).Unit, k1, (-n * u + into * (1 - u)).Unit)
+			end
+			if hi > 0 then hold(far, GRIP, hi, smooth(hi * 5)) end
+			-- (the other one is kept behind him until he comes)
+			if k < .25 then
+				local sh = him:World(near .. 'UpperArm').Position
+				him:Arm(near, sh - UP * 1.5 - to * .9 - o * .7, -to, -UP, 1 - smooth(k * 5))
+			end
 			if lo > 0 then
 				-- the low hand has to let go when he is that far out. It comes for you instead
 				local free = smooth((k - .3) / .45)
-				local sh = him:World(near .. 'UpperArm').Position
-				local reach = sh + unit(eye() - sh) * 2.2 - UP * .55 + o * .2
-				him:Arm(near, (P - o * (.24 + .2 * (1 - lo)) + to * (.1 - .5 * (1 - lo)) - o * slip):Lerp(reach, free), pole:Lerp(-UP, free).Unit, (-o - UP * .1):Lerp(to, 1 - lo).Unit:Lerp((eye() - sh).Unit, free).Unit, 1, (-to):Lerp(-UP, free).Unit)
+				if free < 1 then hold(near, FLAT, lo, smooth(lo * 1.2) * (1 - free)) end
+				if free > 0 then
+					local sh = him:World(near .. 'UpperArm').Position
+					him:Arm(near, sh + unit(eye() - sh) * 2.2 - UP * .55 + o * .2, (pole - UP).Unit, (eye() - sh).Unit, free, -UP)
+				end
 			end
 			if not roll then
 				local kept = him:Keep()
@@ -755,24 +800,30 @@ function M.Install(X, H, K)
 			end
 			-- (his head goes further over than the rest of him, not back up)
 			him:Look(eye(), 1, 60, 48 * roll * up):Face({ stare = 1, grin = grin }, 1)
-			local h = him:Head().Position
-			him.light.CFrame = CFrame.new(h + to * 2.2 + V(0, 1.2, 0)) him.lamp.Brightness = 1.1 * smooth(k * 1.6) + .35 * hi * (1 - k)
+			-- while only his hand is out, the light is on the hand
+			local h = him:Head().Position:Lerp(GRIP, 1 - smooth(k * 3))
+			him.light.CFrame = CFrame.new(h + to * 2.2 + V(0, 1.2, 0)) him.lamp.Brightness = 1.1 * smooth(k * 1.6) + .55 * hi * (1 - smooth(k * 1.6))
 		end
+		return him, put, P, Q, GRIP
+	end
+	function X.CanPlank(c) c.found = { edge() } return c.found[1] ~= nil end
+	function X.Plank(c)
+		local him, put, P, Q, GRIP = hanger(c)
+		if not him then return false end
 		put(0, 0, 0, 0, 0) him:Show()
-		-- 1. four fingers come round the edge, and then four more. Nothing else, for a while
-		Noise.Palm(Q, .7)
-		if not run(c, .35, function(a) put(0, smoother(a / .3), 0, 0, 0) return false end) then return false end
-		if not c:wait(.35) then return false end
-		Noise.Palm(P, .8)
-		if not run(c, .3, function(a) put(0, 1, smoother(a / .26), 0, 0) return false end) then return false end
-		Noise.Play('Breath', Q, .8, .8)
-		if not c:wait(.35) then return false end
-		-- 2. he lets himself out on them, slowly, until his arms are straight; his weight swings once and settles
+		-- 1. a hand comes round the edge and shuts on it. Nothing else, for a while
+		if not run(c, .4, function(a) put(0, smoother(a / .36), 0, 0, 0) return false end) then return false end
+		Noise.Palm(Q, .9) metal(Q, .12, 1.7, 7)
+		if not c:wait(.7) then return false end
+		-- (it takes a better hold)
+		Noise.Play('Joints', Q, .55) Noise.Play('Breath', Q, .8, .8)
+		if not run(c, .6, function(a) put(0, 1 - .16 * math.sin(math.pi * math.clamp(a / .3, 0, 1)), 0, 0, 0) return false end) then return false end
+		-- 2. he lets himself out on them, slowly, until his arm is straight; his weight swings once and settles
 		local seen = 0
 		if not run(c, 6, function(a, dt)
 			local k = smoother(a / 1.25)
 			if a > 1.05 then k += .035 * math.sin((a - 1.05) * 7) * math.exp(-(a - 1.05) * 3) end
-			put(k, 1, 1, 0, 0)
+			put(k, 1, smooth(k * 4), 0, 0)
 			if a > .7 and lookingAt(him:Head().Position, .92) then seen += dt end
 			Pulse.Near('scene', 13, .3)
 			return seen > .5 and a > 1.7
@@ -783,13 +834,38 @@ function M.Install(X, H, K)
 			-- 3. his head goes on over, by itself, and he smiles at you
 			if not run(c, 1.5, function(a) up = smoother(a / .8) grin = 1.2 * smoother((a - .2) / .8) put(1, 1, 1, up, grin) return false end) then return false end
 		end
-		-- 4. back in, all at once. The fingers are the last to go
+		if seen > .3 and c:hot(.45) then return c:rush(him) end
+		-- 4. back in, all at once. The hand is still there, holding on, for longer than you would like
 		Fear.Cue('whoosh', { at = Q, vol = .8, speed = 1.1, near = 9, life = 1, muffle = false, attack = .04 })
-		if not run(c, .19, function(a) put(1 - smooth(a / .19), 1, 1, up, grin) return false end) then return false end
-		if not c:wait(.4) then return false end
-		if not run(c, .3, function(a) put(0, 1, 1, up, grin, .75 * smooth(a / .28)) return false end) then return false end
+		if not run(c, .19, function(a) put(1 - smooth(a / .19), 1, 1 - smooth(a / .12), up, grin) return false end) then return false end
+		if not c:wait(1.1) then return false end
+		if not run(c, .55, function(a) put(0, 1 - smoother(a / .5), 0, up, grin) return false end) then return false end
 		c:gone(him, true)
 		return c:wait(.4) or true
+	end
+
+	------------------------------------------------------------------ GRIP
+	-- (R83) only the hand. It is on the corner already when you see it, and there is somebody it belongs to. It goes when you have looked at it for
+	-- a moment, or come closer; and nothing comes after it. Next time, something might
+	function X.CanGrip(c) return X.CanPlank(c) and flat(eye() - c.found[4]).Magnitude > 7.5 end
+	function X.Grip(c)
+		local him, put, _, Q, GRIP = hanger(c)
+		if not him then return false end
+		put(0, 0, 0, 0, 0) him:Show()
+		if not run(c, .7, function(a) put(0, smoother(a / .66), 0, 0, 0) return false end) then return false end
+		Noise.Palm(Q, .45)
+		local seen = 0
+		if not run(c, 9, function(_, dt)
+			if lookingAt(GRIP, .93) then seen += dt end
+			Pulse.Near('scene', 20, .3)
+			return seen > 1.3 or flat(eye() - Q).Magnitude < 5.5
+		end) then return false end
+		-- the grip gets tighter first: you hear it. Then it is drawn back, slowly, as if you were the one who ought to be careful
+		if seen > .3 then jolt(.55) Noise.Play('Joints', Q, .7) if not c:wait(.55) then return false end end
+		Noise.Drag(Q, .5, 1.2)
+		if not run(c, .9, function(a) put(0, 1 - smoother(a / .85), 0, 0, 0) return false end) then return false end
+		c:gone(him, true)
+		return seen > .3
 	end
 
 	------------------------------------------------------------------ UNDER
