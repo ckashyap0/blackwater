@@ -35,14 +35,17 @@ local function onSteel(position)
 end
 -- two contacts a run cycle; four on all fours
 function Steps.Contact(before, after, n) n = n or 2 return math.floor(before * n) ~= math.floor(after * n) end
-function Steps.Strike(position, right, phase, distance)
+function Steps.Strike(position, right, phase, distance, speed)
 	if distance >= 150 then return end
 	local side = math.floor(phase * 2) % 2 == 0 and -1 or 1
 	local at = holder(position + right * (.4 * side) + Vector3.new(0, .12, 0))
 	local v = (.34 + .5 * math.clamp(1 - distance / 80, 0, 1)) * random:NextNumber(.86, 1.06)
+	-- (R84, Ryan: 'as Marty comes closer I expect footsteps to get louder') barely there down the hall, and on top of you when he is
+	local hard = math.clamp(((speed or 16) - 5) / 10, 0, 1)
+	if Steps.Full then v = (.1 + 1.2 * math.clamp(1 - distance / 95, 0, 1) ^ 2.1) * (.72 + .28 * hard) * random:NextNumber(.9, 1.06) end
 	local rate, far = (side < 0 and .95 or .9) * random:NextNumber(.96, 1.04), walled(position)
 	Noise.Step(at, v, rate, far)
-	if Steps.Full then Noise.Tread(at, v, rate, far, onSteel(position)) end
+	if Steps.Full then local steel = onSteel(position) Noise.Gait(at, v, rate * 1.06, far, speed or 16, steel) Noise.Tread(at, v * .8, rate, far, steel) Noise.Boot(at, v, rate, far, hard) end
 	return at
 end
 -- on all fours: the heel of a hand (light, quick), then a knee and the drag behind it; now and then a joint that should not bend so far

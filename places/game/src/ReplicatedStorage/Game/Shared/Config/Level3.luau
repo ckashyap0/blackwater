@@ -109,7 +109,7 @@ return Freeze({
 	-- (Dec 25, Ryan) Marty=false: he does not stand on the landing. The passage opens ShiftSeconds after the floor starts,
 	-- when the old shift has gone (Utilities.F3OldShift). true = the Dec 21 landing talk again.
 	-- (Dec 25, Ryan: 'terrifying') his hunts on this floor: how many a run, the first one no sooner than this after the start
-	Hunts={Max=4,After=45,Filter4=.1,Power=.1,Last=1.6}, -- Last: he is back this long after the bypass is done (R78)
+	Hunts={Max=4,After=45,Last=1.6,Wait={1,5},Mid={11,24}}, -- (R84) Wait: seconds between a finished job and HIDE; Mid: seconds into a job. -- Last: he is back this long after the bypass is done (R78)
 	Arrival={Marty=false,ShiftSeconds=3.6,LeaveDistance=25,LeaveAfter=4,LeaveNearAfter=60,OpenAtLine=8},
 	-- (R45) the payoff cut plays once the grey face is over and the crew is out of the chamber (or after this long)
 	Payoff={After=8},

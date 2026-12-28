@@ -81,12 +81,16 @@ local function follow(pos,speed,dt)
  local dir=S.netDir or Vector3.zero
  local target=pos+dir*speed*math.clamp(t-(S.netAt or t),0,.22)
  local gap=Vector3.new(target.X-S.pos.X,0,target.Z-S.pos.Z)
+ if gap.Magnitude>24 then S.vel=nil;S.pos=pos;S.cur=nil;return end -- (R84: never a glide through the air to somewhere else)
  if gap.Magnitude>14 then S.vel=nil;S.pos=S.pos:Lerp(pos,1-math.exp(-dt*8));return end
  local go=dir*speed+gap*4
  local cap=math.max(speed*1.2,3)+math.max(0,gap.Magnitude-4)*1.5
  if go.Magnitude>cap then go=go.Unit*cap end
  S.vel=(S.vel or Vector3.zero):Lerp(go,1-math.exp(-dt*(speed<.5 and 9 or 11)))
- S.pos=Vector3.new(S.pos.X,S.pos.Y+(pos.Y-S.pos.Y)*(1-math.exp(-dt*9)),S.pos.Z)+S.vel*dt
+ S.pos=Vector3.new(S.pos.X,S.pos.Y+(pos.Y-S.pos.Y)*(1-math.exp(-dt*14)),S.pos.Z)+S.vel*dt
+ -- (R84, Ryan: 'he was floating in the air, like above the staircase') he is drawn a little ahead of what the server last said, but at the height it
+ -- said: down a staircase that was two and a half studs of air under his shoes. On a stair the stair says how high he is
+ if S.offset then S.pos=Motion.Ground(S.pos,S.offset) end
 end
 local function runStep(st,travel,dt,speed,eye)
  local v=travel/math.max(dt,1/240)
@@ -130,7 +134,7 @@ local function runStep(st,travel,dt,speed,eye)
  Rig.Nudge(A,'UpperTorso',Rig.Rot(A,'UpperTorso','Y',S.hy*.25))
  Rig.Nudge(A,'Head',Rig.Rot(A,'Head','Y',S.hy*.7)*Rig.Rot(A,'Head','X',S.hp*.8-math.rad(1.2*air*still)))
  if k>.3 and RunSteps.Contact(before,S.phase,2) then
-  RunSteps.Strike(S.pos,CFrame.Angles(0,S.yaw,0).RightVector,S.phase,(eye-S.pos).Magnitude)
+  RunSteps.Strike(S.pos,CFrame.Angles(0,S.yaw,0).RightVector,S.phase,(eye-S.pos).Magnitude,S.runV)
   if okC then pcall(ChaseFx.Footfall,(eye-S.pos).Magnitude,true) end
  end
 end
@@ -144,6 +148,7 @@ local function build()
  A=Rig.Build(CFrame.new(0,-1000,0),sets)
  if not A then return nil end
  A.model.Name='MartyF3';A.model.Parent=nil
+ pcall(GFX.Bleed,A.bones) -- (R84)
  return A
 end
 local function place(F) A.model:PivotTo(F*A.feet:Inverse()*A.base) end
@@ -272,7 +277,7 @@ local function frame(floor,dt)
  end
  S.linger=nil
  if S.poof then pcall(S.poof.Finish,S.poof);S.poof=nil;show(false);alphaAll(1) end
- do local fa=floor:GetAttribute('MF3FormAt');if fa~=S.formAt then S.formAt=fa;if S.shown and type(fa)=='number' and now()-fa<1 then show(false);S.pos=nil;S.cur=nil end end end -- (he is somewhere else from one moment to the next: he comes out of the black there)
+ do local fa=floor:GetAttribute('MF3FormAt');if fa~=S.formAt then S.formAt=fa;if type(fa)=='number' and now()-fa<1 then if S.shown then show(false) end;S.pos=nil;S.cur=nil end end end -- (he is somewhere else from one moment to the next: he comes out of the black there)
  local reset=not S.pos or (S.pos-pos).Magnitude>40
  if reset then S.pos=pos;S.yaw=yaw;S.gait=0;S.unfoldAt=nil end
  if S.motionFloor~=floor then
@@ -1628,6 +1633,9 @@ end
 -- (R80, Ryan: 'when he grabs you, it doesn't play the full animation') the whole of it: up, both hands, you are pulled in, the still face, the
 -- crack, the roar and his mouth over you. It was cut to 2.3 s, and the roar to two thirds. len = KILL_SECONDS / KILL_CLOSET in Floors.MartyF3
 local CATCH={roar=1.45,dark=.75,len=3.6,rl=1.45}
+-- (R84, Ryan: 'you shouldn't see him grab you, you should just go to the cutscene; the players around you should see it') the one he has: black at
+-- once and his face. Everybody else still sees the whole of it (CATCH)
+local CATCH_MINE={roar=1.12,dark=.02,len=3.6,rl=1.6}
 local CATCH_CLOSET={roar=.62,dark=.05,len=2.8,rl=1.45} -- (out of a locker the grab has already been played: Utilities.F3Closet)
 local witness
 local function releaseWitness()
@@ -1721,7 +1729,7 @@ function M.Start(getFloor,scope,lookup)
     local d=r and Vector3.new(r.Position.X-at.X,0,r.Position.Z-at.Z) or Vector3.zero
     local face=d.Magnitude>.2 and d.Unit or CFrame.Angles(0,floor:GetAttribute('MF3Yaw') or 0,0).LookVector
     if r and d.Magnitude<3.3 then at=Vector3.new(r.Position.X,at.Y,r.Position.Z)-face*3.3 end -- (nose to nose there is nothing to see)
-    local ok,on=pcall(SharedCatch.Play,k,CFrame.lookAlong(at,face),closet and {roar=CATCH_CLOSET.roar,dark=CATCH_CLOSET.dark,len=CATCH_CLOSET.len,rl=CATCH_CLOSET.rl,mono=true} or {roar=CATCH.roar,dark=CATCH.dark,len=CATCH.len,rl=CATCH.rl,mono=true,from=S.shown and Rig.Snapshot(A) or nil})
+    local ok,on=pcall(SharedCatch.Play,k,CFrame.lookAlong(at,face),closet and {roar=CATCH_CLOSET.roar,dark=CATCH_CLOSET.dark,len=CATCH_CLOSET.len,rl=CATCH_CLOSET.rl,mono=true} or {roar=CATCH_MINE.roar,dark=CATCH_MINE.dark,len=CATCH_MINE.len,rl=CATCH_MINE.rl,mono=true})
     started=ok and on==true;if not ok then warn('[F3 catch] '..tostring(on)) end
    end
    if not started and okD then local ok,err=pcall(DeathCut.Play,k,floor);if not ok then warn('[F3 catch] '..tostring(err)) end end

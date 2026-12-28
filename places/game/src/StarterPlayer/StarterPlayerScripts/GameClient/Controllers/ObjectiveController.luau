@@ -414,6 +414,28 @@ function Controller:_HideOutlines()
  table.clear(OutlineBody.Task)
  for obj in self._marks do self:_Unmark(obj) end
 end
+-- the nearest places to hide while he is about on Floor 3; nil = the ordinary task outlines. Kept as they are for as long as they are near, so
+-- they do not hop from one to the next while you run
+local HUNTS={Telegraph=true,Drop=true,Hunt=true,Search=true,Closet=true,Kill=true}
+local SHELTERS,SHELTER_FAR=4,85
+function Controller:_Shelters(floor)
+ local p=self._player
+ if floor:GetAttribute('EncounterId')~='Level3' or floor:GetAttribute('Stage')=='Lift' or not HUNTS[floor:GetAttribute('MF3State') or ''] or p:GetAttribute('EHL3InChamber') then self._shelter=nil;return nil end
+ local root=p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+ if not root or p:GetAttribute('EHHiding') or p:GetAttribute('EHInVent') then return {} end
+ local list={}
+ for _,m in game:GetService('CollectionService'):GetTagged('BWHideSpot') do
+  if m:IsDescendantOf(floor) then
+   local at=m:GetPivot().Position;local d=(at-root.Position).Magnitude
+   if d<SHELTER_FAR and math.abs(at.Y-root.Position.Y)<9 then table.insert(list,{m=m,d=d-(self._shelter and self._shelter[m] and 14 or 0)}) end
+  end
+ end
+ table.sort(list,function(a,b)return a.d<b.d end)
+ local out,keep={},{}
+ for i=1,math.min(SHELTERS,#list) do out[i]=list[i].m;keep[list[i].m]=true end
+ self._shelter=keep
+ return out
+end
 function Controller:_Update()
  local runtime=workspace:FindFirstChild('Runtime');local env=runtime and runtime:FindFirstChild('DescentEnvironment');local floor
  if env then for _,m in env:GetChildren()do local e=m:GetAttribute('EncounterId');if (e=='Level5' or e=='Level4' or e=='Level3' or e=='Level2' or e=='Level1') and m:GetAttribute('TaskActive')then floor=m;break end end end
@@ -563,6 +585,9 @@ function Controller:_Update()
    end
   end
  end
+ -- (R84, Ryan: 'when it says HIDE fade out the tasks and fade in the outlines for the places to hide ... then after he's gone fade them back in')
+ local shelters=not src and self:_Shelters(floor) or nil
+ if shelters then targets=shelters;asked={} end
  -- one outline per whole object (several parts of the same object share it)
  local want={}
  table.clear(OutlineBody.Task)

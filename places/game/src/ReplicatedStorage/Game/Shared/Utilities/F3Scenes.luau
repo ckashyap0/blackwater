@@ -315,9 +315,9 @@ local KIND = { Plank = 'hide', Grip = 'trace', Under = 'floor', Drum = 'thing', 
 -- (R80, Ryan: 'reduce how often he just runs past you and use the more creative ones instead ... trigger the creative ones way more often')
 -- running past you (Pass) and running at you on the stair (Runner) each happen in about one run in three, and Pass only when nothing better
 -- fits. A creative one may come back once, somewhere else, a good while later: AGAIN seconds and at least four others in between
-local RUNS, AGAIN = .34, 170
+local RUNS, AGAIN = .34, 105
 -- (R82, Ryan: 'I love the pipe climb and the chair one, use that as well') these go first when there is room for them, and may come back sooner
-local LOVED = { Swing = true, Chair = true, Drum = true }
+local LOVED = { Swing = true, Chair = true, Drum = true, Slam = true, Over = true, Barrel = true, Plank = true } -- (R84: the window, the upside down smile, the barrel)
 local LONG = { BW3DosingValve = true, BW3FanPrime = true, BW3F4Wheel = true } -- jobs long enough for somebody to walk up behind you
 
 ------------------------------------------------------------------ playing them
@@ -352,6 +352,7 @@ local function play(floor,id,a,b,debugRun,pre)
 			local r = root()
 			if r then table.insert(R.last, 1, r.Position) R.last[4] = nil end
 			if c.whereAt then Traces.Saw(c.whereAt) end
+			if R.rng:NextNumber() < .4 then R.uneaseAt = os.clock() + R.rng:NextNumber(1.8, 5) end -- (R84) not over yet
 			-- (R81: 'the scares have no consequences') any of them can be the start of something. The longer it has been, the likelier
 			R.calm = (R.calm or 0) + 1
 			if not hunted(floor) and R.rng:NextNumber() < math.min(.55, .1 + .11 * R.calm) then
@@ -379,12 +380,43 @@ local function queue(id, seconds, a, b, can) table.insert(R.q, { id = id, untilT
 local function start(floor)
 	local rng = Random.new(math.floor((floor:GetAttribute('ActivatedAt') or os.clock()) * 10) % 1e6 + player.UserId % 1e4)
 	Traces.Reset()
-	R = { floor = floor, q = {}, seen = {}, bag = {}, rng = rng, shut = 0, count = {}, yaws = {}, last = {}, wildAt = os.clock() + rng:NextNumber(10, 22),
-		when = {}, played = 0, passes = rng:NextNumber() < RUNS, runs = rng:NextNumber() < RUNS }
+	R = { floor = floor, q = {}, seen = {}, bag = {}, rng = rng, shut = 0, count = {}, yaws = {}, last = {}, wildAt = os.clock() + rng:NextNumber(5, 12),
+		uneaseAt = os.clock() + rng:NextNumber(9, 20), when = {}, played = 0, passes = rng:NextNumber() < RUNS, runs = rng:NextNumber() < RUNS }
 	for _, k in { 'ExtractFanAt', 'BypassOpenAt', 'MetMartyAt' } do R.seen[k] = floor:GetAttribute(k) end
 	for i = 1, 6 do R.seen['Bed' .. i] = floor:GetAttribute('Bed' .. i .. 'ShutAt') if R.seen['Bed' .. i] and i ~= 4 then R.shut += 1 end end
 	for i = 1, 4 do R.seen['Br' .. i] = floor:GetAttribute('Breaker' .. i .. 'At') end
 	R.glass = (floor:GetAttribute('AnalyseProgress') or 0)>=55 and 3 or 0
+end
+-- (R84, Ryan: 'the player should be on their feet overall') BETWEEN THE SCARES. Nothing to see: somebody running behind you and stopping, nails down
+-- the steel, a scream from another part of the works. Never while he is really about, so it can never be mistaken for him or hide him
+local RunSteps = require(U.MartyRunSteps)
+local function unease(floor)
+	local r = root()
+	if not r then return end
+	local look = flat(cam().CFrame.LookVector)
+	look = look.Magnitude > .1 and look.Unit or Vector3.zAxis
+	local side = R.rng:NextNumber() < .5 and -1 or 1
+	local dir = CFrame.Angles(0, side * math.rad(R.rng:NextNumber(115, 175)), 0) * look
+	local at = r.Position + dir * R.rng:NextNumber(20, 32) - Vector3.new(0, 2.8, 0)
+	local u = R.rng:NextNumber()
+	if u < .45 then
+		-- running, or a jog; now and then it comes toward you before it stops
+		local run = R.rng:NextNumber() < .6
+		local gap, go = run and .21 or .33, run and 3.5 or 2.7
+		local across = CFrame.Angles(0, side * math.rad(R.rng:NextNumber() < .35 and 170 or 95), 0) * dir
+		for i = 1, R.rng:NextInteger(5, 8) do
+			task.delay((i - 1) * gap, function()
+				if not R or R.floor ~= floor or running or stopped(floor) or hunted(floor) then return end
+				local p = at + across * go * i
+				RunSteps.Strike(p, dir, i / 2, (cam().CFrame.Position - p).Magnitude, run and 16 or 10)
+			end)
+		end
+	elseif u < .66 then Noise.Play('Scratch', at + Vector3.new(0, R.rng:NextNumber(2, 7), 0), 1.5, R.rng:NextNumber(.9, 1.08))
+	elseif u < .76 then Noise.Play('Far', at + dir * 30 + Vector3.new(0, 8, 0), 2.1)
+	elseif u < .84 then Noise.Play('Knock', at + Vector3.new(0, 5, 0), 1.6)
+	elseif u < .9 then Noise.Play('Groan', at + dir * 20 + Vector3.new(0, 10, 0), 2)
+	elseif u < .95 then Noise.Play('Hum', at + dir * 22, 1.4)
+	else Noise.Play('Riser', nil, .5) end -- (it climbs, it stops, and nothing is there)
 end
 local wild
 local function near(p, d) local r = root() return p ~= nil and r ~= nil and (r.Position - p).Magnitude < d end
@@ -425,6 +457,12 @@ local function watch(floor)
 	local job = player:GetAttribute('EHActiveInteraction')
 	if LONG[job] and R.job ~= job then queue('Valve', 2, job, nil, function() return player:GetAttribute('EHActiveInteraction') == job end) end
 	R.job = job
+	local t = os.clock()
+	local st = floor:GetAttribute('Stage')
+	if t > R.uneaseAt then
+		if running or hunted(floor) or stopped(floor) or st == 'Arrival' or st == 'Lift' or player:GetAttribute('EHHiding') or player:GetAttribute('EHCinematic') then R.uneaseAt = t + 4
+		else R.uneaseAt = t + R.rng:NextNumber(15, 34) unease(floor) end
+	end
 end
 -- how far you have turned in the last half second (radians, signed)
 local function turned(t)
@@ -441,7 +479,7 @@ local function mayPlay(id, t)
 	local n = R.count[id]
 	if not n then return true end
 	local w = R.when[id]
-	return n < 2 and (FRESH[id] or HERE[id]) and KIND[id] ~= 'fours' and w ~= nil and t - w.at > (LOVED[id] and 100 or AGAIN) and (R.played or 0) - w.n >= (LOVED[id] and 3 or 4)
+	return n < (LOVED[id] and 3 or 2) and (FRESH[id] or HERE[id] or LOVED[id]) and KIND[id] ~= 'fours' and w ~= nil and t - w.at > (LOVED[id] and 62 or AGAIN) and (R.played or 0) - w.n >= (LOVED[id] and 3 or 4)
 end
 -- (R75) one try a tenth of a second, so a search for the right spot never costs a frame
 function wild(floor, t)
@@ -463,7 +501,7 @@ function wild(floor, t)
 	if R.kind ~= kind then R.kind = kind R.list = nil R.since = t end
 	if not R.list then
 		-- standing about is not enough: a while of it is
-		if kind == 'still' and t - R.since < 5 then return false end
+		if kind == 'still' and t - R.since < 3 then return false end
 		for _, p in R.last do if kind ~= 'work' and (p - r.Position).Magnitude < 24 then return false end end -- (never where the last ones were)
 		R.list = {}
 		for _, id in WILD[kind] do if mayPlay(id, t) and KIND[id] ~= R.kindWas and not (KIND[id] == 'fours' and R.crawled) and (id ~= 'Slam' or R.glass == 3) then table.insert(R.list, { id = id, k = R.rng:NextNumber() + (LOVED[id] and not R.count[id] and .7 or 0) + (id == 'Pass' and -3 or R.count[id] and (LOVED[id] and -.2 or -1.2) or (id == 'Flip' or id == 'Ajar') and 1.3 or HERE[id] and .75 or FRESH[id] and .7 or 0) }) end end

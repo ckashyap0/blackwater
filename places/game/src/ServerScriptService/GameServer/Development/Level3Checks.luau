@@ -139,7 +139,7 @@ function Checks.Run()
   table.remove(bo,1)
   for _,i in bo do assert(use(defs,'BW3Breaker'..i)) end
   assert(f._stage=='Bypass' and m:GetAttribute('HallPower')==1 and m:GetAttribute('HallPart')==4 and m:GetAttribute('PowerBackAt'),'hall power did not come back')
-  assert(f._marty.forceAt,'he does not come after the lights');line('Bypass','BypassKey,HeaderPump')
+  assert(f._marty.plan and (f._marty.forceAt or not f._marty.plan.Bypass),'he does not come after the lights');line('Bypass','BypassKey,HeaderPump')
   assert(defs.BW3TankValve1==nil and defs.BW3PitPump1==nil,'cut jobs are still registered')
   local ok2,why2=use(defs,'BW3BypassWheel');assert(not ok2 and why2=='NeedKey','wheel turned without the key')
   Refs.Get(m,'BypassStand'):SetAttribute('EHInstalledItem',Config.KeyItemId)
@@ -273,9 +273,14 @@ function Checks.Run()
  -- (R75) 'it should be INSTANT after I do it' and 'after I turn the breaker on there is nowhere to hide'
  test('He comes the moment a job is done, and there is a place for a crew near every breaker',function()fixture(function(f,defs,m)
   local mm=f._marty;f:_OpenPassage()
-  mm:OnStage('Beds');assert(mm.labAt and mm.labAt-os.clock()<.05,'the lab hunt waits')
-  mm:OnStage('Filter4');assert(mm.forceAt and mm.forceAt-os.clock()<.2,'the filter 4 hunt waits')
-  mm:OnStage('Bypass');assert(mm.forceAt and mm.forceAt-os.clock()<.2,'the breaker hunt waits')
+  -- (R84) one to five seconds after a job, never on the same beat, sometimes in the middle of one, and never more than three a run
+  local function wait(at)return at and at-os.clock() or -1 end
+  mm.plan={Filter4='after',Bypass='mid'}
+  mm:OnStage('Beds');local w=wait(mm.labAt);assert(w>.9 and w<5.1,'the lab hunt: '..w)
+  mm:OnStage('Filter4');w=wait(mm.forceAt);assert(w>.9 and w<5.1,'the filter 4 hunt: '..w)
+  mm:OnStage('Power');assert(wait(mm.forceAt)<5.1 and mm.forceAt,'one he still owed was dropped');mm.forceAt=nil
+  mm:OnStage('Bypass');w=wait(mm.forceAt);assert(w>10 and w<25,'the one in the middle of a job: '..w)
+  for _,p in mm.Plans do local n=0;for _ in p do n+=1 end;assert(n==2,'a plan is two and the lab') end
   local spots={};for _,s in f._hideSpots or {} do table.insert(spots,s) end
   assert(#spots>=20,'hiding places: '..#spots)
   for i=1,4 do
@@ -399,20 +404,22 @@ function Checks.Run()
   for i=1,3 do put(i,Vector3.new(i-2,-277,-2)) end;put(4,Vector3.new(0,-289,-90))
   mm._HuntStep=function()end
   mm:Step(.2);assert(not mm.boardAt and mm.state=='Search','he left with one of you still out there')
-  put(4,Vector3.new(2,-277,-1));mm:Step(.2);assert(mm.boardAt,'he does not see that you are all in');mm.boardAt-=2;mm:Step(.2)
+  put(4,Vector3.new(2,-277,-1));local was=mm.pos;mm:Step(.2);assert(mm.boardAt,'he does not see that you are all in');mm.boardAt-=2;mm:Step(.2)
+  assert((mm.pos-was).Magnitude<14,'he goes somewhere else to vanish')
   assert(mm.state=='Hidden' and k.m:GetAttribute('MF3VanishAt'),'he is still there')
   mm.data.until_=0;mm:Step(.2);assert(mm.state=='Hidden','he came back with everybody in')
-  put(2,Vector3.new(0,-289,-90));mm:Step(.2);assert(mm.state=='Hunt' and k.m:GetAttribute('MF3FormAt'),'one stepped out again and he is not back: '..mm.state)
-  assert(mm.data.holdUntil>os.clock()+.8,'no moment to get back in')
+  put(2,Vector3.new(0,-289,-90));mm:Step(.2);mm.outFor=0;mm:Step(.2);assert(mm.state=='Hunt' and k.m:GetAttribute('MF3FormAt'),'one stepped out again and he is not back: '..mm.state)
+  assert(mm.data.holdUntil>os.clock()+.7,'no moment to get back in')
  end)end)
  -- (R81)
- test('A step out onto the landing does not bring him back, the hall does',function()catchFixture(4,function(k)
+ test('One step out of the lift brings him back, further from it than you are',function()catchFixture(4,function(k)
   local mm=k.mm;mm._Graced=function()return false end;mm:Retire();assert(mm:Final())
   local function put(i,v)local c=k.people[i].Character;c.PrimaryPart.Position=mm:_W(v);c.Head.Position=mm:_W(v)+Vector3.new(0,1.5,0) end
   for i=1,4 do put(i,Vector3.new(i-2.5,-277,-2)) end
   mm._HuntStep=function()end;mm:Step(.2);mm.boardAt-=2;mm:Step(.2);assert(mm.state=='Hidden' and mm.banished,'he did not go')
-  mm.data.until_=0;put(3,Vector3.new(0,-277,-26));mm:Step(.2);assert(mm.state=='Hidden','he came back for one step on the landing')
-  put(3,Vector3.new(0,-289,-100));mm:Step(.2);assert(mm.state=='Hunt','he did not come back')
+  mm.data.until_=0;mm:Step(.2);assert(mm.state=='Hidden' and not mm.outAt,'he came back with everybody in')
+  put(3,Vector3.new(0,-277,-16));mm:Step(.2);assert(mm.state=='Hidden' and mm.outAt,'on the very same beat');mm.outFor=0;mm:Step(.2);assert(mm.state=='Hunt','he did not come back')
+  assert(#mm:_Crew()==1,'near the lift he cannot see you')
   local dock=mm._dock.Position;local me=k.people[3].Character.PrimaryPart.Position
   assert((mm.pos-dock).Magnitude>(me-dock).Magnitude,'he stands between them and the lift')
  end)end)
@@ -432,7 +439,7 @@ function Checks.Run()
   local mm=k.mm;mm._Graced=function()return false end
   local function put(i,v)local c=k.people[i].Character;c.PrimaryPart.Position=mm:_W(v);c.Head.Position=mm:_W(v)+Vector3.new(0,1.5,0) end
   for i=1,4 do put(i,Vector3.new(-90+i*4,-289,-150)) end
-  mm:_Enter('Hidden',{until_=math.huge});mm.downUntil=nil;mm:OnStage('Beds');mm._HuntStep=function()end
+  mm:_Enter('Hidden',{until_=math.huge});mm.downUntil=nil;mm:OnStage('Beds');assert(mm.labAt>os.clock()+.9,'no wait');mm.labAt=os.clock();mm._HuntStep=function()end
   mm:Step(.2);assert(mm.state=='Search' and k.m:GetAttribute('MF3LabAt'),'he never came: '..mm.state)
  end)end)
  test('The third time in one hiding place he opens it',function()catchFixture(2,function(k)

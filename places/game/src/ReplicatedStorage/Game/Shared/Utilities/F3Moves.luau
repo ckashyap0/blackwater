@@ -358,7 +358,7 @@ function M.Install(X: any, H: any, K: any)
 			local u = clk / T - k
 			if k ~= last then
 				last = k
-				metal(hold(k), .34, 1.25 + .1 * (k % 2), 9) Noise.Limb(hold(k), .5, true)
+				metal(hold(k), .34, 1.25 + .1 * (k % 2), 9) Noise.Limb(hold(k), .5, true) Noise.Play('Pipe', hold(k), .9)
 			end
 			-- (R83, Ryan: 'fix un-smooth movement') he used to swing from one hand to the next like a clock hand that is put back at every tick: the
 			-- whole of him jumped three studs. Now his weight goes along the pipe without a break, sinks between the hands and comes up to each new

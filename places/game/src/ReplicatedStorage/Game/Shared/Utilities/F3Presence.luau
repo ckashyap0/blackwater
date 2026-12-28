@@ -15,8 +15,8 @@ local LIGHT = { -- range, brightness, how far in front of his face
 -- what he says and how often (seconds). In a hunt the ear must always have something to follow
 local VOICE = {
 	Telegraph = { { 'Joints', 1.5 }, { 'Clicks', 1.5 }, every = 1.15 },
-	Hunt = { { 'Breath', 2.6 }, { 'Hiss', 1.5 }, { 'Breath', 2.6 }, every = 1.5 },
-	Search = { { 'Clicks', 1.6 }, { 'Inhale', 1.5 }, { 'Clicks', 1.7 }, every = 1.7 },
+	Hunt = { { 'Breath', 2.6 }, { 'Hiss', 1.5 }, { 'Shriek', 1.5 }, { 'Breath', 2.6 }, { 'Gurgle', 1.6 }, every = 1.4 },
+	Search = { { 'Clicks', 1.6 }, { 'Scratch', 1.3 }, { 'Inhale', 1.5 }, { 'Clicks', 1.7 }, every = 1.7 },
 }
 local function lamp()
 	if S.part and S.part.Parent then return end
@@ -44,7 +44,15 @@ function P.Step(floor, state, pos, head, dt)
 	if state ~= 'Climb' then Pulse.From(pos, .4) end
 	local v = VOICE[state]
 	local t = os.clock()
+	if state == 'Hunt' and S.state ~= 'Hunt' then Noise.Play('Shriek', S.mouth, 2.1) S.say = t + 1.1 end -- (R84) he has seen you, and he says so
 	if S.state ~= state then S.state = state S.n = 0 S.say = math.min(S.say, t + .25) end
+	-- (R84) you are in the locker and he is right outside it: his nails find the door
+	local me = game:GetService('Players').LocalPlayer
+	if me:GetAttribute('EHHiding') and d < 12 and state == 'Search' and t > (S.nail or 0) then
+		S.nail = t + 5 + math.random() * 4
+		S.say = t + 2.4
+		Noise.Play('Nails', cam.CFrame.Position + (h - cam.CFrame.Position).Unit * 1.8, 1.5)
+	end
 	if v and t >= S.say and d < 115 then
 		S.n = (S.n or 0) + 1
 		local x = v[(S.n - 1) % #v + 1]

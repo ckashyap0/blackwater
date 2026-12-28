@@ -29,13 +29,22 @@ local C = {
 	palm1 = { 9114771792, .08, 0, .5 }, palm2 = { 9113512097, .15, 0, .5 }, palm3 = { 9114771899, .05, 0, .5 },
 	-- (Dec 27) ON ALL FOURS. It was two recordings of people clapping and a shoe, over a clip of lapping water. Now: knees, elbows and
 	-- the heels of hands coming down (body foley), work clothes dragged along the floor after them, and sheet metal giving way over your head
+	-- (R84, Ryan: 'I need SCREAMS, SCRATCHES, FEARFUL RUNNING, JOGGING ... straight up screams') all Pro Sound Effects, measured the same way
+	boot1 = { 9113531287, .092, .55, .3 }, boot2 = { 9113531280, .057, .46, .3 }, boot3 = { 9113531458, .04, .64, .3 },
+	nail1 = { 9125480143, .145, .72, 1.7 }, nail2 = { 9125479871, .203, 1.3, 1.6 }, nail3 = { 9125481103, .152, .76, 1.8 }, nail4 = { 9125481048, .111, .66, 1.6 },
+	shriek1 = { 9113988430, .661, .18, 1.2 }, shriek2 = { 9125651408, .63, .12, .9 }, shriek3 = { 9125651083, .318, .12, .9 }, beast = { 9116302511, .511, .14, .9 },
+	far1 = { 9118155287, .176, .34, 3.2 }, far2 = { 9118157205, .238, .56, 2.8 }, far3 = { 9113123209, .297, .26, 3.4 }, far4 = { 9125653237, .232, .1, 1.4 },
 	limb1 = { 9120899933, .08, 1.5, .3 }, limb2 = { 9113480386, .06, 1.68, .3 }, limb3 = { 9113480386, .15, 4.54, .28 }, limb4 = { 9113480386, .08, 4.72, .3 },
 	limb5 = { 9113480386, .08, 2.04, .2 }, limb6 = { 9113480814, .16, .04, .35 },
 	drag1 = { 9113597626, .17, .4, .7 }, drag2 = { 9113597625, .14, .26, .75 }, drag3 = { 9113597552, .15, .22, .7 },
 	duct1 = { 9116888694, .31, .12, .55 }, duct2 = { 9116888694, .45, .48, .55 }, duct3 = { 9116888694, .6, 3.08, .6 }, duct4 = { 9116888694, .57, 4.94, .6 },
 }
+-- (R84) our own takes (Config.MartyTakes) join the library's
+local OWN = {}
+for name, t in require(script.Parent.Parent.Config.MartyTakes) :: any do if t[1] ~= 0 then C[name] = t OWN[string.match(name, '^%a+')] = (OWN[string.match(name, '^%a+')] or 0) + 1 end end
 M.Clips = C
-local SLOPE = { breath = .3, inhale = .16, gurgle = .3, hiss = .22, glottal = .1, drag = .06, duct = .02 }
+M.Own = OWN
+local SLOPE = { nail = .12, afar = .3, hum = .8, abreath = .2, groan = .5, far = .5, breath = .3, inhale = .16, gurgle = .3, hiss = .22, glottal = .1, drag = .06, duct = .02 }
 local last = {}
 local function pick(kind, n)
 	local i = math.random(1, n)
@@ -43,6 +52,9 @@ local function pick(kind, n)
 	last[kind] = i
 	return kind .. i
 end
+-- one of our own if it is there, else the library's
+local function either(own, lib, n) return OWN[own] and pick(own, OWN[own]) or pick(lib, n) end
+M.Either = either
 -- (R76) a wall between his mouth and your ear takes the top off a sound and leaves the room in it, as it does in life
 local wp = RaycastParams.new()
 wp.FilterType = Enum.RaycastFilterType.Exclude wp.RespectCanCollide = true
@@ -65,12 +77,25 @@ local function holderOf(at)
 	end
 	return typeof(at) == 'Instance' and at or SoundService
 end
+-- (R84, Ryan: 'have the sounds at a small range of dB to make it more realistic') everything his throat does goes through one gentle limiter: the
+-- quiet things come up, the loud ones are held. His footsteps do not: those have to grow as he comes nearer
+local calmBus = nil
+local function throat()
+	if calmBus and calmBus.Parent then return calmBus end
+	calmBus = Instance.new('SoundGroup')
+	calmBus.Name = 'MartyThroatBus' calmBus.Volume = 1
+	local c = Instance.new('CompressorSoundEffect')
+	c.Threshold = -20 c.Ratio = 3.5 c.Attack = .006 c.Release = .18 c.GainMakeup = 4 c.Parent = calmBus
+	calmBus.Parent = SoundService
+	return calmBus
+end
 -- one clip at a level (1 = a loud voice beside you), whatever the recording's own loudness
 local soften = false -- (true while a voice of his is being placed in a room: M.Play)
 local function voice(clip, holder, level, speed, delay, tone)
 	local soften = soften
 	local function go()
 		local c = C[clip]
+		if typeof(holder) == 'Vector3' then holder = holderOf(holder) end
 		if holder ~= SoundService and not holder.Parent then return end
 		if soften and holder ~= SoundService and not (tone and tone.bus) and walled(holder) then
 			tone = table.clone(tone or {})
@@ -95,7 +120,7 @@ local function voice(clip, holder, level, speed, delay, tone)
 		end
 		if tone.dist then local d = Instance.new('DistortionSoundEffect') d.Level = tone.dist d.Priority = 2 d.Parent = s end
 		if tone.rough then local r = Instance.new('TremoloSoundEffect') r.Frequency = 20 r.Depth = tone.rough r.Duty = .5 r.Priority = 1 r.Parent = s end
-		if tone.bus then s.SoundGroup = tone.bus end
+		s.SoundGroup = tone.bus or soften and throat() or nil
 		s.Parent = holder
 		s.TimePosition = c[3]
 		s:Play()
@@ -128,6 +153,32 @@ function R.Breath(h, v, p) voice(pick('breath', 3), h, v, p * .86, 0, { low = 4,
 function R.Inhale(h, v, p) voice(pick('inhale', 3), h, v, p * .74, 0, { low = 4, room = .8 }) end
 function R.Giggle(h, v, p) voice(pick('giggle', 3), h, v * .8, p * .66, 0, { room = 1.6, low = 3 }) end
 function R.Hiss(h, v, p) voice(pick('hiss', 2), h, v * .9, p * .72, 0, { low = 5 }) end
+-- (R84) nails down a wall, a scream, and one a long way off
+function R.Scratch(h, v, p)
+	if OWN.nailm and math.random() < .7 then voice(math.random() < .55 and pick('nailm', OWN.nailm) or pick('nailw', OWN.nailw), h, v * .9, p, 0, { room = 1.1 }) return end
+	voice(pick('nail', 4), h, v, p * .84, 0, { low = 2, high = -2, room = 1.1 })
+end
+-- outside the door you are behind: the nails of one hand, waiting; or all of it at once
+function R.Nails(h, v, p)
+	if not OWN.tap then R.Scratch(h, v, p) return end
+	local u = math.random()
+	voice(u < .4 and pick('tap', OWN.tap) or u < .8 and pick('nailm', OWN.nailm) or pick('nailf', OWN.nailf), h, v, p, 0, { room = .5 })
+end
+function R.Hum(h, v, p) if OWN.hum then voice(pick('hum', OWN.hum), h, v, p, 0, { room = 2.4, high = -5 }) else R.Far(h, v, p) end end
+function R.Knock(h, v, p) if OWN.knock then voice(pick('knock', OWN.knock), h, v, p, 0, { room = 1.3 }) else M.Duct(h, v, p) end end
+function R.Groan(h, v, p) if OWN.groan then voice(pick('groan', OWN.groan), h, v, p, 0, { room = 1.6 }) else M.Duct(h, v, p) end end
+function R.Riser(h, v, p) if OWN.riser then voice(pick('riser', OWN.riser), h, v, p, 0, {}) end end
+function R.Gone(h, v, p) if OWN.gone then voice(pick('gone', OWN.gone), h, v, p, 0, { room = .7, attack = .02 }) end end
+function R.Come(h, v, p) if OWN.come then voice(pick('come', OWN.come), h, v, p, 0, { room = .9, attack = .01 }) end end
+function R.Alarm(h, v, p) if OWN.alarm then voice(pick('alarm', OWN.alarm), h, v, p, 0, { attack = .02 }) end end
+function R.Slam(h, v, p) if OWN.slam then voice(pick('slam', OWN.slam), h, v, p, 0, { room = .9, attack = .005 }) end end
+function R.Pipe(h, v, p) if OWN.pipe then voice(pick('pipe', OWN.pipe), h, v, p, 0, { room = .9, attack = .005 }) end end
+function R.Shriek(h, v, p)
+	voice(pick('shriek', 3), h, v, p * .8, 0, { low = 3, mid = 3, room = .8, attack = .012 })
+	voice('beast', h, v * .7, p * .62, .02, { low = 5, high = -6, attack = .02 })
+	if OWN.chase then voice(pick('chase', OWN.chase), h, v * .55, p * .96, .015, { mid = 2, attack = .012 }) end
+end
+function R.Far(h, v, p) voice(OWN.afar and math.random() < .5 and pick('afar', OWN.afar) or pick('far', 4), h, v, p * .72, 0, { low = 2, high = -11, room = 2.6 }) end
 -- HIS LAUGH (Dec 27, Ryan: 'when he laughs it should be a scary laugh'). One man's real laugh (Pro Sound Effects), three times over:
 -- far too deep, a torn copy on top, and a throat under it. The torn copy is chopped 20 times a second: that roughness (30 to 150 Hz,
 -- Arnal 2015) is what makes a scream frightening. Returns stop(): cut it dead in the middle, it is worse than letting it end.
@@ -205,6 +256,7 @@ function M.Scream(at, vol)
 	voice('yell2', h, 2.8 * vol, .66, .74, { low = 5, mid = 4, bus = b, dist = .3 })
 	voice('long1', h, 2.2 * vol, .8, 0, { mid = 3, high = 3, bus = b, dist = .4, rough = .45 })
 	voice('long2', h, 2 * vol, .66, .05, { low = 7, bus = b, dist = .25 })
+	if OWN.face then voice(pick('face', OWN.face), h, 1.5 * vol, .94, .01, { mid = 3, high = 3, bus = b, attack = .008 }) end
 	voice('blow', SoundService, 2.6 * vol, .42, 0, { low = 10, high = -14, bus = b })
 end
 function M.Hit(at, vol, id)
@@ -219,9 +271,15 @@ function M.Hit(at, vol, id)
 		voice('demon' .. n, h, 2.6 * vol, RATE[n], 0, { low = 5, mid = 2, bus = b, room = .7 })
 		voice('demon' .. (n + 2) % 6 + 1, h, 1.7 * vol, .6, .02, { low = 8, bus = b, dist = .3 })
 		voice('demon' .. (n + 4) % 6 + 1, h, 1.5 * vol, 1.12, 0, { mid = 3, high = 4, bus = b, dist = .5, rough = .6 })
+		voice(pick('shriek', 3), h, 1.9 * vol, .74, .01, { mid = 4, high = 2, bus = b, dist = .22, attack = .008 })
 		voice('blow', SoundService, 2.6 * vol, .42, 0, { low = 10, high = -14, bus = b })
 	elseif os.clock() - (M.screamAt or 0) > .6 then voice('demon' .. n, h, 2.6 * vol, RATE[n], 0, { low = 4, room = 1, bus = b }) end -- (a scene with a scream of its own: only the body of it)
 	M.hitAt = os.clock()
+	-- (R84) steel and strings under it: what hangs in the room after the hit and does not resolve
+	if OWN.sting then
+		voice(pick('sting', OWN.sting), h, (at == nil and 2 or 1.5) * vol, 1, 0, { bus = b, attack = .004 })
+		if at == nil then voice(pick('string', OWN.string), h, .9 * vol, .9, .05, { bus = b, room = 1.2 }) end
+	end
 	voice(pick('gurgle', 3), h, 1.1 * vol, .55, .03, { low = 7, high = -6 })
 	voice('blow', SoundService, 1.5 * vol, .7, 0, { low = 6, high = -8 })
 end
@@ -234,10 +292,22 @@ function M.Tread(holder, vol, rate, far, steel)
 	voice(pick('step', 4), holder, vol * .42, rate * 1.22, .085, far and FAR or { low = -3, high = 2 })
 	if steel then voice(pick('duct', 4), holder, vol * .16, rate * 1.5, .01, far and FAR or { low = -4, mid = 2, room = .7 }) end
 end
+-- (R84) one footfall of our own: what he is on and how fast he goes pick the take
+function M.Gait(holder, vol, rate, far, speed, steel)
+	if not OWN.srun then return false end
+	local kind = steel and 'smetal' or speed > 13 and 'srun' or speed > 7.5 and 'sjog' or 'swalk'
+	voice(pick(kind, OWN[kind]), holder, vol * 1.5, rate, 0, far and { low = 4, mid = -4, high = -15, room = 1.2 } or { low = 3, attack = .002 })
+	return true
+end
+-- (R84) work boots on a hard floor: hard = 0 a walk .. 1 flat out
+function M.Boot(holder, vol, rate, far, hard)
+	voice(pick('boot', 3), holder, vol * (.45 + .6 * hard), rate * (.92 - .14 * hard), .004, far and FAR or { low = 2 + 4 * hard, high = 1 })
+end
 function M.Palm(holder, vol, rate) voice(pick("palm", 3), holderOf(holder), vol, rate, 0, { low = 2, high = -2 }) end
 -- one limb of him coming down on a floor (hand = light and quick, else a knee), and the clothes dragged up behind it
 function M.Limb(holder, vol, hand, far)
 	holder = holderOf(holder)
+	if hand and OWN.hand then voice(pick('hand', OWN.hand), holder, vol * .95, 1, 0, far and FAR or { attack = .002 }) end
 	voice(pick('limb', 6), holder, vol * (hand and .8 or 1.1), hand and 1.08 or .74, 0, far and FAR or { low = hand and 1 or 6, high = -4 })
 	if not hand then voice(pick('drag', 3), holder, vol * .5, .72, .05, far and FAR or { low = 3, high = -10 }) end
 end

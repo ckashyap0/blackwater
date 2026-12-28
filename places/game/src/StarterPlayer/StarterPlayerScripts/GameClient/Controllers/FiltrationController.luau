@@ -158,7 +158,10 @@ function Controller:_Threat(floor)
   if h and os.clock()>(self._sayUntil or 0) and (not eligible or os.clock()-(self._warnAt or -30)>2.7) then h.Visible=false end
   return
  end
- if not self._threat then self:_Toast(Config.Text.RoomWarning) end
+ -- (R84, Ryan: 'don't say HIDE when he reappears, it should be a surprise') the last run says HE'S BACK once and never again
+ local last=floor:GetAttribute('Stage')=='Lift'
+ if not self._threat and not (last and self._saidBack==floor) then self:_Toast(Config.Text.RoomWarning) end
+ if last then self._saidBack=floor end
  self._threat=state
 end
 -- (R78, Ryan: 'show it where HIDE was, don't have another weird UI thing for that') every word on this floor is in the one place
@@ -190,6 +193,7 @@ function Controller:_Toast(text)
   self._screen.Enabled=true
   -- (R76) the word is the right advice for that hunt: in the lab and after the breakers you hide, after the filters you run. (R78) the end: he is back
   local at=self._floor and self._floor:GetAttribute('Stage');self._sayUntil=0
+  require(game.ReplicatedStorage.Game.Shared.Utilities.MartyNoise).Play('Alarm',nil,.8) -- (R84) the building says it with the word
   self:_Word((at=='Filter4' and 'RUN') or (at=='Lift' and "HE'S BACK") or 'HIDE',26.4,1.65)
   return
  end

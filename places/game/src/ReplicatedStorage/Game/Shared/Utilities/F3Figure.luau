@@ -33,6 +33,7 @@ function M.Offset(floor) local d = floor:FindFirstChild('ElevatorDock', true) re
 -- 0..1 with a soft start and end; a quick grab; a slow settle
 function M.Smooth(u) u = math.clamp(u, 0, 1) return u * u * (3 - 2 * u) end
 function M.Smoother(u) u = math.clamp(u, 0, 1) return u * u * u * (u * (u * 6 - 15) + 10) end
+local okG, GFX = pcall(require, Shared.Utilities.MartyGlitchFx)
 local C = {}
 C.__index = C
 function M.New(pose)
@@ -45,6 +46,7 @@ function M.New(pose)
 		if d:IsA('Bone') then bones[d.Name] = d
 		elseif d:IsA('BasePart') then d.Anchored = true d.CanCollide = false d.CanQuery = false d.CanTouch = false end
 	end
+	if okG then pcall(GFX.Bleed, bones) end -- (R84) the dark comes off him in every one of his scenes
 	local f = setmetatable({ model = m, bones = bones, a = a }, C)
 	f:Pose(pose or 'S1')
 	return f
