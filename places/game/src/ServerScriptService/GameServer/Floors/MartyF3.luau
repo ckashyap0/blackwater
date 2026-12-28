@@ -184,6 +184,41 @@ function M:Noise(pos,amount)
  if not n or amount>=n.amount*.6 or os.clock()-n.at>8 then self.noise={pos=pos,amount=amount,at=os.clock()} end
  if self.state=='Search' or self.state=='Hunt' then self.data.heard=pos;self.data.heardAt=os.clock() end
 end
+-- (R79, Ryan: 'add a voice chat thing where if you talk too loud he can find you') Level3Windows passes on how loud somebody was: 1 = loud,
+-- 2 = shouting. Nothing of what is said ever leaves their own machine. Hunting: he goes to it, and a locker does not help you if you shout in it.
+-- Away: he has had enough of it after a while, and comes to look
+function M:Voice(p,level)
+ local C=Config.Voice
+ if self.stopped or self.state=='Kill' or self.state=='Closet' or self:_Graced(p) or p:GetAttribute('EHInVent')~=nil or p:GetAttribute('EHL3InChamber') then return nil end
+ local r=p.Character and p.Character:FindFirstChild('HumanoidRootPart');if not r or p:GetAttribute('EHLifeState')~='Alive' then return nil end
+ local t=os.clock()
+ if self.state=='Hunt' or self.state=='Search' then
+  if not self.pos or flat(r.Position-self.pos).Magnitude>C.Hear[level] or math.abs(r.Position.Y-self.pos.Y)>14 then return nil end
+  local d=self.data
+  if d.leaving and p:GetAttribute('EHHiding')==nil and not self.leaveTo then d.leaving=nil end
+  if p:GetAttribute('EHHiding')~=nil then
+   -- in a locker: once and he comes to listen, near it. Again, with him this close, and he knows which one
+   if not self.closet and not d.leaving and (level>=2 or d.voiceP==p) and flat(r.Position-self.pos).Magnitude<C.Locker then
+    for _,s in self.floor._hideSpots or {} do if s.who==p then
+     self.closet={p=p,s=s,char=p.Character,at=t,stuck=0};self.model:SetAttribute('MF3SawUserId',p.UserId);return 'Locker'
+    end end
+   end
+   d.voiceP=p
+  end
+  d.leaving=nil;d.tucked=0;d.heard=r.Position;d.heardAt=t;d.pauseUntil=nil;self.path=nil
+  self.noise={pos=r.Position,amount=1,at=t}
+  return 'Heard'
+ end
+ if self.final or not self.stage or not C.Stages[self.stage] or t<(self.downUntil or 0) or t<(self.voiceNext or 0) then return nil end
+ if t-(self.voiceAt or 0)>C.Forget then self.voiceSum=0 end
+ self.voiceAt=t;self.voiceSum=(self.voiceSum or 0)+level
+ self.noise={pos=r.Position,amount=1,at=t}
+ if self.voiceSum<C.Enough then return nil end
+ local came=false
+ if self:_InHall(r.Position) then came=self:_Prowl(self:_Crew()) else came=self:_LabHunt(self:_Crew())~=false and self.state=='Hunt' end
+ if came then self.voiceSum=0;self.voiceNext=t+C.Rest;return 'Came' end
+ return nil
+end
 function M:OnStage(stage)
  self.stage=stage
  -- the two hunts: each stage that allows one arms it, the next loud noise after a short wait sets it off
@@ -817,7 +852,16 @@ function M:_HuntStep(dt,crew)
   end
   speed=self.final and SPEED_ANGRY or SPEED_SEARCH
   if d.pauseUntil and os.clock()<d.pauseUntil then
-   d.turn=d.turn or (math.random()<.5 and -1 or 1);self.yaw+=dt*1.1*d.turn;self:_Pub(0);return -- listening, looking round
+   -- (R79, Ryan: 'when he looks around it's so stupid, he turns so slowly') he turned like something on a turntable. Now he snaps to a side,
+   -- holds it, and snaps to the next: that is how an animal listens
+   local L=d.looks
+   if not L then
+    local s=math.random()<.5 and -1 or 1
+    L={at=os.clock(),i=1,from=self.yaw,{s*(.9+math.random()*.7),.26+math.random()*.22},{-s*(.6+math.random()*.9),.24+math.random()*.3},{s*(1.7+math.random()*.8),.3}};d.looks=L
+   end
+   if L[L.i+1] and os.clock()-L.at>L[L.i][2] then L.i+=1;L.at=os.clock() end
+   local want=L.from+L[L.i][1];local dy=(want-self.yaw+math.pi)%(2*math.pi)-math.pi
+   self.yaw+=dy*(1-math.exp(-dt*17));self:_Pub(0);return
   end
   if d.heard then target=d.heard
   else
@@ -836,7 +880,7 @@ function M:_HuntStep(dt,crew)
  local arrived=flat(target-self.pos).Magnitude<3
  if self.state=='Search' and (arrived or res=='stuck') then
   if d.heard then d.heard=nil;d.heardAt=nil elseif d.queue then table.remove(d.queue,1) end
-  d.pauseUntil=os.clock()+(self.final and .35+math.random()*.4 or .9+math.random()*.9);d.turn=nil;self.path=nil
+  d.pauseUntil=os.clock()+(self.final and .3+math.random()*.35 or .65+math.random()*.7);d.turn=nil;d.looks=nil;self.path=nil
  elseif self.state=='Hunt' and not seen then
   if arrived and d.heard then d.heard=nil;d.heardAt=nil end
   if res=='stuck' then local h,l,v=d.heard,d.last,d.lastVel;self:_Enter('Search',{repath=0,heard=h,last=l,lastVel=v});return end

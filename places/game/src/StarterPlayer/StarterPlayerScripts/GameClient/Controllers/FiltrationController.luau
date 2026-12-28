@@ -129,6 +129,7 @@ function Controller:_Bind(m)
  self._hallLook=HallLook.new(m,self:_Offset(m),b.powered,b.beams,b.emitters)
  self._bound=b
 end
+local Voice=require(game.ReplicatedStorage.Game.Shared.Utilities.F3Voice) -- (R79)
 function Controller:_Threat(floor)
  local state=floor and floor:GetAttribute('MF3State')
  local concealed=floor and self._player:GetAttribute('EHHiding') and not self._player:GetAttribute('EHInVent')
@@ -173,6 +174,7 @@ function Controller:_Word(text,size,hold)
  self._hideFade:Play()
 end
 function Controller:_Toast(text)
+ if text==Config.Text.HeardVoice then self._sayUntil=os.clock()+1.9;self:_Word('HE HEARD YOU',26.4,1.3);return end -- (R79: also in the middle of a hunt, that is when it matters)
  if text==Config.Text.RoomWarning or text==Config.Text.RoofWarning then
   if self._player and (self._player:GetAttribute('EHHiding') or self._player:GetAttribute('EHInVent') or self._player:GetAttribute('EHMartyKillAt')) then return end
   local existing=self._screen:FindFirstChild("HallWarning")
@@ -420,6 +422,8 @@ function Controller:Start()
   dt=math.min(dt,1/20)
   local floor=self:_Floor();local b=self._bound
   self:_Threat(floor)
+  if floor then local okV,errV=pcall(Voice.Step,floor,function(t)self:_Toast(t)end);if not okV and not self._voiceWarned then self._voiceWarned=true;warn('[ElevatorHorror] Level 3 voice: '..tostring(errV)) end elseif self._hadFloor then Voice.Stop() end
+  self._hadFloor=floor~=nil
   local cam=workspace.CurrentCamera;local eye=cam and cam.CFrame.Position or Vector3.zero
   if floor and b then
    local ok,err=pcall(function()self:_Fog(floor,b,dt,eye);self:_Fan(floor,b,dt);self:_Pump(floor,b,dt);self:_Board(floor,b);self:_Beds(floor,b);HallLook.Step(self._hallLook,self._player,eye,dt,b.power,self._fog,b.thin,Config.Fumes.HallThin)end)

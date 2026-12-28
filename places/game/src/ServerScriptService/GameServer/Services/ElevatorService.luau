@@ -406,7 +406,7 @@ function Service:_Load(snapshot)
 		local implementation=encounter=="Level5" and Level5Floor or encounter=="Level4" and Level4Floor or encounter=="Level3" and Level3Floor or encounter=="Level2" and model:GetAttribute("L2Built") and Level2Floor or encounter=="Level1" and Level1Floor or TemporaryFloor
 		local tp=os.clock()
 		 floor=implementation.new(model,snapshot.currentFloorNumber);floor:Prepare(context)
-		if encounter=="Level5" or encounter=="Level4" then local okC,errC=pcall(CoinStashes.Place,model,context,self._coins,snapshot.currentFloorNumber);if not okC then warn("[ElevatorHorror] coin stashes: "..tostring(errC)) end end
+		if encounter=="Level5" or encounter=="Level4" or encounter=="Level3" then local okC,errC=pcall(CoinStashes.Place,model,context,self._coins,snapshot.currentFloorNumber);if not okC then warn("[ElevatorHorror] coin stashes: "..tostring(errC)) end end
 		-- (Dec 13 D) Floor 3: the 1974 log pages (paper reader, saved across runs) and 2 coin piles by the anomaly beats
 		if encounter=="Level3" then local okP,errP=pcall(function()return require(script.Parent.Parent.Floors.F3LogPages).Place(model,context,self._coins,snapshot.currentFloorNumber)end);if not okP then warn("[ElevatorHorror] F3 log pages: "..tostring(errP)) end end
 		-- (Nov 21, Ryan) the optional puddle job pays: once every puddle on Floor 5 has been mopped, each crew member on

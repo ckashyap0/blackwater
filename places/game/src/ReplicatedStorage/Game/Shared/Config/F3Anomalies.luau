@@ -20,6 +20,9 @@ return {
 		Max=1,           -- fillers per run, each one at most once per run
 		Ids={'clank','door','lamp','chime','drips'}, -- F2..F6 (F3Beats.Fillers; R78: footprints out, they were plain boxes); order shuffled per run
 	},
+	-- (R79, Ryan: 'when Marty crawls this one time it's useless') a second crawling Marty far up on the wall and one in the filter bed. He crawls once a
+	-- run now, round the tank (Utilities.F3Moves Wrap), and nowhere else
+	Never={climber=true,swimmer=true},
 	SkipChance=.5,      -- each star beat (not fillers, not beats with noSkip=true) sits this run out
 	MaxBeatSeconds=40,   -- the runner's 'a beat is playing' lock never lasts longer than this
 	Tick=.25,            -- s between runner polls (one Heartbeat, throttled)

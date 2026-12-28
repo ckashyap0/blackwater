@@ -167,12 +167,15 @@ function M.Install(X: any, H: any, K: any)
 		local s = coin()
 		local to = flat(eye() - p)
 		local mid = math.atan2(to.Z, to.X)
-		local arc, T, R = math.rad(118), 1.15, M.TankRadius
+		local arc, T, R = math.rad(118), 1.15, M.TankRadius -- (R79: he starts behind it and he goes on round it until it hides all of him)
 		local phase, was, shown = 0, nil, false
 		for k = 0, 2 do RunSteps.Crawl(p - to.Unit * R + V(0, 6, 0), UP, k * .25, 22) if not c:wait(.1) then return false end end
-		if not run(c, T, function(a)
+		if not run(c, T * 1.7, function(a)
 			local u = a / T
 			local w = mid + s * arc * (2 * u - 1)
+			-- (behind it as you stand NOW: you may have walked round it a little)
+			local mine = flat(eye() - p)
+			if u > .6 and math.cos(w - math.atan2(mine.Z, mine.X)) < -.4 then return true end
 			local n = V(math.cos(w), 0, math.sin(w))
 			local at = p + n * R + V(0, 4.5 + 5 * smoother(u) + .5 * math.sin(u * 9), 0)
 			local look = was and (at - was).Magnitude > 1e-3 and (at - was).Unit or V(-n.Z * s, 0, n.X * s)
@@ -188,11 +191,45 @@ function M.Install(X: any, H: any, K: any)
 			if u > .3 and not c.kicked then c.kicked = true jolt(.7) end
 			return false
 		end) then return false end
-		c:gone(him, nil, 'crawl')
+		c:gone(him, true) -- (behind the tank: gone, with nothing to see of it)
 		return true
 	end
 
 	------------------------------------------------------------------ PLUNGE
+	-- (R79, Ryan: 'make the splash better') as water does it: a crown thrown outward, a moment later the column that shoots up out of the
+	-- hole he made, a fine mist that hangs, a sheet of foam that runs out over the surface, and then the drops coming down
+	local function splash(p: Vector3, at: Attachment)
+		local T = require(U.Parent.Config.FX).Textures
+		local function burst(n: number, tex: string, size: { number }, clear: number, life: NumberRange, speed: NumberRange, spread: number, fall: number, squash: number?, shade: number?)
+			local e = Instance.new('ParticleEmitter')
+			e.Texture = tex e.Rate = 0 e.LightInfluence = 1
+			e.Color = ColorSequence.new(Color3.fromRGB(150, 164, 158):Lerp(Color3.new(0, 0, 0), shade or 0))
+			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size[1]), NumberSequenceKeypoint.new(1, size[2]) })
+			e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, clear), NumberSequenceKeypoint.new(.55, clear + (1 - clear) * .4), NumberSequenceKeypoint.new(1, 1) })
+			e.Lifetime = life e.Speed = speed e.SpreadAngle = Vector2.new(spread, spread)
+			if squash then e.Squash = NumberSequence.new(squash) e.Orientation = Enum.ParticleOrientation.VelocityParallel else e.Rotation = NumberRange.new(0, 360) e.RotSpeed = NumberRange.new(-60, 60) end
+			e.EmissionDirection = Enum.NormalId.Top e.Acceleration = V(0, fall, 0) e.Parent = at
+			e:Emit(n)
+		end
+		burst(95, T.Spray, { .7, 2.9 }, .08, NumberRange.new(.7, 1.2), NumberRange.new(13, 21), 52, -40) -- the crown
+		burst(60, T.Spray, { .3, .8 }, .02, NumberRange.new(.6, 1.05), NumberRange.new(20, 30), 60, -44, 1.6) -- and what flies off the edge of it
+		local sheet = Instance.new('Part')
+		sheet.Name = 'F3SceneFoam' sheet.Anchored = true sheet.CanCollide = false sheet.CanQuery = false sheet.CanTouch = false sheet.Transparency = 1 sheet.CastShadow = false
+		sheet.Size = V(3, .05, 3) sheet.CFrame = CFrame.new(p + V(0, .04, 0)) * CFrame.Angles(0, math.random() * 6, 0)
+		local foam = Instance.new('Decal')
+		foam.Face = Enum.NormalId.Top foam.Texture = T.Foam foam.Color3 = Color3.fromRGB(150, 160, 154) foam.Transparency = .35 foam.Parent = sheet
+		sheet.Parent = workspace
+		local TS = game:GetService('TweenService')
+		TS:Create(sheet, TweenInfo.new(2.6, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = V(15, .05, 15) }):Play()
+		TS:Create(foam, TweenInfo.new(2.6, Enum.EasingStyle.Sine, Enum.EasingDirection.In), { Transparency = 1 }):Play()
+		game:GetService('Debris'):AddItem(sheet, 3)
+		task.delay(.13, function()
+			if not at.Parent then return end
+			burst(80, T.Spray, { .9, 2.2 }, .04, NumberRange.new(.7, 1.2), NumberRange.new(8, 31), 7, -46) -- the column
+			burst(16, T.Mist, { 3, 9 }, .66, NumberRange.new(1.6, 2.6), NumberRange.new(2, 7), 40, -2, nil, .25)
+		end)
+		task.delay(.85, function() if at.Parent then Fear.Cue('drops', { id = 'rbxassetid://9117644077', at = at, vol = .7, speed = 1.7, startAt = .9, near = 13, life = 1.8, muffle = false, exact = true }) end end)
+	end
 	local waters: any = setmetatable({}, { __mode = 'k' })
 	local function bed(c: any): Vector3?
 		local q = mine(c)
@@ -251,26 +288,16 @@ function M.Install(X: any, H: any, K: any)
 				ripple.WorldPosition = p + V(0, .1, 0) ripple.Parent = workspace.Terrain
 				game:GetService('Debris'):AddItem(ripple, 7)
 				Fear.Cue('water', { id = 'rbxassetid://9117644077', at = ripple, vol = 2.6, startAt = .3, near = 16, life = 3.4, muffle = false, exact = true })
-				-- a crown of water, and the foam it leaves
-				for _, x in { { 34, 17, .8 }, { 20, 26, .5 } } do
-					local e = Instance.new('ParticleEmitter')
-					e.Texture = require(U.Parent.Config.FX).Textures.Spray
-					e.Rate = 0 e.LightInfluence = 1 e.Color = ColorSequence.new(Color3.fromRGB(150, 164, 158))
-					e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, x[3]), NumberSequenceKeypoint.new(1, x[3] * 4) })
-					e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, .25), NumberSequenceKeypoint.new(.6, .6), NumberSequenceKeypoint.new(1, 1) })
-					e.Lifetime = NumberRange.new(.7, 1.15) e.Speed = NumberRange.new(x[2] * .6, x[2]) e.SpreadAngle = Vector2.new(24, 24)
-					e.EmissionDirection = Enum.NormalId.Top e.Acceleration = V(0, -34, 0) e.Rotation = NumberRange.new(0, 360) e.Parent = ripple
-					e:Emit(x[1])
-				end
+				splash(p, ripple)
 				jolt(.9)
 			end
 			if h < -9.5 then return true end -- (his feet are under)
 			return false
 		end) then return false end
 		-- his light stays on what he left behind
-		if not run(c, .75, function(a)
+		if not run(c, 1.5, function(a)
 			him:PlaceHead(p + V(0, -14, 0), rotOf(toYou, -UP))
-			him.light.CFrame = CFrame.new(p + toYou * 3 + V(0, 3.5, 0)) him.lamp.Brightness = 2.4 * (1 - smooth(a / .75))
+			him.light.CFrame = CFrame.new(p + toYou * 3 + V(0, 3.5, 0)) him.lamp.Brightness = 2.4 * (1 - smooth((a - .5) / 1))
 			return false
 		end) then return false end
 		c:gone(him, true)

@@ -395,7 +395,7 @@ function Controller:_DrawOutlines(dt)
      local lit=(look.obj==obj and os.clock()-look.at<.12) and look.k or 0
      local shownK=math.max(nearFade(groupD[obj] or dist),lit)
      if mk.leaving then shownK=mk.shownK or shownK else mk.shownK=shownK end
-     strength=mk.alpha*(1-FAR_SOFT[3]*u)*shownK
+     strength=mk.alpha*(1-(self._firmFar and .22 or FAR_SOFT[3])*u)*shownK -- (R79, Ryan: 'the first task's white outline isn't showing') from the lift the Floor 3 pump is 110 studs away: it was nearly nothing
     end
     local t=1-(1-OUTLINE_T)*strength
     if math.abs(mk.h.OutlineTransparency-t)>.002 then mk.h.OutlineTransparency=t end
@@ -433,6 +433,7 @@ function Controller:_Update()
  -- (Nov 13) the same short grace as the bar: a brief gap never blinks the outlines off and on again
  if not active then if not shown then self:_HideOutlines() end;return end
  local message=src and src.text or floor:GetAttribute('TaskText')or ''
+ self._firmFar=not src and floor:GetAttribute('EncounterId')=='Level3'
  -- (R41) Level 3 split-up: the crew member sent down the hatch reads their own line
  if not src and self._player:GetAttribute('EHL3Sent') then message=floor:GetAttribute('TaskTextSent') or message end
  -- (Nov 22 f) Level 4: the keycard line is about whoever is carrying it - everyone else reads the teammate line

@@ -78,6 +78,16 @@ function W:Open(player,id)
  player:SetAttribute('EHL3TaskSerial',self._serial);player:SetAttribute('EHL3Task',id)
  return true,'Opened'
 end
+-- (R79) the player's own machine says 'that was loud' (Utilities.F3Voice): a number, 1 or 2, nothing else. The worst a false one can do is bring
+-- him to the one who sent it
+function W:_Voice(player,level)
+ local f=self.floor
+ if level~=1 and level~=2 or f._state=='Stopped' or f._context.IsSuspended() or f:InCut() or not f._marty then return end
+ local v=self._voiceAt or setmetatable({},{__mode='k'});self._voiceAt=v
+ if os.clock()-(v[player] or 0)<1.2 then return end
+ v[player]=os.clock()
+ if f._marty:Voice(player,level) then f:_Toast(player,require(game.ReplicatedStorage.Game.Shared.Config.Level3).Text.HeardVoice) end
+end
 function W:_OnTask(player,action,id,serial,answer)
  if type(action)~='string' or type(id)~='string' or not JOBS[id] then return end
  local lock=self._locks[id]
@@ -146,6 +156,7 @@ function W:Prepare(context)
   if not remote then remote=Instance.new('RemoteEvent');remote.Name='Level3Task';remote.Parent=network end
   local last=setmetatable({},{__mode='k'})
   f._scope:Add(remote.OnServerEvent:Connect(function(player,action,id,serial,answer)
+   if action=='Voice' then local okV,errV=pcall(self._Voice,self,player,id);if not okV then warn('[ElevatorHorror] Level 3 voice: '..tostring(errV)) end;return end
    if os.clock()-(last[player] or 0)<.15 then
     -- Never accept a throttled answer. Only free its own closed window.
     local lock=type(id)=='string' and self._locks[id]

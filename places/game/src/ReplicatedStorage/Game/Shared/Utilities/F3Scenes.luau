@@ -209,7 +209,9 @@ require(U.F3Abstract).Install(X, { root = root, flat = flat, unit = unit, cam = 
 local help = { root = root, flat = flat, unit = unit, cam = cam, lookingAt = lookingAt, sees = sees, feetY = feetY, ray = ray, test = function() return M.Test == true end }
 Ahead.Install(X, help)
 require(U.F3Moves).Install(X, help, Ahead.K) -- (R77) wall, water, pipe, floor, duct: every way of moving but running
-local KEY = { Runner = true, Valve = true, Ladder = true, Friend = true, Locker = true, Door = true, Pass = true, Peek = true, Beside = true, Ajar = true, Above = true, Bolt = true, Steam = true,
+require(U.F3Fresh).Install(X, help, Ahead.K) -- (R79) seven that answer what you do
+local KEY = { Plank = true, Under = true, Drum = true, Chair = true, Rewind = true, Torch = true, Echo = true, Over = true, Twin = true,
+	 Runner = true, Valve = true, Ladder = true, Friend = true, Locker = true, Door = true, Pass = true, Peek = true, Beside = true, Ajar = true, Above = true, Bolt = true, Steam = true,
 	Slam = true, Wrap = true, Plunge = true, Swing = true, Flip = true, Spill = true, Lanes = true, Drift = true, Barrel = true, Turn = true }
 local LOUD = { Ladder = true, Door = true, Runner = true, Slam = true, Flip = true }
 -- (R76, Ryan: 'you can only use each type of scare MAXIMUM twice ... space out the same scares') every one of these plays ONCE a run. What it is
@@ -217,12 +219,15 @@ local LOUD = { Ladder = true, Door = true, Runner = true, Slam = true, Flip = tr
 -- (R77, Ryan: 'he shouldn't run all that ... never have Marty stand still') he runs in two of them (Pass, and Runner on the stair). In the rest he
 -- climbs, falls, swings, slides or is a noise, and none of them has him stand there
 local WILD = {
-	run = { 'Pass', 'Drift', 'Wrap', 'Plunge', 'Swing', 'Flip', 'Spill', 'Lanes', 'Barrel', 'Slam', 'Peek', 'Ajar', 'Above', 'Bolt', 'Steam' },
-	work = { 'Beside', 'Above', 'Steam', 'Plunge', 'Wrap' },
-	still = { 'Wrap', 'Plunge', 'Flip', 'Spill', 'Slam', 'Peek', 'Bolt', 'Above' },
+	-- (R79, Ryan: 'when he's on the side of your screen it looks so bad'; 'when he crawls there are two of them, flickering') Peek, Beside, Drift, Lanes
+	-- and Spill no longer play. The one crawl of a run is the one he likes: round the side of the tank (Wrap)
+	run = { 'Pass', 'Wrap', 'Plunge', 'Swing', 'Flip', 'Barrel', 'Slam', 'Ajar', 'Above', 'Chair', 'Rewind', 'Twin', 'Echo', 'Torch', 'Drum', 'Plank', 'Under' },
+	work = { 'Over', 'Above', 'Plunge', 'Drum' },
+	still = { 'Over', 'Drum', 'Torch', 'Wrap', 'Plunge', 'Flip', 'Slam', 'Above', 'Plank', 'Under' },
 }
+local FRESH = { Plank = true, Under = true, Drum = true, Chair = true, Rewind = true, Torch = true, Echo = true, Over = true, Twin = true }
 local HERE = { Wrap = true, Plunge = true, Swing = true, Flip = true, Spill = true, Slam = true, Ajar = true } -- they need one certain thing of the floor: when it is there they go first
-local KIND = { Pass = 'run', Runner = 'run', Drift = 'fours', Wrap = 'fours', Spill = 'fours', Lanes = 'fours', Plunge = 'air', Swing = 'air', Turn = 'air', Slam = 'hit', Flip = 'hit', Friend = 'stand',
+local KIND = { Plank = 'hide', Under = 'floor', Drum = 'thing', Chair = 'turn', Rewind = 'tape', Torch = 'hand', Echo = 'sound', Over = 'air', Twin = 'twin', Pass = 'run', Runner = 'run', Drift = 'fours', Wrap = 'fours', Spill = 'fours', Lanes = 'fours', Plunge = 'air', Swing = 'air', Turn = 'air', Slam = 'hit', Flip = 'hit', Friend = 'stand',
 	Peek = 'hide', Ajar = 'hide', Beside = 'close', Ladder = 'close', Door = 'close', Locker = 'sound', Valve = 'sound', Above = 'sound', Bolt = 'thing', Steam = 'thing', Barrel = 'thing' }
 local LONG = { BW3DosingValve = true, BW3FanPrime = true, BW3F4Wheel = true } -- jobs long enough for somebody to walk up behind you
 
@@ -341,7 +346,7 @@ function wild(floor, t)
 		if kind == 'still' and t - R.since < 5 then return false end
 		for _, p in R.last do if kind ~= 'work' and (p - r.Position).Magnitude < 24 then return false end end -- (never where the last ones were)
 		R.list = {}
-		for _, id in WILD[kind] do if not R.count[id] and KIND[id] ~= R.kindWas and not (KIND[id] == 'fours' and R.crawled) and (id ~= 'Slam' or R.glass == 3) then table.insert(R.list, { id = id, k = R.rng:NextNumber() + (HERE[id] and .55 or 0) }) end end
+		for _, id in WILD[kind] do if not R.count[id] and KIND[id] ~= R.kindWas and not (KIND[id] == 'fours' and R.crawled) and (id ~= 'Slam' or R.glass == 3) then table.insert(R.list, { id = id, k = R.rng:NextNumber() + (HERE[id] and .55 or FRESH[id] and .4 or 0) }) end end
 		table.sort(R.list, function(a, b) return a.k > b.k end)
 	end
 	local e = table.remove(R.list, 1)

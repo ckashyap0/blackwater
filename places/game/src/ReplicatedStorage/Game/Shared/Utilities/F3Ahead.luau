@@ -176,7 +176,7 @@ function M.Install(X, H)
 		him.lamp.Range = 11 him.lamp.Brightness = 1.7
 		him:Place(CFrame.lookAlong(a, d)):Show()
 		Fear.Duck(3, .15)
-		local passed = nil
+		local passed, over, turnTo = nil, nil, 0
 		local ok = sprint(c, him, a, function()
 			local r = root()
 			if not r then return a end
@@ -193,7 +193,17 @@ function M.Install(X, H)
 			return me + off + d * 9
 		end, 41, function(at, far)
 			if passed then
-				him:Look(cam().CFrame.Position, smooth((far - 5) / 5), 118):Face({ grin = 1, stare = 1 }, 1) -- he looks back at you over his shoulder
+				-- he looks back at you over ONE shoulder. (R79, Ryan: 'runs past you, it glitches') with you straight behind him his head could not make up its
+				-- mind which way round was shorter, and flicked from one shoulder to the other
+				local f = flat(him.at.LookVector).Unit
+				local to = flat(cam().CFrame.Position - at)
+				local ang = math.atan2(f:Cross(to).Y, f:Dot(to))
+				over = over or (ang >= 0 and 1 or -1)
+				if ang * over < 0 then ang += 2 * math.pi * over end
+				ang = math.min(math.abs(ang), math.rad(104)) * over
+				turnTo = turnTo + (ang - turnTo) * (1 - math.exp(-DT * 11))
+				local h = him:Head().Position
+				him:Look(h + CFrame.Angles(0, turnTo, 0):VectorToWorldSpace(f) * 10 - V(0, 1, 0), 1, 110):Face({ grin = 1, stare = 1 }, 1)
 				him.lamp.Brightness = 1.7 * math.clamp(1 - (far - 14) / 18, 0, 1)
 			end
 			Pulse.Near('scene', far, .3) Pulse.From(at, .3)

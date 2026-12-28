@@ -61,3 +61,4 @@ Format: `area | who (person / agent and PC) | since | what | status`
 - 2026-12-27 Ryan's agent: R76 Floor 3 unique scares, lab hunt, prowl: DONE (see tasks/Ryan_Dec27_R76_unique_scares.md)
 - 2026-12-27 Ryan's agent: R77 Floor 3 new movement scares, no vanishing, locker hand: DONE (see tasks/Ryan_Dec27_R77_how_he_moves.md)
 - 2026-12-27 Ryan's agent: R78 Floor 3 feedback list (outlines, objectives, ending, hides, props): DONE (see tasks/Ryan_Dec27_R78_floor3_feedback.md)
+- 2026-12-27 Ryan's agent: R79 Floor 3 nine new scares, flicker bug, voice loudness, coins, pipes, hatch ladder: DONE (see tasks/Ryan_Dec27_R79_fresh_scares.md)

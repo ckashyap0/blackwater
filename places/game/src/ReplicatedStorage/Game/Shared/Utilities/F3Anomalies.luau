@@ -218,6 +218,7 @@ local function newRun(floor,getFloor,act)
 		local def=beats[id];local rng=Random.new((R.seed+hash(id))%2147483647)
 		R.variant[id]=pickVariant(def,rng)
 		if not def.filler and not def.noSkip and def.run and rng:NextNumber()<(Cfg.SkipChance or 0) then R.skip[id]=true end
+		if Cfg.Never and Cfg.Never[id] then R.skip[id]=true end
 	end
 	-- the filler order for this run
 	local fo={};for _,id in Cfg.Fillers.Ids do if beats[id] and beats[id].filler then table.insert(fo,id) end end

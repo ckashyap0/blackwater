@@ -114,7 +114,7 @@ function M.Run(him, to, speed, alive)
 	if d.Magnitude < .5 then return true end
 	local dir, left = d.Unit, d.Magnitude
 	local phase, v, last = math.random(), 0, os.clock()
-	local from = him.at
+	local from, kept = him.at, him:Keep() -- (R79: out of whatever pose he was in; his head no longer snaps to the front)
 	local t0 = os.clock()
 	while left > 0 do
 		RunService.RenderStepped:Wait()
@@ -128,7 +128,7 @@ function M.Run(him, to, speed, alive)
 		phase += go / F.RunStride
 		-- he turns as he starts, he does not spin on the spot
 		local rot = from.Rotation:Lerp(CFrame.lookAlong(Vector3.zero, dir), F.Smooth((t - t0) / .2))
-		him:Run(phase):Place(rot * CFrame.Angles(math.rad(-7), 0, 0) + at)
+		him:Run(phase):From(kept, F.Smooth((t - t0) / .25)):Place(rot * CFrame.Angles(math.rad(-7), 0, 0) + at)
 		-- the light that let you see him stays with you: the further he is, the less of him there is
 		local far = (workspace.CurrentCamera.CFrame.Position - at).Magnitude
 		if him.light then him.light.CFrame = CFrame.new(him:Head().Position - dir * 2.5 + V(0, 1, 0)) him.lamp.Brightness = math.min(him.lamp.Brightness, 2.2 * math.clamp(1 - (far - 13) / 17, 0, 1)) end
@@ -253,6 +253,9 @@ function M.Out(him, o)
 			local h = workspace:Raycast(at + V(0, 1.5, 0), V(0, -60, 0), rp)
 			local floorY = h and h.Position.Y or at.Y
 			local fall = 0
+			-- (R79, Ryan: 'it glitches', 'there's two of him and he's flickering') a way's points lie a little over the floor. That counted as being in the
+			-- air, so every other frame he was falling, facing the way he had come. He comes down once
+			local landed = at.Y <= floorY + .05
 			local pts, i, stuck = nil, 1, 0
 			local thinking, lost = false, 0
 			while os.clock() - t0 < 16 do
@@ -260,21 +263,17 @@ function M.Out(him, o)
 				local t = os.clock()
 				local dt = math.min(t - last, 1 / 20) last = t
 				lost = M.Unseen(him) and lost + dt or 0
-				-- (R78, Ryan: 'make it happen once, then fade out and disappear') on all fours he does not run a race to a corner: the dark takes him
-				if gait == 'crawl' and at.Y <= floorY + .05 and t - t0 > .35 then
-					local k = math.clamp((t - t0 - .35) / .75, 0, 1)
-					M.Fade(him, F.Smooth(k))
-					if k >= 1 then return end
-				end
+				-- (R79, Ryan: 'there's two of him and he's flickering') a see-through body draws its own inside, so it looked like two. Nothing of him is ever see-through
 				if lost > .16 then return end -- (behind something, and still behind it a moment later)
 				local mix = F.Smooth((t - k0) / .18)
-				if at.Y > floorY + .05 then
+				if not landed then
 					fall += 95 * dt
 					at = V(at.X, math.max(floorY, at.Y - fall * dt), at.Z)
 					him:Pose('Land'):From(kept, mix)
 					local flatLook = flat(rot0.LookVector)
 					him:Place(rot0:Lerp(CFrame.lookAlong(Vector3.zero, flatLook.Magnitude > .1 and flatLook.Unit or V(0, 0, -1)), mix) + at)
-					if at.Y <= floorY + .05 then Steps.Strike(at, V(1, 0, 0), 0, (workspace.CurrentCamera.CFrame.Position - at).Magnitude) end
+					landed = at.Y <= floorY + .05
+					if landed then kept, k0, rot0 = him:Keep(), t, him.at.Rotation Steps.Strike(at, V(1, 0, 0), 0, (workspace.CurrentCamera.CFrame.Position - at).Magnitude) end
 				else
 					if not pts and not thinking then
 						thinking = true
@@ -292,7 +291,7 @@ function M.Out(him, o)
 					face = face and face:Lerp(want, 1 - math.exp(-dt * 12)) or want
 					face = face.Magnitude > .1 and face.Unit or want
 					v += ((dir and top or v * .6) - v) * (1 - math.exp(-dt * 9))
-					if dir then at += dir.Unit * math.min(v * dt, dir.Magnitude) at = V(at.X, at.Y + (goal.Y - at.Y) * math.min(1, dt * 8), at.Z) end
+					if dir then at += dir.Unit * math.min(v * dt, dir.Magnitude) local g = workspace:Raycast(at + V(0, 2.5, 0), V(0, -7, 0), rp) local y = g and g.Position.Y or goal.Y at = V(at.X, at.Y + (y - at.Y) * math.min(1, dt * 14), at.Z) end
 					local b = phase
 					if gait == 'crawl' then
 						phase += v * dt / (F.Stride or 2.65) / 1.6

@@ -152,7 +152,7 @@ function Checks.Run()
   repeat task.wait() until f._stage=='Lift' -- (the floor steps itself as well: look at once)
   assert(f._stage=='Lift' and f._state=='Active' and count()==0,'the lift was free too early')
   line('Lift')
-  f:_Step(.2);assert(count()==0 and type(m:GetAttribute('Beat_LightsDie'))=='number' and m:GetAttribute('Beat_ClearWaterTurns')==nil,'the ending: lamps only, no black water yet')
+  f._liftFor=0;f:_Step(.2);assert(count()==0 and type(m:GetAttribute('Beat_LightsDie'))=='number' and m:GetAttribute('Beat_ClearWaterTurns')==nil,'the ending: lamps only, no black water yet')
   f:_Step(.3);assert(count()==1 and f._state=='Completed' and not f:InCut(),'the lift did not open at once, with no cut')
   f._finishNext=0;f:_Step(.2);f:_Step(1);assert(count()==1,'objective completed twice')
   assert(m:GetAttribute('FumesActive')==false,'the fumes never cleared after the fan')
@@ -354,6 +354,27 @@ function Checks.Run()
   local a=k.people[1];local at=a.Character.PrimaryPart.Position
   k.catch(a);assert(#k.hits==1 and k.hits[1].lethal==true,'he was only put back')
   task.wait(1.3);assert((a.Character.PrimaryPart.Position-at).Magnitude<12,'moved to the checkpoint')
+ end)end)
+ test('He hears a loud voice: he goes to it, he finds the locker it comes from, and away he comes for it',function()catchFixture(1,function(k)
+  local mm,p=k.mm,k.people[1];mm._Graced=function()return false end
+  local r=p.Character.PrimaryPart
+  mm:_Enter('Search',{repath=0});mm.pos=r.Position+Vector3.new(30,-3,0)
+  assert(mm:Voice(p,1)=='Heard' and mm.data.heard==r.Position,'he did not hear it')
+  mm.pos=r.Position+Vector3.new(90,-3,0);assert(mm:Voice(p,1)==nil and mm:Voice(p,2)=='Heard','loud carries too far, or a shout not far enough')
+  local s={who=p};k.f._hideSpots={s};p:SetAttribute('EHHiding','x');mm.pos=r.Position+Vector3.new(20,-3,0);mm.data.voiceP=nil
+  assert(mm:Voice(p,1)=='Heard' and not mm.closet,'one loud word gave the locker away');assert(mm:Voice(p,1)=='Locker' and mm.closet.s==s,'he does not know which locker')
+  mm.closet=nil;p:SetAttribute('EHHiding',nil);k.f._hideSpots={}
+  mm:_Enter('Hidden',{until_=math.huge});mm.stage='Dosing';for _=1,5 do assert(mm:Voice(p,2)==nil) end;assert(not mm.voiceSum,'he counts before the samples')
+  mm.stage='Filter4';mm._Prowl=function()return true end;mm._InHall=function()return true end
+  assert(mm:Voice(p,2)==nil and mm:Voice(p,2)=='Came' and mm:Voice(p,2)==nil,'two shouts bring him, once')
+  local V=require(game.ReplicatedStorage.Game.Shared.Utilities.F3Voice);V.Reset();V.Usual=.03
+  local n=0;for _=1,60 do n=math.max(n,V.Judge(.05,1/30)) end;assert(n==0,'ordinary talking is loud')
+  for _=1,20 do n=math.max(n,V.Judge(.12,1/30)) end;assert(n==1,'loud talking: '..n);for _=1,20 do n=math.max(n,V.Judge(.3,1/30)) end;assert(n==2,'shouting: '..n);V.Reset()
+ end)end)
+ test('He looks round in quick snaps, not like a turntable',function()catchFixture(1,function(k)
+  local mm=k.mm;mm._Graced=function()return true end;mm:_Enter('Search',{repath=0,giveUp=os.clock()+60});mm.huntStart=os.clock();mm.data.pauseUntil=os.clock()+5
+  local y0=mm.yaw;for _=1,4 do mm:_HuntStep(.05,{}) end;assert(math.abs(mm.yaw-y0)>.6,'slow: '..math.abs(mm.yaw-y0))
+  task.wait(.6);local y1=mm.yaw;for _=1,4 do mm:_HuntStep(.05,{}) end;assert(math.abs(mm.yaw-y1)>.6 and (mm.yaw-y1)*(y1-y0)<0,'he does not look the other way')
  end)end)
  test('In the last stretch the lift is safe',function()catchFixture(1,function(k)
   local mm=k.mm;mm:Retire();assert(mm:Final());local r=k.people[1].Character.PrimaryPart

@@ -156,7 +156,19 @@ function M.Play(m, clock, mine)
 			-- his head: straight at first. While he laughs it goes over, further than it should; it comes up straight for the grab
 			local tilt = 38 * smoother((t - LAUGH + .06) / (HUSH - LAUGH)) * (1 - grab)
 			him:Look(eye, smooth(t / .2), S.low and 85 or 60, S.low and 52 * smoother((x - .1) / .5) * (1 - grab) or tilt)
-			if S.low and grab < 1 then him:Arm('Left', V(him.at.X, fy + .1, him.at.Z) - right * 1.7 - out * .4, (V(0, .3, 0) - right).Unit, (-out - right * .3).Unit, smooth((x - .3) / .25) * (1 - grab), V(0, -1, 0)) end
+			if S.low then
+				-- (R79, Ryan: 'under the table, fix his hands') both palms flat on the floor in front of him, elbows out, and he leans on them. From there
+				-- the same two hands come up either side of your face. They stop in front of your eyes: they used to go on through them
+				local h = him:Head().Position
+				for _, s in { 1, -1 } do
+					local down = V(h.X, fy + .16, h.Z) - right * (1.2 * s) - out * (.55 + (s == 1 and .35 or 0))
+					local up = eye - right * (.72 * s) + V(0, -.12 - .14 * s, 0) + out * 1.05
+					local u = smooth(grab)
+					local pole = (V(0, .25 - .9 * u, 0) - right * s + out * .5).Unit
+					local fingers = (-out - right * (.25 * s)):Lerp(V(0, .85, 0) - out * .35 + right * (.3 * s), u).Unit
+					him:Arm(s == 1 and 'Right' or 'Left', down:Lerp(up, u) + V(0, .5 * math.sin(u * math.pi), 0), pole, fingers, smooth((x - .2) / .28), V(0, -1, 0):Lerp(-out, u).Unit)
+				end
+			end
 			for _, s in { 1, -1 } do -- s = his right / left
 				local name = s == 1 and 'Right' or 'Left'
 				local leaf for _, q in S.leaves do if q.side == -s then leaf = q end end -- (he faces the locker: his right hand has the door on YOUR right)
@@ -167,7 +179,7 @@ function M.Play(m, clock, mine)
 				-- and then they are on their way to you, slowly, inside the opening, one a little ahead of the other
 				local slow = S.low and 0 or smooth((near - (s == 1 and .2 or .38)) / .5) * (1 - grab)
 				if slow > .001 and grab < 1 then him:Arm(name, eye - right * (.95 * s) + V(0, -.9 + .25 * s, 0) + out * (3.3 - 1 * near), (V(0, -1, 0) - right * (.6 * s)).Unit, (V(0, .55, 0) - out).Unit, slow, V(0, -1, 0)) end
-				if grab > 0 then him:Arm(name, eye - right * (.75 * s) + V(0, -.3, 0) + out * (1.4 - 1.35 * grab), (V(0, -1, 0) - right * (.9 * s) + out * .3).Unit, -out, sat(grab * 2), V(0, -1, 0)) end
+				if grab > 0 and not S.low then him:Arm(name, eye - right * (.75 * s) + V(0, -.3, 0) + out * (1.4 - 1.35 * grab), (V(0, -1, 0) - right * (.9 * s) + out * .3).Unit, -out, sat(grab * 2), V(0, -1, 0)) end
 			end
 			him:Face({ grin = 1 - grab, stare = 1 - .5 * grab, roar = .8 * grab }, 1)
 			local head = him:Head()

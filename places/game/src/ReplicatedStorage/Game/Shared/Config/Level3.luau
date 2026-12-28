@@ -38,8 +38,14 @@ return Freeze({
 		RoomWarning='He is in the room. Run or hide',
 		NoPressure="It won't move. Pump the header on the upper walkway.",
 		NeedSamples='You need both samples first.',
+		HeardVoice='He heard you',VoiceTip='He can hear your microphone. Keep your voice down', -- (R79)
 		WrongBed="That's not the next one. The order is on the board.",
 	},
+	-- (R79) YOUR VOICE. Only for players who use Roblox voice chat. Loud = Rms over Loud and over LoudTimes your own normal talking (so a hot
+	-- microphone is not punished), held for Hold seconds. Hear = studs he hears it from, {loud, shouting}; Enough = how much of it (1 loud, 2 shout)
+	-- inside Forget seconds brings him when he is away; Rest = then not again for this long; Locker = this close he finds the locker you shout in
+	Voice={Loud=.085,LoudTimes=1.9,Shout=.17,ShoutTimes=3,Hold=.22,Every=1.6,Hear={62,115},Enough=4,Forget=14,Rest=70,Locker=40,
+		Stages={Samples=true,Beds=true,Filter4=true,Power=true,Bypass=true}},
 	Holds={Sample=.35,Analyse=1,Bed=1.6,Key=.5,Socket=.8,Lamp=.4,Step=.3,Breaker=.8},
 	-- (Dec 11 tasks) StepHold jobs (Floors.StepHold): each step is a Holds.Step hold (+ InteractionService's .5 s).
 	-- (Dec 25, Ryan) no gauges and no timing: the machine itself shows how far it is.
