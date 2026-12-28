@@ -18,6 +18,8 @@ local SND={water='rbxassetid://9125741935',glass='rbxassetid://9120918417',beep=
 -- the HUD style (Dec 16 UI pass): text ebe8e1, muted 96928a, gold accent d6ac3e; the scope's phosphor is Floor 4's terminal green
 local INK=Color3.fromHex('ebe8e1');local MUTED=Color3.fromHex('96928a');local GOLD=Color3.fromHex('d6ac3e');local RED=Color3.fromRGB(232,84,80)
 local PHOS=Color3.fromHex('9cf0b0')
+-- (R81, Ryan: 'for the first task make the UI a bit better') the shift log is a sheet of paper now, so its writing is dark
+local PENCIL,FADED=Color3.fromHex('2c2721'),Color3.fromHex('6d6353')
 local repeater=JobWindow.Repeater
 function Controller.new(player,gui)return setmetatable({Name='F3WindowController',Dependencies={'InputController'},_player=player,_gui=gui},Controller)end
 function Controller:Init(deps)
@@ -48,15 +50,15 @@ function Controller:_JobDose(w,body)
  local book,pump=p.Log,p.Pump
  for i=1,4 do
   local row=book['Row'..i]
-  row.Text=string.format('%d MAR 74  %.1f',i,log[i]/10)
-  -- the older lines are plain; today's (4 March) has nearly faded out
-  row.TextColor3=i<4 and MUTED or INK;row.TextTransparency=i<4 and .15 or .62
+  row.Text=string.format('%d MAR',i);row.Value.Text=string.format('%.1f',log[i]/10)
+  -- the older lines are plain; today's (4 March, the one in the box) has nearly faded out
+  row.TextColor3=i<4 and FADED or PENCIL;row.Value.TextColor3=row.TextColor3;row.Value.TextTransparency=i<4 and 0 or .55
  end
- local echo=book.Row5;echo.Visible=false;echo.TextTransparency=1
+ local echo=book.Row5;echo.Visible=false;echo.TextTransparency=1;echo.Value.TextTransparency=1
  local v=target;while math.abs(v-target)<15 do v=math.random(4,16)*5 end
- local disp=pump.Display;local echoed=false
+ local disp,track=pump.Screen.Display,pump.Track;local echoed=false
  disp.TextColor3=INK
- local function draw()disp.Text=string.format('%.1f',v/10);if echo.Visible then echo.Text=string.format('5 MAR 74  %.1f',v/10) end end
+ local function draw()disp.Text=string.format('%.1f',v/10);track.Fill.Size=UDim2.fromScale((v-20)/60,1);track.Knob.Position=UDim2.fromScale((v-20)/60,.5);if echo.Visible then echo.Value.Text=string.format('%.1f',v/10) end end
  draw()
  local function nudge(d)
   if w.done then return end
@@ -66,8 +68,8 @@ function Controller:_JobDose(w,body)
    task.delay(1.2+math.random()*1.5,function()
     if self._window~=w or w.done then return end
     echo.Visible=true;draw()
-    TweenService:Create(echo,TweenInfo.new(.8),{TextTransparency=.45}):Play()
-    task.delay(2.8,function()if echo.Parent then TweenService:Create(echo,TweenInfo.new(1.2),{TextTransparency=1}):Play() end end)
+    for _,x in {echo,echo.Value} do TweenService:Create(x,TweenInfo.new(.8),{TextTransparency=.35}):Play() end
+    task.delay(2.8,function()for _,x in {echo,echo.Value} do if x.Parent then TweenService:Create(x,TweenInfo.new(1.2),{TextTransparency=1}):Play() end end end)
    end)
   end
  end
@@ -135,7 +137,8 @@ function Controller:_JobScope(w,body)
 end
 ------------------------------------------------ JAR (the water sample, R69)
 -- The specks hang in the water at different depths, so they only make a shape from one side. Drag the bottle, or hold < >.
--- Nothing is timed. The first sample makes a hand, the next a face; once you have it, it moves, fast, and the bottle is taken.
+-- Nothing is timed. (R81) four shapes: a hand, a face, an eye, a man. The server deals them, no two alike in a run (JarShape); once you have
+-- it, it moves, fast, and the bottle is taken.
 local Shapes=require(game.ReplicatedStorage.Game.Shared.Config.JarShapes)
 local FAR,HOLD=6.5,.3 -- degrees that count as lined up, and for how long
 local SPAN=Vector2.new(.197,.425) -- how much of the picture a shape fills (its half width and half height)
@@ -154,7 +157,7 @@ function Controller:_JobJar(w,body,n)
  local p=body.Jar;p.Visible=true
  local floor=self:_Floor()
  local goal=nums(floor and floor:GetAttribute('JarTurn'))[n] or 120
- local name=((floor and floor:GetAttribute('SamplesTaken')) or 0)>0 and 'Face' or 'Hand'
+ local name=string.split(tostring(floor and floor:GetAttribute('JarShape') or ''),',')[n];if not (name and Shapes[name]) then name=n==1 and 'Hand' or 'Face' end
  local from,to=Shapes[name],Shapes[name..'End']
  local dots={};for i=1,#from do dots[i]=p.Specks['S'..i] end
  -- start well away from the answer, from either side
@@ -176,7 +179,7 @@ function Controller:_JobJar(w,body,n)
     -- it holds still just long enough to see what it is
     task.delay(.55,function()
      if self._window~=w then return end
-     burst=os.clock();self:_Sound('glass',.75,name=='Face' and .8 or 1)
+     burst=os.clock();self:_Sound('glass',.75,(name=='Face' or name=='Man') and .8 or 1)
      task.delay(.6,function()if self._window==w then self._jw:Success(w,math.round(want)) end end)
     end)
    end

@@ -4,12 +4,12 @@
 --   Drum    a drum is behind you. It only moves while you are not looking at it. He is in it
 --   Chair   an office chair rolls out of the dark, turning. He sits in it. All of him turns but his face
 --   Rewind  he crosses in front of you backwards, and somebody is winding the tape to and fro
---   Torch   your torch is in your hand. Then there is another hand on it
+--   Torch   (R81) a hand closes on your torch and it is pulled out of yours. He holds it under his own chin. Then you may have it back
 --   Echo    your own steps, and one more every time you stop. It is closer every time
 --   Over    a face comes down upside down where your hands are busy. It waits until you look. Then it learns to smile. Then it goes back up
 --   Plank   he comes out from behind a corner lying in the air, as if the wall were his floor. Then his head turns the right way up
 --   Under   he walks at you, and goes on walking, down a stair that is not there, into the concrete
---   Twin    a man down the hall does exactly what you do. You stop. He does not
+--   Twin    a man down the hall does exactly what you do. You stop. He stops. Then he goes on without you
 -- What makes a smile wrong (research note in tasks/): the eyes do not take part, it comes too late, it goes on too long, and it is for you only.
 -- SAFETY: as F3Ahead. The camera is never moved, one dark at the most in each, no white flash, no wounds. Only quiet and middling sounds.
 local RunService = game:GetService('RunService')
@@ -263,37 +263,153 @@ function M.Install(X, H, K)
 	end
 
 	------------------------------------------------------------------ TORCH
-	function X.CanTorch()
-		if player:GetAttribute('EHFlashlightOn') ~= true and not H.test() then return false end
-		if player:GetAttribute('EHActiveInteraction') then return false end
-		local cf = cam().CFrame
-		return cf.LookVector.Y > -.45 and not H.ray(cf.Position, cf.RightVector * 3) and not H.ray(cf.Position + cf.RightVector * 1.2, cf.LookVector * 2.6)
+	local Hold = require(U.F3TorchHold)
+	-- where he can stand with it: just in front of you, a little to the right
+	local function torchSpot()
+		local p = here()
+		if not p then return nil end
+		local d = unit(flat(cam().CFrame.LookVector))
+		local r = V(-d.Z, 0, d.X)
+		for _, q in { V(3.7, .5, 0), V(3.6, 1.1, 0), V(4.3, .4, 0), V(4.4, 1.3, 0) } do
+			local g = Gone.Clear(p + d * q.X + r * q.Y, p.Y, true)
+			if g and sees(eye(), g + V(0, 5.4, 0)) then return g, d end
+		end
+		return nil
 	end
-	M.Grip = V(1.42, -.74, -1.62) -- where the barrel of your torch is, seen from your eyes
+	function X.CanTorch(c)
+		if player:GetAttribute('EHFlashlightOn') ~= true or not Hold.Frame or not Hold.Make then return false end
+		if player:GetAttribute('EHActiveInteraction') or player:GetAttribute('EHCarriedItem') then return false end
+		local cf = cam().CFrame
+		if math.abs(cf.LookVector.Y) > .4 or H.ray(cf.Position, cf.RightVector * 3) then return false end
+		c.found = { torchSpot() }
+		return c.found[1] ~= nil
+	end
+	M.Grip = V(1.42, -.79, -1.6) -- where the barrel of your torch is, seen from your eyes
+	-- (R81, Ryan: 'make him actually grab your flashlight, it's just like an overlay') it is a real thing in a real hand now: he takes hold of it,
+	-- pulls twice, and has it. The beam goes where he turns it. Your own view is never moved, and the light never goes out
 	function X.Torch(c)
+		if not (c.found and c.found[1]) then c.found = { torchSpot() } end
+		local g, d = c.found[1], c.found[2]
+		if not g or not Hold.Frame or not Hold.Make then return false end
 		local him = c:man('S1')
 		if not him then return false end
-		him.lamp.Range = 4 him.lamp.Brightness = 0
-		-- only his arm is ever in the picture: the rest of him is beside you, and turns when you turn
-		for _, d in him.model:GetDescendants() do if d:IsA('BasePart') and not BODY[d.Name] then d.Transparency = 1 end end
-		Fear.Duck(5, .1)
-		Noise.Play('Breath', cam().CFrame * V(1.4, .3, .8), .8, .85)
-		if not c:wait(.7) then return false end
-		local shown = false
-		local function put(k, squeeze)
-			local cf = cam().CFrame
-			local body = cf * CFrame.new(2.75, -5.6, .55)
-			him:Pose('S1'):Place(body)
-			local grip = cf * (M.Grip + V(1.7 * (1 - k), -1.1 * (1 - k), .5 * (1 - k)) + V(0, .03 * squeeze, 0))
-			him:Arm('Left', grip, cf.RightVector - cf.UpVector * .4, (-cf.RightVector + cf.UpVector * .35).Unit, 1, -cf.UpVector)
-			him.light.CFrame = CFrame.new(cf * V(.4, -.2, -1.1)) him.lamp.Brightness = .8 * k
-			if not shown then shown = true him:Show() end
+		him.lamp.Range = 5 him.lamp.Brightness = 0
+		Fear.Duck(6, .06)
+		if not c:wait(.9) then return false end
+		Noise.Play('Breath', cam().CFrame * V(1.4, .3, .8), .7, .85)
+		if not c:wait(.55) then return false end
+		local cf0 = cam().CFrame
+		if not Hold.Frame or player:GetAttribute('EHFlashlightOn') ~= true then return false end
+		-- the hand and the torch are one thing once he has it: both kept in the torch's own space
+		local tool = Hold.Make()
+		tool.Name = 'F3TakenTorch'
+		for _, x in tool:GetDescendants() do if x:IsA('BasePart') then x.LocalTransparencyModifier = 0 x.CanQuery = false x.CanCollide = false x.CanTouch = false end end
+		table.insert(c.made, tool)
+		local base = Hold.Frame
+		local grip = base:PointToObjectSpace(cf0 * M.Grip)
+		local fingers = base:VectorToObjectSpace((-cf0.RightVector + cf0.UpVector * .35).Unit)
+		local palm = base:VectorToObjectSpace(-cf0.UpVector)
+		local aim = base:VectorToObjectSpace(cf0.LookVector)
+		c.undo = function() Hold:Release() end
+		local function lit() return player:GetAttribute('EHFlashlightOn') == true end
+		-- t = where the torch is; its beam goes out along its own nose
+		local function torch(t, k)
+			tool:PivotTo(t)
+			local out = t:VectorToWorldSpace(aim)
+			Hold.On = true Hold.K = k
+			Hold.Beam = CFrame.lookAlong(t.Position + out * .75, out, math.abs(out.Y) > .95 and V(0, 0, 1) or UP)
 		end
-		if not run(c, .85, function(a) put(smoother(a / .85), 0) return false end) then return false end
-		jolt(.75) Noise.Play('Joints', cam().CFrame * V(1, -.6, -1.4), .7)
-		if not run(c, 1.15, function(a) put(1, smooth(a / .2) * (1 + .4 * math.sin(a * 7))) return false end) then return false end
-		if not run(c, .3, function(a) put(1 - smooth(a / .3), 0) return false end) then return false end
-		c:gone(him, true)
+		local function handOn(t, pole, k) him:Arm('Left', t * grip, pole, t:VectorToWorldSpace(fingers), k, t:VectorToWorldSpace(palm)) end
+		local function beside() return cam().CFrame * CFrame.new(2.75, -5.6, .55) end
+		-- 1. the hand comes in from the side, low, and shuts
+		local shown = false
+		if not run(c, .5, function(a)
+			local cf, t = cam().CFrame, Hold.Frame or base
+			local k = smoother(a / .42)
+			him:Pose('S1'):Place(beside())
+			him:Arm('Left', t * grip + cf.RightVector * (1.9 * (1 - k)) - cf.UpVector * (1.2 * (1 - k)) + cf.LookVector * (-.5 * (1 - k)), cf.RightVector - cf.UpVector * .4, t:VectorToWorldSpace(fingers), 1, t:VectorToWorldSpace(palm))
+			him.light.CFrame = CFrame.new(cf * V(.4, -.2, -1.1)) him.lamp.Brightness = .6 * k
+			if not shown then shown = true him:Show() end
+			return not lit()
+		end) or not lit() then return false end
+		-- 2. he pulls. You do not let go. He pulls again
+		jolt(.8) Noise.Play('Joints', cam().CFrame * V(1, -.6, -1.4), .7)
+		tool.Parent = workspace
+		local last = base
+		if not run(c, .62, function(a)
+			local cf = cam().CFrame
+			local rel = CFrame.new(cf0:PointToObjectSpace(base.Position)) * cf0:ToObjectSpace(base).Rotation
+			local p1, p2 = math.sin(math.pi * math.clamp(a / .24, 0, 1)), smoother((a - .3) / .32)
+			local out = .22 * p1 + .5 * p2
+			last = cf * CFrame.new(out, .1 * out, .25 * out) * rel * CFrame.Angles(math.rad(10 * p1 + 12 * p2), math.rad(-16 * p1 - 38 * p2), math.rad(-8 * p1 - 14 * p2))
+			torch(last, smooth(a / .12))
+			him:Pose('S1'):Place(beside() * CFrame.new(.18 * p1 + .3 * p2, 0, .2 * p2)) handOn(last, cf.RightVector - cf.UpVector * .4, 1)
+			him.light.CFrame = CFrame.new(cf * V(.4, -.2, -1.1))
+			return false
+		end) then return false end
+		metal(last.Position, .35, 1.5, 6)
+		-- 3. and it is his. Round in front of you with it, the light going everywhere on the way, and up under his own chin
+		local from, kept = him.at, him:Keep()
+		local tFrom = last
+		local yaw0 = math.atan2(-from.LookVector.X, -from.LookVector.Z)
+		local r = V(-d.Z, 0, d.X)
+		local p0 = V(from.Position.X, g.Y, from.Position.Z)
+		local chin = nil
+		local lean = 0 -- (studs towards you, from the hips)
+		local function body(u, tilt)
+			local to = unit(flat(eye() - g))
+			local yaw1 = math.atan2(-to.X, -to.Z)
+			local dy = (yaw1 - yaw0) % (2 * math.pi) -- (always the way round that turns him towards you)
+			if dy > math.pi * 1.4 then dy -= 2 * math.pi end
+			local at = p0:Lerp(g, u) + r * (1.3 * math.sin(math.pi * u)) + to * (.35 * lean)
+			him:Gait(u * .62, 5):Blend('S1', math.max(smooth(1 - u * 5), smooth((u - .7) / .3))):From(kept, smooth(u / .3))
+			him:Turn('LowerTorso', 'X', -9 * lean):Turn('UpperTorso', 'X', -10 * lean)
+			him:Place(CFrame.new(at) * CFrame.Angles(0, yaw0 + dy * u, 0)):Look(eye(), smooth(u * 1.6), 60, tilt)
+			local h = him:Head().Position
+			-- its nose up at his face from just below and in front of it
+			local up = (UP * 1.25 - to * .55).Unit
+			local side = up:Cross(to).Unit
+			local pos = h + to * 1.02 - UP * 1.12
+			local want = CFrame.fromMatrix(Vector3.zero, side, side:Cross(-up).Unit * -1, -up)
+			local rot = want * CFrame.lookAlong(Vector3.zero, aim):Inverse()
+			chin = CFrame.new(pos) * rot.Rotation
+			return to
+		end
+		if not run(c, .55, function(a)
+			local u = smoother(a / .55)
+			local to = body(u, 0)
+			last = tFrom:Lerp(chin, u)
+			torch(last, 1) Hold.Dim = 1 - .45 * u
+			handOn(last, (to:Cross(UP) * -1 - UP).Unit, 1)
+			him.lamp.Brightness = .6 * (1 - u) him:Face({ stare = 1 }, u)
+			return false
+		end) then return false end
+		jolt(1)
+		-- 4. he looks at you over it. Nothing else in the hall has any light on it
+		local gone = false
+		local near = false
+		if not run(c, 2.05, function(a)
+			-- (and at the end, all at once, he is a good deal nearer)
+			lean = smoother((a - 1.38) / .13)
+			if lean > 0 and not near then near = true jolt(1.1) Noise.Play('Inhale', him:Head().Position, 1) end
+			local to = body(1, 17 * smooth((a - .5) / .8) - 9 * lean)
+			last = chin * CFrame.new(0, .02 * math.sin(a * 2.2), 0)
+			torch(last, 1) handOn(last, (to:Cross(UP) * -1 - UP).Unit, 1)
+			him:Face({ stare = 1, grin = smooth((a - .65) / .6), roar = .3 * lean }, 1)
+			Pulse.Near('scene', 6, .3)
+			gone = flat(eye() - g).Magnitude > 9
+			return gone or not lit()
+		end) then return false end
+		-- 5. it is put back in your hand, and by the time the light is yours again he is running
+		local tEnd = last
+		c:gone(him, nil, 'run')
+		if not run(c, .3, function(a)
+			local u = smoother(a / .3)
+			torch(tEnd:Lerp(Hold.Frame or tEnd, u), 1 - smooth((a - .12) / .18)) Hold.Dim = .55 + .45 * u
+			return false
+		end) then return false end
+		tool.Parent = nil
+		Hold:Release()
 		return c:wait(.5) or true
 	end
 
@@ -461,30 +577,36 @@ function M.Install(X, H, K)
 			Pulse.Near('scene', flat(eye() - at).Magnitude, .3)
 			return moved > 3 and still > .8 or flat(eye() - at).Magnitude < 13 or flat(eye() - at).Magnitude > 62
 		end) then return false end
-		-- you have stopped. He puts his hand up. You did not
+		-- (R81, Ryan: 'remove the hand wave thing, it's not good') you have stopped, and so has he. Then he takes a step by himself. Then another,
+		-- and his head goes over a little further with each one. You are not doing that
 		local kept = him:Keep()
-		local look = unit(flat(eye() - at))
-		local side = V(-look.Z, 0, look.X)
+		if not run(c, .75, function(a) him:Pose('S1'):From(kept, smooth(a / .3)):Place(CFrame.lookAlong(at, unit(flat(eye() - at)))):Look(eye(), 1, 60) him:Face({ stare = 1 }, 1) c:lit(him) return false end) then return false end
 		Noise.Play('Joints', at + V(0, 6, 0), .6)
-		-- (R80, Ryan: 'his wave looks kinda stupid') he waved like a sign on a stick. A wave comes from the elbow: he shifts his weight, the elbow
-		-- goes out, the hand comes up beside his face on an arc, the forearm rocks and the hand trails behind it, less each time. Then it stays up
-		him:Pose('S1'):Place(CFrame.lookAlong(at, look))
-		local low = him:World('RightHand').Position - at
-		local top = V(0, 6.15, 0) + side * 1.5 + look * .75
-		local bow = low:Lerp(top, .35) + look * .9 + side * .35
-		local function rock(a) return math.sin((a - .95) * 7.4) * smooth((a - .8) / .3) * (1 - smooth((a - 1.7) / .75)) end
-		if not run(c, 3.1, function(a)
-			local k = F.Smoother(a / 1.05)
-			local r, trail = rock(a), rock(a - .11)
-			him:Pose('S1'):From(kept, smooth(a / .35)):Place(CFrame.lookAlong(at, look))
-			him:Turn('LowerTorso', 'Z', 1.6 * k):Turn('UpperTorso', 'Z', -3.4 * k + .9 * r):Turn('UpperTorso', 'X', 1.1 * math.sin(a * 2.3))
-			him:Look(eye(), 1, 60, 5 * k + 10 * smooth((a - 2.05) / .5))
-			local p = low:Lerp(bow, k):Lerp(bow:Lerp(top, k), k)
-			him:Arm('Right', at + p + side * (.34 * r) - UP * (.1 * r * r), (side * .75 - UP - look * .15).Unit, (UP * (2 * smooth(a / .95) - 1) + side * (.12 + .42 * trail) + look * .9 * math.sin(math.pi * smooth(a / .95))).Unit, smooth(a / .3), look) -- (the fingers come up last, by way of the front)
-			him:Face({ stare = 1, grin = smooth((a - 1.9) / .8) }, 1) c:lit(him)
+		kept = him:Keep()
+		phase = 0 v = 0
+		local walked, tilt = 0, 0
+		local near = 15
+		if not run(c, 5.5, function(a, dt)
+			local to = flat(eye() - at)
+			v += (5.6 - v) * (1 - math.exp(-dt * 3.2))
+			local nxt = at + unit(to) * v * dt
+			if to.Magnitude < near or walked > 15 or not Gone.Clear(nxt, g.Y, true) then return true end
+			at = nxt walked += v * dt
+			local before = phase
+			phase += v * dt / F.GaitStride(5.6)
+			if RunSteps.Contact(before, phase, 2) then RunSteps.Strike(at, V(-n.Z, 0, n.X), phase, to.Magnitude) end
+			tilt += (24 * smooth(walked / 12) - tilt) * (1 - math.exp(-dt * 5))
+			him:Gait(phase, 5.6):From(kept, smooth(a / .4)):Place(CFrame.lookAlong(at, unit(to))):Look(eye(), 1, 60, tilt)
+			him:Face({ stare = 1, grin = smooth((walked - 4) / 7) }, 1) c:lit(him)
+			Pulse.Near('scene', to.Magnitude, .3)
 			return false
 		end) then return false end
-		jolt(1)
+		-- he stops with his weight on one foot. Either that was all, or it was not
+		kept = him:Keep()
+		local function hold(a) him:From(kept, 0):Place(CFrame.lookAlong(at, unit(flat(eye() - at)))):Look(eye(), .4, 60, 4) him:Face({ stare = 1, grin = 1 }, 1) c:lit(him) end
+		jolt(.9)
+		if math.random() < .6 and c:real(him, hold) then return true end
+		if not run(c, .25, function(a) him:From(kept, 0) c:lit(him) return false end) then return false end
 		c:gone(him) -- (and he is off)
 		return c:wait(.3) or true
 	end

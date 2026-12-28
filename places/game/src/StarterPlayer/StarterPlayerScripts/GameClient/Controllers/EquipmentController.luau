@@ -9,6 +9,7 @@ local Controller={};Controller.__index=Controller
 local HeldMotion=require(Shared.Utilities.HeldItemMotion)
 local Stride=require(Shared.Utilities.StrideState)
 local HeldView=require(Shared.Utilities.HeldView)
+local TorchHold=require(Shared.Utilities.F3TorchHold) -- (R81) Floor 3: somebody else has hold of your torch
 local ScreenFade=require(Shared.Utilities.ScreenFade)
 local Lock=require(Shared.Utilities.ControlLock)
 -- Cutscenes (the gate shot, waking up, the lift ride - anything that takes the controls): the light
@@ -262,8 +263,10 @@ function Controller:_View(dt,camera,b)
  local toolFrame=camera.CFrame*lag*CFrame.new(spread,-1.14-(1-draw)*1.5,-1.8)
   *CFrame.Angles(math.rad(-4-(1-draw)*12),math.rad(7),math.rad(-3))
  self._tool:PivotTo(HeldMotion.Compress(camera.CFrame.Position,toolFrame))
+ TorchHold.Frame=draw>.9 and toolFrame or nil
+ if not self._torchMake then self._torchMake=function()local m=self._tool:Clone();m:ScaleTo(m:GetScale()/HeldMotion.Near);return m end;TorchHold.Make=self._torchMake end
  spinOrbiters(self._tool,self._toolOrbit)
- self._tool.Parent=draw>.001 and camera or nil
+ self._tool.Parent=draw>.001 and not TorchHold.On and camera or nil
  self._tool:SetAttribute('DrawAmount',draw)
  local carried=self._player:GetAttribute('EHCarriedItem')
  -- a pick-up predicted on this screen (InteractionController) is shown straight away; the server's
@@ -449,6 +452,7 @@ function Controller:_View(dt,camera,b)
   self._bClose=math.clamp(self._bDist/8,0,1)
  end
  b.part.CFrame=CFrame.lookAt(point,point+dir)
+ if TorchHold.On then b.part.CFrame=b.part.CFrame:Lerp(TorchHold.Beam,TorchHold.K);k*=1-(1-TorchHold.Dim)*TorchHold.K end
  -- (no shadows while in or easing out of a duct: the crawling arms would cut the beam; off on the low tier too)
  local inDuct=vw>=.01;if b.inDuct~=inDuct then b.inDuct=inDuct;self._lighting:SetFlashlight(b.light,inDuct) end
  local lit=k>.01

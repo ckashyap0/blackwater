@@ -151,6 +151,8 @@ local function show(on)
  if on and not S.shown then A.model.Parent=workspace;S.shown=true;pcall(Figure.Reveal,A.model) -- (R76) never a frame of him with his arms out
  elseif not on and S.shown then A.model.Parent=nil;S.shown=false end
 end
+-- (R81) all of him, for the poof: k 1 = there, 0 = not drawn
+local function alphaAll(k) if A then for _,d in A.model:GetDescendants() do if d:IsA('BasePart') or d:IsA('Decal') then d.LocalTransparencyModifier=1-k end end end end
 local function onScreen(pos)
  local cam=workspace.CurrentCamera;if not cam then return false end
  local v,vis=cam:WorldToViewportPoint(pos);return vis and v.Z>0
@@ -245,24 +247,31 @@ local function frame(floor,dt)
  local visible=((st=='Overhead' and not F3_NO_SIGHT and not (okF and Figure.Shown>0)) or st=='Telegraph' or st=='Drop' or st=='Hunt' or st=='Search' or (st=='Climb' and not upright(floor)) or st=='Kill') and typeof(pos)=='Vector3'
  if not visible then
   -- (R77) the copy that leaves for him takes a moment to be drawn: he stays for those three frames, so there is never a gap
+  if S.come then pcall(S.come.Finish,S.come) end;S.come=nil;S.comeIn=nil
+  if S.poof then if S.poof:Step(dt or 1/60) then S.poof=nil;show(false);alphaAll(1) end;return end
   if S.linger then S.linger-=1;if S.linger<=0 then S.linger=nil;show(false) end;return end
   Presence.Off()
   local handed=false
   if S.shown and S.pos and st~='Closet' and onScreen(S.pos) then -- (R75, Ryan: 'make the poof more realistic') he runs out of your sight; only where he cannot does the light fail for a breath
    local van=floor:GetAttribute('MF3VanishAt')
    -- (R80, Ryan: 'after you get in the elevator he disappears') everybody is in: the light goes, and where he stood there is nobody
-   if type(van)=='number' and now()-van<2 then pcall(Gone.Blink,S.pos);S.vanish=true elseif S.roof then pcall(Gone.Blink,S.pos+Vector3.new(0,-2.5,0)) else local okL,on=pcall(Gone.Leave,CFrame.new(S.pos)*CFrame.Angles(0,S.yaw or 0,0),floor,A.bones,S.lastState=='Search' and 'walk' or 'run');handed=okL and on==true end
+   if type(van)=='number' and now()-van<2 then
+    -- (R81) the black poof of Floor 4: he goes black, is pulled into one point in his own chest, and his eyes go last
+    local okP,fx=pcall(GFX.Vanish,A,{len=.35,setAlpha=alphaAll});if okP and fx then S.poof=fx else pcall(Gone.Blink,S.pos);S.vanish=true end
+   elseif S.roof then pcall(Gone.Blink,S.pos+Vector3.new(0,-2.5,0)) else local okL,on=pcall(Gone.Leave,CFrame.new(S.pos)*CFrame.Angles(0,S.yaw or 0,0),floor,A.bones,S.lastState=='Search' and 'walk' or 'run');handed=okL and on==true end
   end
   if F3_NO_SIGHT and st=='Overhead' and typeof(pos)=='Vector3' and speed>.5 then -- (Dec 14 martymech) unseen on the roof: a creak above you
    local rt=player.Character and player.Character:FindFirstChild('HumanoidRootPart');local dist=rt and (rt.Position-pos).Magnitude or 999
    if dist<60 and os.clock()-S.stepAt>1+math.random()*1.4 then S.stepAt=os.clock();sound(Config.Sounds.creak,atPoint(pos),.1+.22*(1-dist/60),.55,3) end
   end
-  if handed then S.linger=3 elseif S.vanish then S.linger=7 else show(false) end;S.vanish=nil -- (he goes while it is dark, not before)
+  if S.poof then S.linger=nil elseif handed then S.linger=3 elseif S.vanish then S.linger=7 else show(false) end;S.vanish=nil -- (he goes while it is dark, not before)
   S.pos=nil;S.lastState=st;S.hit=nil;S.vel=nil;S.net=nil;S.cur=nil;S.hy=nil;S.hp=nil;S.runV=nil
   if okC and S.chase then S.chase=false;pcall(ChaseFx.Clear) end
   return
  end
  S.linger=nil
+ if S.poof then pcall(S.poof.Finish,S.poof);S.poof=nil;show(false);alphaAll(1) end
+ do local fa=floor:GetAttribute('MF3FormAt');if fa~=S.formAt then S.formAt=fa;if S.shown and type(fa)=='number' and now()-fa<1 then show(false);S.pos=nil;S.cur=nil end end end -- (he is somewhere else from one moment to the next: he comes out of the black there)
  local reset=not S.pos or (S.pos-pos).Magnitude>40
  if reset then S.pos=pos;S.yaw=yaw;S.gait=0;S.unfoldAt=nil end
  if S.motionFloor~=floor then
@@ -399,7 +408,14 @@ local function frame(floor,dt)
    pcall(S.wrap.Arm,S.wrap,'Right',at,Vector3.new(0,1,0)+F.RightVector*.6,d,S.reach*.92,Vector3.new(0,-1,0))
   end
  end
- if not S.shown then show(true);if onScreen(S.pos) then pcall(GFX.ShadowIn,A.model,.8) end end
+ if not S.shown then show(true);
+  local form=floor:GetAttribute('MF3FormAt')
+  if type(form)=='number' and now()-form<2 then S.come=nil;S.comeIn=3;alphaAll(0) -- (his bones need a frame or two in the new place before the black can gather round them)
+  elseif onScreen(S.pos) and os.clock()-(Figure.Handoff or -9)>1.6 then pcall(GFX.ShadowIn,A.model,.8) end end -- (R81: taking over from a scene he is simply there)
+ if S.comeIn then
+  alphaAll(0);S.comeIn-=1
+  if S.comeIn<=0 then S.comeIn=nil;local okA,fx=pcall(GFX.Appear,A,{len=1,setAlpha=alphaAll});if okA then S.come=fx else alphaAll(1) end end
+ elseif S.come then local okS,over=pcall(S.come.Step,S.come,dt or 1/60);if not okS or over then S.come=nil;alphaAll(1) end end
  S.lastState=st
  if A.bones.Head then pcall(Presence.Step,floor,st,S.pos,A.bones.Head.TransformedWorldCFrame,dt) end
  local root=player.Character and player.Character:FindFirstChild('HumanoidRootPart')

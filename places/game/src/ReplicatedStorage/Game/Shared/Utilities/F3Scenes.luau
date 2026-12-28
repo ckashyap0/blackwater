@@ -16,7 +16,6 @@ local Pulse = require(U.FearPulse)
 local RunSteps = require(U.MartyRunSteps)
 local GFX = require(U.MartyGlitchFx)
 local Noise = require(U.MartyNoise)
-local Refs = require(U.FloorRefs)
 local okL, Ledger = pcall(require, U.ScareLedger)
 local player = Players.LocalPlayer
 local V = Vector3.new
@@ -120,10 +119,36 @@ function C:lit(f) local h = f:Head().Position f.light.CFrame = CFrame.new(h + (c
 -- (R77) he is done here. If any of him is on your screen he is not taken away: he goes on by himself until you have lost him (Gone.Out).
 -- now = true only when the picture is black, or he is under water, or up in the dark
 function C:gone(f, now, gait)
+	if f.shown and f.at then self.whereAt = f.at.Position end
 	if now or not f.shown or M.Test or Gone.Unseen(f) then f:Show(false) return end
 	local i = table.find(self.made, f)
 	if i then table.remove(self.made, i) end
 	Gone.Out(f, { gait = gait })
+end
+-- (R81: 'some scares turn real') this one is not over. He is standing there; the server is asked whether he may really be. true = he is: the real
+-- one takes this one's place where he stands (Floors.MartyF3:Real), and the hunt is on. look(a) is called every frame while the answer comes
+function C:real(f, look)
+	if M.Test or not f.at then return false end
+	local floor = self.floor
+	local r = workspace:FindFirstChild('Runtime') and game.ReplicatedStorage.Game:FindFirstChild('Network')
+	r = r and r:FindFirstChild('Level3Task')
+	if not r or hunted(floor) then return false end
+	self.whereAt = f.at.Position
+	F.Handoff = os.clock()
+	r:FireServer('Real', self.whereAt)
+	local t = os.clock()
+	while os.clock() - t < .7 and floor.Parent do
+		if look then look(os.clock() - t) end
+		if floor:GetAttribute('MF3State') == 'Hunt' then
+			F.Handoff = os.clock()
+			local i = table.find(self.made, f)
+			if i then table.remove(self.made, i) end
+			task.spawn(function() for _ = 1, 4 do RunService.RenderStepped:Wait() end f.lamp.gone = true f:Destroy() end) -- (never a gap: the real one is drawn by then)
+			return true
+		end
+		RunService.RenderStepped:Wait()
+	end
+	return false
 end
 -- the picture sinks to black (k 0..1) on this screen only
 function C:shade(k)
@@ -206,6 +231,7 @@ local More = require(U.F3MoreScenes)
 M.More = More
 More.Install(X, { root = root, flat = flat, unit = unit, cam = cam, lookingAt = lookingAt, sees = sees, ground = ground, feetY = feetY, ray = ray, showers = setmetatable({}, { __mode = 'k' }) })
 require(U.F3Abstract).Install(X, { root = root, flat = flat, unit = unit, cam = cam, lookingAt = lookingAt, sees = sees, ground = ground, feetY = feetY }) -- (Dec 27) Runner, Hole, and the ladder again
+local Traces = require(U.F3Traces) -- (R81) where he is while you do not see him
 local help = { root = root, flat = flat, unit = unit, cam = cam, lookingAt = lookingAt, sees = sees, feetY = feetY, ray = ray, test = function() return M.Test == true end }
 Ahead.Install(X, help)
 require(U.F3Moves).Install(X, help, Ahead.K) -- (R77) wall, water, pipe, floor, duct: every way of moving but running
@@ -241,12 +267,14 @@ local function play(floor,id,a,b,debugRun,pre)
 	if running then return false end
 	local token
 	if not debugRun then
-		token=Pace.Begin(floor,id,KEY[id],false,id=='Door') -- (the door is owed: it does not wait for the rest to be over)
+		token=Pace.Begin(floor,id,KEY[id],KEY[id],id=='Door') -- (R81) R.count says how often a scene may come; this used to strike one off for good after a single false start,
+		-- the door after the lab too: that is why it sometimes never came -- (the door is owed: it does not wait for the rest to be over)
 		if not token then return false end
 	end
 	local c = pre or new(floor) -- (pre: the one that already found its spot)
 	running = c
 	player:SetAttribute('EHF3Scene', id)
+	if type(c.found) == 'table' and typeof(c.found[1]) == 'Vector3' then c.whereAt = c.found[1] end
 	task.spawn(function()
 		local ok, res = pcall(X[id], c, a, b)
 		c.dead = true
@@ -264,6 +292,18 @@ local function play(floor,id,a,b,debugRun,pre)
 			if KIND[id] == 'fours' then R.crawled = true end -- (R78, Ryan: the crawling is good, 'make it happen once')
 			local r = root()
 			if r then table.insert(R.last, 1, r.Position) R.last[4] = nil end
+			if c.whereAt then Traces.Saw(c.whereAt) end
+			-- (R81: 'the scares have no consequences') any of them can be the start of something. The longer it has been, the likelier
+			R.calm = (R.calm or 0) + 1
+			if not hunted(floor) and R.rng:NextNumber() < math.min(.55, .1 + .11 * R.calm) then
+				local at = c.whereAt
+				task.delay(R.rng:NextNumber() < .4 and .15 or R.rng:NextNumber(1.2, 6), function()
+					if not R or R.floor ~= floor or running or stopped(floor) then return end
+					local net = game.ReplicatedStorage.Game:FindFirstChild('Network')
+					local e = net and net:FindFirstChild('Level3Task')
+					if e then e:FireServer('Real', at) end
+				end)
+			end
 		end
 		running = nil lastEnd = os.clock()
 		player:SetAttribute('EHF3Scene', nil)
@@ -279,6 +319,7 @@ end
 local function queue(id, seconds, a, b, can) table.insert(R.q, { id = id, untilT = os.clock() + seconds, a = a, b = b, can = can }) end
 local function start(floor)
 	local rng = Random.new(math.floor((floor:GetAttribute('ActivatedAt') or os.clock()) * 10) % 1e6 + player.UserId % 1e4)
+	Traces.Reset()
 	R = { floor = floor, q = {}, seen = {}, bag = {}, rng = rng, shut = 0, count = {}, yaws = {}, last = {}, wildAt = os.clock() + rng:NextNumber(10, 22),
 		when = {}, played = 0, passes = rng:NextNumber() < RUNS, runs = rng:NextNumber() < RUNS }
 	for _, k in { 'ExtractFanAt', 'BypassOpenAt', 'MetMartyAt' } do R.seen[k] = floor:GetAttribute(k) end
@@ -288,6 +329,12 @@ local function start(floor)
 end
 local wild
 local function near(p, d) local r = root() return p ~= nil and r ~= nil and (r.Position - p).Magnitude < d end
+-- the doors out of the lab, while he owes you one there
+local function inLab(floor) local r = root() if not r then return false end local q = r.Position - F.Offset(floor) return q.X > 50 and q.X < 130 and q.Z > -80 and q.Z < -28 and q.Y > -284 end
+local function doorOwed(floor)
+	local left = floor:GetAttribute('MF3LabLeftAt')
+	return left ~= nil and not R.count.Door and workspace:GetServerTimeNow() - left < 75 and inLab(floor)
+end
 local function watch(floor)
 	local function fresh(attr, key)
 		local v = floor:GetAttribute(attr)
@@ -301,9 +348,9 @@ local function watch(floor)
 	local q = r.Position - off
 	-- No fake charge when ventilation succeeds. Let the machinery winding down be audible.
 	local a = floor:GetAttribute('AnalyseProgress')
-	if a and R.glass==0 and a>=55 then
+	if a and R.glass==0 and a>=30 then
 		R.glass=3
-		if not R.count.Slam then queue('Slam', 14, nil, nil, function() return X.CanSlam({ floor = floor, off = off }) end) end -- (R77) you wait for the machine; he hits the window
+		if not R.count.Slam then queue('Slam', 45, nil, nil, function() return X.CanSlam({ floor = floor, off = off }) end) end -- (R77) you wait for the machine; he hits the window
 	end
 	for i = 1, 6 do
 		if i ~= 4 and fresh('Bed' .. i .. 'ShutAt', 'Bed' .. i) then
@@ -360,13 +407,16 @@ function wild(floor, t)
 		if kind == 'still' and t - R.since < 5 then return false end
 		for _, p in R.last do if kind ~= 'work' and (p - r.Position).Magnitude < 24 then return false end end -- (never where the last ones were)
 		R.list = {}
-		for _, id in WILD[kind] do if mayPlay(id, t) and KIND[id] ~= R.kindWas and not (KIND[id] == 'fours' and R.crawled) and (id ~= 'Slam' or R.glass == 3) then table.insert(R.list, { id = id, k = R.rng:NextNumber() + (id == 'Pass' and -3 or R.count[id] and -1.2 or HERE[id] and .6 or FRESH[id] and .75 or 0) }) end end
+		for _, id in WILD[kind] do if mayPlay(id, t) and KIND[id] ~= R.kindWas and not (KIND[id] == 'fours' and R.crawled) and (id ~= 'Slam' or R.glass == 3) then table.insert(R.list, { id = id, k = R.rng:NextNumber() + (id == 'Pass' and -3 or R.count[id] and -1.2 or (id == 'Flip' or id == 'Ajar') and 1.3 or HERE[id] and .75 or FRESH[id] and .7 or 0) }) end end
 		table.sort(R.list, function(a, b) return a.k > b.k end)
 	end
 	local e = table.remove(R.list, 1)
 	if not e then R.list = nil R.wildAt = t + .4 return false end
 	local c = new(floor)
 	if X['Can' .. e.id] == nil or X['Can' .. e.id](c) then
+		-- (R81: he is in one place) seen by the tanks a minute ago, he is not at the other end of the hall now
+		local was, at = Traces.Where(t), type(c.found) == 'table' and c.found[1]
+		if was and typeof(at) == 'Vector3' and flat(was - at).Magnitude > 95 and R.rng:NextNumber() < .8 then return false end
 		R.list = nil R.wildAt = t + R.rng:NextNumber(2, 11)
 		return play(floor, e.id, nil, nil, nil, c)
 	end
@@ -377,6 +427,17 @@ local function step(floor)
 	watch(floor)
 	local t = os.clock()
 	for i = #R.q, 1, -1 do if t > R.q[i].untilT then table.remove(R.q, i) end end
+	if hunted(floor) then
+		R.calm = 0
+		local p = floor:GetAttribute('MF3Pos')
+		if typeof(p) == 'Vector3' then Traces.Saw(p) end
+	end
+	do
+		local r = root()
+		local st = floor:GetAttribute('Stage')
+		if r then Traces.Step(floor, t, { root = r.Position, eye = cam().CFrame.Position, look = cam().CFrame.LookVector, feet = feetY() or r.Position.Y - 3,
+			free = not running and not hunted(floor) and not stopped(floor) and st ~= 'Arrival' and st ~= 'Lift' and t - lastEnd > 4 }) end
+	end
 	if running then return end
 	-- hiding: once he has gone, there is a second breath in there
 	if player:GetAttribute('EHHiding') then
@@ -410,6 +471,7 @@ local function step(floor)
 		local c = new(floor)
 		if X.CanDoor(c) and play(floor, 'Door', nil, nil, nil, c) then return end
 	end
+	if doorOwed(floor) then return end -- (R81) nothing else gets in its way while you are still in there
 	wild(floor, t)
 end
 function M.Start(getFloor, scope)

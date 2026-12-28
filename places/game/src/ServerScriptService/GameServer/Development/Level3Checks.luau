@@ -402,7 +402,53 @@ function Checks.Run()
   put(4,Vector3.new(2,-277,-1));mm:Step(.2);assert(mm.boardAt,'he does not see that you are all in');mm.boardAt-=2;mm:Step(.2)
   assert(mm.state=='Hidden' and k.m:GetAttribute('MF3VanishAt'),'he is still there')
   mm.data.until_=0;mm:Step(.2);assert(mm.state=='Hidden','he came back with everybody in')
-  put(2,Vector3.new(0,-289,-90));mm:Step(.2);assert(mm.state=='Search','one stepped out again and he is not back')
+  put(2,Vector3.new(0,-289,-90));mm:Step(.2);assert(mm.state=='Hunt' and k.m:GetAttribute('MF3FormAt'),'one stepped out again and he is not back: '..mm.state)
+  assert(mm.data.holdUntil>os.clock()+.8,'no moment to get back in')
+ end)end)
+ -- (R81)
+ test('A step out onto the landing does not bring him back, the hall does',function()catchFixture(4,function(k)
+  local mm=k.mm;mm._Graced=function()return false end;mm:Retire();assert(mm:Final())
+  local function put(i,v)local c=k.people[i].Character;c.PrimaryPart.Position=mm:_W(v);c.Head.Position=mm:_W(v)+Vector3.new(0,1.5,0) end
+  for i=1,4 do put(i,Vector3.new(i-2.5,-277,-2)) end
+  mm._HuntStep=function()end;mm:Step(.2);mm.boardAt-=2;mm:Step(.2);assert(mm.state=='Hidden' and mm.banished,'he did not go')
+  mm.data.until_=0;put(3,Vector3.new(0,-277,-26));mm:Step(.2);assert(mm.state=='Hidden','he came back for one step on the landing')
+  put(3,Vector3.new(0,-289,-100));mm:Step(.2);assert(mm.state=='Hunt','he did not come back')
+  local dock=mm._dock.Position;local me=k.people[3].Character.PrimaryPart.Position
+  assert((mm.pos-dock).Magnitude>(me-dock).Magnitude,'he stands between them and the lift')
+ end)end)
+ test('A scare turns real only when it may, and never twice close together',function()catchFixture(4,function(k)
+  local mm=k.mm;mm._Graced=function()return false end;mm.stage='Beds';mm.labAt=nil;mm.forceAt=nil
+  local function put(i,v)local c=k.people[i].Character;c.PrimaryPart.Position=mm:_W(v);c.Head.Position=mm:_W(v)+Vector3.new(0,1.5,0) end
+  for i=1,4 do put(i,Vector3.new(-90+i*4,-289,-150)) end
+  mm:_Enter('Hidden',{until_=math.huge});mm.reals=nil;mm.realNext=nil
+  mm.stage='Dosing';assert(not mm:Real(k.people[1]),'before there is anywhere to hide');mm.stage='Beds'
+  assert(mm:Real(k.people[1]),'he did not come');assert(mm.state=='Hunt' and mm.data.target==k.people[1])
+  for i=1,4 do assert((mm.pos-k.people[i].Character.PrimaryPart.Position).Magnitude>14,'he appeared on top of somebody') end
+  assert(not mm:Real(k.people[2]),'twice at once')
+  mm:_Enter('Hidden',{until_=math.huge});assert(not mm:Real(k.people[2]),'again right away')
+  mm.realNext=0;mm.reals=3;assert(not mm:Real(k.people[2]),'more than three in a run')
+ end)end)
+ test('After the samples he comes even if everybody has run out of the lab',function()catchFixture(4,function(k)
+  local mm=k.mm;mm._Graced=function()return false end
+  local function put(i,v)local c=k.people[i].Character;c.PrimaryPart.Position=mm:_W(v);c.Head.Position=mm:_W(v)+Vector3.new(0,1.5,0) end
+  for i=1,4 do put(i,Vector3.new(-90+i*4,-289,-150)) end
+  mm:_Enter('Hidden',{until_=math.huge});mm.downUntil=nil;mm:OnStage('Beds');mm._HuntStep=function()end
+  mm:Step(.2);assert(mm.state=='Search' and k.m:GetAttribute('MF3LabAt'),'he never came: '..mm.state)
+ end)end)
+ test('The third time in one hiding place he opens it',function()catchFixture(2,function(k)
+  local mm=k.mm;local at=mm:_W(Vector3.new(-50,-292,-150));mm.pos=at
+  local function part(p)local x=Instance.new('Part');x.Anchored=true;x.CanCollide=false;x.Position=p;x.Parent=k.m;return x end
+  local s={id='test',door=part(at+Vector3.new(0,3,-20)),seat=part(at+Vector3.new(0,3,-22)),who=k.people[1],out=function()end}
+  for i=1,3 do mm.huntStart=i;mm:_Learn(s);mm:_Learn(s) end
+  assert(mm.used.test.n==3,'one hunt counts once');assert(mm:_Suspect()==mm.used.test,'he has not worked it out')
+  mm.used.test.n=1;assert(mm:_Suspect()==nil,'he knows after one time')
+  mm.used.test.n=3
+  local opened=nil;mm._ClosetCatch=function(_,c)opened=c.p end;mm._Ground=function(_,p)return p end;mm._MoveTo=function()mm.pos=mm.goal return 'ok' end
+  mm:_Enter('Search',{repath=0});mm.goal=s.door.Position+s.seat.CFrame.LookVector*2.5-Vector3.new(0,2.5,0)
+  k.people[1]:SetAttribute('EHHiding','test')
+  mm.data.check={u=mm.used.test,at=os.clock()}
+  mm:_CheckStep(.2);assert(mm.data.check.there,'he does not get there');mm.data.check.there-=3;mm:_CheckStep(.2)
+  assert(opened==k.people[1],'he walked away from it');k.people[1]:SetAttribute('EHHiding',nil)
  end)end)
  test('In the last stretch the lift is safe',function()catchFixture(1,function(k)
   local mm=k.mm;mm:Retire();assert(mm:Final());local r=k.people[1].Character.PrimaryPart

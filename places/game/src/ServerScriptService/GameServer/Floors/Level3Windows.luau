@@ -88,6 +88,17 @@ function W:_Voice(player,level)
  v[player]=os.clock()
  if f._marty:Voice(player,level) then f:_Toast(player,require(game.ReplicatedStorage.Game.Shared.Config.Level3).Text.HeardVoice) end
 end
+-- (R81, Ryan: 'make some scares turn real') a scare on somebody's own screen asks to be the real thing: Utilities.F3Scenes sends where he was
+-- last seen there. MartyF3:Real decides (how often, when, whether the place will do); the worst a false one can do is bring him to the sender
+function W:_Real(player,at)
+ local f=self.floor
+ if typeof(at)~='Vector3' or at~=at or at.Magnitude>1e5 then at=nil end
+ if f._state~='Active' or f._context.IsSuspended() or f:InCut() or not f._marty then return end
+ local v=self._realAt or setmetatable({},{__mode='k'});self._realAt=v
+ if os.clock()-(v[player] or -9)<2 then return end
+ v[player]=os.clock()
+ f._marty:Real(player,at)
+end
 function W:_OnTask(player,action,id,serial,answer)
  if type(action)~='string' or type(id)~='string' or not JOBS[id] then return end
  local lock=self._locks[id]
@@ -139,6 +150,10 @@ function W:Prepare(context)
  self._scope={rng:NextInteger(2,8),rng:NextInteger(2,8)}
  m:SetAttribute('ScopeRef',self._scope[1]..','..self._scope[2])
  self._jars={};for i=1,3 do self._jars[i]=rng:NextInteger(0,359) end;m:SetAttribute('JarTurn',table.concat(self._jars,','))
+ do -- (R81) what the specks make: three of the four, a different one at every tap
+  local all={'Hand','Face','Eye','Man'};for i=#all,2,-1 do local j=rng:NextInteger(1,i);all[i],all[j]=all[j],all[i] end
+  m:SetAttribute('JarShape',table.concat(all,',',1,3))
+ end
  local log={};for i=1,4 do log[i]=rng:NextInteger(4,16)*5 end -- tenths: 2.0 .. 8.0 in halves
  while log[4]==log[3] do log[4]=rng:NextInteger(4,16)*5 end
  self._dose=log[4];m:SetAttribute('DoseLog',table.concat(log,','))
@@ -157,6 +172,7 @@ function W:Prepare(context)
   local last=setmetatable({},{__mode='k'})
   f._scope:Add(remote.OnServerEvent:Connect(function(player,action,id,serial,answer)
    if action=='Voice' then local okV,errV=pcall(self._Voice,self,player,id);if not okV then warn('[ElevatorHorror] Level 3 voice: '..tostring(errV)) end;return end
+   if action=='Real' then local okR,errR=pcall(self._Real,self,player,id);if not okR then warn('[ElevatorHorror] Level 3 real: '..tostring(errR)) end;return end
    if os.clock()-(last[player] or 0)<.15 then
     -- Never accept a throttled answer. Only free its own closed window.
     local lock=type(id)=='string' and self._locks[id]

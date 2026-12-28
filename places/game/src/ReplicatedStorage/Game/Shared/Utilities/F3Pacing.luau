@@ -3,8 +3,14 @@
 -- run, never within REST seconds of another event. Everything small shares what is left, and gives way to them.
 local P={}
 -- (R75, Ryan: 'more more more ... it seems too staged') more of them, and no two gaps alike: a rest is drawn from a range every time
-local KEYS,SMALL=32,6
-local function rest(loud) return loud and math.random(16,30) or math.random(7,16) end
+local KEYS,SMALL=30,8
+-- (R81: 'why it may feel staged') evenly spaced scares are a timetable, and after three of them you know when you are safe. Now and then the next
+-- one is right on top of the last; mostly it is a while; now and then there is nothing at all for more than a minute
+local function rest(loud)
+ local u=math.random()
+ if loud then return u<.2 and math.random(8,14) or u<.7 and math.random(24,42) or math.random(55,90) end
+ return u<.28 and math.random(3,8) or u<.74 and math.random(15,32) or math.random(45,80)
+end
 local runs=setmetatable({}, {__mode="k"})
 local threat={Hunt=true,Search=true,Kill=true,Closet=true,Telegraph=true,Drop=true,Climb=true}
 local function clock() return workspace:GetServerTimeNow() end
