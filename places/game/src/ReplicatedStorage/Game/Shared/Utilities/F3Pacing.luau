@@ -3,8 +3,8 @@
 -- run, never within REST seconds of another event. Everything small shares what is left, and gives way to them.
 local P={}
 -- (R75, Ryan: 'more more more ... it seems too staged') more of them, and no two gaps alike: a rest is drawn from a range every time
-local KEYS,SMALL=26,6
-local function rest(loud) return loud and math.random(18,34) or math.random(8,20) end
+local KEYS,SMALL=32,6
+local function rest(loud) return loud and math.random(16,30) or math.random(7,16) end
 local runs=setmetatable({}, {__mode="k"})
 local threat={Hunt=true,Search=true,Kill=true,Closet=true,Telegraph=true,Drop=true,Climb=true}
 local function clock() return workspace:GetServerTimeNow() end

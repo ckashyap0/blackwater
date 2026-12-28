@@ -31,7 +31,7 @@ local BAYS={}              -- mid-lines between trusses (trusses every 25 from -
 for z=-105,-255,-25 do table.insert(BAYS,z) end
 local SPEED_CRAWL,SPEED_SKITTER,SPEED_HUNT,SPEED_SEARCH=5.5,12,17,6.5 -- (R78: he WALKS when he looks for you)
 local SIGHT=70
-local KILL_SECONDS=2.3 -- (Dec 27, was 4.5) = MartyF3Client CATCH.len
+local KILL_SECONDS,KILL_CLOSET=3.6,2.8 -- (R80: the whole of it plays; it was cut to 2.3) = MartyF3Client CATCH.len / CATCH_CLOSET.len
 -- (Dec 14 martymech) SENSES AND FAIRNESS. Nobody sees him on the ROOF except in a chase (clients hide him on the
 -- roof; MartyF3Client F3_NO_SIGHT), and the chase must be fair. Alien: Isolation's two brains: the director (menace,
 -- the drop) may know roughly where you are; the hunter only knows what he SEES (a cone ahead, all round when close or
@@ -359,6 +359,7 @@ function M:Step(dt)
    elseif self.stateAt then self.stateAt=math.min(t,self.stateAt+held) end
    if self.huntStart then self.huntStart+=held end
    if self.huntArmed then self.huntArmed+=held end
+   if self.noReach then self.noReach+=held end
    if self._prog and self._prog.at then self._prog.at+=held end
    local d=self.data
    if d then
@@ -393,8 +394,20 @@ function M:Step(dt)
   local inHall=false;for _,c in crew do if self:_InHall(c.pos) then inHall=true end end
   if inHall then self.forceAt=nil;if self.stage~='Bypass' or not self:_Prowl(crew) then self:_StartTelegraph() end;return end
  end
+ -- (R80, Ryan: 'after you get in the elevator he disappears') the last of you is in: he stops where he is and looks in at you, the light goes, and he
+ -- is not there. Whoever steps out again finds out that he had not gone far
+ if self.final and (s=='Hunt' or s=='Search') then
+  if self:_AllAboard() then
+   self.boardAt=self.boardAt or os.clock()
+   local to=flat(self:_W(Vector3.new(0,-280,-6))-self.pos);if to.Magnitude>.1 then self.yaw=math.atan2(-to.X,-to.Z) end
+   self:_Pub(0)
+   if os.clock()-self.boardAt>1 then self.boardAt=nil;self.model:SetAttribute('MF3VanishAt',now());self:_Enter('Hidden',{until_=os.clock()+6}) end
+   return
+  end
+  self.boardAt=nil
+ end
  if s=='Hidden' and self.final then
-  if os.clock()>=(self.data.until_ or 0) and #self.floor:_Crew()>0 then self:Final() end
+  if os.clock()>=(self.data.until_ or 0) and #self.floor:_Crew()>0 and not self:_AllAboard() then self:Final() end
  elseif s=='Hidden' then
   if os.clock()>=(self.data.until_ or 0) and self.stage and self.stage~='Arrival' and self.stage~='Lift' and #crew>0 and not self:_OnLanding() then self:_SpawnOverhead() end
  elseif s=='Overhead' then
@@ -762,10 +775,49 @@ function M:_SearchQueue(last,vel)
  end
  return q
 end
+-- (R80, Ryan: 'if he goes away from you, and you stand up and look at him, he doesn't do anything. Have him still react, and when he sees you, he
+-- chases you') what he picks up while he is walking off, from anybody in the crew: in front of him he sees you almost at once. Behind him he feels
+-- you: standing in the open, looking at him, moving, near. It adds up, so there is a moment to get down again. Returns the one he noticed
+function M:_Notice(eyes,crew,dt)
+ local d=self.data
+ d.felt=d.felt or {};d.tuckedIn=d.tuckedIn or {}
+ for _,p in self.floor:_Crew() do if p:GetAttribute('EHHiding')~=nil then d.tuckedIn[p]=true end end
+ if os.clock()-d.leftAt<.5 or os.clock()<(self.noReach or 0) then return nil end
+ for _,c in crew do
+  local far=(c.head-eyes).Magnitude
+  local rate=-.3
+  local moving=flat(c.vel or Vector3.zero).Magnitude
+  -- a locker door that opens behind him: he has half turned already
+  if d.tuckedIn[c.p] then d.tuckedIn[c.p]=nil;if far<48 then d.felt[c.p]=math.max(d.felt[c.p] or 0,.6) end end
+  if far<60 and self:_Sees(eyes,c,true) then
+   if self:_Sees(eyes,c,false) then rate=far<30 and 5 or 2.6
+   else
+    local at=c.look and c.look:Dot((eyes-c.head).Unit)>.6
+    rate=(at and .9 or .3)+(moving>15 and .9 or moving>5 and .35 or 0)+(far<22 and .5 or 0)
+   end
+  elseif far<34 and moving>5 then rate=moving>15 and .7 or .2 -- (something is in the way: he can still hear feet)
+  end
+  local f=math.clamp((d.felt[c.p] or 0)+rate*dt,0,1);d.felt[c.p]=f
+  if f>=1 then return c end
+ end
+ return nil
+end
+-- everybody still on their feet is in the lift (hiding or crawling somewhere is not in the lift)
+function M:_AllAboard()
+ local n=0
+ for _,p in self.floor:_Crew() do
+  local life=p:GetAttribute('EHLifeState');if life=='Dead' or life=='Downed' then continue end
+  local r=p.Character and p.Character:FindFirstChild('HumanoidRootPart');if not r then return false end
+  local a=r.Position-self._offset
+  if not (a.Z>LIFT_IN and math.abs(a.X)<10 and a.Y>-284) then return false end
+  n+=1
+ end
+ return n>0
+end
 function M:_HuntStep(dt,crew)
  local d=self.data
  if d.holdUntil and os.clock()<d.holdUntil then
-  local n=self:_Nearest();if n then local f=flat(n.pos-self.pos);if f.Magnitude>.1 then self.yaw=math.atan2(-f.X,-f.Z) end end
+  local n=self:_Nearest();if d.holdOn then for _,c in crew do if c.p==d.holdOn then n=c end end end;if n then local f=flat(n.pos-self.pos);if f.Magnitude>.1 then self.yaw=math.atan2(-f.X,-f.Z) end end
   self:_Pub(0);return
  end
  if self.closet and self:_ClosetStep(dt) then return end
@@ -773,15 +825,19 @@ function M:_HuntStep(dt,crew)
  -- he is only gone once nobody has him in sight, the ones in the lockers included
  if d.leaving then
   local eyes=self.pos+Vector3.new(0,3,0)
-  -- come out too soon, right in front of him, and he has not left at all. Once
-  if not self.resumed and os.clock()-d.leftAt>.8 then for _,c in crew do if (c.head-eyes).Magnitude<24 and self:_Sees(eyes,c,false) then
-   self.resumed=true;self.huntStart=os.clock();self:_Enter('Hunt',{repath=0,target=c.p,targetSince=os.clock(),last=c.pos,lastAt=os.clock()});return
-  end end end
+  local c=self:_Notice(eyes,crew,dt)
+  if c then
+   -- he stops dead, turns round to you, and comes
+   self.huntStart=os.clock();self:_Enter('Hunt',{repath=0,target=c.p,targetSince=os.clock(),last=c.pos,lastAt=os.clock()+.7,holdUntil=os.clock()+.7,holdOn=c.p})
+   self.path=nil;self.model:SetAttribute('MF3AngryAt',now());self:_Pub(0);return
+  end
   local res=self:_MoveTo(d.leaving,SPEED_LEAVE,dt)
   local watched=self:_Watched(eyes) or self:_Watched(self.pos+Vector3.new(0,5.4,0))
   d.unseen=watched and 0 or (d.unseen or 0)+dt
   local there=flat(d.leaving-self.pos).Magnitude<2.5 or res=='stuck'
-  if d.unseen>.7 and (there or os.clock()-d.leftAt>3) or os.clock()-d.leftAt>32 then
+  -- (R80) with somebody out in the open near him he goes on being there a while longer round the corner: he may yet turn back
+  local near=false;for _,q in crew do if (q.head-eyes).Magnitude<50 then near=true end end
+  if d.unseen>(near and 2.6 or .7) and (there or os.clock()-d.leftAt>3) or os.clock()-d.leftAt>32 then
    if self.leaveTo then self.model:SetAttribute('MF3LabLeftAt',now()) end
    self:_Enter('Hidden',{until_=os.clock()+math.random(45,70)});return
   end
@@ -888,7 +944,7 @@ function M:_HuntStep(dt,crew)
   -- he cannot get to you from here: he gives up soon instead of pacing under you
   d.stuckN=(d.stuckN or 0)+1
   if self.final then self:_Enter('Search',{repath=0,queue=self:_AngryQueue(),round=true});self.data.dazed=os.clock()+5;return end -- (R78: out of his reach up there: he goes round and tries again)
-  if d.stuckN>=2 then self:_Enter('Search',{repath=0,last=seen.pos});self.data.giveUp=os.clock()+8;return end
+  if d.stuckN>=2 then self.noReach=os.clock()+20;self:_Enter('Search',{repath=0,last=seen.pos});self.data.giveUp=os.clock()+8;return end
  end
  -- THE CATCH: only someone he can see, past the landing grace, within REACH on his level, nothing between
  if seen and age>GRACE and flat(seen.pos-self.pos).Magnitude<REACH and math.abs(seen.pos.Y-3-self.pos.Y)<5 and self:_Clear(self.pos+Vector3.new(0,2.5,0),seen.pos) then self:_Kill(seen.p) end
@@ -960,7 +1016,7 @@ function M:_Kill(p,from)
  self.model:SetAttribute('MF3CatchAt',t0)
  p:SetAttribute('EHMartyKillAt',t0)
  r.Anchored=true
- task.delay(KILL_SECONDS,function()
+ task.delay(from=='Closet' and KILL_CLOSET or KILL_SECONDS,function()
   if r.Parent then r.Anchored=false end
   if cp then
    if not self.stopped and p.Parent and p.Character==char and cp.Parent then

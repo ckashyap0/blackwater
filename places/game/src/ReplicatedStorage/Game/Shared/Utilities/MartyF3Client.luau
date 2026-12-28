@@ -68,14 +68,66 @@ end
 local F4Poses=require(Shared.Config.MartyF4Poses)
 local okAn,AnimRun=pcall(require,Shared.Utilities.MartyAnim)
 local function upright(floor)return floor:GetAttribute('MF3Gait')=='Run' end
+-- (R80, Ryan: 'his movement is very rigid') his place comes five times a second. He used to be pulled at each new one: a lurch and a lag five
+-- times a second, and his legs with it. Now he has a speed of his own, as on Floor 4: he is carried on at the speed he is going, and makes up
+-- what is missing without ever going much faster than that
+local function follow(pos,speed,dt)
+ local t=os.clock()
+ if S.net~=pos then
+  local d=S.net and Vector3.new(pos.X-S.net.X,0,pos.Z-S.net.Z)
+  if d and d.Magnitude>.05 then S.netDir=d.Unit end
+  S.net=pos;S.netAt=t
+ end
+ local dir=S.netDir or Vector3.zero
+ local target=pos+dir*speed*math.clamp(t-(S.netAt or t),0,.22)
+ local gap=Vector3.new(target.X-S.pos.X,0,target.Z-S.pos.Z)
+ if gap.Magnitude>14 then S.vel=nil;S.pos=S.pos:Lerp(pos,1-math.exp(-dt*8));return end
+ local go=dir*speed+gap*4
+ local cap=math.max(speed*1.2,3)+math.max(0,gap.Magnitude-4)*1.5
+ if go.Magnitude>cap then go=go.Unit*cap end
+ S.vel=(S.vel or Vector3.zero):Lerp(go,1-math.exp(-dt*(speed<.5 and 9 or 11)))
+ S.pos=Vector3.new(S.pos.X,S.pos.Y+(pos.Y-S.pos.Y)*(1-math.exp(-dt*9)),S.pos.Z)+S.vel*dt
+end
 local function runStep(st,travel,dt,speed,eye)
  local v=travel/math.max(dt,1/240)
  S.runV=(S.runV or v)+(v-(S.runV or v))*(1-math.exp(-dt*12))
- local k=math.clamp((S.runV-.5)/2.5,0,1);k=k*k*(3-2*k)
+ local k=math.clamp((S.runV-.3)/2.4,0,1);k=k*k*(3-2*k)
+ -- (R80) turning on the spot he moves his feet, he does not spin like something on a stand
+ local turning=math.clamp((math.abs(S.bank or 0)-.5)/3,0,1)*(1-k)
  local before=S.phase
+ S.phase+=math.min(math.abs(S.bank or 0),5)*turning*dt*.3
  S.phase+=travel/Figure.GaitStride(S.runV) -- (R78) walk, jog or run, by how fast he is going (F3Figure.GaitPose)
- for n,t in A.tf[st=='Search' and 'S2' or 'S1'] do local b=A.bones[n];if b then b.Transform=t end end
- if k>.01 then Figure.GaitPose(A.tf,S.phase,S.runV,function(n,t)local b=A.bones[n];if b then b.Transform=b.Transform:Lerp(t,k) end end) end
+ local want={}
+ for n,t in A.tf[st=='Search' and 'S2' or 'S1'] do want[n]=t end
+ local lift=0
+ local g=math.max(k,turning*.6)
+ if g>.01 then lift=(Figure.GaitPose(A.tf,S.phase,S.runV,function(n,t)want[n]=want[n] and want[n]:Lerp(t,g) or t end) or 0)*g end
+ S.lift=lift
+ -- every limb eases to where it should be (Floor 4's own rate), so nothing starts or stops on one frame
+ if not S.cur or S.lastState~='Hunt' and S.lastState~='Search' then S.cur={};for n in want do local b=A.bones[n];if b then S.cur[n]=b.Transform end end end
+ local e=1-math.exp(-dt*(k>.5 and 30 or 14))
+ for n,t in want do local b=A.bones[n];if b then S.cur[n]=(S.cur[n] or t):Lerp(t,e);b.Transform=S.cur[n] end end
+ -- he breathes, and his weight is never quite still
+ local c=os.clock();local still=1-k*.7
+ S.puff=(S.puff or 0)+dt*(st=='Hunt' and 5.2 or 2.3)
+ local air=math.sin(S.puff)
+ Rig.Nudge(A,'UpperTorso',Rig.Rot(A,'UpperTorso','X',math.rad((st=='Hunt' and 2.6 or 1.6)*air*still)))
+ Rig.Nudge(A,'UpperTorso',Rig.Rot(A,'UpperTorso','Z',math.rad(1.8*math.noise(c*.45,3.1)*still)))
+ -- his head goes first: to you when he has you, from side to side when he has not
+ local yaw,pitch=0,0
+ local hd=player.Character and player.Character:FindFirstChild('Head')
+ if st=='Hunt' and hd then
+  local rel=(CFrame.new(S.pos+Vector3.new(0,6,0))*CFrame.Angles(0,S.yaw,0)):PointToObjectSpace(hd.Position)
+  if rel.Magnitude<70 then yaw=math.clamp(math.atan2(-rel.X,-rel.Z),-1.1,1.1);pitch=math.clamp(math.atan2(rel.Y,math.sqrt(rel.X^2+rel.Z^2)),-.5,.4) end
+ elseif st=='Search' then
+  if not S.gaze or c>S.gaze.t then S.gaze={t=c+.5+math.random()*1.3,y=(math.random()*2-1)*.85,p=-.12+math.random()*.2} end
+  yaw,pitch=S.gaze.y,S.gaze.p
+ end
+ yaw=math.clamp(yaw+math.clamp((S.bank or 0)*.1,-.45,.45),-1.15,1.15)
+ local q=1-math.exp(-dt*(st=='Hunt' and 11 or 8))
+ S.hy=(S.hy or 0)+(yaw-(S.hy or 0))*q;S.hp=(S.hp or 0)+(pitch-(S.hp or 0))*q
+ Rig.Nudge(A,'UpperTorso',Rig.Rot(A,'UpperTorso','Y',S.hy*.25))
+ Rig.Nudge(A,'Head',Rig.Rot(A,'Head','Y',S.hy*.7)*Rig.Rot(A,'Head','X',S.hp*.8-math.rad(1.2*air*still)))
  if k>.3 and RunSteps.Contact(before,S.phase,2) then
   RunSteps.Strike(S.pos,CFrame.Angles(0,S.yaw,0).RightVector,S.phase,(eye-S.pos).Magnitude)
   if okC then pcall(ChaseFx.Footfall,(eye-S.pos).Magnitude,true) end
@@ -197,14 +249,16 @@ local function frame(floor,dt)
   Presence.Off()
   local handed=false
   if S.shown and S.pos and st~='Closet' and onScreen(S.pos) then -- (R75, Ryan: 'make the poof more realistic') he runs out of your sight; only where he cannot does the light fail for a breath
-   if S.roof then pcall(Gone.Blink,S.pos+Vector3.new(0,-2.5,0)) else local okL,on=pcall(Gone.Leave,CFrame.new(S.pos)*CFrame.Angles(0,S.yaw or 0,0),floor,A.bones,S.lastState=='Search' and 'walk' or 'run');handed=okL and on==true end
+   local van=floor:GetAttribute('MF3VanishAt')
+   -- (R80, Ryan: 'after you get in the elevator he disappears') everybody is in: the light goes, and where he stood there is nobody
+   if type(van)=='number' and now()-van<2 then pcall(Gone.Blink,S.pos);S.vanish=true elseif S.roof then pcall(Gone.Blink,S.pos+Vector3.new(0,-2.5,0)) else local okL,on=pcall(Gone.Leave,CFrame.new(S.pos)*CFrame.Angles(0,S.yaw or 0,0),floor,A.bones,S.lastState=='Search' and 'walk' or 'run');handed=okL and on==true end
   end
   if F3_NO_SIGHT and st=='Overhead' and typeof(pos)=='Vector3' and speed>.5 then -- (Dec 14 martymech) unseen on the roof: a creak above you
    local rt=player.Character and player.Character:FindFirstChild('HumanoidRootPart');local dist=rt and (rt.Position-pos).Magnitude or 999
    if dist<60 and os.clock()-S.stepAt>1+math.random()*1.4 then S.stepAt=os.clock();sound(Config.Sounds.creak,atPoint(pos),.1+.22*(1-dist/60),.55,3) end
   end
-  if handed then S.linger=3 else show(false) end
-  S.pos=nil;S.lastState=st;S.hit=nil
+  if handed then S.linger=3 elseif S.vanish then S.linger=7 else show(false) end;S.vanish=nil -- (he goes while it is dark, not before)
+  S.pos=nil;S.lastState=st;S.hit=nil;S.vel=nil;S.net=nil;S.cur=nil;S.hy=nil;S.hp=nil;S.runV=nil
   if okC and S.chase then S.chase=false;pcall(ChaseFx.Clear) end
   return
  end
@@ -233,7 +287,7 @@ local function frame(floor,dt)
  local roofReal=REALISM and (st=='Overhead' or st=='Telegraph')
  if roofReal and not S.xfail then local okM,eM=pcall(roofMotion,st,pos,yaw,speed,dt);if not okM then S.xfail=true;warn('[ElevatorHorror] Marty F3 realism off: '..tostring(eM)) end end
  if not roofReal or S.xfail then S.mul=1
- S.pos=S.pos:Lerp(pos,1-math.exp(-dt*8))
+ if upright(floor) and (st=='Hunt' or st=='Search') then follow(pos,speed,dt) else S.vel=nil;S.net=nil;S.pos=S.pos:Lerp(pos,1-math.exp(-dt*8)) end
  local dy=math.atan2(math.sin(yaw-S.yaw),math.cos(yaw-S.yaw))
  local turn=math.clamp(dy*(1-math.exp(-dt*10)),-dt*6.5,dt*6.5)
  S.yaw+=turn;S.bank=(S.bank or 0)+(turn/math.max(dt,.001)-(S.bank or 0))*(1-math.exp(-dt*8))
@@ -299,7 +353,7 @@ local function frame(floor,dt)
   local d=S.pos-previous
   local travel=math.min(Vector3.new(d.X,0,d.Z).Magnitude,dt*math.max(4,speed*1.55))
   local moving=travel>.35*dt and (st=='Search' or st=='Hunt')
-  if upright(floor) and okF then F=CFrame.new(S.pos)*CFrame.Angles(0,S.yaw,0);S.gait=0;runStep(st,travel,dt,speed,eye) else
+  if upright(floor) and okF then S.gait=0;runStep(st,travel,dt,speed,eye);F=CFrame.new(S.pos+Vector3.new(0,S.lift or 0,0))*CFrame.Angles(0,S.yaw,0) else
   S.gait=(S.gait or 0)+((moving and 1 or 0)-(S.gait or 0))*(1-math.exp(-dt*12))
   if moving then
    local before=S.phase
@@ -328,10 +382,10 @@ local function frame(floor,dt)
  end
  if st~='Climb' then S.climbAt=nil end
  place(F)
- if upright(floor) and okAn and (st=='Hunt' or st=='Search') and (S.runV or 0)>12.5 then -- (R78: the run's foot planting would fight the walk)
+ if upright(floor) and okAn and (st=='Hunt' or st=='Search') then -- (R78: the run's foot planting would fight the walk; R80: it fades in with the run, it is not switched)
   if not S.runLayer or S.runLayer.model~=A.model then S.runLayer=AnimRun.NewRun(A.model) end
   local hd=player.Character and player.Character:FindFirstChild('Head')
-  if S.runLayer then pcall(S.runLayer.Step,S.runLayer,dt,hd and hd.Position or nil) end
+  if S.runLayer then S.runLayer.gate=smooth(((S.runV or 0)-11)/2.5);pcall(S.runLayer.Step,S.runLayer,dt,hd and hd.Position or nil) end
  end
  -- (Dec 27) close behind you his right arm comes off the floor and reaches for your back
  do local rt=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
@@ -1554,7 +1608,10 @@ function X.Step(floor)
   end
  end
 end
-local CATCH={roar=.72,dark=.5,len=2.3,rl=.85} -- (len = KILL_SECONDS in Floors.MartyF3)
+-- (R80, Ryan: 'when he grabs you, it doesn't play the full animation') the whole of it: up, both hands, you are pulled in, the still face, the
+-- crack, the roar and his mouth over you. It was cut to 2.3 s, and the roar to two thirds. len = KILL_SECONDS / KILL_CLOSET in Floors.MartyF3
+local CATCH={roar=1.45,dark=.75,len=3.6,rl=1.45}
+local CATCH_CLOSET={roar=.62,dark=.05,len=2.8,rl=1.45} -- (out of a locker the grab has already been played: Utilities.F3Closet)
 local witness
 local function releaseWitness()
  if witness and witness.root.Parent and witness.root.Anchored and witness.last==witness.root.CFrame then witness.root.CFrame=witness.base end
@@ -1571,7 +1628,7 @@ local function watchCapture(floor)
   releaseWitness()
   local donor=SharedCatch._donor()
   if not donor then return end
-  witness={root=root,base=root.CFrame,at=at,from=Rig.Snapshot(A),var=(function()local v=table.clone(SharedCatch.Vary(id,at));v.roar,v.len,v.rl=CATCH.roar,CATCH.len,CATCH.rl;return v end)(),
+  witness={root=root,base=root.CFrame,at=at,from=Rig.Snapshot(A),var=(function()local v=table.clone(SharedCatch.Vary(id,at));local K=floor:GetAttribute('MF3CatchFrom')=='Closet' and CATCH_CLOSET or CATCH;v.roar,v.len,v.rl=K.roar,K.len,K.rl;return v end)(),
    rig={model=A.model,bones=A.bones,tf=donor.tf,axes=donor.axes,fp=donor.fp}}
  end
  local h=witness
@@ -1647,7 +1704,7 @@ function M.Start(getFloor,scope,lookup)
     local d=r and Vector3.new(r.Position.X-at.X,0,r.Position.Z-at.Z) or Vector3.zero
     local face=d.Magnitude>.2 and d.Unit or CFrame.Angles(0,floor:GetAttribute('MF3Yaw') or 0,0).LookVector
     if r and d.Magnitude<3.3 then at=Vector3.new(r.Position.X,at.Y,r.Position.Z)-face*3.3 end -- (nose to nose there is nothing to see)
-    local ok,on=pcall(SharedCatch.Play,k,CFrame.lookAlong(at,face),closet and {roar=.3,dark=.05,len=CATCH.len,rl=CATCH.rl,mono=true} or {roar=CATCH.roar,dark=CATCH.dark,len=CATCH.len,rl=CATCH.rl,mono=true,from=S.shown and Rig.Snapshot(A) or nil})
+    local ok,on=pcall(SharedCatch.Play,k,CFrame.lookAlong(at,face),closet and {roar=CATCH_CLOSET.roar,dark=CATCH_CLOSET.dark,len=CATCH_CLOSET.len,rl=CATCH_CLOSET.rl,mono=true} or {roar=CATCH.roar,dark=CATCH.dark,len=CATCH.len,rl=CATCH.rl,mono=true,from=S.shown and Rig.Snapshot(A) or nil})
     started=ok and on==true;if not ok then warn('[F3 catch] '..tostring(on)) end
    end
    if not started and okD then local ok,err=pcall(DeathCut.Play,k,floor);if not ok then warn('[F3 catch] '..tostring(err)) end end

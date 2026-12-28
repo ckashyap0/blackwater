@@ -229,6 +229,10 @@ local FRESH = { Plank = true, Under = true, Drum = true, Chair = true, Rewind = 
 local HERE = { Wrap = true, Plunge = true, Swing = true, Flip = true, Spill = true, Slam = true, Ajar = true } -- they need one certain thing of the floor: when it is there they go first
 local KIND = { Plank = 'hide', Under = 'floor', Drum = 'thing', Chair = 'turn', Rewind = 'tape', Torch = 'hand', Echo = 'sound', Over = 'air', Twin = 'twin', Pass = 'run', Runner = 'run', Drift = 'fours', Wrap = 'fours', Spill = 'fours', Lanes = 'fours', Plunge = 'air', Swing = 'air', Turn = 'air', Slam = 'hit', Flip = 'hit', Friend = 'stand',
 	Peek = 'hide', Ajar = 'hide', Beside = 'close', Ladder = 'close', Door = 'close', Locker = 'sound', Valve = 'sound', Above = 'sound', Bolt = 'thing', Steam = 'thing', Barrel = 'thing' }
+-- (R80, Ryan: 'reduce how often he just runs past you and use the more creative ones instead ... trigger the creative ones way more often')
+-- running past you (Pass) and running at you on the stair (Runner) each happen in about one run in three, and Pass only when nothing better
+-- fits. A creative one may come back once, somewhere else, a good while later: AGAIN seconds and at least four others in between
+local RUNS, AGAIN = .34, 170
 local LONG = { BW3DosingValve = true, BW3FanPrime = true, BW3F4Wheel = true } -- jobs long enough for somebody to walk up behind you
 
 ------------------------------------------------------------------ playing them
@@ -255,6 +259,8 @@ local function play(floor,id,a,b,debugRun,pre)
 		if R and ok and res and R.floor == floor then
 			R.count[id] = (R.count[id] or 0) + 1
 			R.kindWas = KIND[id]
+			R.played = (R.played or 0) + 1
+			R.when[id] = { at = os.clock(), n = R.played }
 			if KIND[id] == 'fours' then R.crawled = true end -- (R78, Ryan: the crawling is good, 'make it happen once')
 			local r = root()
 			if r then table.insert(R.last, 1, r.Position) R.last[4] = nil end
@@ -273,7 +279,8 @@ end
 local function queue(id, seconds, a, b, can) table.insert(R.q, { id = id, untilT = os.clock() + seconds, a = a, b = b, can = can }) end
 local function start(floor)
 	local rng = Random.new(math.floor((floor:GetAttribute('ActivatedAt') or os.clock()) * 10) % 1e6 + player.UserId % 1e4)
-	R = { floor = floor, q = {}, seen = {}, bag = {}, rng = rng, shut = 0, count = {}, yaws = {}, last = {}, wildAt = os.clock() + rng:NextNumber(12, 30) }
+	R = { floor = floor, q = {}, seen = {}, bag = {}, rng = rng, shut = 0, count = {}, yaws = {}, last = {}, wildAt = os.clock() + rng:NextNumber(10, 22),
+		when = {}, played = 0, passes = rng:NextNumber() < RUNS, runs = rng:NextNumber() < RUNS }
 	for _, k in { 'ExtractFanAt', 'BypassOpenAt', 'MetMartyAt' } do R.seen[k] = floor:GetAttribute(k) end
 	for i = 1, 6 do R.seen['Bed' .. i] = floor:GetAttribute('Bed' .. i .. 'ShutAt') if R.seen['Bed' .. i] and i ~= 4 then R.shut += 1 end end
 	for i = 1, 4 do R.seen['Br' .. i] = floor:GetAttribute('Breaker' .. i .. 'At') end
@@ -323,6 +330,13 @@ local function turned(t)
 	for i = 2, #R.yaws do local d = R.yaws[i].y - R.yaws[i - 1].y sum += math.atan2(math.sin(d), math.cos(d)) end
 	return math.abs(sum)
 end
+local function mayPlay(id, t)
+	if id == 'Pass' then return R.passes and not R.count.Pass and (R.played or 0) >= 5 end
+	local n = R.count[id]
+	if not n then return true end
+	local w = R.when[id]
+	return n < 2 and (FRESH[id] or HERE[id]) and KIND[id] ~= 'fours' and w ~= nil and t - w.at > AGAIN and (R.played or 0) - w.n >= 4
+end
 -- (R75) one try a tenth of a second, so a search for the right spot never costs a frame
 function wild(floor, t)
 	local swing = turned(t)
@@ -346,14 +360,14 @@ function wild(floor, t)
 		if kind == 'still' and t - R.since < 5 then return false end
 		for _, p in R.last do if kind ~= 'work' and (p - r.Position).Magnitude < 24 then return false end end -- (never where the last ones were)
 		R.list = {}
-		for _, id in WILD[kind] do if not R.count[id] and KIND[id] ~= R.kindWas and not (KIND[id] == 'fours' and R.crawled) and (id ~= 'Slam' or R.glass == 3) then table.insert(R.list, { id = id, k = R.rng:NextNumber() + (HERE[id] and .55 or FRESH[id] and .4 or 0) }) end end
+		for _, id in WILD[kind] do if mayPlay(id, t) and KIND[id] ~= R.kindWas and not (KIND[id] == 'fours' and R.crawled) and (id ~= 'Slam' or R.glass == 3) then table.insert(R.list, { id = id, k = R.rng:NextNumber() + (id == 'Pass' and -3 or R.count[id] and -1.2 or HERE[id] and .6 or FRESH[id] and .75 or 0) }) end end
 		table.sort(R.list, function(a, b) return a.k > b.k end)
 	end
 	local e = table.remove(R.list, 1)
 	if not e then R.list = nil R.wildAt = t + .4 return false end
 	local c = new(floor)
 	if X['Can' .. e.id] == nil or X['Can' .. e.id](c) then
-		R.list = nil R.wildAt = t + R.rng:NextNumber(4, 18)
+		R.list = nil R.wildAt = t + R.rng:NextNumber(2, 11)
 		return play(floor, e.id, nil, nil, nil, c)
 	end
 	return false
@@ -373,7 +387,7 @@ local function step(floor)
 	R.hidAt = nil
 	if stopped(floor) then return end
 	-- the stair: only the moment you are half way up it, so it can never wait in the queue
-	if not R.count.Runner and (R.tryRun or 0) < t then
+	if R.runs and not R.count.Runner and (R.tryRun or 0) < t then
 		R.tryRun = t + .1
 		if Pace.Ready(floor, true) and X.CanRunner(new(floor)) then play(floor, 'Runner') return end
 	end

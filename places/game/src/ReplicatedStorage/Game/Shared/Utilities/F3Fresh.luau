@@ -466,12 +466,22 @@ function M.Install(X, H, K)
 		local look = unit(flat(eye() - at))
 		local side = V(-look.Z, 0, look.X)
 		Noise.Play('Joints', at + V(0, 6, 0), .6)
-		if not run(c, 1.5, function(a)
-			him:Pose('S1'):From(kept, smooth(a / .2)):Place(CFrame.lookAlong(at, look)):Look(eye(), 1, 60, 13 * smooth(a / .9))
-			local k = smooth(a / .5)
-			local sway = .3 * math.sin(math.max(0, a - .45) * 9)
-			him:Arm('Right', at + V(0, 7.1, 0) + side * (1.35 + sway) + look * .5, side - UP * .3, (UP + side * sway * .8).Unit, k, look)
-			him:Face({ stare = 1, grin = smooth((a - .2) / .7) }, 1) c:lit(him)
+		-- (R80, Ryan: 'his wave looks kinda stupid') he waved like a sign on a stick. A wave comes from the elbow: he shifts his weight, the elbow
+		-- goes out, the hand comes up beside his face on an arc, the forearm rocks and the hand trails behind it, less each time. Then it stays up
+		him:Pose('S1'):Place(CFrame.lookAlong(at, look))
+		local low = him:World('RightHand').Position - at
+		local top = V(0, 6.15, 0) + side * 1.5 + look * .75
+		local bow = low:Lerp(top, .35) + look * .9 + side * .35
+		local function rock(a) return math.sin((a - .95) * 7.4) * smooth((a - .8) / .3) * (1 - smooth((a - 1.7) / .75)) end
+		if not run(c, 3.1, function(a)
+			local k = F.Smoother(a / 1.05)
+			local r, trail = rock(a), rock(a - .11)
+			him:Pose('S1'):From(kept, smooth(a / .35)):Place(CFrame.lookAlong(at, look))
+			him:Turn('LowerTorso', 'Z', 1.6 * k):Turn('UpperTorso', 'Z', -3.4 * k + .9 * r):Turn('UpperTorso', 'X', 1.1 * math.sin(a * 2.3))
+			him:Look(eye(), 1, 60, 5 * k + 10 * smooth((a - 2.05) / .5))
+			local p = low:Lerp(bow, k):Lerp(bow:Lerp(top, k), k)
+			him:Arm('Right', at + p + side * (.34 * r) - UP * (.1 * r * r), (side * .75 - UP - look * .15).Unit, (UP * (2 * smooth(a / .95) - 1) + side * (.12 + .42 * trail) + look * .9 * math.sin(math.pi * smooth(a / .95))).Unit, smooth(a / .3), look) -- (the fingers come up last, by way of the front)
+			him:Face({ stare = 1, grin = smooth((a - 1.9) / .8) }, 1) c:lit(him)
 			return false
 		end) then return false end
 		jolt(1)

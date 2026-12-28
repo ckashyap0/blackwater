@@ -52,12 +52,14 @@ end
 -- the same reaching and looking for a body that somebody else poses (the hunting Marty of MartyF3Client)
 function M.Wrap(bones, model) return setmetatable({ bones = bones, model = model, a = {} }, C) end
 function C:Pose(name)
+	self.lift = nil
 	for n, t in self.a.tf[name] or {} do local b = self.bones[n] if b then b.Transform = t end end
 	return self
 end
 function C:Mix(from, to, u)
 	local P, Q = self.a.tf[from], self.a.tf[to]
 	if not (P and Q) then return self end
+	self.lift = nil
 	for n, t in P do local b = self.bones[n] if b and Q[n] then b.Transform = t:Lerp(Q[n], u) end end
 	return self
 end
@@ -78,12 +80,11 @@ function C:Cycle(prefix, phase)
 	return self:Mix(prefix .. (i % n + 1), prefix .. ((i + 1) % n + 1), f - i)
 end
 -- one moment of the sprint: a smooth curve through the four keys round it, so no limb jolts from key to key
-function M.RunPose(tf, phase, put)
-	local n = F4.RunFrames
+local function curve(tf, set, n, phase, put)
 	local x = (phase % 1) * n
 	local i = math.floor(x)
 	local u = x - i
-	local a0, a1, a2, a3 = tf['R' .. ((i - 1) % n + 1)], tf['R' .. (i % n + 1)], tf['R' .. ((i + 1) % n + 1)], tf['R' .. ((i + 2) % n + 1)]
+	local a0, a1, a2, a3 = tf[set .. ((i - 1) % n + 1)], tf[set .. (i % n + 1)], tf[set .. ((i + 1) % n + 1)], tf[set .. ((i + 2) % n + 1)]
 	for name, p1 in a1 do
 		local p0, p2, p3 = a0[name], a2[name], a3[name]
 		local c1 = p1 * CFrame.identity:Lerp(p0:Inverse() * p2, 1 / 6)
@@ -92,14 +93,73 @@ function M.RunPose(tf, phase, put)
 		put(name, q1:Lerp(q2, u):Lerp(q2:Lerp(q3, u), u))
 	end
 end
+function M.RunPose(tf, phase, put) curve(tf, 'R', F4.RunFrames, phase, put) end
+-- (R80, Ryan: 'his movement is very rigid ... it needs to match Floor 4's smoothness') THE BODY ROUND THE LEGS. The keys were made to have all of
+-- this on top of them, and only Floor 4 ever put it there: shoulders and elbows that work with the stride, hips and chest turning against each
+-- other, a body that dips on each landing and floats between, a head that stays steady over it. phase 0 = his left foot lands, .5 = his right
+local SHOULDER = { Left = Vector3.new(.954, -.204, .217).Unit, Right = Vector3.new(-.954, -.204, .217).Unit }
+local ELBOW = { Left = Vector3.new(.986, -.098, .136).Unit, Right = Vector3.new(.986, .098, -.136).Unit }
+local OPEN = {
+	Left = { OUT = 9.5, TURN = 7, LEG = 1.2, out = Vector3.new(-.2014, -.0615, .9776).Unit, along = Vector3.new(0, -1, 0), leg = Vector3.new(-.0945, .0812, .9922).Unit },
+	Right = { OUT = 10, TURN = 11, LEG = 1.2, out = Vector3.new(-.2014, .0615, -.9776).Unit, along = Vector3.new(0, 1, 0), leg = Vector3.new(-.0945, -.0812, -.9922).Unit },
+}
+local rad = math.rad
+local axis = CFrame.fromAxisAngle
+-- walk, jog, run: how much of each he is (they add up to 1). Returns how far the body is off the ground's level (studs)
+local function body(want, phase, walk, jog, run)
+	local ph = 2 * math.pi * (phase % 1)
+	local go = jog + run
+	-- the arms: the elbow comes a beat after the shoulder, the hand after the elbow
+	for s, o in { Left = .5625, Right = .0625 } do
+		local sw = math.cos(ph - 2 * math.pi * o)
+		local late = math.cos(ph - 2 * math.pi * (o + .07 * walk))
+		local sg = s == 'Left' and 1 or -1
+		local u, l, h = s .. 'UpperArm', s .. 'LowerArm', s .. 'Hand'
+		if want[u] then want[u] = want[u] * axis(SHOULDER[s], sg * rad(15 * walk + 16 * jog + 20 * run) * sw) end
+		if want[l] then want[l] = want[l] * axis(ELBOW[s], rad((7 * late + 6) * walk + 12 * sw * jog + 16 * sw * run)) end
+		if want[h] and walk > 0 then want[h] = want[h] * CFrame.Angles(rad(6) * walk * math.cos(ph - 2 * math.pi * (o + .14)), 0, 0) end
+		local q = OPEN[s]
+		if want[u] then want[u] = axis(q.out, rad(q.OUT) * go) * want[u] * axis(q.along, rad(q.TURN) * go) end
+		local g = s .. 'UpperLeg'
+		if want[g] then want[g] = axis(q.leg, rad(q.LEG) * go) * want[g] end
+	end
+	local swL, swR = math.cos(ph - 2 * math.pi * .5625), math.cos(ph - 2 * math.pi * .0625)
+	local pelvis = rad(3.5 * walk + 5 * jog + 6 * run) * swL
+	local drop = rad(1.5 * walk + 1.8 * go) * math.sin(ph)
+	if want.LowerTorso then want.LowerTorso = want.LowerTorso * CFrame.Angles(0, pelvis, drop) end
+	local twist = rad(5 * walk + 6 * jog + 7 * run) * swR - pelvis
+	local nod = rad(1.1) * walk * math.cos(2 * ph)
+	local lean = rad(1.5 * walk + 3 * jog + 5 * run) + nod
+	if want.UpperTorso then want.UpperTorso = want.UpperTorso * CFrame.Angles(-lean, twist, -drop * .6) end
+	if want.Head then want.Head = want.Head * CFrame.Angles(lean + rad(2) * run - nod * .4, -(twist + pelvis) * .9, -drop * .4) end
+	if go <= 0 then return 0 end
+	-- each step: a short landing under the body, a longer float after it
+	local st = (phase * 2) % 1
+	local y = st < .36 and -math.sin(math.pi * st / .36) or 4 * ((st - .36) / .64) * (1 - (st - .36) / .64) * .62
+	return (.09 * jog + .12 * run) * (y + .12)
+end
 function C:Run(phase)
-	M.RunPose(self.a.tf, phase, function(n, t) local b = self.bones[n] if b then b.Transform = t end end)
+	local want = {}
+	M.RunPose(self.a.tf, phase, function(n, t) want[n] = t end)
+	self.lift = body(want, phase, 0, 0, 1)
+	for n, t in want do local b = self.bones[n] if b then b.Transform = t end end
 	return self
 end
 -- (R78, Ryan: 'when he's jogging or walking he should have a different animation than when he runs') THREE GAITS, by how fast he goes
 -- (studs a second): under 8 he walks (Floor 4's walk), up to 14 he jogs (upright, short steps, arms low), over that he runs.
 -- GaitStride = the studs one cycle covers, so his feet stay where they land; GaitPose puts the pose
 M.WalkStride = 5.165
+-- (R80) between the walk's keys the foot on the floor went now fast, now slow, while he moved evenly: it skated. This is how far off the beat the
+-- keys are, measured along half a cycle; reading them that much earlier or later keeps the foot where it was put down
+local BEAT = { 0, .0055, -.0085, -.0235, -.0305, -.0125, .006, .011, .0115, .0095, .0045, -.002 }
+local function onBeat(phase)
+	local x = (phase * 2) % 1 * 12
+	local i = math.floor(x)
+	local u = x - i
+	local function b(k) return BEAT[(i + k) % 12 + 1] end
+	local a, p, q, z = b(-1), b(0), b(1), b(2)
+	return phase + p + .5 * u * (q - a + u * (2 * a - 5 * p + 4 * q - z + u * (3 * (p - q) + z - a)))
+end
 local function lerpIn(u, a, b) return M.Smooth((u - a) / (b - a)) end
 function M.GaitStride(v)
 	local run = 2 * F4.RunStride * 3.57
@@ -107,27 +167,27 @@ function M.GaitStride(v)
 end
 function M.GaitPose(tf, phase, v, put)
 	local jog, run = lerpIn(v, 7.4, 8.6), lerpIn(v, 13, 15)
-	local W = {}
-	if jog < 1 then
-		local x = (phase % 1) * 8
-		local i = math.floor(x)
-		local A1, B1 = tf['W' .. (i % 8 + 1)], tf['W' .. ((i + 1) % 8 + 1)]
-		for n, t in A1 do W[n] = B1[n] and t:Lerp(B1[n], x - i) or t end
+	local want = {}
+	-- (R80) the walk goes through its eight keys on the same smooth curve as the run (it went from key to key in straight lines: that was the
+	-- 'two frames'), and it is half a cycle on, so the same foot lands at the same moment in all three
+	if jog < 1 then curve(tf, 'W', 8, onBeat(phase) + .5, function(n, t) want[n] = t end) end
+	if jog > 0 then
+		local rest = tf.S1
+		M.RunPose(tf, phase, function(n, t)
+			-- a jog is the run with some of the reach taken out of it
+			if run < 1 and rest[n] then
+				local k = (n:find('Leg') or n:find('Foot')) and .26 or n:find('Arm') and .3 or n:find('Hand') and .3 or n:find('Torso') and .32 or .3
+				t = t:Lerp(rest[n], k * (1 - run))
+			end
+			want[n] = jog < 1 and want[n] and want[n]:Lerp(t, jog) or t
+		end)
 	end
-	if jog <= 0 then for n, t in W do put(n, t) end return end
-	local rest = tf.S1
-	M.RunPose(tf, phase, function(n, t)
-		-- a jog is the run with the reach taken out of it: arms and trunk most, legs a little
-		if run < 1 and rest[n] then
-			local k = (n:find('Leg') or n:find('Foot')) and .26 or n:find('Hand') and .5 or (n:find('Arm') or n:find('Torso')) and .52 or .4
-			t = t:Lerp(rest[n], k * (1 - run))
-		end
-		if jog < 1 and W[n] then t = W[n]:Lerp(t, jog) end
-		put(n, t)
-	end)
+	local lift = body(want, phase, 1 - jog, jog - run * jog, run * jog)
+	for n, t in want do put(n, t) end
+	return lift
 end
 function C:Gait(phase, v)
-	M.GaitPose(self.a.tf, phase, v, function(n, t) local b = self.bones[n] if b then b.Transform = t end end)
+	self.lift = M.GaitPose(self.a.tf, phase, v, function(n, t) local b = self.bones[n] if b then b.Transform = t end end)
 	return self
 end
 function C:Turn(bone, axis, deg, keep)
@@ -141,7 +201,8 @@ function C:Turn(bone, axis, deg, keep)
 	end
 	return self
 end
-function C:Place(cf) self.at = cf self.model:PivotTo(cf * self.a.feet:Inverse() * self.a.base) return self end
+-- (R80: lift = how far the step he is in has him off the ground's level; the pose after it starts from the ground again)
+function C:Place(cf) self.at = cf self.model:PivotTo(cf * CFrame.new(0, self.lift or 0, 0) * self.a.feet:Inverse() * self.a.base) return self end
 -- (R76, Ryan: 'I shouldn't see flash frames') a rig that has just arrived is drawn once in its rest pose, arms out, before its bones move: that
 -- was the flash. So he arrives unseen, and is let through two frames later, when the pose is on him. Used for every copy of him
 function M.Reveal(model)

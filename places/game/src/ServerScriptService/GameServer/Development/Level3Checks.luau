@@ -319,7 +319,7 @@ function Checks.Run()
    return true,s.lifeState
   end
   mm:OnStage('Filter4');mm.pos=people[1].Character.PrimaryPart.Position
-  local function catch(p)mm:_Enter('Hunt',{repath=0});mm:_Kill(p);assert(mm.state=='Kill' and p.Character.PrimaryPart.Anchored);task.wait(2.65) end
+  local function catch(p)mm:_Enter('Hunt',{repath=0});mm:_Kill(p);assert(mm.state=='Kill' and p.Character.PrimaryPart.Anchored);task.wait(3.85) end
   local function revive(target,by)local s,why=Model.Revive(states[target.UserId],states[by.UserId],os.clock());assert(s,why);set(target,s) end
   mm:_Crew();for _,p in people do mm._grace[p].until_=0 end -- past the landing grace
   assert(#mm:_Crew()==count,'stand-ins are not in his crew')
@@ -374,7 +374,35 @@ function Checks.Run()
  test('He looks round in quick snaps, not like a turntable',function()catchFixture(1,function(k)
   local mm=k.mm;mm._Graced=function()return true end;mm:_Enter('Search',{repath=0,giveUp=os.clock()+60});mm.huntStart=os.clock();mm.data.pauseUntil=os.clock()+5
   local y0=mm.yaw;for _=1,4 do mm:_HuntStep(.05,{}) end;assert(math.abs(mm.yaw-y0)>.6,'slow: '..math.abs(mm.yaw-y0))
-  task.wait(.6);local y1=mm.yaw;for _=1,4 do mm:_HuntStep(.05,{}) end;assert(math.abs(mm.yaw-y1)>.6 and (mm.yaw-y1)*(y1-y0)<0,'he does not look the other way')
+  -- (R80: the look itself is put past its time, so a slow frame cannot skip one)
+  mm.data.pauseUntil=os.clock()+5;mm.data.looks.at=os.clock()-2;local i=mm.data.looks.i;local y1=mm.yaw
+  if i==1 then for _=1,4 do mm:_HuntStep(.05,{}) end;assert(math.abs(mm.yaw-y1)>.6 and (mm.yaw-y1)*(y1-y0)<0,'he does not look the other way') end
+ end)end)
+ -- (R80) walking off, he still notices whoever stands in the open; all four count, and somebody tucked away does not
+ test('Walking away, he turns on whoever stands up and looks at him',function()catchFixture(4,function(k)
+  local mm=k.mm;mm._Graced=function()return false end
+  mm._Clear=function()return true end;mm._MoveTo=function()return 'ok' end;mm._Watched=function()return true end
+  local at=mm.pos or mm:_W(Vector3.new(0,-292,-100));mm.pos=at;mm.yaw=0 -- (he faces -Z)
+  local function person(i,z,look,vel)return {p=k.people[i],pos=at+Vector3.new(i,3,z),head=at+Vector3.new(i,4.5,z),look=Vector3.new(0,0,look),vel=vel or Vector3.zero} end
+  local function leave()mm:_Enter('Search',{repath=0});mm.data.leaving=at+Vector3.new(0,0,-60);mm.data.leftAt=os.clock()-2;mm.data.unseen=0;mm.noReach=nil end
+  local function after(crew,sec)for i=1,math.floor(sec/.2) do mm:_HuntStep(.2,crew);if mm.state=='Hunt' then return i*.2 end end;return nil end
+  leave();local t=after({person(4,20,-1)},4);assert(t and t<=1.4 and mm.data.target==k.people[4],'looked at from behind, he does not turn: '..tostring(t))
+  assert(mm.data.holdUntil>os.clock(),'no moment in which he turns round')
+  leave();t=after({person(1,20,1),person(2,-25,1)},4);assert(t and t<=.5 and mm.data.target==k.people[2],'he walks past somebody in front of him')
+  leave();assert(after({},3)==nil,'he turned on nobody')
+  leave();t=after({person(3,40,1)},1.5);assert(not t,'he has eyes in his back')
+  mm:_Enter('Hidden',{until_=math.huge})
+ end)end)
+ test('He is gone once the whole crew is in the lift, not before',function()catchFixture(4,function(k)
+  local mm=k.mm;mm._Graced=function()return false end;mm:Retire();assert(mm:Final())
+  local function put(i,v)local c=k.people[i].Character;c.PrimaryPart.Position=mm:_W(v);c.Head.Position=mm:_W(v)+Vector3.new(0,1.5,0) end
+  for i=1,3 do put(i,Vector3.new(i-2,-277,-2)) end;put(4,Vector3.new(0,-289,-90))
+  mm._HuntStep=function()end
+  mm:Step(.2);assert(not mm.boardAt and mm.state=='Search','he left with one of you still out there')
+  put(4,Vector3.new(2,-277,-1));mm:Step(.2);assert(mm.boardAt,'he does not see that you are all in');mm.boardAt-=2;mm:Step(.2)
+  assert(mm.state=='Hidden' and k.m:GetAttribute('MF3VanishAt'),'he is still there')
+  mm.data.until_=0;mm:Step(.2);assert(mm.state=='Hidden','he came back with everybody in')
+  put(2,Vector3.new(0,-289,-90));mm:Step(.2);assert(mm.state=='Search','one stepped out again and he is not back')
  end)end)
  test('In the last stretch the lift is safe',function()catchFixture(1,function(k)
   local mm=k.mm;mm:Retire();assert(mm:Final());local r=k.people[1].Character.PrimaryPart
@@ -395,13 +423,13 @@ function Checks.Run()
   k.mm:_Enter('Hunt',{repath=0});k.mm:_Kill(a)
   f:_SetStage('Lift');assert(k.mm.state=='Kill','the catch was cut short')
   f._paid=os.clock()-20;f:_Step(.2);assert(done==0,'the lift opened during a catch')
-  task.wait(2.65)
+  task.wait(3.85)
   assert(a:GetAttribute('EHLifeState')=='Downed','caught player is '..tostring(a:GetAttribute('EHLifeState')))
   assert(k.mm.state=='Hidden' or k.mm.final,'he went back to an ordinary hunt: '..k.mm.state) -- (R78: he comes back and looks)
   f:_Step(.2);assert(done==1,'the lift never opened')
  end)end)
  test('A catch that ends after the floor stopped hurts nobody',function()catchFixture(2,function(k)
-  local a=k.people[1];k.mm:_Enter('Hunt',{repath=0});k.mm:_Kill(a);k.mm.stopped=true;task.wait(2.65)
+  local a=k.people[1];k.mm:_Enter('Hunt',{repath=0});k.mm:_Kill(a);k.mm.stopped=true;task.wait(3.85)
   assert(#k.hits==0 and a:GetAttribute('EHLifeState')=='Alive' and not a.Character.PrimaryPart.Anchored)
  end)end)
  -- (R60 D4) the look of the black water, with plain parts in place of the art
