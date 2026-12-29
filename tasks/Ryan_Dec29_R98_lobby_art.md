@@ -14,3 +14,9 @@ Lobby place only. Saved, NOT published.
 - Not touched: the shaft house model in the glass case, the gallery's inside, the secret room, the view outside.
 - Backup: `ServerStorage.BackupR98` (Architecture, Fixtures, Bay1-4, MachineHall, gallery Doorway).
 - Checked in Studio play: looks, wheel, walking line into each lift, no errors. Not checked: phone frame rate, 4 players.
+
+## R99 (same day, Ryan's notes)
+- "Little white stripes" gone: the lines beside the floor counters and name plates, the lines on the ceiling beams, the
+  stripes and wings on the clock. Trim is now 57554F everywhere (was 8F8B82).
+- Lift backs: panelled wall behind each gate (`CabinBack`) with its own soft light, so the back reads.
+- The replica in the glass case (`Fixtures.SiteModel`) is out, kept in `ServerStorage.BackupR99`.

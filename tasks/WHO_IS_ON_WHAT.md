@@ -73,3 +73,4 @@ Format: `area | who (person / agent and PC) | since | what | status`
 - R96 (Dec 29, Ryan): done - lobby coin pop like the Game, new calendar every round. See Ryan_Dec29_R95_daily_shop_offer.md
 - R97 (Dec 29, Ryan): done - coin earning and prices, VIP 3+3 tokens, daily timer from last claim. See Ryan_Dec29_R97_economy.md
 - R98 (Dec 29, Ryan): done - lobby art pass (lifts, walls, ceiling, furniture, hoist). See Ryan_Dec29_R98_lobby_art.md
+- R99 (Dec 29, Ryan): done - lobby stripes, clock, lift backs, replica removed. See Ryan_Dec29_R98_lobby_art.md

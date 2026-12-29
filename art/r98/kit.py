@@ -57,12 +57,9 @@ def Portal():
         p.sweep('Gray',[(-.36,0),(-.36,.36)]+[(-.3+.2*i+dx,z) for i in range(3) for dx,z in ((0,.44),(.04,.44),(.1,.34),(.16,.44))]+[(.36,.36),(.36,0)],[(0,1.1),(0,17.2)],M=M)
         for i in range(3): p.box('Dark',-.38-.04*i,.42,17.2+.36*i,17.52+.36*i,-.05,.5+.12*i,.03,M=M@Matrix.Scale(sx*-1 if False else 1,4))
         p.box('Ivory',-.4,.4,1.1,1.22,-.05,.56,.02,M=M); p.box('Ivory',-.4,.4,17.06,17.18,-.05,.52,.02,M=M)
-        for i in range(4): # speed lines beside the floor display
-            x0,x1=3.0,7.55-.55*i; a,b=(x0,x1) if sx>0 else (-x1,-x0); y=14.35-.36*i
-            p.box('Ivory',a,b,y-.045,y+.045,.0,.09,.02)
         for i in range(3): # stepped wings beside the name plate
             x0,x1=5.15,8.7-.75*i; a,b=(x0,x1) if sx>0 else (-x1,-x0); y=16.75+.62*i
-            p.box('Dark',a,b,y-.2,y+.2,-.05,.2+.07*i,.04); p.box('Ivory',a,b,y-.03,y+.03,.1,.24+.07*i,.012)
+            p.box('Dark',a,b,y-.2,y+.2,-.05,.2+.07*i,.04)
     p.frame('Dark',-4.72,16.23,4.72,18.67,[(0,.0),(0,.26),(.06,.32),(.16,.32),(.22,.24),(.3,.24),(.3,0)])
     p.frame('Ivory',-4.72,16.23,4.72,18.67,[(.24,.2),(.24,.29),(.3,.29),(.3,.2)])
     p.frame('Dark',-2.52,12.83,2.52,14.47,[(0,0),(0,.3),(.05,.34),(.16,.34),(.2,.26),(.2,0)])
@@ -305,8 +302,6 @@ def Clock(): # face radius 2.1, centre at the origin
         q=i%3==0; p.box('Ivory',-.09 if q else -.045,.09 if q else .045,1.2 if q else 1.42,1.82,.19,.27,.012,M=RZ(-30*i))
     for i in range(60):
         if i%5: p.box('Ivory',-.012,.012,1.72,1.82,.19,.225,0,M=RZ(-6*i))
-    for sx in (-1,1):
-        for i in range(3): x0=2.75; w=1.7-.45*i; y=.42*(1-i); p.box('Dark',min(sx*x0,sx*(x0+w)),max(sx*x0,sx*(x0+w)),y-.15,y+.15,0,.2,.03); p.box('Ivory',min(sx*x0,sx*(x0+w)),max(sx*x0,sx*(x0+w)),y-.025,y+.025,.1,.225,.008)
     return p
 @item
 def PortraitFrame(): # canvas 8.8 x 6.3
