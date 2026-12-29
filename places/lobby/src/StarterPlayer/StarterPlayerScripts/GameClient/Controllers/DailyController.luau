@@ -1,12 +1,12 @@
 --!strict
 -- DAILY REWARDS (R95, lobby). Everything you see is authored in StarterGui.ShopControls (edit it there):
---   DailyButton > Icon (calendar), Badge (shown while a reward is waiting)
+--   DailyButton > Icon (calendar), Badge > Pulse (UIScale): the red notice while a reward is waiting
 --   DailyPanel  > Header (Title, Underline, Close)
 --               > Grid > Day1..Day30 (attribute Day): Num, Art, Label, Dim + Done (shown once claimed), UIStroke
 --               > Today > Kicker, Art, Reward, Claim
 --   Every Art holds one view per kind (Coins / CoinsBig / Scare / Life / Beam); the one for that day is shown.
 -- (R96) which reward is on which day comes from Config.DailyConfig: a new calendar every time a player finishes one.
--- Server: DailyService. Player attributes: EHDailyCount, EHDailyDay, EHDailyReady.
+-- Server: DailyService. Player attributes: EHDailyCount, EHDailyLast, EHDailyReady.
 local GuiService = game:GetService("GuiService")
 local Input = game:GetService("UserInputService")
 local SoundService = game:GetService("SoundService")
@@ -151,13 +151,13 @@ function Controller.Init(self: any, deps: any)
 	end))
 end
 
--- claimed so far this round, is one waiting, seconds to the next day
+-- claimed so far, is one waiting, seconds until the next one opens (counted from the last claim)
 function Controller._State(self: any): (number, boolean, number)
-	local now = workspace:GetServerTimeNow()
 	local count = self._player:GetAttribute("EHDailyCount") or 0
-	local waiting = self._player:GetAttribute("EHDailyReady") == true
-		and (self._player:GetAttribute("EHDailyDay") or 0) < math.floor(now / Config.DaySeconds)
-	return count, waiting, Config.DaySeconds - now % Config.DaySeconds
+	-- (2 s late on purpose: never offered here before the server agrees)
+	local opens = (self._player:GetAttribute("EHDailyLast") or 0) + Config.CooldownHours * 3600 + 2
+	local left = math.max(0, opens - workspace:GetServerTimeNow())
+	return count, self._player:GetAttribute("EHDailyReady") == true and left <= 0, left
 end
 function Controller._Show(self: any, n: number, kicker: string)
 	local kind, _, name, beam = describe(n)
@@ -199,7 +199,7 @@ function Controller._Refresh(self: any, opening: boolean?)
 		return
 	end
 	local ready = self._player:GetAttribute("EHDailyReady") == true
-	-- a finished round stays on show, all claimed, until the next day opens day 1 again
+	-- a finished round stays on show, all claimed, until the next reward opens day 1 again
 	local done = count % SIZE
 	if done == 0 and count > 0 and not waiting then
 		done = SIZE
@@ -233,7 +233,8 @@ function Controller._Refresh(self: any, opening: boolean?)
 		self:_Button("CLAIM", true)
 	else
 		self:_Show(n, "NEXT  ·  DAY " .. day)
-		self:_Button(string.format("READY IN %dH %02dM", left // 3600, left % 3600 // 60), false)
+		local minutes = math.ceil(left / 60)
+		self:_Button(string.format("READY IN %dH %02dM", minutes // 60, minutes % 60), false)
 	end
 end
 function Controller._Claim(self: any)
@@ -292,7 +293,7 @@ end
 
 function Controller.Start(self: any)
 	self._alive = true
-	for _, attr in { "EHDailyCount", "EHDailyDay", "EHDailyReady" } do
+	for _, attr in { "EHDailyCount", "EHDailyLast", "EHDailyReady" } do
 		self._scope:Add(self._player:GetAttributeChangedSignal(attr):Connect(function()
 			self:_Refresh()
 		end))
@@ -311,7 +312,17 @@ function Controller.Start(self: any)
 			end))
 		end
 	end)
-	-- the countdown, and the badge coming back at the start of a new day
+	-- the red notice breathes slowly, like the shop's NEW badge
+	local pulse = TweenService:Create(
+		self._badge.Pulse,
+		TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Scale = 1.16 }
+	)
+	pulse:Play()
+	self._scope:Add(function()
+		pulse:Cancel()
+	end)
+	-- the countdown, and the notice coming back when the next one opens
 	task.spawn(function()
 		while self._alive do
 			self:_Refresh()

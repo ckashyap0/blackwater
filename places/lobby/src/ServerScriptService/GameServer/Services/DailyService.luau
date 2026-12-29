@@ -1,8 +1,8 @@
 --!strict
 -- DAILY REWARDS (R95, lobby only). Rewards are in Config.DailyConfig; the look is StarterGui.ShopControls.DailyPanel.
--- Saved in its own DataStore, key "U_<userId>" -> {v=1, count=claims ever, day=UTC day of the last claim,
+-- Saved in its own DataStore, key "U_<userId>" -> {v=1, count=claims ever, last=time of the last claim,
 --   runs=times back from a run, owed={["<n>"]=true}}
--- Replicated player attributes: EHDailyCount, EHDailyDay, EHRuns, EHDailyReady (true once loaded).
+-- Replicated player attributes: EHDailyCount, EHDailyLast, EHRuns, EHDailyReady (true once loaded).
 -- Network.Daily: client -> ("Claim")   server -> ("Claimed", n) / ("Failed")
 --
 -- The server picks the day and the reward; the client only asks. The claim is saved first, with the reward marked as
@@ -15,7 +15,7 @@ local Stores = require(Shared.Utilities.DataStores) :: any
 local Config = require(Shared.Config.DailyConfig) :: any
 local PlaceConfig = require(Shared.Config.PlaceConfig) :: any
 
-type Record = { v: number, count: number, day: number, runs: number, owed: { [string]: boolean } }
+type Record = { v: number, count: number, last: number, runs: number, owed: { [string]: boolean } }
 
 local Service = {}
 Service.__index = Service
@@ -25,9 +25,9 @@ local function whole(v: any): number
 	return if n and n == n then math.max(0, math.floor(n)) else 0
 end
 local function clean(raw: any): Record
-	local d: Record = { v = 1, count = 0, day = 0, runs = 0, owed = {} }
+	local d: Record = { v = 1, count = 0, last = 0, runs = 0, owed = {} }
 	if type(raw) == "table" then
-		d.count, d.day, d.runs = whole(raw.count), whole(raw.day), whole(raw.runs)
+		d.count, d.last, d.runs = whole(raw.count), whole(raw.last), whole(raw.runs)
 		if type(raw.owed) == "table" then
 			for k, v in raw.owed do
 				if v == true and tonumber(k) then
@@ -65,16 +65,14 @@ function Service.Init(self: any, deps: any)
 	self._remote = remote
 end
 
-local function today(): number
-	return math.floor(os.time() / Config.DaySeconds)
-end
+local COOLDOWN = Config.CooldownHours * 3600
 function Service._Apply(self: any, p: Player)
 	local d = self._data[p]
 	if not d or p.Parent ~= Players then
 		return
 	end
 	p:SetAttribute("EHDailyCount", d.count)
-	p:SetAttribute("EHDailyDay", d.day)
+	p:SetAttribute("EHDailyLast", d.last)
 	p:SetAttribute("EHRuns", d.runs)
 	p:SetAttribute("EHDailyReady", true)
 end
@@ -140,6 +138,24 @@ function Service._Settle(self: any, p: Player, n: number): boolean
 	return true
 end
 
+-- settle a claim, trying again for a while if a save is refused (after that it waits for the next join)
+function Service._SettleSoon(self: any, p: Player, n: number)
+	local ok, done = pcall(self._Settle, self, p, n)
+	if ok and done then
+		return
+	end
+	task.spawn(function()
+		for attempt = 1, 4 do
+			task.wait(attempt * 5)
+			local ok2, done2 = pcall(self._Settle, self, p, n)
+			if ok2 and done2 then
+				return
+			end
+		end
+		warn("[ElevatorHorror] Daily reward " .. n .. " still owed to " .. p.UserId)
+	end)
+end
+
 function Service._Load(self: any, p: Player)
 	-- back from the Game place = one run played (Roblox fills this in, the client can't)
 	local fromRun = false
@@ -149,7 +165,8 @@ function Service._Load(self: any, p: Player)
 	waitFor(p, "EHCoinsReady")
 	local hasCoins = self._coins:Get(p) > 0
 	local ok, res
-	for attempt = 1, 3 do
+	-- keeps trying for as long as they are here, so a bad minute never costs anyone the calendar
+	for attempt = 1, 60 do
 		ok, res = self:_Write(p.UserId, function(d, new)
 			if new and hasCoins then
 				d.runs = Config.OfferAfterRuns -- (played before this existed: not a newcomer)
@@ -162,7 +179,7 @@ function Service._Load(self: any, p: Player)
 		if ok or p.Parent ~= Players then
 			break
 		end
-		task.wait(attempt * 2)
+		task.wait(math.min(attempt * 2, 30))
 	end
 	if not ok or not res or p.Parent ~= Players then
 		return
@@ -177,7 +194,7 @@ function Service._Load(self: any, p: Player)
 			table.insert(list, k)
 		end
 		for _, k in list do
-			self:_Settle(p, tonumber(k) :: number)
+			self:_SettleSoon(p, tonumber(k) :: number)
 		end
 	end
 end
@@ -190,11 +207,11 @@ function Service.Claim(self: any, p: Player): boolean
 	local n: number? = nil
 	local ok, res = self:_Write(p.UserId, function(d)
 		n = nil
-		if d.day >= today() then
+		if os.time() - d.last < COOLDOWN then
 			return false
 		end
 		d.count += 1
-		d.day = today()
+		d.last = os.time()
 		d.owed[tostring(d.count)] = true
 		n = d.count
 		return true
@@ -205,7 +222,7 @@ function Service.Claim(self: any, p: Player): boolean
 		self:_Apply(p)
 	end
 	if done then
-		self:_Settle(p, n :: number)
+		self:_SettleSoon(p, n :: number)
 		pcall(function()
 			AnalyticsService:LogCustomEvent(p, "DailyReward", select(3, Config.Claim(n :: number)))
 		end)
@@ -239,7 +256,7 @@ function Service.Start(self: any)
 			self._remote:FireClient(p, "Failed")
 		end
 	end))
-	-- Studio only: ServerStorage.DailyDebug:Invoke("Set",player,count,daysAgo,runs) / ("Get",player)
+	-- Studio only: ServerStorage.DailyDebug:Invoke("Set",player,count,hoursAgo,runs) / ("Get",player)
 	if game:GetService("RunService"):IsStudio() then
 		local fn = Instance.new("BindableFunction")
 		fn.Name = "DailyDebug"
@@ -247,7 +264,7 @@ function Service.Start(self: any)
 			if action == "Set" then
 				local ok, res = self:_Write(p.UserId, function(d)
 					d.count = count or d.count
-					d.day = today() - (ago or 1)
+					d.last = os.time() - math.floor((ago or 24) * 3600)
 					d.runs = runs or d.runs
 					return true
 				end)

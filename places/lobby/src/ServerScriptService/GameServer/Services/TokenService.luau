@@ -1,7 +1,7 @@
 --!nonstrict
 -- TOKENS (Spook Token, Extra Life Token): how many each player has. Same file in the Lobby and Game places.
 -- Saved in its own DataStore (Config.TokenConfig.Store), key "U_<userId>" ->
---   {v=1, tokens={Scare=n,Life=n}, receipts={[purchaseId]=time}, vip=true once the VIP gift was given}
+--   {v=1, tokens={Scare=n,Life=n}, receipts={[purchaseId]=time}, vip=true once the VIP gift was given (receipts[VipGiftKey] says which gift)}
 -- Replicated player attributes: one per token (TokenConfig Attr, e.g. EHScareTokens = 3) and EHTokensReady.
 -- Network.Tokens (server -> client): ("Bought",tokenId,amount) after a purchase is delivered
 --
@@ -59,7 +59,9 @@ local KEEP_CBOX_RECEIPTS = 20
 local function trim(receipts)
 	local bought, cbox = {}, {}
 	for k, t in receipts do
-		table.insert(string.sub(k, 1, 4) == "cbox" and cbox or bought, { k, t })
+		if string.sub(k, 1, 4) ~= "vip:" then -- (a gift mark is never dropped)
+			table.insert(string.sub(k, 1, 4) == "cbox" and cbox or bought, { k, t })
+		end
 	end
 	for _, e in { { bought, KEEP_RECEIPTS }, { cbox, KEEP_CBOX_RECEIPTS } } do
 		local list, keep = e[1], e[2]
@@ -294,8 +296,8 @@ function Service:_Load(p)
 	p:SetAttribute("EHTokensFailed", (not ok) or nil)
 	self._data[p] = clean(ok and raw or nil)
 	self:_Apply(p)
-	-- VIP comes with a Spook Token: given once
-	if not self._data[p].vip and (Config.VipPassId or 0) > 0 then
+	-- VIP comes with tokens: given once
+	if not self._data[p].receipts[Config.VipGiftKey] and (Config.VipPassId or 0) > 0 then
 		for attempt = 1, 3 do
 			local okPass, owns = pcall(function()
 				return MarketplaceService:UserOwnsGamePassAsync(p.UserId, Config.VipPassId)
@@ -311,17 +313,19 @@ function Service:_Load(p)
 	end
 end
 function Service:_GiveVipGift(p)
-	if not self._data[p] or self._data[p].vip then
+	if not self._data[p] or self._data[p].receipts[Config.VipGiftKey] then
 		return
 	end
 	self:_Write(p, function(d)
-		if d.vip then
+		if d.receipts[Config.VipGiftKey] then
 			return
 		end
-		d.vip = true
 		for id, n in Config.VipGift do
-			d.tokens[id] = (d.tokens[id] or 0) + n
+			local had = d.vip and Config.VipGiftBefore[id] or 0
+			d.tokens[id] = (d.tokens[id] or 0) + math.max(0, n - had)
 		end
+		d.vip = true
+		d.receipts[Config.VipGiftKey] = os.time()
 	end)
 end
 -- n tokens once per receipt key, by user id (the player may have left). Returns ok, fresh (false = given before).

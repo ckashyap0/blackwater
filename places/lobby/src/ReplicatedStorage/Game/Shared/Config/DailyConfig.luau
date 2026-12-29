@@ -1,7 +1,8 @@
 --!strict
 -- DAILY REWARDS (R95, lobby only): 30 rewards, one a day, then a NEW calendar (R96).
 -- Every player is on their own calendar: which round they are on comes from how many rewards they have claimed, so
--- it doesn't matter when they started or how many days they missed. A new day starts at 00:00 UTC.
+-- it doesn't matter when they started. (R97) The next reward opens CooldownHours after the last claim and then WAITS:
+-- a missed day is never skipped, and the clock only starts again when they claim.
 -- Config.Round(n) builds round n: the same for the server and every client, different from the round before, and worth
 -- the same (895 coins, 3 Spook Tokens, 1 Extra Life Token and that round's prize), so nobody gets a worse one.
 -- Each day is ONE of { Coins = n } | { Token = "Scare" | "Life" } | { Cosmetic = {slot,id} }
@@ -11,7 +12,8 @@ export type Reward = { Coins: number?, Token: string?, Cosmetic: { string }? }
 
 local Config = {
 	Store = "EHDailyV1",
-	DaySeconds = 86400,
+	-- 20 and not 24, so someone who plays at the same time every day always finds the next one ready
+	CooldownHours = 20,
 	Days = 30,
 	-- the lobby offer card (OfferController) stays away until a player is back from this many runs
 	OfferAfterRuns = 2,

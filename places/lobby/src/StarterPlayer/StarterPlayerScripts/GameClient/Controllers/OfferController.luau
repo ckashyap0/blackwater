@@ -37,7 +37,7 @@ function Controller:_Pick()
 	local list={}
 	if canOffer(p,Tokens.VipPassId) then
 		table.insert(list,{kind="Pass",id=Tokens.VipPassId,kicker="GAME PASS",title="VIP",art="VIPFlashlight",accent="E2B651",
-			blurb="Gold flashlight, emerald beam, VIP chat tag and a free Spook Token. Yours for good."})
+			blurb="Gold flashlight, emerald beam, VIP chat tag, 3 Spook Tokens and 3 Extra Life Tokens."})
 	end
 	if canOffer(p,Tokens.LifePassId) then
 		table.insert(list,{kind="Pass",id=Tokens.LifePassId,kicker="GAME PASS",title="Extra Life",art="HeartDisplay",accent="CD3E48",
