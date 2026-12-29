@@ -107,14 +107,13 @@ end
 
 -- gives claim number n. true once it is saved (safe to call again: every path pays once)
 function Service._Deliver(self: any, p: Player, n: number): boolean
-	local size = #Config.Rewards
-	local r = Config.Rewards[(n - 1) % size + 1]
+	local r = Config.Claim(n)
 	-- ("cbox" keys keep their own short history in both stores, so they never push out a purchase id)
 	local key = "cbox:daily:" .. n
 	if r.Token then
-		return self._tokens:AddOnce(p, r.Token, r.Amount or 1, key) == true
+		return self._tokens:AddOnce(p, r.Token, 1, key) == true
 	end
-	if r.Cosmetic and n <= size then
+	if r.Cosmetic then
 		if p.Parent ~= Players then
 			return false -- (given on the next join)
 		end
@@ -122,7 +121,7 @@ function Service._Deliver(self: any, p: Player, n: number): boolean
 			d.owned[r.Cosmetic[1] .. ":" .. r.Cosmetic[2]] = true
 		end) == true
 	end
-	return self._coins:GiveOnce(p, r.Coins or r.Else or 0, "Daily", key) == true
+	return self._coins:GiveOnce(p, r.Coins or 0, "Daily", key) == true
 end
 function Service._Settle(self: any, p: Player, n: number): boolean
 	if not self:_Deliver(p, n) then
@@ -208,7 +207,7 @@ function Service.Claim(self: any, p: Player): boolean
 	if done then
 		self:_Settle(p, n :: number)
 		pcall(function()
-			AnalyticsService:LogCustomEvent(p, "DailyReward", (n :: number - 1) % #Config.Rewards + 1)
+			AnalyticsService:LogCustomEvent(p, "DailyReward", select(3, Config.Claim(n :: number)))
 		end)
 		if p.Parent == Players then
 			self._remote:FireClient(p, "Claimed", n)

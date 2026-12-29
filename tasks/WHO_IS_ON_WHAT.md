@@ -70,3 +70,4 @@ Format: `area | who (person / agent and PC) | since | what | status`
 - R91 (Dec 29, Ryan): done - yard/lift hall models, Marty's mouth, hatch climb. See Ryan_Dec29_R91_yard_teeth_ladder.md
 - R93-R94 (Dec 29, Ryan): done - scare token on players (lobby + watching), revive coin. Floor 2 plan only: tasks/Ryan_Floor2_plan.md, waits for Ryan and Chinmay
 - R95 (Dec 29, Ryan): done - FEATURED shop tab, 30-day rewards, new offer card after 2 runs. See Ryan_Dec29_R95_daily_shop_offer.md
+- R96 (Dec 29, Ryan): done - lobby coin pop like the Game, new calendar every round. See Ryan_Dec29_R95_daily_shop_offer.md

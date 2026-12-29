@@ -2,8 +2,10 @@
 -- DAILY REWARDS (R95, lobby). Everything you see is authored in StarterGui.ShopControls (edit it there):
 --   DailyButton > Icon (calendar), Badge (shown while a reward is waiting)
 --   DailyPanel  > Header (Title, Underline, Close)
---               > Grid > Day1..Day30 (attribute Day): Num, Label, Dim + Done (shown once claimed), UIStroke
---               > Today > Kicker, Art > one view per kind (Coins / Scare / Life / Beam), Reward, Note, Claim
+--               > Grid > Day1..Day30 (attribute Day): Num, Art, Label, Dim + Done (shown once claimed), UIStroke
+--               > Today > Kicker, Art, Reward, Claim
+--   Every Art holds one view per kind (Coins / CoinsBig / Scare / Life / Beam); the one for that day is shown.
+-- (R96) which reward is on which day comes from Config.DailyConfig: a new calendar every time a player finishes one.
 -- Server: DailyService. Player attributes: EHDailyCount, EHDailyDay, EHDailyReady.
 local GuiService = game:GetService("GuiService")
 local Input = game:GetService("UserInputService")
@@ -23,7 +25,9 @@ local WHITE = Color3.fromRGB(235, 232, 225)
 local FAINT = Color3.fromRGB(150, 146, 138)
 local INK = Color3.fromRGB(26, 20, 8)
 local DARK = Color3.fromRGB(22, 22, 24)
-local SIZE = #Config.Rewards
+local SIZE = Config.Days
+local BIG = 50 -- this many coins or more: the bigger pile
+local ACCENT = { CoinsBig = GOLD, Scare = Color3.fromRGB(22, 196, 84), Life = Color3.fromRGB(205, 62, 72) }
 local SHOW_CLAIMED = 2.4 -- seconds the reward you just got stays up before tomorrow's takes its place
 -- the shop's own UI sounds
 local SOUNDS = {
@@ -45,23 +49,39 @@ function Controller.new(player: Player, gui: Instance)
 	} :: any, Controller)
 end
 
--- kind of art, what it says
-local function describe(n: number): (string, string, string)
-	local r = Config.Rewards[(n - 1) % SIZE + 1]
+local function rgb(c: { number }): Color3
+	return Color3.fromRGB(c[1], c[2], c[3])
+end
+-- a claim number -> which art, short name (calendar), full name (left side), the beam
+local function describe(n: number): (string, string, string, any)
+	local r = Config.Claim(n)
 	if r.Token then
 		for _, t in Tokens.Tokens do
 			if t.Id == r.Token then
-				return r.Token, t.Name, t.Description
+				return r.Token, (t.Name:gsub("^Extra Life Token$", "Extra Life")), t.Name, nil
 			end
 		end
-	elseif r.Cosmetic and n <= SIZE then
+	elseif r.Cosmetic then
 		for _, e in Cosmetics[r.Cosmetic[1]] do
 			if e.Id == r.Cosmetic[2] then
-				return "Beam", e.Name .. " beam", "Only from day " .. SIZE .. ". Put it on in the LOCKER."
+				return "Beam", e.Name, e.Name .. " beam", e
 			end
 		end
 	end
-	return "Coins", (r.Coins or r.Else) .. " coins", "Spend them on flashlight skins and beam colors."
+	local coins = r.Coins or 0
+	return coins >= BIG and "CoinsBig" or "Coins", tostring(coins), coins .. " coins", nil
+end
+local function showArt(art: Instance, kind: string, beam: any)
+	for _, v in art:GetChildren() do
+		if v:IsA("GuiObject") then
+			v.Visible = v.Name == kind
+		end
+	end
+	if beam then
+		local orb = (art :: any).Beam
+		orb.UIGradient.Color = ColorSequence.new(rgb(beam.Beam), rgb(beam.Pulse or beam.Beam))
+		orb.UIStroke.Color = rgb(beam.Beam)
+	end
 end
 
 function Controller._Sound(self: any, name: string)
@@ -94,7 +114,7 @@ function Controller.Init(self: any, deps: any)
 	for _, cell in self._panel:WaitForChild("Grid"):GetChildren() do
 		local day = cell:GetAttribute("Day")
 		if day then
-			self._cells[day] = { frame = cell, stroke = cell:FindFirstChildOfClass("UIStroke"), accent = cell:GetAttribute("Accent") }
+			self._cells[day] = { frame = cell, stroke = cell:FindFirstChildOfClass("UIStroke") }
 		end
 	end
 	-- cameras don't replicate: each view keeps its shot in attributes
@@ -140,15 +160,28 @@ function Controller._State(self: any): (number, boolean, number)
 	return count, waiting, Config.DaySeconds - now % Config.DaySeconds
 end
 function Controller._Show(self: any, n: number, kicker: string)
-	local kind, name, note = describe(n)
+	local kind, _, name, beam = describe(n)
 	self._today.Kicker.Text = kicker
 	self._today.Reward.Text = name
-	self._today.Note.Text = note
-	for _, v in self._today.Art:GetChildren() do
-		if v:IsA("GuiObject") then
-			v.Visible = v.Name == kind
-		end
+	showArt(self._today.Art, kind, beam)
+end
+-- deals a round out onto the calendar (only when the round changes)
+function Controller._Deal(self: any, round: number)
+	if self._round == round then
+		return
 	end
+	self._round = round
+	for day, c in self._cells do
+		local kind, short, _, beam = describe((round - 1) * SIZE + day)
+		c.frame.Label.Text = short
+		c.accent = beam and rgb(beam.Beam) or ACCENT[kind]
+		showArt(c.frame.Art, kind, beam)
+	end
+	-- each calendar takes the colour of its own prize
+	local color = self._cells[SIZE].accent
+	self._panel.Header.Underline.BackgroundColor3 = color
+	self._panel.TopLight.BackgroundColor3 = color
+	self._panel.Ambience.BackgroundColor3 = color
 end
 function Controller._Button(self: any, text: string, on: boolean, color: Color3?)
 	local b = self._claim
@@ -171,6 +204,7 @@ function Controller._Refresh(self: any, opening: boolean?)
 	if done == 0 and count > 0 and not waiting then
 		done = SIZE
 	end
+	self:_Deal((count - done) // SIZE + 1)
 	for day, c in self._cells do
 		local claimed, nextUp = day <= done, day == done + 1
 		c.frame.Dim.Visible = claimed
@@ -223,7 +257,9 @@ function Controller._Answer(self: any, kind: string, n: number?)
 	self._asking = nil
 	if kind == "Claimed" and n then
 		self._got = { n = n, at = os.clock() }
-		self:_Sound("Cash")
+		if Config.Claim(n).Token or Config.Claim(n).Cosmetic then
+			self:_Sound("Cash") -- (coins bring their own sound: CoinPopController)
+		end
 		local c = self._cells[(n - 1) % SIZE + 1]
 		local flash = c and c.frame:FindFirstChild("Flash")
 		if flash and self._fade:IsShown() then

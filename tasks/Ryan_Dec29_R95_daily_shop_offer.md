@@ -19,3 +19,13 @@ Game's cosmetics save would drop it.
 - Backups: `ServerStorage.BackupR95` in each place.
 - Tested in Studio: 4 fast claims paid once; days 6, 15, 21, 27, 30, 31 and 60; case card to contents.
   Not tested: phone, controller, real trip back from the Game place, published game.
+
+## R96 (same day)
+- Coin gains in the lobby use the Game's "+N" (`StarterGui.CoinPop`, `CoinPopController`, fed by `ShopController:SetCoinPop`).
+  The old chip above the SHOP button is gone. `SoundPitch` and `HudScale` copied unchanged from the Game.
+- Coin icons are the coin pile model (calendar, shop balance, coin packs). Buy buttons keep the small flat coin.
+- Calendars: `DailyConfig.Round(n)` deals a new order each round, same total (895 coins, 3 Spook, 1 Extra Life + prize).
+  Round comes from each player's own claim count. Prizes 1-6: NightShift, Undertow, FirstLight, SwampGas, Brownout, Static;
+  later rounds end with 250 coins. This replaces the fixed table and the "beam becomes 250 coins" rule above.
+- CosmeticsConfig (five new beams) changed in both places in Studio; not in git (git was already behind).
+- Backup: Lobby `ServerStorage.BackupR96`. Tested in Studio: rounds 1-8 checked by script, day 30 to a new round, +N.

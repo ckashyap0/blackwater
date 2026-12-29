@@ -1,48 +1,69 @@
 --!strict
--- DAILY REWARDS (R95, lobby only): 30 rewards, one a day, then it starts again from day 1.
--- Missing a day never loses your place: the next visit gives the next reward. A new day starts at 00:00 UTC.
--- Each entry is ONE of:
---   Coins = n                         coins (never doubled by 2x Coins)
---   Token = "Scare" | "Life"          a TokenConfig token (Amount, default 1)
---   Cosmetic = {slot,id}              a CosmeticsConfig item, first time round; Else = coins on later rounds
--- What a day looks like (icon, border) is authored in StarterGui.ShopControls.DailyPanel.Grid.Day<n>: if you change
--- a reward here, change that card's Label / icon too.
-local Freeze = require(script.Parent.Parent.Utilities.TableUtil).DeepFreeze
-return Freeze({
+-- DAILY REWARDS (R95, lobby only): 30 rewards, one a day, then a NEW calendar (R96).
+-- Every player is on their own calendar: which round they are on comes from how many rewards they have claimed, so
+-- it doesn't matter when they started or how many days they missed. A new day starts at 00:00 UTC.
+-- Config.Round(n) builds round n: the same for the server and every client, different from the round before, and worth
+-- the same (895 coins, 3 Spook Tokens, 1 Extra Life Token and that round's prize), so nobody gets a worse one.
+-- Each day is ONE of { Coins = n } | { Token = "Scare" | "Life" } | { Cosmetic = {slot,id} }
+local TableUtil = require(script.Parent.Parent.Utilities.TableUtil) :: any
+
+export type Reward = { Coins: number?, Token: string?, Cosmetic: { string }? }
+
+local Config = {
 	Store = "EHDailyV1",
 	DaySeconds = 86400,
+	Days = 30,
 	-- the lobby offer card (OfferController) stays away until a player is back from this many runs
 	OfferAfterRuns = 2,
-	Rewards = {
-		{ Coins = 15 },
-		{ Coins = 15 },
-		{ Coins = 20 },
-		{ Coins = 20 },
-		{ Token = "Scare" },
-		{ Coins = 20 },
-		{ Coins = 50 },
-		{ Coins = 20 },
-		{ Coins = 20 },
-		{ Coins = 30 },
-		{ Coins = 20 },
-		{ Coins = 20 },
-		{ Coins = 20 },
-		{ Coins = 75 },
-		{ Token = "Scare" },
-		{ Coins = 25 },
-		{ Coins = 25 },
-		{ Coins = 25 },
-		{ Coins = 25 },
-		{ Coins = 25 },
-		{ Coins = 100 },
-		{ Coins = 25 },
-		{ Coins = 25 },
-		{ Coins = 25 },
-		{ Token = "Scare" },
-		{ Coins = 30 },
-		{ Token = "Life" },
-		{ Coins = 75 },
-		{ Coins = 150 },
-		{ Cosmetic = { "Beam", "NightShift" }, Else = 250 },
-	},
-})
+	-- the last day of round 1, 2, 3... (CosmeticsConfig.Beam, sold nowhere). Add more at the end, never reorder.
+	Prizes = { "NightShift", "Undertow", "FirstLight", "SwampGas", "Brownout", "Static" },
+	-- rounds after the last prize end with coins instead
+	PrizeCoins = 250,
+	-- the ordinary days, dealt out in a new order every round (20 of them)
+	Small = { 15, 15, 20, 20, 20, 20, 20, 20, 20, 20, 20, 25, 25, 25, 25, 25, 25, 25, 30, 30 },
+}
+
+local built: { [number]: { Reward } } = {}
+function Config.Round(round: number): { Reward }
+	local known = built[round]
+	if known then
+		return known
+	end
+	local rng = Random.new(7919 * round + 17)
+	local days: { [number]: Reward } = {}
+	-- a free day between a and b
+	local function put(a: number, b: number, reward: Reward)
+		local day
+		repeat
+			day = rng:NextInteger(a, b)
+		until not days[day]
+		days[day] = reward
+	end
+	put(4, 7, { Token = "Scare" })
+	put(6, 10, { Coins = 50 })
+	put(11, 14, { Token = "Scare" })
+	put(13, 17, { Coins = 75 })
+	put(18, 21, { Token = "Scare" })
+	put(20, 24, { Coins = 100 })
+	-- the last stretch is always the best one
+	put(26, 27, { Token = "Life" })
+	days[28] = { Coins = 75 }
+	days[29] = { Coins = 150 }
+	local prize = Config.Prizes[round]
+	days[30] = if prize then { Cosmetic = { "Beam", prize } } else { Coins = Config.PrizeCoins }
+	local small = table.clone(Config.Small)
+	rng:Shuffle(small)
+	for day = 1, Config.Days do
+		if not days[day] then
+			days[day] = { Coins = table.remove(small) :: number }
+		end
+	end
+	built[round] = TableUtil.DeepFreeze(days)
+	return built[round]
+end
+-- claim number n (counted since the player's first ever) -> its reward, round, day
+function Config.Claim(n: number): (Reward, number, number)
+	local round, day = (n - 1) // Config.Days + 1, (n - 1) % Config.Days + 1
+	return Config.Round(round)[day], round, day
+end
+return table.freeze(Config)
