@@ -31,7 +31,8 @@ local HALL={x0=-146,x1=146,z0=-84,z1=-276}
 local BAYS={}              -- mid-lines between trusses (trusses every 25 from -92.5 to -267.5)
 for z=-105,-255,-25 do table.insert(BAYS,z) end
 local SPEED_CRAWL,SPEED_SKITTER,SPEED_HUNT,SPEED_SEARCH=5.5,12,17,6.5 -- (R78: he WALKS when he looks for you)
-local SIGHT=70
+local SIGHT=82 -- (R90, Ryan: 'a tad bit more able to see you from far away'; it was 70)
+local UNDER_QUIET=15 -- (R90) nobody up here, and nothing to hear from below for this long: he goes
 local KILL_SECONDS,KILL_CLOSET=3.6,2.8 -- (R80: the whole of it plays; it was cut to 2.3) = MartyF3Client CATCH.len / CATCH_CLOSET.len
 -- (Dec 14 martymech) SENSES AND FAIRNESS. Nobody sees him on the ROOF except in a chase (clients hide him on the
 -- roof; MartyF3Client F3_NO_SIGHT), and the chase must be fair. Alien: Isolation's two brains: the director (menace,
@@ -191,7 +192,12 @@ end
 -- Away: he has had enough of it after a while, and comes to look
 function M:Voice(p,level)
  local C=Config.Voice
- if self.stopped or self.state=='Kill' or self.state=='Closet' or self:_Graced(p) or p:GetAttribute('EHInVent')~=nil or p:GetAttribute('EHL3InChamber') then return nil end
+ if self.stopped or self.state=='Kill' or self.state=='Closet' or self:_Graced(p) or p:GetAttribute('EHInVent')~=nil then return nil end
+ if p:GetAttribute('EHL3InChamber') then -- (R90) down there it only tells him that somebody is
+  local r=p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+  if r and self.pos and flat(r.Position-self.pos).Magnitude<C.Hear[level] then self.underLoud=os.clock() end
+  return nil
+ end
  local r=p.Character and p.Character:FindFirstChild('HumanoidRootPart');if not r or p:GetAttribute('EHLifeState')~='Alive' then return nil end
  local t=os.clock()
  if self.state=='Hunt' or self.state=='Search' then
@@ -416,6 +422,7 @@ function M:Step(dt)
   end
   s=self.state
  end
+ self:_UnderStep(dt,crew);s=self.state
  if self.forceAt and os.clock()>=self.forceAt and not self:_WheelOn() and (s=='Hidden' or s=='Overhead') and os.clock()>=(self.downUntil or 0) then
   local inHall=false;for _,c in crew do if self:_InHall(c.pos) then inHall=true end end
   if (self.scenes or 0)>=MAX_SCENES then self.forceAt=nil
@@ -602,7 +609,7 @@ end
 -- only takes you back to the foot of the stairs, so it can never strand a crew at the lift.
 function M:Final()
  if self.state=='Kill' or self.state=='Closet' then return false end
- self.stopped=false;self.retired=nil;self.final=true;self.state=self.state=='Gone' and 'Hidden' or self.state
+ self.under=nil;self.stopped=false;self.retired=nil;self.final=true;self.state=self.state=='Gone' and 'Hidden' or self.state
  local dock=self.model:FindFirstChild('ElevatorDock',true);if dock then self._offset=dock.Position-Vector3.new(0,-280,-8) end
  -- (R78) HE'S BACK. He does not come at you: he is somewhere in the hall, angry, and he goes on looking until the lift has gone
  local crew=self:_Crew()
@@ -860,7 +867,7 @@ function M:_Notice(eyes,crew,dt)
   local moving=flat(c.vel or Vector3.zero).Magnitude
   -- a locker door that opens behind him: he has half turned already
   if d.tuckedIn[c.p] then d.tuckedIn[c.p]=nil;if far<48 then d.felt[c.p]=math.max(d.felt[c.p] or 0,.6) end end
-  if far<60 and self:_Sees(eyes,c,true) then
+  if far<70 and self:_Sees(eyes,c,true) then
    if self:_Sees(eyes,c,false) then rate=far<30 and 5 or 2.6
    else
     local at=c.look and c.look:Dot((eyes-c.head).Unit)>.6
@@ -951,7 +958,8 @@ function M:_HuntStep(dt,crew)
  if self.final then d.giveUp=math.huge;self.menace=0 end
  if self:_BelowStep(dt,crew) then return end
  -- (R78, Ryan: 'when I hide I expect him to be gone') nobody left to be seen: he looks round once, and goes
- if #crew==0 and not self.final and os.clock()-(self.huntStart or 0)>5 then
+ if self.under then d.tucked=nil;d.moved=nil -- (R90) everybody is down the hatch: _UnderStep has him
+ elseif #crew==0 and not self.final and os.clock()-(self.huntStart or 0)>5 then
   local tucked=false;for _,p in self.floor:_Crew() do if p:GetAttribute('EHHiding')~=nil then tucked=true end end
   d.tucked=tucked and (d.tucked or 0)+dt or 0
   if d.tucked>TUCKED and not d.checked and self.pos then
@@ -1015,7 +1023,7 @@ function M:_HuntStep(dt,crew)
    end
    self:_Enter('Climb');return
   end
-  speed=self.final and SPEED_ANGRY or SPEED_SEARCH
+  speed=self.final and not self.under and SPEED_ANGRY or SPEED_SEARCH
   if d.pauseUntil and os.clock()<d.pauseUntil then
    -- (R79, Ryan: 'when he looks around it's so stupid, he turns so slowly') he turned like something on a turntable. Now he snaps to a side,
    -- holds it, and snaps to the next: that is how an animal listens
@@ -1173,6 +1181,76 @@ function M:_SetBelow(on)
  if (self.model:GetAttribute('MF3Below')==true)~=on then self.model:SetAttribute('MF3Below',on or nil) end
 end
 local function climbing(p) return (p:GetAttribute('EHGlideUntil') or 0)>now() end
+-- (R90, Ryan: 'if I'm under the ladder and he's above, in the closet and not making noise, after like 15 seconds he loses interest and walks away. But if he
+-- hears you loudly, or you're going up, he gets alerted again') everybody who is left is down there. While they are out of sight and quiet he stays round
+-- the hatch and listens; after UNDER_QUIET he walks off to the far end. Running, a raised voice, or a foot on the ladder up brings him straight back.
+-- Walking and standing still are safe once he has gone
+local function round(at,a,b) local t,r=math.random()*math.pi*2,a+math.random()*(b-a);return at+Vector3.new(math.cos(t)*r,0,math.sin(t)*r) end
+function M:_UnderStep(dt,crew)
+ local s=self.state
+ if s=='Kill' or s=='Closet' or not self.pos then return end
+ local any,open,loud=false,false,self.underLoud~=nil and os.clock()-self.underLoud<.5
+ self.underY=self.underY or setmetatable({},{__mode='k'})
+ for _,p in self.floor:_Crew() do
+  local r=p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+  if r and p:GetAttribute('EHL3InChamber')==true and (p:GetAttribute('EHLifeState') or 'Alive')=='Alive' and p:GetAttribute('EHMartyKillAt')==nil then
+   any=true
+   if p:GetAttribute('EHHiding')==nil then open=true;if flat(r.AssemblyLinearVelocity).Magnitude>15 then loud=true end end
+   if climbing(p) and r.Position.Y>(self.underY[p] or 1e9)+.05 then loud=true end -- (up, not down)
+   self.underY[p]=r.Position.Y
+  end
+ end
+ local above=false
+ for _,c in crew do if c.p:GetAttribute('EHL3InChamber')~=true then above=true end end
+ for _,p in self.floor:_Crew() do if p:GetAttribute('EHHiding')~=nil and p:GetAttribute('EHL3InChamber')~=true then above=true end end
+ local top=any and not above and require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs).Find(self.model,'HatchClimbTop')
+ if not top or self.leaveTo then self.under=nil;self.model:SetAttribute('MF3Under',nil);return end
+ local u=self.under
+ local hunting=s=='Hunt' or s=='Search'
+ if u and u.away and hunting then u=nil end -- (a new hunt: he starts listening from the beginning)
+ if not u then if not hunting then return end;u={t=0};self.under=u end
+ if not hunting then u.away=true end
+ local at=Vector3.new(top.Position.X,self:_W(Vector3.new(0,FLOOR,0)).Y,top.Position.Z-3.6)
+ if loud then
+  u.t=0;u.all=0
+  if u.gone then
+   u.gone=nil;self.belowWait=0;self.model:SetAttribute('MF3Under','Heard')
+   if hunting then
+    self.path=nil;self.huntStart=os.clock();self:_Enter('Hunt',{repath=0,last=at,lastAt=os.clock()+2,heard=at,heardAt=os.clock()+4,holdUntil=os.clock()+.6})
+    if self.final then self.data.giveUp=math.huge end
+    self.model:SetAttribute('MF3AngryAt',now())
+   elseif not self.final then self.forceAt=os.clock();self.under=nil end
+  end
+  return
+ end
+ if not hunting then return end
+ local d=self.data
+ if open and not u.gone then u.t=0;u.all=0;return end -- (somebody he could have: he goes down)
+ u.all=(u.all or 0)+dt
+ if u.gone or flat(self.pos-at).Magnitude<24 or u.all>45 then u.t+=dt end -- (the time only runs once he is over you)
+ if not u.gone and u.t>=UNDER_QUIET then
+  u.gone=true;self:_SetBelow(false);self.model:SetAttribute('MF3Under','Gone')
+  if s=='Hunt' then self:_Enter('Search',{repath=0});d=self.data end
+  d.heard=nil;d.heardAt=nil;d.last=nil;d.pauseUntil=nil;d.queue={};self.path=nil
+  if self.final then d.giveUp=math.huge
+  else d.leaving=self:_WayOut();if d.leaving then d.leftAt=os.clock();d.unseen=0 end end
+ end
+ if d.leaving then return end
+ if u.gone then
+  if not d.queue or #d.queue==0 then
+   local best={}
+   for _,v in hallSpots() do local w=self:_W(v);local far=flat(w-at).Magnitude;if far>60 and flat(w-self.pos).Magnitude>10 then table.insert(best,{w=w,k=-far+math.random()*30}) end end
+   table.sort(best,function(a,b)return a.k<b.k end)
+   if best[1] then d.queue={best[1].w-Vector3.new(0,1,0)} end
+  end
+ else
+  self.model:SetAttribute('MF3Under','Listening')
+  if not self.final then d.giveUp=math.max(d.giveUp or 0,os.clock()+4) end
+  if s=='Search' and (not d.queue or #d.queue==0 or flat(d.queue[1]-at).Magnitude>16) and not d.heard then
+   for _=1,4 do local g=self:_Ground(round(at,5,13));if g and math.abs(g.Y-at.Y)<1.5 then d.queue={g};break end end
+  end
+ end
+end
 -- true while he is on his way to the hatch
 function M:_BelowStep(dt,crew)
  local d=self.data
@@ -1182,7 +1260,7 @@ function M:_BelowStep(dt,crew)
   if c.p:GetAttribute('EHL3InChamber') then if far+10<bd then best,bd=c,far+10 end
   else up=math.min(up,far+(c.afk and 1000 or 0));if self:_Sees(self.pos+Vector3.new(0,3,0),c,false) then up=0 end end
  end
- if not best or up<bd or self:_WheelOn() or os.clock()<(self.belowWait or 0) or not self:_InHall(self.pos) or os.clock()-(self.huntStart or self.stateAt)<3 then self:_SetBelow(false);return false end
+ if not best or up<bd or (self.under and self.under.gone) or self:_WheelOn() or os.clock()<(self.belowWait or 0) or not self:_InHall(self.pos) or os.clock()-(self.huntStart or self.stateAt)<3 then self:_SetBelow(false);return false end
  local top=require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs).Find(self.model,'HatchClimbTop')
  if not top then return false end
  self:_SetBelow(true);self.belowAt=self.belowAt or os.clock()

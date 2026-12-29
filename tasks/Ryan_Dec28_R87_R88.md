@@ -34,3 +34,9 @@ Real 4 player game, phone, console, the sounds by ear, a full run without debug 
 - Late surfaces: `AssetWarmupController:_ShowQuietly` draws every surface of a floor at a proper size in a 99.7% see-through ViewportFrame, once while the floor above is played and once behind the closed lift doors. The doors wait for it (about 6 s of a 10 s ride).
 - `ArtTools.WarmHolders.Build()` was run again: 47 Floor 3 meshes were missing from the list. **Run it after every art change.**
 - The generated `Config/FloorPackManifest` in Studio is newer than the copy in git. Pull it from Studio, do not push the git copy over it.
+
+# R90 (Game place only, saved, not published)
+- `MartyF3:_UnderStep`: with everybody left below and hidden, he listens round the hatch. After 15 quiet seconds over it (`UNDER_QUIET`) he walks off. Running, a raised voice or climbing up brings him back. Attribute `MF3Under` = Listening / Gone / Heard.
+- `SIGHT` 70 to 82 studs.
+- Ryan's "keep this one" version: place v2230 (named in version history), commit 9475f19.
+- Level3Checks 35/35 on the first R90 push. Not checked: a raised voice through a real microphone, more than one player.
