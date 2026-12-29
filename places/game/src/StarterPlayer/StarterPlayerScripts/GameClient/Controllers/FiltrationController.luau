@@ -146,7 +146,7 @@ function Controller:_Threat(floor)
  if self._concealed then self._concealed.Visible=not not concealed and not floor:GetAttribute('MF3ClosetAt');self._concealed.Text=concealed and floor:GetAttribute('MF3SawUserId')==self._player.UserId and '—  HE SAW YOU  —' or '' end -- (R78, Ryan: no HIDDEN label)
  if concealed then self._screen.Enabled=true end
  local eligible=floor and not self._player:GetAttribute('EHHiding') and not self._player:GetAttribute('EHInVent')
-  and not self._player:GetAttribute('EHL3InChamber') -- (R78: he is up there, not down here with you: the word comes as you climb out)
+  and (not self._player:GetAttribute('EHL3InChamber') or floor:GetAttribute('MF3Below')==true) -- (R87: unless he is on his way down) -- (R78: he is up there, not down here with you: the word comes as you climb out)
   and not self._player:GetAttribute('EHCinematic') -- (R76: a small scene that was running no longer holds HIDE back)
   and (self._player:GetAttribute('EHLifeState') or 'Alive')=='Alive'
  local danger=state=='Telegraph' or state=='Drop' or state=='Hunt' or state=='Search' and floor:GetAttribute('MF3Prowl')==true
@@ -209,6 +209,8 @@ function Controller:_Fog(floor,b,dt,eye)
  if b.thin~=thin then
   b.thin=thin
   for _,e in b.emitters do local k=e.hall and (Config.Fumes.HallThin+(1-Config.Fumes.HallThin)*thin) or thin;MobilePerf.SetRate(e.e,e.rate*k);e.e.Enabled=k>.02 end
+  if b.gasGlow==nil then local g=floor:FindFirstChild('GasGlow',true);b.gasGlow=g and g:FindFirstChildOfClass('Light') or false;b.gasBase=b.gasGlow and b.gasGlow.Brightness or 0 end -- (R88, Ryan: 'see the gas in the fan room from far away') a dim sick light in it, gone with the gas
+  if b.gasGlow then b.gasGlow.Brightness=b.gasBase*thin;b.gasGlow.Enabled=thin>.02 end
  end
  local z=b.fanRoomZone;local p=eye-(z.c+self:_Offset(floor))
  local inZone=math.abs(p.X)<=z.h.X and math.abs(p.Y)<=z.h.Y and math.abs(p.Z)<=z.h.Z

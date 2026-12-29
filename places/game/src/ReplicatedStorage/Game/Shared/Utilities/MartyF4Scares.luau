@@ -1296,6 +1296,7 @@ PLAY.job=function(floor,ev)
 	Fear.Duck(1.6,.04)
 	local dim=g:FindFirstChild('Dim')
 	e.stop=function()
+		if e.hit and not Scares._said then Scares._said=true;task.delay(1.3,function() require(script.Parent.CrewLine).Mine('Marty....?') end) end -- (R88)
 		if not e.hid then return end;e.hid=nil
 		if win.Parent and player:GetAttribute('EHL4Task')==ev.kind and player:GetAttribute('EHLoreOpen')==true then win.GroupTransparency=0;if dim then dim.BackgroundTransparency=.4 end end
 	end

@@ -52,6 +52,7 @@ local GRACE=2                          -- from the drop: fall + unfold, no catch
 local HUNT_MAX=55                      -- the longest chase; then he loses interest (search, then gone)
 local CAMP=20                          -- chasing one player this long: anyone else in view comes first
 local CLOSET_PRE=2.05                -- (Dec 27) = Utilities.F3Closet Pre: the doors, the laugh, the grab; then the catch
+local DOWN_T,JUMP_T=1.3,.5             -- (R87) = Utilities.F3Down: down the hatch ladder, and off it at you
 local AFK=45                           -- not moved this long (and not working a job): last pick as a target
 local LOST_AFTER=3.5                   -- out of sight this long: the chase becomes a search
 local REACH=4                          -- the catch (flat studs, clear line between bodies)
@@ -175,7 +176,7 @@ function M:_Enter(state,data)
  m:SetAttribute('MF3Roof',state=='Overhead' or state=='Telegraph' or state=='Hidden')
  if state=='Telegraph' then m:SetAttribute('MF3TeleAt',now()) end
  if state=='Search' then self.data.giveUp=os.clock()+math.random(18,26) end -- (Dec 14) was 25-35
- if state~='Search' and state~='Hunt' then self.leaveTo=nil;m:SetAttribute('MF3Prowl',nil) end -- (R76)
+ if state~='Search' and state~='Hunt' then self:_SetBelow(false);self.leaveTo=nil;m:SetAttribute('MF3Prowl',nil) end -- (R76)
  self:_Pub(0)
 end
 ------------------------------------------------------------------ noise (from Level3Floor) and stage hooks
@@ -390,6 +391,7 @@ function M:Step(dt)
  local dock=self._dock or self.model:FindFirstChild('ElevatorDock',true);self._dock=dock
  if dock then self._offset=dock.Position-Vector3.new(0,-280,-8) end
  local s=self.state
+ self:_WheelOn() -- (R87: asked every step, or he forgets when it was last touched)
  local crew=self:_Crew()
  -- menace: close, in view, or right above someone
  if self.pos and (s=='Overhead' or s=='Hunt' or s=='Search') then
@@ -414,7 +416,7 @@ function M:Step(dt)
   end
   s=self.state
  end
- if self.forceAt and os.clock()>=self.forceAt and (s=='Hidden' or s=='Overhead') and os.clock()>=(self.downUntil or 0) then
+ if self.forceAt and os.clock()>=self.forceAt and not self:_WheelOn() and (s=='Hidden' or s=='Overhead') and os.clock()>=(self.downUntil or 0) then
   local inHall=false;for _,c in crew do if self:_InHall(c.pos) then inHall=true end end
   if (self.scenes or 0)>=MAX_SCENES then self.forceAt=nil
   elseif inHall then self.forceAt=nil;if self.stage=='Filter4' or not self:_Prowl(crew) then self:_StartTelegraph() end;return end
@@ -947,6 +949,7 @@ function M:_HuntStep(dt,crew)
   return
  end
  if self.final then d.giveUp=math.huge;self.menace=0 end
+ if self:_BelowStep(dt,crew) then return end
  -- (R78, Ryan: 'when I hide I expect him to be gone') nobody left to be seen: he looks round once, and goes
  if #crew==0 and not self.final and os.clock()-(self.huntStart or 0)>5 then
   local tucked=false;for _,p in self.floor:_Crew() do if p:GetAttribute('EHHiding')~=nil then tucked=true end end
@@ -1154,6 +1157,94 @@ function M:_ClosetCatch(k,front,out)
   if still then pcall(k.s.out,k.p) end -- (out of the locker, standing in front of him)
   if self.stopped or self.state~='Closet' then return end
   if still and r.Parent then self:_Kill(k.p,'Closet') elseif self.final then self:_Enter('Hidden',{until_=os.clock()+3}) else self:_Enter('Climb') end
+ end)
+end
+------------------------------------------------------------------ (R87) DOWN THE HATCH
+-- (Ryan: 'if you have to hide and a player is underground, he obviously goes to the closest player ... he comes down the ladder and jumps on you, but he
+-- actually takes your life. The only way he shouldn't be able to see you is if you're under a table or in a closet') the bypass chamber used to be safe.
+-- Now, if the nearest one he could have is down there and he has nobody in sight up here, he runs to the hatch and climbs down after them. There is a
+-- locker in the chamber. Not while somebody has their hands on the bypass wheel (that moment belongs to the window), or for a while after
+function M:_WheelOn()
+ for _,p in Players:GetPlayers() do if p:GetAttribute('EHActiveInteraction')=='BW3BypassWheel' then self.wheelAt=os.clock() end end
+ return self.wheelAt~=nil and os.clock()-self.wheelAt<14
+end
+function M:_SetBelow(on)
+ if not on then self.belowAt=nil;self.belowStuck=0 end
+ if (self.model:GetAttribute('MF3Below')==true)~=on then self.model:SetAttribute('MF3Below',on or nil) end
+end
+local function climbing(p) return (p:GetAttribute('EHGlideUntil') or 0)>now() end
+-- true while he is on his way to the hatch
+function M:_BelowStep(dt,crew)
+ local d=self.data
+ local best,bd,up=nil,1e9,1e9
+ for _,c in crew do
+  local far=flat(c.pos-self.pos).Magnitude
+  if c.p:GetAttribute('EHL3InChamber') then if far+10<bd then best,bd=c,far+10 end
+  else up=math.min(up,far+(c.afk and 1000 or 0));if self:_Sees(self.pos+Vector3.new(0,3,0),c,false) then up=0 end end
+ end
+ if not best or up<bd or self:_WheelOn() or os.clock()<(self.belowWait or 0) or not self:_InHall(self.pos) or os.clock()-(self.huntStart or self.stateAt)<3 then self:_SetBelow(false);return false end
+ local top=require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs).Find(self.model,'HatchClimbTop')
+ if not top then return false end
+ self:_SetBelow(true);self.belowAt=self.belowAt or os.clock()
+ d.lastAt=os.clock();if d.giveUp then d.giveUp=math.max(d.giveUp,os.clock()+4) end;self.menace=math.min(self.menace,50)
+ local stand=Vector3.new(top.Position.X,self:_W(Vector3.new(0,FLOOR,0)).Y,top.Position.Z-3.6)
+ if flat(stand-self.pos).Magnitude>1.6 then
+  if self:_MoveTo(stand,SPEED_HUNT,dt)=='stuck' then
+   self.belowStuck=(self.belowStuck or 0)+1
+   if self.belowStuck>=2 then self.belowWait=os.clock()+20;self:_SetBelow(false) end
+  end
+  return true
+ end
+ -- at the hatch. Never on top of somebody who is on the ladder, and never sooner than you could have got out or into the locker
+ local f=flat(top.Position-self.pos);if f.Magnitude>.1 then self.yaw=math.atan2(-f.X,-f.Z) end
+ self:_Pub(0)
+ local free=os.clock()-self.belowAt>3.5
+ for _,p in Players:GetPlayers() do if climbing(p) then local r=p.Character and p.Character:FindFirstChild('HumanoidRootPart');if r and flat(r.Position-top.Position).Magnitude<8 then free=false end end end
+ if free then self:_Down(stand) end
+ return true
+end
+function M:_Down(stand)
+ local m=self.model
+ self:_SetBelow(false)
+ self:_Enter('Closet');self:_Pub(0)
+ m:SetAttribute('MF3JumpAt',nil);m:SetAttribute('MF3DownUserId',nil);m:SetAttribute('MF3DownBackAt',nil);m:SetAttribute('MF3DownAt',now())
+ local function clear() for _,a in {'MF3DownAt','MF3JumpAt','MF3DownUserId','MF3DownBackAt'} do m:SetAttribute(a,nil) end end
+ local function on() return not self.stopped and self.state=='Closet' end
+ local bottom=require(game.ReplicatedStorage.Game.Shared.Utilities.FloorRefs).Find(m,'HatchClimbBottom')
+ local function ok(p,char)
+  return p.Parent~=nil and p.Character~=nil and (char==nil or p.Character==char) and p:GetAttribute('EHL3InChamber')==true and p:GetAttribute('EHHiding')==nil
+   and (p:GetAttribute('EHLifeState') or 'Alive')=='Alive' and p:GetAttribute('EHMartyKillAt')==nil and not climbing(p) and not self:_Graced(p)
+ end
+ task.delay(DOWN_T,function()
+  if not on() then clear();return end
+  local who,wd,root=nil,1e9,nil
+  for _,p in self.floor:_Crew() do
+   local r=p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+   if r and ok(p) then local far=bottom and flat(r.Position-bottom.Position).Magnitude or 0;if far<wd then who,wd,root=p,far,r end end
+  end
+  if not who then
+   -- nobody to be seen: he hangs there and looks, and goes back up
+   m:SetAttribute('MF3DownBackAt',now())
+   task.delay(2.2,function()
+    clear();if not on() then return end
+    self.pos=stand;self.belowWait=os.clock()+20
+    self:_Enter('Search',{repath=0});if self.final then self.data.giveUp=math.huge end
+   end)
+   return
+  end
+  local char=who.Character
+  root.AssemblyLinearVelocity=Vector3.zero;root.Anchored=true
+  m:SetAttribute('MF3DownUserId',who.UserId);m:SetAttribute('MF3JumpAt',now())
+  task.delay(JUMP_T,function()
+   local good=on() and root.Parent~=nil and ok(who,char)
+   if good then
+    local dir=bottom and flat(bottom.Position-root.Position) or Vector3.new(0,0,1);dir=dir.Magnitude>.2 and dir.Unit or Vector3.new(0,0,1)
+    self.pos=self:_Ground(root.Position+dir*2.6) or root.Position+dir*2.6-Vector3.new(0,3,0);self.yaw=math.atan2(dir.X,dir.Z)
+    self:_Kill(who,'Closet')
+   elseif root.Parent then root.Anchored=false end
+   clear()
+   if not good and on() then self:_Enter('Hidden',{until_=os.clock()+20}) end
+  end)
  end)
 end
 function M:_Kill(p,from)

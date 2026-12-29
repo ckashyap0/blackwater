@@ -23,6 +23,7 @@ local Fear=require(Shared.Utilities.MartyFear)
 local Noise=require(Shared.Utilities.MartyNoise)
 local Gone=require(Shared.Utilities.F3Gone) -- (R75) how he leaves
 local Presence=require(Shared.Utilities.F3Presence) -- (Dec 27) where he is: a light on him, one voice, the edges of the picture
+local Down=require(Shared.Utilities.F3Down) -- (R87) down the hatch after you
 local Closet=require(Shared.Utilities.F3Closet) -- (Dec 27) he saw you get in the locker
 local okL,Ledger=pcall(require,Shared.Utilities.ScareLedger)
 local okC,ChaseFx=pcall(require,Shared.Utilities.MartyChaseFx)
@@ -1673,7 +1674,7 @@ function M.Start(getFloor,scope,lookup)
  managedLamp=lookup
  local lampFloor
  scope:Add(releaseWitness)
- scope:Add(function()Presence.Off();Closet.Stop() end)
+ scope:Add(function()Presence.Off();Closet.Stop();Down.Stop() end)
  scope:Add(function()clearLamps();managedLamp=nil end)
  local lastTele,lastAngry,lastScare,lastKill=nil,nil,nil,nil
  X.Reset()
@@ -1684,6 +1685,7 @@ function M.Start(getFloor,scope,lookup)
   if floor then stepLamps(dt,floor) end
   -- (Dec 12, code review) leaving the floor also aborts a running scare (its figures, restores and looped sounds)
   if not floor then releaseWitness();Presence.Off();if A and S.shown then show(false) end;if (X.spawned and #X.spawned>0) or (X.restore and #X.restore>0) then X.Abort() end;if okC and S.chase then S.chase=false;pcall(ChaseFx.Clear) end;return end -- (R48) no stuck chase grade after the floor ends
+  local okD2,errD2=pcall(Down.Step,floor);if not okD2 and not S.warnedD then S.warnedD=true;warn('[ElevatorHorror] F3 down: '..tostring(errD2)) end
   local okH,errH=pcall(Closet.Step,floor);if not okH and not S.warnedH then S.warnedH=true;warn('[ElevatorHorror] F3 locker: '..tostring(errH)) end
   local ok,err=pcall(frame,floor,dt)
   if ok and (witness or S.lastState=='Kill') then ok,err=pcall(watchCapture,floor) end

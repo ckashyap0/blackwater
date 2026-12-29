@@ -217,7 +217,7 @@ function Controller:_View(dt,camera,b)
   b.light.Enabled=false;b.bounce.Enabled=false;if self._viewFill then self._viewFill.Fill.Enabled=false end;return
  end
  -- Read one stable server result, not several independently replicated sprint/equip flags.
- local on=self._player:GetAttribute('EHFlashlightOn')==true
+ local on=self._player:GetAttribute('EHFlashlightOn')==true or TorchHold.On -- (running does not switch off a torch that somebody else is holding)
  self._draw=HeldMotion.StepSimple(self._lightMotion,on,dt)
  local aspect=camera.ViewportSize.X/math.max(1,camera.ViewportSize.Y)
  local width=math.clamp(aspect/1.6,.58,1)
@@ -636,6 +636,7 @@ function Controller:_PreloadClicks()
 end
 function Controller:_CanToggle()
  local p=self._player
+ if TorchHold.On then return false end -- (R87, Ryan: 'when he takes my flashlight the player cannot use it') it is in his hand, not yours
  if p:GetAttribute('EHFlashlightAllowed')~=true then return false end
  if p:GetAttribute('EHSprinting')==true then return false end
  if p:GetAttribute('EHLifeState')~='Alive' then return false end

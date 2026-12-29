@@ -50,6 +50,13 @@ function P.Begin(f,id,key,again,owed)
  r.lock={r=r,id=id,at=clock(),key=key}
  return r.lock
 end
+-- (R87, Ryan: 'the window thing didn't play, that should always come') the one that nothing may hold back: whatever has the turn gives it up
+function P.Force(f,id)
+ local r=state(f);if not r then return end
+ if r.lock then P.Finish(r.lock,false) end
+ r.lock={r=r,id=id,at=clock(),key=true}
+ return r.lock
+end
 -- loud: the scene ended in a scream, so everything rests longer
 function P.Finish(token,played,loud)
  if not token or token.r.lock~=token then return end

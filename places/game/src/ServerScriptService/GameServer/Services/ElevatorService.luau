@@ -222,6 +222,7 @@ end
 --  * the floor left behind is removed in one go just after the doors shut (see _DisposeFloor).
 -- (Dec 22, Ryan: 'the elevator ride after the jumpscare should be +3.5 seconds longer') Level 5 -> 4 only. Marty's lift
 -- scare starts MartyFlash.AT (3.2 s) into the ride and is over at ~5.6 s; this is added to the ride after it.
+local FLOOR_LIVE_AT=.35 -- (R88) how far open the doors are when a floor goes live
 local LIFT_SCARE_AFTER=3.5
 local PROFILE=false -- (dev: prints how long each step of a departure takes)
 local function mark(label,t0)if PROFILE then print(string.format("[Lift] %s %.1fms",label,(os.clock()-t0)*1000)) end;return os.clock() end
@@ -607,9 +608,11 @@ function Service:_Step(dt)
 			self:_State("Opening","ARRIVING",self._arrivalDoorSeconds);self._sealed=false
 		elseif self._floor and self.State=="Opening" then
 			self:_Doors(self._alpha+dt/(self._doorSeconds or 2))
-			if self._alpha>=1 then
+			-- (R88, Ryan: 'the objectives and stuff load slow when you first get to Floor 4') the floor used to start only once the doors had
+			-- finished their slow opening. Now it starts as soon as there is a gap to walk through; the doors finish on the branch below
+			if self._alpha>=math.min(1,FLOOR_LIVE_AT) then
 				local result=self:_Command("ActivateFloor")
-				if result.ok then self:_State("Open","COME BACK HERE TO GO DOWN");self._floor:Activate();self:_PreloadNext(s.currentFloorNumber-1);logDescent(s.currentFloorNumber,false) else self:_Failure("InternalError")end
+				if result.ok then if self._alpha>=1 then self:_State("Open","COME BACK HERE TO GO DOWN") end;self._floor:Activate();self:_PreloadNext(s.currentFloorNumber-1);logDescent(s.currentFloorNumber,false) else self:_Failure("InternalError")end
 			end
 		end
 	elseif self.State=="Closing" then
@@ -619,7 +622,7 @@ function Service:_Step(dt)
 		if not allowed or crossed then self:_State("Opening","DOORS BLOCKED")
 		else self:_Doors(self._alpha-dt/2);if self._alpha<=0 then self:_Seal()end end
 	elseif self.State=="Opening" then
-		self:_Doors(self._alpha+dt/2);if self._alpha>=1 then self:_State("Open","COME BACK HERE TO GO DOWN")end
+		self:_Doors(self._alpha+dt/(self._doorSeconds or 2));if self._alpha>=1 then self:_State("Open","COME BACK HERE TO GO DOWN")end
 	end
 	if self._floor then self._floor:OnParticipantStateChanged(s)end
 end
@@ -1279,9 +1282,9 @@ function Service:_Debug(cmd)
 		if not self._yard or not self._boarding then return "NoYard" end
 		if not self._yard:GetAttribute("CheckedInAt") then self._yard:SetAttribute("CheckedInAt",workspace:GetServerTimeNow()) end
 		self:_AllIntoCar();return "GateDriveAt "..tostring(self._yard:GetAttribute("GateDriveAt"))
-	elseif type(cmd)=="string" and (string.sub(cmd,1,3)=="L3:" or string.sub(cmd,1,3)=="L2:" or string.sub(cmd,1,3)=="L1:") then
+	elseif type(cmd)=="string" and (string.sub(cmd,1,3)=="L5:" or string.sub(cmd,1,3)=="L3:" or string.sub(cmd,1,3)=="L2:" or string.sub(cmd,1,3)=="L1:") then
 		-- (R41) Level 3 test shortcuts (Level3Floor:Debug): "L3:Stage=Bypass", "L3:Sent", "L3:Turn", "L3:Snuff", "L3:Reveal", "L3:State"
-		local f=self._floor;if not f or not f.Debug then return "NoLevel3" end
+		local f=self._floor;if not f or not f.Debug then return "NoDebug" end
 		return f:Debug(string.sub(cmd,4))
 	elseif cmd=="Hurt" then
 		-- a lethal Attack on the first player: Extra Life, downed, revive and wipe can be tested before a floor can hurt anyone

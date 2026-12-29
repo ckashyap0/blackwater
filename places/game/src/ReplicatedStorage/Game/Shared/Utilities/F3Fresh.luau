@@ -313,7 +313,7 @@ function M.Install(X, H, K)
 		local palm = base:VectorToObjectSpace(-cf0.UpVector)
 		local aim = base:VectorToObjectSpace(cf0.LookVector)
 		c.undo = function() Hold:Release() end
-		local function lit() return player:GetAttribute('EHFlashlightOn') == true end
+		local function lit() return Hold.On or player:GetAttribute('EHFlashlightOn') == true end
 		-- t = where the torch is; its beam goes out along its own nose
 		local function torch(t, k)
 			tool:PivotTo(t)

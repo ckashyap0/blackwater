@@ -708,6 +708,7 @@ function Floor:Prepare(context)
      -- (Dec 27, Ryan: 'sometimes it doesn't work, this should NEVER happen') it also works once the floor is done (it used to
      -- go dead then, with people still in the chamber) and in a cut; a plain tap is enough
      if self._state=='Stopped' or LG.Busy(player) or player:GetAttribute('EHHiding') then return false,'Unavailable' end
+     if m:GetAttribute('MF3DownAt')~=nil then return false,'Unavailable' end -- (R87) he is on it
      local r=rootOf(player);if not r then return false,'Unavailable' end
      return true
     end,

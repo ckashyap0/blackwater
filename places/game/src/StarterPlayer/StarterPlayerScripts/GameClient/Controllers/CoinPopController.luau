@@ -16,11 +16,9 @@ local Controller={};Controller.__index=Controller
 -- more coins while it is up add into the same card (count-up + a small bump + a fresh hold).
 -- (Dec 21, Ryan: 'make it disappear and not drop, like fade out slowly', 'use the coin icon in the shop') the card stays
 -- where it is and fades slowly; Coin is the shop's own coin model in a ViewportFrame and turns once per pickup.
--- Reduced motion: no slide, turn or bump - just the fade. Edit the look in StarterGui.CoinPop.
-local GuiService=game:GetService('GuiService')
-local IN,HOLD,OUT=.3,1.9,1.4
+-- (R87) all of that is gone again: +N and the token, white, no card. Edit the look in StarterGui.CoinPop.
+local IN,HOLD,OUT=.35,1.7,.9
 local function commas(n) local s=tostring(math.floor(n+.5));local r=s:reverse():gsub('(%d%d%d)','%1,'):reverse();return (r:gsub('^,','')) end
-local function reduced() local ok,v=pcall(function()return GuiService.ReducedMotionEnabled end);return ok and v==true end
 -- (Nov 23, Ryan: 'the coin thing happened during like the reactor') never in a tense moment: a cutscene, being down,
 -- or a floor's set piece (the blackout, the core restart, the chase back to the lift). Coins earned then wait, and pop
 -- (added together) the moment it is over.
@@ -32,7 +30,6 @@ local function quiet(player)
 	return false
 end
 local function ease(u) u=math.clamp(u,0,1);return u*u*(3-2*u) end
-local function back(u) u=math.clamp(u,0,1);local c=1.9;return 1+(c+1)*(u-1)^3+c*(u-1)^2 end -- (overshoot, then settle)
 
 function Controller.new(player,gui) return setmetatable({Name='CoinPopController',Dependencies={},_player=player,_gui=gui},Controller) end
 function Controller:Init()
@@ -53,9 +50,7 @@ function Controller:_Show(n)
 	local goal=type(bal)=='number' and math.max(bal,(self._totGoal or 0)) or (self._totGoal or 0)+n
 	if not live or not self._totShown then self._totShown=math.max(0,goal-self._target) end
 	self._totGoal=goal
-	self._t=now;self._again=live -- (adding to a card already up: no second pop-in, just a fresh hold)
-	if live then self._bump=now end
-	self._flip=now
+	self._t=now -- (adding to one already up: a fresh hold)
 	self._sound.PlaybackSpeed=Pitch.Get();self._sound:Play()
 end
 function Controller:_Step()
@@ -63,11 +58,9 @@ function Controller:_Step()
 	local t=self._t and os.clock()-self._t;local pop=self._pop
 	if not t or t>IN+HOLD+OUT then if pop.Visible then pop.Visible=false end;return end
 	pop.Visible=true
-	local calm=reduced()
-	local a,s,slide=1,1,0
-	if t<IN then local u=t/IN;a=self._from+(1-self._from)*ease(u*1.6);if not calm and not self._again then s=.82+.18*back(u);slide=16*(1-ease(u)) end
-	elseif t>IN+HOLD then local u=ease((t-IN-HOLD)/OUT);a=1-u end
-	if self._bump and not calm then local u=(os.clock()-self._bump)/.22;if u<1 then s*=1+.08*math.sin(math.pi*u) else self._bump=nil end end
+	-- (R87, Ryan: 'very simple, no box, just + the amount and the token next to it, white, fade in, fade out') it does not move at all
+	local a=1
+	if t<IN then a=self._from+(1-self._from)*ease(t/IN) elseif t>IN+HOLD then a=1-ease((t-IN-HOLD)/OUT) end
 	-- amount and total tick up smoothly toward their targets
 	local dt=math.min(os.clock()-(self._lastStep or os.clock()),.1);self._lastStep=os.clock()
 	local f=1-math.exp(-dt*11)
@@ -77,16 +70,12 @@ function Controller:_Step()
 		self._totShown+=(self._totGoal-self._totShown)*(1-math.exp(-dt*7));if math.abs(self._totGoal-self._totShown)<.5 then self._totShown=self._totGoal end
 		self._totalLabel.Text='TOTAL  '..commas(self._totShown)
 	end
-	-- the coins turn once per pickup
-	if self._coin and self._flip then local u=(os.clock()-self._flip)/.7;if calm or u>=1 then u=1;self._flip=nil end
-		self._coin.CFrame=CFrame.Angles(0,math.pi*2*ease(u),0)
-	end
 	local cam=workspace.CurrentCamera
 	local k=cam and HudScale.Factor(cam.ViewportSize,{referenceSize=Vector2.new(960,600),min=.6,max=1.15,consoleBoost=1.15},HudScale.IsTenFoot()) or 1
 	self._alpha=a;pop.GroupTransparency=1-a;if self._outline then self._outline.Transparency=1-(1-self._outlineT)*a end -- (the outline is not part of the group fade)
-	self._scale.Scale=s*k
+	self._scale.Scale=k
 	local g=cam and HudScale.Global(cam.ViewportSize) or 1;local h=self._home -- (margins keep their proportion to the screen)
-	pop.Position=UDim2.new(h.X.Scale,math.floor((h.X.Offset+slide)*g+.5),h.Y.Scale,math.floor(h.Y.Offset*g+.5))
+	pop.Position=UDim2.new(h.X.Scale,math.floor(h.X.Offset*g+.5),h.Y.Scale,math.floor(h.Y.Offset*g+.5))
 end
 function Controller:Start()
 	task.spawn(function()

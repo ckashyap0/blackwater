@@ -420,7 +420,7 @@ local HUNTS={Telegraph=true,Drop=true,Hunt=true,Search=true,Closet=true,Kill=tru
 local SHELTERS,SHELTER_FAR=4,85
 function Controller:_Shelters(floor)
  local p=self._player
- if floor:GetAttribute('EncounterId')~='Level3' or floor:GetAttribute('Stage')=='Lift' or not HUNTS[floor:GetAttribute('MF3State') or ''] or p:GetAttribute('EHL3InChamber') then self._shelter=nil;return nil end
+ if floor:GetAttribute('EncounterId')~='Level3' or floor:GetAttribute('Stage')=='Lift' or not HUNTS[floor:GetAttribute('MF3State') or ''] or p:GetAttribute('EHL3InChamber') and not floor:GetAttribute('MF3Below') then self._shelter=nil;return nil end
  local root=p.Character and p.Character:FindFirstChild('HumanoidRootPart')
  if not root or p:GetAttribute('EHHiding') or p:GetAttribute('EHInVent') then return {} end
  local list={}
@@ -441,7 +441,7 @@ function Controller:_Update()
  if env then for _,m in env:GetChildren()do local e=m:GetAttribute('EncounterId');if (e=='Level5' or e=='Level4' or e=='Level3' or e=='Level2' or e=='Level1') and m:GetAttribute('TaskActive')then floor=m;break end end end
  local src=(not floor) and Sources.Current(self._player) or nil -- (no floor task: a registered source, e.g. the surface keycard)
  if src then floor=src.key end
- local active=(src and not self._player:GetAttribute('EHCinematic') or self._input:GetContext()=='ActiveFloor') and not self._menu and not self._player:GetAttribute('EHLoreOpen') and floor~=nil
+ local active=(src and not self._player:GetAttribute('EHCinematic') or self._input:GetContext()=='ActiveFloor') and not self._player:GetAttribute('EHLoreOpen') and floor~=nil
  -- (a single short gap while the floor republishes its attributes never blinks the bar off)
  local now=os.clock()
  if active then self._activeSince=self._activeSince or now;self._inactiveSince=nil else self._inactiveSince=self._inactiveSince or now;self._activeSince=nil end

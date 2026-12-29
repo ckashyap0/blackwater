@@ -321,6 +321,30 @@ function C:Arm(side, at, pole, fingers, k, palm)
 	end
 	return self
 end
+-- (R87) the same for a leg: hip, knee and ankle worked out so the ankle is on `at`. pole = the way the knee points, sole = the way the foot stands (its whole
+-- rotation in the world; nil = as it is). Call it after Place and after the body has been turned
+function C:Leg(side, at, pole, sole, k)
+	local u, l, h = self.bones[side .. 'UpperLeg'], self.bones[side .. 'LowerLeg'], self.bones[side .. 'Foot']
+	if not (u and l and h) then return self end
+	k = k or 1
+	local hips = self:World(u.Parent.Name)
+	local S, E, W = (hips * u.CFrame * u.Transform).Position, self:World(side .. 'LowerLeg').Position, self:World(side .. 'Foot').Position
+	local a, b = (E - S).Magnitude, (W - E).Magnitude
+	local d = at - S
+	local len = math.clamp(d.Magnitude, math.abs(a - b) + .05, (a + b) * .998)
+	local dir = d.Magnitude > 1e-3 and d.Unit or Vector3.new(0, -1, 0)
+	local bend = pole - dir * pole:Dot(dir)
+	bend = bend.Magnitude > 1e-3 and bend.Unit or Vector3.new(0, 0, 1)
+	local c = math.clamp((a * a + len * len - b * b) / (2 * a * len), -1, 1)
+	swing(u, E, S + dir * (a * c) + bend * (a * math.sqrt(1 - c * c)), hips, k)
+	swing(l, self:World(side .. 'Foot').Position, S + dir * len, self:World(side .. 'UpperLeg'), k)
+	if sole then
+		local shin = self:World(side .. 'LowerLeg')
+		local cur = self:World(side .. 'Foot')
+		h.Transform = (shin * h.CFrame):Inverse() * (cur.Rotation:Lerp(sole, k) + cur.Position)
+	end
+	return self
+end
 -- his face toward a point, at most `max` degrees from where the pose has it, k = 0..1. roll = degrees about his own nose, after it
 function C:Look(at, k, max, roll)
 	local b = self.bones.Head

@@ -24,7 +24,9 @@ local V = Vector3.new
 local Mono = require(U.F3Mono)
 local M = { Pre = 2.05 }
 local RIP, LAUGH, HUSH, GRAB = .34, .62, 1.7, 1.8
-local DOWN, FOLD = .32, .74 -- (R84) under a table: when he starts to go down, and how long it takes him
+-- (R87, Ryan: 'when I was under the table he looked insanely weird, make him look natural and then have him grab me') under a table: he goes down on one
+-- knee like anybody who looks under a table, a hand on its edge; he sees you; that hand shoots in, shuts on the front of you, and drags you out
+local DOWN, FOLD, REACH, HELD = .22, .82, 1.5, 1.66 -- starts to go down, for how long; the hand comes; it has you (then .39 s of being dragged)
 local smooth, smoother = F.Smooth, F.Smoother
 local function sat(u) return math.clamp(u, 0, 1) end
 
@@ -135,58 +137,46 @@ function M.Play(m, clock, mine)
 			swingTo(S.leaves, a)
 			-- him: standing there before you know it, and then nearer. One slow line in, no steps, no bob
 			local near = smoother((t - LAUGH) / (HUSH - LAUGH))
-			local grab = smooth((t - GRAB) / .17)
+			local grab = S.low and smooth((t - HELD) / .3) or smooth((t - GRAB) / .17)
 			local eye = mine and cam.CFrame.Position or P * V(0, 5.2, -.3)
 			if S.low then eye = V(P.Position.X, fy + 3.05, P.Position.Z) end -- (R84: where the eyes under it are, not where the lens has got to)
 			local at = feet0 + out * (.55 - 1.25 * near) - out * .55 * grab
 			if S.low then
-				-- (R77) under a table there are no doors to throw open. He drops onto his hands in front of it and comes in at you, and he
-				-- does not stop coming
-				-- (R78, Ryan: 'if he sees you go under the table: a ducking animation, then he grabs you') only his legs at first. Then he ducks: his
-				-- knees go, one hand comes down on the floor, and his face comes down into the gap sideways, already smiling
-				-- (R82, Ryan: 'make his table ducking animation better') his feet stay where they stand: he folds down over them. Knees first, then his
-				-- back, his head last of all and too far, and it comes back. It used to be one slide from one pose into the other
-				-- (R84, Ryan: 'under the table it is horrible and does not flow. He ducks down CLEANLY, no collisions, grabs me, then roars') his two shoes
-				-- are set down once, clear of the table, and nothing moves them. Everything above them folds down on one line; his face stops
-				-- under the edge and looks at you. A breath. Then he comes in
+				-- one knee: his left foot stays where it is, the right one slides back, his hips come down between them, and his back and then his
+				-- head follow. Feet, knees and hands are where things are; nothing slides and nothing is bent that does not bend
 				local duck = sat((t - DOWN) / FOLD)
-				local T0, T1 = him.a.tf.S2, him.a.tf.Land
-				him.lift = nil
-				for n, b in him.bones do
-					if T0[n] and T1[n] then
-						local late = (n:find('Leg') or n:find('Foot') or n == 'LowerTorso') and 0 or n == 'UpperTorso' and .12 or n:find('Arm') and .1 or n == 'Head' and .26 or .2
-						b.Transform = T0[n]:Lerp(T1[n], smoother((duck - late * .55) / (1 - .26 * .55)))
-					end
-				end
-				local k = smoother(duck)
-				him:Place(CFrame.lookAlong(V(eye.X, fy, eye.Z) + out * 5, -out))
-				local function shoes() local a, b = him:World('LeftFoot').Position, him:World('RightFoot').Position return (a + b) / 2, math.min(a.Y, b.Y) end
-				local mid, low = shoes()
-				S.sole = S.sole or low
-				local want = V(P.Position.X, 0, P.Position.Z) + out * (6.5 - 1.5 * smooth(grab))
-				him:Place(him.at + V(want.X - mid.X, S.sole - low, want.Z - mid.Z))
-				-- his chest comes up until his eyes are level with yours
-				local lack = math.min(eye.Y + .1, fy + 3) - him:Head().Position.Y
-				him:Turn('UpperTorso', 'X', k * math.clamp(math.deg(math.asin(math.clamp(lack / 1.9, -.4, .75))), -20, 46))
+				local k = smoother(duck / .82)
+				local bend = smoother((duck - .14) / .86)
+				local drag = smooth(grab)
+				local ground = V(P.Position.X, fy, P.Position.Z)
+				him:Pose('S1') him.lift = -2.05 * k -- (after the pose: a pose starts from the ground again)
+				him:Place(CFrame.lookAlong(ground + out * (5.35 + .35 * drag), -out))
+				him:Turn('LowerTorso', 'X', -16 * bend):Turn('UpperTorso', 'X', -40 * bend + 9 * drag):Turn('UpperTorso', 'Z', 5 * bend)
+				local stand = CFrame.lookAlong(Vector3.zero, -out)
+				if not S.soles then S.soles = { Left = him:World('LeftFoot').Rotation, Right = him:World('RightFoot').Rotation } end
+				local ankle = .37
+				him:Leg('Left', ground + right * .74 + out * (5.35 - .95 * k) + V(0, ankle, 0), -out + V(0, .55, 0), S.soles.Left, 1)
+				him:Leg('Right', ground - right * .7 + out * (5.35 + 1.72 * k) + V(0, ankle + .16 * k + .22 * math.sin(math.pi * k), 0), -out - V(0, .9 * k, 0) + V(0, .2, 0), (stand * CFrame.Angles(math.rad(-52 * k), 0, 0) * stand:Inverse()) * S.soles.Right, 1)
 			else him:Pose('S2'):Place(CFrame.lookAlong(at, -out)) end
 			local bow = -7 - 9 * near - 10 * grab
 			if not S.low then him:Turn('LowerTorso', 'X', bow * .35):Turn('UpperTorso', 'X', bow * .65) end
 			-- his head: straight at first. While he laughs it goes over, further than it should; it comes up straight for the grab
 			local tilt = 38 * smoother((t - LAUGH + .06) / (HUSH - LAUGH)) * (1 - grab)
-			him:Look(eye, smooth(t / .2), S.low and 85 or 60, S.low and 34 * smoother((t - DOWN - FOLD * .55) / .95) * (1 - grab) or tilt)
+			him:Look(eye, S.low and smoother((t - DOWN - .3) / .55) or smooth(t / .2), S.low and 78 or 60, S.low and 13 * smoother((t - DOWN - FOLD * .6) / .5) * (1 - grab) or tilt)
 			if S.low then
-				-- (R79, Ryan: 'under the table, fix his hands') both palms flat on the floor in front of him, elbows out, and he leans on them. From there
-				-- the same two hands come up either side of your face. They stop in front of your eyes: they used to go on through them
-				local h = him:Head().Position
-				for _, s in { 1, -1 } do
-					-- one hand is down before he is, and takes his weight; the other after it. Then each is lifted once and put down nearer to you
-					local duck, first = sat((t - DOWN) / FOLD), s == 1
-					local down = V(P.Position.X, fy + .16, P.Position.Z) + out * (first and 3.05 or 3.3) - right * (1.25 * s) -- (R84: put down once, and they stay)
-					local up = eye - right * (.72 * s) + V(0, -.12 - .14 * s, 0) + out * 1.55
-					local u = smooth(grab)
-					local pole = (V(0, .25 - .9 * u, 0) - right * s + out * .5).Unit
-					local fingers = (-out - right * (.25 * s)):Lerp(V(0, .85, 0) - out * .35 + right * (.3 * s), u).Unit
-					him:Arm(s == 1 and 'Right' or 'Left', down:Lerp(up, u) + V(0, .5 * math.sin(u * math.pi), 0), pole, fingers, smoother((duck - (first and .34 or .46)) / .5), V(0, -1, 0):Lerp(-out, u).Unit)
+				-- his right hand has the edge of the table; the left one lies on his knee until it comes for you
+				local ground = V(P.Position.X, fy, P.Position.Z)
+				local hold = smoother((t - DOWN - .2) / .5)
+				him:Arm('Right', ground + out * 2.35 - right * 1.35 + V(0, 4.62, 0), V(0, -.8, 0) - right * .7 + out * .3, (-out + V(0, .25, 0)).Unit, hold, V(0, -1, 0))
+				local knee = him:World('LeftLowerLeg').Position + V(0, .34, 0) + out * .15
+				local reach = smooth((t - REACH) / (HELD - REACH))
+				local wrist = him:World('LeftHand').Position
+				if reach <= 0 then him:Arm('Left', knee, V(0, -.3, 0) + right * 1 + out * .3, (-out - V(0, .45, 0)).Unit, smoother((t - DOWN - .3) / .5), V(0, -1, 0))
+				else
+					-- (on the front of your overalls, just under your chin; the other screens see it on your chest)
+					local mineAt = mine and cam.CFrame * V(-.12, -.62, -1.02) or eye + out * .75 - V(0, .75, 0)
+					local to = knee:Lerp(mineAt, reach) + V(0, .25 * math.sin(math.pi * reach), 0)
+					him:Arm('Left', to, V(0, -1, 0) + right * .5, (mineAt - him:World('LeftUpperArm').Position).Unit, 1, V(0, -1, 0))
 				end
 			end
 			for _, s in { 1, -1 } do -- s = his right / left
@@ -202,7 +192,7 @@ function M.Play(m, clock, mine)
 				if grab > 0 and not S.low then him:Arm(name, eye - right * (.75 * s) + V(0, -.3, 0) + out * (1.4 - 1.35 * grab), (V(0, -1, 0) - right * (.9 * s) + out * .3).Unit, -out, sat(grab * 2), V(0, -1, 0)) end
 			end
 			if S.low then S.duck = sat((t - DOWN) / FOLD) end
-			him:Face({ grin = 1 - grab, stare = 1 - .5 * grab, roar = .8 * grab }, 1)
+			him:Face(S.low and { grin = .95 * smooth((t - DOWN - FOLD) / .35) * (1 - grab), stare = 1, roar = .85 * grab } or { grin = 1 - grab, stare = 1 - .5 * grab, roar = .8 * grab }, 1)
 			local head = him:Head()
 			mouth.WorldPosition = head.Position
 			-- one lamp, low and to one side: half his face is white and the other half is gone
@@ -216,10 +206,15 @@ function M.Play(m, clock, mine)
 					local jolt = x > 0 and .055 * math.exp(-x * 11) or 0
 					local home = S.low and eye0.Position or P * V(0, 0, .35) -- (under a table your eyes stay at the edge of the sheet)
 					local base = V(home.X, eye0.Position.Y, home.Z)
-					local look = (S.low and eye0.Position + eye0.LookVector * 4 or doorAt + V(0, 1.2, 0)):Lerp(head.Position, smooth((t - RIP + .06) / .16))
-					local p = base:Lerp(head.Position - out * 1.2 - V(0, .15, 0), grab * (S.low and .4 or .7)) - out * jolt
-					cam.CFrame = eye0:Lerp(CFrame.lookAt(p, look), smoother(t / .3)) * CFrame.Angles(math.rad(-16) * jolt * 4, 0, 0)
-					cam.FieldOfView = S.fov + (52 - S.fov) * smoother((t - RIP) / (GRAB - RIP)) + 20 * grab
+					local look = (S.low and V(P.Position.X, fy + 1.9, P.Position.Z) + out * 5 or doorAt + V(0, 1.2, 0)):Lerp(head.Position, S.low and smoother((t - DOWN - .25) / .6) or smooth((t - RIP + .06) / .16))
+					local p = base:Lerp(head.Position - out * 1.2 - V(0, .15, 0), grab * .7) - out * jolt
+					if S.low then
+						-- a tug as it shuts, and then you are pulled out to him along the floor, down on your back
+						local tug = .16 * math.sin(math.pi * sat((t - HELD) / .12))
+						p = base + out * (1.75 * grab * grab + tug) - V(0, .55 * grab, 0)
+					end
+					cam.CFrame = eye0:Lerp(CFrame.lookAt(p, look), smoother(t / .3)) * CFrame.Angles(math.rad(-16) * jolt * 4, 0, S.low and math.rad(-9 * grab) or 0)
+					cam.FieldOfView = S.fov + (52 - S.fov) * smoother((t - RIP) / (GRAB - RIP)) + (S.low and 9 or 20) * grab
 				end
 			end
 		end)
@@ -232,14 +227,14 @@ function M.Play(m, clock, mine)
 			Fear.Cue('metal', { id = 'rbxassetid://9114203990', at = doorAt, vol = 2.6, speed = .9, near = 16, life = 2.2, startAt = .2, muffle = false, exact = true })
 			if mine then Pulse.Kick(1) end
 		end)
-		if S.low then once('knee', DOWN + FOLD * .72, t, function() Noise.Limb(doorAt, 1.2, false) end) once('hand', DOWN + FOLD * .8, t, function() Noise.Palm(doorAt, 1.6) end) end
+		if S.low then once('knee', DOWN + FOLD * .72, t, function() Noise.Limb(doorAt, 1.2, false) end) once('hand', DOWN + .45, t, function() Noise.Palm(doorAt + V(0, 2.4, 0), 1.2) end) once('has', HELD, t, function() Noise.Cloth(eye0.Position, 1.3, 1.1) Noise.Drag(eye0.Position - V(0, 2, 0), 1.2, 1.25) if mine then Pulse.Kick(1) end end) end
 		if S.low then
 			once('shoe', .2, t, function() Noise.Step(doorAt - V(0, 2, 0), 1.3, .9) end)
 			once('joints', DOWN + .1, t, function() Noise.Play('Joints', mouth, 1.5) end)
 			once('air', DOWN + FOLD + .1, t, function() Noise.Play('Breath', mouth, 2) end)
 		else once('laugh', LAUGH, t, function() S.laugh = Noise.Laugh(mouth, 1, 3) end) end
 		once('hush', HUSH, t, function() if S.laugh then S.laugh() S.laugh = nil end end)
-		once('grab', GRAB, t, function() Noise.Play(S.low and 'Shriek' or 'Inhale', mouth, 1.8) Fear.Cue('whoosh', { at = mouth, vol = 1.8, near = 12, life = 1.2, muffle = false }) end)
+		once('grab', S.low and REACH or GRAB, t, function() Noise.Play(S.low and 'Shriek' or 'Inhale', mouth, 1.8) Fear.Cue('whoosh', { at = mouth, vol = 1.8, near = 12, life = 1.2, muffle = false }) end)
 	end)
 	return true
 end

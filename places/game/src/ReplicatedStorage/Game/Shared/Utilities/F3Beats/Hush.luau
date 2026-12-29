@@ -78,7 +78,7 @@ function B.run(ctx)
 		end
 	end
 	grab(ctx.floor) grab(SoundService)
-	for _, e in ctx.floor:GetDescendants() do if e:IsA('ParticleEmitter') then table.insert(dust, { e = e, t = e.TimeScale }) end end
+	for _, e in ctx.floor:GetDescendants() do if e:IsA('ParticleEmitter') then table.insert(dust, { e = e, t = e.TimeScale > 0 and e.TimeScale or 1 }) end end
 	local cc = ctx.track(Instance.new('ColorCorrectionEffect'))
 	cc.Name = 'F3Hush' cc.Parent = Lighting
 	local ring = ctx.sound('drone', nil, 0, .45, 30)

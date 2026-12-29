@@ -19,7 +19,7 @@ local ABILITIES={Flashlight=true}
 local LEGEND={
  {id='Move',kb='W A S D  Move',pad='LEFT STICK  Move'},
  {id='Sprint',kb='SHIFT  Sprint',pad='L3  Sprint'},
- {id='Crouch',kb='CTRL  Crouch',pad='R3  Crouch'},
+ {id='Crouch',kb='C  Crouch',pad='R3  Crouch'},
  {id='Interact',kb='E  Interact',pad='X  Interact'},
  {id='Flashlight',kb='F  Flashlight',pad='Y  Flashlight'},
  {id='Drop',kb='X  Drop item',pad='D-PAD DOWN  Drop item'},

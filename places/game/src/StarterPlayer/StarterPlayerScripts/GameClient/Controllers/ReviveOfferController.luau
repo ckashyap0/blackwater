@@ -85,7 +85,7 @@ function Controller:_Revive()
 	local shown,shownAt=false,0
 	local conn=p:GetAttributeChangedSignal("EHReviveHold"):Connect(function()
 		-- (Dec 11, R47 shop) after the -1, the same calm card as the pass: EXTRA LIFE USED, and how many tokens are left
-		if p:GetAttribute("EHReviveHold") and not shown then shown=true;shownAt=os.clock();self:_MinusOne();task.delay(.55,function() if self._busy then self._screen.Enabled=false;self:_Life(true,self:_TokenLine()) end end) end
+		if p:GetAttribute("EHReviveHold") and not shown then shown=true;shownAt=os.clock();self:_MinusOne();task.delay(.55,function() if self._busy then self:_Life(true,self:_TokenLine());self._screen.Enabled=false end end) end
 	end)
 	local ok,done,why=pcall(function() return r:InvokeServer("Revive","Token") end)
 	conn:Disconnect()
@@ -134,6 +134,9 @@ function Controller:_Life(on,sub)
 		local line=g.Card.Sub;self._lifeSub=self._lifeSub or line.Text;line.Text=sub or self._lifeSub
 		self._lifeOn=true;self._lifeAt=os.clock();g.Enabled=true
 		local b,c=g.Black,g.Card
+		-- (R87, Ryan: 'right before it shows the screen sometimes') coming from the black death screen, or straight from the catch, it starts black: it
+		-- used to fade in from clear, and for half a second the room showed through
+		if self._screen.Enabled or self._player:GetAttribute('EHLifeState')=='Dead' then b.BackgroundTransparency=0 end
 		local from=b.BackgroundTransparency
 		task.spawn(function()
 			local t0=os.clock()
@@ -153,11 +156,11 @@ function Controller:_Life(on,sub)
 		task.spawn(function()
 			local wait=1.8-(os.clock()-(self._lifeAt or 0));if wait>0 then task.wait(wait) end
 			local t0=os.clock()
-			while os.clock()-t0<1.4 and not self._lifeOn do
+			while os.clock()-t0<1.15 and not self._lifeOn do
 				local t=os.clock()-t0
-				local w=math.clamp(t/.4,0,1);w=w*w*(3-2*w)
+				local w=math.clamp(t/.25,0,1);w=w*w*(3-2*w)
 				c.Title.TextTransparency=w;c.Sub.TextTransparency=w;c.Line.BackgroundTransparency=w
-				local u=math.clamp((t-.4)/1,0,1);u=u*u*(3-2*u);b.BackgroundTransparency=u
+				local u=math.clamp((t-.25)/.9,0,1);u=u*u*(3-2*u);b.BackgroundTransparency=u
 				RunService.RenderStepped:Wait()
 			end
 			if not self._lifeOn then b.BackgroundTransparency=1;g.Enabled=false end
@@ -184,7 +187,8 @@ function Controller:_Render(dt)
 	-- respawn - too many things go on, make it smoother') the pass revive is ONE calm beat: StarterGui.LifeNotice
 	-- (black, two lines) for as long as the server waits for a safe spot, then you stand up and the black lifts
 	local hold=p:GetAttribute("EHReviveHold")
-	if hold=="Pass" then self._screen.Enabled=false;self:_Life(true);return end
+	local passDue=p:GetAttribute('EHLifeState')=='Dead' and p:GetAttribute('EHLifePassOwned') and not p:GetAttribute('EHLifePassUsed') and self._declined~=p:GetAttribute('EHDeadAt') and p:GetAttribute('EHContext')~='Results'
+	if hold=='Pass' or passDue then self:_Life(true);self._screen.Enabled=false;return end -- (R87) from the very frame you are dead, not once the server has answered
 	if self._lifeOn and not hold then self:_Life(false) end
 	if hold then self._held=true;self._screen.Enabled=true;self._panel.Visible=false;self._spec.Visible=false;self._dim.Visible=true;self._dim.BackgroundTransparency=0;return end
 	if self._held then self._held=false;if p:GetAttribute("EHLifeState")~="Dead" then self._busy=true;task.spawn(function() self:_FadeOut();self._busy=false end);return end;self._panel.Visible=true end
@@ -203,6 +207,7 @@ function Controller:_Render(dt)
 	self._dim.BackgroundTransparency=0 -- (Nov 26: a complete black screen)
 	self._third.Text=others and "SPECTATE" or "LOBBY"
 	self._timer.Visible=left~=math.huge
+	self:_Tick(left)
 	if left~=math.huge then self._fill.Size=UDim2.fromScale(math.clamp(left/SurvivalConfig.ReviveOfferSeconds,0,1),1) end
 	-- (Dec 5) the seconds left, under the line (which sits under the buttons)
 	local secs=self._panel:FindFirstChild("Seconds")
@@ -222,6 +227,18 @@ function Controller:_Render(dt)
 	if self._coin then self._coin:PivotTo(CFrame.Angles(0,self._spin,0)*CFrame.Angles(math.rad(8)*math.sin(t*.9),0,0)) end
 	if self._pulse then local k=.5+.5*math.sin(t*2.4);self._pulse.Thickness=2+4*k;self._pulse.Transparency=.35+.5*k end
 	if self._shine then self._shine.Offset=Vector2.new(((t*.45)%1.6)*2-1.6+.3,0) end
+end
+-- (R87, Ryan: 'each second add a clock ticking sound') one tick a second for as long as the clock under the title really runs (never with a crew mate
+-- standing, there is no clock then). Authored: StarterGui.ReviveOffer.Tick. Every other one is the tock; the last five are a little louder
+function Controller:_Tick(left)
+	local n=left~=math.huge and left>0 and math.ceil(left) or nil
+	if n==self._tickN then return end
+	self._tickN=n
+	local s=n and self._screen:FindFirstChild('Tick')
+	if not (s and s:IsA('Sound')) then return end
+	s.PlaybackSpeed=n%2==0 and 1 or .84
+	s.Volume=n<=5 and .75 or .45
+	s.TimePosition=0;s:Play()
 end
 -- a dead body fades out (all screens), and back in when they stand up again
 function Controller:_Bodies(dt)

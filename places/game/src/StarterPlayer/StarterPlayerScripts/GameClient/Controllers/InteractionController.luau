@@ -293,7 +293,7 @@ function Controller:_Focus(action,amount,dt)
  local task_=OutlineBody.Task[shown]
  if task_ then local look=OutlineBody.Look;look.obj=task_;look.k=k;look.at=os.clock() end
  edge.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
- edge.Adornee=mesh;edge.OutlineTransparency=1-.95*k;edge.Enabled=not task_ and (mesh~=shown or shown.Transparency<.95)
+ edge.Adornee=mesh;edge.OutlineTransparency=1-.95*k;edge.Enabled=not task_ and shown:GetAttribute('EHItemState')=='Dropped' and (mesh~=shown or shown.Transparency<.95) -- (R88, Ryan: 'the only things which should fade in a white outline are keycards when you drop them, not vents')
  b.Active=touch and on;b.Visible=true
 end
 function Controller:_Render()

@@ -131,7 +131,7 @@ return Freeze({
 	Marty={},
 	-- (kept for shared modules that still read them: RadioLine, KnockSignal, MartyGrey)
 	-- (Dec 22 R59) ordinary Marty behind the glass; his stand is 1.45 studs under the booth floor so the window frames his face (the sill hides his legs)
-	Grey={Figure=true,Delay=1.2,Hold=1.4,LineAt=3,Dark=.3,Empty=1.2,End=3,EyesAt=3.2,CompleteAfter=45,
+	Grey={Figure=true,Delay=4.5,Hold=1.4,LineAt=3,Dark=.3,Empty=1.2,End=3,EyesAt=3.2,CompleteAfter=45,
 		-- (R47) his one line, caption only (static from the booth, no radio box)
 		Line={Text="It's open. Go back up to the lift.",Seconds=3.2}},
 	Knock={Gap=.38,Pause=1.1,Sound='rbxassetid://9116642648',Speed=.8,Volume=.5},

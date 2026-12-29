@@ -13,16 +13,12 @@ local Players = game:GetService('Players')
 local M = {}
 M.Lines = {
 	MartyAtLift = {
-		"Man... was that Marty?",
-		"Was that... Marty?",
-		"Tell me that wasn't Marty.",
-		"That looked just like Marty.",
-		"Hold on. That was Marty, right?",
-		"Please say that wasn't Marty.",
-		"Why would Marty do that?",
+		"Tell me that wasn't Marty. Please.", -- (R88, Ryan: this one, always)
 	},
 } :: {[string]: {string}}
 M.Seconds = 4
+-- one line on this screen only
+function M.Mine(words: string) game:GetService('Players').LocalPlayer:SetAttribute('EHCrewLineMine', words) end
 M.MaxWait = 6
 M.MinGap = 8 -- seconds between two lines (server)
 M.CharsPerSecond = 32
@@ -41,13 +37,12 @@ function M.Say(player: Player, key: string): (boolean, string?)
 	if now - lastAt < M.MinGap then return false, 'TooSoon' end
 	local left = {}
 	for _, text in lines do if not used[text] then table.insert(left, text) end end
-	if #left == 0 then return false, 'AllUsed' end
+	if #left == 0 then left = table.clone(lines) end -- (R88) the next crew on this server hears it too
 	local text = left[rng:NextInteger(1, #left)]
 	used[text] = true
 	lastAt = now
 	workspace:SetAttribute('EHCrewLineUser', player.UserId)
 	workspace:SetAttribute('EHCrewLineName', player.DisplayName)
-	workspace:SetAttribute('EHCrewLineHandle', '@' .. player.Name)
 	workspace:SetAttribute('EHCrewLineText', text)
 	workspace:SetAttribute('EHCrewLineAt', now) -- (last: this one starts it)
 	return true
@@ -96,9 +91,10 @@ function M.Start()
 		return x * x * (3 - 2 * x)
 	end
 	local token = 0
-	local function show()
-		local at = workspace:GetAttribute('EHCrewLineAt')
-		local words = workspace:GetAttribute('EHCrewLineText')
+	local own: {at: number, text: string}? = nil
+	local function show(mineOnly: boolean?)
+		local at = if mineOnly and own then own.at else workspace:GetAttribute('EHCrewLineAt')
+		local words = if mineOnly and own then own.text else workspace:GetAttribute('EHCrewLineText')
 		if type(at) ~= 'number' or type(words) ~= 'string' then return end
 		token += 1
 		local mine = token
@@ -107,18 +103,18 @@ function M.Start()
 			if token ~= mine then return end
 		end
 		if workspace:GetServerTimeNow() - at > M.MaxWait then return end
-		speaker.Text = workspace:GetAttribute('EHCrewLineName') or ''
-		handle.Text = workspace:GetAttribute('EHCrewLineHandle') or ''
+		speaker.Text = if mineOnly then player.DisplayName else workspace:GetAttribute('EHCrewLineName') or ''
+		handle.Visible = false -- (R88, Ryan: no @username)
 		line.Text = words
 		line.MaxVisibleGraphemes = 0
-		local shot = Panel.Shot(workspace:GetAttribute('EHCrewLineUser') or 0)
+		local shot = Panel.Shot(if mineOnly then player.UserId else workspace:GetAttribute('EHCrewLineUser') or 0)
 		face.Image = shot or ''
 		face.Visible = shot ~= nil
 		noFace.Visible = shot == nil
 		Panel.Fade(box, 0)
 		gui.Enabled = true
 		Panel.Place(box, basePos)
-		task.spawn(Fit.Fit, box, line, words, baseH, baseTS, 72) -- (72 = the box's 22 px inset + the 50 px name rows)
+		task.spawn(Fit.Fit, box, line, words, baseH, baseTS, 54) -- (54 = the box's 22 px inset + the 32 px name row, as in MartyTalk)
 		local n = utf8.len(words) or #words
 		local start = os.clock()
 		while token == mine do
@@ -139,7 +135,15 @@ function M.Start()
 		end
 		if token == mine then gui.Enabled = false end
 	end
-	workspace:GetAttributeChangedSignal('EHCrewLineAt'):Connect(function() task.spawn(show) end)
+	workspace:GetAttributeChangedSignal('EHCrewLineAt'):Connect(function() task.spawn(show, false) end)
+	-- (R88, Ryan: 'after Marty scares someone while doing a task it should say Marty....? only for the person who experiences that')
+	player:GetAttributeChangedSignal('EHCrewLineMine'):Connect(function()
+		local words = player:GetAttribute('EHCrewLineMine')
+		if type(words) ~= 'string' or words == '' then return end
+		own = {at = workspace:GetServerTimeNow(), text = words}
+		player:SetAttribute('EHCrewLineMine', nil)
+		task.spawn(show, true)
+	end)
 end
 
 return M

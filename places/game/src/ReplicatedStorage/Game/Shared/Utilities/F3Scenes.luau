@@ -38,7 +38,8 @@ RunService.RenderStepped:Connect(function(dt) frameDt = math.min(dt, .1) end)
 local function below() return player:GetAttribute('EHL3InChamber') == true end
 local function stopped(floor, hide)
 	if M.Test then return floor.Parent == nil end
-	return floor.Parent == nil or (hunted(floor) and not below()) or player:GetAttribute('EHCinematic') ~= nil or (player:GetAttribute('EHHiding') ~= nil and not hide) or player:GetAttribute('EHInVent') ~= nil
+	-- (R87) down there you are not safe any more: once he is on his way to the hatch, or on the ladder, everything else makes room for him
+	return floor.Parent == nil or (hunted(floor) and not (below() and not floor:GetAttribute('MF3Below') and not floor:GetAttribute('MF3DownAt'))) or player:GetAttribute('EHCinematic') ~= nil or (player:GetAttribute('EHHiding') ~= nil and not hide) or player:GetAttribute('EHInVent') ~= nil
 		or (player:GetAttribute('EHLifeState') or 'Alive') ~= 'Alive' or player:GetAttribute('EHMartyKillAt') ~= nil
 end
 local rp = RaycastParams.new()
@@ -346,6 +347,7 @@ local LONG = { BW3DosingValve = true, BW3FanPrime = true, BW3F4Wheel = true } --
 ------------------------------------------------------------------ playing them
 local running, lastEnd = nil, -math.huge
 local due
+local Refs87 = require(U.FloorRefs)
 -- scenes with nothing of him to look at, or that make sure of it themselves
 local UNSEEN = { Torch = true, Barrel = true, Locker = true, Valve = true, Friend = true, Door = true, Window = true }
 local ONCE = { Back = true, Slam = true, Plunge = true, Drum = true, Chair = true, Rail = true, Over = true, Swing = true, Ladder = true } -- (the shift's own)
@@ -384,12 +386,13 @@ local function play(floor,id,a,b,debugRun,pre)
 	if running then return false end
 	local token
 	if not debugRun then
-		token=Pace.Begin(floor,id,KEY[id],KEY[id],id=='Window' and 'below' or id=='Door') -- (R81) R.count says how often a scene may come; this used to strike one off for good after a single false start,
+		token=id=='Window' and Pace.Force(floor,id) or Pace.Begin(floor,id,KEY[id],KEY[id],id=='Door') -- (R81) R.count says how often a scene may come; this used to strike one off for good after a single false start,
 		-- the door after the lab too: that is why it sometimes never came -- (the door is owed: it does not wait for the rest to be over)
 		if not token then return false end
 	end
 	local c = pre or new(floor) -- (pre: the one that already found its spot)
 	running = c
+	c.id = id c.began = os.clock()
 	player:SetAttribute('EHF3Scene', id)
 	if type(c.found) == 'table' and typeof(c.found[1]) == 'Vector3' then c.whereAt = c.found[1] end
 	watchHim(c, id)
@@ -538,9 +541,21 @@ local function watch(floor)
 	-- (Dec 27) down in the bypass: the first turn of the wheel, your back to the ladder
 	local turns = floor:GetAttribute('WheelTurns') or 0
 	-- (R86) the ladder a little sooner, as you carry the key across to the wheel; the wheel itself belongs to the window
-	if turns < 1 and not R.seen.Ladder and q.Y < -297 and X.CanLadder({ floor = floor }) then R.seen.Ladder = true queue('Ladder', 14, nil, nil, function() return (floor:GetAttribute('WheelTurns') or 0) < 1 and X.CanLadder({ floor = floor }) end) end
+	local stand = Refs87.Find(floor, 'BypassStand')
+	if turns < 1 and not R.seen.Ladder and q.Y < -297 and not (stand and stand:GetAttribute('EHInstalledItem')) and X.CanLadder({ floor = floor }) then R.seen.Ladder = true queue('Ladder', 14, nil, nil, function() return (floor:GetAttribute('WheelTurns') or 0) < 1 and X.CanLadder({ floor = floor }) end) end
 	local job = player:GetAttribute('EHActiveInteraction')
-	if turns >= 1 and job == 'BW3BypassWheel' and not R.count.Window and not running and not stopped(floor) and X.CanWindow({ floor = floor, off = off }) then play(floor, 'Window') end
+	-- (R87, Ryan: 'the window thing didn't play, that should always come') it used to wait for the second turn and for a moment with nothing else going
+	-- on, and there are only five seconds of that. Now it begins with the first turn, whoever in the crew is turning; whatever is on gives way (the
+	-- ladder one gets to finish first, if it is quick about it); and if the wheel is done before it got its chance, he comes to the glass all the same
+	if not R.count.Window and (R.winTries or 0) < 4 and X.CanWindow({ floor = floor, off = off }) then
+		local on = job == 'BW3BypassWheel' or floor:GetAttribute('BypassOpenAt') ~= nil
+		for _, p in Players:GetPlayers() do if p:GetAttribute('EHActiveInteraction') == 'BW3BypassWheel' then on = true end end
+		if on and not stopped(floor) then
+			R.winAt = R.winAt or os.clock()
+			if not running then R.winTries = (R.winTries or 0) + 1 play(floor, 'Window')
+			elseif running.id ~= 'Window' and (running.id ~= 'Ladder' or os.clock() - R.winAt > 3.5) then running.dead = true end
+		end
+	end
 	if false and LONG[job] and R.job ~= job then queue('Valve', 2, job, nil, function() return player:GetAttribute('EHActiveInteraction') == job end) end
 	R.job = job
 	local t = os.clock()

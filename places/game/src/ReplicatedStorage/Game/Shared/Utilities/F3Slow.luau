@@ -209,6 +209,7 @@ function M.Install(X, H, K)
 	local GLASS, FEET = -156.5, -305.5
 	local WHEEL = 'BW3BypassWheel'
 	local function holding() return game:GetService('Players').LocalPlayer:GetAttribute('EHActiveInteraction') == WHEEL end
+	local function anybody() for _, p in game:GetService('Players'):GetPlayers() do if p:GetAttribute('EHActiveInteraction') == WHEEL then return true end end return false end
 	function X.CanWindow(c)
 		local r = root()
 		if not r then return false end
@@ -243,14 +244,20 @@ function M.Install(X, H, K)
 			if math.floor(phase * 2) ~= math.floor(was * 2) then Noise.Gait(him.at.Position, .75, .95, true, v, false) end
 			light(smooth((10 - math.abs(x)) / 1.8))
 		end
-		walk(0) him:Show()
-		if not run(c, 5, function(_, dt) walk(dt) Pulse.Near('scene', 20, .3) return x * s > 11 end) then return false end
+		local function open() return c.floor:GetAttribute('BypassOpenAt') ~= nil end
+		-- (late, with the wheel already done: he does not stroll past first)
+		if not open() then
+			walk(0) him:Show()
+			if not run(c, 5, function(_, dt) walk(dt) Pulse.Near('scene', 20, .3) return x * s > 11 end) then return false end
+		end
 		him.lamp.Brightness = 0
 		-- nobody. You go back to your wheel; the last turn of it, he is at the glass
-		local turned = c.floor:GetAttribute('WheelTurns') or 0
 		him:Show(false)
-		if not run(c, 14, function(a) return a > .5 and holding() and (c.floor:GetAttribute('WheelTurns') or 0) >= 2 or c.floor:GetAttribute('BypassOpenAt') ~= nil end) then return false end
-		if c.floor:GetAttribute('BypassOpenAt') ~= nil or not holding() then return true end
+		-- (R87) he always comes back: on the last turn, or when the wheel is done, or after a few seconds with nobody at it. A moment is left for you to be
+		-- facing the glass, never more than that
+		if not run(c, 9, function(a) return a > .5 and (open() or anybody() and (c.floor:GetAttribute('WheelTurns') or 0) >= 2) end) then return false end
+		if not X.CanWindow(c) then return true end
+		if not run(c, 2.5, function() return lookingAt(V(0, FEET + 6, GLASS) + c.off, .45) end) then return false end
 		-- (R86, Ryan: 'clear and direct ... have his eyes glowing and have him banging, screaming on it. The point is to be SCARY')
 		-- (Ryan, watching it: 'he shouldn't teleport but run back quickly ... make an animation for that') He comes round the corner at the back of the
 		-- dark, flat out, and hits the pane with both hands. Half a second of nothing but his eyes. Then he screams and beats on it, and it shakes.
