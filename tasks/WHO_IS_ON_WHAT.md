@@ -75,3 +75,4 @@ Format: `area | who (person / agent and PC) | since | what | status`
 - R98 (Dec 29, Ryan): done - lobby art pass (lifts, walls, ceiling, furniture, hoist). See Ryan_Dec29_R98_lobby_art.md
 - R99 (Dec 29, Ryan): done - lobby stripes, clock, lift backs, replica removed. See Ryan_Dec29_R98_lobby_art.md
 - R100 (Dec 29, Ryan): lobby white lines out, new yard outside the windows. See Ryan_Dec29_R98_lobby_art.md
+- R101 (Dec 29, Ryan): Floor 2 rebuilt from zero on Ryan's order (owner). Replaces the PAUSED Floor 2 claim: old `Level2` and `Level2_R50` are in `ServerStorage.BackupR101`, old scripts too. Floor 1 is NOT touched (Ryan has his own idea for it). Notes: tasks/Ryan_Dec29_R101_floor2.md
