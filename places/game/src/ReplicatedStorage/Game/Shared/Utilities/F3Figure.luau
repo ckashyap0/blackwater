@@ -284,7 +284,8 @@ local function swing(b, tip, toward, parentCF, k)
 	local want = CFrame.fromAxisAngle(axis.Unit, ang) * cur.Rotation + cur.Position
 	b.Transform = (parentCF * b.CFrame):Inverse() * want
 end
-function C:Arm(side, at, pole, fingers, k, palm)
+-- roll (R91): the forearm turns with the hand, as a real one does, so the wrist (and the watch on it) is never wrung out
+function C:Arm(side, at, pole, fingers, k, palm, roll)
 	local u, l, h = self.bones[side .. 'UpperArm'], self.bones[side .. 'LowerArm'], self.bones[side .. 'Hand']
 	if not (u and l and h) then return self end
 	k = k or 1
@@ -315,6 +316,12 @@ function C:Arm(side, at, pole, fingers, k, palm)
 			if now.Magnitude > .05 and want.Magnitude > .05 then
 				now, want = now.Unit, want.Unit
 				local ang = math.atan2(now:Cross(want):Dot(ax), now:Dot(want)) * k
+				if roll then
+					local up, low = self:World(side .. 'UpperArm'), self:World(side .. 'LowerArm')
+					local along = hcf.Position - low.Position
+					l.Transform = (up * l.CFrame):Inverse() * (CFrame.fromAxisAngle(along.Unit, ang * roll) * low.Rotation + low.Position)
+					return self:Arm(side, at, pole, fingers, k, palm)
+				end
 				h.Transform = (lcf * h.CFrame):Inverse() * (CFrame.fromAxisAngle(ax, ang) * hcf.Rotation + hcf.Position)
 			end
 		end

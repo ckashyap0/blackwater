@@ -1,8 +1,8 @@
 --!nonstrict
 -- DOWN THE HATCH (R87, Ryan: 'he comes down the ladder and jumps on you, but he actually takes your life'). Client only; every screen plays it from the
 -- server's stamps (Floors.MartyF3:_Down): MF3DownAt, then MF3JumpAt + MF3DownUserId (whoever he is after), or MF3DownBackAt (nobody to be seen).
---   0.00  steel, up at the hatch      .30  hand under hand down the ladder, fast, looking over his shoulder
---   1.30  he lets go and comes at you through the air (.5 s). The shared catch (Utilities.MartyCatch) takes over from there
+--   0.00  steel, up at the hatch      .30  hand under hand down the ladder, rung by rung, looking over his shoulder
+--   2.05  he lets go and comes at you through the air (.5 s). The shared catch (Utilities.MartyCatch) takes over from there
 --   back  he hangs where he is, looks along the room, and climbs out again
 -- The climb and the leap are the ones of the ladder scene (Utilities.F3Abstract). No blood, no flashes.
 local Players = game:GetService('Players')
@@ -17,7 +17,7 @@ local player = Players.LocalPlayer
 local V = Vector3.new
 local smooth = F.Smooth
 local STEEL = 'rbxassetid://9126003568'
-local WAIT, FAST, LET, LEAP = .3, 9.6, 4.6, .5
+local WAIT, FAST, LET, LEAP = .3, 5.2, 4.6, .5 -- (R91) slow enough to see every hand take its rung
 local M = {}
 local now
 local function finish(S)
@@ -86,6 +86,7 @@ local function play(floor, at)
 			local b = clock - jump
 			local u = math.clamp(b / LEAP, 0, 1)
 			once('leap', function()
+				require(U.F3Abstract).OpenHands(him)
 				Noise.Play('Shriek', him:Head().Position, 1.9)
 				Fear.Cue('whoosh', { at = him:Head().Position, vol = 1.5, speed = .9, near = 12, life = 1.2, muffle = false, attack = .06 })
 				if mine then

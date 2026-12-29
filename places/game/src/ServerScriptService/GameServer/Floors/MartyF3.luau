@@ -53,7 +53,7 @@ local GRACE=2                          -- from the drop: fall + unfold, no catch
 local HUNT_MAX=55                      -- the longest chase; then he loses interest (search, then gone)
 local CAMP=20                          -- chasing one player this long: anyone else in view comes first
 local CLOSET_PRE=2.05                -- (Dec 27) = Utilities.F3Closet Pre: the doors, the laugh, the grab; then the catch
-local DOWN_T,JUMP_T=1.3,.5             -- (R87) = Utilities.F3Down: down the hatch ladder, and off it at you
+local DOWN_T,JUMP_T=2.05,.5             -- (R87) = Utilities.F3Down: down the hatch ladder, and off it at you
 local AFK=45                           -- not moved this long (and not working a job): last pick as a target
 local LOST_AFTER=3.5                   -- out of sight this long: the chase becomes a search
 local REACH=4                          -- the catch (flat studs, clear line between bodies)

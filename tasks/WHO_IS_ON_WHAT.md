@@ -67,3 +67,4 @@ Format: `area | who (person / agent and PC) | since | what | status`
 - 2026-12-28 Ryan's agent: R81 Floor 3 scares with consequences, he learns, lift ghost, torch grab, sample shapes, dose screen: DONE, saved, not published (see tasks/Ryan_Dec28_R81_real_scares.md)
 - 2026-12-27 Ryan's agent: R80 Floor 3 smooth walk/jog/run, full catch, he notices you while leaving, gone once all are in the lift, more of the new scares: DONE (see tasks/Ryan_Dec27_R80_movement_and_catch.md)
 - 2026-12-27 Ryan's agent: R79 Floor 3 nine new scares, flicker bug, voice loudness, coins, pipes, hatch ladder: DONE (see tasks/Ryan_Dec27_R79_fresh_scares.md)
+- R91 (Dec 29, Ryan): done - yard/lift hall models, Marty's mouth, hatch climb. See Ryan_Dec29_R91_yard_teeth_ladder.md
