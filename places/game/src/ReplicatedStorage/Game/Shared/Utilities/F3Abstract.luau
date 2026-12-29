@@ -100,7 +100,7 @@ function M.Install(X, H)
 	-- eyes shut. When they open there is only the ladder
 	-- (R91, Ryan: 'visually look like he's grabbing it, very realistic') every hand and foot is on a REAL rung of the ladder mesh and stays shut round it while
 	-- his body goes down past it: right hand with left foot, then left hand with right foot, two rungs at a time. foot0 / hand0 = where a new hold starts, over his feet
-	local LADDER = { gap = 1.2, rung0 = .733, step = .9915, two = 1.983, foot0 = -.05, hand0 = 6.2, down = 5.2, let = 4.6 }
+	local LADDER = { gap = 1.4, rung0 = .733, step = .9915, two = 1.983, foot0 = -.05, hand0 = 6.2, down = 5.2, let = 4.6 }
 	-- off the ladder his hands are open again
 	M.OpenHands = function(him)
 		local skin = him.model:FindFirstChild('Skin')
@@ -132,15 +132,16 @@ function M.Install(X, H)
 		for _, k in { 1, -1 } do
 			local side, leg = k == 1 and 'Right' or 'Left', k == 1 and 'Left' or 'Right'
 			local phase = k == 1 and 0 or .5
+			local sx = -k -- (R92) he faces the ladder (+Z), so his right is -X: before this his arms and legs crossed over
 			-- the foot: the ball of it on the rung, the heel hanging, the knee out to the side
 			local y, off = hold(LADDER.foot0, phase)
 			local toe = math.rad(14 - 26 * off)
 			local sole = CFrame.fromAxisAngle(V(1, 0, 0), -toe) * him:World(leg .. 'Foot').Rotation
-			him:Leg(leg, V(x - .42 * k, y + .34 + .1 * off, z - .47 - .42 * off), V(-.6 * k, .25, .8), sole, 1)
+			him:Leg(leg, V(x - .48 * sx, y + .34 + .1 * off, z - .47 - .36 * off), V(-.75 * sx, .1, .7), sole, 1)
 			-- the hand: the rung lies in the shut fingers, the wrist hangs just under and behind it
 			y, off = hold(LADDER.hand0, phase)
 			local fingers, palm = V(0, .86, .5).Unit, V(0, -.5, .86).Unit
-			him:Arm(side, V(x + .56 * k, y, z - .5 * off) - fingers * .36 - palm * .12, V(.55 * k, -1, -.45), fingers, 1, palm, .8)
+			him:Arm(side, V(x + .56 * sx, y, z - .5 * off) - fingers * .36 - palm * .12, V(.55 * sx, -1, -.45), fingers, 1, palm, .8)
 		end
 		return him
 	end
