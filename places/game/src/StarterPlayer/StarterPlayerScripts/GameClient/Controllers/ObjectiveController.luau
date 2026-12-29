@@ -200,8 +200,8 @@ end
 -- opaque, so the Highlight draws it): reads as a single circle round the outside of the wheel, no spokes or hub
 -- a body made of two pieces that belong in the same line
 local WITH={BW28_RebootConsole__05={'BW28_RebootConsole__04'}}
-local RING={WheelMesh={r=.475,w=.01,z=-.1,n=56,circleZ=0},
-}
+-- (R89, Ryan: the same for Floor 5's first red wheel) no wheel is drawn as a circle any more
+local RING={}
 -- (R78, Dec 27, Ryan: 'the outlines around the wheels, make it like the pixel one like the rest') Floor 3's wheels are drawn by the same
 -- Highlight as everything else now
 local OutlineBody=require(game.ReplicatedStorage.Game.Shared.Utilities.OutlineBody)
@@ -254,7 +254,7 @@ function Controller:_Mark(obj)
  end
  local model=Instance.new('Model');model.Name='Outline_'..obj.Name
  local pairs_={}
- for _,p in require(game.ReplicatedStorage.Game.Shared.Utilities.OutlineBody).Outer(bodyParts(obj)) do -- (Dec 25: the outer part only)
+ for _,p in obj:GetAttribute('OutlineWhole') and bodyParts(obj) or require(game.ReplicatedStorage.Game.Shared.Utilities.OutlineBody).Outer(bodyParts(obj)) do -- (Dec 25: the outer part only)
   local c,off=standIn(p,obj)
   if c then c.Parent=model;table.insert(pairs_,{src=p,copy=c,cf=p.CFrame,off=off}) end
  end

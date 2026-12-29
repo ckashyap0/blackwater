@@ -29,7 +29,7 @@ local PACK_LIMIT=40    -- seconds a stage waits for its surfaces before moving o
 -- (Dec 23, Ryan: 'I saw grey textures for a few seconds, this should never happen') see _FloorReady / _Fallback
 local IMAGE_TRIES=2    -- a loose picture that is refused stays refused: never hold a place up for it
 local READY_LIMIT=18   -- seconds a floor may keep the lift doors shut (the server's own limit is FloorReadyGate.LIMIT)
-local NEXT_AFTER=3     -- seconds after a floor is ready before the one below starts loading
+local NEXT_AFTER=.75 -- start the next room while current textures finish
 function Controller.new(player)return setmetatable({Name='AssetWarmupController',Dependencies={},_player=player,_seen={},_warmed=setmetatable({},{__mode='k'}),_stage={},_queue={},_live={},_stood={},_meshes={},_alive=true},Controller)end
 function Controller:Init()self._scope=Scope.new()end
 -- everything that is not a mesh or a surface: sounds, particles, beams, old-style meshes, decals, images
@@ -38,7 +38,7 @@ local PROPS={
  SpecialMesh={'MeshId','TextureId'},ImageLabel={'Image'},ImageButton={'Image'},ParticleEmitter={'Texture'},
  Beam={'Texture'},Trail={'Texture'},Sound={'SoundId'},
 }
-function Controller:_Collect(root,list)
+function Controller:_Collect(root,list,onlyRoot)
  local function take(inst)
   local p=PROPS[inst.ClassName];if not p then return end
   for _,k in p do
@@ -49,6 +49,7 @@ function Controller:_Collect(root,list)
   end
  end
  take(root)
+ if onlyRoot then return end
  for _,d in root:GetDescendants()do take(d) end
 end
 local function status(id)local ok,s=pcall(function()return ContentProvider:GetAssetFetchStatus(id)end);return ok and s or nil end
@@ -148,6 +149,39 @@ function Controller:_Pages(folder)
   conn:Disconnect();drop()
  end
 end
+-- (R89, Ryan: 'the fix wires model took a bit to load, make sure the player doesn't experience this ever') a surface is only fetched, and only at
+-- the size it needs, once it is big enough on screen: the tiny copies under the ground are never big enough, so a machine's surface could still
+-- arrive while you walked up to it. Every one of them is drawn for a moment at a proper size in a picture over the screen that is 99.7% see-through
+-- (measured: it loads the same ones as holding them up to the camera). all=true: the ones that are already here too, so they are fresh in memory
+local QUIET_PAGE,QUIET_TIME=48,.9
+function Controller:_ShowQuietly(name,all)
+ local src=ReplicatedStorage:FindFirstChild('BW_WarmHolders');src=src and src:FindFirstChild(name)
+ local pg=self._player:FindFirstChild('PlayerGui')
+ if not src or not pg then return end
+ while self._quiet and self._alive do task.wait(.1) end
+ self._quiet=true
+ local want={}
+ for _,h in src:GetChildren()do local p=h:GetAttribute('P');if p and (all or status(p)~=Enum.AssetFetchStatus.Success) then table.insert(want,h) end end
+ table.sort(want,function(a,b)return (a:GetAttribute('D') or 1e6)<(b:GetAttribute('D') or 1e6) end)
+ local gui=Instance.new('ScreenGui');gui.Name='BW_WarmView';gui.IgnoreGuiInset=true;gui.ResetOnSpawn=false;gui.DisplayOrder=-100
+ local view=Instance.new('ViewportFrame');view.Size=UDim2.fromScale(1,1);view.BackgroundTransparency=1;view.ImageTransparency=.997;view.Active=false;view.Parent=gui
+ local cam=Instance.new('Camera');cam.CFrame=CFrame.identity;cam.Parent=view;view.CurrentCamera=cam
+ gui.Parent=pg
+ pcall(function()
+  for i=1,#want,QUIET_PAGE do
+   if not self._alive then break end
+   local page={}
+   for j=i,math.min(i+QUIET_PAGE-1,#want)do
+    local k=j-i;local c=want[j]:Clone();local s=c.Size;c.Size=s*(.9/math.max(s.X,s.Y,s.Z))
+    c.CFrame=CFrame.new((k%8-3.5)*1.05,k//8-2.5,-7)*CFrame.Angles(.5,.6,0);c.Parent=view;table.insert(page,c)
+    if k%16==15 then task.wait() end
+   end
+   task.wait(QUIET_TIME)
+   for _,c in page do c:Destroy() end
+  end
+ end)
+ gui:Destroy();self._quiet=false
+end
 function Controller:_RunStage(name)
  local t0=os.clock()
  local ok,M=pcall(require,ReplicatedStorage.Game.Shared.Config.FloorPackManifest)
@@ -164,7 +198,7 @@ function Controller:_RunStage(name)
  -- falls back to the four maps for it). Studio can give a surface a new pack after the list was made, so an id nothing
  -- asks for must not hold the game up: once downloads have been quiet for QUIET seconds the stage is done
  local again,arrived={},0
- task.spawn(function()task.wait(.5);self:_ShowPages(folder) end)
+ task.spawn(function()task.wait(.5);self:_ShowPages(folder);self:_ShowQuietly(name) end)
  local quiet,lastSum=os.clock(),''
  while self._alive and folder and folder.Parent and os.clock()-t0<PACK_LIMIT do
   local waiting,none=0,0;arrived=0
@@ -234,11 +268,18 @@ end
 function Controller:_FloorReady(c)
  local name=c.Name;local t0=os.clock()
  self:_Ask(name,true)
+ -- (R89) once more behind the closed doors, everything on the floor, the nearest first
+ local shown=false
+ task.spawn(function()pcall(self._ShowQuietly,self,name,true);shown=true end)
+ local settledAt
  while self._alive and c.Parent and c:GetAttribute('EncounterId')==nil and os.clock()-t0<60 do task.wait(.1) end
  local t=os.clock();local calm=0
  while self._alive and c.Parent and os.clock()-t<READY_LIMIT and calm<3 do
   local stood=self._stood[name]
-  local ok=self._meshes[name] and stood and os.clock()-stood>1.5 and self:_Loading(name)==0
+  local clear=shown and self._meshes[name] and stood and os.clock()-stood>1.5 and self:_Loading(name)==0
+  settledAt=clear and (settledAt or os.clock()) or nil
+  -- Don't let an unrelated image retry hold the lift after meshes and active surfaces settle.
+  local ok=clear and (self._stage[name]=='done' or os.clock()-settledAt>=.65)
   calm=ok and calm+1 or 0
   task.wait(.2)
  end
@@ -295,21 +336,44 @@ function Controller:Start()
  local function arrived(env,c)
   local n=tonumber(string.match(c.Name,'^Level(%d)'))
   if n and not env:FindFirstChild('SurfaceYard') then
-   task.spawn(function()
-    self:_FloorReady(c);task.wait(NEXT_AFTER)
-    if n>1 and self._alive then self:_Ask('Level'..(n-1)) end
-   end)
+   task.spawn(function()self:_FloorReady(c) end)
+   if n>1 then task.spawn(function()
+    local start=os.clock()
+    while self._alive and c.Parent and not self._meshes[c.Name] and os.clock()-start<READY_LIMIT do task.wait(.25) end
+    task.wait(NEXT_AFTER)
+    if self._alive and c.Parent then self:_Ask('Level'..(n-1)) end
+   end) end
   elseif c.Name=='SurfaceYard' then
    task.spawn(function()while self._alive and self._stage.SurfaceYard~='done' do task.wait(.1) end;if c.Parent then pcall(self._Fallback,self,'SurfaceYard',c) end end)
   end
   -- (its meshes and surfaces first, then the sounds and the rest)
   task.spawn(function()
-   local t=os.clock();while self._alive and self._stage[c.Name]~='done' and os.clock()-t<20 do task.wait(.25) end
+   local t=os.clock();while self._alive and not self._meshes[c.Name] and os.clock()-t<8 do task.wait(.25) end
    if self._alive and c.Parent then self:_Warm(c) end
   end)
   -- (a floor arrives in pieces while it streams in: look it over again once it has settled, and then the tiny
   -- copies have done their job)
-  task.delay(24,function()if self._alive and c.Parent then self._warmed[c]=nil;self:_Warm(c) end end)
+  -- Late arrivals are collected in short batches, including streamed-in models after the initial pass.
+  local pending,queued={},false
+  local connection
+  connection=c.DescendantAdded:Connect(function(x)
+   if not self._alive or not PROPS[x.ClassName] then return end
+   table.insert(pending,x)
+   if queued then return end
+   queued=true
+   task.delay(.45,function()
+    queued=false
+    local batch=pending;pending={}
+    if not self._alive or not c.Parent then return end
+    local todo={}
+    for _,x in batch do
+     if x.Parent and x:IsDescendantOf(c) then self:_Collect(x,todo,true) end
+    end
+    if #todo>0 then self:_Fetch(todo,2,BATCH,2) end
+   end)
+  end)
+  self._scope:Add(connection)
+  task.delay(5,function()if self._alive and c.Parent then self._warmed[c]=nil;self:_Warm(c) end end)
   task.delay(15,function()
    local name=c.Name
    while self._alive and self._live[name] and self._stage[name]~='done' do task.wait(1) end

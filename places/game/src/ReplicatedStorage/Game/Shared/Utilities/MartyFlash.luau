@@ -68,8 +68,6 @@ end
 
 local function finish(a)
 	if a.conn then a.conn:Disconnect() end
-	if a.him then pcall(a.him.Destroy, a.him) end
-	if a.lamp then a.lamp:Destroy() end
 	if a.cc then pcall(function() a.cc:Destroy() end) end
 	if a.model and a.model.Parent then a.model:Destroy() end
 	active = nil
@@ -144,125 +142,6 @@ local function playReal(a, cam)
 	end)
 end
 
------------------------------------------------------------------- (R88) THE RIDE
--- (Ryan: 'make his scare MUCH scarier for the elevator ride to floor 4, especially after the new vfx you learned ... the sounds can be better, make it
--- fit the game') on this screen only; your own view is never taken.
---   0.00  the motor sinks away. Somebody breathes out, close
---   0.45  the dark in the corner thickens (Utilities.MartyGlitchFx: our own smoke) and he is standing in it, head down on one side
---   1.70  his head comes up at you, all by itself. Joints. He smiles. Nothing else moves, and there is no sound at all
---   2.55  the lamp drops out for a quarter of a second
---   2.80  he is in your face, screaming, both hands either side of your head
---   3.60  the dark takes him in one gulp. An empty lift, the motor comes back, and one breath more, behind you
--- The light goes down twice in 3.6 s. No blood, no white flash.
-local RIDE = {form = .45, up = 1.7, drop = 2.55, face = 2.8, gone = 3.6, stop = 5}
-function M.Ride(cabin, cam, head, p)
-	local U = script.Parent
-	local F = require(U.F3Figure)
-	local Noise, Fear, Pulse = require(U.MartyNoise), require(U.MartyFear), require(U.FearPulse)
-	local GFX, SetFX = require(U.MartyGlitchFx), require(U.SetPieceFX)
-	local V = Vector3.new
-	local smooth, smoother = F.Smooth, F.Smoother
-	local him = F.New('S1')
-	if not him then return false end
-	him.noLive = true
-	local lamp = Instance.new('Part') lamp.Name = 'F3SceneLight' lamp.Anchored = true lamp.CanCollide = false lamp.CanQuery = false lamp.CanTouch = false lamp.Transparency = 1 lamp.Size = V(.1, .1, .1)
-	local l = Instance.new('PointLight') l.Color = Color3.fromRGB(214, 220, 214) l.Range = 7 l.Brightness = 0 l.Shadows = false l.Parent = lamp
-	lamp.Parent = workspace
-	local a = {model = him.model, him = him, lamp = lamp, cc = exposure(cam), t0 = os.clock()}
-	active = a
-	local rig = {model = him.model, bones = him.bones, axes = him.a.axes, k = 1}
-	local parts = {}
-	for _, d in him.model:GetDescendants() do if d:IsA('BasePart') and d.Name ~= 'RootPart' then table.insert(parts, d) end end
-	local function body(k) for _, q in parts do q.LocalTransparencyModifier = 1 - k end end
-	local fired = {}
-	local function once(k, t, at, fn) if t >= at and not fired[k] then fired[k] = true fn() end end
-	local still = Players.LocalPlayer:GetAttribute('EHReduceMotion') == true
-	local floor = cabin:FindFirstChild('Floor', true)
-	local function eyePos() return cam.CFrame.Position end
-	local function facing(from) local d = (eyePos() - from) * V(1, 0, 1) return d.Magnitude > .1 and d.Unit or V(0, 0, 1) end
-	local function cc(b, c, s) if a.cc.Parent then a.cc.Brightness = b a.cc.Contrast = c a.cc.Saturation = s end end
-	Fear.Duck(4.2, .03)
-	local spotAt, faceDir = nil, nil
-	a.conn = RunService.RenderStepped:Connect(function()
-		if active ~= a then return end
-		local ok, err = pcall(function()
-			local t = os.clock() - a.t0
-			local ear = (cam.CFrame * CFrame.new(-1.6, .1, .9)).Position
-			once('air', t, .05, function() Noise.Play('Breath', ear, 1.1, .8) end)
-			if t < RIDE.drop then
-				local s = smooth(t / 1.1)
-				cc(-.27 * s, .14 * s, -.35 * s)
-			end
-			if t >= RIDE.form and t < RIDE.drop then
-				local up = smoother((t - RIDE.up) / .16)
-				-- he is only put into a pose while the smoke is not busy with his bones
-				if not fired.form or t > RIDE.form + .85 then
-					him:Pose('S1'):Place(CFrame.lookAlong(p, facing(p)))
-					him:Turn('UpperTorso', 'X', -9 + 5 * up)
-					him:Turn('Head', 'X', -38 * (1 - up)):Look(eyePos(), up, 70, 26 * up)
-					him:Face({grin = 1.1 * smooth((t - RIDE.up - .12) / .3), stare = up}, 1)
-				end
-				once('form', t, RIDE.form, function()
-					him:Show()
-					body(0)
-					pcall(GFX.Appear, rig, {gather = .5, unfold = .12, len = .95, setAlpha = body, quiet = true})
-					Noise.Play('Groan', p + V(0, 5, 0), 1.3, .8)
-				end)
-				once('neck', t, RIDE.up, function() Noise.Play('Joints', him:Head().Position, 1.9, .9) end)
-				once('hush', t, RIDE.up + .25, function() Noise.Play('Inhale', him:Head().Position, 1.2, .85) end)
-				local h = him:Head().Position
-				lamp.CFrame = CFrame.new(h + facing(p) * 1.8 + V(.8, -.7, 0))
-				l.Brightness = .5 * smooth((t - RIDE.form - .7) / .5) + .5 * up
-			elseif t >= RIDE.drop and t < RIDE.face then
-				once('dark', t, RIDE.drop, function() body(0) l.Brightness = 0 Noise.Play('Knock', p + V(0, 6, 0), 1.6, .7) end)
-				cc(-.82, .1, -.3)
-			elseif t >= RIDE.face and t < RIDE.gone then
-				local u = t - RIDE.face
-				once('face', t, RIDE.face, function()
-					local look = cam.CFrame.LookVector * V(1, 0, 1)
-					faceDir = look.Magnitude > .1 and look.Unit or V(0, 0, -1)
-					body(1)
-					Noise.Hit(nil, 1, 'face') Noise.Scream(nil, .8)
-					Pulse.Kick(1.3)
-					if not still then SetFX.Shake(.9, .7) end
-				end)
-				cc(-.03, .2, 0) -- (the scare's own hit already takes the colour down: more on top of it turned his skin blue and his shirt brown)
-				-- in front of your eyes, wherever they are, and never through the wall behind him
-				local eye = eyePos()
-				local far = 2.5 - .75 * smoother(u / .16) - .25 * smooth(u / .8)
-				local at = eye + faceDir * far + V(0, -.12, 0)
-				if floor and floor:IsA('BasePart') then
-					local q = floor.CFrame:PointToObjectSpace(at)
-					at = floor.CFrame:PointToWorldSpace(V(math.clamp(q.X, -floor.Size.X / 2 + .7, floor.Size.X / 2 - .7), q.Y, math.clamp(q.Z, -floor.Size.Z / 2 + .7, floor.Size.Z / 2 - .7)))
-				end
-				local j = still and 0 or .035
-				at += V(math.noise(t * 19, 1), math.noise(t * 19, 2), math.noise(t * 19, 3)) * j * 2
-				local d = facing(at)
-				him:Pose('S3'):PlaceHead(at, CFrame.lookAlong(Vector3.zero, d) * CFrame.Angles(math.rad(-20), 0, 0))
-				local side = CFrame.lookAlong(Vector3.zero, -d).RightVector
-				for _, k in {1, -1} do
-					him:Arm(k == 1 and 'Right' or 'Left', eye - d * (.35 + .5 * (1 - smooth(u / .14))) + side * (-1.05 * k) + V(0, -.35, 0), V(0, -1, 0) - side * (.5 * k), (d + V(0, .5, 0)).Unit, 1, side * k)
-				end
-				him:Look(eye, 1, 60, 9 * math.noise(t * 7, 5)):Face({roar = 1.05, stare = 1}, smooth(u / .07))
-				lamp.CFrame = CFrame.new(at + d * 1.15 + V(.5, -.75, 0)) l.Brightness = 1.7 l.Range = 6
-			elseif t >= RIDE.gone then
-				once('gone', t, RIDE.gone, function()
-					l.Brightness = 0
-					pcall(GFX.Vanish, rig, {len = .2, setAlpha = body, quiet = true})
-					Noise.Play('Gone', him:Head().Position, 1.8)
-				end)
-				if t > RIDE.gone + .24 then body(0) end
-				once('after', t, RIDE.gone + .75, function() Noise.Play('Breath', (cam.CFrame * CFrame.new(1.5, .1, 1.1)).Position, .9, .7) end)
-				local s = 1 - smooth((t - RIDE.gone - .45) / .9)
-				cc(-.5 * s, .12 * s, -.15 * s)
-				if t >= RIDE.stop then finish(a) end
-			end
-		end)
-		if not ok then warn('[ElevatorHorror] lift scare: ' .. tostring(err)) finish(a) end
-	end)
-	return true
-end
-
 function M.Showing() return active ~= nil end
 
 function M.Step()
@@ -290,9 +169,6 @@ function M.Play(cabin)
 	end
 	local p = spot(cabin, cam, head.Position); if not p then return end
 	local feet = CFrame.lookAt(p, Vector3.new(head.Position.X, p.Y, head.Position.Z))
-	local okN, on = pcall(M.Ride, cabin, cam, head, p)
-	if not okN then warn('[ElevatorHorror] lift scare: ' .. tostring(on)) if active then finish(active) end end
-	if okN and on then return end
 	if not sets then sets, order, fps = Rig.GlitchSets() end
 	local a = Rig.Build(feet, sets); if not a then return end
 	if REALISM then playReal(a, cam); return end

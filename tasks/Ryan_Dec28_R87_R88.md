@@ -26,3 +26,11 @@ Studio only: `L5:Stage=n`, `L5:Power` in ElevatorDebug.
 
 ## Not checked
 Real 4 player game, phone, console, the sounds by ear, a full run without debug skips.
+
+# R89 (same night, Game place only, saved, not published)
+- `MartyFlash` is the old lift scare again (Ryan preferred it). The R88 one is in git history (e9421f3).
+- The crew car has the attribute `OutlineWhole`: one line round all of it. Floor 5's first wheel uses the normal outline, not the circle.
+- Floor 4: the 16 side signs (`RoomBlade_*`, `BW5_BladeSign`) are in `ServerStorage.BackupR89`. The plates over the doors stay.
+- Late surfaces: `AssetWarmupController:_ShowQuietly` draws every surface of a floor at a proper size in a 99.7% see-through ViewportFrame, once while the floor above is played and once behind the closed lift doors. The doors wait for it (about 6 s of a 10 s ride).
+- `ArtTools.WarmHolders.Build()` was run again: 47 Floor 3 meshes were missing from the list. **Run it after every art change.**
+- The generated `Config/FloorPackManifest` in Studio is newer than the copy in git. Pull it from Studio, do not push the git copy over it.
