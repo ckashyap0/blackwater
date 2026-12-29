@@ -16,10 +16,10 @@ local Freeze=require(script.Parent.Parent.Utilities.TableUtil).DeepFreeze
 return Freeze({
 	Store="EHTokensV1",
 	Tokens={
-		{Id="Scare",Name="Spook Token",Attr="EHScareTokens",ProductId=3731064291,OnSale=true,Price=25,Amount=1,Model="JumpscareToken",Accent="16C454",
+		{Id="Scare",Name="Spook Token",Attr="EHScareTokens",ProductId=3731064291,OnSale=true,Price=15,Amount=1,Model="JumpscareToken",Accent="16C454",
 			Reach=12,Rest=20, -- (R93) lobby: how near you stand; seconds one player is left alone after a scare
 			Description="Jumpscare another player: walk up to them in the lobby, or scare a teammate during a run."},
-		{Id="Life",Name="Extra Life Token",Attr="EHLifeTokens",ProductId=3731064377,OnSale=true,Price=49,Amount=1,Model="LifeToken",Accent="CD3E48",
+		{Id="Life",Name="Extra Life Token",Attr="EHLifeTokens",ProductId=3731064377,OnSale=true,Price=35,Amount=1,Model="LifeToken",Accent="CD3E48",
 			Description="One extra life: press REVIVE after you die to come back."},
 	},
 	-- the VIP gamepass comes with one Spook Token (given once, the first time a VIP owner joins)

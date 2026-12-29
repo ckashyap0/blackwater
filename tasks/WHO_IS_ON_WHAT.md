@@ -69,3 +69,4 @@ Format: `area | who (person / agent and PC) | since | what | status`
 - 2026-12-27 Ryan's agent: R79 Floor 3 nine new scares, flicker bug, voice loudness, coins, pipes, hatch ladder: DONE (see tasks/Ryan_Dec27_R79_fresh_scares.md)
 - R91 (Dec 29, Ryan): done - yard/lift hall models, Marty's mouth, hatch climb. See Ryan_Dec29_R91_yard_teeth_ladder.md
 - R93-R94 (Dec 29, Ryan): done - scare token on players (lobby + watching), revive coin. Floor 2 plan only: tasks/Ryan_Floor2_plan.md, waits for Ryan and Chinmay
+- R95 (Dec 29, Ryan): done - FEATURED shop tab, 30-day rewards, new offer card after 2 runs. See Ryan_Dec29_R95_daily_shop_offer.md
