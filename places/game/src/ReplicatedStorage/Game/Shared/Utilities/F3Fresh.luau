@@ -1,7 +1,7 @@
 --!nonstrict
 -- R79 (Dec 27, Ryan: 'MORE uniqueness in his scares, they all look like hard coded slop'). Nine that answer what YOU do. None of them is a clip that
 -- runs past you: each one watches where you look, how you walk and when you stop. Each plays once a run. Installed into Utilities.F3Scenes.
---   Drum    a drum is behind you. It only moves while you are not looking at it. He is in it
+--   Drum    (R86) a waste can that has always stood there. The lid rattles, he comes up under it, smiles, and goes back down
 --   Chair   an office chair rolls out of the dark, turning. He sits in it. All of him turns but his face
 --   Torch   (R81) a hand closes on your torch and it is pulled out of yours. He holds it under his own chin. Then you may have it back
 --   Echo    your own steps, and one more every time you stop. Turn round: he is there, caught in the middle of a step (R82)
@@ -99,109 +99,87 @@ function M.Install(X, H, K)
 	local function speed() local r = root() return r and flat(r.AssemblyLinearVelocity).Magnitude or 0 end
 
 	------------------------------------------------------------------ DRUM
-	local function backSpot()
-		local p = here()
-		if not p then return nil end
-		local d = unit(cam().CFrame.LookVector)
-		for _, far in { 17, 21, 13 } do for _, deg in { 180, 160, -160, 140, -140 } do
-			local g = Gone.Clear(p + dirAt(d, deg) * far, p.Y, true)
-			if g and not onScreen(g + V(0, 1.5, 0), .1) then return g end
-		end end
-		return nil
-	end
-	function X.CanDrum(c) c.found = backSpot() return c.found ~= nil end
-	function X.Drum(c)
-		local at = c.found or backSpot()
-		if not at then return false end
-		local q = copy(c, 'BW5_OilDrum')
-		if not q then return false end
-		local tall, R = q.Size.Y, math.max(q.Size.X, q.Size.Z) / 2
-		local yaw = math.random() * 6
-		local function stand(p, lean) q.CFrame = CFrame.new(p + V(0, tall / 2, 0)) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(math.rad(lean or 0), 0, 0) end
-		stand(at) q.Parent = workspace
-		GFX.Puff(at + V(0, tall / 2, 0), .7) Fear.Cue('whomp', { at = at, vol = .8, speed = .62, exact = true, near = 8, far = 70, life = .9, fadeAfter = .25, fadeTime = .2 }) -- (behind you, something has just arrived)
-		local function top() return at + V(0, tall, 0) end
-		local function seen() return onScreen(top(), 0) and sees(eye(), top() + V(0, .2, 0)) end
-		local moves, unseen, looked = 0, 0, 0
-		local step = nil
-		local ok = run(c, 21, function(_, dt)
-			local me = flat(eye())
-			local gap = flat(at) - me
-			local s = seen()
-			if s and lookingAt(top(), .9) then looked += dt else looked = 0 end
-			if step then
-				-- it does not stop because you turned round. It stops because it is where it wants to be, and it is quick
-				step.a += dt
-				local u = math.min(1, step.a / step.T)
-				at = step.from:Lerp(step.to, smooth(u)) yaw += dt * step.spin
-				stand(at, 5 * math.sin(u * math.pi * 3) * (1 - u))
-				if u >= 1 or s then step = nil stand(at) end
-			elseif not s then
-				unseen += dt
-				if unseen > .55 + moves * .15 and gap.Magnitude > 6.5 then
-					unseen = 0
-					local want = at - gap.Unit * math.min(4.6, gap.Magnitude - 5.6)
-					local g = Gone.Clear(want, at.Y, false)
-					if g then
-						moves += 1
-						step = { from = at, to = g, a = 0, T = .7, spin = 1.6 * coin() }
-						Noise.Drag(top(), 1.15, .8) metal(at, .55, .55, 11)
-					end
+	-- (R86, Ryan: 'design a trash can that stays there, like he just appears; don't have the black smoke, just have him go back down') The cans are
+	-- props of the floor now (tag F3WasteCan, Level3.R86.WasteCans). Nothing arrives and nothing follows you: it has stood there the whole time.
+	-- The lid rattles until you look. It comes up on top of his head. He smiles. He goes back down, and it is a waste can.
+	local CS = game:GetService('CollectionService')
+	local function binSpot(c)
+		local best, score = nil, 0
+		local look = unit(cam().CFrame.LookVector)
+		for _, m in CS:GetTagged('F3WasteCan') do
+			local q = m:IsDescendantOf(c.floor) and m:FindFirstChild('WasteCanBody')
+			if q then
+				local top = q.Position + V(0, q.Size.Y / 2, 0)
+				local d = top - eye()
+				if d.Magnitude > 7 and d.Magnitude < 27 and math.abs(d.Y) < 6 then
+					local k = look:Dot(d.Unit) - d.Magnitude * .006
+					if look:Dot(d.Unit) > .8 and k > score and sees(eye(), top + V(0, .9, 0)) then best, score = m, k end
 				end
-			else unseen = 0 end
-			Pulse.Near('scene', gap.Magnitude * 1.6, .3)
-			return moves >= 1 and looked > .45 and gap.Magnitude < 13 or moves >= 2 and looked > .7
-		end)
-		if not ok then return false end
-		if looked <= 0 then return true end -- (you never looked back at it. It is not there when you do)
-		-- the lid comes up by the width of a hand
+			end
+		end
+		return best
+	end
+	function X.CanDrum(c) c.found = binSpot(c) return c.found ~= nil end
+	function X.Drum(c)
+		local m = c.found or binSpot(c)
+		local q, lid = m and m:FindFirstChild('WasteCanBody'), m and m:FindFirstChild('WasteCanLid')
+		if not q or not lid then return false end
+		local rest = lid.CFrame
+		c.undo = function() lid.CFrame = rest end
+		local top = q.Position + V(0, q.Size.Y / 2, 0)
+		local R = .84
+		c.mark = top + V(0, .5, 0)
+		local function rattle(k, t) lid.CFrame = rest * CFrame.new(0, .05 * k * math.abs(math.sin(t * 31)), 0) * CFrame.Angles(math.rad(3.4 * k) * math.sin(t * 31), 0, math.rad(2.6 * k) * math.sin(t * 27 + 1)) end
+		-- it wants to be looked at
+		local seen, nextAt, shake = 0, 0, -9
+		if not run(c, 9, function(a, dt)
+			if a > nextAt then nextAt = a + 1.5 + math.random() * .5 shake = a metal(top, 1, 1.5, 17) end
+			local k = math.clamp(1 - (a - shake) / .42, 0, 1)
+			rattle(k, a)
+			if lookingAt(top, .93) and sees(eye(), top + V(0, .9, 0)) then seen += dt end
+			return seen > .4 and k <= 0
+		end) then return false end
+		lid.CFrame = rest
+		if seen <= .2 then return true end
 		local him = c:man('S1')
 		if not him then return false end
 		him.lamp.Range = 7 him.lamp.Brightness = 0 him.noLive = true -- (the lid lies on his head)
-		local lid = Instance.new('Part')
-		lid.Shape = Enum.PartType.Cylinder lid.Size = V(.13, R * 1.9, R * 1.9) lid.Color = Color3.fromRGB(38, 46, 58) lid.Material = Enum.Material.CorrodedMetal
-		lid.Anchored = true lid.CanCollide = false lid.CanQuery = false lid.CanTouch = false
-		table.insert(c.made, lid)
 		for _, d in him.model:GetDescendants() do if d:IsA('BasePart') and BODY[d.Name] then d.Transparency = 1 end end
-		local to = unit(flat(eye() - at))
-		-- (R82, Ryan: 'above his head, not colliding') the lid lies on the top of his head and goes where his head goes, over it and never in it
-		local UPTO = M.Crown + .08 -- (only his head and the top of his neck are ever over the rim)
-		-- and under the lid there is a hole, not a second lid: nothing but black, and him coming up out of it
-		local hole = Instance.new('Part')
-		hole.Shape = Enum.PartType.Cylinder hole.Size = V(.12, R * 1.84, R * 1.84) hole.Color = Color3.new() hole.Material = Enum.Material.SmoothPlastic
+		local to = unit(flat(eye() - top))
+		local UPTO = M.Crown + .1 -- (only his head and the top of his neck are ever over the rim)
+		local hole = Instance.new('Part') -- nothing to see down there
+		hole.Shape = Enum.PartType.Cylinder hole.Size = V(.08, R * 2, R * 2) hole.Color = Color3.new() hole.Material = Enum.Material.SmoothPlastic
 		hole.Anchored = true hole.CanCollide = false hole.CanQuery = false hole.CanTouch = false hole.CastShadow = false
-		hole.CFrame = CFrame.new(top() - V(0, .03, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		hole.CFrame = CFrame.new(top - V(0, .2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
 		table.insert(c.made, hole)
+		local sit = rest.Position - top -- the middle of the lid over the rim, shut
 		local function rise(k, tilt)
-			local head = top() + V(0, -M.Crown - .06 + UPTO * k, 0)
+			local head = top + V(0, -M.Crown - .06 + UPTO * k, 0)
 			him:Pose('S1'):PlaceHead(head, rotOf(to)):Look(eye(), 1, 60, tilt)
 			local h = him:Head()
 			local up = UP:Lerp(h.UpVector.Y > .3 and h.UpVector or UP, math.min(1, k * 1.2)).Unit
-			local r = to:Cross(up).Unit
-			lid.CFrame = CFrame.fromMatrix(h.Position + up * (M.Crown + .07), r, up) * CFrame.Angles(0, 0, math.pi / 2)
-			him.light.CFrame = CFrame.new(head + to * 2.1 + V(0, .1, 0)) him.lamp.Brightness = .6 * smooth(k * 1.4)
+			-- the lid lies on his hair and goes where it goes; it never sinks below the rim
+			local at = h.Position + up * (M.Crown - .03)
+			local lift = math.max(at.Y, rest.Position.Y)
+			at = V(at.X, lift, at.Z)
+			local on = smooth((lift - rest.Position.Y) / .25)
+			lid.CFrame = CFrame.new((top + sit):Lerp(at, on)) * CFrame.identity:Lerp(CFrame.fromMatrix(Vector3.zero, up:Cross(V(0, 0, 1)).Unit, up), on) * rest.Rotation
+			him.light.CFrame = CFrame.new(head + to * 2.1 + V(0, .25, 0)) him.lamp.Brightness = .5 * smooth(k * 1.4)
 		end
-		rise(0, 0) lid.Parent = workspace hole.Parent = workspace him:Show()
-		metal(top(), .5, 1.25, 11)
+		rise(0, 0) hole.Parent = workspace him:Show()
+		metal(top, .7, 1.15, 13)
 		-- first only his eyes, over the edge. They stay there. Then the rest of the face, and it is smiling already
-		if not run(c, .6, function(a) rise(.5 * smoother(a / .6), 0) him:Face({ stare = 1, grin = 1 }, 1) return false end) then return false end
-		if not run(c, .55, function() rise(.5, 0) him:Face({ stare = 1, grin = 1 }, 1) return false end) then return false end
+		if not run(c, .55, function(a) rise(.52 * smoother(a / .5), 0) him:Face({ stare = 1, grin = 1 }, 1) return false end) then return false end
+		if not run(c, .6, function() rise(.52, 0) him:Face({ stare = 1, grin = 1 }, 1) return false end) then return false end
 		jolt(.8)
-		if not run(c, 1.15, function(a) rise(.5 + .5 * smoother(a / .3), 13 * smooth((a - .3) / .6)) him:Face({ stare = 1, grin = 1 + .2 * smooth((a - .3) / .6) }, 1) return false end) then return false end
-		if not run(c, .1, function(a) rise(1 - a / .1, 13 * (1 - a / .1)) return false end) then return false end
+		if not run(c, 1.5, function(a) rise(.52 + .48 * smoother(a / .32), 14 * smooth((a - .35) / .7)) him:Face({ stare = 1, grin = 1 + .2 * smooth((a - .3) / .6) }, 1) Pulse.Near('scene', 12, .3) return false end) then return false end
+		-- and back down, looking at you the whole way
+		if not run(c, .5, function(a) local u = smoother(a / .48) rise(1 - u, 14 * (1 - u)) him:Face({ stare = 1, grin = 1.2 }, 1) return false end) then return false end
 		c:gone(him, true) hole.Parent = nil
-		metal(top(), 1.1, .8, 14) jolt(.5)
-		-- it is only a drum again. For as long as it takes to think that
-		if not c:wait(.42) then return false end
-		local size, lsize, mid = q.Size, lid.Size, at + V(0, tall / 2, 0)
-		local qr, lr, lo = q.CFrame.Rotation, lid.CFrame.Rotation, lid.Position - mid
-		if not ink(c, { q, lid }, mid, .34, function(k)
-			k = math.max(k, .03)
-			q.Size = size * k q.CFrame = qr + mid
-			lid.Size = lsize * k lid.CFrame = lr + (mid + lo * k)
-		end) then return false end
-		jolt(.7)
-		return c:wait(.3) or true
+		metal(top, 1.15, .95, 16) jolt(.45)
+		if not run(c, .45, function(a) rattle(.5 * (1 - a / .45), a) return false end) then return false end
+		lid.CFrame = rest
+		return c:wait(.6) or true
 	end
 
 	------------------------------------------------------------------ CHAIR
@@ -566,7 +544,7 @@ function M.Install(X, H, K)
 		-- nothing is said about it. A little dust, one breath, and he takes his time
 		Noise.Play('Breath', at + V(0, 2, 0), .8, .8)
 		local seen, t0 = 0, os.clock()
-		if not run(c, 6.5, function(a, dt)
+		if not run(c, 12, function(a, dt)
 			y = 6.4 * (1 - smoother(a / 2)) put(a, smooth((a - .7) / 1))
 			him:Face({ stare = 1 }, 1)
 			him.lamp.Brightness = .8 * smooth((a - .5) / 1.1)

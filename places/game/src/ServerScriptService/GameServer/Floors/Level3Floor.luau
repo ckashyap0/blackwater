@@ -738,7 +738,7 @@ function Floor:Prepare(context)
  -- (Dec 11 tasks) twin gauges: the header pump fills the console gauge (a stroke over 100 % trips the relief valve
  -- back to Relief %), the wheel below turns only while its gauge is green (a solo player's header latches, _Step)
  local HP,WH=S.Header,S.Wheel
- stepJob('BW3BypassWheel','BypassWheel','Bypass',{steps=WH.Turns,spin=true,firstLabel='TURN',
+ stepJob('BW3BypassWheel','BypassWheel','Bypass',{steps=WH.Turns,spin=true,hold=WH.Hold,firstLabel='TURN',
   label=function(j)return string.format(T.WheelTurn,math.min(j.step+1,WH.Turns),WH.Turns) end,
   check=function()if not self._latched then return 'NeedPressure' end end,
   kick=function(j,player)self:_Toast(player,T.NoPressure);return 0 end,

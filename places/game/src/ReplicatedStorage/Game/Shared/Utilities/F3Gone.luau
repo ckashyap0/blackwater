@@ -335,18 +335,32 @@ function M.Sink(him)
 			local h = Instance.new('Highlight')
 			h.FillColor = Color3.fromRGB(3, 3, 4) h.OutlineColor = h.FillColor h.FillTransparency = 1 h.OutlineTransparency = 1
 			h.DepthMode = Enum.HighlightDepthMode.Occluded h.Adornee = him.model h.Parent = him.model
-			require(U.MartyNoise).Play('Inhale', him:Head().Position, 1.1, .72)
+			require(U.MartyNoise).Play('Inhale', him:Head().Position, 1.1, .95)
 			local kept = him:Keep()
 			local full = him.lamp and him.lamp.Brightness or 0
 			local t0, smoked = os.clock(), false
-			while os.clock() - t0 < 1.15 do
+			-- (R86, Ryan: 'he should run back quickly when he disappears, make an animation for that') a quick step back, away from you, and the dark
+			-- shuts over him as he goes. Only as far as there is floor and nothing behind him
+			local F3 = require(U.F3Figure)
+			local at0 = him.at
+			local away = flat(at0.Position - workspace.CurrentCamera.CFrame.Position)
+			local dash = 0
+			if at0.UpVector.Y > .8 and away.Magnitude > 2 then
+				away = away.Unit refresh()
+				for d = 1.5, 7.5, 1.5 do local g = M.Clear(at0.Position + away * d, at0.Position.Y, true) if g and math.abs(g.Y - at0.Position.Y) < .4 then dash = d else break end end
+			end
+			local legs = math.random()
+			while os.clock() - t0 < .46 do
 				local a = os.clock() - t0
-				if a > .3 and not smoked then smoked = true M.Shroud(him) end
-				for n, t in kept do local b = him.bones[n] if b then b.Transform = t end end
-				him:Look(workspace.CurrentCamera.CFrame.Position, S(a / .5), 60)
-				local k = S((a - .12) / .72)
+				if a > .16 and not smoked then smoked = true M.Shroud(him) end
+				if dash >= 3 then
+					local u = math.clamp(a / .46, 0, 1)
+					him:Run(legs - a * 2.4):From(kept, S(a / .12)):Place(at0 + away * dash * u * u * (1.6 - .6 * u))
+				else for n, t in kept do local b = him.bones[n] if b then b.Transform = t end end end
+				him:Look(workspace.CurrentCamera.CFrame.Position, S(a / .2), 60)
+				local k = S((a - .12) / .24)
 				h.FillTransparency = 1 - k h.OutlineTransparency = 1 - k
-				if him.lamp then him.lamp.Brightness = full * (1 - S(a / .85)) end
+				if him.lamp then him.lamp.Brightness = full * (1 - S(a / .32)) end
 				RunService.RenderStepped:Wait()
 			end
 		end)

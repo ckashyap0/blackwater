@@ -54,7 +54,7 @@ return Freeze({
 		Fan={Strokes=3},
 		Filter4={Heaves=4,SpinDeg=90},
 		Header={Strokes=3},
-		Wheel={Turns=3,SpinDeg=120},
+		Wheel={Hold=2.4,Turns=3,SpinDeg=120},
 		Bed={SpinDeg=180},
 	},
 	-- InteractionService job modes: Crank turns, Pump strokes

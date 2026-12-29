@@ -89,7 +89,7 @@ function M.Install(X: any, H: any, K: any)
 		local k = (-80 + c.off.Z - cf.Position.Z) / look.Z
 		local x = math.clamp((cf.Position + look * k).X - c.off.X, 74, 106)
 		local at = V(x, -272.4, -80.1) + c.off
-		if (at - cf.Position).Magnitude > 46 or not sees(cf.Position, at + V(0, 0, 1)) then return nil end
+		if (at - cf.Position).Magnitude > 46 or not sees(cf.Position, at + V(0, 0, 1)) or not lookingAt(at, .84) then return nil end
 		return at, x > q.X and 1 or -1
 	end
 	function X.CanSlam(c: any) c.found = { pane(c) } return c.found[1] ~= nil end
@@ -98,6 +98,7 @@ function M.Install(X: any, H: any, K: any)
 		if not at then return false end
 		local him = c:man('S1')
 		if not him then return false end
+		c.glass = true -- (he is on the far side of a window)
 		him.lamp.Range = 7 him.lamp.Brightness = 0
 		local IN = V(0, 0, 1)
 		local from, hit = at + V(17 * s, 5, -19), at + V(0, 0, -.95)
@@ -150,7 +151,7 @@ function M.Install(X: any, H: any, K: any)
 		for _, t in M.Tanks do
 			local p = t + c.off
 			local d = flat(p - eye())
-			if d.Magnitude > 15 and d.Magnitude < bd and unit(cam().CFrame.LookVector):Dot(d.Unit) > .72 then
+			if d.Magnitude > 15 and d.Magnitude < bd and unit(cam().CFrame.LookVector):Dot(d.Unit) > .87 then
 				local face = p - d.Unit * (M.TankRadius + .6) + V(0, 7, 0)
 				if sees(eye(), face) then best, bd = p, d.Magnitude end
 			end
@@ -314,7 +315,7 @@ function M.Install(X: any, H: any, K: any)
 		ground(0, 0, 0, 0) light(1) him:Show()
 		-- he is standing on the edge with his back straight, looking at the water. Then at you
 		local seen = 0
-		if not run(c, 9, function(_, dt)
+		if not run(c, 16, function(_, dt)
 			ground(0, 0, 0, 0) him:Face({ stare = 1 }, 1) light(1)
 			if lookingAt(him:Head().Position, .9) and sees(eye(), him:Head().Position) then seen += dt end
 			return seen > .45
@@ -398,7 +399,7 @@ function M.Install(X: any, H: any, K: any)
 		local q = mine(c)
 		if not q or not upstairs(q) or math.abs(q.X) > 40 then return nil end
 		local d = going()
-		if math.abs(d.X) < .75 or unit(cam().CFrame.LookVector):Dot(d) < .7 then return nil end
+		if math.abs(d.X) < .75 or unit(cam().CFrame.LookVector):Dot(d) < .84 then return nil end
 		local s = -math.sign(d.X) -- (he comes the other way, over your head and behind you)
 		local p = M.Pipe
 		local x0 = q.X - s * 31
@@ -747,7 +748,7 @@ function M.Install(X: any, H: any, K: any)
 		local d = unit(mid - a)
 		local want, clear = flat(mid - a).Magnitude + math.min(5, flat(b - mid).Magnitude * .5), 0
 		for s = 1.5, want, 1.5 do if Gone.Clear(a + d * s, a.Y, true) then clear = s else break end end
-		if clear < 8 or not lookingAt(a + d * clear * .8 + V(0, 1, 0), .82) or not sees(eye(), a + d * clear * .8 + V(0, 1, 0)) then return false end
+		if clear < 8 or not lookingAt(a + d * clear * .8 + V(0, 1, 0), .9) or not sees(eye(), a + d * clear * .8 + V(0, 1, 0)) then return false end
 		c.found = { a, d, clear }
 		return true
 	end

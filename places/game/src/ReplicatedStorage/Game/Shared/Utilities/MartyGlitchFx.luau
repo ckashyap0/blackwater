@@ -77,7 +77,7 @@ function GFX.Puff(cf,scale)
 	cloud(p,PUFF,{Shape=Enum.ParticleEmitterShape.Box,ShapeStyle=Enum.ParticleEmitterShapeStyle.Volume,
 		Size=NumberSequence.new({NumberSequenceKeypoint.new(0,2.6*scale),NumberSequenceKeypoint.new(.3,4.6*scale),NumberSequenceKeypoint.new(1,6*scale)}),
 		Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.05),NumberSequenceKeypoint.new(.5,.3),NumberSequenceKeypoint.new(1,1)}),
-		Lifetime=NumberRange.new(.6,1),Speed=NumberRange.new(2,5),SpreadAngle=Vector2.new(180,180),Drag=5}):Emit(6)
+		Lifetime=NumberRange.new(.32,.5),Speed=NumberRange.new(4,8),SpreadAngle=Vector2.new(180,180),Drag=5}):Emit(6)
 	Debris:AddItem(p,1.3)
 	return p
 end
@@ -136,7 +136,7 @@ function GFX.new(rig,opts)
 	local self=setmetatable({rig=rig,opts=opts,t=0,done=false},GFX)
 	-- a running burst: nothing. He just runs (glitches only ever when he leaves)
 	if opts.keep then self.done=true;if opts.setAlpha then opts.setAlpha(1) end;return self end
-	self.len=math.clamp(opts.len or .42,.32,.5)
+	self.len=math.clamp((opts.len or .42)*.62,.2,.3)
 	self.pop=self.len*.72
 	self.pivot0=rig.model:GetPivot()
 	-- (the rig's pivot is at his feet: the smoke is centred on his body)
@@ -228,15 +228,16 @@ end
 -- opts: att, setAlpha(k 0..1), dip(fn), quiet, len, force (Edit mode tests), auto (runs itself), done(fn, with auto).
 -- No screen effects. Lights: ONE lamp on this screen, one dip a call (Glitch: never more than ~2.8 changes a second).
 local F4_INK=true
-local VANISH_LEN=.32
-local BLACK_BY=.05       -- s to flat black
-local PULL_FROM=.06      -- s the pull starts
+-- (R86, Ryan: 'the poof should be quicker, definitely quicker') all of it, and the smoke with it, in about half the time
+local VANISH_LEN=.19
+local BLACK_BY=.03       -- s to flat black
+local PULL_FROM=.03      -- s the pull starts
 local STRANDS=7
 local EYE_OUT=.13        -- studs the two points sit in front of his eyes
 local LUMP=.97           -- share of the pull where the body shuts (what is left is only the strands)
-local GATHER=.45
-local APPEAR_LEN=1.1
-local UNFOLD=.2            -- s for the black shape to come out of the point
+local GATHER=.26
+local APPEAR_LEN=.6
+local UNFOLD=.12            -- s for the black shape to come out of the point
 local DIP_LEVEL,DIP_HOLD,DIP_BACK=.3,.14,.3
 local HOLD_FRAMES={2,4}
 local TEAR={.05,.13}     -- studs sideways
@@ -359,16 +360,16 @@ local function after(W0,point)
 	local p=holder(CFrame.new(point.X,low+.1,point.Z),Vector3.new(1.4,.2,1.4));p.Name='MartyShade'
 	cloud(p,PUFF,{Shape=Enum.ParticleEmitterShape.Cylinder,ShapeStyle=Enum.ParticleEmitterShapeStyle.Surface,
 		EmissionDirection=Enum.NormalId.Top,Size=seq({0,1},{.3,2.6,.4},{1,4.4,.6}),Squash=seq({0,-.45},{1,-.7}),
-		Transparency=seq({0,.25},{.4,.5,.1},{1,1}),Lifetime=NumberRange.new(1.1,1.9),Speed=NumberRange.new(3,6.5),SpreadAngle=Vector2.new(88,88),
+		Transparency=seq({0,.25},{.4,.5,.1},{1,1}),Lifetime=NumberRange.new(.5,.8),Speed=NumberRange.new(3,6.5),SpreadAngle=Vector2.new(88,88),
 		Acceleration=Vector3.new(0,-1.4,0),Rotation=NumberRange.new(-8,8),RotSpeed=NumberRange.new(-5,5),Drag=3.6}):Emit(9)
 	-- a last strand or two that goes up from where he stood
 	local w=holder(CFrame.new(point),Vector3.new(1,2.4,1));w.Name='MartyShade'
 	cloud(w,WISP,{Shape=Enum.ParticleEmitterShape.Box,ShapeStyle=Enum.ParticleEmitterShapeStyle.Volume,Size=seq({0,2.6,.4},{1,5.2,.8}),Transparency=seq({0,1},{.12,.35,.1},{.7,.6},{1,1}),
-		Lifetime=NumberRange.new(1.6,2.6),Speed=NumberRange.new(.5,1.3),SpreadAngle=Vector2.new(20,20),EmissionDirection=Enum.NormalId.Top,Drag=.6}):Emit(4)
+		Lifetime=NumberRange.new(.6,.95),Speed=NumberRange.new(1,2.4),SpreadAngle=Vector2.new(20,20),EmissionDirection=Enum.NormalId.Top,Drag=.6}):Emit(4)
 	Debris:AddItem(w,2.9)
 	local h=holder(CFrame.new(point),Vector3.new(1.8,4.6,1.4));h.Name='MartyShade'
 	smokeEmitter(h,{Texture=ASH,Color=ColorSequence.new(Color3.fromRGB(16,15,15)),LightInfluence=.6,Shape=Enum.ParticleEmitterShape.Box,ShapeStyle=Enum.ParticleEmitterShapeStyle.Volume,
-		Size=seq({0,.16,.09},{1,.05,.03}),Transparency=seq({0,.05},{.7,.25},{1,1}),Lifetime=NumberRange.new(.9,2.1),Speed=NumberRange.new(.6,3.4),SpreadAngle=Vector2.new(180,180),
+		Size=seq({0,.16,.09},{1,.05,.03}),Transparency=seq({0,.05},{.7,.25},{1,1}),Lifetime=NumberRange.new(.45,.9),Speed=NumberRange.new(1,4.4),SpreadAngle=Vector2.new(180,180),
 		Acceleration=Vector3.new(0,-2.3,0),Rotation=NumberRange.new(0,360),RotSpeed=NumberRange.new(-160,160),Drag=2.6}):Emit(26)
 	Debris:AddItem(p,2.2);Debris:AddItem(h,2.4)
 end
@@ -388,8 +389,8 @@ end
 -- (R85) the slow one (Utilities.F3Gone.Sink): the shape of him in smoke, standing, then coming apart upwards. at = bone name -> CFrame
 function GFX.Shroud(at)
 	local mid=(at.UpperTorso or at.Head).Position
-	shape(at,mid+Vector3.new(0,.6,0),1.5,true)
-	task.delay(.72,function()shape(at,mid+Vector3.new(0,2.2,0),1.5,false);after(at,mid) end)
+	shape(at,mid+Vector3.new(0,.6,0),.42,true)
+	task.delay(.2,function()shape(at,mid+Vector3.new(0,1.6,0),.5,false);after(at,mid) end)
 end
 local Ink={};Ink.__index=Ink
 -- ink strands: thin black beams from his hands, feet and head into the one point
@@ -415,7 +416,7 @@ local function strands(point,W0)
 end
 function GFX.Vanish(rig,opts)
 	opts=opts or {}
-	local self=setmetatable({rig=rig,opts=opts,t=0,done=false,len=math.clamp(opts.len or VANISH_LEN,.25,.35)},Ink)
+	local self=setmetatable({rig=rig,opts=opts,t=0,done=false,len=math.clamp(opts.len or VANISH_LEN,.15,.24)},Ink)
 	self.setAlpha=opts.setAlpha or defaultAlpha(rig)
 	if coming[rig.model] then coming[rig.model]() end
 	capture(self,rig)
@@ -453,7 +454,7 @@ function Ink:Step(dt)
 	local u=math.clamp((t-PULL_FROM)/(self.len-PULL_FROM),0,1)
 	if u>0 then
 		pull(self,u)
-		if not self.smoked then self.smoked=true;self.ink.smoke:Emit(16);pcall(shape,self.W0,self.point,.62,false) end
+		if not self.smoked then self.smoked=true;self.ink.smoke:Emit(16);pcall(shape,self.W0,self.point,.34,false) end
 		for _,s in self.ink.list do
 			local v=math.clamp((u-.15-s.late)/(1-.15-s.late),0,1);v=v*v
 			s.a.WorldPosition=s.from:Lerp(self.point,v)

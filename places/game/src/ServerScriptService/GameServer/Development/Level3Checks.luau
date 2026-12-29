@@ -132,7 +132,7 @@ function Checks.Run()
   for _,rr in f._water._reaches do if rr.folder:GetAttribute('Zone')=='Hall' then assert(not rr.folder:GetAttribute('Asleep'),'hall film still asleep in the blackout') end end
   -- (R60 A1) any order completes; two on one breaker: the second to land gets nothing and costs nothing
   local bo={4,2,3,1}
-  assert(math.abs(defs.BW3Breaker1.holdDuration-.8)<1e-6 and defs.BW3BypassWheel.holdDuration==Config.Holds.Step,'breaker hold length')
+  assert(math.abs(defs.BW3Breaker1.holdDuration-.8)<1e-6 and defs.BW3BypassWheel.holdDuration==Config.Step.Wheel.Hold,'breaker hold length')
   assert(use(defs,'BW3Breaker4') and f._breakerCount==1)
   local okT,whyT=use(defs,'BW3Breaker4');assert(not okT and whyT=='Unavailable' and f._breakerCount==1,'a breaker counted twice')
   assert(m:GetAttribute('TaskTargets')=='Breaker1,Breaker2,Breaker3','the open breakers are not all outlined')

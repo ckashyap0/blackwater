@@ -37,7 +37,7 @@ function P.Observe(f)
 end
 function P.Ready(f,key,owed)
  local r=state(f)
- if not r or threat[f:GetAttribute("MF3State")] then return false end
+ if not r or (threat[f:GetAttribute("MF3State")] and owed~="below") then return false end
  if key then if r.keys>=KEYS then return false end elseif r.count>=SMALL then return false end
  local t=clock()
  if r.lock and t-r.lock.at>50 then P.Finish(r.lock,true) end
@@ -63,4 +63,6 @@ function P.Finish(token,played,loud)
   r.nextAt=math.max(r.nextAt,t+math.random(45,75))
  end
 end
+-- (R86) it played and you never saw it: that was not a scare. It costs nothing, and the next one is soon
+function P.Missed(f) local r=state(f) if r then r.keys=math.max(0,r.keys-1);r.restAt=math.min(r.restAt,clock()+5) end end
 return P
