@@ -319,6 +319,57 @@ function M.Out(him, o)
 	end)
 	return true
 end
+-- (R85) THE DARK HAS HIM. He does not go anywhere. He stands as he was and holds your eye while the black comes up him like water, and when it has
+-- closed over his face there is only the smoke, coming apart. No sound but one long breath in. Owns the figure from then on; never yields
+function M.Shroud(him)
+	local at = {}
+	for _, n in { 'Head', 'UpperTorso', 'LowerTorso', 'LeftUpperArm', 'RightUpperArm', 'LeftLowerArm', 'RightLowerArm', 'LeftHand', 'RightHand', 'LeftUpperLeg', 'RightUpperLeg', 'LeftLowerLeg', 'RightLowerLeg', 'LeftFoot', 'RightFoot' } do
+		if him.bones[n] then at[n] = him:World(n) end
+	end
+	pcall(function() require(U.MartyGlitchFx).Shroud(at) end)
+end
+function M.Sink(him)
+	task.spawn(function()
+		local S = require(U.F3Figure).Smooth
+		local ok, err = pcall(function()
+			local h = Instance.new('Highlight')
+			h.FillColor = Color3.fromRGB(3, 3, 4) h.OutlineColor = h.FillColor h.FillTransparency = 1 h.OutlineTransparency = 1
+			h.DepthMode = Enum.HighlightDepthMode.Occluded h.Adornee = him.model h.Parent = him.model
+			require(U.MartyNoise).Play('Inhale', him:Head().Position, 1.1, .72)
+			local kept = him:Keep()
+			local full = him.lamp and him.lamp.Brightness or 0
+			local t0, smoked = os.clock(), false
+			while os.clock() - t0 < 1.15 do
+				local a = os.clock() - t0
+				if a > .3 and not smoked then smoked = true M.Shroud(him) end
+				for n, t in kept do local b = him.bones[n] if b then b.Transform = t end end
+				him:Look(workspace.CurrentCamera.CFrame.Position, S(a / .5), 60)
+				local k = S((a - .12) / .72)
+				h.FillTransparency = 1 - k h.OutlineTransparency = 1 - k
+				if him.lamp then him.lamp.Brightness = full * (1 - S(a / .85)) end
+				RunService.RenderStepped:Wait()
+			end
+		end)
+		if not ok then warn('[ElevatorHorror] F3 sink: ' .. tostring(err)) end
+		if him.lamp then him.lamp.gone = true end
+		him:Destroy()
+	end)
+	return true
+end
+-- somebody's breath in cold air
+function M.Mist(at, dir)
+	local p = Instance.new('Attachment')
+	p.CFrame = CFrame.lookAlong(at, dir) * CFrame.Angles(-math.pi / 2, 0, 0) p.Parent = workspace.Terrain
+	Debris:AddItem(p, 3)
+	local e = Instance.new('ParticleEmitter')
+	e.Texture = require(U.Parent.Config.FX).Textures.Mist
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, .12), NumberSequenceKeypoint.new(1, .95) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(.18, .8), NumberSequenceKeypoint.new(1, 1) })
+	e.Color = ColorSequence.new(Color3.fromRGB(170, 178, 182)) e.LightInfluence = 1
+	e.Lifetime = NumberRange.new(.9, 1.5) e.Speed = NumberRange.new(.5, 1) e.SpreadAngle = Vector2.new(14, 14) e.Drag = 1.2
+	e.Rotation = NumberRange.new(0, 360) e.RotSpeed = NumberRange.new(-20, 20) e.Rate = 9 e.Parent = p
+	task.delay(.8, function() e.Enabled = false end)
+end
 -- a copy of him standing at cf leaves by himself (for whoever has already taken his own body away). bones = the pose he had. Never yields
 function M.Leave(cf, floor, bones, gait)
 	local him = require(U.F3Figure).New('S2')

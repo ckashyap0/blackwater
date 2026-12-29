@@ -11,9 +11,11 @@ local Shared = game.ReplicatedStorage.Game.Shared
 local Config = require(Shared.Config.Level3)
 local me = Players.LocalPlayer
 local M = {}
-local SWING, OPEN_AT, SHUT_AT = 82, .3, .78 -- degrees; when the doors are open and start to shut (0..1 of the move)
+local SWING, OPEN_AT, SHUT_AT = 82, .34, .66 -- degrees; when the doors are open and start to shut (0..1 of the move)
 
 local function smooth(u) u = math.clamp(u, 0, 1) return u * u * (3 - 2 * u) end
+-- (R85) starts and stops with no jerk at all: the way a hand or a head really moves
+local function smoother(u) u = math.clamp(u, 0, 1) return u * u * u * (u * (u * 6 - 15) + 10) end
 local function turn(a, b, u) return a + math.atan2(math.sin(b - a), math.cos(b - a)) * u end
 local function sound(key, at, vol, speed)
 	local id = Config.Sounds[key]
@@ -85,12 +87,16 @@ local function begin(p, text)
 			if okT then g.track = track track.Priority = Enum.AnimationPriority.Action track.Looped = true track:Play(.15) end
 		end
 	end
-	if d.k == 'slide' or d.k == 'slideout' then
+	local N = require(Shared.Utilities.MartyNoise)
+	if d.k == 'slideout' then
+		-- (R85, Ryan: 'a different sfx for exiting a table underneath') getting up: your clothes, a hand on the floor, and then a boot (in step)
+		N.Cloth(root.Position - Vector3.new(0, 1.4, 0), 1.15, 1.05)
+		task.delay(.12, N.Palm, root.Position - Vector3.new(0, 2, 0), .55, 1)
+	elseif d.k == 'slide' then
 		-- (R75) no door to creak: work clothes over concrete, and a hand going down
-		local N = require(Shared.Utilities.MartyNoise)
 		N.Drag(root.Position - Vector3.new(0, 2, 0), .9, 1.35)
 		sound('crawl', root.Position - Vector3.new(0, 2, 0), .8, 1.25)
-	elseif d.k ~= 'ladder' then sound('creak', root.Position, .35, 1.7) end
+	elseif d.k ~= 'ladder' then sound('creak', root.Position, .35, d.k == 'leave' and 1.45 or 1.7) task.delay(.1, N.Cloth, root.Position, .5, 1.1) end
 	active[p] = g
 end
 local function step(g, dt)
@@ -122,25 +128,30 @@ local function step(g, dt)
 		-- (R75) THE SLIDE. In: two quick steps' worth of speed, your weight drops at the edge, you go under leaning back and the floor
 		-- slows you down. Out: the same, backwards, and up on your feet at the end
 		local out = g.k == 'slideout'
-		local e = out and smooth(u) or 1 - (1 - math.clamp(u, 0, 1)) ^ 2.3
+		-- (R85) in: off at once, and a long soft stop. Out: no jerk at either end
+		local e = out and smoother(u) or smoother(math.clamp(u, 0, 1) ^ .82)
 		local a, b, c = pts[1].v, pts[2].v, pts[#pts].v
 		v = a:Lerp(b, e):Lerp(b:Lerp(c, e), e)
 		-- height on its own clock: down before the table's edge, up only once you are past it
-		local h = out and smooth((u - .45) / .55) or smooth(u / .42)
+		local h = out and smoother((u - .4) / .6) or smoother(u / .5)
 		v = Vector3.new(v.X, a.Y + (c.Y - a.Y) * h, v.Z)
-		yaw = turn(pts[1].y, pts[#pts].y, smooth((u - .25) / .7))
-		swing(g.leaves, math.sin(math.pi * math.clamp((u - .1) / .85, 0, 1)))
-		local lean = math.sin(math.pi * math.clamp(u / .95, 0, 1)) ^ 1.3
-		g.tilt = CFrame.Angles(math.rad((out and 14 or 38) * lean), 0, math.rad((out and -6 or 13) * lean))
+		yaw = turn(pts[1].y, pts[#pts].y, smoother(out and u or (u - .12) / .88))
+		swing(g.leaves, math.sin(math.pi * math.clamp((u - .06) / .9, 0, 1)) ^ 2)
+		local lean = math.sin(math.pi * math.clamp(u, 0, 1)) ^ 2
+		g.tilt = CFrame.Angles(math.rad((out and -9 or 21) * lean), 0, math.rad((out and -4 or 8) * lean))
+		g.nod = (out and 7 or -11) * lean
+		if out and u > .74 and g.step ~= 1 then g.step = 1 require(Shared.Utilities.MartyNoise).Boot(v - Vector3.new(0, 2.6, 0), .55, 1.05, false, .12) end
 	else
-		local e = smooth(u)
+		-- (R85) the doors are on their way before you are, and shut behind you while you settle
+		local e = smoother((u - .05) / .95)
 		if #pts >= 3 then
 			local a, b, c = pts[1].v, pts[2].v, pts[3].v
 			v = a:Lerp(b, e):Lerp(b:Lerp(c, e), e)
 		else v = pts[1].v:Lerp(pts[#pts].v, e) end
-		yaw = turn(pts[1].y, pts[#pts].y, smooth((u - .15) / .8))
-		swing(g.leaves, u < OPEN_AT and smooth(u / OPEN_AT) or 1 - smooth((u - SHUT_AT) / (1 - SHUT_AT)))
-		if u > SHUT_AT and g.step ~= 1 then g.step = 1 sound('clunk', v, .3, 1.35) end
+		yaw = turn(pts[1].y, pts[#pts].y, smoother((u - .1) / .9))
+		swing(g.leaves, u < OPEN_AT and smoother(u / OPEN_AT) or 1 - smoother((u - SHUT_AT) / (1 - SHUT_AT)))
+		g.nod = -3.5 * math.sin(math.pi * math.clamp(u, 0, 1)) ^ 2
+		if u > .9 and g.step ~= 1 then g.step = 1 sound('clunk', v, .3, 1.35) end
 	end
 	g.root.CFrame = CFrame.new(v) * CFrame.Angles(0, yaw, 0) * (g.tilt or CFrame.identity)
 	if g.p == me and g.k == 'ladder' then -- (Dec 27, Ryan: 'don't turn around instantly') your view eases to the rungs while you take hold, then it is yours
@@ -158,12 +169,45 @@ local function step(g, dt)
 			local look = cam.CFrame.LookVector
 			local flat = math.sqrt(look.X * look.X + look.Z * look.Z)
 			local now = math.atan2(-look.X, -look.Z)
-			local y = turn(now, yaw, math.min(1, u * 1.2) * .5)
-			cam.CFrame = CFrame.lookAlong(cam.CFrame.Position, Vector3.new(-math.sin(y) * flat, look.Y, -math.cos(y) * flat))
+			-- (R85) it used to chase the body a share a frame, so it ran late and unevenly. Now it is one curve from where you were looking to where
+			-- you end up, the same at any frame rate; what your own hand does with the mouse is added on top
+			g.view0 = g.view0 or now
+			g.hand = (g.hand or 0) + (g.viewed and math.atan2(math.sin(now - g.viewed), math.cos(now - g.viewed)) or 0)
+			local y = turn(g.view0, pts[#pts].y, smoother(u)) + g.hand
+			g.viewed = y
+			local pitch = math.clamp(math.asin(math.clamp(look.Y, -1, 1)) + math.rad((g.nod or 0) - (g.nodded or 0)), -1.35, 1.35)
+			g.nodded = g.nod or 0
+			cam.CFrame = CFrame.lookAlong(cam.CFrame.Position, Vector3.new(-math.sin(y) * math.cos(pitch), math.sin(pitch), -math.cos(y) * math.cos(pitch)))
+		end
+	end
+end
+-- (R85) what the others see: somebody under a table is folded up under it, not standing through the top of it. Joints only, over whatever is playing
+local FOLD = { LeftHip = 84, RightHip = 96, LeftKnee = -118, RightKnee = -104, LeftAnkle = 26, RightAnkle = 18, Waist = -20, Neck = 12, LeftShoulder = 30, RightShoulder = 38 }
+local folded = {}
+local function underTable(p)
+	local id = p:GetAttribute('EHHiding')
+	if not id then return false end
+	for _, m in CollectionService:GetTagged('BWHideSpot') do if m:GetAttribute('HideId') == id then return m:GetAttribute('HideSpot') == 'Table' end end
+	return false
+end
+local function fold(dt)
+	for _, p in Players:GetPlayers() do
+		local f = folded[p]
+		if p ~= me and (f or p:GetAttribute('EHHiding')) then
+			if not f then f = { k = 0 } folded[p] = f end
+			if f.id ~= p:GetAttribute('EHHiding') then f.id = p:GetAttribute('EHHiding') f.on = underTable(p) end
+			if f.char ~= p.Character then
+				f.char = p.Character f.j = {}
+				if f.char then for _, d in f.char:GetDescendants() do if FOLD[d.Name] and (d:IsA('Motor6D') or d:IsA('AnimationConstraint')) then table.insert(f.j, d) end end end
+			end
+			f.k = math.clamp(f.k + (f.on and dt or -dt) / .45, 0, 1)
+			if f.k <= 0 and not f.on then folded[p] = nil
+			else local k = smoother(f.k) for _, d in f.j do if d.Parent then d.Transform = d.Transform:Lerp(CFrame.Angles(math.rad(FOLD[d.Name]), 0, 0), k) end end end
 		end
 	end
 end
 function M.Start(scope)
+	scope:Add(RunService.PreSimulation:Connect(fold))
 	local conns = {}
 	local function watch(p)
 		conns[p] = p:GetAttributeChangedSignal('EHGlide'):Connect(function()
@@ -173,7 +217,7 @@ function M.Start(scope)
 	end
 	for _, p in Players:GetPlayers() do watch(p) end
 	scope:Add(Players.PlayerAdded:Connect(watch))
-	scope:Add(Players.PlayerRemoving:Connect(function(p) active[p] = nil if conns[p] then conns[p]:Disconnect() conns[p] = nil end end))
+	scope:Add(Players.PlayerRemoving:Connect(function(p) active[p] = nil folded[p] = nil if conns[p] then conns[p]:Disconnect() conns[p] = nil end end))
 	RunService:BindToRenderStep('BWGlide', Enum.RenderPriority.Camera.Value - 1, function(dt)
 		for p, g in active do
 			if (p:GetAttribute("EHLifeState") or "Alive") ~= "Alive" then finish(p) else step(g, dt) end

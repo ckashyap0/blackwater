@@ -3,14 +3,15 @@
 -- run, never within REST seconds of another event. Everything small shares what is left, and gives way to them.
 local P={}
 -- (R75, Ryan: 'more more more ... it seems too staged') more of them, and no two gaps alike: a rest is drawn from a range every time
-local KEYS,SMALL=48,8
+local KEYS,SMALL=26,8
 -- (R81: 'why it may feel staged') evenly spaced scares are a timetable, and after three of them you know when you are safe. Now and then the next
 -- one is right on top of the last; mostly it is a while; now and then there is nothing at all for more than a minute
 local function rest(loud)
  local u=math.random()
- -- (R84, Ryan: 'you have SO many creative scares and you don't choose to include them ... the player should be on their feet') shorter, still never even
- if loud then return u<.32 and math.random(4,8) or u<.84 and math.random(10,18) or math.random(22,32) end
- return u<.4 and math.random(2,5) or u<.86 and math.random(6,13) or math.random(17,26)
+ -- (R85, Ryan: 'too overstimulating ... I want the frequency we had before') as before R84, without the ones that came straight on top of another.
+ -- What the time in between is for: Utilities.F3Dread
+ if loud then return u<.7 and math.random(28,46) or math.random(58,90) end
+ return u<.2 and math.random(10,16) or u<.72 and math.random(20,36) or math.random(48,80)
 end
 local runs=setmetatable({}, {__mode="k"})
 local threat={Hunt=true,Search=true,Kill=true,Closet=true,Telegraph=true,Drop=true,Climb=true}
@@ -20,7 +21,7 @@ local function state(f)
  if type(act)~="number" then return end
  local r=runs[f]
  if not r or r.act~=act then
-  r={act=act,nextAt=act+55,restAt=act+10,count=0,keys=0,seen={}}
+  r={act=act,nextAt=act+55,restAt=act+48,count=0,keys=0,seen={}}
   runs[f]=r
  end
  return r
@@ -30,7 +31,7 @@ function P.Observe(f)
   local r=state(f)
   if r then
    r.nextAt=math.max(r.nextAt,clock()+30)
-   r.restAt=math.max(r.restAt,clock()+6)
+   r.restAt=math.max(r.restAt,clock()+16)
   end
  end
 end

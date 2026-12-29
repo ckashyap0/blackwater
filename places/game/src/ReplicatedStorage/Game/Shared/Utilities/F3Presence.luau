@@ -15,7 +15,7 @@ local LIGHT = { -- range, brightness, how far in front of his face
 -- what he says and how often (seconds). In a hunt the ear must always have something to follow
 local VOICE = {
 	Telegraph = { { 'Joints', 1.5 }, { 'Clicks', 1.5 }, every = 1.15 },
-	Hunt = { { 'Breath', 2.6 }, { 'Hiss', 1.5 }, { 'Shriek', 1.5 }, { 'Breath', 2.6 }, { 'Gurgle', 1.6 }, every = 1.4 },
+	Hunt = { { 'Breath', 2.6 }, { 'Hiss', 1.5 }, { 'Breath', 2.6 }, { 'Gurgle', 1.6 }, every = 1.6 },
 	Search = { { 'Clicks', 1.6 }, { 'Scratch', 1.3 }, { 'Inhale', 1.5 }, { 'Clicks', 1.7 }, every = 1.7 },
 }
 local function lamp()

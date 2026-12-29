@@ -230,12 +230,29 @@ end
 -- the bones as they are now; and, after a new pose, a way from there to here (k 0..1): no limb ever jumps between two poses
 function C:Keep() local t = {} for n, b in self.bones do t[n] = b.Transform end return t end
 function C:From(kept, k) if k < 1 then for n, t in kept do local b = self.bones[n] if b then b.Transform = t:Lerp(b.Transform, k) end end end return self end
+-- (R85, Ryan: 'improve the animations') NOBODY IS THAT STILL. A held pose is a doll. So while he looks at you his head is never quite at rest: he
+-- breathes, and every few seconds something in his neck lets go, a few degrees, in two frames, and is put back slowly. Off: f.noLive = true
+local function live(f)
+	local b = f.bones.Head
+	if not b or f.noLive then return end
+	local t = os.clock()
+	local l = f.live
+	if not l then l = { seed = math.random() * 50, at = t + 1 + math.random() * 1.5, roll = 0, yaw = 0 } f.live = l end
+	if t > l.at then
+		l.at = t + 1.4 + math.random() * 3.2 l.t = t
+		l.roll = (5 + math.random() * 5) * (math.random() < .5 and -1 or 1) l.yaw = (math.random() - .5) * 7
+	end
+	local a = t - (l.t or -9)
+	local k = a < .07 and M.Smooth(a / .07) or a < .2 and 1 or 1 - M.Smooth((a - .2) / .5)
+	b.Transform = b.Transform * CFrame.Angles(math.rad(.9 * math.sin(t * 1.6 + l.seed)), math.rad(l.yaw * k + 1.1 * math.noise(t * .7, l.seed)), math.rad(l.roll * k))
+end
 -- his face, part of the way (k 0..1) toward these weights of Config.MartyFacePoses: {roar=1,stare=.5}. Call it after Place
 function C:Face(weights, k)
 	if not self.a.fp then return self end
 	local w = {}
 	for n, v in weights do w[n] = v * (k or 1) end
 	pcall(Rig.FaceMix, { fp = self.a.fp, bones = self.bones }, w)
+	live(self)
 	return self
 end
 -- where his head is right now (worked out along the bones: the engine's own answer is a frame late)

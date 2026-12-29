@@ -157,7 +157,7 @@ function M.Install(X, H, K)
 		-- the lid comes up by the width of a hand
 		local him = c:man('S1')
 		if not him then return false end
-		him.lamp.Range = 7 him.lamp.Brightness = 0
+		him.lamp.Range = 7 him.lamp.Brightness = 0 him.noLive = true -- (the lid lies on his head)
 		local lid = Instance.new('Part')
 		lid.Shape = Enum.PartType.Cylinder lid.Size = V(.13, R * 1.9, R * 1.9) lid.Color = Color3.fromRGB(38, 46, 58) lid.Material = Enum.Material.CorrodedMetal
 		lid.Anchored = true lid.CanCollide = false lid.CanQuery = false lid.CanTouch = false
@@ -272,7 +272,15 @@ function M.Install(X, H, K)
 		end)
 		if not ok then return false end
 		if c.rushed then return c:rush(him, function() q.Parent = nil end) end
-		c:gone(him, Gone.Unseen(him))
+		if not Gone.Unseen(him) then
+			-- (R85) the dark takes him, and the chair is still there. It stays
+			local i = table.find(c.made, q)
+			if i then table.remove(c.made, i) end
+			game:GetService('Debris'):AddItem(q, 60)
+			c:gone(him)
+			return c:wait(1.2) or true
+		end
+		c:gone(him, true)
 		return true
 	end
 	M.Seat, M.ChairTurn = -1.45, 0

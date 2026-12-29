@@ -278,7 +278,6 @@ function M.Hit(at, vol, id)
 	-- (R84) steel and strings under it: what hangs in the room after the hit and does not resolve
 	if OWN.sting then
 		voice(pick('sting', OWN.sting), h, (at == nil and 2 or 1.5) * vol, 1, 0, { bus = b, attack = .004 })
-		if at == nil then voice(pick('string', OWN.string), h, .9 * vol, .9, .05, { bus = b, room = 1.2 }) end
 	end
 	voice(pick('gurgle', 3), h, 1.1 * vol, .55, .03, { low = 7, high = -6 })
 	voice('blow', SoundService, 1.5 * vol, .7, 0, { low = 6, high = -8 })
@@ -311,6 +310,8 @@ function M.Limb(holder, vol, hand, far)
 	voice(pick('limb', 6), holder, vol * (hand and .8 or 1.1), hand and 1.08 or .74, 0, far and FAR or { low = hand and 1 or 6, high = -4 })
 	if not hand then voice(pick('drag', 3), holder, vol * .5, .72, .05, far and FAR or { low = 3, high = -10 }) end
 end
+-- (R85) somebody getting up off a floor: work clothes only, nothing dragged
+function M.Cloth(at, vol, rate) if OWN.cloth then voice(pick('cloth', OWN.cloth), holderOf(at), vol or 1, rate or 1, 0, { low = 2, high = -1 }) end end
 function M.Drag(at, vol, rate) voice(pick('drag', 3), holderOf(at), vol or 1, (rate or 1) * .72, 0, { low = 3, high = -9 }) end
 -- his weight on sheet metal above you: it booms, and gives
 function M.Duct(at, vol, rate) voice(pick('duct', 4), holderOf(at), (vol or 1) * .8, (rate or 1) * .62, 0, { low = 5, high = -9, room = 1.2 }) end

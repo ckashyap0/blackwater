@@ -9,7 +9,7 @@
 local Players=game:GetService('Players')
 local CollectionService=game:GetService('CollectionService')
 local Glide=require(script.Parent.Glide) -- (Dec 25, Ryan) a clean quick move in and out instead of a jump
-local IN,OUT=.5,.42
+local IN,OUT=.56,.5 -- (R85, Ryan: 'cleaner and smoother') you count as hidden from the first moment, so the extra tenth costs nothing
 local KINDS={Closet=true,Table=true}
 local H={}
 local HOLD=.39 -- (Dec 27, Ryan: .06 quicker)
@@ -43,7 +43,7 @@ function H.Prepare(floor,context)
       p:SetAttribute('EHHiding',nil)
       local under=m:GetAttribute('HideSpot')=='Table'
       local pts=under and {CFrame.lookAlong(s.seat.Position+look*3.6+Vector3.new(0,y-s.low-s.seat.Size.Y/2,0),look),at} or {at}
-      if not (calm and Glide.Go(p,{kind=under and 'slideout' or 'leave',seconds=under and .55 or OUT,points=pts,id=s.id})) then
+      if not (calm and Glide.Go(p,{kind=under and 'slideout' or 'leave',seconds=under and .64 or OUT,points=pts,id=s.id})) then
        Glide.Stop(p);r.Anchored=false
        r.CFrame=at
        r.AssemblyLinearVelocity=Vector3.zero
@@ -77,7 +77,7 @@ function H.Prepare(floor,context)
       -- (R75, Ryan: 'the table you can slide under, make a smooth animation for it') down on the run, under on your side, turning as you go
       local under=m:GetAttribute('HideSpot')=='Table'
       if under then mouth=seat+look*3.4+Vector3.new(0,.15,0) end
-      if not Glide.Go(player,{kind=under and 'slide' or 'hide',seconds=under and .58 or fast and .32 or IN,points={mouth,seat},id=s.id,hold=true}) then r.CFrame=seat;r.Anchored=true end
+      if not Glide.Go(player,{kind=under and 'slide' or 'hide',seconds=under and .72 or fast and .5 or IN,points={mouth,seat},id=s.id,hold=true}) then r.CFrame=seat;r.Anchored=true end
       player:SetAttribute('EHHiding',s.id);player:SetAttribute('EHHidingAt',workspace:GetServerTimeNow())
       context.SetInteractionEnabled('BW3Hide'..s.id,false);context.SetInteractionEnabled('BW3Leave'..s.id,true)
       if floor._marty and floor._marty.OnHide then pcall(floor._marty.OnHide,floor._marty,player,s) end -- (Dec 27) did he see you get in?

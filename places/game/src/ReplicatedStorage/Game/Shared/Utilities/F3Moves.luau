@@ -4,7 +4,7 @@
 -- Each is one move, over in about a second, seen once a run, and each goes away its own way:
 --   Slam    the lab. He hits the window from the outside, sideways, at full speed. There is no floor out there. He drops out of sight
 --   Wrap    on all fours round the side of a bulk tank, up on the wall of it. The tank takes him away again
---   Plunge  head first out of the dark over the hall into a filter bed that still has water in it
+--   Plunge  (R85) on the rim of a filter bed that still has water in it. He looks at you, springs, and dives: up, over, hands first, in
 --   Swing   the concourse. Hand over hand along the pipe under the ceiling, at you. He stops, hangs by one hand and reaches down (R82). Then over you
 --   Flip    a length of the floor trench grate is thrown open in front of you. He looks up out of it, and pulls it shut
 --   Spill   the cover of a crawl duct swings up. He pours out of it head first, down the wall and off along the floor
@@ -239,78 +239,157 @@ function M.Install(X: any, H: any, K: any)
 		task.delay(.85, function() if at.Parent then Fear.Cue('drops', { id = 'rbxassetid://9117644077', at = at, vol = .7, speed = 1.7, startAt = .9, near = 13, life = 1.8, muffle = false, exact = true }) end end)
 	end
 	local waters: any = setmetatable({}, { __mode = 'k' })
-	local function bed(c: any): Vector3?
+	-- (R85, Ryan: 'make it look like he's diving into it') a rim of a bed that still has water in it, where he can stand and be seen: where his feet
+	-- are, the way he goes, and where his hands meet the water
+	local REACH = 8.2
+	local function bed(c: any): any
 		local q = mine(c)
 		if not q or not inHall(q) then return nil end
 		if not waters[c.floor] then waters[c.floor] = {} for i = 1, 6 do waters[c.floor][i] = Refs.Find(c.floor, 'BedWater' .. i) end end
+		local look, best, bestAt = unit(cam().CFrame.LookVector), 0, nil
+		Gone.Refresh()
 		for i = 1, 6 do
 			local w = c.floor:GetAttribute('Bed' .. i .. 'ShutAt') == nil and waters[c.floor][i] or nil
 			if w and w.Transparency < .9 then
-				for _, deg in { 0, 14, -14, 28, -28 } do
-					local d = dirAt(unit(cam().CFrame.LookVector), deg)
-					for _, far in { 20, 27, 34, 15 } do
-						local p = eye() + d * far
-						local o = w.CFrame:PointToObjectSpace(p)
-						-- (his whole length clear of the walls of the bed)
-						if math.abs(o.X) < w.Size.X / 2 - 3 and math.abs(o.Z) < w.Size.Z / 2 - 3 then
-							local at = V(p.X, w.Position.Y + w.Size.Y / 2, p.Z)
-							if sees(eye(), at + V(0, 3.4, 0)) and sees(eye(), at + V(0, 14, 0)) and H.ray(at + V(0, 24, 0), V(0, -22, 0)) == nil then return at end
+				local top = w.Position.Y + w.Size.Y / 2
+				for _, side in { { w.CFrame.RightVector, w.Size.X, w.CFrame.LookVector, w.Size.Z }, { -w.CFrame.RightVector, w.Size.X, w.CFrame.LookVector, w.Size.Z },
+					{ w.CFrame.LookVector, w.Size.Z, w.CFrame.RightVector, w.Size.X }, { -w.CFrame.LookVector, w.Size.Z, w.CFrame.RightVector, w.Size.X } } do
+					local dir, long, across, wide = side[1], side[2], side[3], side[4]
+					if long > REACH + 4 then
+						for k = -2, 2 do
+							local edge = V(w.Position.X, top, w.Position.Z) - dir * (long / 2 + .45) + across * (k * math.max(0, wide / 2 - 2.5) / 2)
+							local h = H.ray(edge + V(0, 7, 0), V(0, -9, 0))
+							local far = flat(edge + dir * 4 - eye())
+							if h and h.Position.Y >= top - .3 and h.Position.Y < top + 5 and far.Magnitude > 11 and far.Magnitude < 40 then
+								local rim = h.Position
+								local ahead = unit(far):Dot(look)
+								-- best straight across your view, well inside the picture
+								local score = ahead > .8 and ahead + .6 * (1 - math.abs(unit(far):Dot(dir))) - far.Magnitude * .008 or 0
+								if score > best and sees(eye(), rim + V(0, 3.4, 0)) and sees(eye(), rim + dir * REACH + V(0, 2 - (rim.Y - top), 0)) and H.ray(rim + V(0, 1, 0), V(0, 11, 0)) == nil then
+									best = score bestAt = { rim = rim, dir = dir, at = V(rim.X, top, rim.Z) + dir * REACH }
+								end
+							end
 						end
 					end
 				end
 			end
 		end
-		return nil
+		return bestAt
 	end
 	function X.CanPlunge(c: any) c.found = bed(c) return c.found ~= nil end
 	function X.Plunge(c: any)
-		local p = c.found or bed(c)
-		if not p then return false end
+		local g = c.found or bed(c)
+		if not g then return false end
 		local him = c:man('S1')
 		if not him then return false end
-		him.lamp.Range = 15 him.lamp.Brightness = 0
-		local toYou = unit(eye() - p)
-		local h, v, spin = 27, 14, math.rad(20) * coin()
-		local ripple: any = nil
-		him:Show()
-		metal(p + V(0, 34, 0), .5, .7, 20) -- something up there lets go of him
-		if not run(c, 1.2, function(a, dt)
-			v += 88 * dt h -= v * dt
-			-- arms first, straight as a post, his belly to you
-			local back = CFrame.Angles(math.rad(8), 0, 0)
-			-- (R78, Ryan: 'he's in an idle pose, put him in form') a diver: bent double as he lets go, then he opens out until he is one line from his
-			-- finger ends to his toes, and he goes in without a bend in him
-			local pike = 1 - smooth((a - .04) / .34)
-			local function form()
-				him:Turn('LowerTorso', 'X', -4 - 4 * pike):Turn('UpperTorso', 'X', -7 - 9 * pike)
-				for _, n in { 'Left', 'Right' } do him:Turn(n .. 'UpperLeg', 'X', 84 * pike):Turn(n .. 'LowerLeg', 'X', -12 * pike):Turn(n .. 'Foot', 'X', -40) end
+		him.lamp.Range = 15 him.lamp.Brightness = 2
+		local dir, rim, at = g.dir, g.rim, g.at
+		local stand = rotOf(dir, UP)
+		local right = stand.RightVector
+		local G, UPV = 46, 15.5
+		-- how he stands: bend 0 upright .. 1 folded to spring. His feet do not move
+		local function ground(bend: number, rise: number, turn: number, back: number)
+			him:Pose('S1')
+			him:Turn('LowerTorso', 'X', -26 * bend):Turn('UpperTorso', 'X', -26 * bend)
+			for _, n in { 'Left', 'Right' } do him:Turn(n .. 'UpperLeg', 'X', 84 * bend):Turn(n .. 'LowerLeg', 'X', -98 * bend):Turn(n .. 'Foot', 'X', 34 * bend - 42 * rise) end
+			him:Place(stand + rim)
+			local toe = (him:World('LeftFoot').Position + him:World('RightFoot').Position) / 2
+			local want = rim + V(0, c.ankle or .35, 0)
+			if not c.ankle then c.ankle = toe.Y - rim.Y want = V(rim.X, toe.Y, rim.Z) end
+			him:Place(stand + rim + (want - toe) + V(0, .45 * rise, 0) + dir * (.5 * rise))
+			if back ~= 0 then
+				for _, k in { -1, 1 } do
+					local n = k == 1 and 'Right' or 'Left'
+					local sh = him:World(n .. 'UpperArm').Position
+					local down, behind, over = -UP * 2.4, -dir * 2.1 - UP * 1.2, dir * 1.6 + UP * 2.3
+					him:Arm(n, sh + (back < 0 and down:Lerp(behind, -back) or down:Lerp(over, back)) + right * (.15 * k), right * k - dir * .3, nil, smooth(math.abs(back) * 3))
+				end
 			end
-			him:Pose('S1') form()
-			him:PlaceHead(p + V(0, h, 0), rotOf(toYou, -UP) * back * CFrame.Angles(0, spin * a, 0))
-			for _, k in { -1, 1 } do him:Arm(k == 1 and 'Right' or 'Left', him:Head().Position + him.at.UpVector * 2.7 + him.at.RightVector * (.2 * k), him.at.RightVector * k, him.at.UpVector, 1, him.at.LookVector) end
+			if turn > 0 then him:Look(eye(), turn, 82) end
+		end
+		local function light(k: number, p: Vector3?)
+			local h = p or him:Head().Position
+			him.light.CFrame = CFrame.new(h + unit(eye() - h) * 3.4 + V(0, 1, 0)) him.lamp.Brightness = 2.2 * k
+		end
+		ground(0, 0, 0, 0) light(1) him:Show()
+		-- he is standing on the edge with his back straight, looking at the water. Then at you
+		local seen = 0
+		if not run(c, 9, function(_, dt)
+			ground(0, 0, 0, 0) him:Face({ stare = 1 }, 1) light(1)
+			if lookingAt(him:Head().Position, .9) and sees(eye(), him:Head().Position) then seen += dt end
+			return seen > .45
+		end) then return false end
+		if seen <= .2 then c:gone(him) return true end
+		Noise.Play('Joints', him:Head().Position, .9)
+		if not run(c, 1.15, function(a)
+			ground(0, 0, smoother(a / .4), 0) him:Face({ stare = 1, grin = 1.1 * smooth((a - .45) / .5) }, 1) light(1)
+			return false
+		end) then return false end
+		jolt(.6)
+		-- down, arms back, and up through his toes
+		if not run(c, .42, function(a) local u = smoother(a / .4) ground(u, 0, 1 - u, -u) him:Face({ stare = 1, grin = 1.1 }, 1) light(1) return false end) then return false end
+		if not run(c, .17, function(a) local u = math.clamp(a / .17, 0, 1) u = u * u ground(1 - u, u, 0, -1 + 2 * u) light(1) return false end) then return false end
+		RunSteps.Strike(rim, right, 0, (eye() - rim).Magnitude, 14)
+		Fear.Cue('whoosh', { at = rim + V(0, 4, 0), vol = .7, speed = 1.2, near = 12, life = 1, muffle = false, exact = true })
+		-- in the air. The middle of him goes along a thrown stone's curve; the rest turns about it: up, over, and down in one line from his fingers to his toes
+		local from = him:Keep()
+		local head0 = him:Head().Position
+		local mid0 = head0 - UP * 2.3
+		local entry = at + UP * 4.6 -- (the middle of him as his hands go in: he comes down steeply, not dead straight)
+		local T = (UPV + math.sqrt(UPV * UPV + 2 * G * math.max(.1, mid0.Y - entry.Y))) / G
+		local vel = V(0, 0, 0) + (flat(entry - mid0) - dir * 1.1) / T
+		local TILT = 163
+		local ripple: any = nil
+		local function shape(mid: Vector3, deg: number, pike: number, line: number)
+			local r = math.rad(deg)
+			local up = UP * math.cos(r) + dir * math.sin(r)
+			local face = dir * math.cos(r) - UP * math.sin(r)
+			him:Pose('S1')
+			him:Turn('LowerTorso', 'X', -30 * pike + 3 * line):Turn('UpperTorso', 'X', -30 * pike + 5 * line)
+			for _, n in { 'Left', 'Right' } do him:Turn(n .. 'UpperLeg', 'X', 78 * pike - 4 * line):Turn(n .. 'LowerLeg', 'X', -8 * pike):Turn(n .. 'Foot', 'X', -52 * line) end
+			if line < 1 then him:From(from, line) end
+			him:PlaceHead(mid + up * 2.3, rotOf(face, up))
+			for _, k in { -1, 1 } do
+				local n = k == 1 and 'Right' or 'Left'
+				local sh = him:World(n .. 'UpperArm').Position
+				him:Arm(n, sh + him.at.UpVector * 2.9 + him.at.LookVector * (1.4 * pike) - him.at.RightVector * (.42 * k * line), him.at.RightVector * k, him.at.UpVector, 1, him.at.LookVector)
+			end
 			him:Face({ stare = 1, grin = 1 }, 1)
-			him.light.CFrame = CFrame.new(him:Head().Position + toYou * 3.4 + V(0, 1, 0))
-			him.lamp.Brightness = 2.2 * smooth((24 - h) / 6)
-			if h < 1.5 and not ripple then
+		end
+		local mid, deg = mid0, 0
+		if not run(c, T + .6, function(a)
+			local u = a / T
+			if u <= 1 then
+				mid = mid0 + vel * a + UP * (UPV * a - G * a * a / 2)
+				deg = TILT * smooth(u * .96 + .02)
+				shape(mid, deg, math.sin(math.pi * math.clamp((u - .08) / .72, 0, 1)) ^ 2, smooth(a / .12))
+				light(1)
+				return false
+			end
+			if not ripple then
+				-- hands, head, shoulders: the hole is made where he goes in, and the water is thrown the way he was going
 				ripple = Instance.new('Attachment')
-				ripple.WorldPosition = p + V(0, .1, 0) ripple.Parent = workspace.Terrain
+				local tip = him:Head().Position
+				at = V(tip.X, at.Y, tip.Z)
+				ripple.WorldCFrame = CFrame.new(at + V(0, .1, 0)) * CFrame.fromAxisAngle(UP:Cross(dir).Unit, math.rad(13)) ripple.Parent = workspace.Terrain
 				game:GetService('Debris'):AddItem(ripple, 7)
 				Fear.Cue('water', { id = 'rbxassetid://9117644077', at = ripple, vol = 2.6, startAt = .3, near = 16, life = 3.4, muffle = false, exact = true })
-				splash(p, ripple)
+				splash(at, ripple)
 				jolt(.9)
 			end
-			if h < -9.5 then return true end -- (his feet are under)
-			return false
+			-- through the surface along his own line, the water slowing him
+			local b = a - T
+			local up = him.at.UpVector
+			local down = math.sqrt(UPV * UPV + 2 * G * math.max(.1, mid0.Y - entry.Y))
+			shape(mid + up * down * (1 - math.exp(-b * 2.2)) / 2.2, TILT, 0, 1)
+			light(1 - smooth(b / .5), at + V(0, 3, 0))
+			return him:World('LeftFoot').Position.Y < at.Y - .6 and him:World('RightFoot').Position.Y < at.Y - .6
 		end) then return false end
+		him:Show(false)
 		-- his light stays on what he left behind
-		if not run(c, 1.5, function(a)
-			h -= 9 * math.exp(-a * 4) * .016 him:PlaceHead(p + V(0, h, 0), rotOf(toYou, -UP) * CFrame.Angles(math.rad(8), 0, 0) * CFrame.Angles(0, spin * 1, 0))
-			him.light.CFrame = CFrame.new(p + toYou * 3 + V(0, 3.5, 0)) him.lamp.Brightness = 2.4 * (1 - smooth((a - .5) / 1))
-			return false
-		end) then return false end
+		if not run(c, 1.5, function(a) light(1.1 * (1 - smooth((a - .5) / 1)), at + V(0, 2.5, 0)) return false end) then return false end
 		c:gone(him, true)
 		-- and nothing comes up
-		-- (R78: the bubbles over the spot were one pale ball in the torch: out)
 		return c:wait(2) or true
 	end
 

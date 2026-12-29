@@ -23,6 +23,7 @@ local M = { Log = {} }
 local Pace=require(script.Parent.F3Pacing)
 local Ahead = require(U.F3Ahead) -- (R75) scares built round what you are doing, not round a place
 local Gone = require(U.F3Gone) -- (R75) how he leaves
+local Dread = require(U.F3Dread) -- (R85) what it is like in between
 local R = nil -- this run
 
 local function root() local c = M.Char or player.Character return c and c:FindFirstChild('HumanoidRootPart') end
@@ -123,7 +124,8 @@ function C:gone(f, now, gait)
 	if now or not f.shown or M.Test or Gone.Unseen(f) then f:Show(false) return end
 	local i = table.find(self.made, f)
 	if i then table.remove(self.made, i) end
-	Gone.Out(f, { gait = gait })
+	-- (R85, Ryan: 'he walks by you fast' after nearly every one of them) he used to turn and run, often straight past you. Now the dark has him
+	Gone.Sink(f)
 end
 -- (R81: 'some scares turn real') this one is not over. He is standing there; the server is asked whether he may really be. true = he is: the real
 -- one takes this one's place where he stands (Floors.MartyF3:Real), and the hunt is on. look(a) is called every frame while the answer comes
@@ -176,7 +178,7 @@ function C:clean()
 			-- (cut short while he is in front of you: by a hunt, the light fails for one breath; by anything else he leaves on his own feet)
 			if x.shown and not M.Test and self.floor.Parent and not Gone.Unseen(x) then
 				if hunted(self.floor) then pcall(Gone.Blink, x:Head().Position) task.delay(.1, function() x.lamp.gone = true x:Destroy() end)
-				else Gone.Out(x, { gait = 'run' }) end
+				else Gone.Sink(x) end
 				continue
 			end
 			x.lamp.gone = true -- (his light fades out by itself)
@@ -274,9 +276,8 @@ end
 -- (R75) he leaves: at a sprint, behind the nearest thing that hides him. Nowhere to go: the light fails for one breath and he is not there
 function C:vanish(him)
 	Pulse.Kick(.7)
-	local ok = Gone.Go(him, self.floor, 38, function() return self:ok() end)
 	self:gone(him)
-	return ok
+	return self:wait(.9)
 end
 
 ------------------------------------------------------------------ the scenes
@@ -291,8 +292,9 @@ local Traces = require(U.F3Traces) -- (R81) where he is while you do not see him
 local help = { root = root, flat = flat, unit = unit, cam = cam, lookingAt = lookingAt, sees = sees, feetY = feetY, ray = ray, test = function() return M.Test == true end }
 Ahead.Install(X, help)
 require(U.F3Moves).Install(X, help, Ahead.K) -- (R77) wall, water, pipe, floor, duct: every way of moving but running
+require(U.F3Slow).Install(X, help, Ahead.K) -- (R85) three slow ones
 require(U.F3Fresh).Install(X, help, Ahead.K) -- (R79) seven that answer what you do
-local KEY = { Plank = true, Grip = true, Under = true, Drum = true, Chair = true, Torch = true, Echo = true, Over = true, Twin = true,
+local KEY = { Back = true, Rail = true, Shoulder = true, Plank = true, Grip = true, Under = true, Drum = true, Chair = true, Torch = true, Echo = true, Over = true, Twin = true,
 	 Runner = true, Valve = true, Ladder = true, Friend = true, Locker = true, Door = true, Pass = true, Peek = true, Beside = true, Ajar = true, Above = true, Bolt = true, Steam = true,
 	Slam = true, Wrap = true, Plunge = true, Swing = true, Flip = true, Spill = true, Lanes = true, Drift = true, Barrel = true, Turn = true }
 local LOUD = { Ladder = true, Door = true, Runner = true, Slam = true, Flip = true }
@@ -303,19 +305,36 @@ local LOUD = { Ladder = true, Door = true, Runner = true, Slam = true, Flip = tr
 local WILD = {
 	-- (R79, Ryan: 'when he's on the side of your screen it looks so bad'; 'when he crawls there are two of them, flickering') Peek, Beside, Drift, Lanes
 	-- and Spill no longer play. The one crawl of a run is the one he likes: round the side of the tank (Wrap)
-	run = { 'Pass', 'Wrap', 'Plunge', 'Swing', 'Flip', 'Barrel', 'Slam', 'Ajar', 'Above', 'Chair', 'Twin', 'Echo', 'Torch', 'Drum', 'Plank', 'Under', 'Grip' },
+	-- (R85, Ryan: 'some of these ideas suck ... come up with new ideas') out: Under, Twin, Echo, Ajar, Flip. In: Back, Rail, Shoulder (Utilities.F3Slow)
+	-- (R85 b, Ryan: 'the majority of the things should not be random, only a few') the big ones have their own place in the shift now (PLAN, watch()).
+	-- What is left here is dealt: at most EXTRAS of these a run
+	run = { 'Pass', 'Wrap', 'Barrel', 'Above', 'Torch', 'Drum', 'Plank', 'Grip' },
 	-- (R82, Ryan: 'the tape rewind needs to go') Rewind is out
-	work = { 'Over', 'Above', 'Plunge', 'Drum' },
-	still = { 'Over', 'Drum', 'Torch', 'Wrap', 'Plunge', 'Flip', 'Slam', 'Above', 'Plank', 'Under', 'Grip' },
+	work = { 'Above', 'Drum' },
+	still = { 'Shoulder', 'Drum', 'Torch', 'Wrap', 'Above', 'Plank', 'Grip' },
 }
-local FRESH = { Plank = true, Grip = true, Under = true, Drum = true, Chair = true, Torch = true, Echo = true, Over = true, Twin = true }
+local EXTRAS = 3
+-- THE SHIFT, the same for everybody every time. stage: this long after it began; the scene then waits up to `wait` seconds for the right picture.
+--   Dosing   Back     somebody with his back to you, humming
+--   Samples  Slam     the lab window (watch: the machine is a third of the way)
+--   leaving  Door     the way out of the lab (step)
+--   Beds     Plunge   the first filter is shut: he dives into one that is not
+--   Beds     Chair    the third filter
+--   Power    Rail     over the rail of the upper walkway
+--   Power    Over     the second breaker
+--   Bypass   Swing    along the pipe. Then Ladder, at the first turn of the wheel
+-- and the three HIDEs (Floors.MartyF3.M.Plans)
+local PLAN = { { stage = 'Dosing', after = 25, id = 'Back', wait = 60 }, { stage = 'Power', after = 6, id = 'Rail', wait = 60 }, { stage = 'Bypass', after = 10, id = 'Swing', wait = 75 } }
+local FRESH = { Back = true, Rail = true, Shoulder = true, Plank = true, Grip = true, Under = true, Drum = true, Chair = true, Torch = true, Echo = true, Over = true, Twin = true }
 local HERE = { Wrap = true, Plunge = true, Swing = true, Flip = true, Spill = true, Slam = true, Ajar = true } -- they need one certain thing of the floor: when it is there they go first
-local KIND = { Plank = 'hide', Grip = 'trace', Under = 'floor', Drum = 'thing', Chair = 'turn', Torch = 'hand', Echo = 'sound', Over = 'air', Twin = 'twin', Pass = 'run', Runner = 'run', Drift = 'fours', Wrap = 'fours', Spill = 'fours', Lanes = 'fours', Plunge = 'air', Swing = 'air', Turn = 'air', Slam = 'hit', Flip = 'hit', Friend = 'stand',
+local KIND = { Back = 'stand', Rail = 'high', Shoulder = 'close', Plank = 'hide', Grip = 'trace', Under = 'floor', Drum = 'thing', Chair = 'turn', Torch = 'hand', Echo = 'sound', Over = 'air', Twin = 'twin', Pass = 'run', Runner = 'run', Drift = 'fours', Wrap = 'fours', Spill = 'fours', Lanes = 'fours', Plunge = 'air', Swing = 'air', Turn = 'air', Slam = 'hit', Flip = 'hit', Friend = 'stand',
 	Peek = 'hide', Ajar = 'hide', Beside = 'close', Ladder = 'close', Door = 'close', Locker = 'sound', Valve = 'sound', Above = 'sound', Bolt = 'thing', Steam = 'thing', Barrel = 'thing' }
 -- (R80, Ryan: 'reduce how often he just runs past you and use the more creative ones instead ... trigger the creative ones way more often')
 -- running past you (Pass) and running at you on the stair (Runner) each happen in about one run in three, and Pass only when nothing better
 -- fits. A creative one may come back once, somewhere else, a good while later: AGAIN seconds and at least four others in between
-local RUNS, AGAIN = .34, 105
+-- (R85, Ryan: 'only use him walking by you fast once or twice, nothing more') one of the two in a run, never both; and nobody runs off at the end
+-- of a scene any more (C:gone, Gone.Sink)
+local RUNS, AGAIN = .5, 170
 -- (R82, Ryan: 'I love the pipe climb and the chair one, use that as well') these go first when there is room for them, and may come back sooner
 local LOVED = { Swing = true, Chair = true, Drum = true, Slam = true, Over = true, Barrel = true, Plank = true } -- (R84: the window, the upside down smile, the barrel)
 local LONG = { BW3DosingValve = true, BW3FanPrime = true, BW3F4Wheel = true } -- jobs long enough for somebody to walk up behind you
@@ -352,7 +371,7 @@ local function play(floor,id,a,b,debugRun,pre)
 			local r = root()
 			if r then table.insert(R.last, 1, r.Position) R.last[4] = nil end
 			if c.whereAt then Traces.Saw(c.whereAt) end
-			if R.rng:NextNumber() < .4 then R.uneaseAt = os.clock() + R.rng:NextNumber(1.8, 5) end -- (R84) not over yet
+			R.uneaseAt = math.max(R.uneaseAt, os.clock() + 22) -- (R85: after a scare it is quiet)
 			-- (R81: 'the scares have no consequences') any of them can be the start of something. The longer it has been, the likelier
 			R.calm = (R.calm or 0) + 1
 			if not hunted(floor) and R.rng:NextNumber() < math.min(.55, .1 + .11 * R.calm) then
@@ -377,11 +396,16 @@ function M.Run(id, a, b)
 	return play(floor,id,a,b,RunService:IsStudio())
 end
 local function queue(id, seconds, a, b, can) table.insert(R.q, { id = id, untilT = os.clock() + seconds, a = a, b = b, can = can }) end
+-- one of the shift's own scenes: once, as soon as there is a place for it that you can see
+local function due(floor, id, wait)
+	if not R.count[id] then queue(id, wait, nil, nil, function() return X['Can' .. id](new(floor)) end) end
+end
 local function start(floor)
 	local rng = Random.new(math.floor((floor:GetAttribute('ActivatedAt') or os.clock()) * 10) % 1e6 + player.UserId % 1e4)
 	Traces.Reset()
-	R = { floor = floor, q = {}, seen = {}, bag = {}, rng = rng, shut = 0, count = {}, yaws = {}, last = {}, wildAt = os.clock() + rng:NextNumber(5, 12),
-		uneaseAt = os.clock() + rng:NextNumber(9, 20), when = {}, played = 0, passes = rng:NextNumber() < RUNS, runs = rng:NextNumber() < RUNS }
+	R = { floor = floor, q = {}, seen = {}, bag = {}, rng = rng, shut = 0, count = {}, yaws = {}, last = {}, wildAt = os.clock() + rng:NextNumber(70, 110),
+		uneaseAt = os.clock() + rng:NextNumber(70, 110), when = {}, played = 0, passes = rng:NextNumber() < RUNS }
+	R.runs = not R.passes
 	for _, k in { 'ExtractFanAt', 'BypassOpenAt', 'MetMartyAt' } do R.seen[k] = floor:GetAttribute(k) end
 	for i = 1, 6 do R.seen['Bed' .. i] = floor:GetAttribute('Bed' .. i .. 'ShutAt') if R.seen['Bed' .. i] and i ~= 4 then R.shut += 1 end end
 	for i = 1, 4 do R.seen['Br' .. i] = floor:GetAttribute('Breaker' .. i .. 'At') end
@@ -399,7 +423,7 @@ local function unease(floor)
 	local dir = CFrame.Angles(0, side * math.rad(R.rng:NextNumber(115, 175)), 0) * look
 	local at = r.Position + dir * R.rng:NextNumber(20, 32) - Vector3.new(0, 2.8, 0)
 	local u = R.rng:NextNumber()
-	if u < .45 then
+	if u < .2 then
 		-- running, or a jog; now and then it comes toward you before it stops
 		local run = R.rng:NextNumber() < .6
 		local gap, go = run and .21 or .33, run and 3.5 or 2.7
@@ -446,7 +470,19 @@ local function watch(floor)
 	for i = 1, 6 do
 		if i ~= 4 and fresh('Bed' .. i .. 'ShutAt', 'Bed' .. i) then
 			R.shut += 1
+			if R.shut == 1 then due(floor, 'Plunge', 75) elseif R.shut == 3 then due(floor, 'Chair', 60) end
 		end
+	end
+	for i = 1, 4 do
+		if fresh('Breaker' .. i .. 'At', 'Br' .. i) then
+			R.brk = (R.brk or 0) + 1
+			if R.brk == 2 then due(floor, 'Over', 45) end
+		end
+	end
+	local now = floor:GetAttribute('Stage')
+	if now ~= R.stage then R.stage = now R.stageAt = os.clock() end
+	for i, e in PLAN do
+		if e.stage == now and not R.seen['Plan' .. i] and os.clock() - R.stageAt > e.after then R.seen['Plan' .. i] = true due(floor, e.id, e.wait) end
 	end
 	-- (R75, Ryan: 'the water stuff shouldn't be overused'; 'as soon as I'm done with a task I'm outta there') Pool, Shower and the figure
 	-- on the filter rim (Breaker) no longer play: they waited at the job you had already left. X.* stays for M.Run
@@ -460,8 +496,8 @@ local function watch(floor)
 	local t = os.clock()
 	local st = floor:GetAttribute('Stage')
 	if t > R.uneaseAt then
-		if running or hunted(floor) or stopped(floor) or st == 'Arrival' or st == 'Lift' or player:GetAttribute('EHHiding') or player:GetAttribute('EHCinematic') then R.uneaseAt = t + 4
-		else R.uneaseAt = t + R.rng:NextNumber(15, 34) unease(floor) end
+		if running or hunted(floor) or stopped(floor) or st == 'Arrival' or st == 'Lift' or player:GetAttribute('EHHiding') or player:GetAttribute('EHCinematic') then R.uneaseAt = t + 20
+		else R.uneaseAt = t + R.rng:NextNumber(60, 120) unease(floor) end
 	end
 end
 -- how far you have turned in the last half second (radians, signed)
@@ -479,12 +515,12 @@ local function mayPlay(id, t)
 	local n = R.count[id]
 	if not n then return true end
 	local w = R.when[id]
-	return n < (LOVED[id] and 3 or 2) and (FRESH[id] or HERE[id] or LOVED[id]) and KIND[id] ~= 'fours' and w ~= nil and t - w.at > (LOVED[id] and 62 or AGAIN) and (R.played or 0) - w.n >= (LOVED[id] and 3 or 4)
+	return n < 2 and (LOVED[id] or HERE[id]) and KIND[id] ~= 'fours' and w ~= nil and t - w.at > (LOVED[id] and 130 or AGAIN) and (R.played or 0) - w.n >= 5
 end
 -- (R75) one try a tenth of a second, so a search for the right spot never costs a frame
 function wild(floor, t)
 	local swing = turned(t)
-	if player:GetAttribute('EHL3Task') or #R.q > 0 or not Pace.Ready(floor, true) then R.list = nil return false end
+	if (R.extra or 0) >= EXTRAS or player:GetAttribute('EHL3Task') or #R.q > 0 or not Pace.Ready(floor, true) then R.list = nil return false end
 	local st = floor:GetAttribute('Stage')
 	if st == 'Arrival' or st == 'Lift' then return false end
 	-- you looked over your shoulder. Most of the time there is nothing there
@@ -492,7 +528,7 @@ function wild(floor, t)
 		R.turnAt = t + 7
 		if R.rng:NextNumber() < .42 then
 			local c = new(floor)
-			if X.CanTurn(c) then return play(floor, 'Turn', nil, nil, nil, c) end
+			if X.CanTurn(c) then R.extra = (R.extra or 0) + 1 return play(floor, 'Turn', nil, nil, nil, c) end
 		end
 	end
 	if t < R.wildAt then return false end
@@ -501,7 +537,7 @@ function wild(floor, t)
 	if R.kind ~= kind then R.kind = kind R.list = nil R.since = t end
 	if not R.list then
 		-- standing about is not enough: a while of it is
-		if kind == 'still' and t - R.since < 3 then return false end
+		if kind == 'still' and t - R.since < 4 then return false end
 		for _, p in R.last do if kind ~= 'work' and (p - r.Position).Magnitude < 24 then return false end end -- (never where the last ones were)
 		R.list = {}
 		for _, id in WILD[kind] do if mayPlay(id, t) and KIND[id] ~= R.kindWas and not (KIND[id] == 'fours' and R.crawled) and (id ~= 'Slam' or R.glass == 3) then table.insert(R.list, { id = id, k = R.rng:NextNumber() + (LOVED[id] and not R.count[id] and .7 or 0) + (id == 'Pass' and -3 or R.count[id] and (LOVED[id] and -.2 or -1.2) or (id == 'Flip' or id == 'Ajar') and 1.3 or HERE[id] and .75 or FRESH[id] and .7 or 0) }) end end
@@ -514,7 +550,7 @@ function wild(floor, t)
 		-- (R81: he is in one place) seen by the tanks a minute ago, he is not at the other end of the hall now
 		local was, at = Traces.Where(t), type(c.found) == 'table' and c.found[1]
 		if was and typeof(at) == 'Vector3' and flat(was - at).Magnitude > 95 and R.rng:NextNumber() < .8 then return false end
-		R.list = nil R.wildAt = t + R.rng:NextNumber(2, 11)
+		R.list = nil R.wildAt = t + R.rng:NextNumber(45, 80) R.extra = (R.extra or 0) + 1
 		return play(floor, e.id, nil, nil, nil, c)
 	end
 	return false
@@ -576,9 +612,10 @@ function M.Start(getFloor, scope)
 	scope:Add(RunService.RenderStepped:Connect(function(dt)
 		local floor = getFloor()
 		if not floor then
-			if R then R = nil RunSteps.Full = nil Fear.Soft = nil Pulse.Clear() pcall(Fear.Clear) end
+			if R then R = nil RunSteps.Full = nil Fear.Soft = nil Pulse.Clear() pcall(Fear.Clear) Dread.Off() end
 			return
 		end
+		pcall(Dread.Step, dt, not running and not hunted(floor) and not stopped(floor) and floor:GetAttribute('Stage') ~= 'Lift' and os.clock() - lastEnd > 3)
 		RunSteps.Full = true Fear.Soft = true -- (R76) on this floor only a scream in your face is loud
 		pcall(Fear.Step, dt)
 		Fear.Quiet(.3) -- (Utilities.FearPulse is the heart here; no panting)
@@ -588,6 +625,6 @@ function M.Start(getFloor, scope)
 		local ok, e = pcall(step, floor)
 		if not ok and not M.warned then M.warned = true warn('[ElevatorHorror] F3 scenes: ' .. tostring(e)) end
 	end))
-	scope:Add(function() if running then running.dead = true running:clean() end R = nil Pulse.Clear() player:SetAttribute('EHF3Scene', nil) end)
+	scope:Add(function() if running then running.dead = true running:clean() end R = nil Dread.Off() Pulse.Clear() player:SetAttribute('EHF3Scene', nil) end)
 end
 return M

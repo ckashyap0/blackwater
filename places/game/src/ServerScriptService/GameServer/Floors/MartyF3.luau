@@ -220,7 +220,8 @@ function M:Voice(p,level)
  if came then self.voiceSum=0;self.voiceNext=t+C.Rest;return 'Came' end
  return nil
 end
-M.Plans={{Filter4='after',Bypass='after'},{Filter4='mid',Bypass='after'},{Filter4='after',Bypass='mid'},{Filter4='mid',Bypass='mid'},{Power='mid',Bypass='mid'},{Filter4='after',Power='mid'},{Filter4='mid',Power='mid'}}
+-- (R85, Ryan: 'majority of the things should not be random, only a few things') the same three every time. Only the 1-5 s before each is dealt
+M.Plans={{Filter4='after',Bypass='mid'}}
 function M.Wait()local w=Config.Hunts.Wait;return w[1]+math.random()*(w[2]-w[1]) end
 function M:OnStage(stage)
  self.stage=stage

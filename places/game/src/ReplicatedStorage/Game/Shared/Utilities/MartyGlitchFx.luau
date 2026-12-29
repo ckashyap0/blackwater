@@ -47,6 +47,17 @@ local function smokeEmitter(parent,props)
 	e.Parent=parent
 	return e
 end
+-- (R85, Ryan: 'the vfx are better but more realistic please') SMOKE THAT WAS ONCE REALLY SMOKE. Two flipbooks of our own: a small fluid simulation, lit
+-- from above through itself, 64 frames each. It rolls, tears and wears through by itself, so the emitter only has to place it. It takes the room's light
+-- (dark in the dark, grey under a lamp) and keeps upright, so the light stays on top of it. PUFF = a body of it, WISP = a thin torn strand
+local PUFF,WISP='rbxassetid://86998184973098','rbxassetid://93809714405154'
+local function cloud(parent,tex,props)
+	local p=table.clone(props)
+	p.Texture=tex;p.FlipbookLayout=Enum.ParticleFlipbookLayout.Grid8x8;p.FlipbookMode=Enum.ParticleFlipbookMode.OneShot
+	p.Color=p.Color or ColorSequence.new(Color3.fromRGB(46,45,46));p.LightInfluence=p.LightInfluence or .8
+	p.Rotation=p.Rotation or NumberRange.new(-24,24);p.RotSpeed=p.RotSpeed or NumberRange.new(-9,9)
+	return smokeEmitter(parent,p)
+end
 local function holder(cf,size)
 	local p=Instance.new('Part');p.Name='MartyPoof';p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false
 	p.Transparency=1;p.Size=size;p.CFrame=cf;p.Parent=workspace
@@ -62,8 +73,12 @@ function GFX.Puff(cf,scale)
 		Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(.35,.15),NumberSequenceKeypoint.new(1,1)}),
 		Lifetime=NumberRange.new(.22,.34),Speed=NumberRange.new(6,11),SpreadAngle=Vector2.new(180,180),
 		Rotation=NumberRange.new(0,360),RotSpeed=NumberRange.new(-90,90),Drag=9})
-	burst:Emit(18)
-	Debris:AddItem(p,.7)
+	burst:Emit(7)
+	cloud(p,PUFF,{Shape=Enum.ParticleEmitterShape.Box,ShapeStyle=Enum.ParticleEmitterShapeStyle.Volume,
+		Size=NumberSequence.new({NumberSequenceKeypoint.new(0,2.6*scale),NumberSequenceKeypoint.new(.3,4.6*scale),NumberSequenceKeypoint.new(1,6*scale)}),
+		Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.05),NumberSequenceKeypoint.new(.5,.3),NumberSequenceKeypoint.new(1,1)}),
+		Lifetime=NumberRange.new(.6,1),Speed=NumberRange.new(2,5),SpreadAngle=Vector2.new(180,180),Drag=5}):Emit(6)
+	Debris:AddItem(p,1.3)
 	return p
 end
 -- the smoke welling up round his body as he sinks into the dark (short-lived puffs hugging him)
@@ -326,12 +341,12 @@ local function shape(W0,point,life,coming)
 		if w then
 			local a=Instance.new('Attachment');a.Parent=p;a.WorldPosition=w.Position
 			local to=point-w.Position
-			smokeEmitter(a,{Color=ColorSequence.new(Color3.fromRGB(9,9,10)),LightInfluence=.35,
-				Size=coming and seq({0,q[1]*1.7,.2},{1,q[1]*1.05,.1}) or seq({0,q[1]*.95,.1},{.35,q[1]*1.15,.15},{1,q[1]*.55,.1}),
-				Transparency=coming and seq({0,1},{.55,.4,.1},{.85,.12},{1,1}) or seq({0,.05},{.4,.2,.1},{1,1}),
+			cloud(a,PUFF,{Color=ColorSequence.new(Color3.fromRGB(30,29,30)),
+				Size=coming and seq({0,q[1]*2.5,.25},{1,q[1]*1.6,.15}) or seq({0,q[1]*1.45,.15},{.35,q[1]*1.9,.25},{1,q[1]*2.3,.4}),
+				Transparency=coming and seq({0,1},{.5,.45,.1},{.85,.15},{1,1}) or seq({0,.02},{.45,.2,.1},{1,1}),
 				Lifetime=NumberRange.new(life*.75,life),Speed=NumberRange.new(.05,.5),SpreadAngle=Vector2.new(180,180),
-				Rotation=NumberRange.new(0,360),RotSpeed=NumberRange.new(-28,28),Drag=1.4,
-				Acceleration=coming and Vector3.zero or to*2.6/math.max(life,.3)+Vector3.new(0,.6,0)}):Emit(q[2])
+				Drag=1.4,
+				Acceleration=coming and Vector3.zero or to*2.6/math.max(life,.3)+Vector3.new(0,.6,0)}):Emit(math.max(1,q[2]-1))
 		end
 	end
 	Debris:AddItem(p,life+.3)
@@ -342,15 +357,20 @@ local function after(W0,point)
 	local low=math.huge;for _,n in {'LeftFoot','RightFoot'} do if W0[n] then low=math.min(low,W0[n].Position.Y) end end
 	if low==math.huge then low=point.Y-3.6 end
 	local p=holder(CFrame.new(point.X,low+.1,point.Z),Vector3.new(1.4,.2,1.4));p.Name='MartyShade'
-	smokeEmitter(p,{Color=ColorSequence.new(Color3.fromRGB(12,12,13)),LightInfluence=.45,Shape=Enum.ParticleEmitterShape.Cylinder,ShapeStyle=Enum.ParticleEmitterShapeStyle.Surface,
-		EmissionDirection=Enum.NormalId.Top,Size=seq({0,.7},{.3,1.8,.3},{1,2.9,.4}),Squash=seq({0,-.55},{1,-.75}),
-		Transparency=seq({0,.35},{.3,.55,.1},{1,1}),Lifetime=NumberRange.new(.7,1.15),Speed=NumberRange.new(3,6.5),SpreadAngle=Vector2.new(88,88),
-		Acceleration=Vector3.new(0,-3.2,0),Rotation=NumberRange.new(-12,12),RotSpeed=NumberRange.new(-14,14),Drag=4.2}):Emit(13)
+	cloud(p,PUFF,{Shape=Enum.ParticleEmitterShape.Cylinder,ShapeStyle=Enum.ParticleEmitterShapeStyle.Surface,
+		EmissionDirection=Enum.NormalId.Top,Size=seq({0,1},{.3,2.6,.4},{1,4.4,.6}),Squash=seq({0,-.45},{1,-.7}),
+		Transparency=seq({0,.25},{.4,.5,.1},{1,1}),Lifetime=NumberRange.new(1.1,1.9),Speed=NumberRange.new(3,6.5),SpreadAngle=Vector2.new(88,88),
+		Acceleration=Vector3.new(0,-1.4,0),Rotation=NumberRange.new(-8,8),RotSpeed=NumberRange.new(-5,5),Drag=3.6}):Emit(9)
+	-- a last strand or two that goes up from where he stood
+	local w=holder(CFrame.new(point),Vector3.new(1,2.4,1));w.Name='MartyShade'
+	cloud(w,WISP,{Shape=Enum.ParticleEmitterShape.Box,ShapeStyle=Enum.ParticleEmitterShapeStyle.Volume,Size=seq({0,2.6,.4},{1,5.2,.8}),Transparency=seq({0,1},{.12,.35,.1},{.7,.6},{1,1}),
+		Lifetime=NumberRange.new(1.6,2.6),Speed=NumberRange.new(.5,1.3),SpreadAngle=Vector2.new(20,20),EmissionDirection=Enum.NormalId.Top,Drag=.6}):Emit(4)
+	Debris:AddItem(w,2.9)
 	local h=holder(CFrame.new(point),Vector3.new(1.8,4.6,1.4));h.Name='MartyShade'
 	smokeEmitter(h,{Texture=ASH,Color=ColorSequence.new(Color3.fromRGB(16,15,15)),LightInfluence=.6,Shape=Enum.ParticleEmitterShape.Box,ShapeStyle=Enum.ParticleEmitterShapeStyle.Volume,
 		Size=seq({0,.16,.09},{1,.05,.03}),Transparency=seq({0,.05},{.7,.25},{1,1}),Lifetime=NumberRange.new(.9,2.1),Speed=NumberRange.new(.6,3.4),SpreadAngle=Vector2.new(180,180),
 		Acceleration=Vector3.new(0,-2.3,0),Rotation=NumberRange.new(0,360),RotSpeed=NumberRange.new(-160,160),Drag=2.6}):Emit(26)
-	Debris:AddItem(p,1.5);Debris:AddItem(h,2.4)
+	Debris:AddItem(p,2.2);Debris:AddItem(h,2.4)
 end
 -- the dark that comes off him while he is there: thin, from his shoulders, his hands and the back of his head, and it stays where he was a moment
 -- ago, so anything quick he does leaves a smear behind it
@@ -358,12 +378,18 @@ function GFX.Bleed(bones)
 	for n,q in {UpperTorso={1.05,7},LeftLowerArm={.55,5},RightLowerArm={.55,5},LowerTorso={.9,4}} do
 		local b=bones[n]
 		if b and not b:FindFirstChild('Bleed') then
-			local e=smokeEmitter(b,{Color=ColorSequence.new(Color3.fromRGB(8,8,9)),LightInfluence=.4,
-				Size=seq({0,q[1]*.5},{1,q[1],.2}),Transparency=seq({0,1},{.18,.62,.08},{1,1}),Lifetime=NumberRange.new(.45,.9),
-				Speed=NumberRange.new(.1,.6),SpreadAngle=Vector2.new(180,180),Acceleration=Vector3.new(0,.9,0),Rotation=NumberRange.new(0,360),RotSpeed=NumberRange.new(-35,35),Drag=1.2,ZOffset=-.4})
+			local e=cloud(b,WISP,{Color=ColorSequence.new(Color3.fromRGB(26,25,26)),
+				Size=seq({0,q[1]*1.3},{1,q[1]*2.8,.4}),Transparency=seq({0,1},{.18,.5,.08},{1,1}),Lifetime=NumberRange.new(.6,1.2),
+				Speed=NumberRange.new(.1,.6),SpreadAngle=Vector2.new(180,180),Acceleration=Vector3.new(0,.9,0),Drag=1.2,ZOffset=-.4})
 			e.Name='Bleed';e.Rate=q[2];e.Enabled=true
 		end
 	end
+end
+-- (R85) the slow one (Utilities.F3Gone.Sink): the shape of him in smoke, standing, then coming apart upwards. at = bone name -> CFrame
+function GFX.Shroud(at)
+	local mid=(at.UpperTorso or at.Head).Position
+	shape(at,mid+Vector3.new(0,.6,0),1.5,true)
+	task.delay(.72,function()shape(at,mid+Vector3.new(0,2.2,0),1.5,false);after(at,mid) end)
 end
 local Ink={};Ink.__index=Ink
 -- ink strands: thin black beams from his hands, feet and head into the one point
