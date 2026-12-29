@@ -20,3 +20,11 @@ Lobby place only. Saved, NOT published.
   stripes and wings on the clock. Trim is now 57554F everywhere (was 8F8B82).
 - Lift backs: panelled wall behind each gate (`CabinBack`) with its own soft light, so the back reads.
 - The replica in the glass case (`Fixtures.SiteModel`) is out, kept in `ServerStorage.BackupR99`.
+
+## R100 (same day): no white lines, new yard outside
+- Every `Ivory` line in the hall and the gallery is now the same near-black as its moulding (232327); the line under each
+  lift name is off. Still light on purpose: clock marks, phone dials, key tags, sign text, lamps.
+- Outside the windows: `Exterior.Yard_R100` (`art/r98/kit4.py`): 5 riveted tanks with winding stairs, water tower, brick wall
+  with iron spikes, gate, street lamps, bare trees, pipe racks, 3 pump houses. Gray only; the cyan strips, rust and yellow
+  rails are gone. 143 meshes, about 140k triangles placed, nothing collides (nobody can walk there).
+- Backup: `ServerStorage.BackupR100` (the whole old Exterior). Templates `ServerStorage.LobbyYard_R100`.
