@@ -220,7 +220,12 @@ function Controller:_Render(dt)
 		local price=self:_Price()
 		self._caption.Text=n>0 and ("x"..n) or (price and ("R$ "..price) or "")
 	end
-	-- the token turns; it spins up for a moment when one is spent
+end
+-- the token turns, the ring breathes, the light runs over it; it spins up for a moment when one is spent
+-- (R93, Ryan: 'when I click revive the coin animation stops ... it should keep going until the button fades out') its own
+-- step, every frame the button is on screen, also while the revive is being answered
+function Controller:_Animate(dt)
+	if not (self._screen.Enabled and self._panel.Visible and self._revive.Visible) then return end
 	local t=os.clock()
 	local burst=self._burst and math.clamp(1-(t-self._burst)/.9,0,1) or 0
 	self._spin=(self._spin or 0)+dt*(1.3+14*burst*burst)
@@ -270,7 +275,7 @@ function Controller:Start()
 	-- bought from the screen: revive straight away (you bought it to come back)
 	local tokens=game.ReplicatedStorage.Game.Network:FindFirstChild("Tokens")
 	if tokens then self._scope:Add(tokens.OnClientEvent:Connect(function(kind,id) if kind=="Bought" and id=="Life" and self:_Open() then task.delay(.4,function() self:_Revive() end) end end)) end
-	self._scope:Add(RunService.RenderStepped:Connect(function(dt) dt=math.min(dt,.1);pcall(self._Render,self,dt);pcall(self._Bodies,self,dt) end))
+	self._scope:Add(RunService.RenderStepped:Connect(function(dt) dt=math.min(dt,.1);pcall(self._Render,self,dt);pcall(self._Animate,self,dt);pcall(self._Bodies,self,dt) end))
 end
 function Controller:Destroy() if self._scope then self._scope:Destroy();self._scope=nil end end
 return table.freeze(Controller)

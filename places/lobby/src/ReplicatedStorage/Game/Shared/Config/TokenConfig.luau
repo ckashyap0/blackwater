@@ -17,7 +17,8 @@ return Freeze({
 	Store="EHTokensV1",
 	Tokens={
 		{Id="Scare",Name="Spook Token",Attr="EHScareTokens",ProductId=3731064291,OnSale=true,Price=25,Amount=1,Model="JumpscareToken",Accent="16C454",
-			Description="Press J (or tap SPOOK) on a floor to give a random teammate a jumpscare."},
+			Reach=12,Rest=20, -- (R93) lobby: how near you stand; seconds one player is left alone after a scare
+			Description="Jumpscare another player: walk up to them in the lobby, or scare a teammate during a run."},
 		{Id="Life",Name="Extra Life Token",Attr="EHLifeTokens",ProductId=3731064377,OnSale=true,Price=49,Amount=1,Model="LifeToken",Accent="CD3E48",
 			Description="One extra life: press REVIVE after you die to come back."},
 	},
