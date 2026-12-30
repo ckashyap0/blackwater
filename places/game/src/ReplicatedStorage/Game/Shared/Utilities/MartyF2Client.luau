@@ -312,6 +312,12 @@ local function spider(dt, at, up, look, vel, o)
 	end
 	return down
 end
+-- the stroke itself (SpiderGait.Swim), from whatever pose he is in
+local function swim(dt, at, up, dir, speed)
+	pose("swim", dt, 0.22, function()
+		gait:Swim(dt, { pos = at, up = up, look = dir, speed = speed })
+	end)
+end
 -- up out of a pool at its rim: both hands slam down on the concrete, he hauls himself up and looks for you, and goes under again
 local function mole(floor, off, eye, dt)
 	local at, t0 = floor:GetAttribute("F2Pop"), floor:GetAttribute("F2PopAt")
@@ -469,7 +475,30 @@ local function hunt(floor, off, eye, dt, mode)
 			splash(Vector3.new(c.pos.X, off.Y + 2.1, c.pos.Z), false)
 		end
 	end
-	spider(dt, at, UP * math.cos(tilt) - dir * math.sin(tilt), dir * math.cos(tilt) + UP * math.sin(tilt), vel, o)
+	-- (R106, Ryan: 'he can try to swim and chase you') he does not run over the water: he goes in at the rim, swims it, and is out on his hands again
+	local wet = mode == "Hunt" and not air and inPool(at.X - off.X + dir.X * 1.5, at.Z - off.Z + dir.Z * 1.5)
+	S.wk = toward(S.wk or 0, wet and 1 or 0, 11, dt)
+	if S.wk > 0.45 and mode == "Hunt" and not air then
+		if not S.swims then
+			S.swims = true
+			splash(Vector3.new(at.X, off.Y + 2.1, at.Z), true)
+		end
+		local y = off.Y + 3.7 - 2.45 * smooth((S.wk - 0.45) / 0.45)
+		at = Vector3.new(at.X, y, at.Z)
+		swim(dt, at, UP, dir, vel.Magnitude)
+		M.Wade = Vector3.new(at.X, off.Y + 2.1, at.Z)
+		if os.clock() > (S.wet or 0) then
+			S.wet = os.clock() + 0.24
+			splash(M.Wade + dir * 2.2, false)
+		end
+	else
+		if S.swims then
+			S.swims = nil
+			gait:Reset()
+			Noise.Limb(at, 1.2, true, false)
+		end
+		spider(dt, at, UP * math.cos(tilt) - dir * math.sin(tilt), dir * math.cos(tilt) + UP * math.sin(tilt), vel, o)
+	end
 	show(CFrame.new(at), 2, 16, true)
 	lampPart.CFrame = CFrame.new(at + dir * 4 + UP * 4)
 	look(eye, d < 60 and 1 or 0.3, dt)
@@ -502,11 +531,6 @@ local function takeRing(floor, off, x, on)
 end
 -- (R106, Ryan: 'make a swimming animation, so if he jumps in the water he swims to the bottom where players can't see him, then he can disappear')
 -- Whatever he jumped from, he goes on under the water: the plunge, then long strokes down into the dark. He is only taken away when nothing of him shows
-local function swim(dt, at, up, dir, speed)
-	pose("swim", dt, 0.22, function()
-		gait:Swim(dt, { pos = at, up = up, look = dir, speed = speed })
-	end)
-end
 local function dive(p, vel, floorY, level)
 	S.dv = { p = p, v = vel.Magnitude > 34 and vel.Unit * 34 or vel, t = 0, floor = floorY, level = level }
 	S.dv.top = p.Y > floorY and level or floorY + 2.1 -- (the surface he went through)

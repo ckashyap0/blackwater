@@ -47,7 +47,11 @@ function M.Corridor(floor, level, z, t)
 	local fill = smooth((age - 0.6) / X.Fill)
 	local slope = math.clamp((-9 - z) / 26, 0, 1)
 	local sill = math.clamp((-8.4 - z) / 4.5, 0, 1)
-	local deep = (level - 20) * smooth((front - d) / 20) * (slope + (sill - slope) * fill)
+	local tank = level - 20
+	local stands = math.min(tank, X.Hall + math.max(tank - X.Hall, 0) * math.clamp((-32 - z) / 18, 0, 1))
+	local sloped = math.min(tank * slope, stands)
+	local full = stands * sill -- (chest deep and no more by the lift: nobody drowns waiting for the doors)
+	local deep = smooth((front - d) / 20) * (sloped + (full - sloped) * fill)
 	-- it never lies still
 	local swell = 0.16 * math.sin(d * 0.33 - age * 3.1) * smooth(age / 1.5) * math.clamp(deep, 0, 1)
 	return 20 + deep + 0.35 + swell

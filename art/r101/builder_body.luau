@@ -59,7 +59,7 @@ end
 local function bk(f,n,cf,o)
  o=o or {} cf=cf+OFF local k=B[n] assert(k,'no numbers for '..n) local src=bake:FindFirstChild(n) assert(src,'baked prop missing: '..n)
  local m=Instance.new('Model') m.Name=o.name or n local sx,sy,sz=o.sx or 1,o.sy or 1,o.sz or 1
- local p=src:Clone() base(p) p.Size=Vector3.new(k[4]*sx,k[5]*sy,k[6]*sz) p.CFrame=cf*HALF*CFrame.new(k[1]*sx,k[2]*sy,k[3]*sz) p.CanCollide=false p.CanTouch=false p.CanQuery=false p.CollisionFidelity=Enum.CollisionFidelity.Box p.Name=o.part or n
+ local p=src:Clone() base(p) p.Size=Vector3.new(k[4]*sx,k[5]*sy,k[6]*sz) p.CFrame=cf*HALF*CFrame.new(k[1]*sx,k[2]*sy,k[3]*sz) if n=='ClampFit' or n=='ClampHalf' then local a=p:FindFirstChildOfClass('SurfaceAppearance') if a then a.Color=Color3.fromHex('8d8f8b') end end p.CanCollide=false p.CanTouch=false p.CanQuery=false p.CollisionFidelity=Enum.CollisionFidelity.Box p.Name=o.part or n
  if o.ref then p:SetAttribute('Ref',o.ref) p.CanQuery=true end p.Parent=m m.Parent=f
  if o.spin then m.WorldPivot=p.CFrame p:SetAttribute('SpinAxis',o.spin) if o.mref then m:SetAttribute('Ref',o.mref) end return m,p end
  return wrap(m,cf,o),p
@@ -82,7 +82,7 @@ local PLATE={S={1.62,.92,1.9,1.2},M={4.1,1.4,4.4,1.7},L={6.3,1.6,6.6,1.9},XL={10
 local BAND={DANGER='b3261e',WARNING='e87622',NOTICE='1e5a9a'}
 local function sign(f,n,cf,size,lines,o)
  o=o or {} local w=PLATE[size] local sx,sy=o.sx or 1,o.sy or 1 local m,d
- if size=='S' or o.band or o.blue then m=bk(f,'Sign'..size,cf,{name=n,sx=sx,sy=sy}) d=.40
+ if o.bare then m=Instance.new('Model') m.Name=n m.Parent=f d=.02 elseif size=='S' or o.band or o.blue then m=bk(f,'Sign'..size,cf,{name=n,sx=sx,sy=sy,sz=.34}) d=.139 -- (close to the wall: a plate a hand off it looked as if it hung in the air)
  else m=own(f,'WallSign',cf*CFrame.new(0,-1.16*w[4]*sy/2.32,.26),{name=n,sx=w[3]*sx/7.54,sy=w[4]*sy/2.32}) d=.535 end
  local p=base(Instance.new('Part')) p.Name='Plate' p.Size=Vector3.new(w[1]*sx,w[2]*sy,.02) p.Transparency=1 p.CanCollide=false p.CanTouch=false p.CanQuery=false p.CastShadow=false p.CFrame=cf*CFrame.new(0,0,d)+OFF p.Parent=m
  local g=Instance.new('SurfaceGui') g.Name='Face' g.Face=Enum.NormalId.Back g.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud g.PixelsPerStud=100 g.LightInfluence=1 g.Parent=p
@@ -105,15 +105,16 @@ local function mirrorOf(g,group,range,bright,color)
  local k=Instance.new('Model') k.Name='LampMirror' k:SetAttribute('Group',group) k:SetAttribute('Mirror',true) local p=base(Instance.new('Part')) p.Name='Glow' p.Shape=Enum.PartType.Ball p.Size=Vector3.one*.9 p.Color=Color3.fromHex('fff1d6') p.Material=Enum.Material.Neon p.CanCollide=false p.CanQuery=false p.CanTouch=false p.CastShadow=false
  local at=g.Position-OFF p.CFrame=CFrame.new(at.X,4-at.Y,at.Z)+OFF local e=Instance.new('PointLight') e.Name='F2Light' e.Color=color e.Range=math.min(range,40) e.Brightness=bright*.8 e.Parent=p p.Parent=k k.Parent=lamps
 end
-local function lamp(cf,group,range,bright,shadow,mirror) -- the round bulkhead lamp
- local m=put(lamps,'Bulkhead',cf) local c=group=='Night' and COLD or WARM light(m,m.Glow,group,range,bright,shadow,Enum.NormalId.Front,c) if mirror then mirrorOf(m.Glow,group,range,bright,c) end return m
+local function lamp(cf,group,range,bright,shadow,mirror,big) -- the round bulkhead lamp
+ big=big or 1 local m=put(lamps,'Bulkhead',cf,{sx=big,sy=big,sz=big}) local c=group=='Night' and COLD or WARM light(m,m.Glow,group,range,bright,shadow,Enum.NormalId.Front,c) if mirror then mirrorOf(m.Glow,group,range,bright,c) end return m
 end
 -- a lamp out of a library model: its glowing part is called part
 local function fitting(n,part,cf,group,range,bright,shadow,face,color,mirror,o)
  local m=own(lamps,n,cf,o) local g=m:FindFirstChild(part) assert(g,n..' has no '..part) g.Name='Glow' for _,s in g:GetChildren() do s:Destroy() end g.Material=Enum.Material.Neon g.MaterialVariant='' g.Color=Color3.fromHex('fff1d6') g.Transparency=0 g.CastShadow=false
  light(m,g,group,range,bright,shadow,face,color or WARM) if mirror then mirrorOf(g,group,range,bright,color or WARM) end return m
 end
-local function tube(cf,group,range,bright,shadow) return fitting('Fluoro','L2H_FluoroFitting_Tube',cf*CFrame.new(0,-.47,0),group,range,bright,shadow,Enum.NormalId.Bottom,WARM) end
+-- (R106, Ryan: 'these lights look horrible': the long white battens) the same round caged lamp as in the tank, flat on the ceiling
+local function tube(cf,group,range,bright,shadow) return lamp(CFrame.new(cf.Position)*CFrame.Angles(math.rad(90),0,0),group,range,bright,shadow,false,1.35) end
 local function wall(f,axis,a0,a1,t0,t1,bands,hole)
  for _,b in bands do
   local function piece(p0,p1,y0,y1) if p1-p0>.01 and y1-y0>.01 then if axis=='x' then box(f,'Wall',p0,p1,y0,y1,t0,t1,b[3]) else box(f,'Wall',t0,t1,y0,y1,p0,p1,b[3]) end end end
@@ -127,7 +128,7 @@ M.PANX={-120,-96,-72,-48,-24,0,24,48,72,96,120} M.PANZ={-88,-112,-136,-160,-184,
 -- what stands at a place of the grid: brick west of the first wall, mushroom columns in the middle, the deep works in the east
 local ROUND={['108,-220']=true,['132,-172']=true,['60,-196']=true,['84,-124']=true,['84,-244']=true,['60,-292']=true,['108,-124']=true,['132,-268']=true,['60,-100']=true}
 local function kindOf(x,z) if x<=-36 then return 'brick' elseif x<36 then return 'nave' end return ROUND[x..','..z] and 'round' or ((x/12+z/4)%3<1 and 'round' or 'pier') end
-local HALFW={brick=2.08,nave=1.5,round=1.5,pier=1.65}
+local HALFW={brick=2.02,nave=1.46,round=1.47,pier=1.62}
 function M.Build(kitModel)
  local A=workspace.BlackwaterAuthoring local old=A:FindFirstChild('Level2_New') if old then old:Destroy() end
  kit=kitModel cache={} lib=game.ServerStorage.ArtTools.F2Lib bake=game.ServerStorage.ArtTools.F2Bake OFF=M.OFF
@@ -139,7 +140,7 @@ function M.Build(kitModel)
  mark(an,'GalleryCheckpoint',-34,21,-57) mark(an,'DrownCheckpoint',0,21,-13)
  ------------------------------------------------ the landing and the corridor
  local f=folder('01_Landing')
- box(f,'Floor',-15,15,19,20,-33,-7.95,'HallFloor') box(f,'Ceiling',-15,15,36,37,-33,-6.5,'RoomSoffit')
+ box(f,'Floor',-15,15,19,20,-33,-7.95,'HallFloor') for _,q in {-1,1} do box(f,'LiftFill',q*7.4,q*8.5,31.9,36.05,-8.72,-8.1,'Dark',{CanCollide=false}) end box(f,'LiftFill',-8.5,8.5,35.6,36.05,-8.72,-8.1,'Dark',{CanCollide=false}) box(f,'Ceiling',-15,15,36,37,-33,-6.5,'RoomSoffit')
  local two={{20,25,'Enamel'},{25,36,'Cream'}}
  wall(f,'z',-32,-9.65,-15,-14,two) wall(f,'z',-32,-9.65,14,15,two) wall(f,'x',-15,15,-33,-32,two,{-7,7,20,31})
  box(f,'CorridorFloor',-8,8,19,20,-51,-33,'HallFloor') box(f,'Threshold',-7,7,19,20,-52,-51,'HallFloor') box(f,'CorridorCeiling',-8,8,31,32,-49.8,-33,'RoomSoffit')
@@ -148,7 +149,7 @@ function M.Build(kitModel)
  for _,x in {-7,7} do local s=math.sign(x) box(f,'Skirting',x-s*.18,x,20,20.6,-51,-33,'Dark') box(f,'DadoRail',x-s*.14,x,24.92,25.14,-51,-33,'Dark',{CanCollide=false}) box(f,'Jamb',x-.3*s,x+.9*s,20,31.2,-32.0,-31.7,'Dark',{CanCollide=false}) end box(f,'Lintel',-7.9,7.9,31,31.9,-32,-31.7,'Dark',{CanCollide=false})
  for _,e in {{-14,-7.9},{7.9,14}} do box(f,'Skirting',e[1],e[2],20,20.6,-32,-31.82,'Dark') box(f,'DadoRail',e[1],e[2],24.92,25.14,-32,-31.86,'Dark',{CanCollide=false}) end
  local com=own(f,'Intercom',CFrame.new(10.6,20,-29.6)*R(-14),{solid={1.4,6,1.4},ref={L2H_IntercomPost='Intercom'},mref='IntercomBox'}) com.L2H_IntercomPost_Lamp.Name='Lamp' for _,s in com.Lamp:GetChildren() do s:Destroy() end com.Lamp.Color=Color3.fromHex('5a2320')
- own(f,'Bench',CFrame.new(-13.1,20,-20)*R(90),{solid={5,1.6,1.5}}) own(f,'Radiator',CFrame.new(-13.72,20,-14)*R(90)) own(f,'HoseReel',CFrame.new(13.42,23.4,-15)*R(-90)) own(f,'Extinguisher',CFrame.new(13.68,22.4,-18.6)*R(-90)) own(f,'SandBuckets',CFrame.new(13.3,21.2,-21.6)*R(-90)) own(f,'WallClock',CFrame.new(-13.9,30.2,-20)*R(90)) own(f,'NoticeBoard',CFrame.new(-10.9,25.7,-31.94)) own(f,'WallPhone',CFrame.new(13.8,24.8,-25)*R(-90)) sign(f,'Plaque_Level2',CFrame.new(-14,28.4,-27)*R(90),'M',{{text='BLACKWATER WORKS',y=.1,h=.34,c=Color3.fromHex('ecece6')},{text='Level 2   Clearwell',y=.46,h=.24,plain=true,c=Color3.fromHex('ecece6')},{text='Blackwater Water Authority',y=.72,h=.16,plain=true,c=Color3.fromHex('ecece6')}},{sx=1.2,sy=1.9,blue=true}) safety(f,CFrame.new(14,28.2,-21)*R(-90),'NOTICE','CLEAN BOOTS ONLY','beyond this point')
+ own(f,'Bench',CFrame.new(-13.1,20,-20)*R(90),{solid={5,1.6,1.5}}) own(f,'Radiator',CFrame.new(-13.72,20,-14)*R(90)) own(f,'HoseReel',CFrame.new(13.42,23.4,-15)*R(-90)) own(f,'Extinguisher',CFrame.new(13.68,22.4,-18.6)*R(-90)) own(f,'SandBuckets',CFrame.new(13.47,21.2,-21.6)*R(-90)) own(f,'WallClock',CFrame.new(-13.9,30.2,-20)*R(90)) own(f,'NoticeBoard',CFrame.new(-10.9,25.7,-31.94)) own(f,'WallPhone',CFrame.new(13.8,24.8,-25)*R(-90)) sign(f,'Plaque_Level2',CFrame.new(-14,28.4,-27)*R(90),'M',{{text='BLACKWATER WORKS',y=.1,h=.34,c=Color3.fromHex('ecece6')},{text='Level 2   Clearwell',y=.46,h=.24,plain=true,c=Color3.fromHex('ecece6')},{text='Blackwater Water Authority',y=.72,h=.16,plain=true,c=Color3.fromHex('ecece6')}},{sx=1.2,sy=1.9,blue=true}) safety(f,CFrame.new(14,28.2,-21)*R(-90),'NOTICE','CLEAN BOOTS ONLY','beyond this point')
  for i,n in {'PhotoA','PhotoB','PhotoC'} do own(f,n,CFrame.new(-6.9,26,-34.6-4.6*i)*R(90)) end
  for i=0,1 do own(f,'PipeBlue',CFrame.new(12.2,32.6,-26.35+11.12*i)*R(90)) end own(f,'PipeBlueFlange',CFrame.new(12.2,32.15,-20.8)*R(90)) own(f,'SleeveBlue',CFrame.new(12.2,32,-31.88)*R(180)) for _,z in {-28,-17} do own(f,'PipeBlueHanger',CFrame.new(12.2,32.6,z)*R(90)) end
  sign(f,'SignClearwell',CFrame.new(0,33.75,-32),'XL',{{text='CLEARWELL',y=.08,h=.54},{text='FINISHED WATER. KEEP IT CLEAN.',y=.66,h=.24}})
@@ -185,17 +186,18 @@ function M.Build(kitModel)
  task.wait()
  ------------------------------------------------ the pillars
  local cols=folder('Columns')
+ local function round(m,at,q,h) local p=ghost(m,'Solid',0,1,0,1,0,1,true) h=h or 35 p.Shape=Enum.PartType.Cylinder p.Size=Vector3.new(h,q*2,q*2) p.CFrame=(at+OFF)*CFrame.new(0,h/2,0)*CFrame.Angles(0,0,math.pi/2) return p end
  for _,z in rowZ do for _,x in colX do
   local at,k=CFrame.new(x,FL,z),kindOf(x,z) local r=R(((x*7+z*3)/12)%4//1*90)
-  if k=='brick' then local c=put(cols,'BPier',at,{name='Pier',tint=((x+z)/12)%2<1 and '9f8f82' or nil}) solid(c,at+OFF,{4.2,35,4.2}) solid(c,at+OFF,{5,1.85,5})
-  elseif k=='nave' then own(cols,'Column',at*r,{sx=1.2,sz=1.2,sy=35.7/34,solid={3,35,3}})
-  elseif k=='pier' then put(cols,'CPier',at,{solid={3.3,35,3.3}})
-  else put(cols,'Column',at,{sy=.9917,solid={3,35,3}}) put(cols,'ColumnTide',at*r) put(cols,'CDrop',at) end
+  if k=='brick' then local c=put(cols,'BPier',at,{name='Pier',tint=((x+z)/12)%2<1 and '9f8f82' or nil}) round(c,at,2.1) round(c,at,2.6,1.6)
+  elseif k=='nave' then round(put(cols,'NPier',at,{name='Column'}),at,1.5)
+  elseif k=='pier' then round(put(cols,'CPier',at),at,1.65)
+  else round(put(cols,'Column',at,{sy=.9917}),at,1.5) put(cols,'ColumnTide',at*r) put(cols,'CDrop',at) end
   local mir=box(cols,'MirrorColumn',x-1.5,x+1.5,-34,1.3,z-1.5,z+1.5,'TankWall',{CanCollide=false,CanQuery=false,CanTouch=false,CastShadow=false}) mir.Shape=Enum.PartType.Cylinder mir.Size=Vector3.new(35.3,3,3) mir.CFrame=CFrame.new(x,-16.35,z)*CFrame.Angles(0,0,math.pi/2)+OFF mir.Color=Color3.fromHex(k=='brick' and '5a4338' or '4e5553')
  end task.wait() end
  for _,e in {{108,-124},{132,-268}} do put(cols,'CJacket',CFrame.new(e[1],FL,e[2])*R(e[1])) end
  -- the two walls that send the water the long way round
- for _,w in {{-36,-315.9,-97},{36,-271,-52.6}} do box(f,'Baffle',w[1]-.6,w[1]+.6,2.3,13,w[2],w[3],'TankWall') box(f,'BaffleCap',w[1]-.95,w[1]+.95,13,13.5,w[2],w[3],'Beam') end
+ for _,w in {{-36,-315.9,-100},{36,-268,-52.6}} do box(f,'Baffle',w[1]-.6,w[1]+.6,2.3,13,w[2],w[3],'TankWall') box(f,'BaffleCap',w[1]-.95,w[1]+.95,13,13.5,w[2],w[3],'Beam') end
  sign(f,'SignWay',CFrame.new(-35.4,8,-110)*R(90),'M',{{text='LANE 1',y=.14,h=.72}}) sign(f,'SignWay',CFrame.new(35.4,8,-254)*R(-90),'M',{{text='LANE 2',y=.14,h=.72}}) sign(f,'SignWay',CFrame.new(36.6,8,-254)*R(90),'M',{{text='LANE 3',y=.14,h=.72}})
  task.wait()
  ------------------------------------------------ WEST: the old brick reservoir. barrel vaults on arcades
@@ -214,7 +216,7 @@ function M.Build(kitModel)
  local function bay(cf) local m=put(f,'Arcade',cf) for _,q in {-1,1} do local p=ghost(m,'Pier',0,3.5,0,35.7,0,3.4,true) p.CFrame=cf*CFrame.new(q*10.25,17.85,1.7)+OFF end end
  for x=-24,144,24 do bay(CFrame.new(x,FL,-316)) end for z=-64,-304,-24 do bay(CFrame.new(152,FL,z)*R(-90)) end task.wait()
  for _,x in {-12,12} do box(f,'RoofBeam',x-.9,x+.9,37.45,38,-312.6,-52.6,'Beam',{CanCollide=false}) end
- for z=-76,-292,-24 do box(f,'RoofBeam',-34.5,34.5,37.6,38,z-.7,z+.7,'Beam',{CanCollide=false}) end
+ for z=-76,-292,-24 do box(f,'RoofBeam',z==-76 and -33.7 or -34.4,30,37.6,38,z-.7,z+.7,'Beam',{CanCollide=false}) end
  for i,e in shafts do local m=put(f,'Hatch',CFrame.new(e[1],38,e[2])*R(i*90)) local l=Instance.new('SpotLight') l.Name='ShaftLight' l.Face=Enum.NormalId.Bottom l.Angle=34 l.Range=60 l.Brightness=3.2 l.Color=Color3.fromRGB(176,206,214) l.Shadows=true l.Parent=m.Glow put(f,'Roots',CFrame.new(e[1]+3.6,38,e[2]+1)*R(i*70)) end
  for i,e in {{12,-136},{66,-112},{120,-202},{-22,-286}} do put(f,'Roots',CFrame.new(e[1]+3,38.05,e[2])*R(i*51)) end
  for i,e in {{0,-110},{22,-184},{-20,-250},{72,-90},{100,-160},{72,-230},{126,-280}} do put(f,'Drips',CFrame.new(e[1],38,e[2])*R(i*77)) end
@@ -274,17 +276,20 @@ function M.Build(kitModel)
  bk(f,'TankStair',CFrame.new(-142,FL,-86)*R(180))
  local a,b=Vector3.new(-142,2.3,-86),Vector3.new(-142,20,-62) local cf,len=CFrame.lookAt((a+b)/2,b),(b-a).Magnitude
  for _,e in {{0,-.2,6,.4},{-3.15,3.5,.3,8},{3.15,3.5,.3,8}} do local p=ghost(f,'StairSolid',0,e[3],0,e[4],0,len,true) p.CFrame=cf*CFrame.new(e[1],e[2],0)+OFF end
+ -- the gate at the head of the stairs: two posts that every rail runs into, and a leaf on its pins (Level2Floor turns it)
+ bk(f,'GatePostH',CFrame.new(-145,20,-61.9),{solid={.4,3.9,.4}}) bk(f,'GatePostL',CFrame.new(-139,20,-61.9),{solid={.4,3.9,.4}})
  local gate=Instance.new('Model') gate.Name='StairGate' gate:SetAttribute('Ref','StairGate') gate.Parent=f
- bk(gate,'TankGate',CFrame.new(-142,20,-61.82)) sign(gate,'GateSign',CFrame.new(-142,22.3,-61.95),'M',{{text='TANK FULL',y=.08,h=.84}},{band='DANGER',sx=.66,sy=.95}) ghost(gate,'Block',-145,-139,20,37,-62.1,-61.6,true,'StairGateBlock')
+ bk(gate,'GateLeaf',CFrame.new(-144.7,20,-61.9),{ref='StairGateLeaf'}) sign(gate,'GateSign',CFrame.new(-142,22.45,-61.82),'M',{{text='TANK FULL',y=.08,h=.84}},{band='DANGER',sx=.66,sy=.80}) gate.WorldPivot=CFrame.new(-144.7,20,-61.9)+OFF
+ ghost(f,'Block',-144.8,-139.2,20,37,-62.1,-61.6,true,'StairGateBlock')
  for _,k in {'A','B'} do local x=k=='A' and -84 or 84
   own(f,'DrainStand',CFrame.new(x,18.5,-60),{solid={1.6,4.8,1.4}}) own(f,'StandGauge',CFrame.new(x+1.7,20,-60)) local w=own(f,'DrainWheel',CFrame.new(x,23.36,-60),{name='DrainWheel'}) for _,p in w:GetChildren() do p:SetAttribute('Ref','Drain'..k) p:SetAttribute('SpinAxis','Y') p.CanQuery=true p.Size*=Vector3.new(1.2,1.2,1.2) w.WorldPivot=p.CFrame end
   sign(f,'SignDrain',CFrame.new(x,27.2,SW)*R(180),'M',{{text='DRAIN '..k,y=.12,h=.76}})
-  local o=k=='A' and -22 or 22 own(f,'Penstock',CFrame.new(o,20,-60.1),{solid={2,5,2}}) local q=own(f,'OutletWheel',CFrame.new(o,21.98,-58.74)) for _,p in q:GetChildren() do p:SetAttribute('Ref','Outlet'..k) p.CanQuery=true q.WorldPivot=CFrame.new(p.Position)*CFrame.Angles(math.rad(90),0,0) end
+  local o=k=='A' and -22 or 22 own(f,'Penstock',CFrame.new(o,20,-60.1),{solid={2,5,2}}) local q=own(f,'OutletWheel',CFrame.new(o,21.98,-58.66)) for _,p in q:GetChildren() do p:SetAttribute('Ref','Outlet'..k) p.CanQuery=true q.WorldPivot=CFrame.new(p.Position)*CFrame.Angles(math.rad(90),0,0) end
   sign(f,'SignOutlet',CFrame.new(o,27.2,SW)*R(180),'M',{{text='OUTLET '..k,y=.12,h=.76}})
  end
  sign(f,'SignDown',CFrame.new(-142,27.2,SW)*R(180),'L',{{text='TANK FLOOR',y=.12,h=.76}})
  for _,x in {-96,-46,46,96} do bk(f,'LifeRing',CFrame.new(x,25,SW)*R(180),{name='Lifebuoy'}) end
- own(f,'LevelBoard',CFrame.new(-66,20,SW-.4)*R(180)) own(f,'F3GaugeBoard',CFrame.new(66,24.4,SW-.12)*R(180)) own(f,'PPELocker',CFrame.new(116,20,SW-1.15)*R(180),{solid={2.4,6,2}}) own(f,'PPELocker',CFrame.new(118.6,20,SW-1.15)*R(180),{solid={2.4,6,2}}) own(f,'Bench',CFrame.new(128,20,SW-.85)*R(180),{solid={5,1.6,1.5}}) own(f,'GasMask',CFrame.new(112.8,24.6,SW-.55)*R(180)) own(f,'WallPhone',CFrame.new(28.5,24.6,SW-.22)*R(180)) own(f,'Extinguisher',CFrame.new(-28.4,22.4,SW-.32)*R(180)) own(f,'F3SpillKit',CFrame.new(147.6,20,-55)*R(-90),{solid={2,3,2}}) own(f,'F3JunctionBox',CFrame.new(-120,25,SW-.22)*R(180)) own(f,'F3HoseReel',CFrame.new(-112,23.6,SW-.46)*R(180))
+ own(f,'LevelBoard',CFrame.new(-66,20,SW-.4)*R(180)) own(f,'F3GaugeBoard',CFrame.new(66,24.4,SW-.12)*R(180)) own(f,'PPELocker',CFrame.new(116,20,SW-1.15)*R(180),{solid={2.4,6,2}}) own(f,'PPELocker',CFrame.new(118.6,20,SW-1.15)*R(180),{solid={2.4,6,2}}) own(f,'Bench',CFrame.new(128,20,SW-.85)*R(180),{solid={5,1.6,1.5}}) own(f,'GasMask',CFrame.new(112.8,24.6,SW-.51)*R(180)) own(f,'WallPhone',CFrame.new(28.5,24.6,SW-.18)*R(180)) own(f,'Extinguisher',CFrame.new(-28.4,22.4,SW-.28)*R(180)) own(f,'F3SpillKit',CFrame.new(147,20,-55)*R(-90),{solid={2,3,2}}) own(f,'F3JunctionBox',CFrame.new(-120,25,SW-.22)*R(180)) own(f,'F3HoseReel',CFrame.new(-112,23.6,SW-.42)*R(180))
  for _,x in {-128,-104,-66,-34,34,66,104,136} do fitting('Sodium','L2H_SodiumLamp_Bowl',CFrame.new(x,31.2,SW-1.35)*R(180),'Gallery',50,1.55,math.abs(x)==34 or math.abs(x)==104,Enum.NormalId.Bottom,SODIUM,math.abs(x)==34 or math.abs(x)==104) end
  lamp(CFrame.new(-148.5,9.5,-76)*R(90),'Stair',40,1.7)
  -- the flood door: parked over the corridor's mouth, behind the tank wall
@@ -295,13 +300,13 @@ function M.Build(kitModel)
  task.wait()
  ------------------------------------------------ what the people of this place left behind
  f=folder('09_Dressing')
- bk(f,'DivingStand',CFrame.new(-150.3,FL,-112)*R(90),{solid={3.4,8,2.4}}) bk(f,'WaderRack',CFrame.new(7,26.2,-42)*R(-90)) bk(f,'WaderRack',CFrame.new(142,26.2,SW)*R(180))
+ bk(f,'DivingStand',CFrame.new(-150.3,FL,-112)*R(90),{solid={3.4,8,2.4}}) bk(f,'WaderRack',CFrame.new(7,26.85,-42)*R(-90)) bk(f,'WaderRack',CFrame.new(142,26.85,SW)*R(180))
  bk(f,'Sandbags',CFrame.new(11.5,FL,-310)*R(8),{solid={7.4,1.5,1.2}}) bk(f,'Sandbags',CFrame.new(143,FL,-144.6)*R(-24),{solid={7.4,1.5,1.2}}) bk(f,'Sandbags',CFrame.new(-26,FL,-56)*R(4),{solid={7.4,1.5,1.2}})
  bk(f,'PipeStack',CFrame.new(144.5,FL,-76)*R(90),{solid={11,3,5}}) bk(f,'SpareValve',CFrame.new(143,FL,-92)*R(-70),{solid={4.6,4.5,3.4}}) bk(f,'HandPump',CFrame.new(138,FL,-303)*R(180),{solid={2.6,2,4}}) bk(f,'SpareValve',CFrame.new(-143,FL,-250)*R(96),{solid={4.6,4.5,3.4}})
  bk(f,'RakeRack',CFrame.new(-104,20,SW)*R(180)) bk(f,'FloatValve',CFrame.new(151.9,16.4,-280)*R(-90)) bk(f,'FloatValve',CFrame.new(-151.9,16.4,-232)*R(90))
  for _,e in {{-120,-136,4},{-48,-232,92},{24,-160,-3},{-72,-256,88},{120,-256,5}} do bk(f,'DuckBoard',CFrame.new(e[1],2.25,e[2])*R(e[3])) end
- bk(f,'RopeCoil',CFrame.new(57,20,-55)*R(40)) bk(f,'RopeCoil',CFrame.new(-62,FL,-118.6)*R(-160)) bk(f,'LampTripod',CFrame.new(114,FL,-244)*R(-150)) bk(f,'LampTripod',CFrame.new(103,FL,-213)*R(60)) bk(f,'LampTripod',CFrame.new(-14,FL,-163.6)*R(200))
- bk(f,'DippingTable',CFrame.new(135.6,20,-55)*R(180),{solid={4.4,3,2.2}}) bk(f,'DippingTable',CFrame.new(-147.6,FL,-184)*R(90),{solid={4.4,3,2.2}})
+ bk(f,'RopeCoil',CFrame.new(57,20,-56.6)*R(40)) bk(f,'RopeCoil',CFrame.new(-62,FL,-118.6)*R(-160)) bk(f,'LampTripod',CFrame.new(114,FL,-244)*R(-150)) bk(f,'LampTripod',CFrame.new(103,FL,-213)*R(60)) bk(f,'LampTripod',CFrame.new(-14,FL,-163.6)*R(200))
+ bk(f,'DippingTable',CFrame.new(135.6,20,-55.2)*R(180),{solid={4.4,3,2.2}}) bk(f,'DippingTable',CFrame.new(-147.6,FL,-184)*R(90),{solid={4.4,3,2.2}})
  safety(f,CFrame.new(-76,26.4,SW)*R(180),'WARNING','DEEP WATER','No lone working on the gallery') safety(f,CFrame.new(76,26.4,SW)*R(180),'WARNING','DEEP WATER','No lone working on the gallery') safety(f,CFrame.new(-133.6,26,SW)*R(180),'WARNING','CONFINED SPACE','Two men below at all times','One man on the gallery')
  safety(f,CFrame.new(152,9.2,-167)*R(-90),'DANGER','CHLORINE GAS','Breathing apparatus must be worn') safety(f,CFrame.new(-7.6,9.2,-315.97),'NOTICE','WATCH YOUR STEP','Wet floor beyond this door')
  task.wait()
@@ -327,7 +332,7 @@ function M.Build(kitModel)
  for x=132,172,8 do if x>133 then box(f,'CeilRib',x-.35,x+.35,15.2,16,-184,-150,'Beam',{CanCollide=false}) end end
  own(f,'DoorFrame4',CFrame.new(128.7,2.3,-160)*R(90))
  for i=1,5 do local x=127+8*i+1
-  own(f,'Container',CFrame.new(x,2.3,-179.6),{solid={3.4,3.4,7.9}}) own(f,'ContainerValve',CFrame.new(x+.2,4.24,-176.0)*R(0)) put(f,'ValveKey',CFrame.new(x+.2,4.86,-175.48),{ref={Red='Cylinder'..i}}) bk(f,({'LeadC','LeadA','LeadD','LeadB','LeadE'})[i],CFrame.new(x-.3,5.2,-175.95),{sy=.84})
+  do local c=own(f,'Container',CFrame.new(x,2.3,-179.6),{solid={3.4,3.4,7.9}}) local q=c:FindFirstChild('L2H_ContainerScale') local a=q and q:FindFirstChildOfClass('SurfaceAppearance') if a then a.Color=Color3.fromHex('8f938a') end end own(f,'ContainerValve',CFrame.new(x+.2,4.24,-176.0)*R(0)) put(f,'ValveKey',CFrame.new(x+.2,4.86,-175.48),{ref={Red='Cylinder'..i}}) bk(f,({'LeadC','LeadA','LeadD','LeadB','LeadE'})[i],CFrame.new(x-.3,5.2,-175.95),{sy=.84})
   bk(f,'PipeDrop',CFrame.new(x+3.2,9.95,-175.95)) sign(f,'CylNo',CFrame.new(x,9.2,-184),'S',{{text=tostring(i),y=.08,h=.84}},{sx=1.1,sy=1.5}) mark(f,'Leak'..i,x,5.4,-175.4)
  end
  for i=0,3 do own(f,'Header',CFrame.new(140.0+9.6*i-.9,9.55,-175.95),{sx=.962}) end
@@ -337,7 +342,7 @@ function M.Build(kitModel)
  own(f,'EShower',CFrame.new(134.5,2.3,-151.5)*R(180),{mref='Shower'}).WorldPivot=CFrame.new(134.5,-1,-150.3)*R(180)+OFF mark(f,'ShowerSpot',134.5,2.4,-152.6,180)
  sign(f,'SignLever',CFrame.new(173,11.2,-162)*R(-90),'M',{{text='DO NOT ISOLATE',y=.06,h=.52},{text='while the town is supplied',y=.62,h=.3,plain=true}},{band='DANGER',sx=1.1,sy=1.5})
  sign(f,'SignChlorine',CFrame.new(128,13.2,-160)*R(-90),'L',{{text='CHLORINE',y=.12,h=.76}})
- own(f,'PPELocker',CFrame.new(144,2.3,-151.2)*R(180),{solid={2.4,6,2}}) own(f,'PPELocker',CFrame.new(146.6,2.3,-151.2)*R(180),{solid={2.4,6,2}}) own(f,'GasMask',CFrame.new(149.4,7,-150.55)*R(180)) own(f,'GasMask',CFrame.new(151,7,-150.55)*R(180)) own(f,'Bench',CFrame.new(156,2.3,-150.95)*R(180),{solid={5,1.6,1.5}}) own(f,'Extinguisher',CFrame.new(140.6,4.7,-150.32)*R(180)) own(f,'GasDetector',CFrame.new(129.55,6.2,-167)*R(90)) own(f,'WallPhone',CFrame.new(129.42,7,-154)*R(90)) own(f,'F3SpillKit',CFrame.new(131,2.3,-181.6)*R(90),{solid={2,3,2}}) own(f,'ExtractGrille',CFrame.new(162,12,-150.35)*R(180)) own(f,'NoticeFrame',CFrame.new(132,7.6,-183.88)) own(f,'F3GlassCabinet',CFrame.new(165,2.3,-151.05)*R(180),{solid={4,7,1.7}})
+ own(f,'PPELocker',CFrame.new(144,2.3,-151.2)*R(180),{solid={2.4,6,2}}) own(f,'PPELocker',CFrame.new(146.6,2.3,-151.2)*R(180),{solid={2.4,6,2}}) own(f,'GasMask',CFrame.new(149.4,7,-150.55)*R(180)) own(f,'GasMask',CFrame.new(151,7,-150.55)*R(180)) own(f,'Bench',CFrame.new(156,2.3,-150.95)*R(180),{solid={5,1.6,1.5}}) own(f,'Extinguisher',CFrame.new(140.6,4.7,-150.32)*R(180)) own(f,'GasDetector',CFrame.new(129.55,6.2,-167)*R(90)) own(f,'WallPhone',CFrame.new(129.42,7,-154)*R(90)) own(f,'F3SpillKit',CFrame.new(131,2.3,-181.6)*R(90),{solid={2,3,2}}) own(f,'ExtractGrille',CFrame.new(162,12,-150.29)*R(180)) own(f,'NoticeFrame',CFrame.new(132,7.6,-183.88)) sign(f,'GasNotice',CFrame.new(132,8.7,-183.80),'S',{{text='GAS LEAK',y=.10,h=.17},{text='1  Mask on',y=.36,h=.12,plain=true},{text='2  Shut the valve',y=.52,h=.12,plain=true},{text='3  Pull the lever',y=.68,h=.12,plain=true}},{sx=.80,sy=1.95,bare=true}) own(f,'F3GlassCabinet',CFrame.new(165,2.3,-151.05)*R(180),{solid={4,7,1.7}})
  for i,x in {136,152,168} do tube(CFrame.new(x,16,-161),'Chlor',30,1.05,i==2) end for _,x in {144,160} do tube(CFrame.new(x,16,-179.4),'Chlor',22,.6) end
  task.wait() OFF=M.OFF
  ------------------------------------------------ the pump hall (the far end, off lane 2)
@@ -349,21 +354,21 @@ function M.Build(kitModel)
  own(f,'DoorFrame4',CFrame.new(0,2.3,-268.4))
  for i,x in {-30,-10,10,30} do
   local pm=own(f,'F3BigPump',CFrame.new(x,2.3,-311.6),{mref='PumpBody'..i,solid={4.2,4.6,11.4}}) for _,p in pm:GetChildren() do if p.Name~='Solid' then p.Name='Grey' end end
-  bk(f,'FlyWheel',CFrame.new(x,4.98,-305.55),{mref='Flywheel'..i})
+  bk(f,'FlyWheel',CFrame.new(x,4.98,-305.63),{mref='Flywheel'..i})
   own(f,'PipeBlue',CFrame.new(x,10.2,-315.6)*CFrame.Angles(0,0,math.pi/2)*CFrame.new(0,-.6,0),{sx=.62,sy=1.35,sz=1.35,name='PumpRiser'}) own(f,'PipeBlueFlange',CFrame.new(x,8.2,-315.6)*CFrame.Angles(0,0,math.pi/2)*CFrame.new(0,-1.05,0),{sx=.6})
-  own(f,'F3ControlCab',CFrame.new(x+5.4,2.3,-303.4),{solid={3.3,7.2,1.8}}) bk(f,'StartBox',CFrame.new(x+5.4,6,-302.5)) bk(f,'StartKnob',CFrame.new(x+5.4,6.25,-302.0),{ref='Pump'..i})
-  sign(f,'PumpNo',CFrame.new(x+5.4,8.35,-302.5),'S',{{text=tostring(i),y=.06,h=.88}},{sx=.8,sy=.95})
+  own(f,'F3ControlCab',CFrame.new(x+5.4,2.3,-303.4),{solid={3.3,7.2,1.8}}) bk(f,'StartStand',CFrame.new(x+8,2.3,-302.6),{solid={1.1,6.6,.8}}) bk(f,'StartKnob',CFrame.new(x+8,6.25,-302.1),{ref='Pump'..i})
+  sign(f,'PumpNo',CFrame.new(x+8,8.3,-302.41),'S',{{text=tostring(i),y=.04,h=.92}},{sx=.72,sy=.96,bare=true})
  end
  for i=0,13 do bk(f,'BigMain',CFrame.new(-39+6*i,14.6,-315.6),{sx=.5,sy=.42,sz=.42,name='MainPipe'}) if i%3==1 then rod(f,'MainRod',-39+6*i,15.6,18,-315.6,.09,'Galv') end end
  for _,x in {-20,20} do box(f,'CraneBeam',x-.4,x+.4,16.8,18,-321,-269.2,'Dark',{CanCollide=false}) end own(f,'F4Hoist',CFrame.new(20,8.8,-290)*R(90)) 
  local card,face=sign(f,'PumpCard',CFrame.new(-10,7.4,-269.2)*R(180),'M',{{text='START ORDER',y=.04,h=.3},{name='Order',text='1  2  3  4',y=.38,h=.56}},{band='NOTICE',sx=1.05,sy=2}) face:SetAttribute('Ref','PumpCard') face.CanQuery=true
- own(f,'F3MCC',CFrame.new(-40.6,2.3,-300)*R(90),{solid={14,8.4,2.4}}) own(f,'F3MCC',CFrame.new(40.6,2.3,-300)*R(-90),{solid={14,8.4,2.4}}) own(f,'MotorOnStand',CFrame.new(38,2.3,-284)*R(-90),{solid={3,4,1.8}}) own(f,'LiftingTrolley',CFrame.new(-37.6,2.3,-284)*R(90),{solid={6,3,3.4}}) own(f,'ToolShadowBoard',CFrame.new(41.78,6.2,-276)*R(-90)) own(f,'Bench',CFrame.new(26,2.3,-270.15)*R(180),{solid={5,1.6,1.5}}) own(f,'Bench',CFrame.new(-41.05,2.3,-274)*R(90),{solid={5,1.6,1.5}}) own(f,'Extinguisher',CFrame.new(7.4,4.7,-269.52)*R(180)) own(f,'WallTelephone',CFrame.new(12,5.6,-269.56)*R(180)) own(f,'StoresShelving',CFrame.new(34,2.3,-270.4)*R(180),{solid={5.6,7,2.1}})
+ own(f,'F3MCC',CFrame.new(-40.6,2.3,-300)*R(90),{solid={14,8.4,2.4}}) own(f,'F3MCC',CFrame.new(40.6,2.3,-300)*R(-90),{solid={14,8.4,2.4}}) own(f,'MotorOnStand',CFrame.new(38,2.3,-284)*R(-90),{solid={3,4,1.8}}) bk(f,'Gantry',CFrame.new(-39.2,2.3,-283.5)*R(90)) for _,q in {-1,1} do ghost(f,'GantryLeg',-41.1,-37.3,2.3,9.4,-283.5+q*3.05-.25,-283.5+q*3.05+.25,true) end own(f,'ToolShadowBoard',CFrame.new(41.78,6.2,-276)*R(-90)) own(f,'Bench',CFrame.new(26,2.3,-270.15)*R(180),{solid={5,1.6,1.5}}) own(f,'Bench',CFrame.new(-41.05,2.3,-274)*R(90),{solid={5,1.6,1.5}}) own(f,'Extinguisher',CFrame.new(7.4,4.7,-269.52)*R(180)) own(f,'WallTelephone',CFrame.new(12,5.6,-269.56)*R(180)) own(f,'StoresShelving',CFrame.new(34,2.3,-270.4)*R(180),{solid={5.6,7,2.1}})
  for i=0,3 do own(f,'F3TrenchGrate',CFrame.new(-28.5+19*i,2.31,-297.6)*R(90)) end
  -- the bench where the samples are tested
  own(f,'F3LabBench',CFrame.new(-24,2.3,-270.75)*R(180),{solid={8,3.4,2.8}}) local tst=own(f,'F3Turbidimeter',CFrame.new(-24,5.52,-271.3)*R(180)) for _,p in tst:GetChildren() do p:SetAttribute('Ref','Tester') p.CanQuery=true break end
  do local m=Instance.new('Model') m.Name='TesterVials' m:SetAttribute('Ref','TesterVials') m.Parent=f for i=1,3 do local b=own(m,'F3SampleBottle',CFrame.new(-23.1+.62*i,5.52,-271.4)) for _,p in b:GetChildren() do p.Transparency=1 p.Parent=m end b:Destroy() end m.WorldPivot=CFrame.new(-22,5.5,-271)+OFF end
  sign(f,'SignTester',CFrame.new(-24,10.2,-269.2)*R(180),'M',{{text='WATER TEST',y=.14,h=.72}}) sign(f,'SignPumps',CFrame.new(0,13.6,-268),'L',{{text='PUMPS',y=.12,h=.76}})
- for i,x in {-28,0,28} do fitting('F3HighBay','F3HighBay__Lamp',CFrame.new(x,14.1,-284),'Pump',34,1.1,i==2,Enum.NormalId.Bottom) end for _,x in {-13,13} do fitting('F3HighBay','F3HighBay__Lamp',CFrame.new(x,14.1,-305),'Pump',28,.9,false,Enum.NormalId.Bottom) end
+ for i,x in {-28,0,28} do fitting('F3HighBay','F3HighBay__Lamp',CFrame.new(x,14.17,-284),'Pump',34,1.1,i==2,Enum.NormalId.Bottom) end for _,x in {-13,13} do fitting('F3HighBay','F3HighBay__Lamp',CFrame.new(x,14.17,-305),'Pump',28,.9,false,Enum.NormalId.Bottom) end
  OFF=M.OFF
  ------------------------------------------------ the water itself (level: Floors.RisingWater; drawn by ClearwellController)
  local cw=folder('Clearwell') cw:SetAttribute('Ref','Clearwell') cw:SetAttribute('Stages','14;0;14') cw:SetAttribute('Drain',3) cw:SetAttribute('Slow',.84)
@@ -374,6 +379,7 @@ function M.Build(kitModel)
  ------------------------------------------------ the lift's own surround: the very pieces Floor 3 has round its doors
  local L3=A.Level3 local d3=OFF-(L3:GetAttribute('AuthoringOffset')) local seal=folder('00_LiftSurround') local got=0
  for _,p in L3:GetDescendants() do if p:IsA('BasePart') and (p.Name:find('^LiftSurround') or p.Name=='ShaftSealSide') then local c=p:Clone() for k in c:GetAttributes() do c:SetAttribute(k,nil) end c.CFrame+=d3 c.Parent=seal got+=1 end end
+ local face=seal:FindFirstChild('ShaftSealSide') for _,p in root['01_Landing']:GetChildren() do if p.Name=='LiftFill' and face then p.Color=face.Color p.Material=face.Material p.MaterialVariant=face.MaterialVariant end end
  local parts=0 for _,p in root:GetDescendants() do if p:IsA('BasePart') then parts+=1 end end
  root.Parent=A
  return got,parts

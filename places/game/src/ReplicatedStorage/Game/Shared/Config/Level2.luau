@@ -103,6 +103,7 @@ return Freeze({
 		Rate = 0.4, -- then this fast (over your head about 17 s after the wheels)
 		Top = 28.4,
 		Front = 24, -- how fast it runs down the corridor once the door is open (you cannot outrun it: Utilities.FloodSurge)
+		Hall = 2.7, -- how deep it stands in the lift hall in the end
 		Fill = 3.4, -- and this many seconds later it stands level, from the door to the lift
 		Carry = 21, -- and how fast it carries you
 		Mouth = 30, -- it draws you in from this far

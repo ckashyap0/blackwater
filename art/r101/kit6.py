@@ -76,6 +76,7 @@ def BPier(i):         # round again (Ryan, Dec 30): sixteen courses-wide brick d
 def BCorner(i):       # where two arcades meet at an outside corner: one solid brick pier up to the roof, banded like the walls
     i.box('Brick',-1.57,1.57,SP,H,-1.57,1.57,bev=0)
     for y0,y1,e in((30.6,31.3,2.02),(34.9,H,2.24)): i.box('Stone',-e,e,y0,y1,-e,e,bev=.1)
+    i.box('Stone',-1.6,1.98,TOPW-.52,TOPW+.17,-1.6,1.98,bev=.08)     # the band of the side arcade goes round the corner and stops against the front
 @item
 def Split(i):         # the crack in a round pillar (r 1.5), front +z: 2.6 high, so a repair clamp covers all of it (y 2.55 to 5.45)
     r=random.Random(12)
