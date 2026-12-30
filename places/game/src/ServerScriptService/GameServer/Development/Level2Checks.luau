@@ -38,7 +38,7 @@ function Checks.Run()
 	test("Level 2 template: anchors, refs and coin spots", function()
 		Contract.ValidateTemplate(template)
 		assert(require(root.Data.ElevatorPolicy).ValidateMap(template))
-		for _, n in { "Intercom", "DrainA", "DrainB", "Pillar1", "Pillar2", "Pillar3", "Pillar4", "Cylinder1", "Cylinder5", "ChlorLever", "Pump1", "Pump4", "InletMouth2", "PumpCard", "OutletA", "OutletB", "FloodWheel", "FloodDoor", "DrownCheckpoint", "GalleryCheckpoint", "InletMouth", "Clearwell", "ClearwellSurface", "ShowerSpot", "Shower", "Crack1", "Crack2", "Crack3", "Clamp1", "Clamp3", "Breaker1", "Breaker2", "Breaker3", "BreakerLever3", "Sample1", "Sample2", "Sample3", "SampleBottles3", "Tester", "TesterVials", "FuseSpare", "FuseLoose", "FuseFitted", "Winch", "WinchCrank", "WinchRim", "Clog", "BreakerSpark", "Flywheel1", "Flywheel4" } do
+		for _, n in { "Intercom", "DrainA", "DrainB", "Pillar1", "Pillar2", "Pillar3", "Pillar4", "Cylinder1", "Cylinder5", "ChlorLever", "Pump1", "Pump4", "InletMouth2", "PumpCard", "OutletA", "OutletB", "FloodWheel", "FloodDoor", "DrownCheckpoint", "GalleryCheckpoint", "InletMouth", "Clearwell", "ClearwellSurface", "ShowerSpot", "Shower", "Crack1", "Crack2", "Crack3", "Clamp1", "Clamp3", "Breaker1", "Breaker2", "Breaker3", "Sluice1", "Sluice3", "SluiceWheel1", "SluiceWheel3", "Sample1", "Sample2", "Sample3", "SampleBottles3", "Tester", "TesterVials", "WheelSpare", "WheelLoose", "WheelFitted", "Winch", "WinchCrank", "WinchRim", "Clog", "BreakerSpark", "Flywheel1", "Flywheel4", "ClampTake1", "ClampTake3", "ClampSpare2", "BottleTake", "BottleSet" } do
 			assert(Refs.Find(template, n), "missing " .. n)
 		end
 		assert(#template.CoinSpots:GetChildren() >= 20, "coin spots")
@@ -60,18 +60,23 @@ function Checks.Run()
 			f._gateAt = 0
 			f:_Step(0.02)
 			assert(Refs.Find(f.Model, "StairGateBlock").CanCollide == false)
-			for i = 1, 4 do assert(go("BW2Pillar" .. i)) assert(not go("BW2Pillar" .. i), "one pillar counts once") end
+			for i = 1, 4 do for _ = 1, Config.SwitchSteps do assert(go("BW2Pillar" .. i)) end assert(not go("BW2Pillar" .. i), "one pillar counts once") end
 			for i = 3, 1, -1 do
+				assert(not go("BW2Crack" .. i), "no clamp in hand")
+				assert(go("BW2Clamp" .. i) and not go("BW2Clamp" .. (i % 3 + 1)), "one clamp for each pair of hands")
 				for _ = 1, Config.ClampTurns do assert(f._stage == "Cracks" and go("BW2Crack" .. i)) end
 				assert(not go("BW2Crack" .. i), "one clamp each")
 			end
 			assert(f._stage == "Chlorine" and not go("BW2ChlorLever"), "leak first")
 			assert(go("BW2Cylinder" .. f._leak) and go("BW2ChlorLever"))
-			assert(f._stage == "Breakers" and not go("BW2Breaker2"), "it has no fuse")
-			assert(go("BW2Fuse") and not go("BW2Fuse") and go("BW2Breaker2") and go("BW2Breaker1"))
-			assert(go("BW2Breaker3") and f._stage == "Breakers" and not go("BW2Breaker3"), "it throws itself out once")
+			assert(f._stage == "Breakers" and not go("BW2Breaker2"), "it has no wheel")
+			assert(go("BW2Wheel") and not go("BW2Wheel"))
+			for _, i in { 2, 1 } do for _ = 1, Config.GateSteps do assert(go("BW2Breaker" .. i)) end assert(not go("BW2Breaker" .. i), "down once") end
+			for _ = 1, 3 do assert(go("BW2Breaker3")) end
+			assert(f._stage == "Breakers" and f._steps.BW2Breaker3.step == 1 and not go("BW2Breaker3"), "it is thrown up again once")
 			f._tripUntil = 0
-			assert(go("BW2Breaker3") and f._stage == "Intake")
+			for _ = 1, 3 do assert(go("BW2Breaker3")) end
+			assert(f._stage == "Intake")
 			for _ = 1, 12 do
 				if f._stage == "Intake" then
 					f._tugUntil = nil
@@ -79,8 +84,10 @@ function Checks.Run()
 				end
 			end
 			assert(f._stage == "Samples" and not go("BW2Tester"), "three samples first")
-			for i = 1, 3 do assert(go("BW2Sample" .. i) and f._stage == "Samples") end
-			assert(go("BW2Tester") and f._stage == "Pumps")
+			assert(not go("BW2Sample1") and go("BW2Bottles"), "bottles first")
+			for i = 1, 3 do assert(go("BW2Sample" .. i) and go("BW2Sample" .. i) and f._stage == "Samples") end
+			for _ = 1, Config.TestSteps do assert(go("BW2Tester")) end
+			assert( f._stage == "Pumps")
 			assert(go("BW2Pump" .. f._order[2]) and f._pumps == 0, "a wrong pump starts nothing")
 			for i = 1, Config.Pumps do assert(go("BW2Pump" .. f._order[i])) assert(f._pumps == i) end
 			assert(f._stage == "Climb")

@@ -259,7 +259,7 @@ function M:Step(dt, o)
 			local heel = math.rad(mix(28, 62, math.clamp(rel / 2 + 0.35, 0, 1)) + 14 * curl)
 			local base = CFrame.fromMatrix(Vector3.zero, fwd:Cross(n), n, -fwd)
 			local sole = base * CFrame.Angles(0, -L.s * math.rad(34), 0) * CFrame.Angles(-heel, 0, 0) * self.flat[L.side]
-			self:Reach(i, l.at + n * (ANKLE + 0.62 * math.sin(heel)), out * 1.05 + up * 1 + cf.LookVector * 0.45, sole)
+			self:Reach(i, l.at + n * (ANKLE + 0.62 * math.sin(heel)), out * 0.62 + up * 1.05 + cf.LookVector * 0.72, sole) -- (R106, Ryan: the back of his legs looked weird: with the knee straight out the thigh was wrung round and its back creased)
 		end
 	end
 	return contacts

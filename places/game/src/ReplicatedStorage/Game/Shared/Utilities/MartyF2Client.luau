@@ -50,6 +50,8 @@ local function frame(at, up, look)
 	look = (look - up * look:Dot(up)).Unit
 	return CFrame.fromMatrix(at, look:Cross(up), up, -look)
 end
+local eyes -- (two points of light: glints)
+local EYE = Vector3.new(0.135, 0.476, -0.545) -- from the head's joint to an eye
 local function get()
 	if not fig then
 		fig = Figure.New("S1")
@@ -98,6 +100,9 @@ local function hide()
 	end
 	if lampPart then
 		lampPart.Parent = nil
+	end
+	for _, p in eyes or {} do
+		p.Parent = nil
 	end
 	if gait then
 		gait:Reset()
@@ -166,11 +171,47 @@ local function go(want, dt, face)
 	end
 	return p, dir, foot
 end
+-- (R106) his eyes catch what light there is: from far off, two dull points in the dark, and nothing else of him. They go out as he comes near
+-- enough to be seen, and when he looks away from you
+local function glints(at)
+	local head = fig:Head()
+	local to = at - head.Position
+	local d = to.Magnitude
+	local facing = head.LookVector:Dot(to.Unit)
+	local k = math.clamp((d - 15) / 12, 0, 1) * math.clamp((facing - 0.35) / 0.3, 0, 1) * (S.drawn or 0)
+	if not eyes then
+		eyes = {}
+		for i = 1, 2 do
+			local p = Instance.new("Part")
+			p.Name, p.Shape, p.Material = "MartyF2Eye", Enum.PartType.Ball, Enum.Material.Neon
+			p.Color = Color3.fromRGB(196, 206, 190)
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+			eyes[i] = p
+		end
+	end
+	-- (a blink now and then; never both the same as last time)
+	local c = os.clock()
+	if c > (S.blinkAt or 0) then
+		S.blinkAt = c + 2.2 + math.random() * 5
+		S.blink = c + 0.13
+	end
+	if c < (S.blink or 0) then
+		k = 0
+	end
+	for i, p in eyes do
+		local s = i == 1 and -1 or 1
+		p.Size = Vector3.one * math.clamp(d * 0.0032, 0.09, 0.3)
+		p.CFrame = CFrame.new((head * CFrame.new(EYE.X * s, EYE.Y, EYE.Z)).Position)
+		p.Transparency = 1 - 0.85 * k
+		p.Parent = k > 0.02 and workspace or nil
+	end
+end
 local function look(at, k, dt)
 	S.lk = toward(S.lk or 0, k, 3.2, dt)
 	if S.lk > 0.01 then
-		fig:Look(at, S.lk, 62)
+		fig:Look(at, S.lk, 62, S.kind == "spider" and S.twist or 0)
 	end
+	glints(at)
 	fig:Face({ stare = 0.7, smirk = 0.8 }, 1)
 end
 -- where he is while he hunts: the lamps near him go down (ClearwellController)
@@ -207,6 +248,10 @@ local function splash(at, big)
 end
 M.Splash = splash
 local function inPool(x, z)
+	local Pools = require(script.Parent.Parent.Config.Level2).NoPool
+	if Pools[(math.floor(x / 24 + 0.5) * 24) .. "," .. (math.floor((z + 88) / 24 + 0.5) * 24 - 88)] then
+		return false
+	end
 	return math.abs(x) < 129 and z < -79 and z > -289 and math.abs((x + 12) % 24 - 12) < 9 and math.abs((z + 100) % 24 - 12) < 9
 end
 -- a big word, once: what to do now (StarterGui.ClearwellWord)
@@ -233,6 +278,18 @@ local function spider(dt, at, up, look, vel, o)
 	end
 	o.pos, o.up, o.look, o.vel = at, up, look, vel
 	local down = gait:Step(dt, o)
+	-- (R106) the neck is wrong: it snaps over to one side, holds, and snaps back. Never twice at the same beat
+	local c = os.clock()
+	if c > (S.twNext or 0) then
+		local was = S.tw or 0
+		S.tw = was ~= 0 and math.random() < 0.6 and 0 or (math.random() < 0.5 and -1 or 1) * (26 + math.random() * 30)
+		S.twNext = c + (S.tw == 0 and 0.5 + math.random() * 1.3 or 0.16 + math.random() * 0.75)
+		local r = myRoot()
+		if S.tw ~= was and r and (r.Position - at).Magnitude < 46 then
+			Noise.Limb(at + up * 2, 0.55, true, false)
+		end
+	end
+	S.twist = toward(S.twist or 0, S.tw or 0, 34, dt)
 	if S.from then
 		S.fk += dt / 0.14
 		if S.fk >= 1 then

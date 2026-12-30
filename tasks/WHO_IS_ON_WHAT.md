@@ -79,3 +79,4 @@ Format: `area | who (person / agent and PC) | since | what | status`
 - R102-R103 (Dec 29, Ryan): done - Floor 2 real water, flood ending, drowning, swimming, Marty movement. tasks/Ryan_Dec29_R102_water_flood_drown.md
 - R104 (Dec 29, Ryan): done - Floor 2 hunts, 8 set pieces, cracks, breakers, samples, reservoir art. tasks/Ryan_Dec29_R104_floor2_hunts.md
 - R105 (Dec 30, Ryan): done - Floor 2 crawl rebuilt (SpiderGait), new scares, winch and fuse jobs. tasks/Ryan_Dec30_R105_floor2_crawl_and_dread.md
+- R106 (Dec 30, Ryan): IN PROGRESS - Floor 2 environment rebuilt (brick vaults, baked props, signs, sluice gates). tasks/Ryan_Dec30_R106_floor2_environment.md

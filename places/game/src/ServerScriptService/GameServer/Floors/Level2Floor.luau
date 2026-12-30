@@ -5,7 +5,7 @@
 --   Pillars   four lamp switches on the tank floor, any order, in the dark. From here he hunts you (Floors.MartyF2, F2Cues)
 --   Cracks    three pillars have split: fit a clamp round each
 --   Chlorine  one of five cylinders leaks (listen, look for the vapour): shut it, pull the lever. The lights go out
---   Breakers  three of them, in the arches of the end wall: one is only off, one has lost its fuse, one throws itself out once
+--   Breakers  (R106: the sluice gates) three in the arches of the end wall: wind them down. One has lost its wheel, one is thrown up again
 --   Intake    (R105) a hand winch at a pool: something is stuck down there, and it pulls back
 --   Samples   water from three pools, any order, then the test bench in the pump hall
 --   Pumps     four pumps in the order on the card. A wrong one only coughs: nothing is lost
@@ -177,6 +177,30 @@ function Floor:_DoorTo(k, seconds)
 		end
 	end)
 end
+-- a sluice gate: k 0 up (open) .. 1 down
+function Floor:_Sluice(i, k, seconds)
+	local g = Ref(self.Model, "Sluice" .. i)
+	if not g then
+		return
+	end
+	self._sluice = self._sluice or {}
+	local e = self._sluice[i]
+	if not e then
+		e = { up = g:GetPivot(), k = 0, n = 0 }
+		self._sluice[i] = e
+	end
+	e.n += 1
+	local serial, from = e.n, e.k
+	task.spawn(function()
+		local t = 0
+		while t < seconds and g.Parent and e.n == serial and self._state ~= "Stopped" do
+			t += task.wait()
+			local u = math.clamp(t / seconds, 0, 1)
+			e.k = from + (k - from) * u * u * (3 - 2 * u)
+			g:PivotTo(e.up - Vector3.new(0, 4.7 * e.k, 0))
+		end
+	end)
+end
 function Floor:_Swing(ref, from, to, seconds)
 	local m = Ref(self.Model, ref)
 	if not m then
@@ -211,7 +235,22 @@ function Floor:_Publish()
 				table.insert(targets, "Pillar" .. i)
 			end
 		end
-	elseif st == "Cracks" or st == "Breakers" or st == "Samples" and self._sampleCount < Config.Samples then
+	elseif st == "Cracks" then -- (a clamp in hand: the pillars. None: the rack. One half fitted: that pillar too)
+		for i = 1, 3 do
+			if not self._cracks[i] and (self._clampsHeld > 0 or self:_StepOf("BW2Crack" .. i) > 0) then
+				table.insert(targets, "Crack" .. i)
+			end
+		end
+		if self:_MayTake() then
+			for i = 1, 3 do
+				if not self._clampOff[i] then
+					table.insert(targets, "ClampTake" .. i)
+				end
+			end
+		end
+	elseif st == "Samples" and not self._bottles then
+		targets = { "BottleTake" }
+	elseif st == "Breakers" or st == "Samples" and self._sampleCount < Config.Samples then
 		local name, done = "Crack", self._cracks
 		if st == "Breakers" then
 			name, done = "Breaker", self._breakers
@@ -220,7 +259,7 @@ function Floor:_Publish()
 		end
 		for i = 1, 3 do
 			if not done[i] then
-				table.insert(targets, st == "Breakers" and i == 2 and not self._fuse and "FuseSpare" or name .. i)
+				table.insert(targets, st == "Breakers" and i == 2 and not self._wheel and "WheelSpare" or name .. i)
 			end
 		end
 	elseif st == "Intake" then
@@ -272,11 +311,13 @@ function Floor:_Publish()
 			enable("BW2Pillar" .. i, live and st == "Pillars" and self._gateOpen == true and not self._pillars[i])
 		end
 		for i = 1, 3 do
-			enable("BW2Crack" .. i, live and st == "Cracks" and not self._cracks[i])
-			enable("BW2Breaker" .. i, live and st == "Breakers" and not self._breakers[i] and (i ~= 2 or self._fuse == true) and not (i == 3 and self._tripUntil and os.clock() < self._tripUntil))
-			enable("BW2Sample" .. i, live and st == "Samples" and not self._samples[i])
+			enable("BW2Crack" .. i, live and st == "Cracks" and not self._cracks[i] and (self._clampsHeld > 0 or self:_StepOf("BW2Crack" .. i) > 0))
+			enable("BW2Clamp" .. i, live and st == "Cracks" and not self._clampOff[i] and self:_MayTake())
+			enable("BW2Breaker" .. i, live and st == "Breakers" and not self._breakers[i] and (i ~= 2 or self._wheel == true) and not (i == 3 and self._tripUntil and os.clock() < self._tripUntil))
+			enable("BW2Sample" .. i, live and st == "Samples" and self._bottles == true and not self._samples[i])
 		end
-		enable("BW2Fuse", live and st == "Breakers" and not self._fuse)
+		enable("BW2Bottles", live and st == "Samples" and not self._bottles)
+		enable("BW2Wheel", live and st == "Breakers" and not self._wheel)
 		enable("BW2Winch", live and st == "Intake" and not (self._tugUntil and os.clock() < self._tugUntil))
 		enable("BW2Tester", live and st == "Samples" and self._sampleCount >= Config.Samples)
 		for i = 1, Config.Cylinders do
@@ -308,6 +349,14 @@ function Floor:_Shown(ref, on)
 		end
 	end
 end
+-- (R106) how far a job of several steps has come; and the clamps: one for each pair of hands, so there is a walk to the rack in it
+function Floor:_StepOf(id)
+	local sh = self._steps and self._steps[id]
+	return sh and sh.step or 0
+end
+function Floor:_MayTake()
+	return self._clampsHeld < math.max(1, #self:_Crew())
+end
 function Floor:_Running(i)
 	local at = table.find(self._order, i)
 	return at ~= nil and at <= self._pumps
@@ -321,8 +370,12 @@ function Floor:Prepare(context)
 	m:SetAttribute("Pillars", 0)
 	local dock = Refs.Get(m, "ElevatorDock")
 	self.Off = dock.Position - Vector3.new(0, 20, -8)
-	for _, name in { "TesterVials", "FuseFitted", "Clamp1", "Clamp2", "Clamp3" } do
+	for _, name in { "TesterVials", "WheelFitted", "Clamp1", "Clamp2", "Clamp3" } do
 		self:_Shown(name, false)
+	end
+	self._clampsHeld, self._clampOff, self._bottles = 0, {}, false
+	for i = 1, 3 do
+		self:_Shown("SampleBottles" .. i, false)
 	end
 	self._leak = self._rng:NextInteger(1, Config.Cylinders)
 	self._tried = {}
@@ -361,7 +414,7 @@ function Floor:Prepare(context)
 	self._cuePlan = Cues.Plan(self._rng)
 	self.Lamped = {} -- pillars with something bolted to them: he does not climb those
 	for _, d in m:GetDescendants() do
-		if d:IsA("Model") and (d.Name:find("^Lamp_Hall") or d.Name == "LampSwitch" or d.Name == "Crack" or d.Name == "Gauge" or d.Name:find("^Lamp_Night") or d.Name == "FuseBox") then
+		if d:IsA("Model") and (d.Name:find("^Lamp_Hall") or d.Name == "LampSwitch" or d.Name == "Crack" or d.Name == "DepthGauge" or d.Name:find("^Lamp_Night") or d.Name == "CJacket" or d.Name == "SignWheel") then
 			local q = d:GetPivot().Position - self.Off
 			self.Lamped[(math.floor(q.X / 24) * 24 + 12) .. "," .. (math.floor((q.Z - 8) / 24) * 24 + 20)] = true
 		end
@@ -409,7 +462,7 @@ function Floor:Prepare(context)
 		local target = Refs.Get(m, "Drain" .. k)
 		target:SetAttribute("SpinRef", "Drain" .. k)
 		target:SetAttribute("SpinDeg", 130)
-		target:SetAttribute("SpinAxis", "Y")
+		target:SetAttribute("SpinAxis", target:GetAttribute("SpinAxis") or "Y")
 		local id = "BW2Drain" .. k
 		local sh = StepHold.new({
 			id = id,
@@ -419,8 +472,8 @@ function Floor:Prepare(context)
 			now = function()
 				return self:_Now()
 			end,
-			label = function()
-				return "OPEN DRAIN"
+			label = function(j)
+				return j.step == 0 and "UNLOCK VALVE" or "OPEN DRAIN"
 			end,
 			done = function()
 				self._drains[k] = true
@@ -445,15 +498,56 @@ function Floor:Prepare(context)
 		sh:_Spin()
 		sh:Refresh()
 	end
+	-- a job of a few short holds on one thing: labels[1] first, then labels[2].. ; step(n) after each, done() after the last
+	local function stepped(id, ref, labels, seconds, stage, can, step, done, spin)
+		local sh = StepHold.new({
+			id = id,
+			target = Refs.Get(m, ref),
+			steps = #labels,
+			spin = spin,
+			now = function()
+				return self:_Now()
+			end,
+			label = function(j)
+				return labels[math.min(j.step + 1, #labels)]
+			end,
+			step = function(j)
+				if step then
+					step(j.step, j)
+				end
+			end,
+			done = done,
+		})
+		self._steps[id] = sh
+		job(id, ref, labels[1], { holdDuration = seconds }, stage, function(player)
+			local ok, why = can()
+			if not ok then
+				return false, why or "Unavailable"
+			end
+			return sh:Can(player)
+		end, function(player)
+			return sh:Land(player)
+		end)
+		if spin then
+			sh.target:SetAttribute("SpinDeg", 150)
+			sh:_Spin()
+		end
+		sh:Refresh()
+		return sh
+	end
 	for i = 1, 4 do
-		job("BW2Pillar" .. i, "Pillar" .. i, "SWITCH ON", { holdDuration = H.Switch }, "Pillars", function()
+		stepped("BW2Pillar" .. i, "Pillar" .. i, { "UNLOCK SWITCH", "SWITCH ON" }, H.Switch, "Pillars", function()
 			return not self._pillars[i] and self._gateOpen == true, "Unavailable"
+		end, function(n)
+			if n == 1 then
+				self:_Swing("PillarLever" .. i, 0, -30, 0.15)
+			end
 		end, function()
 			self._pillars[i] = true
 			self._pillarCount += 1
 			m:SetAttribute("Hall" .. i .. "At", self:_Now())
 			m:SetAttribute("Pillars", self._pillarCount)
-			self:_Swing("PillarLever" .. i, 0, -120, 0.2)
+			self:_Swing("PillarLever" .. i, 0, -90, 0.2)
 			if self._pillarCount == 2 or self._pillarCount == 4 then
 				self._marty:WantHunt()
 			end
@@ -464,28 +558,6 @@ function Floor:Prepare(context)
 			end
 			return true, "On"
 		end)
-	end
-	-- three jobs of three (R104): each counts once, in any order
-	local function three(stage, name, label, seconds, list, count, hunt, landed)
-		for i = 1, 3 do
-			job("BW2" .. name .. i, name .. i, label, { holdDuration = seconds }, stage, function()
-				return not list[i], "Unavailable"
-			end, function()
-				list[i] = true
-				self[count] += 1
-				m:SetAttribute(name .. i .. "At", self:_Now())
-				landed(i)
-				if self[count] == hunt then
-					self._marty:WantHunt()
-				end
-				if self[count] >= 3 and stage ~= "Samples" then
-					self:_Next()
-				else
-					self:_Publish()
-				end
-				return true, "Done"
-			end)
-		end
 	end
 	-- a clamp goes on, and then it is drawn tight: the water gives in a little with each turn
 	for i = 1, 3 do
@@ -502,9 +574,11 @@ function Floor:Prepare(context)
 			end,
 			step = function(j)
 				if j.step == 1 then
+					self._clampsHeld -= 1
 					self:_Shown("Clamp" .. i, true)
 				end
 				m:SetAttribute("Crack" .. i .. "Step", j.step)
+				self:_Publish()
 			end,
 			done = function()
 				self._cracks[i] = true
@@ -520,7 +594,7 @@ function Floor:Prepare(context)
 		})
 		self._steps[id] = sh
 		job(id, "Crack" .. i, "FIT CLAMP", { holdDuration = H.Clamp }, "Cracks", function(player)
-			if self._cracks[i] then
+			if self._cracks[i] or sh.step == 0 and self._clampsHeld < 1 then
 				return false, "Unavailable"
 			end
 			return sh:Can(player)
@@ -528,32 +602,42 @@ function Floor:Prepare(context)
 			return sh:Land(player)
 		end)
 		sh:Refresh()
+		job("BW2Clamp" .. i, "ClampTake" .. i, "TAKE CLAMP", { holdDuration = H.Take }, "Cracks", function()
+			return not self._clampOff[i] and self:_MayTake(), "Unavailable"
+		end, function()
+			self._clampOff[i] = true
+			self._clampsHeld += 1
+			self:_Shown("ClampSpare" .. i, false)
+			self:_Publish()
+			return true, "Taken"
+		end)
 	end
-	-- the breakers: 1 is only off, 2 has lost its fuse (there is a spare in the box on a pillar), 3 throws itself out the first time
-	job("BW2Fuse", "FuseSpare", "TAKE FUSE", { holdDuration = H.Fuse }, "Breakers", function()
-		return not self._fuse, "Unavailable"
+	-- (R106, Ryan: 'dont reuse the fuse box task') the sluice gates: 1 only wants winding, 2 has lost its wheel (there is a spare on the trolley),
+	-- and something gets its hands under 3 and throws it up again, once
+	job("BW2Wheel", "WheelSpare", "TAKE WHEEL", { holdDuration = H.Take }, "Breakers", function()
+		return not self._wheel, "Unavailable"
 	end, function()
-		self._fuse = true
-		self:_Shown("FuseLoose", false)
+		self._wheel = true
+		self:_Shown("WheelLoose", false)
 		self:_Publish()
 		return true, "Taken"
 	end)
 	for i = 1, 3 do
-		job("BW2Breaker" .. i, "Breaker" .. i, i == 2 and "FIT FUSE" or "THROW BREAKER", { holdDuration = i == 2 and H.Clamp or H.Switch }, "Breakers", function()
-			if self._breakers[i] or i == 2 and not self._fuse or i == 3 and self._tripUntil and os.clock() < self._tripUntil then
+		local sh
+		sh = stepped("BW2Breaker" .. i, "Breaker" .. i, { i == 2 and "FIT WHEEL" or "PULL PIN", "WIND DOWN", "WIND DOWN", "WIND DOWN" }, H.Switch, "Breakers", function()
+			if self._breakers[i] or i == 2 and not self._wheel or i == 3 and self._tripUntil and os.clock() < self._tripUntil then
 				return false, "Unavailable"
 			end
 			return true
-		end, function()
-			if i == 3 and not self._tripUntil then
+		end, function(n, j)
+			if i == 2 and n == 1 then
+				self:_Shown("WheelFitted", true)
+			end
+			if i == 3 and n == 3 and not self._tripUntil then
+				j.step = 1
 				self._tripUntil = os.clock() + 5.2
 				m:SetAttribute("TripAt", self:_Now())
-				self:_Swing("BreakerLever3", 0, -90, 0.12)
-				task.delay(0.2, function()
-					if self._state ~= "Stopped" then
-						self:_Swing("BreakerLever3", 0, 90, 0.16)
-					end
-				end)
+				self:_Sluice(3, 0, 0.22)
 				local p = Ref(m, "Breaker3")
 				self._marty:Scare("Above", p.Position - self.Off, 6, nil, true)
 				task.delay(5.3, function()
@@ -562,15 +646,14 @@ function Floor:Prepare(context)
 					end
 				end)
 				self:_Publish()
-				return true, "Tripped"
+				return
 			end
-			if i == 2 then
-				self:_Shown("FuseFitted", true)
-			end
+			self:_Sluice(i, (n - 1) / 3, 0.7)
+		end, function()
 			self._breakers[i] = true
 			self._breakerCount += 1
+			self:_Sluice(i, 1, 0.5)
 			m:SetAttribute("Breaker" .. i .. "At", self:_Now())
-			self:_Swing("BreakerLever" .. i, 0, -120, 0.2)
 			if self._breakerCount == 2 then
 				self._marty:WantHunt()
 			end
@@ -580,7 +663,7 @@ function Floor:Prepare(context)
 				self:_Publish()
 			end
 			return true, "On"
-		end)
+		end, true)
 	end
 	do -- the winch. On the third turn whatever has hold of the other end pulls
 		local sh
@@ -629,13 +712,37 @@ function Floor:Prepare(context)
 		end)
 		sh:Refresh()
 	end
-	three("Samples", "Sample", "TAKE SAMPLE", H.Sample, self._samples, "_sampleCount", 2, function(i)
-		self:_Shown("SampleBottles" .. i, false)
-	end)
-	job("BW2Tester", "Tester", "TEST WATER", { holdDuration = H.Test }, "Samples", function()
-		return self._sampleCount >= Config.Samples, "Unavailable"
+	job("BW2Bottles", "BottleTake", "TAKE BOTTLES", { holdDuration = H.Take }, "Samples", function()
+		return not self._bottles, "Unavailable"
 	end, function()
-		self:_Shown("TesterVials", true)
+		self._bottles = true
+		self:_Shown("BottleSet", false)
+		self:_Publish()
+		return true, "Taken"
+	end)
+	for i = 1, 3 do
+		stepped("BW2Sample" .. i, "Sample" .. i, { "FILL BOTTLE", "TAKE SAMPLE" }, H.Sample * 0.6, "Samples", function()
+			return self._bottles and not self._samples[i], "Unavailable"
+		end, function(n)
+			self:_Shown("SampleBottles" .. i, n == 1)
+		end, function()
+			self._samples[i] = true
+			self._sampleCount += 1
+			m:SetAttribute("Sample" .. i .. "At", self:_Now())
+			if self._sampleCount == 2 then
+				self._marty:WantHunt()
+			end
+			self:_Publish()
+			return true, "Done"
+		end)
+	end
+	stepped("BW2Tester", "Tester", { "FILL TUBES", "ADD DROPS", "READ COLOUR" }, H.Test * 0.55, "Samples", function()
+		return self._sampleCount >= Config.Samples, "Unavailable"
+	end, function(n)
+		if n == 1 then
+			self:_Shown("TesterVials", true)
+		end
+	end, function()
 		m:SetAttribute("TestedAt", self:_Now())
 		self:_Say("C3", 3.6)
 		self:_Next()
@@ -713,7 +820,7 @@ function Floor:Prepare(context)
 		local target = Refs.Get(m, "FloodWheel")
 		target:SetAttribute("SpinRef", "FloodWheel")
 		target:SetAttribute("SpinDeg", 150)
-		target:SetAttribute("SpinAxis", "Y")
+		target:SetAttribute("SpinAxis", target:GetAttribute("SpinAxis") or "Y")
 		local sh = StepHold.new({
 			id = "BW2FloodDoor",
 			target = target,

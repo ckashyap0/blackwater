@@ -4,17 +4,51 @@
 -- (R104, Ryan: 'his scares are stupid, I can just freely do it') he is a real threat now: he comes up out of the pools, each one
 -- closer, and then he runs you down on all fours. You run until he goes back under, or get up the stairs or into a side room.
 local Freeze = require(script.Parent.Parent.Utilities.TableUtil).DeepFreeze
+-- (R106) the grid of pools: x, z of the ones that were filled in, and of those with something standing in them. The builder leaves the first out,
+-- Marty comes up out of neither
+local Filled = {
+	["-120,-136"] = true,
+	["-120,-208"] = true,
+	["-72,-112"] = true,
+	["-96,-184"] = true,
+	["-48,-232"] = true,
+	["-72,-256"] = true,
+	["-96,-280"] = true,
+	["-48,-136"] = true,
+	["-120,-256"] = true,
+	["-24,-112"] = true,
+	["24,-136"] = true,
+	["-24,-232"] = true,
+	["24,-256"] = true,
+	["24,-160"] = true,
+	["72,-88"] = true,
+	["120,-112"] = true,
+	["72,-160"] = true,
+	["120,-184"] = true,
+	["96,-208"] = true,
+	["48,-232"] = true,
+	["120,-256"] = true,
+	["96,-256"] = true,
+	["72,-208"] = true,
+	["120,-280"] = true,
+}
+local NoPool = table.clone(Filled)
+NoPool["96,-136"], NoPool["48,-112"] = true, true -- (the overflow tower, the big main)
 return Freeze({
+	Filled = Filled,
+	NoPool = NoPool,
+	-- what stands on the tank floor besides the pillars: x, z, how wide (Marty runs round it)
+	Stands = { { 96, -136, 4.6 }, { 96, -256, 7.5 }, { 48, -112, 3.6 }, { -72.6, -124, 5 }, { 108, -224, 3.4 }, { 132, -176, 3.4 } },
 	Stages = { "Arrival", "Drain", "Pillars", "Cracks", "Chlorine", "Breakers", "Intake", "Samples", "Pumps", "Climb", "Outlet", "Door", "Lift" },
 	-- one line for each part and it never changes inside it (Ryan's rule since Dec 25)
 	Text = {
 		Arrival = "Answer the intercom",
 		Drain = "Open both drain valves",
 		Pillars = "Go down and switch on the four pillar lamps",
-		Cracks = "Clamp the three cracked pillars",
-		Breakers = "Get the three breakers in the end wall back on",
+		Cracks = "Get clamps from the rack and fit them on the three split pillars",
+		Breakers = "Wind down the three sluice gates in the end wall",
 		Intake = "Winch the blockage out of the intake",
-		Samples = "Take three water samples, then test them",
+		Samples = "Get the clean bottles, take three water samples, then test them",
 		Chlorine = "Shut off the leaking chlorine",
 		Pumps = "Start the pumps in the order on the card",
 		Climb = "The tank is filling. Get back up the stairs",
@@ -28,13 +62,17 @@ return Freeze({
 		C2 = "Something is living in that water. If it comes out, run.",
 		C3 = "That is not water. Start the pumps and get out of there.",
 	},
-	Hold = { Answer = 0.8, Turn = 0.7, Switch = 0.8, Valve = 1.2, Lever = 1.4, Pump = 1, Clamp = 1, Winch = 1, Fuse = 0.6, Sample = 1.6, Test = 2, Outlet = 3, Door = 0.9 },
+	Hold = { Answer = 0.8, Turn = 0.7, Switch = 0.8, Valve = 1.2, Lever = 1.4, Pump = 1, Clamp = 1, Winch = 1, Take = 0.6, Sample = 1.6, Test = 2, Outlet = 3, Door = 0.9 },
 	DrainTurns = 3,
 	DoorTurns = 4,
 	Cylinders = 5,
 	Pumps = 4,
 	Cracks = 3,
 	ClampTurns = 3,
+	SwitchSteps = 2, -- a pillar lamp: unlock the switch, then throw it
+	GateSteps = 4, -- a sluice gate: the pin (or the missing wheel), then three winds. (The stage is still called Breakers inside)
+	SampleSteps = 2, -- a sample: fill the bottle, then stop it and take it
+	TestSteps = 3, -- the test: tubes, drops, read the colour
 	WinchTurns = 4,
 	Breakers = 3,
 	Samples = 3,

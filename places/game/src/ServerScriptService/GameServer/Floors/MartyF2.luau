@@ -14,6 +14,9 @@ local KILL_SECONDS = 4.5 -- the length of the catch on the caught player's scree
 local XS = { -120, -96, -72, -48, -24, 0, 24, 48, 72, 96, 120 }
 local ZS = { -88, -112, -136, -160, -184, -208, -232, -256, -280 }
 local FLOOR = 2.3
+local function isPool(x: number, z: number): boolean
+	return (Config.NoPool :: any)[x .. "," .. z] == nil
+end
 -- the two walls across the tank: x, z from, z to, height (art/r101 Floor2Builder)
 local BAFFLES = { { -36, -316, -97 }, { 36, -271, -52 } }
 local TOP = 13.4
@@ -131,6 +134,9 @@ function M._Pool(self: Marty, e: any, far: number, last: Vector3?): Vector3
 	for _, x in XS do
 		for _, z in ZS do
 			local at = Vector3.new(x, FLOOR, z)
+			if not isPool(x, z) then
+				continue
+			end
 			local d = at - e.pos
 			local s = math.abs(d.Magnitude - far) + self.rng:NextNumber(0, 6)
 			s += 16 * (1 - look:Dot(d.Magnitude > 1 and d.Unit or look))
@@ -328,6 +334,17 @@ function M._Hunt(self: Marty, prey: { any }, dt: number)
 			end
 		end
 	end
+	-- and round what stands on the floor
+	for _, o in Config.Stands do
+		local c = Vector3.new(o[1], 0, o[2]) - flat(self.pos)
+		local along = c:Dot(want)
+		local side = c - want * along
+		local wide = o[3] + 1.4
+		if along > -1 and along < 8 + wide and along < d.Magnitude + 1 and side.Magnitude < wide then
+			local away = side.Magnitude > 0.05 and -side.Unit or Vector3.new(-want.Z, 0, want.X)
+			want = (want + away * (wide + 0.4 - side.Magnitude) * 0.3).Unit
+		end
+	end
 	-- he cannot turn on the spot
 	local heading = self.heading or want
 	local a = math.atan2(heading:Cross(want).Y, heading:Dot(want))
@@ -365,6 +382,9 @@ function M._Dive(self: Marty)
 	for _, x in XS do
 		for _, z in ZS do
 			local at = Vector3.new(x, FLOOR, z)
+			if not isPool(x, z) then
+				continue
+			end
 			local d = at - self.pos
 			local s = d.Magnitude + (walled(self.pos, at) and 200 or 0)
 			if self.heading and d.Magnitude > 4 and d.Unit:Dot(self.heading) < 0 then

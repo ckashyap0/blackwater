@@ -68,9 +68,9 @@ function B.Ring(a, level)
 	local x = a.X
 	local s = x > 0 and 1 or -1
 	return path({ V(x + s * 11, 37.8, -61), DOWN }, {
-		{ V(x + s * 2, 37.8, -53.6), DOWN, 24 },
-		{ V(x + s * 0.4, 35.5, -52.2), SOUTH, 20 },
-		{ V(x, 27.4, -52.2), SOUTH, 26 },
+		{ V(x + s * 2, 37.8, -54), DOWN, 24 },
+		{ V(x + s * 0.4, 35.5, -52.62), SOUTH, 20 },
+		{ V(x, 27.4, -52.62), SOUTH, 26 },
 		{ wait = 0.45, tag = "snatch" },
 		{ V(x - s * 3, level - 1, -76), UP, 36, leap = 5.5, tag = "over" },
 	})
@@ -141,10 +141,11 @@ function B.Arches(a, _, me)
 	local dir = a.Y
 	local last = math.floor(a.X / 24 + 0.5) * 24 - dir * 12
 	local z = -312.35
-	local steps, x = {}, last - dir * 96
+	local hops = math.clamp(dir > 0 and math.floor((last + 12) / 24) or math.floor((132 - last) / 24), 1, 4) -- (the concrete piers only: x -12 to 132)
+	local steps, x = {}, last - dir * 24 * hops
 	local first = { V(x - dir * 6, 24, z), NORTH }
 	table.insert(steps, { V(x, 24, z), NORTH, 24 })
-	for i = 1, 4 do
+	for i = 1, hops do
 		table.insert(steps, { wait = 0.13, tag = "cling", look = V(dir, 0.1, 0) })
 		table.insert(steps, { V(x + dir * 24 * i, 24 - i * 2, z), NORTH, 46, leap = 4, out = NORTH, tag = "hop" })
 	end
@@ -164,8 +165,8 @@ function B.Under(a, level)
 end
 -- along the gallery's wall at you, over the lamps
 function B.Lamps(_, level)
-	return path({ V(147, 32, -52.2), SOUTH }, {
-		{ V(48, 32, -52.2), SOUTH, 31 },
+	return path({ V(147, 34.2, -52.62), SOUTH }, {
+		{ V(48, 34.2, -52.62), SOUTH, 31 },
 		{ wait = 0.35, tag = "stare" },
 		{ V(26, level - 1, -84), UP, 40, leap = 6, tag = "over" },
 	})
@@ -183,6 +184,15 @@ end
 -- the lights are out: he goes over your head, along the roof
 function B.Above(a, _, me)
 	local z = math.clamp(me.Z + 3, -306, -60)
+	if me.X < -36 then -- (the brick vaults: along the crown of the one you are under)
+		local x, y = me.X < -133 and -141 or math.clamp(math.floor(me.X / 24 + 0.5) * 24, -120, -48), 37.5
+		local to = me.Z > -190 and -1 or 1
+		return path({ V(x, y, math.clamp(me.Z - to * 40, -308, -80)), DOWN }, {
+			{ V(x, y, math.clamp(me.Z - to * 4, -308, -80)), DOWN, 15 },
+			{ wait = 0.8, tag = "stare" },
+			{ V(x, y, me.Z + to * 46), DOWN, 22 },
+		})
+	end
 	return path({ V(math.clamp(me.X - 46, -146, 146), 37.95, z), DOWN }, {
 		{ V(me.X - 5, 37.95, z), DOWN, 15 },
 		{ wait = 0.8, tag = "stare" },

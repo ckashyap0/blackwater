@@ -71,7 +71,7 @@ Cues.Embrace = {
 			for z = -100, -268, -24 do
 				local d = Vector3.new(x - q.X, 0, z - q.Z)
 				local k = d.Magnitude > 17 and d.Magnitude < 31 and d.Unit:Dot(look) or 0
-				if k > score and math.abs(x) ~= 36 and not floor.Lamped[x .. "," .. z] and not floor._marty.Walled(q, Vector3.new(x, 0, z)) then
+				if k > score and x > -36 and x ~= 36 and not floor.Lamped[x .. "," .. z] and not floor._marty.Walled(q, Vector3.new(x, 0, z)) then
 					best, score = Vector3.new(x, 0, z), k
 				end
 			end
@@ -98,7 +98,7 @@ Cues.Cork = {
 			for z = -100, -292, -24 do
 				local d = Vector3.new(x - q.X, 0, z - q.Z)
 				local k = d.Magnitude > 24 and d.Magnitude < 42 and d.Unit:Dot(look) or 0
-				if k > score and math.abs(x) ~= 36 and not floor._marty.Walled(q, Vector3.new(x, 0, z)) then
+				if k > score and x > -36 and x ~= 36 and not floor._marty.Walled(q, Vector3.new(x, 0, z)) then
 					best, score = Vector3.new(x, 0, z), k
 				end
 			end
@@ -117,10 +117,10 @@ Cues.Arches = {
 	stages = { Breakers = true },
 	seconds = 5,
 	test = function(floor, q)
-		if floor._breakerCount < 1 or q.Z > -278 or q.Y > 8 then
+		if floor._breakerCount < 1 or q.Z > -278 or q.Y > 8 or q.X < -34 then
 			return nil
 		end
-		return Vector3.new(q.X, q.X > 10 and 1 or -1, 0)
+		return Vector3.new(q.X, q.X > 72 and 1 or -1, 0)
 	end,
 }
 Cues.Under = {

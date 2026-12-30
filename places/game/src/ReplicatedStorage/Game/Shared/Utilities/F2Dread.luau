@@ -161,7 +161,7 @@ local function marks(floor)
 		S.tripAt = trip
 		local b = floor:FindFirstChild("BreakerSpark", true)
 		if b then
-			FX.Burst(b, "Sparks", 0.3)
+			FX.Burst(b, "Spray", 0.5, { Rate = 160 })
 			clip(Config.Sounds.clunk, b.Position, 1.2, 0.6)
 			clip(Config.Sounds.smash, b.Position, 0.7, 0.6)
 		end
