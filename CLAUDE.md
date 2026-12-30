@@ -116,6 +116,7 @@ Paths are the same in both places unless marked.
 ### Floor 2: the Clearwell (R101, Dec 29, Ryan)
 - Read `tasks/Ryan_Dec29_R101_floor2.md` first. Built from zero: `Level2` (offset -450), `Floors.Level2Floor`, `Floors.MartyF2`, `Utilities.MartyF2Client`, `Controllers.ClearwellController`, `Config.Level2`, checks `Development.Level2Checks`. It replaces every older Floor 2 note, `tasks/Floor2_build_sheet.md` included.
 - The model is made by `ServerStorage.ArtTools.Floor2Builder` (git `art/r101`): change the builder, build `Level2_New`, then swap. Kit in `ServerStorage.BackupR101.ClearwellKit`.
+- (R102) Water, flood, drowning, flood door: `tasks/Ryan_Dec29_R102_water_flood_drown.md`. The water is terrain water drawn by `Utilities.ClearwellWater` on each client; server and client share its heights.
 - Marty walks the mirrored tank under the floor and is seen only in the water pans. Moving over him is a catch, standing still is safe.
 
 ### Set pieces (R43, shared by every floor)

@@ -191,3 +191,19 @@ def WallPipe():
 @item
 def PipeRise():
     I=Item('PipeRise'); I.tube('Blue',[(0,0,0),(0,9.5,0)],1.0,20,cap=False); pipeflange(I,'Blue','Steel',1.0,T(0,.2,0),24); pipeflange(I,'Blue','Steel',1.0,T(0,9.3,0),24); return I
+
+@item
+def FloodDoor():
+    I=Item('FloodDoor'); I.box('Dark',-7.4,7.4,0,11,-.25,.25,.05)
+    for z,a,b in ((1,.25,.55),(-1,-.55,-.25)):
+        for y in (.35,2.9,5.5,8.1,10.65): I.box('Grey',-7.3,7.3,y-.22,y+.22,a,b,.05)
+        for x in (-7.1,-3.6,0,3.6,7.1): I.box('Grey',x-.2,x+.2,.1,10.9,a,b-.04 if z>0 else b,.05)
+        for x in (-5.3,-1.8,1.8,5.3):
+            for y in (1.6,4.2,6.8,9.4):
+                for q in (-1.2,1.2): I.lathe('Steel',[(0,0),(.12,0),(.1,.1),(0,.13)],8,M=T(x+q,y,.25*z)@RX(90*z))
+    I.box('Rubber',-7.3,7.3,-.12,.06,-.2,.2,.03); I.box('Yellow',-7.35,7.35,.62,1.25,.25,.29,.0); I.box('Yellow',-7.35,7.35,.62,1.25,-.29,-.25,.0); return I
+@item
+def DoorGear():
+    # on a wall (z=0), wheel axis = z
+    I=Item('DoorGear'); I.box('Grey',-1,1,-1.2,1.2,0,.7,.1,2); I.lathe('Steel',[(0,.6),(.3,.6),(.3,.95),(.16,1.0),(.16,1.75),(0,1.8)],16,M=RX(90))
+    I.tube('Steel',[(-1,0,.35),(-2.6,0,.35)],.16,10); I.box('Brass',-.5,.5,.75,1.0,.69,.74,.01); return I

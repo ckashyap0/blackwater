@@ -1,7 +1,8 @@
 --!nonstrict
 -- LEVEL 2: THE CLEARWELL, client side (R101). Presentation only; the server's floor attributes say what is true.
 --   light    the floor's own fog and grade, eased in and out (the station's values are put back)
---   water    the tank's surface at the level RisingWater publishes; lamps under it go out
+--   water    Utilities.ClearwellWater draws it (terrain water), Utilities.DrownView is what it is like under it; lamps under it
+--            go out, foam round everybody who wades, the jet under the flood door, the front that runs down the corridor
 --   lamps    pillar lamps as they are switched on, the dark after the lever, the lamps that die on the last walk
 --   things   ringing intercom, the leak, valves and wheels turning, pumps running, the shower, drips
 --   Marty    Utilities.MartyF2Client
@@ -14,6 +15,9 @@ local Refs = require(Shared.Utilities.FloorRefs)
 local FX = require(Shared.Utilities.SetPieceFX)
 local Config = require(Shared.Config.Level2)
 local L3 = require(Shared.Config.Level3)
+local Water = require(Shared.Utilities.ClearwellWater)
+local Drown = require(Shared.Utilities.DrownView)
+local FXC = require(Shared.Config.FX)
 
 local Controller = {}
 Controller.__index = Controller
@@ -132,6 +136,19 @@ function Controller:_Unbind()
 		for _, s in b.sounds do
 			s:Destroy()
 		end
+		if b.water then
+			b.water:Destroy()
+		end
+		Drown.Clear()
+		if b.hum and b.hum.Parent then
+			b.hum:SetStateEnabled(Enum.HumanoidStateType.Swimming, true)
+		end
+		for _, w in b.wades or {} do
+			w.a:Destroy()
+		end
+		if b.jet then
+			b.jet:Destroy()
+		end
 		if b.stopLeak then
 			b.stopLeak()
 		end
@@ -145,26 +162,138 @@ function Controller:_Unbind()
 	end)
 end
 ------------------------------------------------------------------ water
-function Controller:_Water(b)
-	local f = b.folder
-	local from, to, dur = f:GetAttribute("FromRise") or 14, f:GetAttribute("ToRise") or 14, f:GetAttribute("Duration") or 0
-	local u = dur > 0 and math.clamp((now() - (f:GetAttribute("StartAt") or 0)) / dur, 0, 1) or 1
-	local rise = from + (to - from) * u
-	b.rise = rise
-	b.level = b.off.Y + 2 + rise
-	local s = b.surface
-	if rise ~= b.drawn then
-		b.drawn = rise
-		s.Position = Vector3.new(s.Position.X, b.level - s.Size.Y / 2, s.Position.Z)
+local FOAM = FXC.Textures.Foam
+-- flat rings of foam that spread on the surface, and a few drops
+local function ringEmitter(at, size, drops)
+	local e = Instance.new("ParticleEmitter")
+	e.Name = drops and "Drops" or "Ring"
+	e.Texture = drops and FXC.Textures.Spray or FOAM
+	e.Color = ColorSequence.new(Color3.fromRGB(150, 160, 158))
+	e.LightInfluence = 1
+	e.Rate = 0
+	if drops then
+		e.Size = NumberSequence.new(0.16, 0.05)
+		e.Lifetime = NumberRange.new(0.35, 0.7)
+		e.Speed = NumberRange.new(4, 8)
+		e.SpreadAngle = Vector2.new(50, 50)
+		e.Acceleration = Vector3.new(0, -46, 0)
+		e.Transparency = NumberSequence.new(0.35, 1)
+	else
+		e.Orientation = Enum.ParticleOrientation.VelocityPerpendicular
+		e.Size = NumberSequence.new(size * 0.35, size)
+		e.Lifetime = NumberRange.new(1, 1.7)
+		e.Speed = NumberRange.new(0.02, 0.03)
+		e.Rotation = NumberRange.new(0, 360)
+		e.RotSpeed = NumberRange.new(-14, 14)
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.72), NumberSequenceKeypoint.new(1, 1) })
 	end
-	-- (drained, the pans have water of their own: the big sheet would lie over the floor)
-	local black = b.floor:GetAttribute("BlackAt")
-	local kb = black and math.clamp((now() - black) / 2.6, 0, 1) or 0
-	s.Transparency = rise < 0.35 and 1 or 0.34 - 0.24 * kb
-	s.Color = Color3.fromRGB(18, 38, 40):Lerp(Color3.fromRGB(4, 5, 5), kb)
+	e.EmissionDirection = Enum.NormalId.Top
+	e.Parent = at
+	return e
+end
+local function strip(name, wide)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = Vector3.new(wide, 0.2, 0.2)
+	p.Transparency = 1
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.Parent = workspace
+	return p
+end
+function Controller:_Water(b, dt)
+	b.water = b.water or Water.New(b.floor, b.folder, b.off)
+	b.water:Step(dt)
+	b.level = b.off.Y + b.water.now
+	b.rise = b.water.now - 2
+	local floor, t = b.floor, now()
+	-- your feet stay on the floor of this water: it is not for swimming
+	local char = self._player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if hum and b.hum ~= hum then
+		b.hum = hum
+		hum:SetStateEnabled(Enum.HumanoidStateType.Swimming, false)
+	end
+	-- foam round everybody who wades
+	b.wades = b.wades or {}
+	local function wade(key, pos, speed)
+		local w = b.wades[key]
+		if not w then
+			local a = Instance.new("Attachment")
+			a.Name = "ClearwellWade"
+			a.Parent = workspace.Terrain
+			w = { a = a, ring = ringEmitter(a, 4.2), drops = ringEmitter(a, 1, true) }
+			b.wades[key] = w
+		end
+		w.seen = os.clock()
+		w.a.WorldPosition = pos + Vector3.new(0, 0.07, 0)
+		w.ring.Rate = math.clamp(speed * 0.9, 1.2, 9)
+		w.drops.Rate = speed > 5 and speed * 1.6 or 0
+	end
+	for _, p in Players:GetPlayers() do
+		local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		if r then
+			local h = Water.At(floor, b.folder, r.Position - b.off, t) + b.off.Y
+			local feet = r.Position.Y - 3
+			local v = Vector3.new(r.AssemblyLinearVelocity.X, 0, r.AssemblyLinearVelocity.Z).Magnitude
+			if h > feet + 0.25 and h < feet + 5.4 and v > 1.5 then
+				wade(p, Vector3.new(r.Position.X, h, r.Position.Z), v)
+				if p == self._player and os.clock() > (b.nextLap or 0) then
+					b.nextLap = os.clock() + 0.42 + math.random() * 0.2
+					local s = sound(Config.Sounds.lap, b.wades[p].a, 0.5, 1.2 + math.random() * 0.3, false, 8, 60)
+					s.TimePosition = math.random() * 3
+					s:Play()
+					task.delay(0.5, s.Destroy, s)
+				end
+			end
+		end
+	end
+	local okM, marty = pcall(require, Shared.Utilities.MartyF2Client)
+	if okM and marty.Wade then
+		wade("marty", marty.Wade, 2.4)
+	end
+	for key, w in b.wades do
+		if os.clock() - w.seen > 0.15 then
+			w.ring.Rate, w.drops.Rate = 0, 0
+			if os.clock() - w.seen > 3 then
+				w.a:Destroy()
+				b.wades[key] = nil
+			end
+		end
+	end
+	-- the flood door: water forced out under it, then the front that runs down the corridor
+	local near, open = floor:GetAttribute("F2Near") or 0, floor:GetAttribute("DoorAt")
+	if b.level > b.off.Y + 20.2 and (near > 0 or open) then
+		if not b.jet then
+			b.jet = strip("ClearwellJet", 13)
+			local e = Instance.new("ParticleEmitter")
+			e.Texture = FXC.Textures.Mist
+			e.Color = ColorSequence.new(Color3.fromRGB(70, 76, 75))
+			e.LightInfluence = 1
+			e.Size = NumberSequence.new(0.8, 3)
+			e.Lifetime = NumberRange.new(0.5, 0.9)
+			e.Transparency = NumberSequence.new(0.35, 1)
+			e.EmissionDirection = Enum.NormalId.Back
+			e.SpreadAngle = Vector2.new(14, 10)
+			e.Acceleration = Vector3.new(0, -14, 0)
+			e.Parent = b.jet
+			b.spray = e
+		end
+		local z, w = -49.6, 13
+		if open then
+			z = math.min(-52 + Config.Flood.Front * (t - open), -10)
+			w = z > -32 and 27 or 13
+		end
+		b.jet.Size = Vector3.new(w, 0.2, 0.2)
+		b.jet.CFrame = CFrame.new(b.off + Vector3.new(0, 20.5, z))
+		b.spray.Speed = NumberRange.new(open and 6 or 10, open and 11 or 16)
+		b.spray.Rate = open and (z < -10.5 and 150 or 0) or 40 + 90 * near
+	end
+	-- and under it
+	local cam = workspace.CurrentCamera.CFrame.Position - b.off
+	Drown.Step(dt, Water.At(floor, b.folder, cam, t) - cam.Y, floor:GetAttribute("BlackAt") ~= nil)
 end
 ------------------------------------------------------------------ lamps
-local ORDER = { Arrival = 1, Drain = 2, Pillars = 3, Chlorine = 4, Pumps = 5, Climb = 6, Outlet = 7, Lift = 8 }
+local ORDER = { Arrival = 1, Drain = 2, Pillars = 3, Chlorine = 4, Pumps = 5, Climb = 6, Outlet = 7, Door = 8, Lift = 9 }
 function Controller:_Lamps(b, dt, marty)
 	local floor, t = b.floor, now()
 	local stage = ORDER[floor:GetAttribute("Stage")] or 1
@@ -184,10 +313,10 @@ function Controller:_Lamps(b, dt, marty)
 			want = at and t > at + 0.1 + (math.abs(e.x) % 24) * 0.02 and 1 or 0
 		elseif g == "Chlor" then
 			want = inDark and 0 or 1
-		elseif g == "Gallery" and stage == 8 then
-			-- the far pair first, the near pair when he is over the rail
-			local out = math.abs(e.x) > 30
-			want = out and 0 or (comeZ or (b.risen and mode == "Away")) and 0 or 0.65
+		elseif g == "Gallery" and stage >= 8 then
+			-- a pair goes out with every turn of the wheel, from the ends in; the last pair when he sets off
+			local reach = 150 - 130 * (floor:GetAttribute("F2Near") or 0)
+			want = math.abs(e.x) > math.max(reach, 31) and 0 or (comeZ or (b.risen and mode == "Away" and stage == 9)) and 0 or 0.75
 		end
 		if comeZ and e.z > -52 then
 			if comeZ > e.z - 7 then
@@ -368,7 +497,7 @@ function Controller:_Step(dt)
 		end
 	end
 	dt = math.min(dt, 1 / 20)
-	self:_Water(b)
+	self:_Water(b, dt)
 	local okM, marty = pcall(require, Shared.Utilities.MartyF2Client)
 	self:_Lamps(b, dt, okM and marty or nil)
 	self:_Things(b, dt)

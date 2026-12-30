@@ -7,7 +7,9 @@
 --   Pumps     four pumps in the order on the card. A wrong one only coughs: nothing is lost
 --   Climb     the tank fills. Water over your chest carries you back up to the gallery, nobody is hurt
 --   Outlet    two big wheels, held at the same time by two players (alone: one after the other)
---   Lift      the water goes black, he comes up out of it and walks you to the lift
+--   Door      (R102) the water goes black, the flood door drops between you and the lift, and the tank comes up over the
+--             gallery. Turn the door's wheel. Water over your head costs breath; no breath left = you drown
+--   Lift      the door is up: the flood bursts down the corridor and he comes after it. Get into the lift
 -- The floor model is built by art/r101/Floor2Builder.luau. Every target is found by its Ref attribute.
 local Shared = game.ReplicatedStorage.Game.Shared
 local Config = require(Shared.Config.Level2)
@@ -17,6 +19,7 @@ local RisingWater = require(script.Parent.RisingWater)
 local PushBack = require(script.Parent.PushBack)
 local StepHold = require(script.Parent.StepHold)
 local MartyF2 = require(script.Parent.MartyF2)
+local Water = require(Shared.Utilities.ClearwellWater)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local STAGES = Config.Stages
@@ -44,6 +47,9 @@ function Floor.new(model, number)
 		_pumps = 0,
 		_outlets = {},
 		_washed = setmetatable({}, { __mode = "k" }),
+		_air = setmetatable({}, { __mode = "k" }),
+		_safe = setmetatable({}, { __mode = "k" }),
+		_life = setmetatable({}, { __mode = "k" }),
 	}, Floor)
 end
 function Floor:_Now()
@@ -104,9 +110,17 @@ function Floor:_SetStage(stage)
 		self._refillAt = os.clock() + Config.Water.RefillDelay
 	elseif stage == "Outlet" then
 		self:_Gate(true)
+	elseif stage == "Door" then
+		local t = self:_Now()
+		self.Model:SetAttribute("BlackAt", t)
+		self.Model:SetAttribute("FloodAt", t)
+		self._shutAt = os.clock() + Config.Flood.Shut
+		self._riseAt = os.clock() + Config.Rise.First
 	elseif stage == "Lift" then
-		self.Model:SetAttribute("BlackAt", self:_Now())
-		self._riseAt = os.clock() + Config.Rise.Wait
+		self.Model:SetAttribute("DoorAt", self:_Now())
+		self:_Beat("DoorOpen")
+		self:_DoorTo(1, 0.5)
+		self._comeAt = os.clock() + Config.Rise.After
 	end
 	self:_Publish()
 end
@@ -129,6 +143,27 @@ function Floor:_Gate(shut)
 			d.Enabled = shut
 		end
 	end
+end
+-- the flood door: k 0 shut .. 1 up. It is one solid slab, so nobody walks through it half open
+function Floor:_DoorTo(k, seconds)
+	local door = Ref(self.Model, "FloodDoor")
+	if not door then
+		return
+	end
+	self._doorUp = self._doorUp or door:GetPivot()
+	self._doorK = self._doorK or 1
+	self._doorSerial = (self._doorSerial or 0) + 1
+	local serial, from = self._doorSerial, self._doorK
+	task.spawn(function()
+		local t = 0
+		while t < seconds and door.Parent and self._doorSerial == serial and self._state ~= "Stopped" do
+			t += task.wait()
+			local u = math.clamp(t / seconds, 0, 1)
+			u = k < from and u * u or u * u * (3 - 2 * u) -- (it falls, it is lifted)
+			self._doorK = from + (k - from) * u
+			door:PivotTo(self._doorUp - Vector3.new(0, 11.3 * (1 - self._doorK), 0))
+		end
+	end)
 end
 function Floor:_Swing(ref, from, to, seconds)
 	local m = Ref(self.Model, ref)
@@ -190,6 +225,8 @@ function Floor:_Publish()
 				table.insert(targets, "Outlet" .. k)
 			end
 		end
+	elseif st == "Door" then
+		targets = { "FloodWheel" }
 	elseif st == "Climb" then
 		targets = { "StairGateBlock" }
 	elseif st == "Lift" then
@@ -198,6 +235,7 @@ function Floor:_Publish()
 	local enable, live = self._context.SetInteractionEnabled, self._state == "Active"
 	if enable then
 		enable("BW2Intercom", live and st == "Arrival")
+		enable("BW2FloodDoor", live and st == "Door" and self._shut == true)
 		for _, k in { "A", "B" } do
 			enable("BW2Drain" .. k, live and st == "Drain" and not self._drains[k])
 			enable("BW2Outlet" .. k, live and st == "Outlet" and not self._outlets[k])
@@ -431,6 +469,46 @@ function Floor:Prepare(context)
 			return true, "Open"
 		end)
 	end
+	do
+		local target = Refs.Get(m, "FloodWheel")
+		target:SetAttribute("SpinRef", "FloodWheel")
+		target:SetAttribute("SpinDeg", 150)
+		target:SetAttribute("SpinAxis", "Y")
+		local sh = StepHold.new({
+			id = "BW2FloodDoor",
+			target = target,
+			steps = Config.DoorTurns,
+			spin = true,
+			now = function()
+				return self:_Now()
+			end,
+			label = function()
+				return "OPEN DOOR"
+			end,
+			step = function(j)
+				-- it lifts a hand's width with each turn, and he is a little nearer
+				m:SetAttribute("F2Near", j.step / Config.DoorTurns)
+				if j.step < Config.DoorTurns then
+					self:_DoorTo(0.045 * j.step, 0.5)
+				end
+			end,
+			done = function()
+				self:_Next()
+				return true, "Open"
+			end,
+		})
+		self._steps.BW2FloodDoor = sh
+		job("BW2FloodDoor", "FloodWheel", "OPEN DOOR", { holdDuration = H.Door }, "Door", function(player)
+			if not self._shut then
+				return false, "Unavailable"
+			end
+			return sh:Can(player)
+		end, function(player)
+			return sh:Land(player)
+		end)
+		sh:_Spin()
+		sh:Refresh()
+	end
 	self._scope:Add(RunService.Heartbeat:Connect(function(dt)
 		local ok, err = pcall(self._Step, self, dt)
 		if not ok and not self._warned then
@@ -446,16 +524,43 @@ function Floor:_Step(dt)
 		return
 	end
 	if self._state == "Completed" then
+		self:_Finale(os.clock())
 		self._marty:Step(dt)
-		self._flood:Step(dt)
-		self:_ClimbStep(os.clock(), false)
+		self:_FloodStep(dt)
 		return
 	end
 	if self._state ~= "Active" then
 		return
 	end
 	local st, t = self._stage, os.clock()
-	self._flood:Step(dt)
+	local flooding = st == "Door" or st == "Lift"
+	if flooding then
+		if not self._floodOff then
+			self._floodOff = true
+			self._flood:Stop() -- (the slow wading of the tank: the flood has its own)
+		end
+		self:_Finale(t)
+		self:_FloodStep(dt)
+		-- (R102) nobody is left on the wheel's side of the shut door (they drowned, or left): the water takes the door itself
+		if st == "Door" and self._shut then
+			local crew, inside = self:_Crew(), 0
+			for _, p in crew do
+				if rootOf(p).Position.Z > -50 then
+					inside += 1
+				end
+			end
+			if #crew > 0 and inside == #crew then
+				self._aloneAt = self._aloneAt or t
+				if t - self._aloneAt > 3 then
+					self:_Next()
+				end
+			else
+				self._aloneAt = nil
+			end
+		end
+	else
+		self._flood:Step(dt)
+	end
 	self._marty:Step(dt)
 	if self._gateAt and t >= self._gateAt then
 		self._gateAt = nil
@@ -484,14 +589,10 @@ function Floor:_Step(dt)
 		self._fastAt = nil
 		self._flood:ToHeight(Config.Water.Full, Config.Water.FastSeconds)
 	end
-	if st == "Climb" or st == "Outlet" or st == "Lift" then
+	if st == "Climb" or st == "Outlet" then
 		self:_ClimbStep(t, st == "Climb")
 	end
 	if st == "Lift" then
-		if self._riseAt and t >= self._riseAt then
-			self._riseAt = nil
-			self._marty:Rise()
-		end
 		self:_Finish(t)
 	end
 end
@@ -525,6 +626,95 @@ function Floor:_ClimbStep(t, climbing)
 		self._upFor = nil
 	end
 end
+-- the cues of the ending: the door drops, his head comes up, and he sets off once the door is open
+function Floor:_Finale(t)
+	if self._shutAt and t >= self._shutAt then
+		self._shutAt = nil
+		-- nobody is left under it
+		for _, p in self:_Crew() do
+			local r = rootOf(p)
+			if math.abs(r.Position.X) < 8 and math.abs(r.Position.Z + 50.5) < 2.6 then
+				p.Character:PivotTo(p.Character:GetPivot() + Vector3.new(0, 0, -54.5 - r.Position.Z))
+			end
+		end
+		self:_DoorTo(0, 0.55)
+		task.delay(0.5, function()
+			if self._state ~= "Stopped" then
+				self:_Beat("DoorShut")
+				self._shut = true
+				self:_Publish()
+			end
+		end)
+	end
+	if self._riseAt and t >= self._riseAt then
+		self._riseAt = nil
+		self._marty:Rise()
+	end
+	if self._comeAt and t >= self._comeAt then
+		self._comeAt = nil
+		self._riseAt = nil
+		self._marty:Come()
+	end
+end
+-- wading, breath and drowning. The same water every client draws (Utilities.ClearwellWater)
+function Floor:_FloodStep(dt)
+	local folder, X, t = Ref(self.Model, "Clearwell"), Config.Flood, os.clock()
+	local server = self:_Now()
+	for _, p in self:_Crew() do
+		local r = rootOf(p)
+		local feet = r.Position.Y - 3
+		local level = Water.At(self.Model, folder, r.Position, server)
+		local depth = level - feet
+		if self._life[p] ~= "Alive" then -- back on their feet: a full breath, and somewhere to breathe it
+			self._life[p] = "Alive"
+			self._air[p] = X.Air
+			if depth > 3 then
+				self:_Carry(p)
+			end
+		end
+		self._context.SetSpeedModifier(p, "L2Flood", depth > 0.4 and 1 - X.Slow * math.clamp(depth / 4.5, 0, 1) or nil)
+		local air = self._air[p] or X.Air
+		if depth > 4.7 and t > (self._safe[p] or 0) and p:GetAttribute("EHMartyKillAt") == nil then
+			air = math.max(0, air - dt)
+		else
+			air = math.min(X.Air, air + dt * X.Gasp)
+		end
+		self._air[p] = air
+		local shown = air < X.Air - 0.05 and math.floor(air / X.Air * 50 + 0.5) / 50 or nil
+		if p:GetAttribute("EHAir") ~= shown then
+			p:SetAttribute("EHAir", shown)
+		end
+		if air <= 0 then
+			self:_Drown(p)
+		end
+	end
+	for _, p in Players:GetPlayers() do
+		local life = p:GetAttribute("EHLifeState")
+		if life ~= "Alive" then
+			self._life[p] = life
+			if p:GetAttribute("EHAir") ~= nil then
+				p:SetAttribute("EHAir", nil)
+			end
+		end
+	end
+end
+function Floor:_Carry(p)
+	self._safe[p] = os.clock() + 5
+	self._air[p] = Config.Flood.Air
+	PushBack.Run({ p }, Ref(self.Model, "DrownCheckpoint"))
+end
+function Floor:_Drown(p)
+	self._safe[p] = os.clock() + 5
+	self._air[p] = Config.Flood.Air
+	local ok, code = self._context.Damage({ targetUserId = p.UserId, sourceId = "BlackWater", damageType = "Attack", lethal = true, bypassDowned = false })
+	if not ok then
+		return -- (protected for a moment: the breath starts again)
+	end
+	-- an Extra Life, or a friend who can still pick you up: the water leaves you by the lift, not at the bottom
+	if code == "ExtraLife" or code == "Downed" then
+		self:_Carry(p)
+	end
+end
 function Floor:_Finish(t)
 	if t < (self._finishNext or 0) or self._marty.mode == "Kill" then
 		return
@@ -533,14 +723,6 @@ function Floor:_Finish(t)
 	local ok, code = self._context.CompleteObjective()
 	if ok then
 		self._state = "Completed"
-		-- his cue still comes: the lift can already be sent
-		local wait = math.max(0, (self._riseAt or t) - t)
-		self._riseAt = nil
-		task.delay(wait, function()
-			if self._state == "Completed" and self._marty.mode == "Away" then
-				self._marty:Rise()
-			end
-		end)
 		self:_Publish()
 	elseif not self._finishWarned then
 		self._finishWarned = true
@@ -577,6 +759,12 @@ function Floor:Stop()
 	if self._flood then
 		self._flood:Stop()
 	end
+	for _, p in Players:GetPlayers() do
+		p:SetAttribute("EHAir", nil)
+		if self._context and self._context.SetSpeedModifier then
+			pcall(self._context.SetSpeedModifier, p, "L2Flood", nil)
+		end
+	end
 	self.Model:SetAttribute("TaskActive", false)
 	self._scope:Destroy()
 end
@@ -593,7 +781,7 @@ function Floor:Debug(cmd)
 		local p = Players:GetPlayers()[1]
 		local sh = self._steps[v]
 		if sh then
-			for _ = 1, Config.DrainTurns do
+			for _ = sh.step + 1, sh.steps do
 				sh:Land(p)
 			end
 			return "Finished " .. v

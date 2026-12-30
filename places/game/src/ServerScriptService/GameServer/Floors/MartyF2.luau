@@ -3,7 +3,8 @@
 -- He walks the mirrored tank under the drained floor, along the lines of water pans (never through a column). He hears
 -- feet: moving close over him for Slack seconds is a catch. Stand still and he waits under you, then walks away.
 -- Published on the floor model: F2From, F2To (Vector3, in-game, y = 0), F2At, F2Dur (the leg he is on), F2Mode
--- ('Away' | 'Walk' | 'Wait' | 'Rise' | 'Come' | 'Kill'), F2KillUserId.
+-- ('Away' | 'Walk' | 'Wait' | 'Rise' | 'Come' | 'Kill'), F2KillUserId. Rise = he stands in the black water behind the rail, a little
+-- nearer with every turn of the flood door's wheel (F2Near 0..1).
 local Config = require(game.ReplicatedStorage.Game.Shared.Config.Level2)
 local Survival = require(game.ReplicatedStorage.Game.Shared.Config.SurvivalConfig)
 local W = Config.Walker
@@ -195,22 +196,22 @@ function M.Rise(self: Marty)
 	if self.stopped then
 		return
 	end
-	self.pos = Vector3.new(0, 0, -66)
-	self.riseT = 0
-	self.path = 1
-	self:_Go(PATH[1], 9 / Config.Rise.Up)
+	self.pos = Vector3.new(0, 0, -67)
+	self.model:SetAttribute("F2RiseAt", workspace:GetServerTimeNow())
 	self:_Mode("Rise")
+end
+function M.Come(self: Marty, from: Vector3?)
+	if self.stopped or self.mode == "Kill" then
+		return
+	end
+	self.pos = from or Vector3.new(0, 0, -67)
+	self.path = 1
+	self:_Go(PATH[1], Config.Rise.Speed)
+	self:_Mode("Come")
 end
 function M._Last(self: Marty, dt: number)
 	local leg = self.leg
 	if self.mode == "Rise" then
-		self.riseT += dt
-		if self.riseT >= Config.Rise.Up then
-			self.pos = PATH[1]
-			self.path = 2
-			self:_Go(PATH[2], Config.Rise.Speed)
-			self:_Mode("Come")
-		end
 		return
 	end
 	if leg then
@@ -277,7 +278,7 @@ function M.Kill(self: Marty, p: any)
 			-- a friend has time to get them up; then he is back in the corridor's mouth
 			task.delay(math.max(8, down), function()
 				if not self.stopped and self.mode == "Away" then
-					self:Rise()
+					self:Come()
 				end
 			end)
 		end
