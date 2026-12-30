@@ -5,7 +5,7 @@ Shared by both owners' agents. Paths under `C:\Users\chinm\` (Downloads/BlackWat
 ## Project
 - Roblox co-op horror game for 1 to 4 players, audience 13+. New hires ride an elevator into a failing water treatment works.
 - Two places: Lobby "BlackWater" (97536935253958) and "Game" (96605018559143). Studio runs in Team Create, so a collaborator may be live.
-- Flow: Lobby, surface yard, intro lift ride, then floors 5 down to 1. Floor 3 (Filtration) was built in R41. Floors 2 and 1 are placeholders.
+- Flow: Lobby, surface yard, intro lift ride, then floors 5 down to 1. Floor 3 (Filtration) was built in R41. Floor 2 (the Clearwell) was built in R101. Floor 1 is not in the Game place.
 - Authoring lives in `Workspace.BlackwaterAuthoring`: SurfaceYard, Elevator, ShaftLink, Level5 to Level1.
 - Read `Project/Working Rules.md` and `Gotchas.md` in the vault for depth. This file wins on conflicts.
 
@@ -112,6 +112,11 @@ Paths are the same in both places unless marked.
 - Props: arrival room (`06_Props.Entry`) and lab (`06_Props.LabFill`) use the R45 Blender kits (vault `Art Pipeline/scripts/bw3_entry.py`, `bw3_lab.py`; one shared atlas; templates in `ServerStorage.R45_Kits`; replaced models in `ServerStorage.BackupR45.EntryProps` / `LabProps`). Kit FBX imports arrive at 100x scale and each MeshPart's local Y is up and local -Z is the front.
 - Debug: `ElevatorDebug` `L3:Do=<id>`, `L3:Stage=<name>`, `L3:Open`, `L3:Payoff`, `L3:State`. Dev checks `Development.Level3Checks`.
 - The section below is the R41 build record; its stage list and Marty notes are history.
+
+### Floor 2: the Clearwell (R101, Dec 29, Ryan)
+- Read `tasks/Ryan_Dec29_R101_floor2.md` first. Built from zero: `Level2` (offset -450), `Floors.Level2Floor`, `Floors.MartyF2`, `Utilities.MartyF2Client`, `Controllers.ClearwellController`, `Config.Level2`, checks `Development.Level2Checks`. It replaces every older Floor 2 note, `tasks/Floor2_build_sheet.md` included.
+- The model is made by `ServerStorage.ArtTools.Floor2Builder` (git `art/r101`): change the builder, build `Level2_New`, then swap. Kit in `ServerStorage.BackupR101.ClearwellKit`.
+- Marty walks the mirrored tank under the floor and is seen only in the water pans. Moving over him is a catch, standing still is safe.
 
 ### Set pieces (R43, shared by every floor)
 - Job modes on `InteractionService` defs (`mode`): `Hold` (default), `Crank` (circle the mouse, stick or finger; `work` = turns), `Lever` (pull down), `Pump` (tap in a beat; `decay` drains it, `sustain` never completes, so a floor can read it as a level), `Sync` (needs `syncGroup`; the crew completes together). The server caps effort at `maxRate`, and `rate(player)` = 0 stalls a job. Progress goes on the target as `EHWorkProgress`. Floors read and set it with `context.GetInteractionProgress` / `SetInteractionProgress`. A target with `SpinRef` / `LeverRef` (a Ref name) moves that part with progress.

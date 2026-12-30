@@ -158,7 +158,7 @@ local function passer(floor, off, eye, dt, level)
 		S.passDone = true
 		return false
 	end
-	S.passX = S.passX or math.clamp(root.Position.X - off.X, -34, 34)
+	S.passX = S.passX or math.clamp(root.Position.X - off.X, -124, 124)
 	S.side = S.side or (S.passX > 0 and -1 or 1)
 	-- 0-3.4 s he walks up to you, stands 2.4 s with his face turned up, and goes on
 	local x, stand = 0, false
@@ -237,7 +237,7 @@ local function watcher(floor, off, eye, dt, level)
 	if feet < level + 0.5 or level - off.Y < 9 then
 		return false
 	end
-	local x = math.clamp(root.Position.X - off.X, -44, 40) + 5
+	local x = math.clamp(root.Position.X - off.X, -132, 134) + 5
 	S.watch = S.watch or Vector3.new(off.X + x, 0, off.Z - 68)
 	local p = Vector3.new(S.watch.X, level - 0.35, S.watch.Z)
 	local to = Vector3.new(eye.X - p.X, 0, eye.Z - p.Z)
@@ -388,7 +388,7 @@ function M.Step(floor, off, level, dt)
 		on = watcher(floor, off, eye, dt, level)
 	else
 		local root = myRoot()
-		local inRoom = root and root.Position.X - off.X < -56.5
+		local inRoom = root and root.Position.X - off.X > 152.5
 		if inRoom then
 			on = shower(floor, off, eye, dt)
 		elseif mode == "Walk" or mode == "Wait" then

@@ -47,6 +47,7 @@ function Controller:_Capture()
 		FogEnd = Lighting.FogEnd,
 		FogColor = Lighting.FogColor,
 		Spec = Lighting.EnvironmentSpecularScale,
+		Ambient = Lighting.Ambient,
 		Grade = grade,
 		Contrast = grade and grade.Contrast or 0,
 		Saturation = grade and grade.Saturation or 0,
@@ -59,6 +60,7 @@ function Controller:_Apply(k)
 	Lighting.FogEnd = b.FogEnd + (L.FogEnd - b.FogEnd) * k
 	Lighting.FogColor = b.FogColor:Lerp(L.FogColor, k)
 	Lighting.EnvironmentSpecularScale = b.Spec + (L.EnvironmentSpecularScale - b.Spec) * k
+	Lighting.Ambient = b.Ambient:Lerp(L.Ambient, k)
 	local g = b.Grade
 	if g and g.Parent then
 		g.Contrast = b.Contrast + (L.Grade.Contrast - b.Contrast) * k
@@ -90,15 +92,27 @@ function Controller:_Bind(floor)
 		local glow = m:FindFirstChild("Glow")
 		local light = glow and glow:FindFirstChild("F2Light")
 		if light then
-			local e = { group = m:GetAttribute("Group"), light = light, glow = glow, full = light.Brightness, color = glow.Color, y = glow.Position.Y, z = glow.Position.Z - b.off.Z, x = glow.Position.X - b.off.X, k = 0 }
+			local mirror = m:GetAttribute("Mirror") == true
+			local y = glow.Position.Y
+			if mirror then -- (it goes out with the lamp it mirrors)
+				y = 2 * (b.off.Y + 2) - y
+			end
+			local e = { group = m:GetAttribute("Group"), lights = {}, glow = glow, mirror = mirror, color = glow.Color, y = y, z = glow.Position.Z - b.off.Z, x = glow.Position.X - b.off.X, k = 0 }
+			for _, l in glow:GetChildren() do
+				if l:IsA("Light") then
+					table.insert(e.lights, { l = l, full = l.Brightness })
+					l.Brightness = 0
+					l.Enabled = false
+				end
+			end
 			table.insert(b.lamps, e)
-			light.Brightness = 0
-			light.Enabled = false
 		end
 	end
-	for i = 1, 3 do
+	for i = 1, Config.Cylinders do
 		local t = Refs.Find(floor, "Cylinder" .. i)
 		b.turn["Valve" .. i] = t and { model = t.Parent, base = t.Parent:GetPivot(), axis = "Z", at = "Valve" .. i .. "At", deg = 540, seconds = 1 }
+	end
+	for i = 1, Config.Pumps do
 		local p = Refs.Find(floor, "Pump" .. i)
 		b.pumps[i] = { button = p, off = p and p.Color, body = Refs.Find(floor, "PumpBody" .. i) }
 	end
@@ -167,12 +181,12 @@ function Controller:_Lamps(b, dt, marty)
 		local hall = string.match(g, "^Hall(%d)")
 		if hall then
 			local at = floor:GetAttribute("Hall" .. hall .. "At")
-			want = at and t > at + 0.1 + math.abs(e.x) * 0.004 and 1 or 0
+			want = at and t > at + 0.1 + (math.abs(e.x) % 24) * 0.02 and 1 or 0
 		elseif g == "Chlor" then
 			want = inDark and 0 or 1
 		elseif g == "Gallery" and stage == 8 then
 			-- the far pair first, the near pair when he is over the rail
-			local out = math.abs(e.x) > 40
+			local out = math.abs(e.x) > 30
 			want = out and 0 or (comeZ or (b.risen and mode == "Away")) and 0 or 0.65
 		end
 		if comeZ and e.z > -52 then
@@ -189,11 +203,13 @@ function Controller:_Lamps(b, dt, marty)
 		if e.k ~= want then
 			local step = dt / (want > e.k and 0.35 or 0.16)
 			e.k = want > e.k and math.min(want, e.k + step) or math.max(want, e.k - step)
-			e.light.Brightness = e.full * e.k
-			e.light.Enabled = e.k > 0.01
+			for _, l in e.lights do
+				l.l.Brightness = l.full * e.k
+				l.l.Enabled = e.k > 0.01
+			end
 			e.glow.Color = Color3.fromRGB(52, 50, 46):Lerp(e.color, e.k)
 			e.glow.Material = e.k > 0.05 and Enum.Material.Neon or Enum.Material.SmoothPlastic
-			if (e.k == 0 or e.k == 1) and stage > 1 then
+			if (e.k == 0 or e.k == 1) and stage > 1 and not e.mirror then
 				local s = sound(Config.Sounds.click, e.glow, 0.35, 0.8 + math.random() * 0.2, false, 8, 70)
 				s:Play()
 				task.delay(2, s.Destroy, s)
@@ -312,7 +328,7 @@ function Controller:_Things(b, dt)
 	if c > b.nextDrip then
 		b.nextDrip = c + 2.5 + math.random() * 6
 		local a = Instance.new("Attachment")
-		a.WorldPosition = b.off + Vector3.new(math.random(-50, 50), 4 + b.rise, math.random(-144, -66))
+		a.WorldPosition = b.off + Vector3.new(math.random(-144, 144), 4 + b.rise, math.random(-308, -66))
 		a.Parent = workspace.Terrain
 		local s = sound(Config.Sounds.drip, a, 0.3, 0.85 + math.random() * 0.3, false, 14, 110)
 		s:Play()

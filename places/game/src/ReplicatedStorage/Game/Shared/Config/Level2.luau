@@ -24,16 +24,19 @@ return Freeze({
 	},
 	Hold = { Answer = 0.8, Turn = 0.7, Switch = 0.8, Valve = 1.2, Lever = 1.4, Pump = 1, Outlet = 3 },
 	DrainTurns = 3,
-	Water = { Full = 14, DrainSeconds = 14, RefillDelay = 2.5, RefillSeconds = 46 }, -- studs above the pans; seconds
-	Washed = 4.2, -- water this far over your feet carries you back up to the gallery (nobody is hurt)
+	Cylinders = 5,
+	Pumps = 4,
+	-- it fills slowly to your chest (Slow seconds), then the rest comes at once (Fast seconds)
+	Water = { Full = 14, DrainSeconds = 14, RefillDelay = 2.5, Chest = 4.6, SlowSeconds = 64, FastSeconds = 22 },
+	Washed = 4.4, -- water this far over your feet carries you back up to the gallery (nobody is hurt)
 	-- the walker in the reflection (Floors.MartyF2)
 	Walker = {
 		First = 7, -- seconds on the tank floor before he is there at all
 		Grace = 16, -- seconds on the tank floor before he can take anybody
-		Walk = 6.5,
-		Hurry = 9.5, -- studs a second, when somebody near him is moving
-		Hear = 30, -- he turns toward feet this close
-		Reach = 4.6, -- moving this close to him is a catch...
+		Walk = 7.4,
+		Hurry = 11, -- studs a second, when somebody near him is moving
+		Hear = 42, -- he turns toward feet this close
+		Reach = 5, -- moving this close to him is a catch...
 		Slack = 0.55, -- ...after this many seconds of it (time to stop)
 		Linger = 3, -- how long he waits under somebody who stands still
 		Leave = 11, -- then he walks off for this long
@@ -43,9 +46,10 @@ return Freeze({
 	Rise = { Wait = 3.2, Up = 3.4, Speed = 8.4, Reach = 4.2 }, -- the last walk to the lift
 	Lighting = {
 		FogStart = 14,
-		FogEnd = 170,
+		FogEnd = 290,
 		FogColor = Color3.fromRGB(9, 13, 14),
 		EnvironmentSpecularScale = 0.15,
+		Ambient = Color3.fromRGB(46, 53, 55),
 		Grade = { Contrast = 0.18, Saturation = -0.22, TintColor = Color3.fromRGB(230, 240, 238) },
 		Fade = 1.5,
 	},
@@ -56,8 +60,8 @@ return Freeze({
 		},
 		PumpOn = { { fx = "Shake", amp = 0.06, seconds = 0.8 } },
 		InletOpens = {
-			{ fx = "Burst", refs = { "InletMouth" }, kind = "Spray", seconds = 44 },
-			{ fx = "Sound", ref = "InletMouth", sound = "Roar", volume = 1, speed = 0.8, life = 46, loop = true },
+			{ fx = "Burst", refs = { "InletMouth", "InletMouth2" }, kind = "Spray", seconds = 82 },
+			{ fx = "Sound", ref = "InletMouth", sound = "Roar", volume = 1, speed = 0.8, life = 84, loop = true },
 			{ fx = "Shake", amp = 0.1, seconds = 2 },
 		},
 	},

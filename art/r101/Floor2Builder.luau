@@ -9,8 +9,8 @@ local K={['Column__Conc']={0,18,-0,10,36,10},['Headstock__Green']={0,1.625,-0,2,
 local C={Conc={'8d8f8a','Concrete','BW2_TankWall'},Green={'3f5a4c','Metal','BW5_P_PaintGreen'},Steel={'7d8180','Metal','BW5_P_Galv'},Brass={'8f7440','Metal','BW5_P_Brass'},Red={'8a2f28','Metal','BW5_P_PaintRed'},Grey={'6d7270','Metal','BW5_P_PaintGrey'},Dark={'2b2d2e','Metal','BW5_P_DarkSteel'},Yellow={'a98a2e','Metal','BW5_P_PaintYellow'},Glow={'fff1d6','Neon',''},Lamp={'5a2320','SmoothPlastic',''},Tread={'5e6261','Metal','BW5_S06_GrimyGrate'},Tank={'b08d2c','Metal','BW5_P_PaintYellow'},Copper={'8a5a3c','Metal','BW5_P_CopperOx'},Cream={'bdb69f','Metal','BW5_P_PaintCream'},Glass={'b9d0cb','SmoothPlastic',''},Blue={'2f506b','Metal','BW5_P_PaintBlue'},Rust={'6d4532','CorrodedMetal','BW5_P_HeavyRust'},Rope={'9c8c68','Fabric',''},Wood={'6a4f35','Wood','BW5_P_WoodWorn'}}
 local S={ -- plain surfaces
  TankWall={'8b9089','Concrete','BW2_TankWall'},TankFloor={'7c817b','Concrete','BW2_TankFloor'},Soffit={'7d807b','Concrete','BW2_TankSoffit'},
- Cream={'b9b39d','Concrete','BW2_CreamBlock'},Enamel={'4d6656','Concrete','BW2_GreenEnamel'},Tile={'8c978d','Concrete','BW2_FloorTile'},RoomSoffit={'a9a89c','Concrete','BW2_Soffit'},
- ChlorTile={'c3c4b6','Concrete','BW2_ChlorTile'},ChlorDado={'8f9a86','Concrete','BW2_ChlorDado'},Quarry={'7a5a4c','Concrete','BW2_QuarryFloor'},
+ Cream={'97938a','Concrete','BW2_CreamBlock'},Enamel={'4d6656','Concrete','BW2_GreenEnamel'},Tile={'8c978d','Concrete','BW2_FloorTile'},RoomSoffit={'a9a89c','Concrete','BW2_Soffit'},
+ ChlorTile={'c3c4b6','Concrete','BW2_ChlorTile'},ChlorDado={'8f9a86','Concrete','BW2_ChlorDado'},Quarry={'5a4c48','Concrete','BW2_QuarryFloor'},
  Deck={'6b706e','Metal','BW3_GratingDeck'},Dark={'2b2d2e','Metal','BW5_P_DarkSteel'},Void={'050707','SmoothPlastic',''},Water={'0d1b1d','SmoothPlastic',''},
  Blue={'2f506b','Metal','BW5_P_PaintBlue'},Copper={'8a5a3c','Metal','BW5_P_CopperOx'},Plate={'d8d3c2','SmoothPlastic',''},Yellow={'a98a2e','Metal','BW5_P_PaintYellow'},
 }
@@ -55,9 +55,16 @@ local function sign(f,n,cf,w,h,lines,o)
  return p
 end
 local lamps
-local function lamp(n,cf,group,range,bright,shadow)
+local function lamp(n,cf,group,range,bright,shadow,mirror)
  local m=put(lamps,n,cf,{name='Lamp_'..group}) m:SetAttribute('Group',group)
- local g=m.Glow local l=Instance.new('PointLight') l.Name='F2Light' l.Range=range l.Brightness=bright l.Color=Color3.fromRGB(255,232,196) l.Shadows=shadow==true l.Parent=g return m
+ local g=m.Glow local warm=group=='Night' and Color3.fromRGB(196,220,216) or Color3.fromRGB(255,232,196)
+ local l=Instance.new('PointLight') l.Name='F2Light' l.Range=range l.Brightness=bright l.Color=warm l.Shadows=false l.Parent=g
+ -- (the shadow comes from a wide spot in front of the glass: R51's lighting rule)
+ if shadow then local q=Instance.new('SpotLight') q.Name='F2Spot' q.Face=n=='Batten' and Enum.NormalId.Bottom or Enum.NormalId.Front q.Angle=150 q.Range=60 q.Brightness=bright*1.3 q.Color=warm q.Shadows=true q.Parent=g end
+ -- the same lamp in the mirrored tank under the floor, so the pans have something to show
+ if mirror then local k=Instance.new('Model') k.Name='LampMirror' k:SetAttribute('Group',group) k:SetAttribute('Mirror',true) local p=base(Instance.new('Part')) p.Name='Glow' p.Shape=Enum.PartType.Ball p.Size=Vector3.one*.9 p.Color=Color3.fromHex('fff1d6') p.Material=Enum.Material.Neon p.CanCollide=false p.CanQuery=false p.CanTouch=false p.CastShadow=false
+  local at=g.Position-OFF p.CFrame=CFrame.new(at.X,4-at.Y,at.Z)+OFF local e=l:Clone() e.Range=math.min(range,40) e.Brightness=bright*.8 e.Parent=p p.Parent=k k.Parent=lamps end
+ return m
 end
 -- a wall with a hole in it. axis 'x' = the wall runs along x at z0..z1; 'z' = along z at x0..x1. bands: {{y0,y1,style}}
 local function wall(f,axis,a0,a1,t0,t1,bands,hole)
@@ -68,21 +75,21 @@ local function wall(f,axis,a0,a1,t0,t1,bands,hole)
   else piece(a0,a1,b[1],b[2]) end
  end
 end
-M.PANX={-48,-32,-16,0,16,32,48} M.PANZ={-82,-98,-114,-130}
+M.PANX={-120,-96,-72,-48,-24,0,24,48,72,96,120} M.PANZ={-88,-112,-136,-160,-184,-208,-232,-256,-280}
 function M.Build(kitModel)
  local A=workspace.BlackwaterAuthoring local old=A:FindFirstChild('Level2_New') if old then old:Destroy() end
  kit=kitModel cache={} root=Instance.new('Model') root.Name='Level2_New'
  root:SetAttribute('EncounterId','Level2') root:SetAttribute('L2Built',true) root:SetAttribute('AuthoringOffset',OFF) root:SetAttribute('BuiltBy','R101 Ryan')
  lamps=folder('Lamps')
  local an=folder('Anchors')
- mark(an,'ElevatorDock',0,20,-8) mark(an,'PlayerRecovery',0,23,-16) mark(an,'ObjectiveRecovery',0,21,-21) ghost(an,'FloorBounds',-100,110,-38,42,-155,-7,false,'FloorBounds')
+ mark(an,'ElevatorDock',0,20,-8) mark(an,'PlayerRecovery',0,23,-16) mark(an,'ObjectiveRecovery',0,21,-21) ghost(an,'FloorBounds',-162,210,-40,46,-380,-7,false,'FloorBounds')
  mark(an,'GalleryCheckpoint',-34,21,-57)
  ------------------------------------------------ the landing and the corridor: clean, painted, too tidy
  local f=folder('01_Landing')
  box(f,'Floor',-15,15,19,20,-33,-7.95,'Tile') box(f,'Ceiling',-15,15,36,37,-33,-6.5,'RoomSoffit')
  local two={{20,25,'Enamel'},{25,36,'Cream'}}
  wall(f,'z',-32,-9.65,-15,-14,two) wall(f,'z',-32,-9.65,14,15,two) wall(f,'x',-15,15,-33,-32,two,{-7,7,20,31})
- box(f,'CorridorFloor',-8,8,19,20,-52,-33,'Tile') box(f,'CorridorCeiling',-8,8,31,32,-51,-33,'RoomSoffit')
+ box(f,'CorridorFloor',-8,8,19,20,-51,-33,'Tile') box(f,'Threshold',-7,7,19,20,-52,-51,'Tile') box(f,'CorridorCeiling',-8,8,31,32,-51,-33,'RoomSoffit')
  local cor={{20,25,'Enamel'},{25,31,'Cream'}} wall(f,'z',-51,-33,-8,-7,cor) wall(f,'z',-51,-33,7,8,cor)
  for _,x in {-14,14} do box(f,'Skirting',x-math.sign(x)*.18,x,20,20.6,-32,-9.65,'Dark') end
  for _,x in {-7,7} do box(f,'Skirting',x-math.sign(x)*.18,x,20,20.6,-51,-33,'Dark') end
@@ -90,114 +97,123 @@ function M.Build(kitModel)
  put(f,'Bench',CFrame.new(-12.9,20,-20)*R(90),{solid={6,2,1.5}}) put(f,'Extinguisher',CFrame.new(-10.6,20,-32))
  put(f,'WallPipe',CFrame.new(14,30.4,-20.6)*R(-90))
  sign(f,'SignClearwell',CFrame.new(0,33.2,-31.93),11,2.6,{{text='CLEARWELL',y=.1,h=.5},{text='FINISHED WATER. KEEP IT CLEAN.',y=.64,h=.22}})
- lamp('Batten',CFrame.new(-7,36,-20.5),'Landing',26,1.1) lamp('Batten',CFrame.new(7,36,-20.5),'Landing',26,1.1,true)
- lamp('Batten',CFrame.new(0,31,-38),'CorrA',20,1) lamp('Batten',CFrame.new(0,31,-47),'CorrB',20,1,true)
+ lamp('Batten',CFrame.new(-7,36,-20.5),'Landing',30,1.7) lamp('Batten',CFrame.new(7,36,-20.5),'Landing',30,1.7,true)
+ lamp('Batten',CFrame.new(0,31,-38),'CorrA',26,1.6) lamp('Batten',CFrame.new(0,31,-47),'CorrB',26,1.6,true)
  task.wait()
- ------------------------------------------------ the tank
+ ------------------------------------------------ the tank: 304 x 264: with its rooms a little bigger than Floor 3
  f=folder('02_Tank')
  local tw={{-34.5,2.3,'TankWall'},{2.3,38,'TankWall'}}
- wall(f,'x',-57,57,-52,-51,tw,{-7,7,20,31}) wall(f,'x',-57,57,-149,-148,tw)
- wall(f,'z',-148,-52,-57,-56,tw,{-109.5,-102.5,2.3,11.8}) wall(f,'z',-148,-52,56,57,tw,{-109.5,-102.5,2.3,11.8})
- for x=-42,42,28 do box(f,'Ceiling',x-14.25+(x==-42 and -.75 or .25),x+14+(x==42 and 1 or .25)-.0,38,39,-149,-51,'Soffit') end
- box(f,'VoidBottom',-57,57,-35.5,-34.5,-149,-51,'Void',{CastShadow=false})
+ wall(f,'x',-153,153,-52,-51,tw,{-7,7,19,31}) wall(f,'x',-153,153,-317,-316,tw,{-3.5,3.5,2.3,11.8})
+ wall(f,'z',-316,-52,-153,-152,tw) wall(f,'z',-316,-52,152,153,tw,{-163.5,-156.5,2.3,11.8})
+ for x=-153,119,34 do for _,z in {-317,-184} do box(f,'Ceiling',x,x+34,38,39,z,z+133,'Soffit') end end
+ box(f,'VoidBottom',-153,153,-35.5,-34.5,-317,-51,'Void',{CastShadow=false})
  -- the floor: dry strips between shallow pans. A pan is a window into the mirrored tank under it
- local rows={-74,-90,-106,-122} box(f,'Slab',-56,56,1.3,2.3,-71,-52,'TankFloor') box(f,'Slab',-56,56,1.3,2.3,-148,-135,'TankFloor')
- for _,z in rows do box(f,'Slab',-56,56,1.3,2.3,z-3,z+3,'TankFloor') end
+ local colX,rowZ={},{} for x=-132,132,24 do table.insert(colX,x) end for z=-76,-292,-24 do table.insert(rowZ,z) end
+ box(f,'Slab',-152,152,1.3,2.3,-73,-52,'TankFloor') box(f,'Slab',-152,152,1.3,2.3,-316,-289,'TankFloor')
+ for i,z in rowZ do if i<#rowZ then box(f,'Slab',-152,152,1.3,2.3,z-3,z+3,'TankFloor') end end
  local pans=folder('Pans')
  for _,z in M.PANZ do
-  for _,x in {-40,-24,-8,8,24,40} do box(f,'Slab',x-3,x+3,1.3,2.3,z-5,z+5,'TankFloor') end
-  for _,s in {-1,1} do box(f,'Slab',s*53,s*56,1.3,2.3,z-5,z+5,'TankFloor') end
+  for _,x in colX do if math.abs(x)<132 then box(f,'Slab',x-3,x+3,1.3,2.3,z-9,z+9,'TankFloor') end end
+  for _,q in {-1,1} do box(f,'Slab',q*129,q*152,1.3,2.3,z-9,z+9,'TankFloor') end
   for _,x in M.PANX do
-   if x==-48 and z==-82 then box(f,'Slab',-53,-43,1.3,2.3,-87,-77,'TankFloor') else
-    box(pans,'PanWater',x-5,x+5,1.92,2,z-5,z+5,'Water',{Transparency=.42,CanCollide=false,CanQuery=false,CanTouch=false,CastShadow=false,Reflectance=.04})
-    ghost(pans,'PanBed',x-5,x+5,.9,1.5,z-5,z+5,true)
-   end
+   box(pans,'PanWater',x-9,x+9,1.92,2,z-9,z+9,'Water',{Transparency=.42,CanCollide=false,CanQuery=false,CanTouch=false,CastShadow=false})
+   ghost(pans,'PanBed',x-9,x+9,.9,1.5,z-9,z+9,true)
   end
  end
  task.wait()
  local cols=folder('Columns')
- for _,z in {-74,-90,-106,-122,-138} do for _,x in {-40,-24,-8,8,24,40} do
+ for _,z in rowZ do for _,x in colX do
   put(cols,'Column',CFrame.new(x,2.3,z),{sy=.9917,solid={3,35,3}})
-  local mir=put(cols,'Column',CFrame.new(x,1.7,z)*CFrame.Angles(math.pi,0,0),{name='MirrorColumn'}) for _,d in mir:GetChildren() do d.CastShadow=false d.Color=Color3.fromHex('4e5553') end
+  local mir=box(cols,'MirrorColumn',x-1.5,x+1.5,-34,1.3,z-1.5,z+1.5,'TankWall',{CanCollide=false,CanQuery=false,CanTouch=false,CastShadow=false}) mir.Shape=Enum.PartType.Cylinder mir.Size=Vector3.new(35.3,3,3) mir.CFrame=CFrame.new(x,-16.35,z)*CFrame.Angles(0,0,math.pi/2)+OFF mir.Color=Color3.fromHex('4e5553')
  end task.wait() end
- put(f,'Inlet',CFrame.new(0,13,-148),{ref={Rust='InletMouth'}}) box(f,'InletBack',-4.6,4.6,8.4,17.6,-148,-147.9,'Void',{CanCollide=false,CastShadow=false})
- put(f,'Gauge',CFrame.new(8,2.3,-72.5)) put(f,'Gauge',CFrame.new(-8,2.3,-104.5))
- for _,z in {-70,-86,-118.5,-134.5} do put(f,'WallPipe',CFrame.new(56,14,z)*R(-90)) if z<-100 then put(f,'WallPipe',CFrame.new(-56,14,z)*R(90)) end end
+ -- two baffle walls make three lanes (a real clearwell has them, so the water takes the long way round). Lower than the full water line:
+ -- from the gallery you look over them. Way through: the first by the gallery, the second at the far end
+ for _,w in {{-36,-315.9,-97},{36,-271,-52.1}} do box(f,'Baffle',w[1]-.6,w[1]+.6,2.3,13,w[2],w[3],'TankWall') box(f,'BaffleCap',w[1]-.85,w[1]+.85,13,13.4,w[2],w[3],'Soffit') end
+ sign(f,'SignWay',CFrame.new(-35.35,8,-110)*R(90),3.4,1.3,{{text='LANE 1',y=.2,h=.6}}) sign(f,'SignWay',CFrame.new(35.35,8,-254)*R(-90),3.4,1.3,{{text='LANE 2',y=.2,h=.6}}) sign(f,'SignWay',CFrame.new(36.65,8,-254)*R(90),3.4,1.3,{{text='LANE 3',y=.2,h=.6}})
+ for i,x in {-84,84} do put(f,'Inlet',CFrame.new(x,13,-316),{ref={Rust='InletMouth'..(i==1 and '' or '2')}}) box(f,'InletBack',x-4.6,x+4.6,8.4,17.6,-316,-315.9,'Void',{CanCollide=false,CastShadow=false}) end
+ put(f,'Gauge',CFrame.new(12,2.3,-74.5)) put(f,'Gauge',CFrame.new(-84,2.3,-170.5)) put(f,'Gauge',CFrame.new(60,2.3,-242.5))
+ for z=-72,-296,-16 do put(f,'WallPipe',CFrame.new(-152,15,z)*R(90)) if math.abs(z+160)>12 then put(f,'WallPipe',CFrame.new(152,15,z)*R(-90)) end end
+ task.wait()
  ------------------------------------------------ the gallery and its one stair
  f=folder('03_Gallery')
- box(f,'Deck',-56,56,19.2,20,-62,-52,'Deck')
- for x=-48,48,16 do box(f,'Beam',x-.4,x+.4,18.2,19.2,-62,-52,'Dark') end box(f,'EdgeBeam',-56,56,18.4,19.2,-62.4,-62,'Dark')
- for _,x in {-40,-16,16,40} do box(f,'Post',x-.45,x+.45,2.3,18.4,-62.1,-61.2,'Dark') end
- for i=0,12 do put(f,'Rail',CFrame.new(-47+103/13*(i+.5),20,-61.8),{sx=103/13/8*.999}) end put(f,'Rail',CFrame.new(-54.5,20,-61.8),{sx=.37})
- ghost(f,'RailBlock',-46.9,56,20,37.9,-62.1,-61.7,true) ghost(f,'RailBlock',-56,-53.1,20,37.9,-62.1,-61.7,true)
- put(f,'Stair',CFrame.new(-50,2.3,-86))
- local a,b=Vector3.new(-50,2.3,-86),Vector3.new(-50,20,-62) local cf,len=CFrame.lookAt((a+b)/2,b),(b-a).Magnitude
+ for x=-152,114,38 do box(f,'Deck',x,x+38,19.2,20,-62,-52,'Deck') end
+ for x=-144,144,16 do box(f,'Beam',x-.4,x+.4,18.2,19.2,-62,-52,'Dark') end box(f,'EdgeBeam',-152,152,18.4,19.2,-62.4,-62,'Dark')
+ for x=-112,144,32 do box(f,'Post',x-.45,x+.45,2.3,18.2,-62.1,-61.2,'Dark') end
+ local step=291/36 for i=0,35 do put(f,'Rail',CFrame.new(-139+step*(i+.5),20,-61.8),{sx=step/8*.999}) end put(f,'Rail',CFrame.new(-148.5,20,-61.8),{sx=.85})
+ ghost(f,'RailBlock',-138.9,152,20,37.9,-62.1,-61.7,true) ghost(f,'RailBlock',-152,-145.1,20,37.9,-62.1,-61.7,true)
+ put(f,'Stair',CFrame.new(-142,2.3,-86))
+ local a,b=Vector3.new(-142,2.3,-86),Vector3.new(-142,20,-62) local cf,len=CFrame.lookAt((a+b)/2,b),(b-a).Magnitude
  for _,e in {{0,-.2,6,.4},{-3.15,3.5,.3,8},{3.15,3.5,.3,8}} do local p=ghost(f,'StairSolid',0,e[3],0,e[4],0,len,true) p.CFrame=cf*CFrame.new(e[1],e[2],0)+OFF end
  local gate=Instance.new('Model') gate.Name='StairGate' gate:SetAttribute('Ref','StairGate') gate.Parent=f
- for _,y in {21.4,23} do box(gate,'Bar',-53,-47,y-.12,y+.12,-61.95,-61.7,'Yellow',{CanCollide=false}) end sign(gate,'GateSign',CFrame.new(-50,22.2,-61.6),2.6,1,{{text='TANK FULL',y=.2,h=.6}}) ghost(gate,'Block',-53,-47,20,37,-62.1,-61.6,true,'StairGateBlock')
- for i,k in {'A','B'} do local x=k=='A' and -40 or 48
+ for _,y in {21.4,23} do box(gate,'Bar',-145,-139,y-.12,y+.12,-61.95,-61.7,'Yellow',{CanCollide=false}) end sign(gate,'GateSign',CFrame.new(-142,22.2,-61.6),2.6,1,{{text='TANK FULL',y=.2,h=.6}}) ghost(gate,'Block',-145,-139,20,37,-62.1,-61.6,true,'StairGateBlock')
+ for i,k in {'A','B'} do local x=k=='A' and -84 or 84
   put(f,'Headstock',CFrame.new(x,20,-60.2),{solid={1.6,3.2,1.6}}) put(f,'Wheel',CFrame.new(x,25,-60.2),{ref={Red='Drain'..k}})
-  sign(f,'SignDrain',CFrame.new(x,28.2,-51.93),4,1.5,{{text='DRAIN '..k,y=.2,h=.6}}).CFrame=CFrame.new(x,28.2,-52.07)*R(180)+OFF
-  local w=k=='A' and -17 or 17 put(f,'Headstock',CFrame.new(w,20,-60),{name='BigHeadstock',solid={2,3.2,2}}) put(f,'BigWheel',CFrame.new(w,25.1,-60),{ref={Red='Outlet'..k}})
+  sign(f,'SignDrain',CFrame.new(x,28.2,-52.07)*R(180),4,1.5,{{text='DRAIN '..k,y=.2,h=.6}})
+  local w=k=='A' and -22 or 22 put(f,'Headstock',CFrame.new(w,20,-60),{name='BigHeadstock',solid={2,3.2,2}}) put(f,'BigWheel',CFrame.new(w,25.1,-60),{ref={Red='Outlet'..k}})
   sign(f,'SignOutlet',CFrame.new(w,28.2,-52.07)*R(180),4,1.5,{{text='OUTLET '..k,y=.2,h=.6}})
  end
- put(f,'Lifebuoy',CFrame.new(28,25,-52)*R(180)) put(f,'Lifebuoy',CFrame.new(-28,25,-52)*R(180))
- for _,x in {-48,-24,24,48} do lamp('Bulkhead',CFrame.new(x,32,-52)*R(180),'Gallery',34,1.5,math.abs(x)==24) end
- lamp('Bulkhead',CFrame.new(-56,9.5,-90)*R(90),'Stair',24,1.1)
+ sign(f,'SignDown',CFrame.new(-142,28.2,-52.07)*R(180),5,1.5,{{text='TANK FLOOR',y=.2,h=.6}})
+ for _,x in {-96,-46,46,96} do put(f,'Lifebuoy',CFrame.new(x,25,-52)*R(180)) end
+ for _,x in {-136,-104,-66,-30,30,66,104,136} do lamp('Bulkhead',CFrame.new(x,32,-52)*R(180),'Gallery',50,2.6,math.abs(x)==30 or math.abs(x)==104) end
+ lamp('Bulkhead',CFrame.new(-152,9.5,-90)*R(90),'Stair',40,2.4)
  task.wait()
- ------------------------------------------------ pillar lamps: four switches, each wakes a quarter of the tank
+ ------------------------------------------------ pillar lamps: four switches, each wakes a part of the tank
  f=folder('04_PillarLamps')
- for i,e in {{-24,-90},{24,-90},{-24,-122},{24,-122}} do
+ for i,e in {{-84,-148,{-108,-100},{-60,-220},{-108,-268}},{-12,-196,{12,-124},{12,-268},{-12,-292}},{84,-244,{60,-196},{132,-268},{108,-292}},{84,-124,{60,-100},{132,-148},{108,-196}}} do
   put(f,'LampSwitch',CFrame.new(e[1],6,e[2]+1.42),{ref={Grey='Pillar'..i},mref='PillarBox'..i})
   put(f,'Lever',CFrame.new(e[1],6,e[2]+2.02)*CFrame.Angles(math.rad(150),0,0),{mref='PillarLever'..i})
-  lamp('Bulkhead',CFrame.new(e[1]-1.45,13,e[2])*R(-90),'Hall'..i,36,1.7,true) lamp('Bulkhead',CFrame.new(e[1]+1.45,13,e[2])*R(90),'Hall'..i,36,1.7)
-  local far=e[1]<0 and -40 or 40 lamp('Bulkhead',CFrame.new(far,13,e[2]+1.45),'Hall'..i,30,1.3)
+  lamp('Bulkhead',CFrame.new(e[1]-1.45,14,e[2])*R(-90),'Hall'..i,60,4,true,true) lamp('Bulkhead',CFrame.new(e[1]+1.45,14,e[2])*R(90),'Hall'..i,60,4)
+  for n=3,5 do lamp('Bulkhead',CFrame.new(e[n][1],14,e[n][2]+1.45),'Hall'..i,60,3.6,n==3,true) end
  end
- ------------------------------------------------ the chlorine room (west)
- f=folder('05_Chlorine')
- box(f,'Floor',-86,-57,1.3,2.3,-119,-93,'ChlorDado') box(f,'Ceiling',-86,-57,16,17,-119,-93,'RoomSoffit') box(f,'Sill',-57,-56,1.3,2.3,-109.5,-102.5,'ChlorDado')
- local ch={{2.3,8,'ChlorTile'},{8,16,'Cream'}} wall(f,'x',-86,-57,-94,-93,ch) wall(f,'x',-86,-57,-119,-118,ch) wall(f,'z',-118,-94,-86,-85,ch)
- for _,e in {{-57,-94,-109.5+7},{-57,-109.5,-118}} do for _,b in ch do box(f,'Lining',-57.2,-57,b[1],b[2],e[3],e[2],b[3]) end end box(f,'Lining',-57.2,-57,11.8,16,-109.5,-102.5,'Cream')
- put(f,'Door',CFrame.new(-56.5,2.3,-106)*R(90))
- for i,x in {-64,-71.5,-79} do
-  put(f,'Cylinder',CFrame.new(x,2.3,-113),{solid={3.4,4,7.8}}) put(f,'ValveKey',CFrame.new(x,5.25,-108.55),{ref={Red='Cylinder'..i}})
-  sign(f,'CylNo',CFrame.new(x,4,-109.35),.9,.9,{{text=tostring(i),y=.1,h=.8}})
-  mark(f,'Leak'..i,x,5.8,-108.8)
- end
- local h=box(f,'Header',-82,-64,8.8,9,-108.4,-108.2,'Copper',{CanCollide=false}) h.Shape=Enum.PartType.Cylinder h.Size=Vector3.new(18,.22,.22)
- local d=box(f,'HeaderDrop',-82.1,-81.9,8.9,16,-108.4,-108.2,'Copper',{CanCollide=false}) d.Shape=Enum.PartType.Cylinder d.Size=Vector3.new(7.1,.22,.22) d.CFrame=CFrame.new(-82,12.45,-108.3)*CFrame.Angles(0,0,math.pi/2)+OFF
- put(f,'Chlorinator',CFrame.new(-85,2.3,-100)*R(90),{solid={4.4,7,1.6,0,3.5,.8},ref={Dark='ChlorLever'}})
- put(f,'BigLever',CFrame.new(-83.3,3.6,-100)*R(90)*CFrame.Angles(math.rad(20),0,0),{mref='ChlorLeverArm'})
- put(f,'Shower',CFrame.new(-61.5,2.3,-94)*R(180),{mref='Shower'}) mark(f,'ShowerSpot',-61.5,2.4,-96.2,180)
- sign(f,'SignLever',CFrame.new(-84.93,11.4,-100)*R(90),4,1.7,{{text='DO NOT ISOLATE',y=.1,h=.46,c=Color3.fromRGB(140,34,28)},{text='WHILE THE TOWN IS SUPPLIED',y=.62,h=.24}})
- sign(f,'SignChlorine',CFrame.new(-55.93,13.2,-106)*R(90),6,1.6,{{text='CHLORINE',y=.18,h=.64}})
- lamp('Batten',CFrame.new(-65,16,-103),'Chlor',22,1.2,true) lamp('Batten',CFrame.new(-77,16,-103),'Chlor',22,1.2)
+ -- dim night lamps high on nine columns: never off, never under the water. They only tell you how big it is
+ for _,x in {-84,-12,84} do for _,z in {-124,-196,-268} do lamp('Bulkhead',CFrame.new(x,27,z+1.45),'Night',60,1.5,false,true) end end
  task.wait()
- ------------------------------------------------ the pump hall (east)
- f=folder('06_Pumps')
- box(f,'Floor',57,98,1.3,2.3,-127,-85,'Quarry') box(f,'Ceiling',57,98,18,19,-127,-85,'RoomSoffit') box(f,'Sill',56,57,1.3,2.3,-109.5,-102.5,'Quarry')
- local ph={{2.3,8,'Enamel'},{8,18,'Cream'}} wall(f,'x',57,98,-86,-85,ph) wall(f,'x',57,98,-127,-126,ph) wall(f,'z',-126,-86,97,98,ph)
- for _,e in {{-86,-102.5},{-109.5,-126}} do for _,b in ph do box(f,'Lining',57,57.2,b[1],b[2],e[2],e[1],b[3]) end end box(f,'Lining',57,57.2,11.8,18,-109.5,-102.5,'Cream')
- put(f,'Door',CFrame.new(56.5,2.3,-106)*R(90))
- for i,x in {66,77.5,89} do
-  put(f,'Pump',CFrame.new(x,2.3,-117.5),{mref='PumpBody'..i,solid={5.2,5.4,9,0,2.7,-1.1}})
-  for _,s in {-1,1} do put(f,'PipeRise',CFrame.new(x+s*3.9,2.3,-116.5),{solid={2,9.5,2}}) end
-  put(f,'Starter',CFrame.new(x,2.3,-109.6),{solid={2.2,6.2,1.2}}) put(f,'Button',CFrame.new(x,5.5,-108.82),{ref={Lamp='Pump'..i}})
-  sign(f,'PumpNo',CFrame.new(x,7.05,-108.82),1.05,.95,{{text=tostring(i),y=.08,h=.84}})
+ ------------------------------------------------ the chlorine room (east, off lane 3)
+ OFF=M.OFF+Vector3.new(24,0,0) f=folder('05_Chlorine')
+ box(f,'Floor',129,174,1.3,2.3,-185,-149,'Tile') box(f,'Ceiling',129,174,16,17,-185,-149,'RoomSoffit') box(f,'Sill',128,129,1.3,2.3,-163.5,-156.5,'Tile')
+ local ch={{2.3,8,'ChlorTile'},{8,16,'Cream'}} wall(f,'x',129,174,-150,-149,ch) wall(f,'x',129,174,-185,-184,ch) wall(f,'z',-184,-150,173,174,ch)
+ for _,e in {{-184,-163.5},{-156.5,-150}} do for _,b in ch do box(f,'Lining',129,129.2,b[1],b[2],e[1],e[2],b[3]) end end box(f,'Lining',129,129.2,11.8,16,-163.5,-156.5,'Cream')
+ put(f,'Door',CFrame.new(128.5,2.3,-160)*R(90))
+ for i=1,5 do local x=127+8*i+1
+  put(f,'Cylinder',CFrame.new(x,2.3,-179),{solid={3.4,4,7.8}}) put(f,'ValveKey',CFrame.new(x,5.25,-174.55),{ref={Red='Cylinder'..i}})
+  sign(f,'CylNo',CFrame.new(x,4,-175.35),.9,.9,{{text=tostring(i),y=.1,h=.8}}) mark(f,'Leak'..i,x,5.8,-174.8)
  end
- local hp=box(f,'MainPipe',57.2,97,11.8,13.8,-117.5,-115.5,'Blue',{CanCollide=false}) hp.Shape=Enum.PartType.Cylinder
- for _,z in {-96,-118} do box(f,'CraneBeam',57.2,97,16.8,18,z-.4,z+.4,'Dark',{CanCollide=false}) end
- local card=sign(f,'PumpCard',CFrame.new(57.28,7,-97)*R(90),3.4,3.6,{{text='START ORDER',y=.1,h=.2},{name='Order',text='1  2  3',y=.4,h=.42}}) card:SetAttribute('Ref','PumpCard') card.CanQuery=true
- sign(f,'SignPumps',CFrame.new(55.93,13.2,-106)*R(-90),6,1.6,{{text='PUMPS',y=.18,h=.64}})
- put(f,'Extinguisher',CFrame.new(97,2.3,-92)*R(-90)) put(f,'Bench',CFrame.new(76,2.3,-87.1)*R(180),{solid={6,2,1.5}})
- for i,x in {64,77.5,91} do lamp('Batten',CFrame.new(x,18,-104),'Pump',28,1.2,i==2) end
+ local h=box(f,'Header',136,170,8.8,9,-174.4,-174.2,'Copper',{CanCollide=false}) h.Shape=Enum.PartType.Cylinder
+ local d=box(f,'HeaderDrop',0,7.1,0,.22,0,.22,'Copper',{CanCollide=false}) d.Shape=Enum.PartType.Cylinder d.CFrame=CFrame.new(170,12.45,-174.3)*CFrame.Angles(0,0,math.pi/2)+OFF
+ put(f,'Chlorinator',CFrame.new(173,2.3,-162)*R(-90),{solid={4.4,7,1.6,0,3.5,.8},ref={Dark='ChlorLever'}})
+ put(f,'BigLever',CFrame.new(171.3,3.6,-162)*R(-90)*CFrame.Angles(math.rad(20),0,0),{mref='ChlorLeverArm'})
+ put(f,'Shower',CFrame.new(134.5,2.3,-150)*R(180),{mref='Shower'}) mark(f,'ShowerSpot',134.5,2.4,-152.2,180)
+ sign(f,'SignLever',CFrame.new(172.93,11.4,-162)*R(-90),4,1.7,{{text='DO NOT ISOLATE',y=.1,h=.46,c=Color3.fromRGB(140,34,28)},{text='WHILE THE TOWN IS SUPPLIED',y=.62,h=.24}})
+ sign(f,'SignChlorine',CFrame.new(127.93,13.2,-160)*R(-90),6,1.6,{{text='CHLORINE',y=.18,h=.64}})
+ put(f,'Bench',CFrame.new(152,2.3,-151.1)*R(180),{solid={6,2,1.5}}) put(f,'Extinguisher',CFrame.new(144,2.3,-150)*R(180))
+ for i,x in {138,151,164} do lamp('Batten',CFrame.new(x,16,-164),'Chlor',30,1.9,i==2) end
+ task.wait() OFF=M.OFF
+ ------------------------------------------------ the pump hall (the far end, off lane 2)
+ OFF=M.OFF+Vector3.new(0,0,-48) f=folder('06_Pumps')
+ box(f,'Floor',-43,43,1.3,2.3,-322,-269,'Quarry') box(f,'Ceiling',-43,43,18,19,-322,-269,'RoomSoffit') box(f,'Sill',-3.5,3.5,1.3,2.3,-269,-268,'Quarry')
+ local ph={{2.3,8,'Enamel'},{8,18,'Cream'}} wall(f,'z',-321,-269,-43,-42,ph) wall(f,'z',-321,-269,42,43,ph) wall(f,'x',-43,43,-322,-321,ph)
+ for _,e in {{-42,-3.5},{3.5,42}} do for _,b in ph do box(f,'Lining',e[1],e[2],b[1],b[2],-269.2,-269,b[3]) end end box(f,'Lining',-3.5,3.5,11.8,18,-269.2,-269,'Cream')
+ put(f,'Door',CFrame.new(0,2.3,-268.5))
+ for i,x in {-30,-10,10,30} do
+  put(f,'Pump',CFrame.new(x,2.3,-311),{mref='PumpBody'..i,solid={5.2,5.4,9,0,2.7,-1.1}})
+  for _,q in {-1,1} do put(f,'PipeRise',CFrame.new(x+q*3.9,2.3,-310),{solid={2,9.5,2}}) end
+  put(f,'Starter',CFrame.new(x,2.3,-302),{solid={2.2,6.2,1.2}}) put(f,'Button',CFrame.new(x,5.5,-301.22),{ref={Lamp='Pump'..i}})
+  sign(f,'PumpNo',CFrame.new(x,7.05,-301.22),1.05,.95,{{text=tostring(i),y=.08,h=.84}})
+ end
+ local hp=box(f,'MainPipe',-42,42,11.8,13.8,-311,-309,'Blue',{CanCollide=false}) hp.Shape=Enum.PartType.Cylinder
+ for _,x in {-20,20} do box(f,'CraneBeam',x-.4,x+.4,16.8,18,-321,-269.2,'Dark',{CanCollide=false}) end
+ local card=sign(f,'PumpCard',CFrame.new(-10,7,-269.28)*R(180),4.4,3.6,{{text='START ORDER',y=.1,h=.2},{name='Order',text='1  2  3  4',y=.4,h=.42}}) card:SetAttribute('Ref','PumpCard') card.CanQuery=true
+ sign(f,'SignPumps',CFrame.new(0,13.2,-267.93),6,1.6,{{text='PUMPS',y=.18,h=.64}})
+ put(f,'Extinguisher',CFrame.new(10,2.3,-269.2)*R(180)) put(f,'Bench',CFrame.new(26,2.3,-270.4)*R(180),{solid={6,2,1.5}}) put(f,'Bench',CFrame.new(-40.9,2.3,-285)*R(90),{solid={6,2,1.5}})
+ for i,x in {-28,0,28} do lamp('Batten',CFrame.new(x,18,-284),'Pump',32,.95,i==2) end for _,x in {-20.8,20.8} do lamp('Batten',CFrame.new(x+(x<0 and 3.4 or -3.4),18,-306),'Pump',26,.8) end
+ OFF=M.OFF
  ------------------------------------------------ the water itself (level: Floors.RisingWater; drawn by ClearwellController)
- local cw=folder('Clearwell') cw:SetAttribute('Ref','Clearwell') cw:SetAttribute('Stages','14;0;14') cw:SetAttribute('Drain',4) cw:SetAttribute('Slow',.72)
- local sf=box(cw,'Surface',-56,56,1.8,2,-148,-52,'Water',{Transparency=1,CanCollide=false,CanQuery=false,CanTouch=false,CastShadow=false}) sf:SetAttribute('Ref','ClearwellSurface')
- ghost(cw,'Volume',-56,56,0,19.4,-148,-52.1,false)
+ local cw=folder('Clearwell') cw:SetAttribute('Ref','Clearwell') cw:SetAttribute('Stages','14;0;14') cw:SetAttribute('Drain',3) cw:SetAttribute('Slow',.84)
+ local sf=box(cw,'Surface',-152,152,1.8,2,-316,-52,'Water',{Transparency=1,CanCollide=false,CanQuery=false,CanTouch=false,CastShadow=false}) sf:SetAttribute('Ref','ClearwellSurface')
+ ghost(cw,'Volume',-152,152,0,19.4,-316,-52.1,false)
  ------------------------------------------------ hidden coin spots
  local cs=folder('CoinSpots')
- for i,e in {{-12.6,22,-23.4},{12.4,20,-11},{-12.4,20,-29.8},{-54.4,20,-54},{54.4,20,-53.6},{33,20,-53.4},{-54,2.3,-54},{-20,2.3,-54},{4,2.3,-53.6},{30,2.3,-54},{54,2.3,-60},{-54,2.3,-146},{-20,2.3,-146.4},{12,2.3,-146.4},{38,2.3,-146},{54.4,2.3,-140},{44,2.3,-138},{-43.4,2.3,-122},{27.6,2.3,-106},{-83.4,2.3,-116.6},{-83.6,2.3,-95.6},{-67.8,2.3,-116.4},{95.4,2.3,-88},{95.4,2.3,-124.6},{59,2.3,-88},{71.7,2.3,-124.6},{76,4.3,-87.1}} do ghost(cs,'Spot'..i,e[1]-.2,e[1]+.2,e[2],e[2]+.4,e[3]-.2,e[3]+.2,false) end
+ for i,e in {{-12.6,22,-23.4},{12.4,20,-11},{-12.4,20,-29.8},{-150.4,20,-54},{150.4,20,-53.6},{100,20,-53.4},{-150,2.3,-54},{-60,2.3,-54},{4,2.3,-53.6},{31,2.3,-54},{60,2.3,-54},{150,2.3,-60},{-150,2.3,-314},{-50,2.3,-314.4},{-34,2.3,-314.6},{12,2.3,-314.4},{104,2.3,-314},{150.4,2.3,-290},{135,2.3,-220},{-135,2.3,-196},{-38.4,2.3,-190},{33.6,2.3,-100},{38.4,2.3,-70},{195.4,2.3,-182.4},{195.6,2.3,-151.6},{163.6,2.3,-182.4},{40.4,2.3,-319},{40.4,2.3,-367.6},{-40.4,2.3,-367.6},{0,2.3,-367.4},{-40.9,4.3,-333}} do ghost(cs,'Spot'..i,e[1]-.2,e[1]+.2,e[2],e[2]+.4,e[3]-.2,e[3]+.2,false) end
  ------------------------------------------------ the lift's own surround: the very pieces Floor 3 has round its doors, so the car meets the floor flush
  local L3=A.Level3 local d3=OFF-(L3:GetAttribute('AuthoringOffset')) local seal=folder('00_LiftSurround') local got=0
  for _,p in L3:GetDescendants() do if p:IsA('BasePart') and (p.Name:find('^LiftSurround') or p.Name=='ShaftSealSide') then local c=p:Clone() for k in c:GetAttributes() do c:SetAttribute(k,nil) end c.CFrame+=d3 c.Parent=seal got+=1 end end

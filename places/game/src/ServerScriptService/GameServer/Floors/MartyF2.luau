@@ -8,8 +8,13 @@ local Config = require(game.ReplicatedStorage.Game.Shared.Config.Level2)
 local Survival = require(game.ReplicatedStorage.Game.Shared.Config.SurvivalConfig)
 local W = Config.Walker
 local KILL_SECONDS = 4.5 -- the length of the catch on the caught player's screen (Utilities.MartyCatch)
-local XS = { -48, -32, -16, 0, 16, 32, 48 }
-local ZS = { -82, -98, -114, -130 }
+local XS = { -120, -96, -72, -48, -24, 0, 24, 48, 72, 96, 120 }
+local ZS = { -88, -112, -136, -160, -184, -208, -232, -256, -280 }
+-- he can be seen only in the pans (18 studs wide, one round every crossing of XS and ZS): under the dry strips he neither
+-- waits nor takes anybody
+local function inPan(p: Vector3): boolean
+	return math.abs((p.X + 12) % 24 - 12) < 7.5 and math.abs((p.Z + 100) % 24 - 12) < 7.5
+end
 local M = {}
 M.__index = M
 export type Marty = typeof(setmetatable({} :: any, M))
@@ -29,8 +34,8 @@ function M.new(floor: any, model: Model, context: any, rng: Random): Marty
 		context = context,
 		rng = rng,
 		mode = "Away",
-		cell = { 4, 4 },
-		pos = Vector3.new(0, 0, -130),
+		cell = { 6, 9 },
+		pos = Vector3.new(0, 0, -280),
 		walked = 0, -- seconds the crew has been on the tank floor with him allowed
 		near = setmetatable({}, { __mode = "k" }) :: any,
 		awayUntil = 0,
@@ -63,7 +68,7 @@ function M._Prey(self: Marty): { any }
 		local r = rootOf(p)
 		if r and p:GetAttribute("EHMartyKillAt") == nil then
 			local q = r.Position
-			if math.abs(q.X) < 55.5 and q.Z < -64 and q.Z > -148 and q.Y < 8 then
+			if math.abs(q.X) < 151.5 and q.Z < -64 and q.Z > -315.5 and q.Y < 8 then
 				table.insert(list, { p = p, pos = flat(q), v = flat(r.AssemblyLinearVelocity).Magnitude })
 			end
 		end
@@ -83,7 +88,7 @@ function M._Next(self: Marty, prey: { any })
 	local options = {}
 	for _, s in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
 		local i, j = self.cell[1] + s[1], self.cell[2] + s[2]
-		if XS[i] and ZS[j] and not (i == 1 and j == 1) then -- (the foot of the stairs is solid floor)
+		if XS[i] and ZS[j] then
 			local at = Vector3.new(XS[i], 0, ZS[j])
 			local score = self.rng:NextNumber(0, 9)
 			if best then
@@ -127,14 +132,14 @@ function M.Step(self: Marty, dt: number)
 		return
 	end
 	if self.mode == "Away" then -- he starts in the corner furthest from everybody
-		local far, farD = { 4, 4 }, -1
+		local far, farD = { 6, 9 }, -1 -- (never further than he can walk to in ten seconds)
 		for i in XS do
 			for j in ZS do
 				local d = math.huge
 				for _, e in prey do
 					d = math.min(d, (e.pos - Vector3.new(XS[i], 0, ZS[j])).Magnitude)
 				end
-				if d < math.huge and d > farD and not (i == 1 and j == 1) then
+				if d < math.huge and d > farD and d < 95 then
 					far, farD = { i, j }, d
 				end
 			end
@@ -149,14 +154,15 @@ function M.Step(self: Marty, dt: number)
 		self.pos = leg.from:Lerp(leg.to, math.clamp(leg.t / leg.dur, 0, 1))
 	end
 	-- who is over him
+	local shown = inPan(self.pos)
 	local over = nil :: any
 	for _, e in prey do
 		local d = (e.pos - self.pos).Magnitude
-		if d < W.Reach + 2.5 and (over == nil or d < over.d) then
+		if d < W.Reach + 5 and (over == nil or d < over.d) then
 			over = { d = d, p = e.p, v = e.v }
 		end
 		local n = self.near[e.p] or 0
-		if d < W.Reach and e.v > 2.5 and self.walked > W.Grace and os.clock() > self.leaveUntil - W.Leave + 2 then
+		if shown and d < W.Reach and e.v > 2.5 and self.walked > W.Grace and os.clock() > self.leaveUntil - W.Leave + 2 then
 			n += dt
 		else
 			n = math.max(0, n - dt * 2)
@@ -173,7 +179,7 @@ function M.Step(self: Marty, dt: number)
 			self.leaveUntil = os.clock() + W.Leave
 			self:_Next(prey)
 		end
-	elseif over and os.clock() > self.leaveUntil and over.d < 3.4 then
+	elseif over and shown and os.clock() > self.leaveUntil and (over.d < 5.5 or over.d < 9 and leg and leg.t > leg.dur * 0.9) then
 		self.waited = 0
 		self.leg = nil
 		self:_Go(self.pos, 1)

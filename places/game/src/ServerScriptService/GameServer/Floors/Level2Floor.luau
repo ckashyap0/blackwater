@@ -3,8 +3,8 @@
 --   Arrival   a clean corridor and a ringing intercom. Control tells you the rule
 --   Drain     two drain valves on the gallery; somebody walks past in the water under you
 --   Pillars   four lamp switches on the tank floor, any order, in the dark. He walks the reflection (Floors.MartyF2)
---   Chlorine  one of three cylinders leaks (listen, look for the vapour): shut it, pull the lever. The lights go out
---   Pumps     three pumps in the order on the card. A wrong one only coughs: nothing is lost
+--   Chlorine  one of five cylinders leaks (listen, look for the vapour): shut it, pull the lever. The lights go out
+--   Pumps     four pumps in the order on the card. A wrong one only coughs: nothing is lost
 --   Climb     the tank fills. Water over your chest carries you back up to the gallery, nobody is hurt
 --   Outlet    two big wheels, held at the same time by two players (alone: one after the other)
 --   Lift      the water goes black, he comes up out of it and walks you to the lift
@@ -168,7 +168,7 @@ function Floor:_Publish()
 		if self._leakShut then
 			targets = { "ChlorLever" }
 		else
-			for i = 1, 3 do
+			for i = 1, Config.Cylinders do
 				if not self._tried[i] then
 					table.insert(targets, "Cylinder" .. i)
 				end
@@ -178,7 +178,7 @@ function Floor:_Publish()
 		if not self._cardRead then
 			targets = { "PumpCard" }
 		else
-			for i = 1, 3 do
+			for i = 1, Config.Pumps do
 				if not self:_Running(i) then
 					table.insert(targets, "Pump" .. i)
 				end
@@ -205,8 +205,10 @@ function Floor:_Publish()
 		for i = 1, 4 do
 			enable("BW2Pillar" .. i, live and st == "Pillars" and self._gateOpen == true and not self._pillars[i])
 		end
-		for i = 1, 3 do
+		for i = 1, Config.Cylinders do
 			enable("BW2Cylinder" .. i, live and st == "Chlorine" and not self._leakShut and not self._tried[i])
+		end
+		for i = 1, Config.Pumps do
 			enable("BW2Pump" .. i, live and st == "Pumps" and not self:_Running(i))
 		end
 		enable("BW2ChlorLever", live and st == "Chlorine" and self._leakShut == true)
@@ -234,16 +236,19 @@ function Floor:Prepare(context)
 	local m, H = self.Model, Config.Hold
 	m:SetAttribute("Stage", "Arrival")
 	m:SetAttribute("Pillars", 0)
-	self._leak = self._rng:NextInteger(1, 3)
+	self._leak = self._rng:NextInteger(1, Config.Cylinders)
 	self._tried = {}
 	m:SetAttribute("Leak", self._leak)
-	self._order = { 1, 2, 3 }
-	for i = 3, 2, -1 do
+	self._order = {}
+	for i = 1, Config.Pumps do
+		self._order[i] = i
+	end
+	for i = Config.Pumps, 2, -1 do
 		local j = self._rng:NextInteger(1, i)
 		self._order[i], self._order[j] = self._order[j], self._order[i]
 	end
 	local card = Refs.Get(m, "PumpCard")
-	card.Face.Order.Text = table.concat(self._order, "   ")
+	card.Face.Order.Text = table.concat(self._order, "  ")
 	local folder = Refs.Get(m, "Clearwell")
 	self._flood = RisingWater.new(folder, {
 		now = function()
@@ -361,7 +366,7 @@ function Floor:Prepare(context)
 			return true, "On"
 		end)
 	end
-	for i = 1, 3 do
+	for i = 1, Config.Cylinders do
 		job("BW2Cylinder" .. i, "Cylinder" .. i, "SHUT VALVE", { holdDuration = H.Valve }, "Chlorine", function()
 			return not self._leakShut and not self._tried[i], "Unavailable"
 		end, function()
@@ -383,7 +388,7 @@ function Floor:Prepare(context)
 		self:_Next()
 		return true, "Pulled"
 	end)
-	for i = 1, 3 do
+	for i = 1, Config.Pumps do
 		job("BW2Pump" .. i, "Pump" .. i, "START PUMP", { holdDuration = H.Pump }, "Pumps", function()
 			return not self:_Running(i), "Unavailable"
 		end, function()
@@ -397,7 +402,7 @@ function Floor:Prepare(context)
 			self._pumps += 1
 			m:SetAttribute("Pump" .. i .. "At", self:_Now())
 			self:_Beat("PumpOn")
-			if self._pumps >= 3 then
+			if self._pumps >= Config.Pumps then
 				self:_Next()
 			else
 				self:_Publish()
@@ -472,7 +477,12 @@ function Floor:_Step(dt)
 		self._refillAt = nil
 		self:_Beat("InletOpens")
 		self.Model:SetAttribute("RefillAt", self:_Now())
-		self._flood:ToStage(3, Config.Water.RefillSeconds)
+		self._flood:ToHeight(Config.Water.Chest, Config.Water.SlowSeconds)
+		self._fastAt = t + Config.Water.SlowSeconds
+	end
+	if self._fastAt and t >= self._fastAt then
+		self._fastAt = nil
+		self._flood:ToHeight(Config.Water.Full, Config.Water.FastSeconds)
 	end
 	if st == "Climb" or st == "Outlet" or st == "Lift" then
 		self:_ClimbStep(t, st == "Climb")
@@ -505,8 +515,9 @@ function Floor:_ClimbStep(t, climbing)
 	if #crew > 0 and up == #crew and self._refillAt == nil then
 		self._upFor = self._upFor or t
 		if t - self._upFor > 1.2 then
+			self._fastAt = nil
 			if self._flood:Rise() < Config.Water.Full - 0.2 then
-				self._flood:ToHeight(Config.Water.Full, 5) -- the last of it comes up fast
+				self._flood:ToHeight(Config.Water.Full, 7) -- the last of it comes up fast
 			end
 			self:_Next()
 		end

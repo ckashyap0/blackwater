@@ -38,7 +38,7 @@ function Checks.Run()
 	test("Level 2 template: anchors, refs and coin spots", function()
 		Contract.ValidateTemplate(template)
 		assert(require(root.Data.ElevatorPolicy).ValidateMap(template))
-		for _, n in { "Intercom", "DrainA", "DrainB", "Pillar1", "Pillar2", "Pillar3", "Pillar4", "Cylinder1", "Cylinder2", "Cylinder3", "ChlorLever", "Pump1", "Pump2", "Pump3", "PumpCard", "OutletA", "OutletB", "GalleryCheckpoint", "InletMouth", "Clearwell", "ClearwellSurface", "ShowerSpot", "Shower" } do
+		for _, n in { "Intercom", "DrainA", "DrainB", "Pillar1", "Pillar2", "Pillar3", "Pillar4", "Cylinder1", "Cylinder5", "ChlorLever", "Pump1", "Pump4", "InletMouth2", "PumpCard", "OutletA", "OutletB", "GalleryCheckpoint", "InletMouth", "Clearwell", "ClearwellSurface", "ShowerSpot", "Shower" } do
 			assert(Refs.Find(template, n), "missing " .. n)
 		end
 		assert(#template.CoinSpots:GetChildren() >= 20, "coin spots")
@@ -64,11 +64,11 @@ function Checks.Run()
 			assert(f._stage == "Chlorine" and not go("BW2ChlorLever"), "leak first")
 			assert(go("BW2Cylinder" .. f._leak) and go("BW2ChlorLever") and f._stage == "Pumps")
 			assert(go("BW2Pump" .. f._order[2]) and f._pumps == 0, "a wrong pump starts nothing")
-			for i = 1, 3 do assert(go("BW2Pump" .. f._order[i])) assert(f._pumps == i) end
+			for i = 1, Config.Pumps do assert(go("BW2Pump" .. f._order[i])) assert(f._pumps == i) end
 			assert(f._stage == "Climb")
 			f._refillAt = 0
 			f:_Step(0.02)
-			assert(f._flood:Stage() == 3, "it fills")
+			assert(f._fastAt and f._flood.Folder:GetAttribute("ToRise") == Config.Water.Chest, "it fills")
 			f:_SetStage("Outlet")
 			assert(go("BW2OutletA") and f._stage == "Outlet" and go("BW2OutletB") and f._stage == "Lift")
 			f:_Step(0.02)
@@ -83,8 +83,8 @@ function Checks.Run()
 			m.allowed, m.walked = true, 100
 			for _ = 1, 900 do
 				m:Step(0.1)
-				assert(math.abs(m.pos.X) <= 48.1 and m.pos.Z <= -81.9 and m.pos.Z >= -130.1, "left the tank")
-				assert(math.abs(m.pos.X % 16) < 0.1 or math.abs(m.pos.X % 16 - 16) < 0.1 or math.abs((m.pos.Z + 82) % 16) < 0.1 or math.abs((m.pos.Z + 82) % 16 - 16) < 0.1, "off the pans")
+				assert(math.abs(m.pos.X) <= 120.1 and m.pos.Z <= -87.9 and m.pos.Z >= -280.1, "left the tank")
+				assert(math.abs((m.pos.X + 12) % 24 - 12) < 0.1 or math.abs((m.pos.Z + 100) % 24 - 12) < 0.1, "off the pans")
 			end
 			m:Rise()
 			for _ = 1, 400 do m:Step(0.05) end
