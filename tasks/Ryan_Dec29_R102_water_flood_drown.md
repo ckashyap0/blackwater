@@ -10,3 +10,9 @@ Ryan: "PERFECT water physics", "at the end it floods FAST and you can drown in t
 - **Tested:** 5/5 Level2Checks, one player: flood, drown to death, back by the lift, the door giving way alone, corridor flood, lift safe, water cleaned up after the floor, no drift, no script errors. Jobs finished with ElevatorDebug.
 - **Not tested:** two or more players, phone, sound by ear, turning the wheel by hand, his movement on video.
 Not published.
+
+# R103 (same evening): the drowning screen and swimming
+Ryan: "make the vignette effect better", "add a swimming animation".
+- **Screen:** `StarterGui.DrownView.Root` has two authored layers, `InkA` / `InkB` (our own pictures, art/r103, images 128018099505468 and 83552565265725), ragged black water that turns slowly both ways and tightens with the heart (at most 2.3 a second). Colour drains, slight blur, a gasp when you come back up. `Utilities.DrownView`.
+- **Swimming:** `Utilities.SwimPose`. Water to your chest lifts you up to 2 studs off the floor (`EHFloat` on the Humanoid, added in `CrouchPoseController`), plays the avatar's own swim animations, and every swimmer leans into the stroke. `EHSwimming` swaps the walk bob for a slow stroke (`WalkEffect`). The water still closes over you, about 5 s later than before.
+- Backup `ServerStorage.BackupR103`. Tested with one player: swim, drown screen, corridor, lift, all put back after. Not tested: seeing a friend swim, phone.

@@ -17,6 +17,7 @@ local Config = require(Shared.Config.Level2)
 local L3 = require(Shared.Config.Level3)
 local Water = require(Shared.Utilities.ClearwellWater)
 local Drown = require(Shared.Utilities.DrownView)
+local Swim = require(Shared.Utilities.SwimPose)
 local FXC = require(Shared.Config.FX)
 
 local Controller = {}
@@ -140,6 +141,7 @@ function Controller:_Unbind()
 			b.water:Destroy()
 		end
 		Drown.Clear()
+		Swim.Clear()
 		if b.hum and b.hum.Parent then
 			b.hum:SetStateEnabled(Enum.HumanoidStateType.Swimming, true)
 		end
@@ -206,12 +208,16 @@ function Controller:_Water(b, dt)
 	b.level = b.off.Y + b.water.now
 	b.rise = b.water.now - 2
 	local floor, t = b.floor, now()
-	-- your feet stay on the floor of this water: it is not for swimming
+	-- the engine's own swimming would float you on top of it: Utilities.SwimPose swims, and lets it close over you
 	local char = self._player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if hum and b.hum ~= hum then
 		b.hum = hum
 		hum:SetStateEnabled(Enum.HumanoidStateType.Swimming, false)
+	end
+	local myRoot = char and char:FindFirstChild("HumanoidRootPart")
+	if hum and myRoot then
+		Swim.Step(dt, char, hum, myRoot, Water.At(floor, b.folder, myRoot.Position - b.off, t) + b.off.Y)
 	end
 	-- foam round everybody who wades
 	b.wades = b.wades or {}
@@ -512,6 +518,15 @@ function Controller:Start()
 	if Shared.Parent:GetAttribute("PlaceRole") == "Lobby" then
 		return
 	end
+	self._scope:Add(RunService.PreSimulation:Connect(function(dt)
+		local b = self._bound
+		if b and b.water and b.level then
+			local t = now()
+			pcall(Swim.Lie, math.min(dt, 0.1), function(p)
+				return Water.At(b.floor, b.folder, p - b.off, t) + b.off.Y
+			end)
+		end
+	end))
 	self._scope:Add(RunService.RenderStepped:Connect(function(dt)
 		local ok, err = pcall(self._Step, self, dt)
 		if not ok and not self._warned then

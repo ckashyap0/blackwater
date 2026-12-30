@@ -47,6 +47,8 @@ local moving, sprint, strafe, idle = 0, 0, 0, 0
 -- crawling through a duct (EHInVent): a smooth glide - no footfall bob, no nod and almost no sway
 -- or roll (the crawl's own slow body roll already moves the eye a little)
 local crawl = 0
+-- (R103) deep water (EHSwimming): no footfalls either, but a slow stroke: the view rolls and dips with the arms
+local swim, stroke = 0, 0
 local applied = CFrame.identity
 local alive = true
 
@@ -106,7 +108,10 @@ local function update(deltaTime)
 	local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
 	local grounded = Humanoid.FloorMaterial ~= Enum.Material.Air
 	local sprinting = Player:GetAttribute("EHSprintLocal") == true and speed > WALK_SPEED * 0.6
-	crawl += ((Player:GetAttribute("EHInVent") ~= nil and 1 or 0) - crawl) * (1 - math.exp(-6 * dt))
+	local swimming = Player:GetAttribute("EHSwimming") == true
+	swim += ((active and swimming and 1 or 0) - swim) * (1 - math.exp(-3 * dt))
+	stroke = (stroke + dt * (1.5 + math.min(speed, 12) * 0.16)) % (2 * math.pi)
+	crawl += (((Player:GetAttribute("EHInVent") ~= nil or swimming) and 1 or 0) - crawl) * (1 - math.exp(-6 * dt))
 	local pace = WALK_SPEED * (1 - 0.5 * crawl)
 
 	moving += ((active and grounded and math.clamp(speed / pace, 0, 1) or 0) - moving) * (1 - math.exp(-8 * dt))
@@ -152,8 +157,9 @@ local function update(deltaTime)
 	if camera.CameraType ~= Enum.CameraType.Custom then
 		return -- cutscenes and scripted shots are left untouched
 	end
-	local offset = CFrame.new(x, y + breathY, 0)
-		* CFrame.Angles(nod + tremorPitch + breathPitch, 0, roll + strafe + tremorRoll)
+	local s1, s2 = math.sin(stroke) * swim, math.sin(stroke * 2) * swim
+	local offset = CFrame.new(x + 0.09 * s1, y + breathY + 0.07 * s2, 0)
+		* CFrame.Angles(nod + tremorPitch + breathPitch + math.rad(0.35) * s2, 0, roll + strafe + tremorRoll + math.rad(1.5) * s1)
 	camera.CFrame = camera.CFrame * offset
 	applied = offset
 end
