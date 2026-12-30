@@ -102,7 +102,9 @@ return Freeze({
 		Swell = 5, -- up to the gallery's floor
 		Rate = 0.4, -- then this fast (over your head about 17 s after the wheels)
 		Top = 28.4,
-		Front = 15, -- how fast it runs down the corridor once the door is open
+		Front = 24, -- how fast it runs down the corridor once the door is open (you cannot outrun it: Utilities.FloodSurge)
+		Carry = 21, -- and how fast it carries you
+		Mouth = 30, -- it draws you in from this far
 		Air = 7.5, -- seconds of breath
 		Gasp = 2.5, -- times faster back in air
 		Slow = 0.42, -- of your speed lost in water up to your chest

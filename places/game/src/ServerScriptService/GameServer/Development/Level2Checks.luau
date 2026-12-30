@@ -117,6 +117,17 @@ function Checks.Run()
 		assert(W.At(floor, tank, Vector3.new(0, 23, -40), 130) > 22 and W.At(floor, tank, Vector3.new(0, 23, -10), 130) < 20.8)
 		floor:Destroy() tank:Destroy()
 	end)
+	test("Level 2 flood: it takes you from the wheel to the lift, and nowhere else", function()
+		local G = require(game.ReplicatedStorage.Game.Shared.Utilities.FloodSurge)
+		local p, t = Vector3.new(10.9, 21, -56), 0
+		while p.Z < -11 and t < 12 do
+			p += G.Pull(p, t) * 0.02
+			t += 0.02
+			assert(p.Z < -50 or math.abs(p.X) < 7, "it carries you into the wall")
+		end
+		assert(t > 2 and t < 7, "from the wheel to the lift in " .. t)
+		assert(G.Pull(Vector3.new(100, 21, -57), 3).Magnitude == 0 and G.Pull(Vector3.new(0, 21, -5), 3).Magnitude == 0, "not in the lift, not at the far end")
+	end)
 	test("Level 2 Marty: comes closer pool by pool, catches a walker, loses a runner, leaves", function()
 		fixture(function(f)
 			local m = f._marty

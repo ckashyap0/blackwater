@@ -11,6 +11,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local Shared = game.ReplicatedStorage.Game.Shared
 local Scope = require(Shared.Utilities.CleanupScope)
+local Surge = require(Shared.Utilities.FloodSurge)
 local Refs = require(Shared.Utilities.FloorRefs)
 local FX = require(Shared.Utilities.SetPieceFX)
 local Config = require(Shared.Config.Level2)
@@ -144,6 +145,7 @@ function Controller:_Unbind()
 		end
 		Drown.Clear()
 		Swim.Clear()
+		Surge.Clear()
 		if b.hum and b.hum.Parent then
 			b.hum:SetStateEnabled(Enum.HumanoidStateType.Swimming, true)
 		end
@@ -229,7 +231,10 @@ function Controller:_Water(b, dt)
 	end
 	local myRoot = char and char:FindFirstChild("HumanoidRootPart")
 	if hum and myRoot then
-		Swim.Step(dt, char, hum, myRoot, Water.At(floor, b.folder, myRoot.Position - b.off, t) + b.off.Y)
+		local h = Water.At(floor, b.folder, myRoot.Position - b.off, t) + b.off.Y
+		-- (R106) the flood has you: off your feet in it, however shallow it runs
+		local taken = Surge.Step(dt, b, char, hum, myRoot, h)
+		Swim.Step(dt, char, hum, myRoot, h + 3 * taken)
 	end
 	-- foam round everybody who wades
 	b.wades = b.wades or {}
@@ -334,7 +339,7 @@ function Controller:_Lamps(b, dt, marty)
 			want = at and t > at + 0.1 + (math.abs(e.x) % 24) * 0.02 and 1 or 0
 		elseif string.match(g, "^Break%d") then
 			local at = floor:GetAttribute("Breaker" .. string.sub(g, 6) .. "At")
-			want = at and t > at + 0.15 and 1 or 0
+			want = at and t > at + 0.15 and 1 or stage >= ORDER.Drain and 0.35 or 0 -- (dim until its gate is down)
 		elseif g == "Chlor" then
 			want = inDark and 0 or 1
 		elseif g == "Gallery" and stage >= ORDER.Door then
@@ -580,8 +585,12 @@ function Controller:Start()
 		local b = self._bound
 		if b and b.water and b.level then
 			local t = now()
+			Surge.Push(math.min(dt, 0.1))
+			local open = b.floor:GetAttribute("DoorAt")
 			pcall(Swim.Lie, math.min(dt, 0.1), function(p)
-				return Water.At(b.floor, b.folder, p - b.off, t) + b.off.Y
+				local h = Water.At(b.floor, b.folder, p - b.off, t) + b.off.Y
+				-- (whoever the flood carries lies in it, on every screen)
+				return h + (open and h > 0 and Surge.Pull(p - b.off, t - open).Magnitude > 4 and 3 or 0)
 			end)
 		end
 	end))
