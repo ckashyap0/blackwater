@@ -118,11 +118,11 @@ function M.Scare(self: Marty, id: string, at: Vector3, seconds: number?, who: nu
 	if self.stopped or self:Busy() or (os.clock() < self.quietUntil and not now) then
 		return false
 	end
-	self.scareUntil = os.clock() + (seconds or 5) + 2.5
+	self.scareUntil = os.clock() + (seconds or 5) + 5
 	self.model:SetAttribute("F2Scare", id)
 	self.model:SetAttribute("F2ScareP", at)
 	self.model:SetAttribute("F2ScareWho", who)
-	self.model:SetAttribute("F2ScareLen", (seconds or 5) + 2)
+	self.model:SetAttribute("F2ScareLen", (seconds or 5) + 5)
 	self.model:SetAttribute("F2ScareAt", workspace:GetServerTimeNow())
 	return true
 end

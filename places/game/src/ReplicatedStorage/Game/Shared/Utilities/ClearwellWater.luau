@@ -41,8 +41,16 @@ function M.Corridor(floor, level, z, t)
 	if d >= front then
 		return NONE
 	end
-	local deep = (level - 20) * smooth((front - d) / 20) * math.clamp((-9 - z) / 26, 0, 1)
-	return 20 + deep + 0.35
+	-- a slope at first, down to the lift. Then it FILLS (R106, Ryan: 'it doesn't fill up, and when it stops it looks weird'): the same height from wall to
+	-- wall, up to the sill, where it goes over the edge into the shaft
+	local age = (front - d) / X.Front
+	local fill = smooth((age - 0.6) / X.Fill)
+	local slope = math.clamp((-9 - z) / 26, 0, 1)
+	local sill = math.clamp((-8.4 - z) / 4.5, 0, 1)
+	local deep = (level - 20) * smooth((front - d) / 20) * (slope + (sill - slope) * fill)
+	-- it never lies still
+	local swell = 0.16 * math.sin(d * 0.33 - age * 3.1) * smooth(age / 1.5) * math.clamp(deep, 0, 1)
+	return 20 + deep + 0.35 + swell
 end
 function M.At(floor, folder, p, t)
 	local level = M.Level(floor, folder, t)
@@ -58,10 +66,12 @@ end
 local WATER, AIR = Enum.Material.Water, Enum.Material.Air
 local HOLD = 1 / 20 -- a step this often while the level moves
 -- hall, pump hall, chlorine room: x0, x1, z0, z1, all on the 4-stud grid (the walls hide the rest)
-local BODIES = { { -152, 152, -316, -52 }, { -44, 44, -372, -316 }, { 152, 200, -184, -148 } }
-local CALM = { color = Color3.fromRGB(14, 32, 33), clear = 0.8, mirror = 0.32, size = 0.035, speed = 5 }
-local MOVING = { color = Color3.fromRGB(17, 34, 34), clear = 0.6, mirror = 0.4, size = 0.22, speed = 14 }
+local BODIES = { { -156, 156, -320, -48 }, { -48, 48, -376, -316 }, { 152, 204, -188, -144 } } -- (a cell past every wall: water sags at its edge, and that edge is behind the wall now)
+local CALM = { color = Color3.fromRGB(23, 32, 25), clear = 0.34, mirror = 0.26, size = 0.035, speed = 5 }
+local MOVING = { color = Color3.fromRGB(29, 35, 26), clear = 0.2, mirror = 0.3, size = 0.22, speed = 14 }
 local BLACK = { color = Color3.fromRGB(3, 4, 4), clear = 0.02, mirror = 0.55, size = 0.42, speed = 24 }
+-- (R106) the end: brown with everything it tore loose, and it keeps running after it has stopped rising
+local FLOOD = { color = Color3.fromRGB(33, 33, 24), clear = 0.08, mirror = 0.34, size = 0.3, speed = 22 }
 local W = {}
 W.__index = W
 function M.New(floor, folder, off)
@@ -120,18 +130,18 @@ function W:Body(level)
 end
 -- the corridor and the landing: a row of cells for every 4 studs, each at its own height
 function W:Tide(level, t)
-	if not self.floor:GetAttribute("DoorAt") then
+	if not self.floor:GetAttribute("DoorAt") and level <= 20 then
 		return
 	end
 	local mat, occ = {}, {}
-	for x = 1, 8 do
+	for x = 1, 10 do
 		mat[x], occ[x] = {}, {}
-		local px = -18 + 4 * x
+		local px = -22 + 4 * x
 		for y = 1, 4 do
 			mat[x][y], occ[x][y] = {}, {}
 			for z = 1, 11 do
 				local pz = -54 + 4 * z
-				local h = math.abs(px) < (pz < -32 and 8 or 16) and M.Corridor(self.floor, level, pz, t) or NONE
+				local h = math.abs(px) < (pz < -32 and 12 or 20) and M.Corridor(self.floor, level, pz, t) or NONE
 				local full = math.clamp((h - (12 + 4 * y)) / 4, 0, 1)
 				local wet = full > 0.015
 				mat[x][y][z] = wet and WATER or AIR
@@ -139,7 +149,7 @@ function W:Tide(level, t)
 			end
 		end
 	end
-	workspace.Terrain:WriteVoxels(Region3.new(Vector3.new(-16, 16, -52) + self.off, Vector3.new(16, 32, -8) + self.off), 4, mat, occ)
+	workspace.Terrain:WriteVoxels(Region3.new(Vector3.new(-20, 16, -52) + self.off, Vector3.new(20, 32, -8) + self.off), 4, mat, occ)
 	self.tided = true
 end
 function W:Look(to, k)
@@ -162,7 +172,7 @@ function W:Step(dt)
 	local level = M.Level(self.floor, self.folder, t)
 	self.now = level
 	local black = self.floor:GetAttribute("BlackAt")
-	self:Look(black and t > black and BLACK or (self.level and math.abs(self.level - level) > 0.004 or (self.stir or 0) > os.clock()) and MOVING or CALM, 1 - math.exp(-dt * (black and 1.6 or 0.9)))
+	self:Look(self.floor:GetAttribute("FloodAt") and t > self.floor:GetAttribute("FloodAt") and FLOOD or black and t > black and BLACK or (self.level and math.abs(self.level - level) > 0.004 or (self.stir or 0) > os.clock()) and MOVING or CALM, 1 - math.exp(-dt * (black and 1.6 or 0.9)))
 	if os.clock() < self.next then
 		return
 	end
@@ -180,7 +190,7 @@ function W:Destroy()
 		T:FillBlock(CFrame.new((b[1] + b[2]) / 2, -2, (b[3] + b[4]) / 2) + self.off, Vector3.new(b[2] - b[1], 68, b[4] - b[3]), AIR)
 	end
 	if self.tided then
-		T:FillBlock(CFrame.new(0, 24, -30) + self.off, Vector3.new(32, 16, 44), AIR)
+		T:FillBlock(CFrame.new(0, 24, -30) + self.off, Vector3.new(40, 16, 44), AIR)
 	end
 	T.WaterColor, T.WaterTransparency, T.WaterReflectance, T.WaterWaveSize, T.WaterWaveSpeed = table.unpack(self.was)
 end

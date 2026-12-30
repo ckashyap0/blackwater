@@ -26,6 +26,7 @@ local MartyF2 = require(script.Parent.MartyF2)
 local Cues = require(script.Parent.F2Cues)
 local Water = require(Shared.Utilities.ClearwellWater)
 local Players = game:GetService("Players")
+local Debris = game:GetService("Debris")
 local RunService = game:GetService("RunService")
 local STAGES = Config.Stages
 local Floor = {}
@@ -121,7 +122,7 @@ function Floor:_SetStage(stage)
 	elseif stage == "Climb" then
 		self._refillAt = os.clock() + Config.Water.RefillDelay
 	elseif stage == "Outlet" then
-		self:_Gate(true)
+		self:_Gate(true, 0.9)
 	elseif stage == "Door" then
 		local t = self:_Now()
 		self.Model:SetAttribute("BlackAt", t)
@@ -142,19 +143,49 @@ function Floor:_Next()
 		self:_SetStage(STAGES[i + 1])
 	end
 end
--- the bar at the head of the stairs: shut while the tank is full
-function Floor:_Gate(shut)
+-- the gate at the head of the stairs. Bolted while the tank is full. (R106, Ryan) Then it is yours to open: it creaks round on its pins, and it is
+-- pushed shut again when the crew is back up. seconds = nil: at once
+function Floor:_Gate(shut, seconds)
 	local gate, block = Ref(self.Model, "StairGate"), Ref(self.Model, "StairGateBlock")
 	if block then
 		block.CanCollide = shut
 	end
-	for _, d in gate and gate:GetDescendants() or {} do
-		if d:IsA("BasePart") and d ~= block then
-			d.Transparency = shut and 0 or 1
-		elseif d:IsA("SurfaceGui") then
-			d.Enabled = shut
-		end
+	if not gate then
+		return
 	end
+	self._gateRest = self._gateRest or gate:GetPivot()
+	self._gateSerial = (self._gateSerial or 0) + 1
+	local serial, rest, from, to = self._gateSerial, self._gateRest, self._gateDeg or 0, shut and 0 or 96
+	local function turn(deg)
+		self._gateDeg = deg
+		gate:PivotTo(rest * CFrame.Angles(0, math.rad(-deg), 0))
+	end
+	if not seconds or from == to then
+		turn(to)
+		return
+	end
+	local leaf = Ref(self.Model, "StairGateLeaf")
+	local s = leaf and Instance.new("Sound")
+	if s then
+		s.Name, s.SoundId, s.Volume, s.RollOffMaxDistance = "GateCreak", Config.Sounds.creak, 0.9, 90
+		s.PlaybackSpeed = shut and 1.25 or 0.86
+		s.Parent = leaf
+		s:Play()
+		Debris:AddItem(s, 8)
+	end
+	task.spawn(function()
+		local t = 0
+		while t < seconds and gate.Parent and self._gateSerial == serial and self._state ~= "Stopped" do
+			t += task.wait()
+			local u = math.clamp(t / seconds, 0, 1)
+			-- (it sticks, gives, and runs on: rust in the pins)
+			local k = shut and u * u or u * u * (3 - 2 * u) + 0.035 * math.sin(u * 19) * (1 - u) * math.min(u * 6, 1)
+			turn(from + (to - from) * k)
+		end
+		if self._gateSerial == serial and gate.Parent then
+			turn(to)
+		end
+	end)
 end
 -- the flood door: k 0 shut .. 1 up. It is one solid slab, so nobody walks through it half open
 function Floor:_DoorTo(k, seconds)
@@ -229,6 +260,8 @@ function Floor:_Publish()
 				table.insert(targets, "Drain" .. k)
 			end
 		end
+	elseif st == "Pillars" and not self._gateOpen then
+		targets = { "StairGateLeaf" }
 	elseif st == "Pillars" then
 		for i = 1, 4 do
 			if not self._pillars[i] then
@@ -302,6 +335,7 @@ function Floor:_Publish()
 	local enable, live = self._context.SetInteractionEnabled, self._state == "Active"
 	if enable then
 		enable("BW2Intercom", live and st == "Arrival")
+		enable("BW2Gate", live and st == "Pillars" and self._gateFree == true and not self._gateOpen)
 		enable("BW2FloodDoor", live and st == "Door" and self._shut == true)
 		for _, k in { "A", "B" } do
 			enable("BW2Drain" .. k, live and st == "Drain" and not self._drains[k])
@@ -420,6 +454,12 @@ function Floor:Prepare(context)
 		end
 	end
 
+	local bare = ";"
+	for k in self.Lamped do
+		bare ..= k .. ";"
+	end
+	m:SetAttribute("F2Lamped", bare) -- (F2Scares 'Still' picks its pillars on each client)
+
 	local function job(id, ref, label, def, stage, can, done)
 		def.interactionId = id
 		def.target = Refs.Get(m, ref)
@@ -535,6 +575,14 @@ function Floor:Prepare(context)
 		sh:Refresh()
 		return sh
 	end
+	job("BW2Gate", "StairGateLeaf", "OPEN GATE", { holdDuration = H.Take }, "Pillars", function()
+		return self._gateFree == true and not self._gateOpen, "Unavailable"
+	end, function()
+		self._gateOpen = true
+		self:_Gate(false, 2.3)
+		self:_Publish()
+		return true, "Ok"
+	end)
 	for i = 1, 4 do
 		stepped("BW2Pillar" .. i, "Pillar" .. i, { "UNLOCK SWITCH", "SWITCH ON" }, H.Switch, "Pillars", function()
 			return not self._pillars[i] and self._gateOpen == true, "Unavailable"
@@ -912,8 +960,7 @@ function Floor:_Step(dt)
 	Cues.Step(self)
 	if self._gateAt and t >= self._gateAt then
 		self._gateAt = nil
-		self._gateOpen = true
-		self:_Gate(false)
+		self._gateFree = true -- (the water is off the stairs: the bolt can be drawn)
 		self:_Publish()
 	end
 	if st == "Pumps" and not self._cardRead then
@@ -1126,9 +1173,9 @@ function Floor:Debug(cmd)
 	end
 	local k, v = string.match(cmd, "^(%w+)=(%w+)$")
 	if k == "Scare" then -- (played where its cue would be, whoever is watching)
-		local at = { Ring = Vector3.new(46, 0, 0), Hop = Vector3.new(-40, 1, 0), Cork = Vector3.new(-60, 0, -148), Shadow = Vector3.new(96, 0, 0), Arches = Vector3.new(110, 1, 0), Under = Vector3.new(-100, 0, 0), Lamps = Vector3.zero, Wheel = Vector3.new(22, 0, 0), Rails = Vector3.new(84, 1, 0), Embrace = Vector3.new(-60, 0, -172), Escort = Vector3.zero, Above = Vector3.zero, Tug = Vector3.new(-24, 2.3, -175) }
+		local at = { Ring = Vector3.new(46, 0, 0), Hop = Vector3.new(-40, 1, 0), Cork = Vector3.new(-60, 0, -148), Shadow = Vector3.new(96, 0, 0), Arches = Vector3.new(110, 1, 0), Under = Vector3.new(-100, 0, 0), Lamps = Vector3.zero, Wheel = Vector3.new(22, 0, 0), Rails = Vector3.new(84, 1, 0), Embrace = Vector3.new(-60, 0, -172), Escort = Vector3.zero, Still = Vector3.new(60, 0, -172), Above = Vector3.zero, Tug = Vector3.new(-24, 2.3, -175) }
 		self._marty.scareUntil, self._marty.quietUntil = 0, 0
-		return tostring(self._marty:Scare(v, at[v], v == "Embrace" and 15 or v == "Escort" and 12 or 6, Players:GetPlayers()[1].UserId))
+		return tostring(self._marty:Scare(v, at[v], v == "Still" and 26 or v == "Embrace" and 15 or v == "Escort" and 12 or 6, Players:GetPlayers()[1].UserId))
 	elseif k == "Do" and self._jobs[v] then
 		local p = Players:GetPlayers()[1]
 		local sh = self._steps[v]
@@ -1151,7 +1198,7 @@ function Floor:Debug(cmd)
 		end
 		if to >= 3 and to <= 9 then
 			self._flood:ToStage(2, 0.1)
-			self._gateOpen = true
+			self._gateFree, self._gateOpen = true, true
 			self:_Gate(false)
 		end
 		self:_SetStage(v)

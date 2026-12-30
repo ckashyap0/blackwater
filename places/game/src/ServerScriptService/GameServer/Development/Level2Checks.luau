@@ -38,7 +38,7 @@ function Checks.Run()
 	test("Level 2 template: anchors, refs and coin spots", function()
 		Contract.ValidateTemplate(template)
 		assert(require(root.Data.ElevatorPolicy).ValidateMap(template))
-		for _, n in { "Intercom", "DrainA", "DrainB", "Pillar1", "Pillar2", "Pillar3", "Pillar4", "Cylinder1", "Cylinder5", "ChlorLever", "Pump1", "Pump4", "InletMouth2", "PumpCard", "OutletA", "OutletB", "FloodWheel", "FloodDoor", "DrownCheckpoint", "GalleryCheckpoint", "InletMouth", "Clearwell", "ClearwellSurface", "ShowerSpot", "Shower", "Crack1", "Crack2", "Crack3", "Clamp1", "Clamp3", "Breaker1", "Breaker2", "Breaker3", "Sluice1", "Sluice3", "SluiceWheel1", "SluiceWheel3", "Sample1", "Sample2", "Sample3", "SampleBottles3", "Tester", "TesterVials", "WheelSpare", "WheelLoose", "WheelFitted", "Winch", "WinchCrank", "WinchRim", "Clog", "BreakerSpark", "Flywheel1", "Flywheel4", "ClampTake1", "ClampTake3", "ClampSpare2", "BottleTake", "BottleSet" } do
+		for _, n in { "Intercom", "StairGate", "StairGateLeaf", "StairGateBlock", "DrainA", "DrainB", "Pillar1", "Pillar2", "Pillar3", "Pillar4", "Cylinder1", "Cylinder5", "ChlorLever", "Pump1", "Pump4", "InletMouth2", "PumpCard", "OutletA", "OutletB", "FloodWheel", "FloodDoor", "DrownCheckpoint", "GalleryCheckpoint", "InletMouth", "Clearwell", "ClearwellSurface", "ShowerSpot", "Shower", "Crack1", "Crack2", "Crack3", "Clamp1", "Clamp3", "Breaker1", "Breaker2", "Breaker3", "Sluice1", "Sluice3", "SluiceWheel1", "SluiceWheel3", "Sample1", "Sample2", "Sample3", "SampleBottles3", "Tester", "TesterVials", "WheelSpare", "WheelLoose", "WheelFitted", "Winch", "WinchCrank", "WinchRim", "Clog", "BreakerSpark", "Flywheel1", "Flywheel4", "ClampTake1", "ClampTake3", "ClampSpare2", "BottleTake", "BottleSet" } do
 			assert(Refs.Find(template, n), "missing " .. n)
 		end
 		assert(#template.CoinSpots:GetChildren() >= 20, "coin spots")
@@ -59,6 +59,8 @@ function Checks.Run()
 			assert(f._stage == "Pillars" and not go("BW2Pillar1"), "stairs shut while it drains")
 			f._gateAt = 0
 			f:_Step(0.02)
+			assert(Refs.Find(f.Model, "StairGateBlock").CanCollide == true and not go("BW2Pillar1"), "the gate is yours to open")
+			assert(on.BW2Gate and go("BW2Gate") and not go("BW2Gate"), "open it once")
 			assert(Refs.Find(f.Model, "StairGateBlock").CanCollide == false)
 			for i = 1, 4 do for _ = 1, Config.SwitchSteps do assert(go("BW2Pillar" .. i)) end assert(not go("BW2Pillar" .. i), "one pillar counts once") end
 			for i = 3, 1, -1 do
@@ -188,7 +190,7 @@ function Checks.Run()
 			end
 		end
 	end)
-	test("Level 2 plan: two, two, one and two set pieces, never the same list by rule", function()
+	test("Level 2 plan: two, two, one, one and two set pieces, never the same list by rule", function()
 		local Q = require(root.Floors.F2Cues)
 		local seen = {}
 		for i = 1, 60 do
@@ -198,7 +200,7 @@ function Checks.Run()
 				n += 1
 				table.insert(names, id)
 			end
-			assert(n == 7, "seven a run")
+			assert(n == 8, "eight a run")
 			table.sort(names)
 			seen[table.concat(names, ",")] = true
 		end

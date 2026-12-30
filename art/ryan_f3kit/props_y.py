@@ -72,18 +72,19 @@ def ClampHalf(p):     # one half as it hangs on the rack: the open side looks at
         for y in(-.85,0,.85): p.cyl(q*(r+.48),y-H/2,-r+.02,.15,.12,'bolt','z',6); p.cyl(q*(r+.48),y-H/2,-r-.24,.075,.44,'bolt','z',10)
 @prop(tex=1024)
 def ClampRack(p):     # trestle with three pegs, a bolt bin and a spanner board
-    for x in(-6.1,-2.05,2.05,6.1):
+    for x in(-7.5,-2.5,2.5,7.5):
         p.box(x,3.2,0,.34,6.4,.34,'tmust',b=.05); p.box(x,.09,-.0,.9,.18,2.6,'tmust',b=.04); p.box(x,1.25,.60,.2,2.7,.2,'tmust',rx=-24); p.box(x,1.25,-.60,.2,2.7,.2,'tmust',rx=24)
         for z in(-1.1,1.1): p.bolt(x,.18,z,'+y',.08)
-    for y in(6.3,1.0): p.box(0,y,0,12.5,.34,.30,'tmust',b=.05)
-    p.box(0,5.75,-.12,12.2,.20,.12,'dsteel',b=.03)
-    for c in(-4.05,0,4.05):
+    for y in(6.3,1.0): p.box(0,y,0,15.3,.34,.30,'tmust',b=.05)
+    p.box(0,5.75,-.12,15.0,.20,.12,'dsteel',b=.03)
+    for c in(-5.0,0,5.0):
         for q in(-.9,.9): p.tube([(c+q,5.9,-.15),(c+q,5.9,-.75),(c+q,6.12,-.95)],.085,'bolt',8); p.box(c+q,5.9,-.17,.3,.42,.06,'dsteel')
     p.box(0,.74,-.62,6.2,.08,1.1,'galvR'); p.box(0,1.02,-1.15,6.2,.62,.07,'galvR'); p.box(0,1.02,-.09,6.2,.62,.07,'galvR')
     for x in(-3.1,-1.03,1.03,3.1): p.box(x,1.02,-.62,.07,.62,1.1,'galvR')
     rn=random.Random(5)
     for c in(-2.06,0,2.06):
         for i in range(16): p.cyl(c+rn.uniform(-.8,.8),.86+rn.random()*.16,-.62+rn.uniform(-.38,.38),.075,rn.uniform(.4,.75),'bolt' if rn.random()<.7 else 'rust','xz'[rn.randrange(2)],6)
+fam('trail','c79f26','a57f1c',.50,.38)
 @prop(tex=1024,floor=False)
 def TankGate(p):      # 5.9 wide mesh gate, hinge on the left post (x=+2.95), origin bottom middle
     for x in(-2.86,2.86): p.tube([(x,.16,0),(x,3.6,0)],.115,'tmust',10)
@@ -237,8 +238,8 @@ def TankStair(p):     # 6 wide: foot at z 0 (y 0), climbs towards +z: 17.7 up in
         p.push(s*3.02,H/2-.25,D/2,rx=-a) if False else None
         p.stack.append(p.stack[-1]@Matrix.Translation((s*3.0,H/2-.28,D/2))@Matrix.Rotation(-math.radians(a),4,'X'))
         p.box(0,0,0,.16,1.05,Ls+.2,'wgreenR',b=.03); p.box(-s*.17,.48,0,.42,.10,Ls+.2,'wgreenR',b=.02); p.box(-s*.17,-.48,0,.42,.10,Ls+.2,'wgreenR',b=.02); p.pop()
-        for q in(1.75,3.3): p.tube([(s*3.0,q+.2,-.4),(s*3.0,q+.35,.2),(s*3.0,q+H,D-.2),(s*3.0,q+H,D+.05)],.105,'tmust',9)
-        for i in range(7): z=.35+i*(D-.75)/6; y=z*H/D; p.cyl(s*3.0,y+1.75,z,.105,3.3,'tmust','y',9); p.box(s*3.0,y+.25,z,.36,.5,.36,'dsteel',b=.03)
+        for q in(1.75,3.3): p.tube([(s*3.0,q+.2,-.4),(s*3.0,q+.35,.2),(s*3.0,q+H,D-.2),(s*3.0,q+H,D+.05)],.105,'trail',9)
+        for i in range(7): z=.35+i*(D-.75)/6; y=z*H/D; p.cyl(s*3.0,y+1.75,z,.105,3.3,'trail','y',9); p.box(s*3.0,y+.25,z,.36,.5,.36,'dsteel',b=.03)
     for i in range(n):
         y=H*(i+1)/n-.06; z=D*(i+.5)/n
         p.box(0,y,z-.46,5.7,.16,.09,'galvR',b=0); p.box(0,y,z+.46,5.7,.16,.09,'galvR',b=0); p.box(0,y+.07,z-.47,5.7,.05,.16,'tmust',b=0)
@@ -280,6 +281,34 @@ def Pigtail(p):       # copper lead from a container valve (0,0,0) up to the hea
     for i in range(17): a=i*360/16-90; P.append((.15+.52*cs(a)*0+.52*sn(a+90)*0+.55*math.sin(math.radians(i*22.5)),2.35+.55-.55*math.cos(math.radians(i*22.5)),-.8+i*.025))
     P+= [(.05,3.2,-.45),(0,4.2,-.15),(0,5.0,0),(0,5.4,0)]; p.tube(P,.065,'brass',8)
     p.cyl(0,.02,0,.15,.22,'brass','y',6); p.cyl(0,5.3,0,.15,.24,'brass','y',6)
+# (R106, Ryan: 'make them different, not all the same') five leads, each bent by another hand. Valve at 0,0,0, header at 0,5.4,0; behind them is -z
+def smoothpath(P,k=6):
+    o=[]
+    for i in range(len(P)-1):
+        a=P[max(i-1,0)];b=P[i];c=P[i+1];d=P[min(i+2,len(P)-1)]
+        for q in range(k):
+            t=q/k; o.append(tuple(.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t**3) for j in range(3)))
+    return o+[P[-1]]
+def lead(p,P,mat,k=6,r=.065):
+    p.tube(smoothpath(P,k),r,mat,8); p.cyl(0,.02,0,.15,.22,'brass','y',6); p.cyl(0,5.3,0,.15,.24,'brass','y',6)
+def coil(cx,cz,y0,y1,R,turns,a0,n=10):
+    m=int(turns*n); return [(cx+R*cs(a0+360*turns*i/m),y0+(y1-y0)*i/m,cz+R*sn(a0+360*turns*i/m)) for i in range(m+1)]
+@prop(tex=512,floor=False)
+def LeadA(p): lead(p,[(0,0,0),(0,.5,-.02),(-.18,1.3,-.35),(-.42,2.2,-.55),(-.28,3.2,-.42),(.05,4.2,-.12),(0,4.9,0),(0,5.4,0)],'brass')          # one long bow, no loop
+@prop(tex=512,floor=False)
+def LeadB(p): lead(p,[(0,0,0),(0,.45,0),(.12,.8,-.25)]+coil(0,-.62,1.15,2.35,.42,3,60)+[(.1,2.9,-.4),(0,3.8,-.1),(0,4.8,0),(0,5.4,0)],'copperd',3)   # three tight turns, low
+@prop(tex=512,floor=False)
+def LeadC(p):                                                                                                                                       # square bends and a union
+    p.tube([(0,0,0),(0,1.05,0),(.05,1.2,-.05),(.55,1.55,-.35),(.62,1.75,-.4),(.62,3.2,-.4),(.55,3.4,-.35),(.05,3.75,-.05),(0,3.9,0),(0,5.4,0)],.065,'brass',8)
+    p.cyl(.62,2.45,-.4,.14,.34,'brass','y',6); p.cyl(.62,2.45,-.4,.17,.10,'bolt','y',6); p.cyl(0,.02,0,.15,.22,'brass','y',6); p.cyl(0,5.3,0,.15,.24,'brass','y',6)
+@prop(tex=512,floor=False)
+def LeadD(p):                                                                                                                                       # one big slack loop thrown to the left, tied up with wire
+    lead(p,[(0,0,0),(0,.4,0),(-.2,1.0,-.3),(-.75,1.25,-.5),(-1.15,1.8,-.55),(-.95,2.5,-.58),(-.35,2.6,-.6),(-.1,2.1,-.64),(-.45,1.6,-.68),(-.6,2.3,-.75),(-.3,3.2,-.6),(-.02,4.2,-.2),(0,4.9,0),(0,5.4,0)],'copperd')
+    p.ring(-.55,2.56,-.6,.13,.022,'bolt','x',10,5)
+@prop(tex=512,floor=False)
+def LeadE(p):                                                                                                                                       # two flat turns, high, with a tag
+    lead(p,[(0,0,0),(0,.8,-.02),(.1,1.7,-.2),(.2,2.5,-.35)]+coil(-.12,-.55,3.05,3.55,.40,2,40)+[(.05,4.1,-.3),(0,4.8,0),(0,5.4,0)],'brass',3)
+    p.cyl(.12,1.72,-.16,.10,.03,'bolt','y',8); p.box(.27,1.42,-.14,.26,.42,.02,'enamel',b=.01,rz=8)
 @prop(tex=512,floor=False)
 def PipeDrop(p):      # hanger: clamp round a .5 pipe at 0,0,0, rod up to a plate 6 above
     p.ring(0,0,0,.34,.06,'dsteel','x',16,6); p.cyl(0,3.15,0,.055,5.6,'bolt','y',8); p.cyl(0,.42,0,.12,.14,'bolt','y',6); p.box(0,5.96,0,.8,.08,.8,'dsteel',b=.02); [p.bolt(x,5.92,z,'-y',.05) for x in(-.28,.28) for z in(-.28,.28)]
@@ -415,3 +444,69 @@ def DippingTable(p):  # keeper's table by the water: book, bottles, lantern, a m
     for i,(x,z) in enumerate(((.55,.5),(.95,.62),(1.3,.45))): p.lathe([(.16,0),(.16,.5),(.06,.66),(.06,.82),(.08,.84)],'glass',x,2.98,z,n=14); p.cyl(x,3.86,z,.06,.12,'cork','y',8)
     p.lathe([(.32,0),(.34,.12),(.26,.18)],'dsteel',1.5,2.98,-.45,n=20); p.lathe([(.24,.16),(.27,.5),(.22,.82)],'glass',1.5,2.98,-.45,n=20,caps=False); p.lathe([(.26,.80),(.28,.88),(.14,1.08),(.10,1.2)],'dsteel',1.5,2.98,-.45,n=20); p.tube(p.arc((1.5,4.05,-.45),.34,0,180,'xy',10),.025,'dsteel',5)
     p.box(-2.0,.45,1.9,1.5,.9,1.1,'owC',ry=14); p.box(1.2,1.55,-2.2,1.6,.14,1.3,'owB',ry=-8); [p.box(1.2+a*.6,.75,-2.2+b*.45,.16,1.5,.16,'owB',ry=-8) for a in(-1,1) for b in(-1,1)]
+
+# ---- (Dec 30, night) Ryan went round with a camera: nothing hangs in the air, everything is bolted to something
+GH=3.62
+@prop(tex=1024,floor=False)
+def GateLeaf(p):      # the gate at the head of the stairs. hinge pin = x 0, z 0; it reaches to x -5.36; deck = y 0
+    A,B=-.16,-5.36
+    for x in(A,B): p.tube([(x,.20,0),(x,GH,0)],.10,'trail',12)
+    for y in(.20,1.92,GH): p.tube([(A,y,0),(B,y,0)],.10,'trail',12)
+    for x in(A,B):
+        for y in(.20,GH): p.cyl(x,y,0,.112,.224,'trail','y',12)
+    n=13
+    for i in range(1,n): x=A+(B-A)*i/n; p.cyl(x,1.91,.0,.028,3.36,'galv','y',6)
+    for i in range(1,9):
+        y=.20+(GH-.20)*i/9
+        if abs(y-1.92)>.15: p.cyl((A+B)/2,y,.05,.028,abs(B-A)-.12,'galv','x',6)
+    for y in(.72,3.02): p.cyl(0,y,0,.085,.36,'dsteel','y',12); p.box(-.09,y,0,.16,.26,.10,'dsteel',b=.02)
+    p.box(B+.02,1.92,0,.10,.66,.30,'dsteel',b=.03); p.cyl(B+.0,1.92,-.24,.05,.30,'bolt','z',8); p.tube([(B,1.92,-.38),(B+.55,1.92,-.38)],.055,'bolt',8); p.cyl(B-.10,1.92,0,.05,.18,'bolt','x',8)
+def _gpost(p):
+    p.box(0,.05,0,.86,.10,.70,'dsteel',b=.03); [p.bolt(x,.10,z,'+y',.055) for x in(-.31,.31) for z in(-.23,.23)]
+    p.cyl(0,1.95,0,.20,3.74,'trail','y',16); p.lathe([(.20,3.80),(.235,3.82),(.235,3.90),(.17,4.0),(0,4.04)],'trail',0,0,0,'y',16) if False else (p.cyl(0,3.86,0,.235,.10,'trail','y',16,b=.03),p.cyl(0,3.94,0,.15,.08,'trail','y',16,b=.03))
+@prop(tex=512,floor=False)
+def GatePostH(p):     # with the two hinge eyes on its -x side
+    _gpost(p)
+    for y in(.72,3.02):
+        for d in(-.225,.225): p.cyl(-.30,y+d,0,.085,.08,'dsteel','y',12); p.box(-.21,y+d,0,.20,.07,.14,'dsteel',b=.01)
+        p.cyl(-.30,y,0,.04,.66,'bolt','y',8); p.cyl(0,y+.225,0,.215,.07,'dsteel','y',16); p.cyl(0,y-.225,0,.215,.07,'dsteel','y',16)
+@prop(tex=512,floor=False)
+def GatePostL(p):     # with the keep for the bolt on its +x side
+    _gpost(p); p.box(.225,1.92,0,.07,.40,.26,'dsteel',b=.01); [p.bolt(.262,1.92+d,0,'+x',.04) for d in(-.14,.14)]
+    for d in(-.225,.225): p.cyl(0,1.92+d,0,.212,.06,'dsteel','y',16)
+@prop(tex=1024)
+def StartStand(p):    # push button station on its own post, number plate over it on the same post. button (its own part) at 0,3.95,-.5; plate face at 0,6.0,-.30
+    p.box(0,.06,-.05,1.1,.12,.95,'dsteel',b=.03); [p.bolt(x,.12,z,'+y',.07) for x in(-.4,.4) for z in(-.38,.28)]
+    p.cyl(0,3.4,.12,.13,6.7,'galvR','y',14); p.cyl(0,6.77,.12,.15,.06,'dsteel','y',14); p.cyl(0,.22,.12,.19,.2,'dsteel','y',14)
+    p.box(0,3.7,-.24,1.35,1.9,.44,'enamel',b=.08); p.box(0,3.95,-.475,.84,.84,.05,'dsteel',b=.02); p.box(0,3.15,-.475,.9,.34,.03,'dsteel',b=0)
+    for x in(-.52,.52):
+        for y in(2.9,4.5): p.bolt(x,y,-.462,'-z',.05)
+    for y in(3.1,4.3): p.box(0,y,.10,.42,.22,.36,'dsteel',b=.02); [p.bolt(x,y,.285,'+z',.04) for x in(-.15,.15)]
+    p.tube([(.42,2.76,-.24),(.42,2.3,-.24),(.34,1.9,-.1),(.30,.12,.05)],.06,'dsteel',8); p.cyl(.42,2.72,-.24,.10,.12,'bolt','y',6)
+    p.box(0,6.0,-.12,1.36,1.06,.08,'dsteel',b=.03); p.box(0,6.0,-.17,1.22,.92,.04,'enamel',b=.01); [p.bolt(x,y,-.19,'-z',.035) for x in(-.53,.53) for y in(5.62,6.38)]
+    for y in(5.75,6.25): p.box(0,y,.03,.36,.18,.24,'dsteel',b=.02); [p.bolt(x,y,.265,'+z',.035) for x in(-.13,.13)]; p.box(0,y,.25,.36,.18,.03,'dsteel',b=0)
+@prop(tex=2048)
+def Gantry(p):        # A-frame lifting gantry on castors, 6.8 wide, 8.4 high, trolley and chain block. Everything sits on a plate, every plate on its bolts
+    T=7.9
+    for s in(-1,1):
+        x=s*3.05
+        for q in(-1,1):
+            import math as _m
+            a=_m.degrees(_m.atan2(1.18,6.9)); p.box(x,.62+3.40,q*(1.42-.60),.30,7.0,.30,'ycrane',b=.03,rx=-q*a)
+            p.box(x,.52,q*1.42,.46,.14,.62,'ycrane',b=.02); p.box(x,.42,q*1.42,.36,.10,.44,'dsteel',b=.02)
+            p.cyl(x,.20,q*1.42,.20,.16,'yblk','x',20,b=.03); p.cyl(x,.20,q*1.42,.08,.30,'bolt','x',10)
+            for d in(-.11,.11): p.box(x+d,.27,q*1.42,.04,.28,.20,'dsteel',b=0)
+        p.box(x,1.05,0,.24,.24,2.55,'ycrane',b=.03); p.box(x,4.0,0,.22,.22,1.55,'ycrane',b=.03)
+        p.box(x,7.42,0,.34,.16,.86,'ycrane',b=.02)
+        p.box(x,7.54,0,.90,.08,.86,'dsteel',b=.01)
+        for dx in(-.34,.34):
+            for dz in(-.32,.32): p.bolt(x+dx,7.50,dz,'-y',.055)
+        p.box(x,6.35,0,.24,.24,.86,'ycrane',b=.02); p.box(s*2.535,6.965,0,.13,1.50,.13,'ycrane',b=.02,rz=s*32); p.box(s*2.12,7.55,0,.42,.05,.34,'dsteel',b=0)
+    p.box(0,7.63,0,6.9,.10,.74,'ycrane',b=.02); p.box(0,7.93,0,6.9,.52,.12,'ycrane',b=.01); p.box(0,8.23,0,6.9,.10,.74,'ycrane',b=.02)
+    for x in(-3.36,3.36): p.box(x,7.93,0,.08,.52,.70,'ycrane',b=0)
+    for z in(-.44,.44): p.box(.6,7.72,z,.80,.52,.07,'dsteel',b=.02); [p.cyl(.6+d,7.76,z*.72,.10,.14,'bolt','z',14) for d in(-.25,.25)]; [p.bolt(.6+d,7.58,z*1.09,'+z' if z>0 else '-z',.05) for d in(-.28,.28)]
+    p.cyl(.6,7.42,0,.06,.98,'bolt','z',10); p.box(.6,7.22,0,.16,.42,.14,'dsteel',b=.03)
+    p.cyl(.6,6.70,0,.44,.52,'tmar','z',24,b=.05); p.cyl(.6,6.70,-.30,.30,.10,'dsteel','z',20); p.cyl(.6,6.70,.30,.30,.10,'dsteel','z',20)
+    for k in range(17): p.ring(.6,6.18-k*.17,0,.055,.02,'bolt','x' if k%2 else 'z',8,5)
+    p.box(.6,3.30,0,.26,.30,.20,'dsteel',b=.04); p.tube([(.6,3.16,0),(.6,3.0,0),(.76,2.86,0),(.76,2.68,0),(.6,2.56,0),(.44,2.64,0),(.43,2.76,0)],.065,'dsteel',8)
+    p.tube([(.32,6.6,-.38),(.30,4.6,-.40),(.38,2.9,-.40),(.52,2.8,-.40),(.62,4.6,-.40),(.88,6.6,-.38)],.022,'bolt',5)

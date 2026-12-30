@@ -165,23 +165,45 @@ function M.Step(dt, b, char, hum, root, level)
 	end
 	return S.k
 end
-function M.Push(dt)
-	local r = S.root
+function M.Push()
+	local r, c = S.root, S.pull
 	if not (r and r.Parent and S.k and S.k > 0.05) or S.want.Magnitude < 1 then
+		if c then
+			c.Enabled = false
+		end
 		return
 	end
-	-- the water's speed is the least you have along it; what you swim yourself is on top, and you can always cross it
-	local v = r.AssemblyLinearVelocity
-	local dir = S.want.Unit
-	local along = v:Dot(dir)
-	local want = S.want.Magnitude + math.clamp(along, 0, 6) * 0.35
-	if along < want then
-		r.AssemblyLinearVelocity = v + dir * ((want - along) * (1 - math.exp(-dt * 9)) * S.k)
+	-- a Humanoid brakes hard on anything it did not do itself, so the water holds you with a constraint. What you swim is on top of it
+	if not c or c.Parent ~= r then
+		if c then
+			c:Destroy()
+		end
+		local a = Instance.new("Attachment")
+		a.Name, a.Parent = "FloodHold", r
+		c = Instance.new("LinearVelocity")
+		c.Name, c.Attachment0 = "FloodPull", a
+		c.RelativeTo = Enum.ActuatorRelativeTo.World
+		c.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+		c.PrimaryTangentAxis, c.SecondaryTangentAxis = V(1, 0, 0), V(0, 0, 1)
+		c.Parent = r
+		S.pull = c
 	end
+	local hum = r.Parent:FindFirstChildOfClass("Humanoid")
+	local swim = hum and hum.MoveDirection * 6 or Vector3.zero
+	local v = S.want * S.k + swim
+	c.MaxForce = 60000 * S.k
+	c.PlaneVelocity = Vector2.new(v.X, v.Z)
+	c.Enabled = true
 end
 function M.Clear()
 	if S.crest then
 		S.crest:Destroy()
+	end
+	if S.pull then
+		if S.pull.Attachment0 then
+			S.pull.Attachment0:Destroy()
+		end
+		S.pull:Destroy()
 	end
 	for _, e in S.junk or {} do
 		e.m:Destroy()

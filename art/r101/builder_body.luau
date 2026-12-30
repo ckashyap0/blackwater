@@ -42,7 +42,7 @@ local R=function(d) return CFrame.Angles(0,math.rad(d),0) end
 local HALF=CFrame.Angles(0,math.pi,0)
 local function solid(m,cf,s) local p=ghost(m,'Solid',0,s[1],0,s[2],0,s[3],true) p.CFrame=cf*CFrame.new(s[4] or 0,s[5] or s[2]/2,s[6] or 0) return p end
 local function wrap(m,cf,o) m.WorldPivot=cf if o.solid then solid(m,cf,o.solid) end if o.mref then m:SetAttribute('Ref',o.mref) end return m end
-local SHELL={Arcade=true,BArcade=true,BArcadeOpen=true,BVault=true,BVaultHole=true,BVaultEdge=true,BFront=true,BFrontEdge=true,BBlind=true,Hatch=true,Fall=true}
+local SHELL={BCorner=true,Arcade=true,BArcade=true,BArcadeOpen=true,BVault=true,BVaultHole=true,BVaultEdge=true,BFront=true,BFrontEdge=true,BBlind=true,Hatch=true,Fall=true}
 -- K: cf = where its own origin goes (front = +Z). o: sx,sy,sz scale; ref={Bucket='Ref'}; solid=box collider; tint
 local function put(f,n,cf,o)
  o=o or {} cf=cf+OFF local m=Instance.new('Model') m.Name=o.name or n local sx,sy,sz=o.sx or 1,o.sy or 1,o.sz or 1
@@ -206,7 +206,7 @@ function M.Build(kitModel)
   put(f,'BVaultEdge',CFrame.new(-141.05,FL,z)) local b=put(f,'BBlind',CFrame.new(-152,FL,z)*R(90)) for _,q in {-1,1} do local p=ghost(b,'PierSolid',0,3.6,0,35.7,0,3.4,true) p.CFrame=CFrame.new(-152,FL,z)*R(90)*CFrame.new(q*10.2,17.85,1.7)+OFF end
   if j%3==2 then task.wait() end
  end
- for _,x in {-120,-96,-72,-48} do put(f,'BFront',CFrame.new(x,FL,-76)) end put(f,'BFrontEdge',CFrame.new(-142,FL,-76))
+ for _,x in {-120,-96,-72,-48} do put(f,'BFront',CFrame.new(x,FL,-76)) end put(f,'BFrontEdge',CFrame.new(-142,FL,-76)) put(f,'BCorner',CFrame.new(-36,FL,-76))
  for x=-144,-48,24 do local b=put(f,'BBlind',CFrame.new(x,FL,-316)) for _,q in {-1,1} do local p=ghost(b,'PierSolid',0,3.6,0,35.7,0,3.4,true) p.CFrame=CFrame.new(x,FL,-316)*CFrame.new(q*10.2,17.85,1.7)+OFF end end
  task.wait()
  ------------------------------------------------ MIDDLE and EAST: concrete arches round the walls, beams under the roof
@@ -235,11 +235,11 @@ function M.Build(kitModel)
  ------------------------------------------------ jobs on the tank floor
  f=folder('08_Jobs')
  for i,e in {{108,-220,40},{132,-172,-60},{60,-196,120}} do
-  local cf=CFrame.new(e[1],FL,e[2])*R(e[3]) put(f,'Crack',cf,{ref={Void='Crack'..i}}) local g=bk(f,'ClampFit',cf*CFrame.new(0,4,0),{mref='Clamp'..i}) for _,p in g:GetChildren() do p.Transparency=1 end
+  local cf=CFrame.new(e[1],FL,e[2])*R(e[3]) put(f,'Split',cf,{name='Crack',ref={Void='Crack'..i}}) local g=bk(f,'ClampFit',cf*CFrame.new(0,4,0),{mref='Clamp'..i}) for _,p in g:GetChildren() do p.Transparency=1 end
   local t=mark(f,'CrackJet'..i,0,0,0) t.CFrame=cf*CFrame.new(0,4,1.62)+OFF
  end
  -- the clamps hang on a rack in the arch between the split pillars; stores beside it
- bk(f,'ClampRack',CFrame.new(150.3,FL,-208)*R(-90),{solid={12.6,6.4,2.4}}) for i=1,3 do bk(f,'ClampHalf',CFrame.new(149.75,FL+6.08,-208)*R(-90)*CFrame.new((i-2)*4.05,0,2.12)*HALF,{mref='ClampSpare'..i,ref='ClampTake'..i}) end
+ bk(f,'ClampRack',CFrame.new(150.3,FL,-208)*R(-90),{solid={15.4,6.4,2.4}}) for i=1,3 do bk(f,'ClampHalf',CFrame.new(149.75,FL+6.08,-208)*R(-90)*CFrame.new((i-2)*5,0,2.12)*HALF,{mref='ClampSpare'..i,ref='ClampTake'..i}) end
  sign(f,'SignClamps',CFrame.new(151.9,11.4,-208)*R(-90),'M',{{text='REPAIR CLAMPS',y=.14,h=.72}}) lamp(CFrame.new(151.9,15.6,-208)*R(-90),'Hall3',34,1.3,true)
  own(f,'StoresShelving',CFrame.new(150.6,FL,-187.6)*R(-90),{solid={5.6,7,2.1}}) own(f,'StoresShelving',CFrame.new(150.6,FL,-181)*R(-90),{solid={5.6,7,2.1}}) own(f,'CableReel',CFrame.new(149.6,FL,-229)*R(-60),{solid={2.5,3.6,4}}) own(f,'HazardCone',CFrame.new(144.6,FL,-214.4)) own(f,'HazardCone',CFrame.new(145.2,FL,-201.2)*R(40)) own(f,'F3StepLadder',CFrame.new(150,FL,-236)*R(-90),{solid={2.4,6,3}})
  -- three sluice gates in the arches of the end wall. They stand open; a gearbox beside each winds it down. The second has lost its wheel
@@ -327,7 +327,7 @@ function M.Build(kitModel)
  for x=132,172,8 do if x>133 then box(f,'CeilRib',x-.35,x+.35,15.2,16,-184,-150,'Beam',{CanCollide=false}) end end
  own(f,'DoorFrame4',CFrame.new(128.7,2.3,-160)*R(90))
  for i=1,5 do local x=127+8*i+1
-  own(f,'Container',CFrame.new(x,2.3,-179.6),{solid={3.4,3.4,7.9}}) own(f,'ContainerValve',CFrame.new(x+.2,4.24,-176.0)*R(0)) put(f,'ValveKey',CFrame.new(x+.2,4.86,-175.48),{ref={Red='Cylinder'..i}}) bk(f,'Pigtail',CFrame.new(x-.3,5.2,-175.95),{sy=.84})
+  own(f,'Container',CFrame.new(x,2.3,-179.6),{solid={3.4,3.4,7.9}}) own(f,'ContainerValve',CFrame.new(x+.2,4.24,-176.0)*R(0)) put(f,'ValveKey',CFrame.new(x+.2,4.86,-175.48),{ref={Red='Cylinder'..i}}) bk(f,({'LeadC','LeadA','LeadD','LeadB','LeadE'})[i],CFrame.new(x-.3,5.2,-175.95),{sy=.84})
   bk(f,'PipeDrop',CFrame.new(x+3.2,9.95,-175.95)) sign(f,'CylNo',CFrame.new(x,9.2,-184),'S',{{text=tostring(i),y=.08,h=.84}},{sx=1.1,sy=1.5}) mark(f,'Leak'..i,x,5.4,-175.4)
  end
  for i=0,3 do own(f,'Header',CFrame.new(140.0+9.6*i-.9,9.55,-175.95),{sx=.962}) end

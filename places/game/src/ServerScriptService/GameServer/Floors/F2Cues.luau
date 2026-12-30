@@ -11,6 +11,7 @@
 --   Rails    (R105) nobody to be seen: the railing bends, piece after piece, up to where you work
 --   Embrace  (R105) his fingers round the edge of a pillar. He goes round it as you do
 --   Escort   (R105) under the floor, hand for hand with you
+--   Still    (R106) he hangs on a pillar far off and only moves while you look away. Every run has this one
 -- A run gets some of them, not all (Plan), so the second run is not the first one again. Tug (the winch) and Above (the breaker) come from the jobs.
 --   Wheel    your hands are on the outlet wheel: he comes across the water straight at you, up to the rail
 local M = {}
@@ -72,6 +73,26 @@ Cues.Embrace = {
 				local d = Vector3.new(x - q.X, 0, z - q.Z)
 				local k = d.Magnitude > 17 and d.Magnitude < 31 and d.Unit:Dot(look) or 0
 				if k > score and x > -36 and x ~= 36 and not floor.Lamped[x .. "," .. z] and not floor._marty.Walled(q, Vector3.new(x, 0, z)) then
+					best, score = Vector3.new(x, 0, z), k
+				end
+			end
+		end
+		return best
+	end,
+}
+Cues.Still = {
+	stages = { Cracks = true, Breakers = true, Samples = true },
+	seconds = 26,
+	test = function(floor, q, v, look)
+		if q.Y > 8 or v.Magnitude < 2 or q.Z > -84 or q.X < -30 or floor._marty.below < 14 then
+			return nil
+		end
+		local best, score = nil :: Vector3?, 0.86
+		for x = -12, 132, 24 do
+			for z = -100, -292, -24 do
+				local d = Vector3.new(x - q.X, 0, z - q.Z)
+				local k = d.Magnitude > 36 and d.Magnitude < 58 and d.Unit:Dot(look) or 0
+				if k > score and x ~= 36 and not floor.Lamped[x .. "," .. z] and not floor._marty.Walled(q, Vector3.new(x, 0, z)) then
 					best, score = Vector3.new(x, 0, z), k
 				end
 			end
@@ -148,9 +169,9 @@ Cues.Wheel = {
 	end,
 }
 M.Cues = Cues
-local ORDER = { "Ring", "Rails", "Hop", "Cork", "Embrace", "Escort", "Shadow", "Arches", "Under", "Lamps", "Wheel" }
+local ORDER = { "Ring", "Rails", "Hop", "Cork", "Still", "Embrace", "Escort", "Shadow", "Arches", "Under", "Lamps", "Wheel" }
 -- two of each line, drawn when the floor is made
-local DRAW = { { 2, "Ring", "Hop", "Rails" }, { 2, "Cork", "Embrace", "Escort" }, { 1, "Shadow", "Arches" }, { 2, "Under", "Lamps", "Wheel" } }
+local DRAW = { { 2, "Ring", "Hop", "Rails" }, { 2, "Cork", "Embrace", "Escort" }, { 1, "Still" }, { 1, "Shadow", "Arches" }, { 2, "Under", "Lamps", "Wheel" } }
 function M.Plan(rng: Random): { [string]: boolean }
 	local plan = {}
 	for _, line in DRAW do

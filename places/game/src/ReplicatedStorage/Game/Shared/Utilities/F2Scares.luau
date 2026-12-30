@@ -54,6 +54,9 @@ function M.At(P, t)
 	local u = math.clamp((t - e.t0) / e.dur, 0, 1)
 	local p, look = e.a:Lerp(e.b, u), e.look or (e.b - e.a)
 	local n = e.na:Lerp(e.nb, e.kind == "leap" and u or math.clamp((u - 0.75) / 0.25, 0, 1))
+	if e.kind == "leap" then -- (he goes over with his belly to where he jumps, and is square to the next surface before he is on it)
+		n = e.na * (1 - u) ^ 2 + e.out * (1.5 * u * (1 - u)) + e.nb * u ^ 2
+	end
 	n = n.Magnitude > 0.05 and n.Unit or e.nb
 	if e.kind == "leap" then
 		p += e.out * (4 * e.leap * u * (1 - u))
@@ -75,25 +78,35 @@ function B.Ring(a, level)
 		{ V(x - s * 3, level - 1, -76), UP, 36, leap = 5.5, tag = "over" },
 	})
 end
--- pillar to pillar beside the gallery, ahead of you and level with your eyes
+-- pillar to pillar beside the gallery, ahead of you and level with your eyes. (R106, Ryan: 'his jumping looks so fake'.) He no longer slides across the
+-- front of them: he gathers himself, springs head first, takes the next one on the side that faces him, both hands and then the feet, swings round
+-- it on what he has left, and goes again
 function B.Hop(a, level)
 	local dir = a.Y
 	local c = math.floor((a.X + 12) / 24 + 0.5) * 24 - 12 -- the pillar beside you
 	local function pillar(x)
 		return { c = V(x, 0, -76), axis = UP, r = R }
 	end
-	local steps = { { V(c, 25, -76 + R), NORTH, 16 } }
-	for i = 1, 5 do
-		local x = c + dir * 24 * i
-		if math.abs(x) > 134 then
+	local steps, x, y = { { V(c, 25.5, -76 + R), NORTH, 13 } }, c, 25.5
+	for i = 1, 4 do
+		if math.abs(x + dir * 24) > 134 then
 			break
 		end
-		table.insert(steps, { wait = i == 1 and 0.5 or 0.3, tag = "cling", look = V(dir * 0.4, 1, 0) })
-		table.insert(steps, { V(x, 25 + (i % 2) * 1.5, -76 + R), NORTH, 40, leap = 3.4, out = NORTH, tag = "hop", round = pillar(x) })
+		local to = x + dir * 24
+		table.insert(steps, { wait = i == 1 and 0.42 or 0.16, tag = "cling", look = V(dir, 0.25, 0) })
+		table.insert(steps, { V(to - dir * R, y - 0.6, -76), V(-dir, 0, 0), 43, leap = 2.7, out = V(0, 0.93, 0.37), tag = "hop", round = pillar(to) })
+		-- round to the front of it, up a little on the way
+		local rise = i % 2 == 0 and 1.5 or 0.8
+		for k = 1, 5 do
+			local w = k / 5 * math.pi / 2
+			local n = V(-dir * math.cos(w), 0, math.sin(w))
+			table.insert(steps, { V(to, y - 0.6 + rise * k / 5, -76) + n * R, n, 11 + 2 * k })
+		end
+		x, y = to, y - 0.6 + rise
 	end
-	table.insert(steps, { wait = 0.7, tag = "cling", look = V(-dir * 0.4, 1, 0) })
-	table.insert(steps, { V(steps[#steps - 1][1].X, level - 1, -90), UP, 34, leap = 4, tag = "over" })
-	return path({ V(c, 28, -76 + R), NORTH, round = pillar(c) }, steps)
+	table.insert(steps, { wait = 0.5, tag = "cling", look = V(-dir * 0.3, 1, 0) })
+	table.insert(steps, { V(x + dir * 9, level - 1, -67), UP, 34, leap = 3, tag = "over" })
+	return path({ V(c, 28.5, -76 + R), NORTH, round = pillar(c) }, steps)
 end
 function B.Cork(a, _, me)
 	local steps, first = {}, nil

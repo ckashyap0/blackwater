@@ -17,9 +17,9 @@ local V = Vector3.new
 local LIMBS = {
 	-- x, z = where it rests (his right, behind him), off = when in the stride it comes down. Diagonal pairs, the foot a moment after the hand
 	{ side = "Left", hand = true, x = -1.62, z = -2.2, off = 0, s = -1 },
-	{ side = "Right", hand = false, x = 1.95, z = 1.05, off = 0.07, s = 1 },
+	{ side = "Right", hand = false, x = 1.75, z = 1.35, off = 0.07, s = 1 },
 	{ side = "Right", hand = true, x = 1.62, z = -2.2, off = 0.5, s = 1 },
-	{ side = "Left", hand = false, x = -1.95, z = 1.05, off = 0.57, s = -1 },
+	{ side = "Left", hand = false, x = -1.75, z = 1.35, off = 0.57, s = -1 },
 }
 local WRIST, ANKLE = 0.24, 0.3 -- how high the wrist and the ankle stand over the point they are on
 local function smooth(u)
@@ -124,6 +124,69 @@ local function onto(cf, x, z, round)
 		return round.c + along + n * round.r, n
 	end
 	return p, cf.UpVector
+end
+-- (R106, Ryan: 'the back of his thigh is so deformed') his hips. Lying flat, with his knees up by his back, each thigh was turned right round in its
+-- socket (171 degrees) and the cloth and the flesh over it folded up into nothing. A man who crawls like this curls his hips under him, and his thighs come
+-- forward past his ribs: now they turn 60 to 100 degrees, and everything keeps its shape. k = how far he is curled up; turn = what his back does on top
+local CURL, STOOP = math.rad(58), math.rad(20)
+local function curl(fig, cf, k, turn)
+	local b = fig.bones
+	local low, chest, head = b.LowerTorso, b.UpperTorso, b.Head
+	local lw, uw, hw = fig:World("LowerTorso"), fig:World("UpperTorso"), fig:World("Head")
+	local right = cf.RightVector
+	local parent = fig:World(low.Parent.Name)
+	low.Transform = (parent * low.CFrame):Inverse() * (CFrame.fromAxisAngle(right, CURL * k) * lw.Rotation + lw.Position + (cf.LookVector * 0.2 - cf.UpVector * 0.12) * k)
+	parent = fig:World("LowerTorso")
+	local at = (parent * chest.CFrame * chest.Transform).Position
+	chest.Transform = (parent * chest.CFrame):Inverse() * (turn * CFrame.fromAxisAngle(right, -STOOP * k) * uw.Rotation + at)
+	parent = fig:World("UpperTorso")
+	at = (parent * head.CFrame * head.Transform).Position
+	head.Transform = (parent * head.CFrame):Inverse() * (turn * hw.Rotation + at)
+end
+-- UNDER WATER (R106): a swimmer's crawl. One arm pulls from far in front down past his hip while the other comes forward again close to his chest; his body
+-- rolls over the pulling arm; his legs trail and beat three times to a stroke. o = {pos = the middle of his chest, up = the way his back faces, look, speed}
+function M:Swim(dt, o)
+	local fig = self.fig
+	local cf = frame(o.pos, o.up, o.look)
+	self.sw = (self.sw or 0) + dt * (0.42 + 0.045 * math.min(o.speed, 22))
+	local w = self.sw * math.pi * 2
+	local up, fwd = cf.UpVector, cf.LookVector
+	local body = cf * CFrame.Angles(0, 0.06 * math.sin(w), 0.3 * math.sin(w)) * CFrame.new(0, -1.65, 0.6)
+	fig:Pose("C1")
+	fig:Place(body)
+	curl(fig, body, 0, CFrame.fromAxisAngle(up, 0.12 * math.sin(w)) * CFrame.fromAxisAngle(cf.RightVector, 0.1))
+	up, fwd = body.UpVector, body.LookVector
+	for i, L in LIMBS do
+		local q = self.set[i]
+		local out = body.RightVector * L.s
+		if L.hand then
+			local S = body * V(0.84 * L.s, 1.62, -1.8)
+			local p = (self.sw + (L.s > 0 and 0.5 or 0)) % 1
+			local at, fingers, palm
+			if p < 0.6 then -- the pull
+				local u = p / 0.6
+				local a = math.rad(mix(6, 162, u * u * (3 - 2 * u)))
+				local ray = fwd * math.cos(a) - up * math.sin(a)
+				at = S + ray * mix(1.98, 1.4, math.sin(math.pi * u)) + out * (0.1 + 0.3 * math.sin(math.pi * u))
+				fingers, palm = (ray + out * -0.1).Unit, -fwd * math.sin(a) - up * math.cos(a)
+			else -- and forward again, close in
+				local e = smooth((p - 0.6) / 0.4)
+				at = S + fwd * mix(-1.88, 1.97, e) - up * mix(0.61, 0.2, e) * (1 - 0.35 * math.sin(math.pi * e)) + out * (0.1 + 0.42 * math.sin(math.pi * e))
+				fingers, palm = (fwd * mix(-0.4, 1, smooth(e * 1.6)) - up * (1 - e) * 0.9).Unit, -up
+			end
+			palm = (palm - fingers * palm:Dot(fingers)).Unit
+			local rot = CFrame.fromMatrix(Vector3.zero, palm * -L.s, fingers)
+			q.sw = q.sw and q.sw:Lerp(rot, 1 - math.exp(-dt * 14)) or rot
+			self:Reach(i, at, out * 0.9 + up * 0.75 - fwd * 0.2, q.sw)
+		else
+			local beat = math.sin(w * 3 + (L.s > 0 and math.pi or 0))
+			local at = body * V(0.42 * L.s, 1.6 + 0.5 * beat, 3.45)
+			local bend = 0.62 + 0.1 * beat
+			local toe, top = -up * bend - fwd * math.sqrt(1 - bend * bend), fwd * bend - up * math.sqrt(1 - bend * bend)
+			self:Reach(i, at, -up + out * 0.15, frame(Vector3.zero, top, toe) * self.flat[L.side])
+		end
+	end
+	return cf
 end
 function M:Step(dt, o)
 	local fig = self.fig
@@ -230,14 +293,8 @@ function M:Step(dt, o)
 	local body = cf * CFrame.new(0, h, 0) * CFrame.new(0, 1.6, 0) * CFrame.Angles(pitch, 0.07 * math.sin(w + 0.5) * run, 0.09 * math.sin(w + 0.5) * run) * CFrame.new(0, -1.6, 0)
 	fig:Pose("C1")
 	fig:Place(body)
-	if fig.bones.UpperTorso then
-		-- the back works against the hips, and arches as he leaves the ground
-		local t = fig.bones.UpperTorso
-		local parent = fig:World("LowerTorso")
-		local cur = parent * t.CFrame * t.Transform
-		local turn = CFrame.fromAxisAngle(up, -0.16 * math.sin(w + 0.5) * run) * CFrame.fromAxisAngle(cf.RightVector, 0.1 + 0.16 * self.airK + 0.025 * breath)
-		t.Transform = (parent * t.CFrame):Inverse() * (turn * cur.Rotation + cur.Position)
-	end
+	-- the back works against the hips, and stretches out as he leaves the ground
+	curl(fig, body, 1 - 0.6 * self.airK, CFrame.fromAxisAngle(up, -0.16 * math.sin(w + 0.5) * run) * CFrame.fromAxisAngle(cf.RightVector, 0.04 + 0.16 * self.airK + 0.025 * breath))
 	for i, L in LIMBS do
 		local l = self.limbs[i]
 		local out = cf.RightVector * L.s
@@ -259,7 +316,7 @@ function M:Step(dt, o)
 			local heel = math.rad(mix(28, 62, math.clamp(rel / 2 + 0.35, 0, 1)) + 14 * curl)
 			local base = CFrame.fromMatrix(Vector3.zero, fwd:Cross(n), n, -fwd)
 			local sole = base * CFrame.Angles(0, -L.s * math.rad(34), 0) * CFrame.Angles(-heel, 0, 0) * self.flat[L.side]
-			self:Reach(i, l.at + n * (ANKLE + 0.62 * math.sin(heel)), out * 0.62 + up * 1.05 + cf.LookVector * 0.72, sole) -- (R106, Ryan: the back of his legs looked weird: with the knee straight out the thigh was wrung round and its back creased)
+			self:Reach(i, l.at + n * (ANKLE + 0.62 * math.sin(heel)), out + up * 0.12 + cf.LookVector * 0.95, sole)
 		end
 	end
 	return contacts

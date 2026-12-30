@@ -12,7 +12,7 @@ for n,f in kit6.R.items():
             if not E or n in('GalleryBracket','RoofEdge'): break
             bmesh.ops.subdivide_edges(bm,edges=E,cuts=1,use_grid_fill=True)
     single=n.startswith('BVault') or n in('BBlind','BArcadeOpen')
-    for o in it.finish(38):
+    for o in it.finish(20 if n=='BPier' else 38):
         me=o.data; k=me.name.split('__')[1]
         if single:         # open shells: look the right way
             fl=[]

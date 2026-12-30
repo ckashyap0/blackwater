@@ -103,6 +103,7 @@ return Freeze({
 		Rate = 0.4, -- then this fast (over your head about 17 s after the wheels)
 		Top = 28.4,
 		Front = 24, -- how fast it runs down the corridor once the door is open (you cannot outrun it: Utilities.FloodSurge)
+		Fill = 3.4, -- and this many seconds later it stands level, from the door to the lift
 		Carry = 21, -- and how fast it carries you
 		Mouth = 30, -- it draws you in from this far
 		Air = 7.5, -- seconds of breath
@@ -144,6 +145,7 @@ return Freeze({
 		lap = "rbxassetid://9120570661",
 		click = "rbxassetid://9118026602",
 		clunk = "rbxassetid://9114533169",
+		creak = "rbxassetid://9116799448", -- (the one on Floor 3's doors)
 		splash = "rbxassetid://9114081779", -- Pro Sound Effects: something very heavy, stepping in water
 		smash = "rbxassetid://9114592817",
 	},

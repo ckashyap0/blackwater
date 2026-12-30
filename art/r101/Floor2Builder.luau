@@ -13,8 +13,8 @@ local K={['FloodDoor__Dark']={0,5.5,-0,14.8,11,0.5},['FloodDoor__Grey']={0,5.5,-
  -- (R105) kit 4
  ['Flywheel__Red']={0,0,-0,2.68,2.68,0.32},['Flywheel__Steel']={0,0,-0,0.68,0.68,0.48},['Flywheel__Dark']={-0,0,0.25,0.436,0.478,0.06},['FuseBox__Grey']={-0.405,0,0.996,2.51,2.1,1.993},['FuseBox__Brass']={0,0,0.19,0.96,1.14,0.22},['FuseBox__Steel']={-0.88,0.07,0.44,0.12,1.14,0.12},['Fuse__Cream']={0,0.45,0.26,0.68,0.26,0.26},['Fuse__Brass']={0,0.45,0.26,1.08,0.3,0.3},['HookStand__Yellow']={0,2.221,0.851,2.419,4.516,4.107},['HookStand__Dark']={0,0.04,-0.075,2.9,0.08,2.65},['HookStand__Steel']={0,3.279,1.406,2.2,2.355,3.609},['Winch__Rope']={0,0,-0,1.2,0.76,0.76},['Winch__Steel']={0.295,0.228,-0,2.05,1.445,1},['Winch__Red']={1.595,0.85,-0,0.55,0.28,0.28},['Winch__Dark']={1.22,0,-0,0.2,0.32,0.32},['Clog__Root']={0.035,0.005,-0.242,3.846,2.018,3.684},['Clog__Silt']={-0.022,-0.071,0.096,2.401,2.1,2.012},['Clog__Rope']={0.003,0.689,0.009,2.359,3.029,2.149},
  -- (R106) kit 6: the brick reservoir
- ['BPier__Stone']={0,8.515,0,5.5,17.03,5.5},['BPier__Brick']={0,8.55,0,4.16,13.5,4.16},['BArcade__Brick']={0,22,0,24,10,3},['BArcade__Ring']={0,21.575,0,22.1,9.15,3.32},['BArcade__Stone']={0,26.825,0,24,0.65,3.9},['BArcadeOpen__Brick']={0,22.025,0,24,10.05,3},['BVault__Brick']={0,31.15,0,21,8.3,24},['BVault__Ring']={0,31.15,12,21,8.3,2.3},['BVault__Stone']={0,25.79,12,21.1,2.38,2.8},['BVaultHole__Brick']={0,31.65,0,21,9.3,24},['BVaultHole__Stone']={0,30.45,4.156,21.1,11.7,18.488},['BVaultHole__Ring']={0,31.15,12,21,8.3,2.3},['BVaultEdge__Brick']={0,31.15,0,15.1,8.3,24},['BVaultEdge__Ring']={0,31.15,12,15.1,8.3,2.3},['BVaultEdge__Stone']={0,25.79,12,15.2,2.38,2.8},['BFront__Brick']={0,26.35,0,24,18.7,3},['BFront__Ring']={0,22.275,0,22.1,10.55,3.32},['BFront__Stone']={0,33.15,1.85,24,5.1,0.7},['BFrontEdge__Brick']={0,26.35,0,20,18.7,3},['BFrontEdge__Ring']={0.93,22.075,0,17.4,10.15,3.32},['BFrontEdge__Stone']={0,33.15,1.85,20,5.1,0.7},['BBlind__Brick']={0,17.85,1.725,24,35.7,3.35},['BBlind__Ring']={0,18.275,3.48,19.1,9.55,0.16},['BBlind__Back']={0,11.1,0.06,17.2,22.2,0},['BBlind__Stone']={0,13.575,1.95,24,27.15,3.8},['CPier__Conc']={0,17.85,0,12,35.7,12},['CDrop__Conc']={0,31.1,0,12,9.2,12},['CJacket__Rust']={0,9.1,0,4.3,12.2,3.68},['CJacket__Bolt']={0,9.1,0,4.108,11.54,0.6},['PoolRim__Rim']={0,-0.38,0,19.4,1.04,19.4},['Fall__Earth']={0,2.675,0,17.2,5.85,15.2},['Fall__Brick']={-2.009,2.236,-0.894,8.853,4.188,11.156},['Fall__Rust']={2.609,3.629,0.61,16.236,8.727,5.11},['Fall__Conc']={1.09,2.542,0.343,15.725,7.011,12.791},['RoofEdge__Conc']={-0.219,35.086,0.034,8.273,1.268,8.308},['RoofEdge__Rust']={-0.149,33.681,2.344,5.493,3.102,1.379},['GalleryBracket__Iron']={0,-4.1,5.009,1.5,8.2,10.017},['GalleryBracket__Bolt']={0,-4.4,0.29,1.254,6.34,0.14}}
-local B={BigMain={0,0,0,12,6.14,6.14},ClampFit={0,0,0,4.66,2.94,3.78},ClampHalf={0,-1.25,-1.03,4.58,2.6,2.1},ClampRack={0,3.23,0,13.1,6.48,2.6},DippingTable={-0.325,2.205,-0.175,5.05,4.41,5.55},DivingStand={0,4.225,0.055,3.6,8.45,2.71},DuckBoard={-0.005,0.165,0.515,10.01,0.33,3.79},FloatValve={0,-0.145,-3.31,2.04,2.17,6.62},FloodGate={0,5.79,0,14.7,11.82,1.24},FloodGear={0.55,2.79,-0.73,3.8,8.88,1.56},FlyWheel={0,0,-0.065,2.68,2.68,0.65},FuseLink={0,0,0,1.28,0.34,0.32},HandPump={1.725,1.225,0,6.05,2.45,4.8},LampTripod={0.56,3.37,-0.135,4.32,6.74,3.37},LanePost={0,2.6,0,1,5.2,1},LifeRing={0,0,-0.35,3,3.5,0.7},MainBend={-0.365,-0.365,0,6.87,6.87,6.14},MainHanger={0,3.495,0,1.1,12.41,6.44},Pigtail={0.15,2.665,-0.39,1.22,5.51,1.04},PipeDrop={0,2.8,0,0.8,6.4,0.8},PipeStack={0.075,1.6,0,11.53,3.2,6},RakeRack={-0.175,4.965,-0.325,6.75,9.77,0.65},RopeCoil={1.405,0.56,0,5.61,1.12,2.82},RowBoat={0,1.29,-0.105,4.52,2.44,12.29},SampleStand={0,1.83,0.33,2,6.86,2.54},Sandbags={0.085,0.845,-0.405,8.47,1.71,2.21},Shore={0,6.8,-2.205,7.5,13.6,5.01},SignL={0,0,-0.22,6.6,1.9,0.44},SignM={0,0,-0.22,4.4,1.7,0.44},SignS={0,0,-0.22,1.9,1.2,0.44},SignXL={0,0,-0.22,11,2.8,0.44},SpareValve={0,3.475,0,5.2,6.95,3.9},SpillTower={0,5.5,0,15,11,15},StartBox={0,1.025,-0.275,1.36,3.95,0.55},StartKnob={0,0,-0.13,0.6,0.6,0.26},SwitchBox={0,1.04,-0.345,1.96,4.72,0.69},SwitchLever={0,0.52,-0.035,0.3,1.3,0.33},TankGate={0.095,1.88,-0.165,6.25,3.62,0.65},TankStair={0,10.175,11.74,6.6,21.85,25.28},WaderRack={0,-2.77,-0.55,6.6,6.38,1.2},WheelRed={0,0,-0.37,2.64,2.64,0.74},WinchCrank={1.875,0.49,0,0.93,1.32,0.34},WinchDrum={0.39,0,0,2.32,1.32,1.32},WinchStand={0,2.415,-0.855,2.8,4.83,4.51}}
+ ['BPier__Stone']={0,8.515,0,5.56,17.03,5.56},['BPier__Brick']={0,8.575,0,4.16,13.75,4.16},['BCorner__Brick']={0,26.35,0,3.14,18.7,3.14},['BCorner__Stone']={0,33.15,0,4.48,5.1,4.48},['Split__Void']={-0.111,4.075,1.461,1.257,2.59,0.187},['BArcade__Brick']={0,22,0,24,10,3},['BArcade__Ring']={0,21.575,0,22.1,9.15,3.32},['BArcade__Stone']={0,26.825,0,24,0.65,3.9},['BArcadeOpen__Brick']={0,22.025,0,24,10.05,3},['BVault__Brick']={0,31.15,0,21,8.3,24},['BVault__Ring']={0,31.15,12,21,8.3,2.3},['BVault__Stone']={0,25.79,12,21.1,2.38,2.8},['BVaultHole__Brick']={0,31.65,0,21,9.3,24},['BVaultHole__Stone']={0,30.45,4.156,21.1,11.7,18.488},['BVaultHole__Ring']={0,31.15,12,21,8.3,2.3},['BVaultEdge__Brick']={0,31.15,0,15.1,8.3,24},['BVaultEdge__Ring']={0,31.15,12,15.1,8.3,2.3},['BVaultEdge__Stone']={0,25.79,12,15.2,2.38,2.8},['BFront__Brick']={0,26.35,0,24,18.7,3},['BFront__Ring']={0,22.275,0,22.1,10.55,3.32},['BFront__Stone']={0,33.15,1.85,24,5.1,0.7},['BFrontEdge__Brick']={0,26.35,0,20,18.7,3},['BFrontEdge__Ring']={0.93,22.075,0,17.4,10.15,3.32},['BFrontEdge__Stone']={0,33.15,1.85,20,5.1,0.7},['BBlind__Brick']={0,17.85,1.725,24,35.7,3.35},['BBlind__Ring']={0,18.275,3.48,19.1,9.55,0.16},['BBlind__Back']={0,11.1,0.06,17.2,22.2,0},['BBlind__Stone']={0,13.575,1.95,24,27.15,3.8},['CPier__Conc']={0,17.85,0,12,35.7,12},['NPier__Conc']={0,17.85,0,6.2,35.7,6.2},['CDrop__Conc']={0,31.1,0,12,9.2,12},['CJacket__Rust']={0,9.1,0,4.3,12.2,3.68},['CJacket__Bolt']={0,9.1,0,4.108,11.54,0.6},['PoolRim__Rim']={0,-0.38,0,19.4,1.04,19.4},['Fall__Earth']={0,2.675,0,17.2,5.85,15.2},['Fall__Brick']={-2.009,2.236,-0.894,8.853,4.188,11.156},['Fall__Rust']={2.609,3.629,0.61,16.236,8.727,5.11},['Fall__Conc']={1.09,2.542,0.343,15.725,7.011,12.791},['RoofEdge__Conc']={-0.219,35.086,0.034,8.273,1.268,8.308},['RoofEdge__Rust']={-0.149,33.681,2.344,5.493,3.102,1.379},['GalleryBracket__Iron']={0,-4.1,5.009,1.5,8.2,10.017},['GalleryBracket__Bolt']={0,-4.4,0.29,1.254,6.34,0.14}}
+local B={BigMain={0,0,0,12,6.14,6.14},ClampFit={0,0,0,4.66,2.94,3.78},ClampHalf={0,-1.25,-1.03,4.58,2.6,2.1},ClampRack={0,3.23,0,15.9,6.48,2.6},DippingTable={-0.325,2.205,-0.175,5.05,4.41,5.55},DivingStand={0,4.225,0.055,3.6,8.45,2.71},DuckBoard={-0.005,0.165,0.515,10.01,0.33,3.79},FloatValve={0,-0.145,-3.31,2.04,2.17,6.62},FloodGate={0,5.79,0,14.7,11.82,1.24},FloodGear={0.55,2.79,-0.73,3.8,8.88,1.56},FlyWheel={0,0,-0.065,2.68,2.68,0.65},FuseLink={0,0,0,1.28,0.34,0.32},Gantry={0,4.14,0,7,8.28,3.46},GateLeaf={-2.73,1.91,-0.145,5.64,3.64,0.59},GatePostH={0,1.99,0,0.86,3.98,0.7},GatePostL={0,1.99,0,0.86,3.98,0.7},HandPump={1.725,1.225,0,6.05,2.45,4.8},LampTripod={0.56,3.37,-0.135,4.32,6.74,3.37},LanePost={0,2.6,0,1,5.2,1},LeadA={-0.17,2.665,-0.24,0.64,5.51,0.74},LeadB={0,2.665,-0.485,0.96,5.51,1.23},LeadC={0.32,2.665,-0.21,0.94,5.51,0.68},LeadD={-0.535,2.665,-0.345,1.37,5.51,0.95},LeadE={-0.075,2.665,-0.44,1.01,5.51,1.14},LifeRing={0,0,-0.35,3,3.5,0.7},MainBend={-0.365,-0.365,0,6.87,6.87,6.14},MainHanger={0,3.495,0,1.1,12.41,6.44},Pigtail={0.15,2.665,-0.39,1.22,5.51,1.04},PipeDrop={0,2.8,0,0.8,6.4,0.8},PipeStack={0.075,1.6,0,11.53,3.2,6},RakeRack={-0.175,4.965,-0.325,6.75,9.77,0.65},RopeCoil={1.405,0.56,0,5.61,1.12,2.82},RowBoat={0,1.29,-0.105,4.52,2.44,12.29},SampleStand={0,1.83,0.33,2,6.86,2.54},Sandbags={0.085,0.845,-0.405,8.47,1.71,2.21},Shore={0,6.8,-2.205,7.5,13.6,5.01},SignL={0,0,-0.22,6.6,1.9,0.44},SignM={0,0,-0.22,4.4,1.7,0.44},SignS={0,0,-0.22,1.9,1.2,0.44},SignXL={0,0,-0.22,11,2.8,0.44},SpareValve={0,3.475,0,5.2,6.95,3.9},SpillTower={0,5.5,0,15,11,15},StartBox={0,1.025,-0.275,1.36,3.95,0.55},StartKnob={0,0,-0.13,0.6,0.6,0.26},StartStand={0,3.4,-0.05,1.36,6.8,0.94},SwitchBox={0,1.04,-0.345,1.96,4.72,0.69},SwitchLever={0,0.52,-0.035,0.3,1.3,0.33},TankGate={0.095,1.88,-0.165,6.25,3.62,0.65},TankStair={0,10.175,11.74,6.6,21.85,25.28},WaderRack={0,-2.77,-0.55,6.6,6.38,1.2},WheelRed={0,0,-0.37,2.64,2.64,0.74},WinchCrank={1.875,0.49,0,0.93,1.32,0.34},WinchDrum={0.39,0,0,2.32,1.32,1.32},WinchStand={0,2.415,-0.855,2.8,4.83,4.51}}
 local cm=game.ReplicatedStorage.Game.Shared.Config.Level2:Clone() cm.Name='Level2_Read' cm.Parent=game.ReplicatedStorage.Game.Shared.Config local Config=require(cm) cm:Destroy()
 local C={Conc={'8d8f8a','Concrete','BW2_TankWall'},Green={'3f5a4c','Metal','BW5_P_PaintGreen'},Steel={'7d8180','Metal','BW5_P_Galv'},Brass={'8f7440','Metal','BW5_P_Brass'},Red={'8a2f28','Metal','BW5_P_PaintRed'},Grey={'6d7270','Metal','BW5_P_PaintGrey'},Dark={'2b2d2e','Metal','BW5_P_DarkSteel'},Yellow={'a98a2e','Metal','BW5_P_PaintYellow'},Glow={'fff1d6','Neon',''},Lamp={'5a2320','SmoothPlastic',''},Copper={'8a5a3c','Metal','BW5_P_CopperOx'},Cream={'bdb69f','Metal','BW5_P_PaintCream'},Glass={'b9d0cb','SmoothPlastic',''},Rust={'6d4532','CorrodedMetal','BW5_P_HeavyRust'},Rope={'9c8c68','Fabric',''},Rubber={'17181a','Rubber','BW5_P_Rubber'},Wood={'6a4f35','Wood','BW5_P_WoodWorn'},
  Trim={'7f817b','Concrete','BW2_TankWall'},Tide={'60645a','Concrete','BW3N_TideWall'},Moss={'3f4c36','Concrete','BW3N_TideWall'},Root={'4a3a2a','Wood','BW5_P_WoodWorn'},Silt={'4a4436','Concrete','BW3N_PitFloor'},Void={'050606','Fabric',''},
@@ -48,7 +48,7 @@ local R=function(d) return CFrame.Angles(0,math.rad(d),0) end
 local HALF=CFrame.Angles(0,math.pi,0)
 local function solid(m,cf,s) local p=ghost(m,'Solid',0,s[1],0,s[2],0,s[3],true) p.CFrame=cf*CFrame.new(s[4] or 0,s[5] or s[2]/2,s[6] or 0) return p end
 local function wrap(m,cf,o) m.WorldPivot=cf if o.solid then solid(m,cf,o.solid) end if o.mref then m:SetAttribute('Ref',o.mref) end return m end
-local SHELL={Arcade=true,BArcade=true,BArcadeOpen=true,BVault=true,BVaultHole=true,BVaultEdge=true,BFront=true,BFrontEdge=true,BBlind=true,Hatch=true,Fall=true}
+local SHELL={BCorner=true,Arcade=true,BArcade=true,BArcadeOpen=true,BVault=true,BVaultHole=true,BVaultEdge=true,BFront=true,BFrontEdge=true,BBlind=true,Hatch=true,Fall=true}
 -- K: cf = where its own origin goes (front = +Z). o: sx,sy,sz scale; ref={Bucket='Ref'}; solid=box collider; tint
 local function put(f,n,cf,o)
  o=o or {} cf=cf+OFF local m=Instance.new('Model') m.Name=o.name or n local sx,sy,sz=o.sx or 1,o.sy or 1,o.sz or 1
@@ -88,7 +88,7 @@ local PLATE={S={1.62,.92,1.9,1.2},M={4.1,1.4,4.4,1.7},L={6.3,1.6,6.6,1.9},XL={10
 local BAND={DANGER='b3261e',WARNING='e87622',NOTICE='1e5a9a'}
 local function sign(f,n,cf,size,lines,o)
  o=o or {} local w=PLATE[size] local sx,sy=o.sx or 1,o.sy or 1 local m,d
- if size=='S' or o.band or o.blue then m=bk(f,'Sign'..size,cf,{name=n,sx=sx,sy=sy}) d=.40
+ if o.bare then m=Instance.new('Model') m.Name=n m.Parent=f d=.02 elseif size=='S' or o.band or o.blue then m=bk(f,'Sign'..size,cf,{name=n,sx=sx,sy=sy,sz=.34}) d=.139 -- (close to the wall: a plate a hand off it looked as if it hung in the air)
  else m=own(f,'WallSign',cf*CFrame.new(0,-1.16*w[4]*sy/2.32,.26),{name=n,sx=w[3]*sx/7.54,sy=w[4]*sy/2.32}) d=.535 end
  local p=base(Instance.new('Part')) p.Name='Plate' p.Size=Vector3.new(w[1]*sx,w[2]*sy,.02) p.Transparency=1 p.CanCollide=false p.CanTouch=false p.CanQuery=false p.CastShadow=false p.CFrame=cf*CFrame.new(0,0,d)+OFF p.Parent=m
  local g=Instance.new('SurfaceGui') g.Name='Face' g.Face=Enum.NormalId.Back g.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud g.PixelsPerStud=100 g.LightInfluence=1 g.Parent=p
@@ -111,15 +111,16 @@ local function mirrorOf(g,group,range,bright,color)
  local k=Instance.new('Model') k.Name='LampMirror' k:SetAttribute('Group',group) k:SetAttribute('Mirror',true) local p=base(Instance.new('Part')) p.Name='Glow' p.Shape=Enum.PartType.Ball p.Size=Vector3.one*.9 p.Color=Color3.fromHex('fff1d6') p.Material=Enum.Material.Neon p.CanCollide=false p.CanQuery=false p.CanTouch=false p.CastShadow=false
  local at=g.Position-OFF p.CFrame=CFrame.new(at.X,4-at.Y,at.Z)+OFF local e=Instance.new('PointLight') e.Name='F2Light' e.Color=color e.Range=math.min(range,40) e.Brightness=bright*.8 e.Parent=p p.Parent=k k.Parent=lamps
 end
-local function lamp(cf,group,range,bright,shadow,mirror) -- the round bulkhead lamp
- local m=put(lamps,'Bulkhead',cf) local c=group=='Night' and COLD or WARM light(m,m.Glow,group,range,bright,shadow,Enum.NormalId.Front,c) if mirror then mirrorOf(m.Glow,group,range,bright,c) end return m
+local function lamp(cf,group,range,bright,shadow,mirror,big) -- the round bulkhead lamp
+ big=big or 1 local m=put(lamps,'Bulkhead',cf,{sx=big,sy=big,sz=big}) local c=group=='Night' and COLD or WARM light(m,m.Glow,group,range,bright,shadow,Enum.NormalId.Front,c) if mirror then mirrorOf(m.Glow,group,range,bright,c) end return m
 end
 -- a lamp out of a library model: its glowing part is called part
 local function fitting(n,part,cf,group,range,bright,shadow,face,color,mirror,o)
  local m=own(lamps,n,cf,o) local g=m:FindFirstChild(part) assert(g,n..' has no '..part) g.Name='Glow' for _,s in g:GetChildren() do s:Destroy() end g.Material=Enum.Material.Neon g.MaterialVariant='' g.Color=Color3.fromHex('fff1d6') g.Transparency=0 g.CastShadow=false
  light(m,g,group,range,bright,shadow,face,color or WARM) if mirror then mirrorOf(g,group,range,bright,color or WARM) end return m
 end
-local function tube(cf,group,range,bright,shadow) return fitting('Fluoro','L2H_FluoroFitting_Tube',cf*CFrame.new(0,-.47,0),group,range,bright,shadow,Enum.NormalId.Bottom,WARM) end
+-- (R106, Ryan: 'these lights look horrible': the long white battens) the same round caged lamp as in the tank, flat on the ceiling
+local function tube(cf,group,range,bright,shadow) return lamp(CFrame.new(cf.Position)*CFrame.Angles(math.rad(90),0,0),group,range,bright,shadow,false,1.35) end
 local function wall(f,axis,a0,a1,t0,t1,bands,hole)
  for _,b in bands do
   local function piece(p0,p1,y0,y1) if p1-p0>.01 and y1-y0>.01 then if axis=='x' then box(f,'Wall',p0,p1,y0,y1,t0,t1,b[3]) else box(f,'Wall',t0,t1,y0,y1,p0,p1,b[3]) end end end
@@ -133,7 +134,7 @@ M.PANX={-120,-96,-72,-48,-24,0,24,48,72,96,120} M.PANZ={-88,-112,-136,-160,-184,
 -- what stands at a place of the grid: brick west of the first wall, mushroom columns in the middle, the deep works in the east
 local ROUND={['108,-220']=true,['132,-172']=true,['60,-196']=true,['84,-124']=true,['84,-244']=true,['60,-292']=true,['108,-124']=true,['132,-268']=true,['60,-100']=true}
 local function kindOf(x,z) if x<=-36 then return 'brick' elseif x<36 then return 'nave' end return ROUND[x..','..z] and 'round' or ((x/12+z/4)%3<1 and 'round' or 'pier') end
-local HALFW={brick=2.08,nave=1.5,round=1.5,pier=1.65}
+local HALFW={brick=2.02,nave=1.46,round=1.47,pier=1.62}
 function M.Build(kitModel)
  local A=workspace.BlackwaterAuthoring local old=A:FindFirstChild('Level2_New') if old then old:Destroy() end
  kit=kitModel cache={} lib=game.ServerStorage.ArtTools.F2Lib bake=game.ServerStorage.ArtTools.F2Bake OFF=M.OFF
@@ -145,7 +146,7 @@ function M.Build(kitModel)
  mark(an,'GalleryCheckpoint',-34,21,-57) mark(an,'DrownCheckpoint',0,21,-13)
  ------------------------------------------------ the landing and the corridor
  local f=folder('01_Landing')
- box(f,'Floor',-15,15,19,20,-33,-7.95,'HallFloor') box(f,'Ceiling',-15,15,36,37,-33,-6.5,'RoomSoffit')
+ box(f,'Floor',-15,15,19,20,-33,-7.95,'HallFloor') for _,q in {-1,1} do box(f,'LiftFill',q*7.4,q*8.5,31.9,36.05,-8.72,-8.1,'Dark',{CanCollide=false}) end box(f,'LiftFill',-8.5,8.5,35.6,36.05,-8.72,-8.1,'Dark',{CanCollide=false}) box(f,'Ceiling',-15,15,36,37,-33,-6.5,'RoomSoffit')
  local two={{20,25,'Enamel'},{25,36,'Cream'}}
  wall(f,'z',-32,-9.65,-15,-14,two) wall(f,'z',-32,-9.65,14,15,two) wall(f,'x',-15,15,-33,-32,two,{-7,7,20,31})
  box(f,'CorridorFloor',-8,8,19,20,-51,-33,'HallFloor') box(f,'Threshold',-7,7,19,20,-52,-51,'HallFloor') box(f,'CorridorCeiling',-8,8,31,32,-49.8,-33,'RoomSoffit')
@@ -191,12 +192,13 @@ function M.Build(kitModel)
  task.wait()
  ------------------------------------------------ the pillars
  local cols=folder('Columns')
+ local function round(m,at,q,h) local p=ghost(m,'Solid',0,1,0,1,0,1,true) h=h or 35 p.Shape=Enum.PartType.Cylinder p.Size=Vector3.new(h,q*2,q*2) p.CFrame=(at+OFF)*CFrame.new(0,h/2,0)*CFrame.Angles(0,0,math.pi/2) return p end
  for _,z in rowZ do for _,x in colX do
   local at,k=CFrame.new(x,FL,z),kindOf(x,z) local r=R(((x*7+z*3)/12)%4//1*90)
-  if k=='brick' then local c=put(cols,'BPier',at,{name='Pier',tint=((x+z)/12)%2<1 and '9f8f82' or nil}) solid(c,at+OFF,{4.2,35,4.2}) solid(c,at+OFF,{5,1.85,5})
-  elseif k=='nave' then own(cols,'Column',at*r,{sx=1.2,sz=1.2,sy=35.7/34,solid={3,35,3}})
-  elseif k=='pier' then put(cols,'CPier',at,{solid={3.3,35,3.3}})
-  else put(cols,'Column',at,{sy=.9917,solid={3,35,3}}) put(cols,'ColumnTide',at*r) put(cols,'CDrop',at) end
+  if k=='brick' then local c=put(cols,'BPier',at,{name='Pier',tint=((x+z)/12)%2<1 and '9f8f82' or nil}) round(c,at,2.1) round(c,at,2.6,1.6)
+  elseif k=='nave' then round(put(cols,'NPier',at,{name='Column'}),at,1.5)
+  elseif k=='pier' then round(put(cols,'CPier',at),at,1.65)
+  else round(put(cols,'Column',at,{sy=.9917}),at,1.5) put(cols,'ColumnTide',at*r) put(cols,'CDrop',at) end
   local mir=box(cols,'MirrorColumn',x-1.5,x+1.5,-34,1.3,z-1.5,z+1.5,'TankWall',{CanCollide=false,CanQuery=false,CanTouch=false,CastShadow=false}) mir.Shape=Enum.PartType.Cylinder mir.Size=Vector3.new(35.3,3,3) mir.CFrame=CFrame.new(x,-16.35,z)*CFrame.Angles(0,0,math.pi/2)+OFF mir.Color=Color3.fromHex(k=='brick' and '5a4338' or '4e5553')
  end task.wait() end
  for _,e in {{108,-124},{132,-268}} do put(cols,'CJacket',CFrame.new(e[1],FL,e[2])*R(e[1])) end
@@ -212,7 +214,7 @@ function M.Build(kitModel)
   put(f,'BVaultEdge',CFrame.new(-141.05,FL,z)) local b=put(f,'BBlind',CFrame.new(-152,FL,z)*R(90)) for _,q in {-1,1} do local p=ghost(b,'PierSolid',0,3.6,0,35.7,0,3.4,true) p.CFrame=CFrame.new(-152,FL,z)*R(90)*CFrame.new(q*10.2,17.85,1.7)+OFF end
   if j%3==2 then task.wait() end
  end
- for _,x in {-120,-96,-72,-48} do put(f,'BFront',CFrame.new(x,FL,-76)) end put(f,'BFrontEdge',CFrame.new(-142,FL,-76))
+ for _,x in {-120,-96,-72,-48} do put(f,'BFront',CFrame.new(x,FL,-76)) end put(f,'BFrontEdge',CFrame.new(-142,FL,-76)) put(f,'BCorner',CFrame.new(-36,FL,-76))
  for x=-144,-48,24 do local b=put(f,'BBlind',CFrame.new(x,FL,-316)) for _,q in {-1,1} do local p=ghost(b,'PierSolid',0,3.6,0,35.7,0,3.4,true) p.CFrame=CFrame.new(x,FL,-316)*CFrame.new(q*10.2,17.85,1.7)+OFF end end
  task.wait()
  ------------------------------------------------ MIDDLE and EAST: concrete arches round the walls, beams under the roof
@@ -241,11 +243,11 @@ function M.Build(kitModel)
  ------------------------------------------------ jobs on the tank floor
  f=folder('08_Jobs')
  for i,e in {{108,-220,40},{132,-172,-60},{60,-196,120}} do
-  local cf=CFrame.new(e[1],FL,e[2])*R(e[3]) put(f,'Crack',cf,{ref={Void='Crack'..i}}) local g=bk(f,'ClampFit',cf*CFrame.new(0,4,0),{mref='Clamp'..i}) for _,p in g:GetChildren() do p.Transparency=1 end
+  local cf=CFrame.new(e[1],FL,e[2])*R(e[3]) put(f,'Split',cf,{name='Crack',ref={Void='Crack'..i}}) local g=bk(f,'ClampFit',cf*CFrame.new(0,4,0),{mref='Clamp'..i}) for _,p in g:GetChildren() do p.Transparency=1 end
   local t=mark(f,'CrackJet'..i,0,0,0) t.CFrame=cf*CFrame.new(0,4,1.62)+OFF
  end
  -- the clamps hang on a rack in the arch between the split pillars; stores beside it
- bk(f,'ClampRack',CFrame.new(150.3,FL,-208)*R(-90),{solid={12.6,6.4,2.4}}) for i=1,3 do bk(f,'ClampHalf',CFrame.new(149.75,FL+6.08,-208)*R(-90)*CFrame.new((i-2)*4.05,0,2.12)*HALF,{mref='ClampSpare'..i,ref='ClampTake'..i}) end
+ bk(f,'ClampRack',CFrame.new(150.3,FL,-208)*R(-90),{solid={15.4,6.4,2.4}}) for i=1,3 do bk(f,'ClampHalf',CFrame.new(149.75,FL+6.08,-208)*R(-90)*CFrame.new((i-2)*5,0,2.12)*HALF,{mref='ClampSpare'..i,ref='ClampTake'..i}) end
  sign(f,'SignClamps',CFrame.new(151.9,11.4,-208)*R(-90),'M',{{text='REPAIR CLAMPS',y=.14,h=.72}}) lamp(CFrame.new(151.9,15.6,-208)*R(-90),'Hall3',34,1.3,true)
  own(f,'StoresShelving',CFrame.new(150.6,FL,-187.6)*R(-90),{solid={5.6,7,2.1}}) own(f,'StoresShelving',CFrame.new(150.6,FL,-181)*R(-90),{solid={5.6,7,2.1}}) own(f,'CableReel',CFrame.new(149.6,FL,-229)*R(-60),{solid={2.5,3.6,4}}) own(f,'HazardCone',CFrame.new(144.6,FL,-214.4)) own(f,'HazardCone',CFrame.new(145.2,FL,-201.2)*R(40)) own(f,'F3StepLadder',CFrame.new(150,FL,-236)*R(-90),{solid={2.4,6,3}})
  -- three sluice gates in the arches of the end wall. They stand open; a gearbox beside each winds it down. The second has lost its wheel
@@ -280,8 +282,11 @@ function M.Build(kitModel)
  bk(f,'TankStair',CFrame.new(-142,FL,-86)*R(180))
  local a,b=Vector3.new(-142,2.3,-86),Vector3.new(-142,20,-62) local cf,len=CFrame.lookAt((a+b)/2,b),(b-a).Magnitude
  for _,e in {{0,-.2,6,.4},{-3.15,3.5,.3,8},{3.15,3.5,.3,8}} do local p=ghost(f,'StairSolid',0,e[3],0,e[4],0,len,true) p.CFrame=cf*CFrame.new(e[1],e[2],0)+OFF end
+ -- the gate at the head of the stairs: two posts that every rail runs into, and a leaf on its pins (Level2Floor turns it)
+ bk(f,'GatePostH',CFrame.new(-145,20,-61.9),{solid={.4,3.9,.4}}) bk(f,'GatePostL',CFrame.new(-139,20,-61.9),{solid={.4,3.9,.4}})
  local gate=Instance.new('Model') gate.Name='StairGate' gate:SetAttribute('Ref','StairGate') gate.Parent=f
- bk(gate,'TankGate',CFrame.new(-142,20,-61.82)) sign(gate,'GateSign',CFrame.new(-142,22.3,-61.95),'M',{{text='TANK FULL',y=.08,h=.84}},{band='DANGER',sx=.66,sy=.95}) ghost(gate,'Block',-145,-139,20,37,-62.1,-61.6,true,'StairGateBlock')
+ bk(gate,'GateLeaf',CFrame.new(-144.7,20,-61.9),{ref='StairGateLeaf'}) sign(gate,'GateSign',CFrame.new(-142,22.45,-61.82),'M',{{text='TANK FULL',y=.08,h=.84}},{band='DANGER',sx=.66,sy=.80}) gate.WorldPivot=CFrame.new(-144.7,20,-61.9)+OFF
+ ghost(f,'Block',-144.8,-139.2,20,37,-62.1,-61.6,true,'StairGateBlock')
  for _,k in {'A','B'} do local x=k=='A' and -84 or 84
   own(f,'DrainStand',CFrame.new(x,18.5,-60),{solid={1.6,4.8,1.4}}) own(f,'StandGauge',CFrame.new(x+1.7,20,-60)) local w=own(f,'DrainWheel',CFrame.new(x,23.36,-60),{name='DrainWheel'}) for _,p in w:GetChildren() do p:SetAttribute('Ref','Drain'..k) p:SetAttribute('SpinAxis','Y') p.CanQuery=true p.Size*=Vector3.new(1.2,1.2,1.2) w.WorldPivot=p.CFrame end
   sign(f,'SignDrain',CFrame.new(x,27.2,SW)*R(180),'M',{{text='DRAIN '..k,y=.12,h=.76}})
@@ -333,7 +338,7 @@ function M.Build(kitModel)
  for x=132,172,8 do if x>133 then box(f,'CeilRib',x-.35,x+.35,15.2,16,-184,-150,'Beam',{CanCollide=false}) end end
  own(f,'DoorFrame4',CFrame.new(128.7,2.3,-160)*R(90))
  for i=1,5 do local x=127+8*i+1
-  own(f,'Container',CFrame.new(x,2.3,-179.6),{solid={3.4,3.4,7.9}}) own(f,'ContainerValve',CFrame.new(x+.2,4.24,-176.0)*R(0)) put(f,'ValveKey',CFrame.new(x+.2,4.86,-175.48),{ref={Red='Cylinder'..i}}) bk(f,'Pigtail',CFrame.new(x-.3,5.2,-175.95),{sy=.84})
+  own(f,'Container',CFrame.new(x,2.3,-179.6),{solid={3.4,3.4,7.9}}) own(f,'ContainerValve',CFrame.new(x+.2,4.24,-176.0)*R(0)) put(f,'ValveKey',CFrame.new(x+.2,4.86,-175.48),{ref={Red='Cylinder'..i}}) bk(f,({'LeadC','LeadA','LeadD','LeadB','LeadE'})[i],CFrame.new(x-.3,5.2,-175.95),{sy=.84})
   bk(f,'PipeDrop',CFrame.new(x+3.2,9.95,-175.95)) sign(f,'CylNo',CFrame.new(x,9.2,-184),'S',{{text=tostring(i),y=.08,h=.84}},{sx=1.1,sy=1.5}) mark(f,'Leak'..i,x,5.4,-175.4)
  end
  for i=0,3 do own(f,'Header',CFrame.new(140.0+9.6*i-.9,9.55,-175.95),{sx=.962}) end
@@ -357,13 +362,13 @@ function M.Build(kitModel)
   local pm=own(f,'F3BigPump',CFrame.new(x,2.3,-311.6),{mref='PumpBody'..i,solid={4.2,4.6,11.4}}) for _,p in pm:GetChildren() do if p.Name~='Solid' then p.Name='Grey' end end
   bk(f,'FlyWheel',CFrame.new(x,4.98,-305.55),{mref='Flywheel'..i})
   own(f,'PipeBlue',CFrame.new(x,10.2,-315.6)*CFrame.Angles(0,0,math.pi/2)*CFrame.new(0,-.6,0),{sx=.62,sy=1.35,sz=1.35,name='PumpRiser'}) own(f,'PipeBlueFlange',CFrame.new(x,8.2,-315.6)*CFrame.Angles(0,0,math.pi/2)*CFrame.new(0,-1.05,0),{sx=.6})
-  own(f,'F3ControlCab',CFrame.new(x+5.4,2.3,-303.4),{solid={3.3,7.2,1.8}}) bk(f,'StartBox',CFrame.new(x+5.4,6,-302.5)) bk(f,'StartKnob',CFrame.new(x+5.4,6.25,-302.0),{ref='Pump'..i})
-  sign(f,'PumpNo',CFrame.new(x+5.4,8.35,-302.5),'S',{{text=tostring(i),y=.06,h=.88}},{sx=.8,sy=.95})
+  own(f,'F3ControlCab',CFrame.new(x+5.4,2.3,-303.4),{solid={3.3,7.2,1.8}}) bk(f,'StartStand',CFrame.new(x+8,2.3,-302.6),{solid={1.1,6.6,.8}}) bk(f,'StartKnob',CFrame.new(x+8,6.25,-302.1),{ref='Pump'..i})
+  sign(f,'PumpNo',CFrame.new(x+8,8.3,-302.41),'S',{{text=tostring(i),y=.04,h=.92}},{sx=.72,sy=.96,bare=true})
  end
  for i=0,13 do bk(f,'BigMain',CFrame.new(-39+6*i,14.6,-315.6),{sx=.5,sy=.42,sz=.42,name='MainPipe'}) if i%3==1 then rod(f,'MainRod',-39+6*i,15.6,18,-315.6,.09,'Galv') end end
  for _,x in {-20,20} do box(f,'CraneBeam',x-.4,x+.4,16.8,18,-321,-269.2,'Dark',{CanCollide=false}) end own(f,'F4Hoist',CFrame.new(20,8.8,-290)*R(90)) 
  local card,face=sign(f,'PumpCard',CFrame.new(-10,7.4,-269.2)*R(180),'M',{{text='START ORDER',y=.04,h=.3},{name='Order',text='1  2  3  4',y=.38,h=.56}},{band='NOTICE',sx=1.05,sy=2}) face:SetAttribute('Ref','PumpCard') face.CanQuery=true
- own(f,'F3MCC',CFrame.new(-40.6,2.3,-300)*R(90),{solid={14,8.4,2.4}}) own(f,'F3MCC',CFrame.new(40.6,2.3,-300)*R(-90),{solid={14,8.4,2.4}}) own(f,'MotorOnStand',CFrame.new(38,2.3,-284)*R(-90),{solid={3,4,1.8}}) own(f,'LiftingTrolley',CFrame.new(-37.6,2.3,-284)*R(90),{solid={6,3,3.4}}) own(f,'ToolShadowBoard',CFrame.new(41.78,6.2,-276)*R(-90)) own(f,'Bench',CFrame.new(26,2.3,-270.15)*R(180),{solid={5,1.6,1.5}}) own(f,'Bench',CFrame.new(-41.05,2.3,-274)*R(90),{solid={5,1.6,1.5}}) own(f,'Extinguisher',CFrame.new(7.4,4.7,-269.52)*R(180)) own(f,'WallTelephone',CFrame.new(12,5.6,-269.56)*R(180)) own(f,'StoresShelving',CFrame.new(34,2.3,-270.4)*R(180),{solid={5.6,7,2.1}})
+ own(f,'F3MCC',CFrame.new(-40.6,2.3,-300)*R(90),{solid={14,8.4,2.4}}) own(f,'F3MCC',CFrame.new(40.6,2.3,-300)*R(-90),{solid={14,8.4,2.4}}) own(f,'MotorOnStand',CFrame.new(38,2.3,-284)*R(-90),{solid={3,4,1.8}}) bk(f,'Gantry',CFrame.new(-39.2,2.3,-283.5)*R(90)) for _,q in {-1,1} do ghost(f,'GantryLeg',-41.1,-37.3,2.3,9.4,-283.5+q*3.05-.25,-283.5+q*3.05+.25,true) end own(f,'ToolShadowBoard',CFrame.new(41.78,6.2,-276)*R(-90)) own(f,'Bench',CFrame.new(26,2.3,-270.15)*R(180),{solid={5,1.6,1.5}}) own(f,'Bench',CFrame.new(-41.05,2.3,-274)*R(90),{solid={5,1.6,1.5}}) own(f,'Extinguisher',CFrame.new(7.4,4.7,-269.52)*R(180)) own(f,'WallTelephone',CFrame.new(12,5.6,-269.56)*R(180)) own(f,'StoresShelving',CFrame.new(34,2.3,-270.4)*R(180),{solid={5.6,7,2.1}})
  for i=0,3 do own(f,'F3TrenchGrate',CFrame.new(-28.5+19*i,2.31,-297.6)*R(90)) end
  -- the bench where the samples are tested
  own(f,'F3LabBench',CFrame.new(-24,2.3,-270.75)*R(180),{solid={8,3.4,2.8}}) local tst=own(f,'F3Turbidimeter',CFrame.new(-24,5.52,-271.3)*R(180)) for _,p in tst:GetChildren() do p:SetAttribute('Ref','Tester') p.CanQuery=true break end

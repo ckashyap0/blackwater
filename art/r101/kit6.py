@@ -55,10 +55,37 @@ def octa(i,k,ap,y0,y1,rows,ap1=None):
     for r in range(rows):
         for j in range(8): F.append((r*8+j,r*8+(j+1)%8,(r+1)*8+(j+1)%8,(r+1)*8+j))
     F.append(tuple(range(8))[::-1]); F.append(tuple(rows*8+j for j in range(8))); i._add(k,V,F)
+def octaloft(i,k,P):    # one closed skin through (apothem, y) pairs: no slab floats over the next
+    V=[];F=[]
+    for ap,y in P:
+        q=ap/cos(pi/8)
+        for j in range(8): a=pi/8+j*pi/4; V.append((q*sin(a),y,q*cos(a)))
+    for r in range(len(P)-1):
+        for j in range(8): F.append((r*8+j,r*8+(j+1)%8,(r+1)*8+(j+1)%8,(r+1)*8+j))
+    F.append(tuple(range(8))[::-1]); F.append(tuple((len(P)-1)*8+j for j in range(8))); i._add(k,V,F)
+def ngon(i,k,n,ap,y0,y1,rows):    # n flat sides, one facing each axis
+    q=ap/cos(pi/n); V=[(q*sin(pi/n+j*2*pi/n),y0+(y1-y0)*r/rows,q*cos(pi/n+j*2*pi/n)) for r in range(rows+1) for j in range(n)]
+    i._add(k,V,[(r*n+j,r*n+(j+1)%n,(r+1)*n+(j+1)%n,(r+1)*n+j) for r in range(rows) for j in range(n)])
+def mould(cx,cy,r,a0,a1,k=5): return [(cx+r*cos(math.radians(a0+(a1-a0)*q/k)),cy+r*sin(math.radians(a0+(a1-a0)*q/k))) for q in range(k+1)]
 @item
-def BPier(i):
-    octa(i,'Stone',2.55,0,1.5,2); octa(i,'Stone',2.55,1.5,1.85,1,2.15); octa(i,'Brick',2.08,1.8,15.3,9)
-    octa(i,'Stone',2.2,15.2,15.6,1,2.5); octa(i,'Stone',2.5,15.6,16.2,1); octa(i,'Stone',2.5,16.2,16.45,1,2.75); octa(i,'Stone',2.75,16.45,SP+.03,1)
+def BPier(i):         # round again (Ryan, Dec 30): sixteen courses-wide brick drum on a turned stone base, under a turned stone head
+    i.lathe('Stone',[(0,0),(2.62,0),(2.62,.7)]+mould(2.42,.9,.2,0,90)+mould(2.42,1.3,.2,-90,90,7)+[(2.3,1.52),(2.14,1.75),(2.0,1.78)],32)
+    ngon(i,'Brick',16,2.08,1.7,15.45,9)
+    i.lathe('Stone',[(2.0,15.05),(2.14,15.05)]+mould(2.14,15.2,.15,-90,90,6)+[(2.2,15.42),(2.28,15.7),(2.5,15.98),(2.72,16.12)]+[(2.78,16.16),(2.78,16.95),(2.72,SP+.03),(0,SP+.03)],32)
+@item
+def BCorner(i):       # where two arcades meet at an outside corner: one solid brick pier up to the roof, banded like the walls
+    i.box('Brick',-1.57,1.57,SP,H,-1.57,1.57,bev=0)
+    for y0,y1,e in((30.6,31.3,2.02),(34.9,H,2.24)): i.box('Stone',-e,e,y0,y1,-e,e,bev=.1)
+@item
+def Split(i):         # the crack in a round pillar (r 1.5), front +z: 2.6 high, so a repair clamp covers all of it (y 2.55 to 5.45)
+    r=random.Random(12)
+    def run(a,y,da,dy,n,w):
+        P=[]
+        for q in range(n+1): P.append((a,y,w*(1-abs(2*q/n-1)**2)+.008)); a+=da+r.uniform(-.07,.07); y+=dy+r.uniform(-.05,.05)
+        V=[]
+        for a_,y_,w_ in P: V+=[(1.555*sin(a_-w_),y_,1.555*cos(a_-w_)),(1.555*sin(a_+w_),y_+.03,1.555*cos(a_+w_))]
+        i._add('Void',V,[(2*q,2*q+1,2*q+3,2*q+2) for q in range(n)]); return P
+    P=run(-.24,2.78,.05,.245,10,.075); run(*P[4][:2],.09,.07,5,.036); run(*P[6][:2],-.1,.09,5,.034); run(*P[2][:2],-.08,-.03,4,.028)
 @item
 def BArcade(i):       # pier to pier, along x, 3 thick
     archwall(i,-12,12,9.9,SP,8.0,TOPW,-1.5,1.5,SP,ny=5)
@@ -126,15 +153,14 @@ def BBlind(i):        # against a wall, z 0 = the wall
     i._add('Back',V,[(r*9+u,r*9+u+1,(r+1)*9+u+1,(r+1)*9+u) for r in range(13) for u in range(8)]); i.box('Stone',-12,12,TOPW-.5,TOPW+.15,3.4,3.85,bev=.08)
     for s in(-1,1): i.box('Stone',min(s*8.25,s*12),max(s*8.25,s*12),0,1.7,.05,3.75,bev=.12); i.box('Stone',min(s*8.2,s*12),max(s*8.2,s*12),12.9,13.6,.05,3.7,bev=.1)
 @item
-def CPier(i):         # square concrete pier with a flared head
-    V=[];F=[]; pr=[(1.95,0),(1.95,1.0),(1.65,1.3)]+[(1.65,1.3+q*2.2) for q in range(1,12)]+[(1.7,26.5),(2.6,29.8),(4.6,33.4),(4.6,34.3),(6.0,34.3),(6.0,H)]
-    for r,y in pr:
-        c=min(.28,r*.2); 
-        for sx,sz,o in((1,1,0),(1,1,1),(1,-1,0),(1,-1,1),(-1,-1,0),(-1,-1,1),(-1,1,0),(-1,1,1)):
-            first={(1,1):((r-c,r),(r,r-c)),(1,-1):((r,-(r-c)),(r-c,-r)),(-1,-1):((-(r-c),-r),(-r,-(r-c))),(-1,1):((-r,r-c),(-(r-c),r))}[(sx,sz)][o]; V.append((first[0],y,first[1]))
-    for a in range(len(pr)-1):
-        for j in range(8): F.append((a*8+j,a*8+(j+1)%8,(a+1)*8+(j+1)%8,(a+1)*8+j))
-    i._add('Conc',V,F)
+def CPier(i):         # round concrete pier that opens like a mushroom under a square drop panel
+    i.lathe('Conc',[(0,0),(2.05,0),(2.05,.95)]+mould(1.9,1.0,.15,0,80,4)+[(1.72,1.35),(1.65,1.5)]+[(1.65,1.5+q*2.2) for q in range(1,12)]+[(1.72,27.0),(1.95,28.6),(2.45,30.4),(3.3,32.3),(4.3,33.8),(4.6,34.2),(4.6,34.4),(0,34.4)],32); i.box('Conc',-6,6,34.4,H,-6,6,bev=.12)
+@item
+def NPier(i):         # the middle hall: a plain round shaft, three shutter bands, a stepped round head under a square slab
+    P=[(0,0),(1.95,0),(1.95,.55)]+mould(1.8,.6,.15,0,80,4)+[(1.56,.95),(1.5,1.05)]
+    for y in(8.6,17.2,25.8): P+=[(1.5,y-.16),(1.44,y-.12),(1.44,y+.12),(1.5,y+.16)]
+    P+=[(1.5,31.6),(1.62,31.7),(1.62,32.1),(1.9,32.5),(2.35,32.9),(2.35,33.4),(2.7,33.8),(2.7,34.3),(0,34.3)]
+    i.lathe('Conc',P,32); i.box('Conc',-3.1,3.1,34.3,H,-3.1,3.1,bev=.12)
 @item
 def CDrop(i):         # the same flared head for the round pillars (r 1.5)
     i.lathe('Conc',[(1.5,26.5),(1.62,27.6),(2.2,30.2),(3.4,32.8),(4.4,34.2),(4.4,34.4)],32); i.box('Conc',-6,6,34.4,H,-6,6,bev=.12)
