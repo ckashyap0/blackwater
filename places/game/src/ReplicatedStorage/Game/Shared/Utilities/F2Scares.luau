@@ -1,0 +1,184 @@
+--!nonstrict
+-- THE SET PIECES OF FLOOR 2 (R104, from Ryan's list: pillar hop, corkscrew, arch ricochet, life ring, giant shadow, under the grating, lamps bursting,
+-- the wheel). Each one is a PATH: points on real surfaces with the way out of the surface, and how he gets to the next (crawl, leap, wait).
+-- Utilities.MartyF2Client runs him along it with the same crawl as everywhere else, so his hands never slide; the server says when (Floors.F2Cues).
+--   Scares.Build(id, param, level)   -> path (level = the water, in-game height)
+--   Scares.At(path, t)               -> position, out-of-surface, heading, kind ('crawl' | 'leap' | 'wait'), studs covered, index, done
+-- Heights and places are in-game ones (the lift's floor is 20). The numbers are the floor's own: art/r101 Floor2Builder.
+local M = {}
+local V = Vector3.new
+local UP, DOWN, SOUTH, NORTH = V(0, 1, 0), V(0, -1, 0), V(0, 0, -1), V(0, 0, 1)
+
+-- p: first point. Then each step: {to, normal, speed} | {to, normal, speed, leap = height, out = direction} | {wait = seconds}
+local function path(first, steps)
+	local out = { len = 0, seg = {}, dist = 0 }
+	local at, n = first[1], first[2]
+	local look = nil
+	for i, s in steps do
+		local e
+		if s.wait then
+			e = { kind = "wait", a = at, b = at, na = n, nb = n, dur = s.wait, look = s.look, tag = s.tag }
+		else
+			local d = (s[1] - at).Magnitude
+			e = { kind = s.leap and "leap" or "crawl", a = at, b = s[1], na = n, nb = s[2], dur = math.max(d / s[3], 0.02), leap = s.leap, out = s.out or UP, d = s.leap and 0 or d, tag = s.tag }
+			at, n = s[1], s[2]
+		end
+		e.t0, e.i = out.len, i
+		e.s0 = out.dist
+		out.len += e.dur
+		out.dist += e.d or 0
+		table.insert(out.seg, e)
+	end
+	-- a wait looks the way he was going, unless it says otherwise
+	for i, e in out.seg do
+		if e.kind == "wait" and not e.look then
+			local w = out.seg[i - 1] or out.seg[i + 1]
+			look = w and (w.b - w.a) or NORTH
+			e.look = look.Magnitude > 0.01 and look.Unit or NORTH
+		end
+	end
+	return out
+end
+function M.At(P, t)
+	local seg = P.seg
+	local e = seg[#seg]
+	for _, s in seg do
+		if t < s.t0 + s.dur then
+			e = s
+			break
+		end
+	end
+	local u = math.clamp((t - e.t0) / e.dur, 0, 1)
+	local p, look = e.a:Lerp(e.b, u), e.look or (e.b - e.a)
+	local n = e.na:Lerp(e.nb, e.kind == "leap" and u or math.clamp((u - 0.75) / 0.25, 0, 1))
+	n = n.Magnitude > 0.05 and n.Unit or e.nb
+	if e.kind == "leap" then
+		p += e.out * (4 * e.leap * u * (1 - u))
+		look += e.out * (4 * e.leap * (1 - 2 * u))
+	end
+	return p, n, look, e.kind, P.dist > 0 and e.s0 + (e.d or 0) * u or 0, e.i, t >= P.len, e
+end
+
+local B = {}
+-- off the ceiling, down the gallery's wall, the ring comes off its hook, and over the rail with it
+function B.Ring(a, level)
+	local x = a.X
+	local s = x > 0 and 1 or -1
+	return path({ V(x + s * 11, 37.8, -61), DOWN }, {
+		{ V(x + s * 2, 37.8, -53.6), DOWN, 24 },
+		{ V(x + s * 0.4, 35.5, -52.2), SOUTH, 20 },
+		{ V(x, 27.4, -52.2), SOUTH, 26 },
+		{ wait = 0.45, tag = "snatch" },
+		{ V(x - s * 3, level - 1, -76), UP, 36, leap = 5.5, tag = "over" },
+	})
+end
+-- pillar to pillar beside the gallery, ahead of you and level with your eyes
+function B.Hop(a, level)
+	local dir = a.Y
+	local c = math.floor((a.X + 12) / 24 + 0.5) * 24 - 12 -- the pillar beside you
+	local steps = { { V(c, 25, -74.4), NORTH, 16 } }
+	for i = 1, 5 do
+		local x = c + dir * 24 * i
+		if math.abs(x) > 134 then
+			break
+		end
+		table.insert(steps, { wait = 0.24, tag = "cling", look = V(dir, 0.15, 0) })
+		table.insert(steps, { V(x, 25 + (i % 2) * 1.5, -74.4), NORTH, 48, leap = 3, out = NORTH, tag = "hop" })
+	end
+	table.insert(steps, { wait = 0.5, tag = "cling", look = V(-dir, 0.1, 0) })
+	table.insert(steps, { V(steps[#steps - 1][1].X, level - 1, -90), UP, 34, leap = 4, tag = "over" })
+	return path({ V(c, 29, -74.4), NORTH }, steps)
+end
+function B.Cork(a, _, me)
+	local steps, first = {}, nil
+	for i = 0, 40 do
+		local w = i / 40 * math.pi * 2 * 2.75
+		local n = V(math.cos(w), 0, math.sin(w))
+		local p = V(a.X, 28.5 - 24 * (i / 40), a.Z) + n * 1.62
+		if first then
+			table.insert(steps, { p, n, 34 })
+		else
+			first = { p, n }
+		end
+	end
+	-- away between the pillars, across your view, into a pool
+	local side = a.X - me.X
+	local go = math.abs(a.Z - me.Z) > math.abs(side) and V(1, 0, 0) or V(0, 0, -1)
+	if go.X ~= 0 and (a.X > 60 or a.X > -72 and a.X < 0) then
+		go = -go
+	elseif go.Z ~= 0 and a.Z < -220 then
+		go = -go
+	end
+	local across = V(go.Z, 0, -go.X)
+	if across:Dot(me - a) < 0 then
+		across = -across
+	end
+	local floor = V(a.X, 2.35, a.Z)
+	table.insert(steps, { floor + across * 5 + go * 3, UP, 30, leap = 1, tag = "land" })
+	table.insert(steps, { floor + across * 5 + go * 34, UP, 34 })
+	table.insert(steps, { V(floor.X, -4, floor.Z) + go * 52 + across * 12, UP, 34, leap = 3.5, tag = "over" })
+	return path(first, steps)
+end
+-- between a light and the wall: what you see is his shadow, taller than the arches
+function B.Shadow(a)
+	local x = a.X
+	return path({ V(x + 52, 2.35, -297), UP }, {
+		{ V(x + 26, 2.35, -297), UP, 32 },
+		{ V(x + 9, 2.35, -297), UP, 30, leap = 6 },
+		{ wait = 0.5, tag = "rear" },
+		{ V(x - 14, 2.35, -297), UP, 34, leap = 7 },
+		{ V(x - 46, 2.35, -297), UP, 36 },
+	})
+end
+-- pier to pier along the end wall, then over your head into the dark
+function B.Arches(a, _, me)
+	local dir = a.Y
+	local last = math.floor(a.X / 24 + 0.5) * 24 - dir * 12
+	local z = -312.35
+	local steps, x = {}, last - dir * 96
+	local first = { V(x - dir * 6, 24, z), NORTH }
+	table.insert(steps, { V(x, 24, z), NORTH, 24 })
+	for i = 1, 4 do
+		table.insert(steps, { wait = 0.13, tag = "cling", look = V(dir, 0.1, 0) })
+		table.insert(steps, { V(x + dir * 24 * i, 24 - i * 2, z), NORTH, 46, leap = 4, out = NORTH, tag = "hop" })
+	end
+	table.insert(steps, { wait = 0.4, tag = "stare", look = V(dir, -0.25, 0) })
+	table.insert(steps, { V(me.X - dir * 6, -4, math.min(me.Z + 34, -270)), UP, 40, leap = 9, tag = "over" })
+	return path(first, steps)
+end
+-- under the open grating (its underside is at 19.4), upside down, in time with you
+function B.Under(a, level)
+	local x, y = math.clamp(a.X - 14, -118, -96), 18.5
+	return path({ V(x, y, -57), DOWN }, {
+		{ V(-52, y, -57), DOWN, 16.5 },
+		{ wait = 0.45, tag = "stare" },
+		{ V(-22, y, -57), DOWN, 21 },
+		{ V(-16, level - 2, -68), UP, 26, leap = 1, tag = "over" },
+	})
+end
+-- along the gallery's wall at you, over the lamps
+function B.Lamps(_, level)
+	return path({ V(147, 32, -52.2), SOUTH }, {
+		{ V(48, 32, -52.2), SOUTH, 36 },
+		{ wait = 0.35, tag = "stare" },
+		{ V(26, level - 1, -84), UP, 40, leap = 6, tag = "over" },
+	})
+end
+-- over the water, straight at you, up to the rail; then gone over the roof of the tank
+function B.Wheel(a, level)
+	local x = a.X
+	return path({ V(x + 1, level + 0.1, -214), UP }, {
+		{ V(x + 1, level + 0.1, -72), UP, 52, tag = "charge" },
+		{ V(x + (x > 0 and -6.5 or 6.5), math.max(level + 3, 21.6), -62.9), SOUTH, 34, leap = 1, tag = "rail" },
+		{ wait = 1.15, tag = "stare", look = UP },
+		{ V(x + (x > 0 and 20 or -20), 33, -86), DOWN, 38, leap = 2, tag = "over" },
+	})
+end
+-- which things does it break or take, and where the light stands
+M.Ring = 27.4
+function M.Build(id, param, level, me)
+	local f = B[id]
+	return f and f(param, level, me) or nil
+end
+M.List = B
+return M

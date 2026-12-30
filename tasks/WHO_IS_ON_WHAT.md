@@ -77,4 +77,4 @@ Format: `area | who (person / agent and PC) | since | what | status`
 - R100 (Dec 29, Ryan): lobby white lines out, new yard outside the windows. See Ryan_Dec29_R98_lobby_art.md
 - R101 (Dec 29, Ryan): Floor 2 rebuilt from zero on Ryan's order (owner). Replaces the PAUSED Floor 2 claim: old `Level2` and `Level2_R50` are in `ServerStorage.BackupR101`, old scripts too. Floor 1 is NOT touched (Ryan has his own idea for it). Notes: tasks/Ryan_Dec29_R101_floor2.md
 - R102-R103 (Dec 29, Ryan): done - Floor 2 real water, flood ending, drowning, swimming, Marty movement. tasks/Ryan_Dec29_R102_water_flood_drown.md
-- R104 (Dec 29, Ryan): IN PROGRESS - Floor 2: real hunts, scares, new jobs, reservoir art pass (Ryan asked). Files: Level2Floor, MartyF2, MartyF2Client, Config.Level2, ClearwellController, Floor2Builder
+- R104 (Dec 29, Ryan): done - Floor 2 hunts, 8 set pieces, cracks, breakers, samples, reservoir art. tasks/Ryan_Dec29_R104_floor2_hunts.md

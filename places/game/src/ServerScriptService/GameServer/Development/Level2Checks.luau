@@ -38,7 +38,7 @@ function Checks.Run()
 	test("Level 2 template: anchors, refs and coin spots", function()
 		Contract.ValidateTemplate(template)
 		assert(require(root.Data.ElevatorPolicy).ValidateMap(template))
-		for _, n in { "Intercom", "DrainA", "DrainB", "Pillar1", "Pillar2", "Pillar3", "Pillar4", "Cylinder1", "Cylinder5", "ChlorLever", "Pump1", "Pump4", "InletMouth2", "PumpCard", "OutletA", "OutletB", "FloodWheel", "FloodDoor", "DrownCheckpoint", "GalleryCheckpoint", "InletMouth", "Clearwell", "ClearwellSurface", "ShowerSpot", "Shower" } do
+		for _, n in { "Intercom", "DrainA", "DrainB", "Pillar1", "Pillar2", "Pillar3", "Pillar4", "Cylinder1", "Cylinder5", "ChlorLever", "Pump1", "Pump4", "InletMouth2", "PumpCard", "OutletA", "OutletB", "FloodWheel", "FloodDoor", "DrownCheckpoint", "GalleryCheckpoint", "InletMouth", "Clearwell", "ClearwellSurface", "ShowerSpot", "Shower", "Crack1", "Crack2", "Crack3", "Clamp1", "Clamp3", "Breaker1", "Breaker2", "Breaker3", "BreakerLever3", "Sample1", "Sample2", "Sample3", "SampleBottles3", "Tester", "TesterBottles" } do
 			assert(Refs.Find(template, n), "missing " .. n)
 		end
 		assert(#template.CoinSpots:GetChildren() >= 20, "coin spots")
@@ -61,8 +61,13 @@ function Checks.Run()
 			f:_Step(0.02)
 			assert(Refs.Find(f.Model, "StairGateBlock").CanCollide == false)
 			for i = 1, 4 do assert(go("BW2Pillar" .. i)) assert(not go("BW2Pillar" .. i), "one pillar counts once") end
+			for i = 3, 1, -1 do assert(f._stage == "Cracks" and go("BW2Crack" .. i) and not go("BW2Crack" .. i), "one clamp each") end
 			assert(f._stage == "Chlorine" and not go("BW2ChlorLever"), "leak first")
-			assert(go("BW2Cylinder" .. f._leak) and go("BW2ChlorLever") and f._stage == "Pumps")
+			assert(go("BW2Cylinder" .. f._leak) and go("BW2ChlorLever"))
+			for i = 1, 3 do assert(f._stage == "Breakers" and go("BW2Breaker" .. i)) end
+			assert(f._stage == "Samples" and not go("BW2Tester"), "three samples first")
+			for i = 1, 3 do assert(go("BW2Sample" .. i) and f._stage == "Samples") end
+			assert(go("BW2Tester") and f._stage == "Pumps")
 			assert(go("BW2Pump" .. f._order[2]) and f._pumps == 0, "a wrong pump starts nothing")
 			for i = 1, Config.Pumps do assert(go("BW2Pump" .. f._order[i])) assert(f._pumps == i) end
 			assert(f._stage == "Climb")
@@ -92,17 +97,69 @@ function Checks.Run()
 		assert(W.At(floor, tank, Vector3.new(0, 23, -40), 130) > 22 and W.At(floor, tank, Vector3.new(0, 23, -10), 130) < 20.8)
 		floor:Destroy() tank:Destroy()
 	end)
-	test("Level 2 Marty: walks the pans, stays away until allowed", function()
+	test("Level 2 Marty: comes closer pool by pool, catches a walker, loses a runner, leaves", function()
 		fixture(function(f)
 			local m = f._marty
-			m:Step(1)
-			assert(m.mode == "Away")
-			m.allowed, m.walked = true, 100
-			for _ = 1, 900 do
-				m:Step(0.1)
-				assert(math.abs(m.pos.X) <= 120.1 and m.pos.Z <= -87.9 and m.pos.Z >= -280.1, "left the tank")
-				assert(math.abs((m.pos.X + 12) % 24 - 12) < 0.1 or math.abs((m.pos.Z + 100) % 24 - 12) < 0.1, "off the pans")
+			local at, v = Vector3.new(0, 5, -220), 0
+			local root = { Position = at, CFrame = CFrame.new(at), AssemblyLinearVelocity = Vector3.zero }
+			local who = { p = { GetAttribute = function() return nil end }, root = root, pos = at }
+			m._Prey = function() who.pos = Vector3.new(root.Position.X, 2.3, root.Position.Z) return { who } end
+			local caught = false
+			m.Kill = function() caught = true m:_End() end
+			local function run(speed)
+				root.Position = at
+				caught = false
+				m.allowed = true
+				m:StartHunt()
+				local last, x = math.huge, 0
+				for _ = 1, 1100 do
+					m:Step(0.02)
+					if m.mode == "Mole" and m.popAt then
+						local d = (m.popAt - Vector3.new(root.Position.X, 2.3, root.Position.Z)).Magnitude
+						assert(d > 23, "never under you")
+						last = d
+					elseif m.mode == "Hunt" then
+						x += 0.02
+						local s = type(speed) == "function" and speed(x) or speed
+						local away = root.Position - m.pos
+						away = Vector3.new(away.X, 0, away.Z).Unit
+						local q = root.Position + away * s * 0.02
+						root.Position = Vector3.new(math.clamp(q.X, -30, 30), 5, q.Z) -- (one lane; its ends are far enough for this)
+						assert(math.abs(m.pos.X) <= 150 and m.pos.Y >= 2.2, "left the tank")
+					elseif m.mode == "Away" then
+						break
+					end
+				end
+				assert(last < 45, "the last pool is close")
+				return caught
 			end
+			assert(run(0), "standing still gets you caught")
+			assert(run(9), "strolling gets you caught")
+			assert(not run(function(x) return x < 5 and 18 or 12 end), "running gets you away")
+			assert(m.mode == "Away", "he leaves")
+			m.scareUntil, m.quietUntil = 0, 0
+			assert(m:Scare("Ring", Vector3.zero, 3) and not m:Scare("Hop", Vector3.zero, 3), "one at a time")
+		end)
+	end)
+	test("Level 2 set pieces: every path stays in the tank, and ends", function()
+		local S = require(game.ReplicatedStorage.Game.Shared.Utilities.F2Scares)
+		local at = { Ring = Vector3.new(46, 0, 0), Hop = Vector3.new(-40, 1, 0), Cork = Vector3.new(-60, 0, -148), Shadow = Vector3.new(96, 0, 0), Arches = Vector3.new(110, 1, 0), Under = Vector3.new(-100, 0, 0), Lamps = Vector3.zero, Wheel = Vector3.new(22, 0, 0) }
+		for id in require(root.Floors.F2Cues).Cues do
+			local P = S.Build(id, at[id], 16, Vector3.new(-30, 5, -120))
+			assert(P and P.len > 1.5 and P.len < 7.5, id .. " " .. tostring(P and P.len))
+			local last = nil
+			for t = 0, P.len, 0.02 do
+				local p, n, look = S.At(P, t)
+				assert(math.abs(p.X) < 152 and p.Z < -51 and p.Z > -316 and p.Y < 38.5 and p.Y > -9, id .. " " .. tostring(p))
+				assert(math.abs(n.Magnitude - 1) < 0.01 and look == look, id)
+				assert(not last or (p - last).Magnitude < 2.2, id .. " jumps")
+				last = p
+			end
+		end
+	end)
+	test("Level 2 Marty: the last walk", function()
+		fixture(function(f)
+			local m = f._marty
 			m:Rise()
 			m:Step(0.05)
 			assert(m.mode == "Rise", "he waits in the water")

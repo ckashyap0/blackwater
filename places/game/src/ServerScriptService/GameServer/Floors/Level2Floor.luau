@@ -2,8 +2,11 @@
 -- LEVEL 2: THE CLEARWELL (R101, Ryan 2026-12-29). One stage machine, same shape as Level3Floor.
 --   Arrival   a clean corridor and a ringing intercom. Control tells you the rule
 --   Drain     two drain valves on the gallery; somebody walks past in the water under you
---   Pillars   four lamp switches on the tank floor, any order, in the dark. He walks the reflection (Floors.MartyF2)
+--   Pillars   four lamp switches on the tank floor, any order, in the dark. From here he hunts you (Floors.MartyF2, F2Cues)
+--   Cracks    three pillars have split: fit a clamp round each
 --   Chlorine  one of five cylinders leaks (listen, look for the vapour): shut it, pull the lever. The lights go out
+--   Breakers  three of them, in the arches of the end wall
+--   Samples   water from three pools, any order, then the test bench in the pump hall
 --   Pumps     four pumps in the order on the card. A wrong one only coughs: nothing is lost
 --   Climb     the tank fills. Water over your chest carries you back up to the gallery, nobody is hurt
 --   Outlet    two big wheels, held at the same time by two players (alone: one after the other)
@@ -19,6 +22,7 @@ local RisingWater = require(script.Parent.RisingWater)
 local PushBack = require(script.Parent.PushBack)
 local StepHold = require(script.Parent.StepHold)
 local MartyF2 = require(script.Parent.MartyF2)
+local Cues = require(script.Parent.F2Cues)
 local Water = require(Shared.Utilities.ClearwellWater)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -45,6 +49,13 @@ function Floor.new(model, number)
 		_pillars = {},
 		_pillarCount = 0,
 		_pumps = 0,
+		_cracks = {},
+		_crackCount = 0,
+		_breakers = {},
+		_breakerCount = 0,
+		_samples = {},
+		_sampleCount = 0,
+		Off = Vector3.zero,
 		_outlets = {},
 		_washed = setmetatable({}, { __mode = "k" }),
 		_air = setmetatable({}, { __mode = "k" }),
@@ -98,7 +109,7 @@ function Floor:_SetStage(stage)
 	self.Model:SetAttribute("Stage", stage)
 	self.Model:SetAttribute("StageAt", self:_Now())
 	if self._marty then
-		self._marty.allowed = stage == "Pillars" or stage == "Chlorine" or stage == "Pumps"
+		self._marty.allowed = stage == "Pillars" or stage == "Cracks" or stage == "Chlorine" or stage == "Breakers" or stage == "Samples"
 	end
 	if stage == "Pillars" then
 		self:_Beat("DrainStart")
@@ -199,6 +210,20 @@ function Floor:_Publish()
 				table.insert(targets, "Pillar" .. i)
 			end
 		end
+	elseif st == "Cracks" or st == "Breakers" or st == "Samples" and self._sampleCount < Config.Samples then
+		local name, done = "Crack", self._cracks
+		if st == "Breakers" then
+			name, done = "Breaker", self._breakers
+		elseif st == "Samples" then
+			name, done = "Sample", self._samples
+		end
+		for i = 1, 3 do
+			if not done[i] then
+				table.insert(targets, name .. i)
+			end
+		end
+	elseif st == "Samples" then
+		targets = { "Tester" }
 	elseif st == "Chlorine" then
 		if self._leakShut then
 			targets = { "ChlorLever" }
@@ -243,6 +268,12 @@ function Floor:_Publish()
 		for i = 1, 4 do
 			enable("BW2Pillar" .. i, live and st == "Pillars" and self._gateOpen == true and not self._pillars[i])
 		end
+		for i = 1, 3 do
+			enable("BW2Crack" .. i, live and st == "Cracks" and not self._cracks[i])
+			enable("BW2Breaker" .. i, live and st == "Breakers" and not self._breakers[i])
+			enable("BW2Sample" .. i, live and st == "Samples" and not self._samples[i])
+		end
+		enable("BW2Tester", live and st == "Samples" and self._sampleCount >= Config.Samples)
 		for i = 1, Config.Cylinders do
 			enable("BW2Cylinder" .. i, live and st == "Chlorine" and not self._leakShut and not self._tried[i])
 		end
@@ -263,6 +294,15 @@ function Floor:_Publish()
 	m:SetAttribute("TaskActive", live or self._state == "Completed")
 	m:SetAttribute("TaskRevision", (m:GetAttribute("TaskRevision") or 0) + 1)
 end
+-- a prop that is there from the start and only shows once its job is done
+function Floor:_Shown(ref, on)
+	local m = Ref(self.Model, ref)
+	for _, d in m and m:GetDescendants() or {} do
+		if d:IsA("BasePart") and d.Name ~= "Solid" then
+			d.Transparency = on and (d.Name == "Glass" and 0.45 or 0) or 1
+		end
+	end
+end
 function Floor:_Running(i)
 	local at = table.find(self._order, i)
 	return at ~= nil and at <= self._pumps
@@ -274,6 +314,11 @@ function Floor:Prepare(context)
 	local m, H = self.Model, Config.Hold
 	m:SetAttribute("Stage", "Arrival")
 	m:SetAttribute("Pillars", 0)
+	local dock = Refs.Get(m, "ElevatorDock")
+	self.Off = dock.Position - Vector3.new(0, 20, -8)
+	for _, name in { "TesterBottles", "Clamp1", "Clamp2", "Clamp3" } do
+		self:_Shown(name, false)
+	end
 	self._leak = self._rng:NextInteger(1, Config.Cylinders)
 	self._tried = {}
 	m:SetAttribute("Leak", self._leak)
@@ -396,6 +441,9 @@ function Floor:Prepare(context)
 			m:SetAttribute("Hall" .. i .. "At", self:_Now())
 			m:SetAttribute("Pillars", self._pillarCount)
 			self:_Swing("PillarLever" .. i, 0, -120, 0.2)
+			if self._pillarCount == 2 or self._pillarCount == 4 then
+				self._marty:WantHunt()
+			end
 			if self._pillarCount >= 4 then
 				self:_Next()
 			else
@@ -404,6 +452,46 @@ function Floor:Prepare(context)
 			return true, "On"
 		end)
 	end
+	-- three jobs of three (R104): each counts once, in any order
+	local function three(stage, name, label, seconds, list, count, hunt, landed)
+		for i = 1, 3 do
+			job("BW2" .. name .. i, name .. i, label, { holdDuration = seconds }, stage, function()
+				return not list[i], "Unavailable"
+			end, function()
+				list[i] = true
+				self[count] += 1
+				m:SetAttribute(name .. i .. "At", self:_Now())
+				landed(i)
+				if self[count] == hunt then
+					self._marty:WantHunt()
+				end
+				if self[count] >= 3 and stage ~= "Samples" then
+					self:_Next()
+				else
+					self:_Publish()
+				end
+				return true, "Done"
+			end)
+		end
+	end
+	three("Cracks", "Crack", "FIT CLAMP", H.Clamp, self._cracks, "_crackCount", 0, function(i)
+		self:_Shown("Clamp" .. i, true)
+	end)
+	three("Breakers", "Breaker", "THROW BREAKER", H.Switch, self._breakers, "_breakerCount", 2, function(i)
+		self:_Swing("BreakerLever" .. i, 0, -120, 0.2)
+	end)
+	three("Samples", "Sample", "TAKE SAMPLE", H.Sample, self._samples, "_sampleCount", 2, function(i)
+		self:_Shown("SampleBottles" .. i, false)
+	end)
+	job("BW2Tester", "Tester", "TEST WATER", { holdDuration = H.Test }, "Samples", function()
+		return self._sampleCount >= Config.Samples, "Unavailable"
+	end, function()
+		self:_Shown("TesterBottles", true)
+		m:SetAttribute("TestedAt", self:_Now())
+		self:_Say("C3", 1.6)
+		self:_Next()
+		return true, "Tested"
+	end)
 	for i = 1, Config.Cylinders do
 		job("BW2Cylinder" .. i, "Cylinder" .. i, "SHUT VALVE", { holdDuration = H.Valve }, "Chlorine", function()
 			return not self._leakShut and not self._tried[i], "Unavailable"
@@ -562,6 +650,7 @@ function Floor:_Step(dt)
 		self._flood:Step(dt)
 	end
 	self._marty:Step(dt)
+	Cues.Step(self)
 	if self._gateAt and t >= self._gateAt then
 		self._gateAt = nil
 		self._gateOpen = true
@@ -777,7 +866,11 @@ function Floor:Debug(cmd)
 		return "StudioOnly"
 	end
 	local k, v = string.match(cmd, "^(%w+)=(%w+)$")
-	if k == "Do" and self._jobs[v] then
+	if k == "Scare" and Cues.Cues[v] then -- (played where its cue would be, whoever is watching)
+		local at = { Ring = Vector3.new(46, 0, 0), Hop = Vector3.new(-40, 1, 0), Cork = Vector3.new(-60, 0, -148), Shadow = Vector3.new(96, 0, 0), Arches = Vector3.new(110, 1, 0), Under = Vector3.new(-100, 0, 0), Lamps = Vector3.zero, Wheel = Vector3.new(22, 0, 0) }
+		self._marty.scareUntil, self._marty.quietUntil = 0, 0
+		return tostring(self._marty:Scare(v, at[v], 5))
+	elseif k == "Do" and self._jobs[v] then
 		local p = Players:GetPlayers()[1]
 		local sh = self._steps[v]
 		if sh then
@@ -795,7 +888,7 @@ function Floor:Debug(cmd)
 				self.Model:SetAttribute("Hall" .. i .. "At", self:_Now())
 			end
 		end
-		if to >= 3 and to <= 6 then
+		if to >= 3 and to <= 8 then
 			self._flood:ToStage(2, 0.1)
 			self._gateOpen = true
 			self:_Gate(false)
@@ -808,8 +901,13 @@ function Floor:Debug(cmd)
 		local p = Players:GetPlayers()[1]
 		self._marty:Kill(p)
 		return "Kill"
+	elseif cmd == "Hunt" then
+		self._marty.below, self._marty.huntAfter, self._marty.quietUntil, self._marty.scareUntil = 99, 0, 0, 0
+		self._marty.hunts = 0
+		self._marty:StartHunt()
+		return "Hunt"
 	elseif cmd == "State" then
-		return string.format("state=%s stage=%s pillars=%d pumps=%d leak=%d level=%.1f marty=%s at %s walked=%.0f", self._state, self._stage, self._pillarCount, self._pumps, self._leak, self._flood:Level(), self._marty.mode, tostring(self._marty.pos), self._marty.walked)
+		return string.format("state=%s stage=%s pillars=%d pumps=%d leak=%d level=%.1f marty=%s at %s below=%.0f hunts=%d wants=%d scare=%s", self._state, self._stage, self._pillarCount, self._pumps, self._leak, self._flood:Level(), self._marty.mode, tostring(self._marty.pos), self._marty.below, self._marty.hunts, self._marty.wants, tostring(self.Model:GetAttribute("F2Scare")))
 	end
 	return "Unknown"
 end

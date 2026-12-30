@@ -154,6 +154,12 @@ function Controller:_Unbind()
 		if b.stopLeak then
 			b.stopLeak()
 		end
+		for _, j in b.jets or {} do
+			if j.s then
+				j.stop()
+				j.s:Destroy()
+			end
+		end
 		if b.stopShower then
 			b.stopShower()
 		end
@@ -299,7 +305,10 @@ function Controller:_Water(b, dt)
 	Drown.Step(dt, Water.At(floor, b.folder, cam, t) - cam.Y, floor:GetAttribute("BlackAt") ~= nil)
 end
 ------------------------------------------------------------------ lamps
-local ORDER = { Arrival = 1, Drain = 2, Pillars = 3, Chlorine = 4, Pumps = 5, Climb = 6, Outlet = 7, Door = 8, Lift = 9 }
+local ORDER = {}
+for i, name in Config.Stages do
+	ORDER[name] = i
+end
 function Controller:_Lamps(b, dt, marty)
 	local floor, t = b.floor, now()
 	local stage = ORDER[floor:GetAttribute("Stage")] or 1
@@ -317,17 +326,26 @@ function Controller:_Lamps(b, dt, marty)
 		if hall then
 			local at = floor:GetAttribute("Hall" .. hall .. "At")
 			want = at and t > at + 0.1 + (math.abs(e.x) % 24) * 0.02 and 1 or 0
+		elseif string.match(g, "^Break%d") then
+			local at = floor:GetAttribute("Breaker" .. string.sub(g, 6) .. "At")
+			want = at and t > at + 0.15 and 1 or 0
 		elseif g == "Chlor" then
 			want = inDark and 0 or 1
-		elseif g == "Gallery" and stage >= 8 then
+		elseif g == "Gallery" and stage >= ORDER.Door then
 			-- a pair goes out with every turn of the wheel, from the ends in; the last pair when he sets off
 			local reach = 150 - 130 * (floor:GetAttribute("F2Near") or 0)
-			want = math.abs(e.x) > math.max(reach, 31) and 0 or (comeZ or (b.risen and mode == "Away" and stage == 9)) and 0 or 0.75
+			want = math.abs(e.x) > math.max(reach, 31) and 0 or (comeZ or (b.risen and mode == "Away" and stage == ORDER.Lift)) and 0 or 0.75
 		end
 		if comeZ and e.z > -52 then
 			if comeZ > e.z - 7 then
 				e.dead = true
 			end
+		end
+		if marty and g == "Gallery" and marty.Burst[math.floor(e.x + 0.5)] then
+			want = 0 -- (he burst it)
+		end
+		if marty and marty.Dark and (hall or g == "Night" or string.match(g, "^Break")) then
+			want = 0
 		end
 		if e.dead then
 			want = 0
@@ -394,7 +412,7 @@ function Controller:_Things(b, dt)
 		end
 	end
 	-- the leak: a thread of vapour and a hiss at one valve only
-	local leaking = (stage == "Pillars" or stage == "Chlorine") and not floor:GetAttribute("LeakShutAt")
+	local leaking = (stage == "Pillars" or stage == "Cracks" or stage == "Chlorine") and not floor:GetAttribute("LeakShutAt")
 	if leaking and not b.leak then
 		b.leak = true
 		local at = Refs.Find(floor, "Leak" .. tostring(floor:GetAttribute("Leak")))
@@ -411,6 +429,25 @@ function Controller:_Things(b, dt)
 	elseif not leaking and b.stopLeak then
 		b.stopLeak()
 		b.stopLeak = nil
+	end
+	-- the split pillars spray until somebody clamps them
+	b.jets = b.jets or {}
+	for i = 1, Config.Cracks do
+		local on = (ORDER[stage] or 0) >= ORDER.Pillars and (ORDER[stage] or 0) <= ORDER.Cracks and not floor:GetAttribute("Crack" .. i .. "At") and b.level < b.off.Y + 5
+		local j = b.jets[i]
+		if on and not j then
+			local at = Refs.Find(floor, "CrackJet" .. i)
+			if at then
+				local stop = FX.Burst(at, "Spray", nil, { Rate = 46, Speed = NumberRange.new(9, 14), SpreadAngle = Vector2.new(9, 20), EmissionDirection = Enum.NormalId.Back, Acceleration = Vector3.new(0, -26, 0) })
+				local s = sound(FX.SoundId("Spray"), at, 0.5, 1.1, true, 7, 60)
+				s:Play()
+				b.jets[i] = { stop = stop, s = s }
+			end
+		elseif j and not on and j.s then
+			j.stop()
+			j.s:Destroy()
+			j.s = nil
+		end
 	end
 	-- the shower that nobody turned on
 	local dark = floor:GetAttribute("ChlorDarkAt")
