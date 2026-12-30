@@ -26,3 +26,14 @@ Ryan: "at least have the environment good, then we will go into Marty". Every mo
 
 ## Marty
 - His neck snaps from side to side while he crawls; his eyes catch the light from far off; knees come up beside the ribs so the backs of his legs do not crease.
+
+## Second pass (Dec 30, evening): Ryan's screenshots
+- **Hips:** crawling flat turned each thigh 171 degrees in its socket and folded the skin. `SpiderGait` now curls the pelvis (`CURL`, `STOOP`) and brings the knees forward: 60 to 120 degrees. Check poses offline by skinning the mesh, not by eye from the front.
+- **Swim:** `SpiderGait:Swim`. Used after every jump into water (`dive`/`diving`: he is hidden only at 12.5 studs down), in Escort, and across the pools in a hunt.
+- **Still** (new scare, every run): hangs on a pillar, moves only while you look away, then drops in and swims at you. Local to each player.
+- **Hop:** springs head first, lands on the near side of the next pillar, swings round it.
+- **Water:** murkier; one cell past every wall (no sagging edge); the lift hall fills to `Flood.Hall` (2.7) in `Flood.Fill` seconds. The end sweeps the crew to the lift (`FloodSurge`, a LinearVelocity).
+- **Gate:** `BW2Gate`, OPEN GATE once the tank is drained; creaks open 96 degrees.
+- **Models:** round piers (BPier, CPier, NPier), BCorner, Split (crack under the clamp), ClampRack wider, LeadA-E, StartStand, Gantry, GateLeaf/GatePostH/GatePostL, TankStair. Signs sit close to the wall (`sz=.34`).
+- **Check to rerun after a build:** the box test for floating and cutting parts (separating axes over every part) in the session notes.
+- Not tested: 2+ players, phone, controller, sound by ear, a full run by hand.
