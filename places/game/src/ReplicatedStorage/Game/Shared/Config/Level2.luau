@@ -5,14 +5,15 @@
 -- closer, and then he runs you down on all fours. You run until he goes back under, or get up the stairs or into a side room.
 local Freeze = require(script.Parent.Parent.Utilities.TableUtil).DeepFreeze
 return Freeze({
-	Stages = { "Arrival", "Drain", "Pillars", "Cracks", "Chlorine", "Breakers", "Samples", "Pumps", "Climb", "Outlet", "Door", "Lift" },
+	Stages = { "Arrival", "Drain", "Pillars", "Cracks", "Chlorine", "Breakers", "Intake", "Samples", "Pumps", "Climb", "Outlet", "Door", "Lift" },
 	-- one line for each part and it never changes inside it (Ryan's rule since Dec 25)
 	Text = {
 		Arrival = "Answer the intercom",
 		Drain = "Open both drain valves",
 		Pillars = "Go down and switch on the four pillar lamps",
 		Cracks = "Clamp the three cracked pillars",
-		Breakers = "Throw the three breakers in the end wall",
+		Breakers = "Get the three breakers in the end wall back on",
+		Intake = "Winch the blockage out of the intake",
 		Samples = "Take three water samples, then test them",
 		Chlorine = "Shut off the leaking chlorine",
 		Pumps = "Start the pumps in the order on the card",
@@ -25,14 +26,16 @@ return Freeze({
 	Control = { -- the voice on the intercom. Three times on the whole floor
 		C1 = "Clearwell crew. Drain the tank, then go down and work the list.",
 		C2 = "Something is living in that water. If it comes out, run.",
-		C3 = "Sample three came back wrong. Start the pumps and get out of there.",
+		C3 = "That is not water. Start the pumps and get out of there.",
 	},
-	Hold = { Answer = 0.8, Turn = 0.7, Switch = 0.8, Valve = 1.2, Lever = 1.4, Pump = 1, Clamp = 1.8, Sample = 1.6, Test = 2, Outlet = 3, Door = 0.9 },
+	Hold = { Answer = 0.8, Turn = 0.7, Switch = 0.8, Valve = 1.2, Lever = 1.4, Pump = 1, Clamp = 1, Winch = 1, Fuse = 0.6, Sample = 1.6, Test = 2, Outlet = 3, Door = 0.9 },
 	DrainTurns = 3,
 	DoorTurns = 4,
 	Cylinders = 5,
 	Pumps = 4,
 	Cracks = 3,
+	ClampTurns = 3,
+	WinchTurns = 4,
 	Breakers = 3,
 	Samples = 3,
 	-- it fills slowly to your chest (Slow seconds), then the rest comes at once (Fast seconds)
@@ -66,7 +69,7 @@ return Freeze({
 		Gasp = 2.5, -- times faster back in air
 		Slow = 0.42, -- of your speed lost in water up to your chest
 	},
-	Rise = { First = 4, After = 2.6, Speed = 5.6, Reach = 4.2 }, -- his head comes up; he walks once the door is open
+	Rise = { First = 4, After = 2.6, Speed = 7.4, Reach = 4.2 }, -- his head comes up; he walks once the door is open
 	Lighting = {
 		FogStart = 14,
 		FogEnd = 290,

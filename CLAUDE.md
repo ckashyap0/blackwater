@@ -118,6 +118,7 @@ Paths are the same in both places unless marked.
 - The model is made by `ServerStorage.ArtTools.Floor2Builder` (git `art/r101`): change the builder, build `Level2_New`, then swap. Kit in `ServerStorage.BackupR101.ClearwellKit`.
 - (R102) Water, flood, drowning, flood door: `tasks/Ryan_Dec29_R102_water_flood_drown.md`. The water is terrain water drawn by `Utilities.ClearwellWater` on each client; server and client share its heights.
 - (R104) He hunts now: up out of three pools, then a chase you must sprint from. Set pieces, new stages (Cracks, Breakers, Samples) and the arches: `tasks/Ryan_Dec29_R104_floor2_hunts.md`. This replaces the walker in the reflection.
+- (R105) His crawl is `Utilities.SpiderGait` (planted hands and feet), scares without him are `Utilities.F2Dread`, new stage Intake: `tasks/Ryan_Dec30_R105_floor2_crawl_and_dread.md`.
 
 ### Set pieces (R43, shared by every floor)
 - Job modes on `InteractionService` defs (`mode`): `Hold` (default), `Crank` (circle the mouse, stick or finger; `work` = turns), `Lever` (pull down), `Pump` (tap in a beat; `decay` drains it, `sustain` never completes, so a floor can read it as a level), `Sync` (needs `syncGroup`; the crew completes together). The server caps effort at `maxRate`, and `rate(player)` = 0 stalls a job. Progress goes on the target as `EHWorkProgress`. Floors read and set it with `context.GetInteractionProgress` / `SetInteractionProgress`. A target with `SpinRef` / `LeverRef` (a Ref name) moves that part with progress.

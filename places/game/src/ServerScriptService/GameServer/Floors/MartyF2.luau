@@ -110,14 +110,16 @@ end
 function M.Busy(self: Marty): boolean
 	return self.mode ~= "Away" or os.clock() < self.scareUntil
 end
--- a set piece for everybody. false = not now
-function M.Scare(self: Marty, id: string, at: Vector3, seconds: number?): boolean
-	if self.stopped or self:Busy() or os.clock() < self.quietUntil then
+-- a set piece for everybody. false = not now (now = it belongs to a job: it does not wait for the quiet after a hunt)
+function M.Scare(self: Marty, id: string, at: Vector3, seconds: number?, who: number?, now: boolean?): boolean
+	if self.stopped or self:Busy() or (os.clock() < self.quietUntil and not now) then
 		return false
 	end
 	self.scareUntil = os.clock() + (seconds or 5) + 2.5
 	self.model:SetAttribute("F2Scare", id)
 	self.model:SetAttribute("F2ScareP", at)
+	self.model:SetAttribute("F2ScareWho", who)
+	self.model:SetAttribute("F2ScareLen", (seconds or 5) + 2)
 	self.model:SetAttribute("F2ScareAt", workspace:GetServerTimeNow())
 	return true
 end
@@ -159,6 +161,7 @@ function M.StartHunt(self: Marty)
 	self.hunts += 1
 	self.wants = math.max(0, self.wants - 1)
 	self.pop = 0
+	self.popAt, self.pool = nil, nil
 	self.popNext = 0.2
 	self.t = 0
 	self.model:SetAttribute("F2MoleAt", workspace:GetServerTimeNow())
@@ -244,7 +247,13 @@ function M._Mole(self: Marty, prey: { any })
 		return
 	end
 	local e = self:_Nearest(prey, self.popAt or prey[self.rng:NextInteger(1, #prey)].pos)
-	self.popAt = self:_Pool(e, H.Pops[self.pop], self.popAt)
+	self.pool = self:_Pool(e, H.Pops[self.pop], self.pool)
+	-- at the rim of it that is nearest to you, so his hands have something to come down on
+	local to = e.pos - self.pool
+	local rim = math.abs(to.X) > math.abs(to.Z) and Vector3.new(math.sign(to.X), 0, 0) or Vector3.new(0, 0, to.Z >= 0 and 1 or -1)
+	local along = math.abs(rim.X) > 0 and Vector3.new(0, 0, math.clamp(to.Z, -4, 4)) or Vector3.new(math.clamp(to.X, -4, 4), 0, 0)
+	self.popAt = self.pool + rim * 7 + along
+	self.model:SetAttribute("F2PopRim", rim)
 	self.model:SetAttribute("F2Pop", self.popAt)
 	self.model:SetAttribute("F2PopAt", workspace:GetServerTimeNow())
 	self.model:SetAttribute("F2PopN", self.pop)

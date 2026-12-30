@@ -5,7 +5,8 @@
 --   Pillars   four lamp switches on the tank floor, any order, in the dark. From here he hunts you (Floors.MartyF2, F2Cues)
 --   Cracks    three pillars have split: fit a clamp round each
 --   Chlorine  one of five cylinders leaks (listen, look for the vapour): shut it, pull the lever. The lights go out
---   Breakers  three of them, in the arches of the end wall
+--   Breakers  three of them, in the arches of the end wall: one is only off, one has lost its fuse, one throws itself out once
+--   Intake    (R105) a hand winch at a pool: something is stuck down there, and it pulls back
 --   Samples   water from three pools, any order, then the test bench in the pump hall
 --   Pumps     four pumps in the order on the card. A wrong one only coughs: nothing is lost
 --   Climb     the tank fills. Water over your chest carries you back up to the gallery, nobody is hurt
@@ -109,7 +110,7 @@ function Floor:_SetStage(stage)
 	self.Model:SetAttribute("Stage", stage)
 	self.Model:SetAttribute("StageAt", self:_Now())
 	if self._marty then
-		self._marty.allowed = stage == "Pillars" or stage == "Cracks" or stage == "Chlorine" or stage == "Breakers" or stage == "Samples"
+		self._marty.allowed = stage == "Pillars" or stage == "Cracks" or stage == "Chlorine" or stage == "Breakers" or stage == "Intake" or stage == "Samples"
 	end
 	if stage == "Pillars" then
 		self:_Beat("DrainStart")
@@ -219,9 +220,11 @@ function Floor:_Publish()
 		end
 		for i = 1, 3 do
 			if not done[i] then
-				table.insert(targets, name .. i)
+				table.insert(targets, st == "Breakers" and i == 2 and not self._fuse and "FuseSpare" or name .. i)
 			end
 		end
+	elseif st == "Intake" then
+		targets = { "WinchCrank" }
 	elseif st == "Samples" then
 		targets = { "Tester" }
 	elseif st == "Chlorine" then
@@ -270,9 +273,11 @@ function Floor:_Publish()
 		end
 		for i = 1, 3 do
 			enable("BW2Crack" .. i, live and st == "Cracks" and not self._cracks[i])
-			enable("BW2Breaker" .. i, live and st == "Breakers" and not self._breakers[i])
+			enable("BW2Breaker" .. i, live and st == "Breakers" and not self._breakers[i] and (i ~= 2 or self._fuse == true) and not (i == 3 and self._tripUntil and os.clock() < self._tripUntil))
 			enable("BW2Sample" .. i, live and st == "Samples" and not self._samples[i])
 		end
+		enable("BW2Fuse", live and st == "Breakers" and not self._fuse)
+		enable("BW2Winch", live and st == "Intake" and not (self._tugUntil and os.clock() < self._tugUntil))
 		enable("BW2Tester", live and st == "Samples" and self._sampleCount >= Config.Samples)
 		for i = 1, Config.Cylinders do
 			enable("BW2Cylinder" .. i, live and st == "Chlorine" and not self._leakShut and not self._tried[i])
@@ -316,7 +321,7 @@ function Floor:Prepare(context)
 	m:SetAttribute("Pillars", 0)
 	local dock = Refs.Get(m, "ElevatorDock")
 	self.Off = dock.Position - Vector3.new(0, 20, -8)
-	for _, name in { "TesterBottles", "Clamp1", "Clamp2", "Clamp3" } do
+	for _, name in { "TesterVials", "FuseFitted", "Clamp1", "Clamp2", "Clamp3" } do
 		self:_Shown(name, false)
 	end
 	self._leak = self._rng:NextInteger(1, Config.Cylinders)
@@ -353,6 +358,14 @@ function Floor:Prepare(context)
 	})
 	self:_Gate(true)
 	self._marty = MartyF2.new(self, m, context, self._rng)
+	self._cuePlan = Cues.Plan(self._rng)
+	self.Lamped = {} -- pillars with something bolted to them: he does not climb those
+	for _, d in m:GetDescendants() do
+		if d:IsA("Model") and (d.Name:find("^Lamp_Hall") or d.Name == "LampSwitch" or d.Name == "Crack" or d.Name == "Gauge" or d.Name:find("^Lamp_Night") or d.Name == "FuseBox") then
+			local q = d:GetPivot().Position - self.Off
+			self.Lamped[(math.floor(q.X / 24) * 24 + 12) .. "," .. (math.floor((q.Z - 8) / 24) * 24 + 20)] = true
+		end
+	end
 
 	local function job(id, ref, label, def, stage, can, done)
 		def.interactionId = id
@@ -474,21 +487,157 @@ function Floor:Prepare(context)
 			end)
 		end
 	end
-	three("Cracks", "Crack", "FIT CLAMP", H.Clamp, self._cracks, "_crackCount", 0, function(i)
-		self:_Shown("Clamp" .. i, true)
+	-- a clamp goes on, and then it is drawn tight: the water gives in a little with each turn
+	for i = 1, 3 do
+		local id = "BW2Crack" .. i
+		local sh = StepHold.new({
+			id = id,
+			target = Refs.Get(m, "Crack" .. i),
+			steps = Config.ClampTurns,
+			now = function()
+				return self:_Now()
+			end,
+			label = function(j)
+				return j.step == 0 and "FIT CLAMP" or "TIGHTEN"
+			end,
+			step = function(j)
+				if j.step == 1 then
+					self:_Shown("Clamp" .. i, true)
+				end
+				m:SetAttribute("Crack" .. i .. "Step", j.step)
+			end,
+			done = function()
+				self._cracks[i] = true
+				self._crackCount += 1
+				m:SetAttribute("Crack" .. i .. "At", self:_Now())
+				if self._crackCount >= 3 then
+					self:_Next()
+				else
+					self:_Publish()
+				end
+				return true, "Done"
+			end,
+		})
+		self._steps[id] = sh
+		job(id, "Crack" .. i, "FIT CLAMP", { holdDuration = H.Clamp }, "Cracks", function(player)
+			if self._cracks[i] then
+				return false, "Unavailable"
+			end
+			return sh:Can(player)
+		end, function(player)
+			return sh:Land(player)
+		end)
+		sh:Refresh()
+	end
+	-- the breakers: 1 is only off, 2 has lost its fuse (there is a spare in the box on a pillar), 3 throws itself out the first time
+	job("BW2Fuse", "FuseSpare", "TAKE FUSE", { holdDuration = H.Fuse }, "Breakers", function()
+		return not self._fuse, "Unavailable"
+	end, function()
+		self._fuse = true
+		self:_Shown("FuseLoose", false)
+		self:_Publish()
+		return true, "Taken"
 	end)
-	three("Breakers", "Breaker", "THROW BREAKER", H.Switch, self._breakers, "_breakerCount", 2, function(i)
-		self:_Swing("BreakerLever" .. i, 0, -120, 0.2)
-	end)
+	for i = 1, 3 do
+		job("BW2Breaker" .. i, "Breaker" .. i, i == 2 and "FIT FUSE" or "THROW BREAKER", { holdDuration = i == 2 and H.Clamp or H.Switch }, "Breakers", function()
+			if self._breakers[i] or i == 2 and not self._fuse or i == 3 and self._tripUntil and os.clock() < self._tripUntil then
+				return false, "Unavailable"
+			end
+			return true
+		end, function()
+			if i == 3 and not self._tripUntil then
+				self._tripUntil = os.clock() + 5.2
+				m:SetAttribute("TripAt", self:_Now())
+				self:_Swing("BreakerLever3", 0, -90, 0.12)
+				task.delay(0.2, function()
+					if self._state ~= "Stopped" then
+						self:_Swing("BreakerLever3", 0, 90, 0.16)
+					end
+				end)
+				local p = Ref(m, "Breaker3")
+				self._marty:Scare("Above", p.Position - self.Off, 6, nil, true)
+				task.delay(5.3, function()
+					if self._state == "Active" then
+						self:_Publish()
+					end
+				end)
+				self:_Publish()
+				return true, "Tripped"
+			end
+			if i == 2 then
+				self:_Shown("FuseFitted", true)
+			end
+			self._breakers[i] = true
+			self._breakerCount += 1
+			m:SetAttribute("Breaker" .. i .. "At", self:_Now())
+			self:_Swing("BreakerLever" .. i, 0, -120, 0.2)
+			if self._breakerCount == 2 then
+				self._marty:WantHunt()
+			end
+			if self._breakerCount >= 3 then
+				self:_Next()
+			else
+				self:_Publish()
+			end
+			return true, "On"
+		end)
+	end
+	do -- the winch. On the third turn whatever has hold of the other end pulls
+		local sh
+		sh = StepHold.new({
+			id = "BW2Winch",
+			target = Refs.Get(m, "WinchCrank"),
+			steps = Config.WinchTurns,
+			now = function()
+				return self:_Now()
+			end,
+			label = function()
+				return "WIND UP"
+			end,
+			step = function(j)
+				if j.step == 3 and not self._tugged then
+					local rim = Ref(m, "WinchRim").Position - self.Off
+					if self._marty:Scare("Tug", rim, 2.4, nil, true) then
+						self._tugged = true
+						self._tugUntil = os.clock() + 2.6
+						j.step = 1
+						m:SetAttribute("TugAt", self:_Now())
+						task.delay(2.7, function()
+							if self._state == "Active" then
+								self:_Publish()
+							end
+						end)
+						self:_Publish()
+					end
+				end
+				m:SetAttribute("ClogStep", j.step)
+			end,
+			done = function()
+				m:SetAttribute("ClogAt", self:_Now())
+				self:_Next()
+				return true, "Clear"
+			end,
+		})
+		self._steps.BW2Winch = sh
+		job("BW2Winch", "WinchCrank", "WIND UP", { holdDuration = H.Winch }, "Intake", function(player)
+			if self._tugUntil and os.clock() < self._tugUntil then
+				return false, "Unavailable"
+			end
+			return sh:Can(player)
+		end, function(player)
+			return sh:Land(player)
+		end)
+		sh:Refresh()
+	end
 	three("Samples", "Sample", "TAKE SAMPLE", H.Sample, self._samples, "_sampleCount", 2, function(i)
 		self:_Shown("SampleBottles" .. i, false)
 	end)
 	job("BW2Tester", "Tester", "TEST WATER", { holdDuration = H.Test }, "Samples", function()
 		return self._sampleCount >= Config.Samples, "Unavailable"
 	end, function()
-		self:_Shown("TesterBottles", true)
+		self:_Shown("TesterVials", true)
 		m:SetAttribute("TestedAt", self:_Now())
-		self:_Say("C3", 1.6)
+		self:_Say("C3", 3.6)
 		self:_Next()
 		return true, "Tested"
 	end)
@@ -528,6 +677,9 @@ function Floor:Prepare(context)
 			self._pumps += 1
 			m:SetAttribute("Pump" .. i .. "At", self:_Now())
 			self:_Beat("PumpOn")
+			if self._pumps == 3 then
+				m:SetAttribute("HushAt", self:_Now() + 2.6)
+			end
 			if self._pumps >= Config.Pumps then
 				self:_Next()
 			else
@@ -866,16 +1018,18 @@ function Floor:Debug(cmd)
 		return "StudioOnly"
 	end
 	local k, v = string.match(cmd, "^(%w+)=(%w+)$")
-	if k == "Scare" and Cues.Cues[v] then -- (played where its cue would be, whoever is watching)
-		local at = { Ring = Vector3.new(46, 0, 0), Hop = Vector3.new(-40, 1, 0), Cork = Vector3.new(-60, 0, -148), Shadow = Vector3.new(96, 0, 0), Arches = Vector3.new(110, 1, 0), Under = Vector3.new(-100, 0, 0), Lamps = Vector3.zero, Wheel = Vector3.new(22, 0, 0) }
+	if k == "Scare" then -- (played where its cue would be, whoever is watching)
+		local at = { Ring = Vector3.new(46, 0, 0), Hop = Vector3.new(-40, 1, 0), Cork = Vector3.new(-60, 0, -148), Shadow = Vector3.new(96, 0, 0), Arches = Vector3.new(110, 1, 0), Under = Vector3.new(-100, 0, 0), Lamps = Vector3.zero, Wheel = Vector3.new(22, 0, 0), Rails = Vector3.new(84, 1, 0), Embrace = Vector3.new(-60, 0, -172), Escort = Vector3.zero, Above = Vector3.zero, Tug = Vector3.new(-24, 2.3, -175) }
 		self._marty.scareUntil, self._marty.quietUntil = 0, 0
-		return tostring(self._marty:Scare(v, at[v], 5))
+		return tostring(self._marty:Scare(v, at[v], v == "Embrace" and 15 or v == "Escort" and 12 or 6, Players:GetPlayers()[1].UserId))
 	elseif k == "Do" and self._jobs[v] then
 		local p = Players:GetPlayers()[1]
 		local sh = self._steps[v]
 		if sh then
-			for _ = sh.step + 1, sh.steps do
-				sh:Land(p)
+			for _ = 1, 14 do
+				if not sh.finished then
+					sh:Land(p)
+				end
 			end
 			return "Finished " .. v
 		end
@@ -888,7 +1042,7 @@ function Floor:Debug(cmd)
 				self.Model:SetAttribute("Hall" .. i .. "At", self:_Now())
 			end
 		end
-		if to >= 3 and to <= 8 then
+		if to >= 3 and to <= 9 then
 			self._flood:ToStage(2, 0.1)
 			self._gateOpen = true
 			self:_Gate(false)

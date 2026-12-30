@@ -38,7 +38,7 @@ function Checks.Run()
 	test("Level 2 template: anchors, refs and coin spots", function()
 		Contract.ValidateTemplate(template)
 		assert(require(root.Data.ElevatorPolicy).ValidateMap(template))
-		for _, n in { "Intercom", "DrainA", "DrainB", "Pillar1", "Pillar2", "Pillar3", "Pillar4", "Cylinder1", "Cylinder5", "ChlorLever", "Pump1", "Pump4", "InletMouth2", "PumpCard", "OutletA", "OutletB", "FloodWheel", "FloodDoor", "DrownCheckpoint", "GalleryCheckpoint", "InletMouth", "Clearwell", "ClearwellSurface", "ShowerSpot", "Shower", "Crack1", "Crack2", "Crack3", "Clamp1", "Clamp3", "Breaker1", "Breaker2", "Breaker3", "BreakerLever3", "Sample1", "Sample2", "Sample3", "SampleBottles3", "Tester", "TesterBottles" } do
+		for _, n in { "Intercom", "DrainA", "DrainB", "Pillar1", "Pillar2", "Pillar3", "Pillar4", "Cylinder1", "Cylinder5", "ChlorLever", "Pump1", "Pump4", "InletMouth2", "PumpCard", "OutletA", "OutletB", "FloodWheel", "FloodDoor", "DrownCheckpoint", "GalleryCheckpoint", "InletMouth", "Clearwell", "ClearwellSurface", "ShowerSpot", "Shower", "Crack1", "Crack2", "Crack3", "Clamp1", "Clamp3", "Breaker1", "Breaker2", "Breaker3", "BreakerLever3", "Sample1", "Sample2", "Sample3", "SampleBottles3", "Tester", "TesterVials", "FuseSpare", "FuseLoose", "FuseFitted", "Winch", "WinchCrank", "WinchRim", "Clog", "BreakerSpark", "Flywheel1", "Flywheel4" } do
 			assert(Refs.Find(template, n), "missing " .. n)
 		end
 		assert(#template.CoinSpots:GetChildren() >= 20, "coin spots")
@@ -61,10 +61,23 @@ function Checks.Run()
 			f:_Step(0.02)
 			assert(Refs.Find(f.Model, "StairGateBlock").CanCollide == false)
 			for i = 1, 4 do assert(go("BW2Pillar" .. i)) assert(not go("BW2Pillar" .. i), "one pillar counts once") end
-			for i = 3, 1, -1 do assert(f._stage == "Cracks" and go("BW2Crack" .. i) and not go("BW2Crack" .. i), "one clamp each") end
+			for i = 3, 1, -1 do
+				for _ = 1, Config.ClampTurns do assert(f._stage == "Cracks" and go("BW2Crack" .. i)) end
+				assert(not go("BW2Crack" .. i), "one clamp each")
+			end
 			assert(f._stage == "Chlorine" and not go("BW2ChlorLever"), "leak first")
 			assert(go("BW2Cylinder" .. f._leak) and go("BW2ChlorLever"))
-			for i = 1, 3 do assert(f._stage == "Breakers" and go("BW2Breaker" .. i)) end
+			assert(f._stage == "Breakers" and not go("BW2Breaker2"), "it has no fuse")
+			assert(go("BW2Fuse") and not go("BW2Fuse") and go("BW2Breaker2") and go("BW2Breaker1"))
+			assert(go("BW2Breaker3") and f._stage == "Breakers" and not go("BW2Breaker3"), "it throws itself out once")
+			f._tripUntil = 0
+			assert(go("BW2Breaker3") and f._stage == "Intake")
+			for _ = 1, 12 do
+				if f._stage == "Intake" then
+					f._tugUntil = nil
+					assert(go("BW2Winch"))
+				end
+			end
 			assert(f._stage == "Samples" and not go("BW2Tester"), "three samples first")
 			for i = 1, 3 do assert(go("BW2Sample" .. i) and f._stage == "Samples") end
 			assert(go("BW2Tester") and f._stage == "Pumps")
@@ -143,8 +156,8 @@ function Checks.Run()
 	end)
 	test("Level 2 set pieces: every path stays in the tank, and ends", function()
 		local S = require(game.ReplicatedStorage.Game.Shared.Utilities.F2Scares)
-		local at = { Ring = Vector3.new(46, 0, 0), Hop = Vector3.new(-40, 1, 0), Cork = Vector3.new(-60, 0, -148), Shadow = Vector3.new(96, 0, 0), Arches = Vector3.new(110, 1, 0), Under = Vector3.new(-100, 0, 0), Lamps = Vector3.zero, Wheel = Vector3.new(22, 0, 0) }
-		for id in require(root.Floors.F2Cues).Cues do
+		local at = { Ring = Vector3.new(46, 0, 0), Hop = Vector3.new(-40, 1, 0), Cork = Vector3.new(-60, 0, -148), Shadow = Vector3.new(96, 0, 0), Arches = Vector3.new(110, 1, 0), Under = Vector3.new(-100, 0, 0), Lamps = Vector3.zero, Wheel = Vector3.new(22, 0, 0), Above = Vector3.zero }
+		for id in S.List do
 			local P = S.Build(id, at[id], 16, Vector3.new(-30, 5, -120))
 			assert(P and P.len > 1.5 and P.len < 7.5, id .. " " .. tostring(P and P.len))
 			local last = nil
@@ -156,6 +169,24 @@ function Checks.Run()
 				last = p
 			end
 		end
+	end)
+	test("Level 2 plan: two, two, one and two set pieces, never the same list by rule", function()
+		local Q = require(root.Floors.F2Cues)
+		local seen = {}
+		for i = 1, 60 do
+			local n, names = 0, {}
+			for id in Q.Plan(Random.new(i)) do
+				assert(Q.Cues[id], id)
+				n += 1
+				table.insert(names, id)
+			end
+			assert(n == 7, "seven a run")
+			table.sort(names)
+			seen[table.concat(names, ",")] = true
+		end
+		local lists = 0
+		for _ in seen do lists += 1 end
+		assert(lists > 10, "they differ")
 	end)
 	test("Level 2 Marty: the last walk", function()
 		fixture(function(f)

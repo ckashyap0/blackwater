@@ -19,6 +19,8 @@ local Water = require(Shared.Utilities.ClearwellWater)
 local Drown = require(Shared.Utilities.DrownView)
 local Swim = require(Shared.Utilities.SwimPose)
 local FXC = require(Shared.Config.FX)
+local Dread = require(Shared.Utilities.F2Dread)
+local Props = require(Shared.Utilities.ClearwellProps)
 
 local Controller = {}
 Controller.__index = Controller
@@ -151,6 +153,10 @@ function Controller:_Unbind()
 		if b.jet then
 			b.jet:Destroy()
 		end
+		if b.props then
+			b.props:Destroy()
+		end
+		Dread.Clear()
 		if b.stopLeak then
 			b.stopLeak()
 		end
@@ -347,6 +353,7 @@ function Controller:_Lamps(b, dt, marty)
 		if marty and marty.Dark and (hall or g == "Night" or string.match(g, "^Break")) then
 			want = 0
 		end
+		want *= Dread.Lamp(g, e.x, e.z, marty and marty.At and marty.At - b.off or nil)
 		if e.dead then
 			want = 0
 		end
@@ -441,7 +448,18 @@ function Controller:_Things(b, dt)
 				local stop = FX.Burst(at, "Spray", nil, { Rate = 46, Speed = NumberRange.new(9, 14), SpreadAngle = Vector2.new(9, 20), EmissionDirection = Enum.NormalId.Back, Acceleration = Vector3.new(0, -26, 0) })
 				local s = sound(FX.SoundId("Spray"), at, 0.5, 1.1, true, 7, 60)
 				s:Play()
-				b.jets[i] = { stop = stop, s = s }
+				b.jets[i] = { stop = stop, s = s, e = at:FindFirstChildOfClass("ParticleEmitter"), k = 1 }
+			end
+		elseif on and j.s then -- it gives a little with every turn of the clamp
+			local k = 1 - 0.36 * (floor:GetAttribute("Crack" .. i .. "Step") or 0)
+			if k ~= j.k then
+				j.k = k
+				j.s.Volume = 0.5 * k
+				j.s.PlaybackSpeed = 1.1 + 0.4 * (1 - k)
+				if j.e then
+					j.e.Rate = 46 * k
+					j.e.Speed = NumberRange.new(9 * k, 14 * k)
+				end
 			end
 		elseif j and not on and j.s then
 			j.stop()
@@ -544,6 +562,9 @@ function Controller:_Step(dt)
 	local okM, marty = pcall(require, Shared.Utilities.MartyF2Client)
 	self:_Lamps(b, dt, okM and marty or nil)
 	self:_Things(b, dt)
+	b.props = b.props or Props.New(floor, b.off)
+	b.props:Step(dt)
+	Dread.Step(floor, b.off, b.level, floor:GetAttribute("F2Mode") ~= "Away" or now() - (floor:GetAttribute("F2ScareAt") or -99) < 10)
 	if okM then
 		marty.Step(floor, b.off, b.level, dt)
 	elseif not self._martyWarned then

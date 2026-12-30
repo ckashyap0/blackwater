@@ -2,6 +2,7 @@
 -- MARTY ON FLOOR 2, drawn on this player's screen (R101; R102: every movement again, Ryan: 'fix any weird looking animations').
 -- The server only says where he is (Floors.MartyF2).
 --   Mole / Hunt   (R104) up out of one pool after another, each one closer; then he runs you down on all fours
+--                 (R105) on all fours he is Utilities.SpiderGait: real hands and feet on real points, nothing slides
 --   the scares    (R104) the set pieces of Utilities.F2Scares: off the walls, the pillars, the roof
 --   the passer-by after the first drain valve, somebody walks past under the full tank and turns his head
 --   the shower    the chlorine room goes dark; the shower is running, and he stands in it with his back to you
@@ -19,12 +20,13 @@ local Fear = require(Shared.Utilities.FearPulse)
 local Noise = require(Shared.Utilities.MartyNoise)
 local Steps = require(Shared.Utilities.MartyRunSteps)
 local Scares = require(Shared.Utilities.F2Scares)
+local Gait = require(Shared.Utilities.SpiderGait)
 local FX = require(Shared.Utilities.SetPieceFX)
 local player = Players.LocalPlayer
 local M = {}
 local STUDIO = game:GetService("RunService"):IsStudio()
 local DOWN, UP, NORTH = Vector3.new(0, -1, 0), Vector3.new(0, 1, 0), Vector3.new(0, 0, 1)
-local fig, lampPart, light, skin = nil, nil, nil, nil
+local fig, lampPart, light, skin, gait = nil, nil, nil, nil, nil
 local S = {}
 local floorNow = nil
 
@@ -54,6 +56,7 @@ local function get()
 		if not fig then
 			return nil
 		end
+		gait = Gait.New(fig)
 		skin = {}
 		for _, d in fig.model:GetDescendants() do
 			if d:IsA("BasePart") or d:IsA("Decal") then
@@ -96,14 +99,20 @@ local function hide()
 	if lampPart then
 		lampPart.Parent = nil
 	end
+	if gait then
+		gait:Reset()
+	end
 	S.a, S.frames, S.drawn = 0, 0, nil
+	M.At = nil
 	S.p, S.dir, S.vel, S.y, S.kind, S.from, S.lk = nil, nil, nil, nil, nil, nil, nil
 end
 -- stand him in frame cf, a little light on his front so he can be read against the dark
-local function show(cf, bright, range)
+local function show(cf, bright, range, placed)
 	S.cf = cf
-	fig:Place(cf)
-	S.bright = bright or 0.9
+	if not placed then
+		fig:Place(cf)
+	end
+	S.bright = (bright or 0.9) * (S.lit or 1)
 	light.Range = range or 11
 	lampPart.CFrame = CFrame.new(cf.Position + cf.UpVector * 4.6 + cf.LookVector * 3.2)
 	lampPart.Parent = workspace
@@ -164,6 +173,8 @@ local function look(at, k, dt)
 	end
 	fig:Face({ stare = 0.7, smirk = 0.8 }, 1)
 end
+-- where he is while he hunts: the lamps near him go down (ClearwellController)
+M.At = nil
 -- light and foam where his body goes through the surface (ClearwellController draws the foam at M.Wade)
 M.Wade = nil
 
@@ -212,44 +223,77 @@ local function word(text)
 	game:GetService("TweenService"):Create(l, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 0, false, 1.5), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 	Noise.Play("Alarm", nil, 0.8)
 end
--- his body on all fours: legs and arms turn by the studs he covers
-local function crawl(dt, studs)
-	local before = S.phase or 0
-	S.phase = before + studs / Figure.Stride
-	pose("crawl", dt, 0.16, function()
-		fig:Crawl("C", S.phase)
-	end)
-	return Steps.Contact(before, S.phase, 4)
+-- his body on all fours. at = under his chest, on the surface; up = out of the surface; vel = how he really moves. One sound for each hand and foot
+-- that lands. o: air, round, grip, low (Utilities.SpiderGait)
+local function spider(dt, at, up, look, vel, o)
+	o = o or {}
+	if S.kind ~= "spider" then
+		S.from = S.kind and fig:Keep() or nil
+		S.kind, S.fk = "spider", 0
+	end
+	o.pos, o.up, o.look, o.vel = at, up, look, vel
+	local down = gait:Step(dt, o)
+	if S.from then
+		S.fk += dt / 0.14
+		if S.fk >= 1 then
+			S.from = nil
+		else
+			fig:From(S.from, smooth(S.fk))
+		end
+	end
+	local root = myRoot()
+	for _, c in down do
+		local d = root and (root.Position - c.pos).Magnitude or 99
+		if d < 130 then
+			Noise.Limb(c.pos, (0.3 + 0.75 * math.clamp(1 - d / 80, 0, 1)) * (o.loud or 1), c.hand, false)
+		end
+		if o.landed then
+			o.landed(c)
+		end
+	end
+	return down
 end
--- up out of a pool, reared at you, and down again
+-- up out of a pool at its rim: both hands slam down on the concrete, he hauls himself up and looks for you, and goes under again
 local function mole(floor, off, eye, dt)
 	local at, t0 = floor:GetAttribute("F2Pop"), floor:GetAttribute("F2PopAt")
 	local root = myRoot()
 	if typeof(at) ~= "Vector3" or not t0 or t0 < (floor:GetAttribute("F2MoleAt") or 0) or not root then
 		return false
 	end
+	local rim = floor:GetAttribute("F2PopRim") or Vector3.new(0, 0, 1) -- (the way from the pool to its rim)
 	at += off
 	local t = STUDIO and floor:GetAttribute("F2Freeze") or now() - t0
+	local n = floor:GetAttribute("F2PopN") or 1
 	if S.popAt ~= t0 then
 		hide() -- (he is under the water between two pools)
 		S.popAt, S.p = t0, at
-		S.sunk = false
-		S.phase = math.random()
+		S.sunk, S.up2 = false, false
 		splash(at, true)
-		Noise.Play(floor:GetAttribute("F2PopN") == 3 and "Shriek" or "Come", at + Vector3.new(0, 4, 0), 1)
-		Fear.Kick(0.45 + 0.15 * (floor:GetAttribute("F2PopN") or 1))
+		Fear.Kick(0.45 + 0.15 * n)
 	end
 	local d = flat(root.Position - at)
 	Fear.Near("F2", math.max(12, d.Magnitude * 0.7), 0.5)
+	M.At = at
 	local up = Config.Hunt.PopUp
 	if t > up + 0.5 then
 		return false
 	end
-	local dir = d.Magnitude > 1 and d.Unit or Vector3.new(0, 0, 1)
-	local k = smooth(t / 0.2) * (1 - smooth((t - up) / 0.32))
-	local tilt = math.rad(46) -- (from the waist up: his legs stay under)
-	crawl(dt, dt * 22) -- (he claws at the edge)
-	show(frame(at + Vector3.new(0, -8 + 6.2 * k, 0) + dir * 1.2 * k, UP * math.cos(tilt) - dir * math.sin(tilt), dir * math.cos(tilt) + UP * math.sin(tilt)), 2.4, 18)
+	if t > 0.12 and not S.up2 then
+		S.up2 = true
+		Noise.Play(n == 3 and "Shriek" or "Come", at + Vector3.new(0, 3, 0), 0.7 + 0.2 * n)
+	end
+	local k = smooth(t / 0.24) * (1 - smooth((t - up) / 0.3))
+	local tilt = math.rad(38 + 10 * k)
+	local side = UP:Cross(rim)
+	local edge = at + rim * 2.15
+	local body = at + rim * (-1.5 + 0.9 * k) + Vector3.new(0, -7.6 + 5.7 * k, 0)
+	spider(dt, body, UP * math.cos(tilt) - rim * math.sin(tilt), rim * math.cos(tilt) + UP * math.sin(tilt), Vector3.zero, {
+		air = 0.6,
+		loud = 1.5,
+		grip = t < up + 0.06 and { Left = edge + side * 1.75, Right = edge - side * 1.6 + rim * 0.35, n = UP } or nil,
+	})
+	show(CFrame.new(body), 2, 17, true)
+	lampPart.CFrame = CFrame.new(edge + rim * 1.5 + UP * 3.4)
 	look(eye, 1, dt)
 	if t > up and not S.sunk then
 		S.sunk = true
@@ -272,6 +316,7 @@ local function hunt(floor, off, eye, dt, mode)
 	if S.huntAt ~= floor:GetAttribute("F2HuntAt") then
 		S.huntAt = floor:GetAttribute("F2HuntAt")
 		S.p, S.dir = want, flat(root.Position - want).Unit
+		S.hv, S.tilt = Vector3.zero, nil
 		splash(want, true)
 		Noise.Play("Shriek", want + Vector3.new(0, 4, 0), 1.2)
 		Fear.Kick(1)
@@ -279,15 +324,17 @@ local function hunt(floor, off, eye, dt, mode)
 			word("RUN")
 		end
 	end
-	if t < leap then -- out of the water
+	M.At = want
+	if t < leap then -- out of the water, over the rim, onto his hands
 		local u = t / leap
 		local to = flat(root.Position - want).Unit
 		S.dir = to
-		pose("leap", dt, 0.1, function()
-			fig:Mix("C1", "Land", smooth(u * 1.6))
-		end)
-		local tilt = math.rad(48 * (1 - u) - 14 * u)
-		show(frame(want + Vector3.new(0, -5 + 5 * math.min(u * 2.5, 1) + 5.5 * 4 * u * (1 - u), 0), UP * math.cos(tilt) - to * math.sin(tilt), to), 2.2, 18)
+		local tilt = math.rad(50 * (1 - u) - 22 * u)
+		local at = want + Vector3.new(0, -6 * (1 - math.min(u * 2.6, 1)) + 4.6 * 4 * u * (1 - u), 0)
+		S.tilt = tilt
+		spider(dt, at, UP * math.cos(tilt) - to * math.sin(tilt), to * math.cos(tilt) + UP * math.sin(tilt), to * 8, { air = math.min(u, 0.99) })
+		show(CFrame.new(at), 2.2, 18, true)
+		lampPart.CFrame = CFrame.new(at + to * 4 + UP * 4)
 		look(eye, 1, dt)
 		S.p = want
 		return true
@@ -295,12 +342,16 @@ local function hunt(floor, off, eye, dt, mode)
 	local was = S.p or want
 	if (was - want).Magnitude > 30 then
 		was = want
+		gait:Reset()
 	end
 	local p = was:Lerp(want, 1 - math.exp(-dt * 14))
 	S.p = p
-	local moved = p - was
-	local air = p.Y - off.Y > 3.4
+	local moved = (p - was) / math.max(dt, 1e-3)
+	S.hv = (S.hv or moved):Lerp(moved, 1 - math.exp(-dt * 20))
+	local over = p.Y - off.Y - 2.3
+	local air = over > 0.5
 	local d = (root.Position - p).Magnitude
+	local o, vel = {}, flat(S.hv)
 	if mode == "Slam" then
 		local at = floor:GetAttribute("F2SlamAt")
 		if S.slam ~= at then
@@ -310,50 +361,51 @@ local function hunt(floor, off, eye, dt, mode)
 			Fear.Kick(0.9)
 		end
 		local to = flat(eye - p)
-		if math.abs(root.Position.X - off.X) > 152 or root.Position.Z - off.Z < -316 then
-			S.dir = S.dir:Lerp(to.Unit, 1 - math.exp(-dt * 8)).Unit
-		end
-		pose("slam", dt, 0.15, function()
-			fig:Pose("Land")
-		end)
-		look(eye, 1, dt)
-	else
-		if flat(moved).Magnitude > 1e-3 then
-			local dir = flat(moved).Unit
-			S.dir = S.dir and S.dir:Lerp(dir, 1 - math.exp(-dt * 11)).Unit or dir
-		end
-		if air then
-			crawl(dt, dt * 13)
-		else
-			local foot = crawl(dt, flat(moved).Magnitude)
-			if foot then
-				Steps.Crawl(p, Vector3.new(-S.dir.Z, 0, S.dir.X), S.phase, d)
-				if inPool(p.X - off.X, p.Z - off.Z) and os.clock() > (S.wet or 0) then
-					S.wet = os.clock() + 0.2
-					splash(Vector3.new(p.X, off.Y + 2.1, p.Z), false)
-				end
-			end
-		end
-		look(eye, d < 60 and 0.9 or 0, dt)
+		S.dir = S.dir:Lerp(to.Unit, 1 - math.exp(-dt * 8)).Unit
+		vel = Vector3.zero
+		o.low = 0.5 + 0.35 * math.sin(now() * 5) -- (he rocks on his hands: he wants in)
+	elseif vel.Magnitude > 0.5 then
+		S.dir = (S.dir or vel.Unit):Lerp(vel.Unit, 1 - math.exp(-dt * 11)).Unit
 	end
-	local sink, tilt = 0, 0
+	if air then
+		local j = floor:GetAttribute("F2JumpAt")
+		o.air = j and math.clamp((now() - j) / 0.85, 0, 0.99) or 0.5
+	end
+	local sink, want2 = 0, air and math.clamp(v.Y / 26, -0.8, 0.8) or 0
 	local dive = floor:GetAttribute("F2DiveAt")
 	if mode == "Dive" and dive and dive > (S.huntAt or 0) then
-		local u = math.clamp((now() - dive) / 0.5, 0, 1)
+		-- one jump, hands first, and the water closes
+		local u = math.clamp((now() - dive) / 0.55, 0, 1)
 		if S.dive ~= dive then
 			S.dive = dive
-			splash(Vector3.new(p.X, off.Y + 2.1, p.Z), true)
 			Noise.Play("Gone", p, 0.9)
 		end
-		sink, tilt = -8 * u * u, -1 * u
+		if u > 0.45 and S.wetAt ~= dive then
+			S.wetAt = dive
+			splash(Vector3.new(p.X, off.Y + 2.1, p.Z), true)
+		end
+		sink, want2 = 2.4 * math.sin(math.pi * math.min(u * 1.7, 1)) - 11 * u * u, 0.5 - 1.7 * u
+		o.air = math.min(0.35 + u, 0.99)
+		vel = (S.dir or NORTH) * 12
 		if u >= 1 then
+			M.At = nil
 			return false
 		end
-	elseif air then
-		tilt = math.clamp(v.Y / 26, -0.8, 0.8)
 	end
+	S.tilt = toward(S.tilt or 0, want2, 13, dt)
+	local tilt = S.tilt
 	local dir = S.dir or NORTH
-	show(frame(p + Vector3.new(0, sink, 0), UP * math.cos(tilt) - dir * math.sin(tilt), dir), 2, 16)
+	local at = p + Vector3.new(0, sink, 0)
+	o.landed = function(c)
+		if inPool(c.pos.X - off.X, c.pos.Z - off.Z) and os.clock() > (S.wet or 0) then
+			S.wet = os.clock() + 0.16
+			splash(Vector3.new(c.pos.X, off.Y + 2.1, c.pos.Z), false)
+		end
+	end
+	spider(dt, at, UP * math.cos(tilt) - dir * math.sin(tilt), dir * math.cos(tilt) + UP * math.sin(tilt), vel, o)
+	show(CFrame.new(at), 2, 16, true)
+	lampPart.CFrame = CFrame.new(at + dir * 4 + UP * 4)
+	look(eye, d < 60 and 1 or 0.3, dt)
 	if mode == "Hunt" then
 		Fear.Near("F2", math.max(6, d), 0.3)
 		Fear.From(p, 0.3)
@@ -393,6 +445,183 @@ local function endScare()
 		S.back = nil
 	end
 end
+-- (R105) THE ONES THAT WATCH YOU: no path, they answer what you do. who = the crew member it is about (everybody sees the same thing)
+local LIVE = {}
+local function whoRoot(floor)
+	local p = Players:GetPlayerByUserId(floor:GetAttribute("F2ScareWho") or 0)
+	return p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+end
+-- behind a pillar: only his fingers and the edge of his face. He goes round it as you do, so he is always just behind it
+function LIVE.Embrace(floor, off, eye, dt, t, first)
+	local r = whoRoot(floor)
+	local c = floor:GetAttribute("F2ScareP") + off
+	local e = S.live
+	if first or not e then
+		local away = r and flat(c - r.Position) or NORTH
+		e = { a = math.atan2(away.Z, away.X), w = 0, y = 5, up = 0, mode = "hide", side = math.random() < 0.5 and 1 or -1, nail = t + 1.2 }
+		S.live = e
+	end
+	local R, pillar = 1.57, nil
+	if e.mode ~= "leap" then
+		local want = e.a
+		local d = 99
+		if r then
+			local away = flat(c - r.Position)
+			d = away.Magnitude
+			want = math.atan2(away.Z, away.X) + 0.44 * e.side
+		end
+		local diff = (want - e.a + math.pi) % (2 * math.pi) - math.pi
+		local w = math.clamp(diff * 3.2, -1.7, 1.7)
+		e.w = toward(e.w, w, 7, dt)
+		e.a += e.w * dt
+		if e.mode == "hide" and (t > 1.6 and d < 10 or t > 12 or not r) then
+			e.mode = "climb"
+			Noise.Play("Joints", c + UP * e.y, 1)
+			Fear.Kick(0.8)
+		end
+		if e.mode == "climb" then
+			e.up = toward(e.up, 21, 4, dt)
+			e.y += e.up * dt
+			if e.y > 27 then
+				-- off it, away from you, into the water between the pillars
+				local n = Vector3.new(math.cos(e.a), 0, math.sin(e.a))
+				local sx, sz = n.X >= 0 and 12 or -12, n.Z >= 0 and 12 or -12
+				if c.Z - off.Z + sz > -80 or c.Z - off.Z + sz < -290 then
+					sz = -sz
+				end
+				e.mode, e.from, e.to, e.t0, e.n = "leap", c + n * R + UP * e.y, Vector3.new(c.X + sx, off.Y - 3, c.Z + sz), t, n
+				Noise.Play("Come", e.from, 0.9)
+			end
+		elseif os.clock() > (e.scratch or 0) then
+			e.scratch = os.clock() + 2.4 + math.random() * 2
+			Noise.Play("Nails", c + UP * 7, 0.6)
+		end
+		local n = Vector3.new(math.cos(e.a), 0, math.sin(e.a))
+		local tan = Vector3.new(-n.Z, 0, n.X)
+		local at = Vector3.new(c.X, off.Y + e.y, c.Z) + n * R
+		if e.mode ~= "leap" then
+			pillar = { c = Vector3.new(c.X, 0, c.Z), axis = UP, r = R }
+			spider(dt, at, n, UP, tan * (e.w * R) + UP * e.up, { round = pillar, loud = e.mode == "hide" and 0.35 or 1 })
+			show(CFrame.new(at), 1.5, 13, true)
+			lampPart.CFrame = CFrame.new(at + UP * 4 + (r and flat(r.Position - at).Unit or n) * 4.5)
+			look(eye, 1, dt)
+			Fear.Near("F2", math.max(12, d), 0.4)
+			return true
+		end
+	end
+	local u = (t - e.t0) / 0.95
+	if u >= 1 then
+		splash(Vector3.new(e.to.X, off.Y + 2.1, e.to.Z), true)
+		return false
+	end
+	local at = e.from:Lerp(e.to, u) + UP * (4 * 2.5 * u * (1 - u))
+	local go2 = (flat(e.to - e.from).Unit + UP * (0.8 - 2.4 * u)).Unit
+	local up = e.n:Lerp(UP, smooth(u * 1.4))
+	spider(dt, at, up.Unit, go2, go2 * 20, { air = u })
+	show(CFrame.new(at), 2, 16, true)
+	return true
+end
+-- under the floor, on the other side of the water, belly up, hand for hand with you. You stop: he goes on a step, and turns his face to you
+function LIVE.Escort(floor, off, eye, dt, t, first)
+	local r = whoRoot(floor)
+	local e = S.live
+	if first or not e then
+		e = { y = -11, stop = 0, v = Vector3.zero, dir = NORTH, down = 0 }
+		S.live = e
+	end
+	if r then
+		local v = flat(r.AssemblyLinearVelocity)
+		local moving = v.Magnitude > 2.5
+		if moving then
+			e.dir = e.dir:Lerp(v.Unit, 1 - math.exp(-dt * 5)).Unit
+			e.stop = 0
+		else
+			e.stop += dt
+		end
+		-- the side of you where the water is
+		local x, z = r.Position.X - off.X, r.Position.Z - off.Z
+		local cx, cz = math.floor(x / 24 + 0.5) * 24, math.floor((z + 88) / 24 + 0.5) * 24 - 88
+		local want
+		if math.abs(e.dir.X) > math.abs(e.dir.Z) then
+			local row = z > cz and (z - cz > 6.5 and cz + 24 or cz) or (cz - z > 6.5 and cz - 24 or cz)
+			row = math.clamp(math.abs(row - z) > 16 and cz or row, -280, -88)
+			want = Vector3.new(x, 0, row + math.clamp(z - row, -5, 5))
+		else
+			want = Vector3.new(cx + math.clamp(x - cx, -5, 5), 0, z)
+		end
+		want += e.dir * (moving and 1.2 or 4.2) + off
+		want = Vector3.new(want.X, 0, want.Z)
+		e.p = e.p or want - e.dir * 6
+		local to = (want - e.p) * 3
+		if to.Magnitude > 19 then
+			to = to.Unit * 19
+		end
+		e.v = e.v:Lerp(to, 1 - math.exp(-dt * 6))
+		e.p += e.v * dt
+	end
+	if not e.p then
+		return false
+	end
+	if e.leave == nil and (not r or r.Position.Y - off.Y > 9 or e.stop > 3.1 or t > 11) then
+		e.leave = true
+		Noise.Play("Gurgle", e.p + UP * (off.Y + 1), 0.9)
+	end
+	if e.leave then
+		e.down = math.min(e.down + dt * 16, 16)
+		e.y -= e.down * dt
+		if e.y < -16 then
+			return false
+		end
+	else
+		e.y = toward(e.y, 1.5, 2.6, dt)
+	end
+	if e.stop > 0.9 and not e.seen then
+		e.seen = true
+		Noise.Play("Inhale", nil, 0.7)
+		Fear.Kick(0.9)
+	end
+	local at = Vector3.new(e.p.X, off.Y + e.y, e.p.Z)
+	local face = e.v.Magnitude > 1.5 and flat(e.v).Unit or e.dir
+	S.face = (S.face or face):Lerp(face, 1 - math.exp(-dt * 7))
+	S.face = S.face.Magnitude > 0.05 and S.face.Unit or face
+	spider(dt, at, DOWN, S.face, flat(e.v), { loud = 0.45, low = 0.2 })
+	show(CFrame.new(at), 7, 13, true)
+	lampPart.CFrame = CFrame.new(at.X, off.Y + math.min(e.y + 1.6, 3.4), at.Z) + S.face * 3
+	look(eye, e.stop > 0.9 and 1 or 0.25, dt)
+	Fear.Near("F2", 22, 0.4)
+	return true
+end
+-- the winch: what you pulled up pulls back
+function LIVE.Tug(floor, off, eye, dt, t, first)
+	local rim = floor:GetAttribute("F2ScareP") + off -- (the water's edge in front of the winch; the crew stands on its +Z side)
+	if first then
+		S.sunk = false
+		splash(rim - NORTH * 3, true)
+		Fear.Kick(1)
+		Noise.Hit(rim, 0.9)
+	end
+	if t > 1.75 then
+		return false
+	end
+	local up = 1.25
+	local k = smooth(t / 0.2) * (1 - smooth((t - up) / 0.35))
+	local tilt = math.rad(42 + 14 * k)
+	local body = rim + NORTH * (-3.4 + 0.9 * k) + UP * (-7.4 + 6.2 * k)
+	local side = UP:Cross(NORTH)
+	spider(dt, body, UP * math.cos(tilt) - NORTH * math.sin(tilt), NORTH * math.cos(tilt) + UP * math.sin(tilt), Vector3.zero, {
+		air = 0.6,
+		loud = 1.6,
+		grip = t < up + 0.05 and { Left = rim + side * 1.5 + NORTH * 0.35, Right = rim - side * 1.7 + NORTH * 0.7, n = UP } or nil,
+	})
+	show(CFrame.new(body), 2.2, 16, true)
+	lampPart.CFrame = CFrame.new(rim + NORTH * 3 + UP * 4)
+	look(eye, 1, dt)
+	if t > up and not S.sunk then
+		S.sunk = true
+		splash(rim - NORTH * 3, false)
+	end
+	return true
+end
 local function scare(floor, off, eye, dt, level)
 	local id, t0 = floor:GetAttribute("F2Scare"), floor:GetAttribute("F2ScareAt")
 	local root = myRoot()
@@ -408,15 +637,21 @@ local function scare(floor, off, eye, dt, level)
 		end
 		endScare()
 		S.scareAt = t0
-		S.path = Scares.Build(id, floor:GetAttribute("F2ScareP"), level - off.Y, root.Position - off)
-		S.seg, S.stud = 0, 0
+		S.live, S.face = nil, nil
+		if LIVE[id] then
+			S.scareFirst = true
+			gait:Reset()
+		end
+		S.path = LIVE[id] and { len = 0 } or Scares.Build(id, floor:GetAttribute("F2ScareP"), level - off.Y, root.Position - off)
+		S.seg = 0
 		S.sp, S.sn, S.sl = nil, nil, nil
+		gait:Reset()
 		if not S.path then
 			S.scareDone = t0
 			return false
 		end
-		local at = Scares.At(S.path, 0) + off
-		Noise.Play((id == "Under" or id == "Shadow") and "Scratch" or "Shriek", at, 1)
+		local at = not LIVE[id] and Scares.At(S.path, 0) + off or nil
+		local _ = at and Noise.Play((id == "Under" or id == "Shadow" or id == "Above") and "Scratch" or "Shriek", at, 1)
 		for _, d in skin do
 			if d:IsA("BasePart") then
 				d.CastShadow = true
@@ -436,9 +671,19 @@ local function scare(floor, off, eye, dt, level)
 			S.back = q
 		end
 	end
+	if LIVE[id] then
+		S.instant = id ~= "Escort"
+		local first = S.scareFirst
+		S.scareFirst = false
+		if LIVE[id](floor, off, eye, dt, t, first) then
+			return true
+		end
+		S.scareDone, S.live = t0, nil
+		return false
+	end
 	local P = S.path
-	local p, n, dir, kind, stud, seg, done, e = Scares.At(P, t)
-	M.Dark = id == "Shadow" and t < P.len + 0.2
+	local p, n, dir, kind, along, seg, done, e = Scares.At(P, t)
+	M.Dark = (id == "Shadow" or id == "Above") and t < P.len + 0.2
 	if S.back then
 		local l = S.back:FindFirstChildOfClass("SpotLight")
 		l.Brightness = 14 * smooth(t / 0.25) * (1 - smooth((t - P.len + 0.35) / 0.12))
@@ -450,7 +695,7 @@ local function scare(floor, off, eye, dt, level)
 	end
 	p += off
 	-- round corners: the way out of the surface and the way he faces both take a moment
-	S.sn = S.sn and S.sn:Lerp(n, 1 - math.exp(-dt * 16)) or n
+	S.sn = S.sn and S.sn:Lerp(n, 1 - math.exp(-dt * (e.round and 40 or 16))) or n
 	S.sn = S.sn.Magnitude > 0.05 and S.sn.Unit or n
 	dir = dir.Magnitude > 0.01 and dir.Unit or NORTH
 	S.sl = S.sl and S.sl:Lerp(dir, 1 - math.exp(-dt * 14)) or dir
@@ -461,28 +706,31 @@ local function scare(floor, off, eye, dt, level)
 	end
 	S.face = face.Unit
 	local d = (root.Position - p).Magnitude
-	if kind == "leap" then
-		crawl(dt, dt * 13) -- (all of him stretched out, still clawing)
-	else
-		local moved = math.max(0, stud - (S.stud or 0))
-		if crawl(dt, moved) and kind == "crawl" then
-			Steps.Crawl(p, S.sn:Cross(S.face), S.phase, d)
-			if id == "Under" then
-				Noise.Duct(p, 0.35, 1.3)
-			elseif id == "Wheel" and os.clock() > (S.wet or 0) then
-				S.wet = os.clock() + 0.17
-				splash(p, false)
-			end
-		end
+	local vel = S.sp and (p - S.sp) / math.max(dt, 1e-3) or Vector3.zero
+	S.sp = p
+	if still then
+		vel = S.face * 6
 	end
-	S.stud = stud
-	show(frame(p, S.sn, S.face), id == "Shadow" and 0 or id == "Under" and 0.7 or 2.2, 17)
+	local round = e.round
+	spider(dt, p, S.sn, S.face, vel.Magnitude < 90 and vel or Vector3.zero, {
+		air = kind == "leap" and math.min(along, 0.99) or nil,
+		round = round and { c = round.c + off, axis = round.axis, r = round.r } or nil,
+		landed = function(c)
+			if id == "Under" then
+				Noise.Duct(c.pos, 0.35, 1.3)
+			elseif id == "Wheel" and kind == "crawl" and os.clock() > (S.wet or 0) then
+				S.wet = os.clock() + 0.17
+				splash(c.pos, false)
+			end
+		end,
+	})
+	show(CFrame.new(p), id == "Shadow" and 0 or id == "Under" and 0.7 or 2.2, 17, true)
+	lampPart.CFrame = CFrame.new(p + S.sn * 4.6 + S.face * 3.2)
 	look(eye, (kind == "wait" or d < 40) and 1 or 0.4, dt)
 	if seg ~= S.seg then -- something begins
 		S.seg = seg
 		if e.tag == "cling" or e.tag == "land" or e.tag == "rail" then
-			Noise.Limb(p, 1.1, true, false)
-			Noise.Play("Joints", p, 0.6)
+			Noise.Play("Joints", p, 0.7)
 		elseif e.tag == "snatch" then
 			local m = takeRing(floor, off, floor:GetAttribute("F2ScareP").X, false)
 			if m then
@@ -494,7 +742,7 @@ local function scare(floor, off, eye, dt, level)
 			Noise.Play("Pipe", p, 1)
 			Fear.Kick(0.7)
 		elseif e.tag == "stare" then
-			Noise.Play("Hiss", p, 1.1)
+			Noise.Play(id == "Above" and "Clicks" or "Hiss", p, 1.1)
 			Fear.Kick(d < 25 and 1 or 0.7)
 			if id == "Wheel" then
 				Noise.Hit(p + UP * 4, 1)
@@ -654,21 +902,44 @@ local function come(floor, off, eye, dt, level)
 	if not at then
 		return false
 	end
+	-- (R105) not on his feet: out of the black water, up onto the corridor's ceiling, down again at the hall, and through the flood at you
 	local root = myRoot()
-	local p, dir, foot = go(at, dt)
-	S.y = toward(S.y or off.Y + 20, off.Y + 20, 2.6, dt)
-	show(frame(Vector3.new(p.X, S.y, p.Z), UP, dir), 1.1, 12)
-	look(eye, 0.9, dt)
+	local was = S.cp or flat(at)
+	local p = was:Lerp(flat(at), 1 - math.exp(-dt * 9))
+	S.cp = p
+	local z = p.Z - off.Z
+	local v = flat((p - was) / math.max(dt, 1e-3))
+	S.cv = (S.cv or v):Lerp(v, 1 - math.exp(-dt * 12))
+	local y, up, air, dir = 20, UP, nil, NORTH
+	if z < -51 then
+		local u = math.clamp((z + 67) / 16, 0, 1)
+		local w = level - off.Y
+		y, up, air = w - 3 + (31 - w + 3) * smooth(u), UP:Lerp(DOWN, smooth((u - 0.35) / 0.65)) + Vector3.new(0.02, 0, 0), u
+		dir = (NORTH + UP * (1.6 * (1 - u))).Unit
+	elseif z < -32.6 then
+		y, up = 30.95, DOWN
+	elseif z < -25 then
+		local u = (z + 32.6) / 7.6
+		y, up, air = 30.95 - 10.95 * u * u, DOWN:Lerp(UP, smooth(u)) + Vector3.new(0.02, 0, 0), math.min(u, 0.99)
+	end
+	S.cu = (S.cu or up):Lerp(up, 1 - math.exp(-dt * 18))
+	S.y = off.Y + y
+	local spot = Vector3.new(p.X, S.y, p.Z)
+	spider(dt, spot, S.cu.Unit, dir, S.cv, { air = air, loud = 1.3, landed = function(c)
+		if air == nil and z > -25 then
+			splash(c.pos, false)
+		end
+	end })
+	show(CFrame.new(spot), 1.9, 15, true)
+	lampPart.CFrame = CFrame.new(spot + S.cu * 3.4 + NORTH * 4)
+	look(eye, 1, dt)
 	if not S.hit then
 		S.hit = true
 		Noise.Hit(Vector3.new(p.X, S.y + 5, p.Z), 1)
 		Fear.Kick(1)
 	end
 	local d = root and (root.Position - p - Vector3.new(0, S.y, 0)).Magnitude or 99
-	if foot then
-		Steps.Strike(Vector3.new(p.X, S.y, p.Z), Vector3.new(-dir.Z, 0, dir.X), S.phase, d, S.vel)
-	end
-	if p.Z - off.Z < -52 then
+	if p.Z - off.Z < -56 then
 		M.Wade = Vector3.new(p.X, level, p.Z)
 	end
 	Fear.Near("F2", d, 0.3)
@@ -737,6 +1008,8 @@ function M.Step(floor, off, level, dt)
 	local root = myRoot()
 	local scene, run = nil, nil
 	S.instant = false
+	-- (the tank floor is lit by now, except round him while he hunts: his own light stays small, or his skin burns out)
+	S.lit = (stage == "Drain" or stage == "Climb" or stage == "Outlet" or stage == "Door" or stage == "Lift" or M.Dark) and 1 or M.At and 0.35 or 0.4
 	if player:GetAttribute("EHMartyKillAt") ~= nil or player:GetAttribute("EHCinematic") then
 		hide()
 		return
@@ -747,7 +1020,7 @@ function M.Step(floor, off, level, dt)
 		run = function(f, o, e, d)
 			return hunt(f, o, e, d, mode)
 		end
-	elseif floor:GetAttribute("F2ScareAt") and (now() - floor:GetAttribute("F2ScareAt") < 8 or STUDIO and floor:GetAttribute("F2Freeze")) and S.scareDone ~= floor:GetAttribute("F2ScareAt") then
+	elseif floor:GetAttribute("F2ScareAt") and (now() - floor:GetAttribute("F2ScareAt") < (floor:GetAttribute("F2ScareLen") or 8) or STUDIO and floor:GetAttribute("F2Freeze")) and S.scareDone ~= floor:GetAttribute("F2ScareAt") then
 		scene, run = "scare", scare
 	elseif mode == "Rise" then
 		scene, run = "end", rise
