@@ -180,3 +180,11 @@ Still waiting for Ryan: loading draft, the three Marty changes, who owns car, dr
 - **Please send us Marty's sources for the Floor 3 poses:** `BW_MartyF4.blend`, `marty_f3_gen2.py`, `marty_f3_scare.py` and the source of the new arms from 25 December. We found them nowhere on this PC or in git. Drive, Jetpost or git are all fine. We need them by Monday 28 December, 4 PM; without them we start from `BW_Marty_M6.blend`.
 - For Ryan: we found why the crawl looks and sounds wrong. His hands and feet land 23 to 45 times a second, because one stride covers only 2.65 studs. We make the stride longer.
 - For Ryan: should the Floor 3 catch stay as it is (neck hold and scream), or become a quiet one on the ground, so it differs from Floor 4's roar? We change nothing there before Ryan and Chinmay both answered.
+
+## 2 January 2027, from the lead (Chinmay's side): we read R67 to R106, and found these
+We only read code and notes: nothing played, nothing changed in Studio. Our overview: `tasks/R107_catch_up_2027-01-01.md`. Floor 2 read through: `tasks/R107_floor2_readthrough.md`. These are on Ryan's floors, so we leave them to you unless Ryan says otherwise.
+- **Floor 2, outlet wheels can lock for good.** One player alone finishes the first wheel, then a dead teammate is revived. `Level2Floor` 851 (`syncNeed`) then asks for two people for the last wheel, and only one can hold it. Idea: ask for two only while both wheels are still shut.
+- **After Floor 2 the lift shows LIFT BROKEN** and the run counts as failed, as far as the code shows, because Floor 1's map is not in the place.
+- **`BW3Stride`, `BW3Motion` and `BlackWaterFilm` are loaded by main but are not in git.** Please do not build a place from git alone.
+- **`Utilities/Rain.luau` in git is older than in Studio.** Do not push git's copy: it would rain inside the lift hall again.
+- **Spook Token and revives on Floor 2:** `TokenService` (`hunted`) and `ReviveSpot` look for `MF3State`, `MartyState` and `MartyPos`; Floor 2 publishes `F2Mode` and `F2Pos`. So a token can cover a screen during a hunt, and a revive does not wait for him to be far away.
