@@ -175,7 +175,6 @@ function Checks.Run()
 			'RadioSet',
 			'RadioDial',
 			'RebootButton',
-			'RebootCap',
 			'RebootScreen',
 			'RebootZone',
 			'CoreCap',
@@ -268,7 +267,7 @@ function Checks.Run()
 				end
 			end
 			assert(floor._stage == 'Reboot' and env.marty.Blackout == 1, 'no blackout after the last job')
-			assert(text(env) == Config.Text.Reboot and env.model:GetAttribute('TaskTargets') == 'RebootCap')
+			assert(text(env) == Config.Text.Reboot and env.model:GetAttribute('TaskTargets') == 'RebootButton')
 			assert(use(env, 'BW4Reboot', a))
 			floor._reboot.progress = 99.99
 			floor:_RebootStep(1)
@@ -543,6 +542,17 @@ function Checks.Run()
 				floor:_OpenDoor()
 				assert(floor._machineOn[id], id .. ' did not switch on')
 				assert(env.defs['BW4Job' .. id] == nil, id .. ' still has its window')
+				-- InteractionService asks every canUse ten times a second: it may answer, never talk
+				local outlined = ',' .. tostring(env.model:GetAttribute('TaskTargets')) .. ','
+				for name, def in env.defs do
+					if Crew.JobOf(name) == id then
+						def.canUse(a)
+						def.canUse(b)
+						assert(#a.toasts == 0 and #b.toasts == 0, name .. ' says something although nobody pressed')
+						assert(def.target:GetAttribute('EHObjectName'), name .. ' has no title')
+						assert(outlined:find(',' .. def.target.Name .. ',', 1, true), name .. ' is not in the outline')
+					end
+				end
 				fn(floor, env, a, b)
 				assert(floor._done[id], id .. ' did not finish')
 				for name, on in env.enabled do
@@ -555,9 +565,15 @@ function Checks.Run()
 		machine('Dials', function(floor, env, a)
 			local m = env.model
 			assert(m:GetAttribute('DialNow') == '10,10,10')
+			-- (a count in the label: without it the prompt goes away for .6 s after every notch)
+			local function label(k)
+				return Refs.Get(m, 'DialKnob' .. k):GetAttribute('EHInteractionLabel')
+			end
 			assert(use(env, 'BW4DialKnob2', a) and m:GetAttribute('DialNow') == '10,26,10')
+			assert(label(2) == 'TURN (2/6)' and label(1) == 'TURN (1/6)', 'labels ' .. tostring(label(2)))
 			use(env, 'BW4DialSet', a)
 			assert(not floor._done.Dials and m:GetAttribute('DialNow') == '10,10,10', 'a wrong SET was accepted')
+			assert(label(2) == 'TURN (1/6)', 'the label stayed on the old notch')
 			assert(m:GetAttribute('SlipRef') == 'DialDesk')
 			for k = 1, 3 do
 				for _ = 2, table.find(Config.DialNotches, floor._dials[k]) do
@@ -573,6 +589,8 @@ function Checks.Run()
 			for n = 1, Machines.RADIO_TURNS do
 				assert(not floor._done.Radio, 'found after ' .. (n - 1))
 				assert(use(env, 'BW4RadioKnob', a))
+				local words = Refs.Get(env.model, 'RadioKnob'):GetAttribute('EHInteractionLabel')
+				assert(words:find('%d+/%d+'), 'no count in ' .. tostring(words))
 			end
 			assert(Config.RadioFrequencies[env.model:GetAttribute('RadioStop')] == floor._freq)
 		end)
@@ -590,6 +608,7 @@ function Checks.Run()
 				not use(env, 'BW4WirePost1', a) and a.toasts[#a.toasts] == Config.Text.WireFirst,
 				'no word about taking a wire first'
 			)
+			assert(m:GetAttribute('WiresJoined') == '', 'an empty hand joined a wire')
 			assert(use(env, 'BW4WireLead1', a) and a:GetAttribute('EHL4Wire') == nil or floor._machines._held[a] == 1)
 			local ok, why = use(env, 'BW4WireLead1', b)
 			assert(not ok and why == 'Busy', 'two players took one wire')

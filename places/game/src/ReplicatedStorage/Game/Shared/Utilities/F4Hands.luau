@@ -4,7 +4,7 @@
 -- local copies of things. ControlRoomController makes one and calls Step every frame while Floor 4 is up.
 --   * the work light over the restart button, once the blackout has settled (A7)
 --   * the marks on the breaker plates (A8)
---   * Marty's whisper, the first time you put a hand on a job (A13)
+--   * Marty's whisper, the first time you put a hand on a machine (A13; a job with a window whispers from there)
 --   * dial knobs and gauge marks, the radio's strip, stops and answer, the wire in somebody's hand (C1 to C3)
 --   * a slip: the lights of that room drop out for a moment (C6)
 local Debris = game:GetService('Debris')
@@ -113,15 +113,18 @@ function Hands:_Plates()
 		end
 	end
 end
--- (was: when a job window opened) his whisper, once per job, never at the breakers (Ryan, Nov 29)
-function Hands:_Whisper()
+-- his whisper at a machine, once per job. Jobs that still have a window whisper when it opens (ControlRoomController), so
+-- no job asks twice. Never at the breakers (Ryan, Nov 29)
+function Hands:_Whisper(floor: Instance)
 	local id = self._player:GetAttribute('EHL4Working')
-	if type(id) ~= 'string' or id == 'Breakers' or self._whispered[id] == self._floor then
+	if type(id) ~= 'string' or floor:GetAttribute('Machine' .. id) ~= true or self._whispered[id] == floor then
 		return
 	end
-	self._whispered[id] = self._floor
+	self._whispered[id] = floor
 	task.spawn(function()
-		(require(script.Parent.MartyWhisper) :: any).Task('L4:' .. id)
+		(require(script.Parent.MartyWhisper) :: any).Task('L4:' .. id, function()
+			return self._floor == floor and self._player:GetAttribute('EHL4Working') == id
+		end)
 	end)
 end
 
@@ -458,7 +461,7 @@ function Hands:Step(floor: Instance?, dt: number)
 	local now = workspace:GetServerTimeNow()
 	self:_RestartLamp(floor, now)
 	self:_Plates()
-	self:_Whisper()
+	self:_Whisper(floor)
 	self:_Slip(floor, now)
 	if floor:GetAttribute('MachineDials') == true then
 		self:_Dials(floor, dt)

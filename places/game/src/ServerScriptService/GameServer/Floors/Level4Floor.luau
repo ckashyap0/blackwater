@@ -77,12 +77,15 @@ function Floor:_Publish()
   for _,j in Config.Jobs do
    if not self._done[j.id] then
     if j.id=='Breakers' then for i=1,5 do if not self._flipped[i] then table.insert(targets,'BreakerHit'..i) end end
-    else table.insert(targets,j.target) end
+    else
+     table.insert(targets,j.target)
+     if self._machineOn[j.id] then for _,name in Machines.Controls(j.id) do table.insert(targets,name) end end -- (R113) its knobs share its line
+    end
    end
   end
  elseif self._stage=='Reboot' then
   local r=self._reboot
-  if not r then text=Config.Text.Reboot;targets={Ref(m,'RebootCap') and 'RebootCap' or 'RebootButton'} -- (R64, A7) the round button, not the box round it
+  if not r then text=Config.Text.Reboot;targets={'RebootButton'}
   else text=string.format(Config.Text.Rebooting,math.floor(r.progress));targets={'RebootScreen'} end -- (Nov 26, Ryan: the objective stays the same when you step out - he just comes)
  else text=Config.Text.Lift;targets={'ControlBox'} end
  if self._state=='Completed' then text=Config.Text.Lift;targets={'ControlBox'} end

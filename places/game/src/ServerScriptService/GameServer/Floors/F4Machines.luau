@@ -60,6 +60,18 @@ function M.FirstStop(target: number, count: number): number
 	return (target - 1 - M.RADIO_TURNS) % count + 1
 end
 
+-- the parts a player works besides the machine itself: they share its white line, so the line stays lit up close while
+-- you look at a knob (ObjectiveController, OUTLINE_AS)
+function M.Controls(job: string): { string }
+	local out = {}
+	for n, name in M.NEEDS[job] or {} do
+		if n > 1 and name ~= 'RadioDial' then
+			table.insert(out, name)
+		end
+	end
+	return out
+end
+
 ------------------------------------------------------------------ which machines run
 -- floor model -> { Dials = true, ... }: switched on and complete
 function M.Active(model: Instance): { [string]: boolean }
@@ -95,6 +107,7 @@ function M.new(floor: any, on: { [string]: boolean }): any
 		_on = on,
 		_ids = {} :: { [string]: { string } }, -- job -> interaction ids
 		_dials = {} :: { number },
+		_knobs = {} :: { any },
 		_stop = 1,
 		_joined = {} :: { [number]: number }, -- lead -> post
 		_held = {} :: { [Player]: number },
@@ -106,6 +119,7 @@ function Machines:_Register(
 	job: string,
 	id: string,
 	ref: string,
+	name: string, -- the prompt's title
 	label: string,
 	hold: number,
 	can: (any) -> (boolean, string?),
@@ -115,6 +129,9 @@ function Machines:_Register(
 	local target = Refs.Get(floor.Model, ref) :: BasePart
 	if target:GetAttribute('EHAimAssist') == nil and math.max(target.Size.X, target.Size.Y, target.Size.Z) < 2.5 then
 		target:SetAttribute('EHAimAssist', 0.8) -- (small targets get aim slack, as on Floor 3: thumbs)
+	end
+	if target:GetAttribute('EHObjectName') == nil then
+		target:SetAttribute('EHObjectName', name)
 	end
 	local function live(): boolean
 		return floor:_Live() and floor._stage == 'Jobs' and not floor._done[job]
@@ -128,6 +145,7 @@ function Machines:_Register(
 		label = label,
 		holdDuration = hold,
 		allowedRunPhases = { FloorActive = true },
+		-- InteractionService asks this ten times a second for the whole crew: it answers and does nothing else
 		canUse = function(player: any)
 			if not live() or (job == 'Dials' and floor:_BehindDesk(player)) then
 				return false, 'Unavailable'
@@ -152,8 +170,16 @@ function Machines:_Register(
 	self._ids[job] = self._ids[job] or {}
 	table.insert(self._ids[job], id)
 end
--- a job of single steps that never runs out: every landed hold calls step(player)
-function Machines:_Steps(job: string, id: string, ref: string, label: string, step: (any) -> ())
+-- a job of single steps that never runs out: every landed hold calls step(player). label() carries a count ("TURN (2/6)"):
+-- InteractionController keeps the prompt of such a job between two steps, any other one goes away for .6 s
+function Machines:_Steps(
+	job: string,
+	id: string,
+	ref: string,
+	name: string,
+	label: () -> string,
+	step: (any) -> ()
+): any
 	local floor = self._floor
 	local hold = StepHold.new({
 		id = id,
@@ -161,15 +187,17 @@ function Machines:_Steps(job: string, id: string, ref: string, label: string, st
 		now = function()
 			return floor:_Now()
 		end,
+		label = label,
 		step = function(_, player)
 			step(player)
 		end,
 	})
-	self:_Register(job, id, ref, label, M.HOLD, function(player)
+	self:_Register(job, id, ref, name, label(), M.HOLD, function(player)
 		return hold:Can(player)
 	end, function(player)
 		return hold:Land(player)
 	end)
+	return hold
 end
 
 function Machines:Prepare()
@@ -205,6 +233,9 @@ end
 ------------------------------------------------------------------ C1: three knobs and a SET lever
 function Machines:_PublishDials()
 	self._floor.Model:SetAttribute('DialNow', table.concat(self._dials, ','))
+	for _, knob in self._knobs do
+		knob:Refresh()
+	end
 end
 function Machines:_PrepareDials()
 	local floor = self._floor
@@ -212,14 +243,17 @@ function Machines:_PrepareDials()
 	self._dials = { first, first, first }
 	self:_PublishDials()
 	for k = 1, 3 do
-		self:_Steps('Dials', 'BW4DialKnob' .. k, 'DialKnob' .. k, 'TURN KNOB', function()
+		self._knobs[k] = self:_Steps('Dials', 'BW4DialKnob' .. k, 'DialKnob' .. k, 'PUMP ' .. k, function()
+			local at = table.find(Config.DialNotches, self._dials[k]) or 1
+			return string.format('TURN (%d/%d)', at, #Config.DialNotches)
+		end, function()
 			self._dials[k] = M.NextNotch(self._dials[k])
 			self:_PublishDials()
 		end)
 	end
 	local lever = Refs.Get(floor.Model, 'DialSet') :: BasePart
 	local pulls = 0
-	self:_Register('Dials', 'BW4DialSet', 'DialSet', 'SET DIALS', M.SET_HOLD, function()
+	self:_Register('Dials', 'BW4DialSet', 'DialSet', 'SET LEVER', 'PULL', M.SET_HOLD, function()
 		return true, nil
 	end, function(player)
 		pulls += 1
@@ -254,7 +288,9 @@ function Machines:_PrepareRadio()
 	local target = table.find(stops, floor._freq) or 1
 	self._stop = M.FirstStop(target, #stops)
 	floor.Model:SetAttribute('RadioStop', self._stop)
-	self:_Steps('Radio', 'BW4RadioKnob', 'RadioKnob', 'TUNE RADIO', function(player)
+	self:_Steps('Radio', 'BW4RadioKnob', 'RadioKnob', 'RADIO', function()
+		return string.format('TUNE (%d/%d)', self._stop, #stops)
+	end, function(player)
 		self._stop = M.NextStop(self._stop, #stops)
 		floor.Model:SetAttribute('RadioStop', self._stop)
 		if self._stop == target then
@@ -306,7 +342,8 @@ function Machines:_PrepareWires()
 			'Wires',
 			'BW4WireLead' .. lead,
 			'WireLead' .. lead,
-			'TAKE WIRE ' .. string.sub('ABCD', lead, lead),
+			'WIRE ' .. string.sub('ABCD', lead, lead),
+			'TAKE',
 			M.HOLD,
 			function(player)
 				local holder = self:_HolderOf(lead)
@@ -322,23 +359,23 @@ function Machines:_PrepareWires()
 		)
 	end
 	for post = 1, 4 do
-		self:_Register('Wires', 'BW4WirePost' .. post, 'WirePost' .. post, 'CONNECT', M.HOLD, function(player)
+		self:_Register('Wires', 'BW4WirePost' .. post, 'WirePost' .. post, 'SOCKET', 'CONNECT', M.HOLD, function()
 			for _, at in self._joined do
 				if at == post then
 					return false, 'Unavailable'
 				end
 			end
-			if self._held[player] == nil then
-				-- (asked every frame while a hold runs, once per refused press: said once in a while)
+			return true, nil
+		end, function(player)
+			local lead = self._held[player]
+			if lead == nil then
+				-- (empty hands may press: the answer is the hint. Said here and not in canUse, which nobody presses)
 				if os.clock() - (self._saidAt[player] or -math.huge) > 2 then
 					self._saidAt[player] = os.clock()
 					floor:_Toast(player, Config.Text.WireFirst)
 				end
-				return false, 'Unavailable'
+				return false, 'NoWire'
 			end
-			return true, nil
-		end, function(player)
-			local lead = self._held[player] :: number
 			if floor._wireOrder[post] ~= lead then
 				self:_Hold(player, nil)
 				floor:_Slip(player, 'WirePost' .. post)

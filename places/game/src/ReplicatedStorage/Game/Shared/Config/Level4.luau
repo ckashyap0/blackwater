@@ -8,7 +8,7 @@ return Freeze({
  Jobs={
   {id='Upload',name='Upload the security logs',room='Server Room',target='UploadTerminal',label='UPLOAD LOGS'},
   {id='Wires',name='Reconnect the field wiring',room='Wiring Room',target='WirePanel',label='CONNECT WIRE'},
-  {id='Breakers',name='Flip the breakers in order',room='Control Room',target='BreakerHit',label='PULL BREAKER'},
+  {id='Breakers',name='Flip the breakers in order',room='Control Room',target='BreakerHit',label='PULL'},
   {id='Dials',name='Set the pump dials',room='Control Room',target='DialDesk',label='SET DIALS'},
   {id='Radio',name='Tune the radio',room='Monitoring',target='RadioSet',label='TUNE RADIO'},
  },
@@ -17,7 +17,7 @@ return Freeze({
   KeycardIn='Find the keycard: look in the %s', -- (Nov 13) the room it turned up in this round
   KeycardCarried='Put the keycard in the Server Room door',
   KeycardTeammate='Help your teammate get the keycard to the Server Room door',
-  Jobs='Get the core ready to restart: do the jobs on the board (%d/%d)',
+  Jobs='Get the core ready to restart: do the jobs on your list (%d/%d)', -- (R113: "on the board" once the lamp board of plan item B1 hangs there)
   Reboot='Every light went out. Restart the core in the Core Room',
   Rebooting='Stay in the core room while it restarts (%d%%)',
   RebootAlone='Get back to the core room! It stops without you (%d%%)',

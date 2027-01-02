@@ -223,7 +223,7 @@ function Controller:_Render(dt)
 	-- revive (EHNoPurchase, set by ReviveService, which decides either way)
 	local offered=not over and (n>0 or free or p:GetAttribute("EHNoPurchase")~=true or p:GetAttribute("EHTokensReady")~=true) -- (balance still loading: the server waits for it)
 	self._revive.Visible=offered -- (Nov 30: every token is a life - no once-per-run limit)
-	if offered then self:_Tick(left) else self._timer.Visible=false;if secs then secs.Visible=false end end
+	if offered then self:_Tick(left) else self._tickN=nil;self._timer.Visible=false;if secs then secs.Visible=false end end
 	if not self._busy then self._revive.Label.Text=free and 'FREE REVIVE' or 'REVIVE' end
 	if free and not self._busy then self._caption.Text='ONE TIME ONLY'
 	elseif not self._busy then

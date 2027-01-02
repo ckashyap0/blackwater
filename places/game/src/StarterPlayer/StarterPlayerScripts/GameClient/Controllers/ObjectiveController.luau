@@ -143,10 +143,13 @@ end
 -- machine name the same body, so they share ONE line round all of it
 local TANK,LEVERS={'BW5_AirPanelBody'},{'BW5_BreakerCabinet'}
 local BREAKER={'BW5_BreakerBody','Brk_Housing'}
+local DESK,SET,BOX={'BW5_ControlDeskBody'},{'BW5_RadioSetBody'},{'BW5_WireBoxV2','BW5_WireBox'} -- (R64) Floor 4's machines: knobs, lever, leads and sockets too
 local OUTLINE_AS={LinkSocket={'BW5_FuseBoxBody','DisconnectHousing'},GateRelease={'BW5_GateReleaseBody','GateReleaseHousing'},ValveWheel={'WheelMesh'},IsolationValve={'WheelMesh'},
- SwitchA=BREAKER,SwitchB=BREAKER,SwitchC=BREAKER,TankFill=TANK,TankBleed=TANK,TankLock=TANK,ControlBox={'Cab_PanelPlate'},WirePanel={'BW5_WireBox'},
+ SwitchA=BREAKER,SwitchB=BREAKER,SwitchC=BREAKER,TankFill=TANK,TankBleed=TANK,TankLock=TANK,ControlBox={'Cab_PanelPlate'},WirePanel=BOX,
  BreakerHit1=LEVERS,BreakerHit2=LEVERS,BreakerHit3=LEVERS,BreakerHit4=LEVERS,BreakerHit5=LEVERS,
- DialDesk={'BW5_ControlDeskBody'},RadioSet={'BW5_RadioSetBody'},UploadTerminal={'BW5_UploadTerminalBody'},RebootButton={'BW28_RebootConsole__05'},
+ DialDesk=DESK,DialKnob1=DESK,DialKnob2=DESK,DialKnob3=DESK,DialSet=DESK,RadioSet=SET,RadioKnob=SET,
+ WireLead1=BOX,WireLead2=BOX,WireLead3=BOX,WireLead4=BOX,WirePost1=BOX,WirePost2=BOX,WirePost3=BOX,WirePost4=BOX,
+ UploadTerminal={'BW5_UploadTerminalBody'},RebootButton={'BW28_RebootConsole__05'},
  FanStarter={'StarterBox__PaintGreen'},HeaderPump={'Pump__PaintBlue'}} -- (R75) the new box and pump: one line round the casting
 local function objectOf(part)
  -- (Nov 21, Ryan: the lift panel's line didn't go round the panel) the lift's ControlBox sits behind the face plate,
