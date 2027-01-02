@@ -1,7 +1,8 @@
 --!strict
 -- R67 part C, red button scare: how loud are the short clips and where does the strike begin?
 -- First run 2 January 2027 (version of df3bf95, every .05 s): good for cloth, breath and hum, too coarse for clicks and thuds.
--- THIS VERSION HAS NOT RUN. It needs the Studio turn and the lead's yes again. Run with execute_luau in the Game, in Edit.
+-- Second run the same day (this version, every .002 s): a clear strike for all five. Results: tasks/R67_sound.md, A. Another run
+-- needs the Studio turn and the lead's yes again. Run with execute_luau in the Game, in Edit.
 -- Roblox only measures an AudioPlayer that is inside the place, so this puts ONE folder (R67Measure, not archivable, so it is never
 -- saved) into SoundService and removes it at the end. Nothing plays, nothing else changes. Check afterwards that it is gone.
 -- Volume = wanted level / peak (tasks/R67_sound.md, A).
