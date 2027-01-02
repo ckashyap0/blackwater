@@ -11,20 +11,33 @@ All of it goes through one new SoundGroup, `F4ButtonBus`, with the same limiter 
 |---|---|---|---|---|---|---|---|---|---|
 | 0.00 | The button's own click, dull: it did not go in | 9116283749 (the click every button uses, normally speed .86, volume .50) | .08 | .25, last .10 fades | .62 | .40 | +2 / -4 / -16 | on the cap, range 6 to 40 | all |
 | 0.40 | Nothing new. The room goes (part B) | | | | | | | | |
-| 0.80 | Cloth on cloth, close | 130724517440996, take `cloth1` | 26.368 | .78, fades 1.46 to 1.58 | 1.04 | .24 | +2 / 0 / -1 | **right ear** | presser |
+| 0.80 | Cloth on cloth, close, first slide | 130724517440996, take `cloth2` | 27.28 | .52 | 1.00 | .24 | +2 / 0 / -1 | **right ear** | presser |
+| 1.10 | The second slide, a little softer | same file, take `cloth3` | 28.22 | .48, fades 1.46 to 1.58 | 1.00 | .20 | +2 / 0 / -1 | **right ear** | presser |
 | 1.60 | Nothing | | | | | | | | |
 | 2.03 | The heavy clunk, top layer | 9116642648 (relay clunk of Floor 4's lamp scare) | .08 | 1.0, last .3 fades | .78 | .40 | +4 / 0 / -4 | on the cap, range 10 to 120 | all |
 | 2.03 | The same clunk, low layer | 9113518281 (soft body thud, pool `whomp`) | 0 | .6, last .3 fades | .50 | .50 | +6 / -4 / -20 | on the cap | all |
-| 2.20 | One slow breath out through the nose | 101692877499814, take `abreath2` (second choice `abreath3`, start 30.731) | 28.658 | .75, last .10 fades | .92 | .44 | +3 / 0 / -6 | **right ear** | presser |
+| 2.20 | One slow breath out through the nose | 101692877499814, take `abreath2`, **its second half** (second choice `abreath3`, second half from 31.52) | 29.52 | .75, last .10 fades | .92 | .44 | +3 / 0 / -6 | **right ear** | presser |
 | 2.95 | Relay, with the blink of the screen | 9120098454 (the floor's breaker click) | 0 | .30 | 1.25 | .35 | 0 / 0 / 0 | on the button's screen | all |
-| 2.95 | The core starts to hum | 9125446564, loop (the clip the core drum uses anyway) | anywhere from 0 to 20 | up over .9, holds to 4.40, gone by 6.00 | .50 | 0 to .10 | 0 / -2.4 / -8 | core drum (authored 0, -122, -165), range 7 to 62 | all |
+| 2.95 | The core starts to hum | 9125446564, loop (the clip the core drum uses anyway) | anywhere from 0 to 20 | up over .9, sinks to .10 by 4.40, gone by 6.00 | .50 | 0 to .25 | 0 / -2.4 / -8 | core drum (authored 0, -122, -165), range 7 to 62 | all |
 
 - **Right ear** = the method of `MartyFear.Ear(pool, 1)`: the sound rides on the camera, .85 studs to the right. Do not call `Ear` itself, its sounds are not in our group and the silence would shut them. Copy how it does that.
-- **Two changes to the times, marty-anim please confirm.** The clunk sits at 2.03, not 1.95: the palm needs .10 s to push the cap down, so the hit is at the bottom. The breath starts at 2.20, not 2.05: before that the clunk still rings over it. Under his face there is only the ring, then he breathes.
+- **Two changes to the times.** The clunk sits at 2.03, not 1.95: the palm needs .10 s to push the cap down, so the hit is at the bottom. The breath starts at 2.20, not 2.05: before that the clunk still rings over it. Under his face there is only the ring, then he breathes.
 - The breath breaks off under the relay click, because he is gone. It fades over .10 s and is not cut.
-- Load all seven clips with `PreloadAsync` when the stage turns to `Reboot`, or the first one comes late. Set `TimePosition` before and again after `Play()`; a clip that is still loading forgets the first one.
+- Load every clip with `PreloadAsync` when the stage turns to `Reboot`, or the first one comes late. Set `TimePosition` before and again after `Play()`; a clip that is still loading forgets the first one.
 
-**How loud.** Two clips have a known peak (.5, `Config.MartyTakes`), so their level is calculated: cloth .12, breath .22. Marty's normal voice beside you is .42. Aim for the clunk at .45 to .55, press and relay at .15 to .25, hum at .05 or less. The volumes of those are first guesses: their peaks are not known here [UNCLEAR]. `tools/studio/r67/measure_button.luau` measures them in one minute; then Volume = wanted level / measured peak. The clunk is the loudest thing in the scene and stays below his scream when he catches you, which is Ryan's rule.
+**Two things marty-anim's page has to take over (the lead said yes on 2 January):** clunk at 2.03, breath at 2.20.
+
+**How loud: measured once in Studio on 2 January (one reading every .05 s).** Marty's normal voice beside you is .42.
+
+| Clip | What the reading says | What follows |
+|---|---|---|
+| Close breath | Each of the four takes is **two breaths with a pause** of .2 to .5 s. In `abreath2` the second is the longer and stronger one: it runs from 29.55 to 30.30 and reaches at least .47 | Start at the second one. From the front you would have heard the softer first breath and then the pause. At Volume .44 it reaches .21 or more: as wanted |
+| Cloth | Each take sounds for only about **half a second**, not .8 | Two takes, one after the other. The first reaches .11, as wanted |
+| Core hum | Steady, highest .20 | Volume .25 gives .05, then it sinks to the level of the core's own bed |
+| Clunk, top layer | The strike is somewhere between .10 and .20 s in the clip and reaches **at least** .24 | Started at .08 it may come up to .15 s late. Start point and volume still open |
+| Press, relay, low layer | .007, .005, .027. Far too low for clips the game plays at half volume and you hear: most likely the strike fell **between two readings**. I do not use these numbers | Volumes in the table stay first guesses |
+
+My reading was too coarse for clips this short. `measure_button.luau` now reads them every .002 s; that second run needs a turn and the lead's yes again. Wanted level at the ear: clunk .45 to .55, press and relay .15 to .25. Volume = wanted level / highest reading. The clunk is the loudest thing in the scene and stays below his scream when he catches you, which is Ryan's rule.
 
 ### B. The silence, 0.40 to 0.80 and 1.60 to 2.03
 **Do not use `Fear.Duck` for the presser.** It is not tight enough here, for three reasons:
@@ -69,7 +82,7 @@ Every loop on Floor 4, at the button:
 6. A screen that gets the start late skips every sound that is more than .15 s overdue.
 
 ### D. What needs Chinmay's ears (headphones first, then a phone)
-1. **The breath.** It was made from code and has never been played in the game. Does it go out, or does it begin with a breath in? Nose or mouth? Content, or angry? If it begins with a breath in, start later in the clip.
+1. **The breath.** It has never been played in the game. We use the second, longer half of the take. Is that the breath out? Nose or mouth? Content, or angry? If it is the breath in, use the first half (from 28.68).
 2. **The clunk.** Heavy and mechanical, or a door? Loud enough to jolt, not louder than his scream?
 3. **The cloth.** A sleeve beside your ear, or a foot on the floor? It was made for his steps.
 4. **The silence.** Do you notice it, or is it only dark?
@@ -96,14 +109,12 @@ If they want only one, take number 1. **Dropped since yesterday:** the new scrip
 ### F. Checked how, and what not
 - Read: all loops and all `Duck` calls in the live snapshot; Level4, the button's tags and distances in the Game's Edit view (reading only, during motion's playtest).
 - Calculated: fall and return of the silence, levels of cloth and breath, the quiet on Floor 3 at 60 frames a second.
-- Tried and refused by Roblox: measuring a clip with a player that is outside the place. So `measure_button.luau` has to put one temporary folder into the place and remove it again. That needs a Studio turn and the lead's yes.
-- Not checked: everything by ear, the peaks of five clips, the length of the first silence on a slow PC, a phone, two players.
+- Measured once in the Game in Edit, with the Studio turn and the lead's yes (2 January, 11:05): eight clips. The temporary folder was gone afterwards, `SoundService` held the same 136 objects as before, nothing was saved.
+- Not checked: everything by ear, the strikes of four short clips, the length of the first silence on a slow PC, a phone, two players.
 
 ### Next steps
-1. marty-anim: yes or no to 2.03 and 2.20.
-2. Lead: one minute of Studio for `measure_button.luau`, then I put in the real volumes.
-3. floor4-build builds A, B and C. Then Chinmay listens to D.
-4. Lead: pass E to Ryan's side.
+1. Lead: yes or no to a second run of `measure_button.luau` (five short clips, one minute, same temporary folder). Then the last four volumes and the start of the clunk are real numbers. Without it floor4-build can start with the table as it stands.
+2. floor4-build builds A, B and C. Then Chinmay listens to D.
 
 ---
 

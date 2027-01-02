@@ -1,8 +1,10 @@
 --!strict
--- R67 part C, red button scare: how loud are the clips and where do they begin? NOT RUN YET (2 January 2027).
--- Run with execute_luau in Edit, with the Studio turn and the lead's yes: Roblox only measures an AudioPlayer that is inside the
--- place, so this puts ONE folder (R67Measure, not archivable, so it is never saved) into SoundService and removes it at the end, also
--- after an error. Nothing plays, nothing else changes. Takes under a minute. Then: Volume = wanted level / peak (tasks/R67_sound.md, A).
+-- R67 part C, red button scare: how loud are the short clips and where does the strike begin?
+-- First run 2 January 2027 (version of df3bf95, every .05 s): good for cloth, breath and hum, too coarse for clicks and thuds.
+-- THIS VERSION HAS NOT RUN. It needs the Studio turn and the lead's yes again. Run with execute_luau in the Game, in Edit.
+-- Roblox only measures an AudioPlayer that is inside the place, so this puts ONE folder (R67Measure, not archivable, so it is never
+-- saved) into SoundService and removes it at the end. Nothing plays, nothing else changes. Check afterwards that it is gone.
+-- Volume = wanted level / peak (tasks/R67_sound.md, A).
 local CLIPS: { { any } } = {
 	-- name, id, from, to (seconds)
 	{ 'press', 9116283749, 0, 1.2 },
@@ -10,11 +12,9 @@ local CLIPS: { { any } } = {
 	{ 'clunk top', 9116642648, 0, 2 },
 	{ 'clunk top, other', 9116643292, 0, 2 },
 	{ 'clunk low', 9113518281, 0, 1.5 },
-	{ 'core hum', 9125446564, 0, 6 },
-	{ 'cloth 1 to 4', 130724517440996, 26.3, 29.95 },
-	{ 'close breath 1 to 4', 101692877499814, 26.2, 35.15 },
 }
-local STEP = 0.05
+local STEP = 0.002 -- seconds between two readings: a click is only a few thousandths long
+local BIN = 10 -- readings per printed number (.02 s), the highest of them
 local folder = Instance.new('Folder')
 folder.Name = 'R67Measure'
 folder.Archivable = false
@@ -33,17 +33,29 @@ for _, clip in CLIPS do
 			end
 			local to = if p.TimeLength > 0 then math.min(clip[4], p.TimeLength) else clip[4]
 			local wave = p:GetWaveformAsync(NumberRange.new(clip[3], to), math.floor((to - clip[3]) / STEP + 0.5))
-			local peak, line = 0, {}
+			local peak, high, line = 0, 0, {}
 			for _, v in wave do
 				peak = math.max(peak, math.abs(v))
-				table.insert(line, tostring(math.floor(math.abs(v) * 100 + 0.5)))
+			end
+			local strike = 0
+			for i, v in wave do
+				high = math.max(high, math.abs(v))
+				if strike == 0 and math.abs(v) >= peak * 0.25 then
+					strike = clip[3] + (i - 1) * STEP
+				end
+				if i % BIN == 0 then
+					table.insert(line, tostring(math.floor(high * 100 + 0.5)))
+					high = 0
+				end
 			end
 			local head = string.format(
-				'%s %d length %.2f peak %.3f, each .05 s in hundredths:',
+				'%s %d length %.2f readings %d peak %.3f strike at %.3f, each .02 s in hundredths:',
 				clip[1],
 				clip[2],
 				p.TimeLength,
-				peak
+				#wave,
+				peak,
+				strike
 			)
 			table.insert(out, head .. ' ' .. table.concat(line, ' '))
 		end)
