@@ -1,5 +1,60 @@
 # Floor 4 (Main Control Room): action plan
 
+## Checked against main on 1 January 2027 (R107, `b36473f`)
+Read only: code and notes on `origin/main`. Studio was closed, nobody played. Studio can be ahead of git. **40 items: 0 done, 33 open, 7 changed, 0 dropped.** "Changed" = still wanted, but the text below no longer fits as written; read the row first. **Studio** = only Studio (or the ears) can confirm the present state; the word then rests on scripts and notes.
+Short names: `L4F` = server `Level4Floor`, `M4` = server `MartyFloor4`, `OC` = `ObjectiveController`, `CRC` = `ControlRoomController`. "Branch" = `claude/floor4-build-284879`, not merged; session floor4-build checks it.
+
+| Item | Word | Proof and what to know |
+|---|---|---|
+| F1 surfaces | **changed**, Studio | Ryan's side wrote on 25 December that four packs outside Floor 3 are not built, among them `BW4N_SheetPanel` (27 on this floor on 23 December). R89 draws every surface before the doors open (`AssetWarmupController:_ShowQuietly`). Count again with `pack_built.py` first; repair only what is left, then run `WarmHolders.Build()` |
+| A1 chase start | open | `M4:FinalChase` still calls `_ChaseSpawn`. No `StageFinal`, no `CamCoreD`, `CoreRestart` has 3 shots, `CoreCutSeconds` is 8.1. Ryan has not answered who edits `M4` |
+| A2 "..." only | open | `L4F:_RebootDone` calls `CompleteObjective` without `_taskHidden=true`. New since 25 December: the bar says CLOSE THE ELEVATOR during `LiftScene` (Ryan's words). The accept test must allow that line |
+| A3 job free when down | open | The lock loop in `L4F:_Step` tests leaving, 20 studs and 120 s, not `EHLifeState` |
+| A4 idle player | open | RESTART still refuses with `RebootWaitCrew`; no idle rule |
+| A5 outlines | **changed** | Half solved: the five levers share one outline (`OC` `LEVERS`), so five show instead of nine. No room rule, and `OUTLINE_ALWAYS=true` is Ryan's wish. Only the room rule is left: ask Ryan |
+| A6 words | open | `Config.Level4` has every old text. `CRC:277` still counts JOBS DONE, `CRC:610` says "Stay close to the core" |
+| A7 restart button | open, Studio | No `RebootLampSource` in scripts. `OC:147` outlines `BW28_RebootConsole__05`, not `RebootCap`. The cap now moves when pressed (25 December) |
+| A8 breaker marks | open | `_OrderScreen` draws colour blocks only. `Mark` in each cell is the "next" bar, not a symbol: use another name. Ryan asked for no words on the blocks; symbols are not words |
+| A9 right side only | open, Studio | `canUse` of the dials has no side test. Easier now: set `EHPromptFace` on `DialDesk` (`InteractAim`, server and client obey it). Fan place: Studio |
+| A10 clear the way | open, Studio | No script or note names these colliders. Ryan's side changed walls here on 24 and 25 December: measure again before removing |
+| A11 checks | open | No `Level4Checks` on main. Written on the branch |
+| A12 lift and revive words | open | `RescueRequired` has no reader on the client. No `PaidReviveHere`, `NotForSaleHere`, `EHNoPurchase`. `ReviveOfferController` changed on 29 December (coins, scare token): read it first |
+| A13 working hands | open | No `EHL4Working` on main. Readers of `EHL4Task` today: `F4Ambience:132`, `F4TaskDread:335`, `MartyF4Scares:803, 1294, 1301, 1321, 1371`, client `MartyFloor4:1137, 1145`, `F4ScareSync:530, 556`, and new `InteractionController:136`. The line numbers below are old |
+| A14 old settings | open | `Work.Breaker` has no reader: delete. `RebootRadius` has three (`L4F` twice, `MartyF4Core:77`): keep or change those first. `CRC:430` stops every radio call, so `ShowRadioSubtitles` does nothing. Dead `if false and` branches: `M4:2622`, client `MartyFloor4:837, 876`, `OC:577` |
+| B1 lamp board | open | No `PermissiveBoard` in code or kits on main |
+| B2 Marty gives the work | **changed** | Ryan set L42 on 28 December: "Look for the keycard. Go on." Leave it. Put the new lines (lamps, core, keycard room) into L41 only, which is unchanged |
+| B3 plan and signs | **changed**, Studio | R89 took the 16 side signs off the walls (`BackupR89`), by Ryan's order. Chinmay wants signs small and real, never a walkthrough. Propose the floor plan alone first and ask Ryan about the three safety signs |
+| B4 facts on the walls | open, Studio | No `ShiftBoard`; 3:12 shows on screens only |
+| C1 dials | open | Still a window (`L4F:_OnTask`). Model and script on the branch |
+| C2 radio | open | No `RadioStop`. `CrewLine` holds crew lines only (`MartyAtLift`), none by Marty. Model and script on the branch |
+| C3 wires | open | Still a window. With the new box change `WirePanel={'BW5_WireBox'}` in `OC` to `BW5_WireBoxV2` |
+| C4 terminal | open | `UploadSeconds=6`, no `BW5_LogTerminal`. With the new model change `UploadTerminal` in `OC:147` |
+| C5 phone and pad | open | No `EHAimAssist` in `L4F`. Window sizes: Studio |
+| C6 a mistake costs | open | No `_Slip`, no `Hurry` in `F4ScareSync` |
+| D1 three wheels | **changed** | `RebootSeconds=28`, no stops. New: Marty walks round the drum between 34 and 70% (`F4ScareSync` `roundStep`, 10 studs from the middle, never within 8.5 of a player). The wheels stand 13 to 14 studs out, so a player at a wheel can block his walk, and the 50 stop falls in the middle of it. Fit the two together before any model |
+| D2 hand pump | open | Nothing on main. Decide after D1 |
+| D3 he knocks | open | `KnockSignal` is there, Floor 4 does not use it |
+| D4 first visit | **changed** | The peek at the Hall B door is retired (`F4ScareSync` `draw()`), and the walk round the drum is the core scare now, by Ryan's wish. Drop the standing figure. Left: a first visit without `fake` and `dark`; today `first` only makes the door certain |
+| D5 red phase | open, Studio | `LightingTiersController` `STABLE` decides Floor 4's shadows once: on a strong PC every lamp with `Shadows` on, on a middle one only the tag `BWHeroShadow`. Give the four lamps both |
+| E1 plant out | open, Studio | The five models were built new on 22 December; no note says they moved |
+| E2 Marty's office | open, Studio | No `OfficePage` in scripts. `L4F:Prepare` reads `KeycardSpot1` to `8` already; only the "half of the runs" draw is new |
+| E3 one vent | open | No `_OpenCover`; `Level5Floor:_PrepareVents` still serves three floors, so test Floor 3 too |
+| E4 pipe ends | open, Studio | No note |
+| E5 two rooms | open, Studio | No note |
+| F2 light | open, Studio | No note of fewer fittings. Count again: Ryan's side worked on lights on 24 December |
+| F3 small things | open, Studio | No note names these after 23 December |
+| F4 17 old parts | **changed**, Studio | No `R56WasTransparency`. One of the 17, `BW28_RebootConsole__05`, is what `OC:147` outlines: point that line to `RebootCap` first, or the outline falls back to the hidden `RebootButton` |
+| F5 sharpness | open, Studio | No note of a rebuild of the large machines |
+| F6 listening | open, ears | Marty's sounds, his steps and the heartbeat were rebuilt between 25 and 28 December. Start the list from zero |
+
+**The score stays 57.** No agreed item is in the game, and nobody has judged the new parts in play. Two categories have a case for one point more after one playtest: technical (the lead measured 52 to 60 fps here on 25 December, and the `Highlight` that slowed every floor sits under `PlayerGui` now) and UI (five outlines, was nine). The walk round the drum and the slow lift scene may help horror; only play can say.
+
+**Backups:** R72 removed old backup folders from the place. Do not count on a `BackupR..` folder named below; make a new one for each batch.
+
+**First, after the lead's word:** ask Ryan three things in one message (who edits `MartyFloor4` and the two scare files, the room rule of A5, the signs of B3). At the same time put in what touches no Marty file (check the claims first): A2, A3, A4, A6, A8, A11, A12. Then A1 with the smooth shot at the red button, because both change the same cut.
+
+---
+
 Round R56, 23 December 2026. Answers `R56_floor4_audit.md` (finding IDs F4-01 to F4-58). Written for a builder who has read nothing else.
 **Agreed on 23 December 2026, 10:50 PM.** Chinmay answered Q1 to Q8 in the lead chat and wrote "Ryan agrees". Nothing in this plan has been built.
 **Checked against the live game on 23 December 2026, 11:50 PM** (session floor4-build, R64). The table "Checked against the live game" says what changed for each item. Where an item was rewritten it says "Rewritten 23 December".
