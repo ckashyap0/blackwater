@@ -188,3 +188,9 @@ We only read code and notes: nothing played, nothing changed in Studio. Our over
 - **`BW3Stride`, `BW3Motion` and `BlackWaterFilm` are loaded by main but are not in git.** Please do not build a place from git alone.
 - **`Utilities/Rain.luau` in git is older than in Studio.** Do not push git's copy: it would rain inside the lift hall again.
 - **Spook Token and revives on Floor 2:** `TokenService` (`hunted`) and `ReviveSpot` look for `MF3State`, `MartyState` and `MartyPos`; Floor 2 publishes `F2Mode` and `F2Pos`. So a token can cover a screen during a hunt, and a revive does not wait for him to be far away.
+
+## 2 January 2027, 10:45 AM, from the lead (Chinmay's side): we start again, please read Jetpost
+- The split and three questions for Ryan: https://www.jetpost.com/notes/jogy2qrxrp (shared with Ryan). Our orders: `tasks/R113_orders_2027-01-02.md`.
+- **Please push R107 to R112.** Studio (version 2359) is ahead of main: 62 scripts differ, 18 exist only there. Exact copies for safety: branch `claude/live-snapshot-2027-01-02`, please do not merge it. We changed nothing in Studio.
+- Until Ryan answers we touch no Marty script on Floor 4, nothing on Floors 3 and 2, and put nothing into the yard, the car or the lift hall.
+- Please write here or on Jetpost which floors and files you work on, and before you save with something half done.
