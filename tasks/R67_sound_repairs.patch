@@ -1,0 +1,176 @@
+diff --git a/places/game/src/ReplicatedStorage/Game/Shared/Utilities/F3Anomalies.luau b/places/game/src/ReplicatedStorage/Game/Shared/Utilities/F3Anomalies.luau
+index 0974b31..9d6e368 100644
+--- a/places/game/src/ReplicatedStorage/Game/Shared/Utilities/F3Anomalies.luau
++++ b/places/game/src/ReplicatedStorage/Game/Shared/Utilities/F3Anomalies.luau
+@@ -18,6 +18,7 @@ local Debris=game:GetService('Debris')
+ local Shared=game.ReplicatedStorage.Game.Shared
+ local Cfg=require(Shared.Config.F3Anomalies)
+ local L3=require(Shared.Config.Level3)
++local Mix=require(Shared.Utilities.SoundMix) -- (R67 C) a clip starts where its sound starts
+ local okL,Ledger=pcall(require,Shared.Utilities.ScareLedger)
+ local player=Players.LocalPlayer
+ local STUDIO=RunService:IsStudio()
+@@ -140,7 +141,7 @@ local function makeCtx(def,variant,forced)
+ 		local s=Instance.new('Sound');s.SoundId=id;s.Volume=vol or .5;s.PlaybackSpeed=(speed or 1)*(.92+math.random()*.16)
+ 		s.RollOffMinDistance=10;s.RollOffMaxDistance=160
+ 		if typeof(at)=='Vector3' then at=ctx.atPoint(at,(life or 6)+1) end
+-		s.Parent=at or SoundService;s:Play();Debris:AddItem(s,life or 6);return s
++		s.Parent=at or SoundService;Mix.Play(s);Debris:AddItem(s,life or 6);return s
+ 	end
+ 	ctx.root=rootPart
+ 	function ctx.head()return player.Character and player.Character:FindFirstChild('Head') end
+diff --git a/places/game/src/ReplicatedStorage/Game/Shared/Utilities/F3Dread.luau b/places/game/src/ReplicatedStorage/Game/Shared/Utilities/F3Dread.luau
+index a252d78..e65c23b 100644
+--- a/places/game/src/ReplicatedStorage/Game/Shared/Utilities/F3Dread.luau
++++ b/places/game/src/ReplicatedStorage/Game/Shared/Utilities/F3Dread.luau
+@@ -11,10 +11,12 @@ local SoundService = game:GetService('SoundService')
+ local U = script.Parent
+ local Fear = require(U.MartyFear) :: any
+ local Noise = require(U.MartyNoise) :: any
++local Mix = require(U.SoundMix)
+ local M = {}
+ local BED, WIND = 'rbxassetid://117330740936395', 'rbxassetid://76235914840621'
+ M.Rise = 80 -- seconds from nothing to all of it
+ local T, hushAt, hushed = 0, .7, false
++local quiet: Mix.HushState = { k = 1 }
+ local bed: Sound? = nil
+ local wind: Sound? = nil
+ local cc: ColorCorrectionEffect? = nil
+@@ -40,9 +42,15 @@ function M.Step(dt: number, calm: boolean)
+ 	end
+ 	local k = T * T * (3 - 2 * T)
+ 	local ease = 1 - math.exp(-dt * 1.5)
+-	b.Volume += (.34 - .2 * k - b.Volume) * ease
++	-- (R67 C) these two are set every frame, so Fear.Duck alone was undone at once: .85 of them was back when the hit came
++	local q = Mix.Hush(dt, quiet)
++	local function toward(s: Sound, level: number)
++		local goal = level * q
++		s.Volume += (goal - s.Volume) * (if q < .99 and goal < s.Volume then 1 - math.exp(-dt * 14) else ease)
++	end
++	toward(b, .34 - .2 * k)
+ 	b.PlaybackSpeed = 1 - .1 * k
+-	w.Volume += (.04 + .42 * k - w.Volume) * ease
++	toward(w, .04 + .42 * k)
+ 	w.PlaybackSpeed = .92 - .1 * k
+ 	local c = g :: ColorCorrectionEffect
+ 	c.Saturation = -.24 * k c.Contrast = .06 * k c.Brightness = -.022 * k
+@@ -58,6 +66,7 @@ function M.Step(dt: number, calm: boolean)
+ end
+ function M.Off()
+ 	T, hushed = 0, false
++	quiet.k = 1
+ 	if bed then bed:Destroy() bed = nil end
+ 	if wind then wind:Destroy() wind = nil end
+ 	if cc then cc:Destroy() cc = nil end
+diff --git a/places/game/src/ReplicatedStorage/Game/Shared/Utilities/MartyRunSteps.luau b/places/game/src/ReplicatedStorage/Game/Shared/Utilities/MartyRunSteps.luau
+index e0ef42b..b13617c 100644
+--- a/places/game/src/ReplicatedStorage/Game/Shared/Utilities/MartyRunSteps.luau
++++ b/places/game/src/ReplicatedStorage/Game/Shared/Utilities/MartyRunSteps.luau
+@@ -8,7 +8,9 @@ local Steps = {}
+ local Debris = game:GetService('Debris')
+ local random = Random.new()
+ local lastCrawl, lastJoint = 0, 0
++local landAt, landGap, landed, every = 0, .2, 0, 1
+ local Noise = require(script.Parent.MartyNoise)
++local Mix = require(script.Parent.SoundMix)
+ local function holder(position)
+ 	local a = Instance.new('Attachment')
+ 	a.Name = 'MartyRunContact' a.Parent = workspace.Terrain a.WorldPosition = position
+@@ -50,8 +52,22 @@ function Steps.Strike(position, right, phase, distance, speed)
+ end
+ -- on all fours: the heel of a hand (light, quick), then a knee and the drag behind it; now and then a joint that should not bend so far
+ function Steps.Crawl(position, right, phase, distance)
+-	if distance >= 130 or os.clock() - lastCrawl < .115 then return end -- (Dec 27: never more than eight hands and feet a second, or it is only a rattle)
+-	lastCrawl = os.clock()
++	local t = os.clock()
++	if distance >= 130 then return end
++	if Mix.Old() then
++		if t - lastCrawl < .115 then return end -- (Dec 27: never more than eight hands and feet a second, or it is only a rattle)
++	else
++		-- (R67 C) the same limit, but even: the plain .115 s gate let two landings through and ate the third, so he limped. When they come
++		-- faster than eight a second every second one is heard (every third from sixteen)
++		local gap = t - landAt
++		landAt = t
++		landGap = if gap > .4 then .2 else landGap + (gap - landGap) * .25
++		local need = .122 / math.max(landGap, .03)
++		if need > every or need < every - 1.1 then every = math.max(1, math.ceil(need)) end
++		landed += 1
++		if landed % every ~= 0 then return end
++	end
++	lastCrawl = t
+ 	local side = math.floor(phase * 2) % 2 == 0 and -1 or 1
+ 	local at = holder(position + right * (.7 * side) + Vector3.new(0, .12, 0))
+ 	local v = (.26 + .44 * math.clamp(1 - distance / 70, 0, 1)) * random:NextNumber(.82, 1.08)
+diff --git a/places/game/src/ReplicatedStorage/Game/Shared/Utilities/SoundMix.luau b/places/game/src/ReplicatedStorage/Game/Shared/Utilities/SoundMix.luau
+new file mode 100644
+index 0000000..b55468e
+--- /dev/null
++++ b/places/game/src/ReplicatedStorage/Game/Shared/Utilities/SoundMix.luau
+@@ -0,0 +1,37 @@
++--!strict
++-- SOUND MIX (R67 part C). Small shared rules for how Floor 3 sounds start and make room. Client only.
++--   Mix.Hush(dt, state)   how much of a room loop may be heard right now (1 = all, near 0 = the quiet before a hit). MartyFear.Duck
++--                         says how deep and until when; whoever sets a loop's volume every frame has to ask here, or it undoes the quiet
++--   Mix.Play(sound)       plays a clip from where its sound really begins (some library takes open with silence)
++--   Mix.Old()             Studio only: workspace attribute BWSoundMix = 'old' plays all of it the way it was, to compare by ear
++local RunService = game:GetService('RunService')
++local SoundService = game:GetService('SoundService')
++local M = {}
++export type HushState = { k: number }
++-- measured: seconds of silence at the front of the recording
++local START: { [string]: number } = { ['rbxassetid://9114533169'] = 0.9 }
++local studio = RunService:IsStudio()
++function M.Old(): boolean
++	return studio and workspace:GetAttribute('BWSoundMix') == 'old'
++end
++-- down fast, back slowly: the same two rates as the drone and the hum in AtmosphereController, so the whole room moves as one
++function M.Hush(dt: number, state: HushState): number
++	local untilT, level = SoundService:GetAttribute('FearDuckUntil'), SoundService:GetAttribute('FearDuckLevel')
++	local to = 1
++	if type(untilT) == 'number' and os.clock() < untilT and not M.Old() then
++		to = if type(level) == 'number' then level else 0.12
++	end
++	state.k += (to - state.k) * (1 - math.exp(-dt * (if to < state.k then 14 else 1.2)))
++	return state.k
++end
++function M.Play(s: Sound)
++	local from = if M.Old() then nil else START[s.SoundId]
++	if from then
++		s.TimePosition = from
++	end
++	s:Play()
++	if from then
++		s.TimePosition = from -- (a clip that was still loading forgets the first one)
++	end
++end
++return M
+diff --git a/places/game/src/ReplicatedStorage/Game/Shared/Utilities/SoundMix.meta.json b/places/game/src/ReplicatedStorage/Game/Shared/Utilities/SoundMix.meta.json
+new file mode 100644
+index 0000000..1849f3a
+--- /dev/null
++++ b/places/game/src/ReplicatedStorage/Game/Shared/Utilities/SoundMix.meta.json
+@@ -0,0 +1,3 @@
++{
++	"ignoreUnknownInstances": true
++}
+diff --git a/places/game/src/StarterPlayer/StarterPlayerScripts/GameClient/Controllers/FiltrationController.luau b/places/game/src/StarterPlayer/StarterPlayerScripts/GameClient/Controllers/FiltrationController.luau
+index d719796..b98ffe7 100644
+--- a/places/game/src/StarterPlayer/StarterPlayerScripts/GameClient/Controllers/FiltrationController.luau
++++ b/places/game/src/StarterPlayer/StarterPlayerScripts/GameClient/Controllers/FiltrationController.luau
+@@ -21,6 +21,7 @@ local MobilePerf=require(Shared.Utilities.MobilePerf) -- (R51) fume rates go thr
+ local AuthoredGui=require(Shared.Utilities.AuthoredGui)
+ local Refs=require(Shared.Utilities.FloorRefs)
+ local Config=require(Shared.Config.Level3)
++local SoundMix=require(Shared.Utilities.SoundMix) -- (R67 C) the power cut's thud came 2 s late
+ local HallLook=require(Shared.Utilities.F3HallLook) -- (R61) light of the filter bed hall, off when the workspace attribute BWHallLook is false
+ local okRL,RadioLine=pcall(require,Shared.Utilities.RadioLine)
+ local Controller={};Controller.__index=Controller
+@@ -359,7 +360,7 @@ function Controller:_Beds(floor,b)
+  -- the hall is brighter than it was before the cut
+  local want=(floor:GetAttribute('HallPower')==0) and .05+.13*(floor:GetAttribute('HallPart') or 0) or (floor:GetAttribute('PowerBackAt') and 1.35 or 1)
+  if b.powerWant~=nil and b.powerWant~=want and want<1 then
+-  local s=Instance.new('Sound');s.SoundId=Config.Sounds.clunk;s.Volume=1;s.PlaybackSpeed=.45;s.Parent=game:GetService('SoundService');s:Play();game:GetService('Debris'):AddItem(s,4)
++  local s=Instance.new('Sound');s.SoundId=Config.Sounds.clunk;s.Volume=1;s.PlaybackSpeed=.45;s.Parent=game:GetService('SoundService');SoundMix.Play(s);game:GetService('Debris'):AddItem(s,4)
+   self:_Sparks(b)
+  end
+  b.powerWant=want
