@@ -65,5 +65,52 @@ No black before or after, no cut, no letterbox. Hide the HUD and the torch model
 - He presses with the flat palm: the cap is 2.3 studs wide. No new finger shape is needed.
 - **No mirror in the dark screen** (the lead's first idea). The screen hangs 27 to 54 degrees above your eyes. The view would have to tilt up and down again, 1.5 s more, and it would give away the face. It fits better as a second version for a later run.
 
-## The cut at 100 percent
-That is where the three cuts are today (`Config.Cinematics.Level4.CoreRestart`). It is a second shot, 28 s later. Not started. My proposal: one take with no black, out of your eyes, once round the core while it catches, back into your eyes. If it keeps its length (7.4 s) and the core still catches at 2.0 s, `CoreCutSeconds`, `CoreLightsAt` and the chase start can stay as they are.
+## The cut at 100 percent: once round the core
+
+Replaces the three cuts in `Config.Cinematics.Level4.CoreRestart`. One take, no black, no bars. Everybody flies from their own eyes. The lead said yes on 2 January.
+
+**Nothing that hangs on it moves:** `CoreCutSeconds` 8.1 and `CoreLightsAt` 2.35 stay. The two fades of 0.35 s fall away and the movement takes their time. So the clock below starts at the start stamp and runs 8.1 s, and the chase starts when it did before.
+
+| Time | Name | What happens |
+|---|---|---|
+| 0.00 | START | Your own eyes, your own look. The colours start to drain, slowly |
+| 0.10 to 2.65 | TURN | You lift off to the right, and your view turns round to the core, the short way |
+| 2.35 | CATCH | The core catches. You are low beside it and look up. The view opens by 9 degrees in 0.5 s: that is the kick |
+| 3.00 to 5.20 | TOP | High along the back wall, over the platform, looking down. The room comes up behind the core |
+| 6.00 | DOWN | Down on the other side, under the hoist |
+| 8.10 | END | Your own eyes again. You look at the core and the door behind it |
+
+Where the eye is for somebody at the desk (authored floor; yaw 0 = towards the desk, plus = to the right; free air in studs):
+
+| Time | x | y | z | Yaw | Pitch | View angle | Free air |
+|---|---|---|---|---|---|---|---|
+| 0.00 | 0.0 | -125.0 | -177.6 | 0 | -20 | 70 | 1.8 |
+| 0.50 | 0.1 | -125.0 | -177.6 | -11 | -18 | 70 | 1.8 |
+| 1.00 | 1.7 | -125.0 | -177.6 | -48 | -10 | 69 | 1.8 |
+| 1.50 | 5.4 | -125.0 | -176.9 | -90 | 1 | 66 | 2.5 |
+| 2.00 | 10.7 | -124.6 | -173.8 | -110 | 10 | 64 | 5.4 |
+| 2.35 | 13.5 | -123.1 | -169.5 | -105 | 9 | 64 | 4.7 |
+| 3.00 | 12.6 | -118.2 | -160.4 | -70 | -7 | 73 | 4.2 |
+| 4.00 | 1.9 | -116.5 | -154.6 | -10 | -16 | 73 | 1.8 |
+| 5.00 | -9.3 | -116.8 | -156.9 | 49 | -12 | 73 | 2.8 |
+| 6.00 | -13.5 | -123.1 | -169.5 | 109 | 10 | 73 | 1.2 |
+| 7.00 | -4.1 | -125.0 | -177.1 | 161 | 12 | 71 | 2.3 |
+| 7.60 | -0.7 | -125.0 | -177.6 | 177 | 1 | 70 | 1.8 |
+| 8.10 | -0.0 | -125.0 | -177.6 | 180 | -2 | 70 | 1.8 |
+
+The exact path for every start is `pos` and `aim` in `tools/blender_r113/core_shot.py` (plain maths, easy to copy into Luau).
+
+**Checked against the room:** every visible part of the core room, read in Edit on 2 January. From the desk there are at least 1.2 studs of air, under the hoist. Everybody who stands between the desk and the core (z -178 to -168, x -17 to 17) can fly; the tightest of those 637 places has half a stud, past the far end of the desk.
+
+**Who stands somewhere else** (beside the desk, behind the core) does not fly. Only the view turns to the core, in their own eyes, same times, same colours. Reduced motion gets this version too.
+
+### For floor4-build, the core cut
+- `Cinematic` needs a new kind of shot: it starts and ends in the player's own eyes, takes its path from a function, no black, no bars. Optional, so the other floors stay as they are. Start from the live `Cinematic` on `claude/live-snapshot-2027-01-02`, not from main.
+- Do not give the old look back at the end (`Lock.returnRot`). The player keeps the look the shot ends with.
+- The colours now start and end in plain sight, so the first and the last key must be neutral. The key at 2.02 is close to a white flash (brightness .28, bloom 1.6): please no more than .08 and .8.
+- No jolt.
+- Hide a crew mate's body when the eye comes within 2.5 studs of it.
+- Not checked: what your own body looks like once the eye has left it. [UNCLEAR]
+
+### For sound, the core cut
+The catch at 2.35 is the only hit. A rising hum before it, the running core after it.
