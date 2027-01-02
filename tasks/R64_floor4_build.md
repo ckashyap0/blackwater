@@ -2,6 +2,75 @@
 
 Plan: `R56_floor4_action_plan.md`. Branch `claude/floor4-build-284879`. **Nothing here is in Studio, saved, played or published.**
 
+## Check against today's main (R107, 1 January 2027). Read this first
+
+Read from `origin/main` d5cbe4e. Code only: nothing played, Studio not opened, main not merged into the branch.
+
+**Short answer:** the batch 2 scripts do NOT go in as they are. The three painted machines are still needed and nobody has built them, but they stay switched off until six things are fixed. `Level4Floor` and `MartyFloor4` are older than they look here: this branch last took main at 3a4417d, before Ryan's two Floor 4 rounds of 25 December (3e94f9f, 628bbc5).
+
+### What a merge does today (tried in memory)
+| File | Result | What to do |
+|---|---|---|
+| `Level4Floor` | conflict, one line | Keep Ryan's hold of .5 s on the restart button, keep our label. His `_liftSlow` lines merge by themselves |
+| `ControlRoomController` | conflict, one block | Ours takes the whisper out of the window (F4Hands starts it). Keep Ryan's for jobs that still have a window, else a job can whisper twice |
+| `ObjectiveController` | conflict, two new blocks at one spot | Keep both (`_Shelters` and our `_JobsHere`, `_Reading`) |
+| `ReviveOfferController` | merges, but wrong | Ryan's new clock tick (`_Tick`) runs before our `offered` check: the clock ticks with no clock on screen. Move the tick behind the check |
+| `MartyTalk`, `SurvivalController`, `F4Ambience`, `F4TaskDread` | merge clean | Nothing. Ryan's sound numbers are the same as ours |
+| `ReviveService`, `Config/Level4`, `WireCables` and our new files | main did not touch them | Nothing |
+
+### Must change before the machines are switched on
+1. **Bug on today's code.** `InteractionService:_PublishUsable` now asks every job's `canUse` ten times a second for every living player. Our wire posts show a message inside `canUse` (`F4Machines`, CONNECT), so everybody without a wire reads "Take a wire on the left first" every 2 s during the whole job stage. `canUse` must stay silent.
+2. The same service hides a prompt nobody can use, so the posts show nothing until someone holds a wire. The hint has to come from somewhere else, for example the objective line.
+3. After every finished hold the prompt goes away for .6 s, unless its label holds a count like `3/6` (`InteractionController:_Used`). Knobs and radio need such a label, or the prompt blinks at every notch.
+4. The prompt now has a title and an action. New parts need `EHObjectName`, or they have no title. "BREAKER / PULL BREAKER" says it twice: use PULL.
+5. Outlines: one line goes round the whole machine (`OUTLINE_AS`). Our box needs `BW5_WireBoxV2` there beside `BW5_WireBox`, and the knobs should point at `BW5_ControlDeskBody`. Our A7 target `RebootCap` is not in the list and goes against Ryan's order of 25 December (one line round the console): owners decide, until then keep `RebootButton`.
+6. **Job scare, still open.** It only works with a window: `F4ScareSync` 530 and 556, `MartyF4Scares` 803, 1294, 1301, 1321, 1371 (plus `jobWin` and `_jobMid`), `MartyFloor4` client 1137 and 1145. All read `EHL4Task`. With the machines on, three of the four windows are gone and the scare nearly dies. These are Ryan's side's files.
+
+Smaller: his radio answer (`R4`) would show his face; since R88 a radio voice shows the radio icon. Being behind the desk can use the new `EHPromptFace` in place of our `_BehindDesk`.
+
+### Piece by piece
+| Piece | State |
+|---|---|
+| A2, A3, A4, A12, A13, A14, the revive sale lock | Still needed, not on main. The bigger `InCabin` box fits our lift spots |
+| A5 outlines by room | Still needed, works with the new one-line rule |
+| A6 texts and reading fade | Still needed. The side signs are gone (R89), so the keycard text leans on the plates over the doors. [UNCLEAR] whether those are enough |
+| A7 lamp over the button | Still needed, the part must be made in Studio |
+| A8 breaker marks | Still needed |
+| A1 chase start, C6 | Not written here, wait for Ryan's side |
+| C1 to C3 painted machines | Still needed. Not judged by Chinmay or a critic yet |
+| "CLOSE THE ELEVATOR" in capitals (Ryan, 25 December) | Against Chinmay's sentence case rule: owners decide |
+
+### Order to install
+1. Lead's word and a Studio turn. Compare the live scripts with main first, because Studio can be ahead.
+2. On the branch: merge main, solve the three conflicts, fix the tick and points 1 to 5, lint, run `Level4Checks` on a copy.
+3. Batch 2 scripts with all machines off, plus the A7 and A8 parts. Checks twice, one solo run.
+4. Chinmay's yes to the painted picture, then the models into storage, one machine at a time: dials, radio, wires.
+5. After every art change: `ArtTools.WarmHolders.Build()`, or the new surfaces load late. Pull `FloorPackManifest` from Studio, never push git over it.
+6. Switch a machine on for players only when point 6 works.
+
+### The red button
+Nothing of it exists. Two ideas are on paper and they differ: the research page puts the hand at the END of the restart, marty-anim ("He helps you") and the lead's joined version at the PRESS. **Advice: the press.** Then the player stands at the button and looks at it; 28 s later they can be anywhere in the core room.
+
+| Needed | On today's code |
+|---|---|
+| Time for the scare at the press | `BW4Reboot` starts the restart at once. It needs a short state before `_StartReboot` (our function), about 3 s, with a server time all screens read |
+| The dark screen as a mirror | `MartyF3Client` 785 to 850 already does it on a Floor 3 screen (a ViewportFrame with Marty, aimed from where your mirror image stands). Can be reused; it shows only him, not you |
+| Arm, chest, head, eyes | Not made. Part B, waits for Chinmay's yes and an FBX of today's rig |
+| Silence before the hand | `Fear.Duck` exists |
+| No other scare on top | `F4ScareSync:roundStep` lets him walk round the core at 34 to 70 %, and the radio speaks as Marty at 50 %. Both come later than the press, so they fit, but not a mirror that runs the whole 28 s |
+| One smooth shot | `Cinematic` knows only marker, anchor and orbit shots, with black before and after. It needs a shot that starts and ends in the player's own eyes, and a cut without the black. `Cinematic` is used by every floor: add it as an option |
+| Times | `CoreCutSeconds` 8.1 and `CoreLightsAt` 2.35 must follow the new cut, the chase start hangs on them |
+| Handprint | New decal, from Blender |
+
+First step after the yes: the state at the press with a plain stand-in arm, filmed for Chinmay.
+
+### Only Studio can answer
+Whether live scripts match main. Whether `BW5_ControlDeskBody`, `BW5_RadioSetBody` and `BW5_WireBox` still stand where our sizes were taken. Whether the camera screens still carry `L4Screen`. Whether `MartyWhisper.Task` is newer there: `ControlRoomController` sends it a second value that git's version ignores. What `BW28_RebootConsole__04` and `__05` look like outlined. Any playtest, two players, phone, frame rate.
+
+**Not checked here for lack of usage:** `SetPieceController` with our SET lever, and `MartyFloor4` line by line (floor4-audit has the plan).
+
+---
+
 ## Where it stands (24 December, 12:25 AM)
 | Step | State |
 |---|---|
