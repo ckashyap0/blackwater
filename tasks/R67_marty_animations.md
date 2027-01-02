@@ -1,5 +1,46 @@
 # R67 part B: Marty's animations on Floor 3
 
+## Check on 1 January 2027: most of this plan is out of date. Read this first
+
+Between 26 and 30 December Ryan's agent rebuilt how Marty moves on Floor 3 (rounds R68 to R92), and Ryan watched the scares in Studio. I compared every row of the table below with the scripts on main (975a8b1). I read code and worked out numbers. I did not play it, did not open Studio, and did not check that Studio and git are the same.
+
+**What changed under this plan**
+- Ceiling, Behind, Gas, Glass, Pool, Breaker and the old Hatch are gone (R77). They were the scenes that shared the frozen `pin` pose. Nothing calls `pin` any more. A `Pool` function is still in `F3MoreScenes`, but nothing starts it.
+- In a hunt he is on two legs now, by Ryan's order ("no spider Marty in the water part", R78). My rule "no upright run on Floor 3" is void.
+- Steps in a hunt: 3.3 landings a second at 16.2 studs a second. It was 23. Searching 2.5, leaving 2.5, lost you 3.6.
+
+| # | Row | Today | Left to do for B |
+|---|---|---|---|
+| 1 | Lunge | Replaced. `C:rush` (R83) runs at you from where he stands, hands first, and is fastest when he arrives. `F3Ahead.Maul` (R75) has head and both hands | Nothing, unless an owner asks |
+| 2 | Run on all fours | Replaced in hunts by walk, jog and run with body layers (R78, R80). One crawl a run is left: `Wrap`, round the tank | **Yes, see A** |
+| 3 | Turning heads at the arrival | Replaced by Ryan's order: one man under lamps that die one by one (R74 or later) | Nothing. Do not build it |
+| 4, 5 | Ceiling crawl and spin | Out of the scenes | Nothing |
+| 6 | Catch | Rebuilt (R74, R80, R84): you get the dark and his face at once, the others see the grab. 3.6 s on client and server | Nothing. Ryan chose the roar, so my quiet catch needs both owners |
+| 7, 12 | Pool, standing in the gas | Out | Nothing |
+| 8 | Ladder | Rebuilt: each hand and foot holds a real rung (R91, R92) | Nothing. Ryan's side did not see R92 in Play |
+| 9, 11 | Drop, wall climb | The roof crawler is switched off (`crawled=true`), Climber never plays | Nothing |
+| 10 | Search | Walks at 6.5, quick looks with holds (R79) | Nothing |
+| 13 | Head tilt | The four scenes that used it are out | Nothing |
+| 14 to 16 | Idle, swimming, Hush | Swimmer never plays. Hush can still play and uses the old crawl in the air | Low |
+| 17, 18 | Walk, upright run | Built (R78, R80) | Nothing |
+| 19 | Small older beats | Not compared one by one | Low |
+
+**What is left, best effect first**
+
+**A. The one crawl (`Wrap`).** It still plays the old cycle. Worked out from the script: about 20 landings a second, 28 after he has stopped and found you, and hands and feet slide for a third of the way. Ryan saw the same fault on Floor 2 and his agent solved it there with `Utilities.SpiderGait` (R105): hands and feet are planted and stay, and it has a mode for going round a pillar. So this is a script change in `F3Moves`, not a Blender job. `F3Moves` is Ryan's side's script and Ryan likes this scene, so they have to agree first.
+
+**B. Floor 4's red button ("He helps you", end of this page).** Nobody has built it: `MartyF4Core`, `Level4Floor` and the restart cut are as they were on 25 December. It waits for Chinmay's yes. It fits Ryan's newer rules too: he answers what you do, and it is not a clip that runs past.
+
+**Two questions from 25 December have half an answer**
+- **Fingers:** Ryan's agent bends the fingers in the mesh: a gripping hand (`MartyStages.GripHands`, R83) and fists (R86), swapped in with `ApplyMesh`. No finger bones and no new skin needed. For B one more shape is enough: a flat hand with the first finger out. `art/r83/grip_hands.py` shows how.
+- **Blender files:** still not here, and I found no answer in the notes. Their scripts read `BW_MartyScream_Dec12.blend` and an exported FBX of the body. For B, an FBX of today's rig is enough.
+
+**Not to do:** the old step 2 below (three lunges, run on all fours, turning heads). It would replace work Ryan ordered, watched and approved. Only if both owners ask for it.
+
+Everything from here on is the plan of 25 December, kept for its targets and sources.
+
+---
+
 Step 1, 25 December 2026, evening. Order: `tasks/R67_order.md`. Nothing was changed in Studio, Blender or the scripts.
 
 **How I judged:** from the scripts and from body heights measured in the baked poses. I have not watched any of this in the game. Every "wrong now" below comes from code. Where only a look in Play can settle it, it says [UNCLEAR].
