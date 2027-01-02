@@ -2,40 +2,69 @@
 
 ## Check on 1 January 2027: most of this plan is out of date. Read this first
 
-Between 26 and 30 December Ryan's agent rebuilt how Marty moves on Floor 3 (rounds R68 to R92), and Ryan watched the scares in Studio. I compared every row of the table below with the scripts on main (975a8b1). I read code and worked out numbers. I did not play it, did not open Studio, and did not check that Studio and git are the same.
+Ryan's side rebuilt how Marty moves on Floor 3 from 26 to 30 December (rounds R68 to R92). I compared every row of the table below with the notes and the scripts on `origin/main`. Reading only: no Studio, no Blender, nothing built.
 
-**What changed under this plan**
-- Ceiling, Behind, Gas, Glass, Pool, Breaker and the old Hatch are gone (R77). They were the scenes that shared the frozen `pin` pose. Nothing calls `pin` any more. A `Pool` function is still in `F3MoreScenes`, but nothing starts it.
-- In a hunt he is on two legs now, by Ryan's order ("no spider Marty in the water part", R78). My rule "no upright run on Floor 3" is void.
-- Steps in a hunt: 3.3 landings a second at 16.2 studs a second. It was 23. Searching 2.5, leaving 2.5, lost you 3.6.
+**Not checked:** I have not seen any of this in Play, and Studio may differ from git (git lacks modules the scripts load, see "Missing in git"). Step rates are worked out from the scripts.
 
-| # | Row | Today | Left to do for B |
-|---|---|---|---|
-| 1 | Lunge | Replaced. `C:rush` (R83) runs at you from where he stands, hands first, and is fastest when he arrives. `F3Ahead.Maul` (R75) has head and both hands | Nothing, unless an owner asks |
-| 2 | Run on all fours | Replaced in hunts by walk, jog and run with body layers (R78, R80). One crawl a run is left: `Wrap`, round the tank | **Yes, see A** |
-| 3 | Turning heads at the arrival | Replaced by Ryan's order: one man under lamps that die one by one (R74 or later) | Nothing. Do not build it |
-| 4, 5 | Ceiling crawl and spin | Out of the scenes | Nothing |
-| 6 | Catch | Rebuilt (R74, R80, R84): you get the dark and his face at once, the others see the grab. 3.6 s on client and server | Nothing. Ryan chose the roar, so my quiet catch needs both owners |
-| 7, 12 | Pool, standing in the gas | Out | Nothing |
-| 8 | Ladder | Rebuilt: each hand and foot holds a real rung (R91, R92) | Nothing. Ryan's side did not see R92 in Play |
-| 9, 11 | Drop, wall climb | The roof crawler is switched off (`crawled=true`), Climber never plays | Nothing |
-| 10 | Search | Walks at 6.5, quick looks with holds (R79) | Nothing |
-| 13 | Head tilt | The four scenes that used it are out | Nothing |
-| 14 to 16 | Idle, swimming, Hush | Swimmer never plays. Hush can still play and uses the old crawl in the air | Low |
-| 17, 18 | Walk, upright run | Built (R78, R80) | Nothing |
-| 19 | Small older beats | Not compared one by one | Low |
+**Count:** 19 rows. 7 done by Ryan's side, 3 still open (rows 2, 11 and 16), 9 no longer there.
 
-**What is left, best effect first**
+| # | Row | Verdict | What proves it | Left for B |
+|---|---|---|---|---|
+| 1 | Lunge | Done | In one form: `C:rush` in `F3Scenes` (R83): he comes from where he stands, hands first. `F3Ahead.Maul` (R75). The old `pin` is called by nothing | Seven scenes share this one rush: Back, Shoulder, Plank, Over, Chair, Swing, Turn. Chance .3 to .45, at most once in 75 s. Two more forms would help, only if an owner asks |
+| 2 | Run on all fours | **Still open** | Hunts are done: he walks, jogs, runs. One crawling scene is left. `F3Figure.GaitPose`, `MartyF3Client` `runStep` (R78, R80). `F3Moves` `X.Wrap`, the only crawl in `F3Scenes` `WILD` | **Yes, A below** |
+| 3 | Turning heads at the arrival | No longer there | `F3OldShift`, "The lamps" (R74) | Nothing. Do not build it |
+| 4 | Ceiling crawl (Ceiling) | No longer there | Scene out (R77) | Nothing |
+| 5 | Ceiling spin (Behind) | No longer there | Scene out (R77) | Nothing |
+| 6 | Catch | Done | `MartyCatch`: 3.6 s, in the locker 2.8 s (R74, R80, R84), same times on the server | Nothing. Ryan chose the roar, so the quiet catch needs both owners |
+| 7 | Out of the pool | No longer there | He dives in now instead (`X.Plunge`). `X.Pool` is still in `F3MoreScenes` but nothing starts it | Nothing |
+| 8 | Ladder | Done | `F3Abstract.LadderPose`, `F3Down`: each hand and foot holds a real rung (R91, R92) | Nothing. Their note says R92 was not seen in Play |
+| 9 | Drop from the roof | No longer there | No hunt starts on the roof. `MartyF3.new` sets `crawled=true`; `_StartTelegraph` then calls `Appear` | Nothing |
+| 10 | Search | Done | Walks at 6.5 studs a second, quick looks with holds (R79) | Nothing |
+| 11 | Wall and roof climb | **Still open** | The Climber is out. The roof crawl between hunts is still drawn, see C. `climber` in `Config.F3Anomalies.Never`. `MartyF3:_SpawnOverhead` | **Ask Ryan's side** |
+| 12 | Standing in the gas | No longer there | Scene out (R77). | Nothing |
+| 13 | Head tilt | No longer there | All four scenes that used it are out | Nothing |
+| 14 | Idle | Done | `runStep`: breath, weight, feet step when he turns (R80) | Nothing |
+| 15 | Swimming | No longer there | Swimmer is out. `Config.F3Anomalies.Never` (R79) | Nothing |
+| 16 | Hush | **Still open**, small | `F3Beats/Hush` can play. He swims through the air with the floor crawl `C` | Floor 2's swim stroke (`SpiderGait:Swim`) would fit better. Low |
+| 17 | Walk | Done | `GaitPose` under about 8 studs a second | Nothing |
+| 18 | Upright run | Done | `GaitPose`, `MartyAnim.NewRun` faded in by `gate` | Nothing. My rule "no upright run" is void |
+| 19 | Small older beats | No longer there | None plays in a real run. `MartyF3.Scripted` is called only by the Studio command `L3:Scare=`. The client picks from `mimic`, `late`, `earshot`, `phones`; `mimic` shows a copy of a teammate, the rest are sound | Nothing |
 
-**A. The one crawl (`Wrap`).** It still plays the old cycle. Worked out from the script: about 20 landings a second, 28 after he has stopped and found you, and hands and feet slide for a third of the way. Ryan saw the same fault on Floor 2 and his agent solved it there with `Utilities.SpiderGait` (R105): hands and feet are planted and stay, and it has a mode for going round a pillar. So this is a script change in `F3Moves`, not a Blender job. `F3Moves` is Ryan's side's script and Ryan likes this scene, so they have to agree first.
+**Corrections to my first version of this page (same day):** I wrote that the roof crawler is off. Only its hunt is off. I had left row 19 open; it is settled now.
 
-**B. Floor 4's red button ("He helps you", end of this page).** Nobody has built it: `MartyF4Core`, `Level4Floor` and the restart cut are as they were on 25 December. It waits for Chinmay's yes. It fits Ryan's newer rules too: he answers what you do, and it is not a clip that runs past.
+### What is left, best effect first
 
-**Two questions from 25 December have half an answer**
-- **Fingers:** Ryan's agent bends the fingers in the mesh: a gripping hand (`MartyStages.GripHands`, R83) and fists (R86), swapped in with `ApplyMesh`. No finger bones and no new skin needed. For B one more shape is enough: a flat hand with the first finger out. `art/r83/grip_hands.py` shows how.
-- **Blender files:** still not here, and I found no answer in the notes. Their scripts read `BW_MartyScream_Dec12.blend` and an exported FBX of the body. For B, an FBX of today's rig is enough.
+**A. The crawl round the tank (`Wrap`).** It plays the old cycle: about 20 landings a second, 28 after he has found you, and hands and feet slide for a third of the way. Floor 2 has the answer in `Utilities.SpiderGait` (R105): hands and feet are planted and stay, one sound each, with a mode for round pillars. At the same speeds it gives about 15 and 17 landings a second with no sliding. A script change in `F3Moves`, no Blender. It is Ryan's side's script and a scene Ryan likes, so they agree first or do it themselves.
 
-**Not to do:** the old step 2 below (three lunges, run on all fours, turning heads). It would replace work Ryan ordered, watched and approved. Only if both owners ask for it.
+**B. Floor 4's red button ("He helps you", end of this page).** Nobody has built it: `MartyF4Core`, `Level4Floor` and `Config.Cinematics` have no commit after this plan was written (25 December, 6 PM). It waits for Chinmay's yes. It needs one body move and one more hand shape (flat hand, first finger out), made the way `art/r83/grip_hands.py` makes the gripping hand.
+
+**C. Marty on the roof between hunts [UNCLEAR].** From the first job on, `MartyF3` puts him on the hall roof (`_SpawnOverhead`), 54 studs up, crawling at 5.5 studs a second, 12 when a torch finds him. `MartyF3Client` draws him there, because `Config.Level3.Scares.ShowMarty` is true and no scene is showing him. That goes against Ryan's words in R79: he crawls once a run, round the tank, "and nowhere else". It may be a leftover, or too dark to see. One look up in Play settles it. Question for Ryan's side, their script.
+
+### Floor 2 (`SpiderGait`, `MartyF2Client`)
+
+Nothing for B. He hunts at 17 studs a second with about 13 landings a second, planted. Swim, leap, pillar and pool rim are built in. His head follows you and his neck snaps to one side at uneven moments (R106). He gets upright walks from `F3Figure:Gait`. I judged this from the code only.
+
+### Missing in git
+
+Scripts on main load three modules without a guard, and main does not have them:
+
+| Module | Loaded by | Where it is |
+|---|---|---|
+| `Config.BW3Stride` | `MartyF3Client` line 16 | On no branch. Probably only in Studio |
+| `Utilities.BW3Motion` | `MartyF3Client` line 17, `MartyF3` line 25 | On no branch. Probably only in Studio |
+| `Utilities.BlackWaterFilm` | `BlackWaterController` line 29 | Only on `claude/floor3-integration-e57fa4` |
+
+A place built from git alone would have no Marty on Floor 3. Somebody with the Studio turn should copy the first two into git. I did not look in Studio.
+
+### Smaller facts
+
+- The baked poses are the same as on 25 December: `MartyF3Poses`, `MartyF4Poses`, `MartyScreamCurves` and `MartyDeathCut` have no change. New moves are made in script on top of them.
+- The two look timers that count frames (`MartyF3Client` lines 676 and 950, on the lead's list) sit in `scareWindow` and `scareSweep`. Nothing starts those in a real run, so they need no fix.
+- **Fingers:** Ryan's side bends them in the mesh (`MartyStages.GripHands`, R83; fists, R86). No finger bones needed.
+- **Blender files:** not here, and no answer in their notes. For B an FBX of today's rig is enough.
+- I had merged main (975a8b1) into this branch before the lead's "do not merge" came. That merge is pushed (63a13b8). I have not merged since.
+
+**Not to do:** the old step 2 below (three lunges, run on all fours, turning heads). It would replace work Ryan ordered and watched.
 
 Everything from here on is the plan of 25 December, kept for its targets and sources.
 
