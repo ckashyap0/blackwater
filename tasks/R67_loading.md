@@ -5,7 +5,7 @@ Read only, from git. Studio is newer than git in places, so every "still needed"
 
 | Our piece of 25 December or earlier | Today | Proof |
 |---|---|---|
-| Highlight that made every floor draw double | **Done by Ryan's side** | `InteractionController` 29: `FocusEdge` is a copy that lives with the screen, not under Workspace |
+| Highlight that made every floor draw double | **Done by Ryan's side** | `InteractionController` 29 and 30: `FocusEdge` is a copy that lives with the screen, not under Workspace |
 | Light of the filter bed hall | **Changed by Ryan's side**, still there, off with `BWHallLook = false` | `Utilities.F3HallLook`, used in `FiltrationController` 24 |
 | Long loading card, kick during loading | **Worked on by Ryan's side** (R70 to R73): yard put out at server start, old backups out of the place, a typing slip that stopped the game's start fixed. Their note: not timed in a real join | `Ryan_Dec27_loading.md` |
 | Surfaces that arrive late | **Partly done** (R89), see the causes below | `AssetWarmupController:_ShowQuietly` |
@@ -13,6 +13,21 @@ Read only, from git. Studio is newer than git in places, so every "still needed"
 | Our draft "hidden old models off the list" | **Still needed as far as git shows** | `ArtTools/WarmHolders.luau` has no check for the marks of hidden models |
 | Shared yard textures, 252 shadows off, double paints | **Not known.** The yard was partly rebuilt in R91 | Studio only |
 | Texture swap on Floor 5 | **No longer fits**, dropped on 25 December | `R65_loading_fps.md` |
+
+**What of Chinmay's complaint is covered**
+
+| | Floor 4 | Floor 3 | Lift |
+|---|---|---|---|
+| Surfaces loaded before you arrive | yes, twice (R89), perhaps too small (cause 1) | the same | only once, at the start (cause 2) |
+| Doors wait for them | yes, 20 s at most | the same | does not apply |
+| Shadows that switch as you walk | solved (23 December) | **open** | **open** |
+| Seen on screen by us since | no | no | no |
+
+**What of the draft on `claude/r65-loading` is still useful.** The branch no longer merges (9 conflict places), so nothing goes in as it is.
+- *Order of loading by what the drive shows* (marks from `drive_size.luau`): the idea is useful, the code must be written again on today's script. Today the black waits at most 6 s after the last line (R70), then the drive starts, ready or not. On a slow line the yard can still fill in during the drive.
+- *Skip hidden old models*: useful. Today's tool even turns hidden models visible for the list (`h.Transparency=0`, no check before it). About 15 lines.
+- `warm_sim.py` (calculates waits for a given line speed): useful, needs the new lists.
+- *Waiting 3 s before the next floor loads*: drop it, Ryan's side chose .75 s.
 
 New since then: the yard is 27,000 objects sent whole to every player (their count, R72, before R91). That is a cost at the start that our tables never covered.
 
@@ -35,9 +50,9 @@ Chinmay's complaint is from 25 December. Ryan's agent changed the loading on 28 
 | 2 | **The lift is prepared once, at the start, and never shown again.** Only `LevelN` gets the second showing behind the doors. | Read in the code. That this is what Chinmay saw: guess | Lift, every ride | Film the first 3 s in the cabin after 10 minutes on a floor | Show the lift again just before the crew can enter it | Ryan's agent |
 | 3 | **Each page stays .9 s, arrived or not.** 48 surfaces a page. On a slow line the page is gone before they are there. | Read in the code | Slow internet, every floor | Count "not arrived" at the end of each page with a slowed line | Keep the page until its surfaces are there, with a limit | Ryan's agent |
 | 4 | **Phone memory.** Surfaces nobody draws can be thrown out again. The next floor is prepared minutes before you see it. | Guess | Phones, Floors 4 and 3 | Texture memory and reloads on a real phone. The simulator cannot show this | Fewer and smaller surfaces (below), second showing stays | both |
-| 5 | **Lamp shadows switch with distance.** PC: nearest 6 lamps within 110 studs (in the seamless mode 8, up to 12, within 140). Phone: 2. When a shadow comes on, the shine on a wet floor or steel changes too. This can look like reflections loading. | Numbers: read in the code. That this is his "reflections": guess | Long halls of Floors 3 and 4 | Same walk twice, once with the shadow choice frozen | Switch only out of sight, or fixed shadows per room | Ryan's agent |
+| 5 | **Lamp shadows switch with distance on Floor 3, in the lift and in the yard.** PC: nearest 6 lamps within 110 studs. Phone: 2. When a shadow comes on, the shine on a wet floor or steel changes too, which can look like reflections loading. **Not on Floor 4** (every lamp is decided once) and on Floor 5 only out of sight. | Where it switches: read in the code (`SEAMLESS`, `STABLE`). That this is his "reflections": guess | Long halls of Floor 3, lift | Same walk twice, once with the shadow choice frozen | Give Floor 3 the rule of Floor 5 or 4. Small change, the code is there | Ryan's agent |
 | 6 | **Quality step.** The tier drops when the middle frame time over 10 s is above 30 ms, and Roblox's own graphics level moves too. Much changes at once. | Read in the code | Weak devices, after a heavy room | Write down tier and level while walking | Hold the tier during a floor | Ryan's agent |
-| 7 | **Parts the list does not know.** Several scare and scene scripts work with surfaces or materials while you play (`F3Fresh`, `F3Moves`, `MartyF4Scares`, `LiftScene` and others), and art placed after the last `WarmHolders.Build()` is missing. R89 found 47 missing Floor 3 meshes that way. | The gap: read in the code and Ryan's note. Number today: unknown | At a scare, at a new prop | Compare list and floor in Edit (step 2.1) | Build the list again, add the scare models | both |
+| 7 | **Models the list does not know.** `WarmHolders.Build()` reads only the seven built areas. Models that scripts bring in from elsewhere (scares, Marty, scenes) are not on it, and neither is art placed after the last build. R89 found 47 missing Floor 3 meshes that way. | The gap: read in the code. How many, and whether another script loads them: unknown | At a scare, at a new prop | Compare list, floors and scene models in Edit (step 2.1) | Build the list again, add the scene models | both |
 | 8 | **Low-detail stand-ins** on props under 6 studs (`RenderFidelity` Automatic). | Read in the code | Small props when you walk closer | Same film | Precise for the few that show it | us |
 | 9 | **Packs Roblox never built.** 23 December: 36 of 425 on Floors 5, 4, 3 and the lift. | Old count | Blank or late surfaces | `pack_built.py Level3 Level4 Elevator` | New upload on a fresh surface (a fresh upload did not cure the yard's in December) | us |
 
