@@ -34,7 +34,7 @@ All of it goes through one new SoundGroup, `F4ButtonBus`, with a limiter like th
 | Press 9116283749 | strike at .098 s, highest .26, over after .04 s | Start .09, Volume .60 gives .16. A normal press today gives .13; the tone takes the bright part away |
 | Cloth | each take sounds for only about **half a second**, not .8; `cloth2` reaches at least .47 | Two takes, one after the other. The first gives .11 or more |
 | Clunk, top layer 9116642648 | strike at .110 s, highest .43, rings for about .6 s | Start .10, Volume .90 gives .38. The strike falls .01 s after the start |
-| Clunk, low layer 9113518281 | strike at .012 s, highest .41 | Volume .40 gives .16. Both layers together at most .54: the loudest thing in the scene |
+| Clunk, low layer 9113518281 | strike at .012 s, highest .41 | Volume .40 gives .16. Both layers together at most .55: the loudest thing in the scene |
 | Close breath | each of the four takes is **two breaths with a pause** of .2 to .5 s. In `abreath2` the second is the longer and stronger one: 29.55 to 30.30, at least .47 | Start at the second one. Volume .44 gives .21 or more. Its strongest point comes at 2.72, when the clunk has rung out (below .05 from about 2.6) |
 | Relay 9120098454 | strike at .008 s, highest .12: a quiet clip | Volume 1.60 gives .20 |
 | Core hum 9125446564 | steady, highest .20 | Volume .25 gives .05, then it sinks to the level of the core's own bed |
