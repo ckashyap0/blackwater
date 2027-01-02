@@ -1,5 +1,44 @@
 # R67 part D: no visible loading (plan, step 1)
 
+## Result of step 2.1: played and filmed (2 January 2027, place v2359)
+One solo playtest from the live place on Chinmay's PC, graphics on Automatic, window 1106 x 764. **Nothing changed, saved or published.** Studio had been opened fresh (40 MB of textures in Edit), so late surfaces could show. Picture: `tasks/r67_pictures/late_surfaces.jpg` (left the first moment, right about 2 s later).
+
+**Seen: yes, surfaces still arrive late on Floors 3 and 4.** They are not blank. A blurred version is there first, the sharp one follows while you look.
+
+| | First look | Second look at the same spots |
+|---|---|---|
+| Floor 4, ten spots | own surface late at 5 of 10, for .3 to 2.0 s; something in view still loading after half a second at 8 of 10 | own surface late at 0 of 10 |
+| Floor 3, ten spots | own surface late at 10 of 10, for .5 to 2.6 s | 0 of 10 |
+| Lift, seen from Floor 4, ten spots | own surface late at 0 of 10, small things near it for up to 1 s at 2 | 0 of 10 |
+| Lift, seen from Floor 3 | 0 of 10 | not repeated |
+
+How: the camera jumps to a spot about 3 studs from a large object it has not seen yet and stays 2.6 s. Every frame writes down texture memory and whether the surface is still loading. A jump is harder than walking. **Walking up** at 12 studs a second to four more objects on Floor 3: 2 of 4 still came late, one of them during the last 10 studs and for half a second in front of it.
+
+**Question 1: are surfaces prepared too small? Yes.**
+- While Floor 4 was prepared on Floor 5, the surfaces reported as loaded rose from 78 to 261 of 275, but texture memory rose by only 2 MB. One look at the first ten spots then added about 150 MB.
+- "Loaded" is no proof. Every surface said "Success" before the camera came, then went back to "Loading" for the sharper version.
+- Small test on Floor 3 with surfaces not seen before: shown large beforehand (6 studs at 7 studs, about 470 px) 0 of 4 late; medium (about 200 px) 1 of 4; not shown again 2 of 4. Few cases, and a neighbour may already have loaded the same surface, so this is a good sign, not a proof.
+
+**Question 2: does the lift lose its surfaces after the first floor? Not on this PC,** about 1 and 6 minutes after arrival on a floor. Cause 2 drops to the bottom of the list. A phone with little memory may differ: not tested.
+
+**Also seen**
+- The yard has the same fault: when the opening drive comes up, surfaces that count as loaded fall from 112 to 75 of 133, and texture memory rises by about 50 MB in 3 s.
+- Looking closely at 26 spots on Floor 3 took texture memory from 274 to about 600 MB. **So "prepare everything sharp" is no answer for phones.**
+- Lists against the live floors: no mesh and no surface missing. Materials missing: 1 on Floor 3 (`BW5_P_PaperOld`), 9 on Floor 2. Not on any list: 5 meshes and 1 surface each of `SpookMarty` and `PeekRig`, the 3 `GripHands`, 1 mesh of `GreyRig` (all in ReplicatedStorage).
+- Meshes on the lists that only hidden models use: 194 of 653 on Floor 5, 211 of 613 on Floor 4.
+- Packs on Floors 3, 4 and the lift: 446 of 452 built. Not built: `BW3_BedWater`. No pack id readable: `BW5_TimecardTray`, `Gantry_Hoist`, `BW5_MaintenanceCart`, `BW4N_SheetPanel`. One gave no answer.
+
+**Still a guess:** that this blur is what Chinmay meant by "shaders". The lamp shadows of Floor 3 (cause 5) were not tested. **Not tested:** graphics level 3, a phone, a slow line, a real join, the published game, more than one run.
+
+### Proposal to Ryan's side (their file, `AssetWarmupController`)
+1. **Show surfaces as large as the player will see them.** In `_ShowQuietly` a copy is .9 studs at 7 studs, 48 to a page. For surfaces worn by something over 6 studs: about 6 studs, one or two to a page. That is 92 surfaces on Floor 4 and 108 on Floor 3; the small ones stay as they are.
+2. **Not all at once.** At 1 s each that is about 1.5 minutes, too long behind the doors. So: behind the doors only what stands nearest to the lift (attribute `D` is there already), the rest while the crew is on the floor, always the nearest not yet seen, one a second. That also keeps memory down.
+3. **Stay until it is sharp.** Keep a page until its surfaces stop loading (limit 3 s), not a fixed .9 s.
+4. **Phones:** half the size and only within about 60 studs, until somebody has measured memory on a real one.
+5. Skip models that are hidden for good when the list is built (numbers above), and add the materials and Marty parts that are missing.
+
+Check afterwards with `tools/studio/r67/late_probe.luau`, same spots. Target: own surface late at no more than 1 of 10 on each floor. We can write it if Ryan's side prefers.
+
 ## Check against today's main (1 January 2027, for the R107 catch-up)
 Read only, from git. Studio is newer than git in places, so every "still needed" is to be confirmed there first.
 
