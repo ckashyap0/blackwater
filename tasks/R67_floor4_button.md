@@ -10,6 +10,8 @@ The movement is built in Blender, grey desk, real Marty (M6), and filmed at 30 f
 
 Measured in the film: the cap is at the bottom at 2.03. Hand and face stand still from 1.60 to 1.95. His face fills about a third of the picture's height, at 16:9 and at a phone's 19.5:9. The button's times did not change.
 
+**To look at:** film `tasks/R113_button/he_helps_you_grey.mp4`, picture row `tasks/R113_button/he_helps_you_row.jpg`. Grey desk, no sound, light only close to the game's.
+
 **What the pictures changed in the plan:**
 1. **He stands at your right and leans across the desk.** Right beside your head, his eyes would have to turn 108 degrees to reach you. Now his head points between the button and you, and the eyes swing 45 degrees: 23 to the button side, 22 to you. You can see that on a phone.
 2. **The light on his face comes from the button, from below.** The screen hangs behind him and lights only his back. So at FACE a warm lamp in the button has to come on with the screen (point light, no shadows, half a stud above the cap, towards the player's left).
@@ -92,6 +94,10 @@ Agreed with the lead on 2 January: clunk at 2.03, breath at 2.20. Sound's own ta
 
 Replaces the three cuts in `Config.Cinematics.Level4.CoreRestart`. One take, no black, no bars. Everybody flies from their own eyes. The lead said yes on 2 January.
 
+**STOP, do not build this path yet (2 January, 12 PM).** The grey film (`tasks/R113_button/round_the_core_grey.mp4`, row `round_the_core_row.jpg`) shows a fault: behind the core, from about 3.3 to 5.3 s, the platform is between you and the core. The path hits nothing, but for two seconds you see a floor and its edge, not the core. The ceiling leaves no room to go higher. The railing in the film is my guess, the platform's size is the real one. The start, the catch and the end work.
+
+**My proposal:** do not go behind the core. Out of your eyes to the right, low beside the core when it catches, then up and back in one wide curve on the same side until the whole room is in the picture, and down again into your eyes. Still one take, no black, same 8.1 s and same catch. It is calmer too: about half the speed. The times START, TURN, CATCH and END stay, so sound and the code around it can go on.
+
 **Nothing that hangs on it moves:** `CoreCutSeconds` 8.1 and `CoreLightsAt` 2.35 stay. The two fades of 0.35 s fall away and the movement takes their time. So the clock below starts at the start stamp and runs 8.1 s, and the chase starts when it did before.
 
 | Time | Name | What happens |
@@ -137,3 +143,8 @@ The exact path for every start is `pos` and `aim` in `tools/blender_r113/core_sh
 
 ### For sound, the core cut
 The catch at 2.35 is the only hit. A rising hum before it, the running core after it.
+
+## Next steps (marty-anim, after the usage reset at 3:20 PM on 2 January)
+1. New path on the right side in `tools/blender_r113/core_shot.py`, check the air and what blocks the view at every tenth of a second, then `core_film.py` again (about 2 minutes, only when nobody plays and no other Blender runs).
+2. After Chinmay's yes to the button film: bake the poses for the game (16 bones and the eyes, like `MartyF4Poses`), and look at the game's Marty in this pose because of the shirt point.
+3. Film commands: see the top lines of `scene.py` and `core_film.py`. Marty's copy lies in `Downloads/BlackWaterModels/R113_button/marty_m6_copy.blend`.
