@@ -1,10 +1,52 @@
 # R64: building the Floor 4 plan (session floor4-build)
 
-Plan: `R56_floor4_action_plan.md`. Branch `claude/floor4-build-284879`. **Nothing here is in Studio, saved, played or published.**
+Plan: `R56_floor4_action_plan.md`. Branch `claude/floor4-build-284879`. **In Studio since 2 January 2027, played, NOT saved by us, NOT published.**
 
-## Ready for the lead to read (R113, 2 January 2027). Read this first
+## Installed and played (R113, 2 January 2027, 11:14 to 11:50 AM). Read this first
 
-Nothing in Studio changed, saved, played or published. All machines are off (`Config.Level4.Machines`).
+**State of Studio:** all 19 scripts and the parts are in the Game place (19 of 19 the same as this branch, read back after the last Play). Not saved by us, not published. All machines are off. The place is open in Team Create, so somebody else's save takes this batch along.
+
+**Backup:** `ServerStorage.BackupR113_F4` (12 scripts, yellow arm, KeycardSpot2). **Way back:** run `tools/studio/r113/f4_undo.luau` in Edit: 12 old scripts back, 7 new ones out, parts out.
+
+**What went in**
+- 7 new scripts, 12 changed ones. Every old text was checked before the first write, every new one read back.
+- A7: `RebootLampSource` over the restart button. A8: `BreakerPlate1` to `5`, they lie on the cabinet's own blank label frames (x 21.81, y -127.85), because the plan's numbers put them in the air in front. Yellow arm: tint (1, 1, .8) on its one SurfaceAppearance. `KeycardSpot2` room = Monitoring.
+- Fix 1, from the lead: an answer that arrives after the player went down no longer counts.
+- Fix 2, found in Play: the objective read "look in the Monitoring". Now "in the Monitoring Room".
+
+**Results**
+| Check | Result |
+|---|---|
+| `Level4Checks` on the real server, twice | 18 of 19, both times the same. The one miss is Hall B, 6 studs wide at x 10 (scaffold, A10, own job) |
+| Solo run, lift to lift | passed: keycard, door, five jobs, blackout, restart, chase, lift, GO DOWN, Floor 3 loads |
+| Chase | 190 studs from the button to the lift in 12 s with Shift held, he did not get me. Standing still: caught after about 18 s |
+| Death, offer not used | run ends, PLAY AGAIN and LOBBY stay |
+| Death, free revive clicked | back in the core room after about 2 s, the free one is used up, he hunts again |
+| Death with no life and no free revive | straight to PLAY AGAIN and LOBBY, no sale |
+| Waiting in the lift without pressing | he comes into the lift and you die (seen once, by accident) |
+| Wrong breaker | trips, lamps back, as before |
+| Console | no error and no warning from our scripts |
+
+How it was played: real E, W and Shift presses and a real click on FREE REVIVE. The player was set down in front of each machine, only the chase was run on foot. The answers of the four window jobs were sent by the script, the windows were not clicked through. Marty's talk was skipped.
+
+**Found, not changed**
+1. The objective says "on your list", but no list is on screen: `StarterGui.ControlRoomHud` is switched off in the live place, before our batch too. The list itself works (picture, switched on only for it). Either switch it on or say "do the five jobs". Somebody must say which: who switched it off, and why, is not known.
+2. A pulled arm hangs over its own plate (blue: one half of the word). Small, the job is done by then.
+3. In the first seconds after arriving on the floor an E press on the keycard did nothing in two of four runs, later it did. A player needs longer than that to walk there. Cause not looked for.
+
+**Write down, before any machine is switched on:** `_FinishJob` clears `EHL4Task` even when it belongs to another job whose window is still open (Upload then stays Busy until the sweep). Clear it only when it matches the finished job.
+
+**Not tested:** two players, a phone, an extra life from the shop, the reading fade, the idle player, machines switched on, the published game, frame rate.
+
+**Pictures:** `tasks/r113_pictures/` (plates, restart lamp, job list, free revive).
+
+**Next:** the lead decides about the save and about the list (1). Then A10 (scaffold).
+
+---
+
+## Before the install (R113, same day, 11:04 AM)
+
+All machines are off (`Config.Level4.Machines`).
 
 **Done on the branch**
 - Main (60e0446) merged, three conflicts solved: Ryan's half second on the restart button stays, his guarded whisper stays for windows, both outline blocks stay.
@@ -34,7 +76,7 @@ Nothing in Studio changed, saved, played or published. All machines are off (`Co
 **Checked, 2 January, 11:04 AM**
 - Selene on all 19 scripts: no new errors (the two in `ObjectiveController` are on main too). All 19 compile in Studio.
 - `Level4Checks` on a copy in memory: 16 of 19 pass. The three that fail wait for model work: the A7 lamp and A8 plates are not made, `KeycardSpot2` says "Monitoring Room" where the room is called Monitoring, Hall B is 6 studs wide at x 10 (the scaffold, A10).
-- Live scripts read again at the same time: all 13 that exist in Studio are still the same as the snapshot, the other six are new. The bodies named in `OUTLINE_AS` all stand on the live floor.
+- Live scripts read again at the same time: all 12 that exist in Studio are still the same as the snapshot, the other seven are new. The bodies named in `OUTLINE_AS` all stand on the live floor.
 - **Not tested:** anything in Play. The free revive and the clock on the dead screen, the two new lift lines, the outlines, the prompts on real knobs, two players, a phone.
 
 **Next, after the lead's go and a Studio turn**

@@ -70,7 +70,7 @@ function Floor:_Publish()
   if carried then self._cardTaken=true end
   -- (Nov 26, Ryan: 'when you drop the keycard the objective shouldn't change') once it has been picked up the
   -- objective stays on the door, whoever has it or wherever it was dropped
-  text=(carried or self._cardTaken) and Config.Text.KeycardCarried or string.format(Config.Text.KeycardIn or 'Find the keycard: look in the %s',m:GetAttribute('KeycardRoom') or 'Break Room') -- (Nov 13) the room it turned up in this round
+  text=(carried or self._cardTaken) and Config.Text.KeycardCarried or string.format(Config.Text.KeycardIn or 'Find the keycard: look in the %s',((m:GetAttribute('KeycardRoom') or 'Break Room'):gsub('^Monitoring$','Monitoring Room'))) -- (R113) 'in the Monitoring Room', the sign says MONITORING (Nov 13) the room it turned up in this round
   targets={carried and 'CardReader' or 'Keycard'}
  elseif self._stage=='Jobs' then
   text=string.format(Config.Text.Jobs,self:_DoneCount(),#Config.Jobs) -- (R64, A6) the only place that counts the jobs
