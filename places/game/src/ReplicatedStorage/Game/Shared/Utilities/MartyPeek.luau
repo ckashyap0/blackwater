@@ -55,7 +55,13 @@ local RETRACT = {{'A', 'B', .1}, {'B', 'C', .1}, {'C', 'D', .14}}
 local GONE_T = 0
 local RUSH = .7 -- (share of ViewMin) closer than this while he is out: he pulls back at once
 local EYE = .45 -- (Nov 16, Ryan: the glow was too much) how strong his eyes glow while he peeks (0-1)
-local HALO_F5 = 1.15 -- (Dec 22, Ryan: 'make sure his eyes glow') Floor 5: the burning points in his eyes (MartyRig.Halo)
+-- (R88) this used to name Rig before it was loaded: every frame of a Floor 5 peek stopped with an error right here, so he came out and stayed out
+local Rig = require(script.Parent.MartyRig)
+-- (R88, Ryan, Floor 5: 'make it quicker like before, then he should disappear, and his eyes should glow very, very slightly')
+local FIVE = {OUT = .24, HOLD = .5, EYE = .16, HALO = .13}
+local function peekEyes(a,k)
+ Rig.Eyes(a,a.darkPeek and k/EYE*FIVE.EYE or k)
+end
 local FLICKS = {.22, .62, .98} -- grey flicks during the hold (from the end of the lean out)
 local FLICK_LEN = .085
 -- heartbeat: gaps between beats and their volume; fast and loud first, then fading out and slowing down
@@ -142,7 +148,6 @@ local function bvec(t) return BLEND:VectorToWorldSpace(Vector3.new(t[1], t[2], t
 
 -- the rig copy: placed so its rest skeleton sits on the marker exactly as the Blender rig sits on its origin,
 -- and every pose turned into bone Transforms once (so blending is a Lerp per bone)
-local Rig = require(script.Parent.MartyRig)
 -- the rig copy (Utilities.MartyRig): placed so its rest skeleton sits on the marker exactly as the Blender rig sits on
 -- its origin, and every pose turned into bone Transforms once (so blending is a Lerp per bone)
 local function build(marker)
@@ -163,7 +168,7 @@ end
 local function grey(a, on)
 	if a.isGrey == on then return end
 	a.isGrey = on
-	Rig.Eyes(a, on and 0 or EYE)
+	peekEyes(a, on and 0 or EYE)
 end
 
 local function pointAt(a, which, bone, lift)
@@ -268,7 +273,7 @@ local function liveSnap(a) local c = {} for _, n in Poses.Order do c[n] = a.bone
 
 local function eyes(a, k)
 	if a.eyeK and math.abs(k - a.eyeK) < .01 then return end
-	a.eyeK = k; Rig.Eyes(a, k)
+	a.eyeK = k; peekEyes(a, k)
 end
 
 -- slow breath in the chest (hands kept planted on the frame) and a slow head drift: k = 0 (none) .. 1
@@ -604,6 +609,8 @@ local function tryPlace(marker, cam, root, char)
 	done[marker] = true
 	active = a
 	a.real = real
+	a.darkPeek = floorOf(marker) ~= nil and floorOf(marker):GetAttribute('EncounterId') == 'Level5'
+	if a.darkPeek then Rig.Eyes(a,0) end
 	if real then setupReal(a, marker) end
 end
 
@@ -615,9 +622,7 @@ local function step(a, cam, root, char, dt, now)
 		local want = (a.phase == 'out' and (a.outU or 0)) or (a.phase == 'hold' and 1) or 0
 		a.glowK = (a.glowK or 0) + (want - (a.glowK or 0)) * (1 - math.exp(-dt * (want > 0 and 9 or 16)))
 		if a.phase ~= 'hidden' then
-			-- (Dec 22, Ryan: eyes go crisp with the rest of him) pulling back they stay lit; the wall takes them with his face
-			if a.phase == 'retract' or a.phase == 'back' then a.haloK = math.max(a.haloK or 0, a.glowK) else a.haloK = a.glowK end
-			Rig.Halo(a, a.isGrey and .25 or a.haloK * HALO_F5)
+   Rig.Halo(a,a.darkPeek and a.glowK*FIVE.HALO or a.isGrey and .25 or a.glowK*1.15)
 			if not a.cc then a.cc = Instance.new('ColorCorrectionEffect'); a.cc.Name = 'MartyPeekShade'; a.cc.Parent = cam end
 			a.cc.Brightness = -.1 * a.glowK; a.cc.Contrast = .14 * a.glowK; a.cc.Saturation = -.4 * a.glowK
 		end
@@ -648,13 +653,13 @@ local function step(a, cam, root, char, dt, now)
 		stopAudio(a); a.phase = 'back'; a.t0 = now; a.u0 = a.outU or 0
 	elseif a.phase == 'back' then
 		local u = math.max(0, (a.u0 or 0) * (1 - (now - a.t0) / .12))
-		pose(a, 'D', 'A', u); place(a, 1 - u); Rig.Eyes(a, u * EYE)
+		pose(a, 'D', 'A', u); place(a, 1 - u); peekEyes(a, u * EYE)
 		if u <= 0 then finish(a) return end
 	elseif a.phase == 'hold' and d < (marker:GetAttribute('ViewMin') or 15) * RUSH then
 		grey(a, false); stopAudio(a); a.phase = 'retract'; a.t0 = now; a.seg = 1
 	elseif a.phase == 'out' then
-		local u = smoother((now - a.t0) / OUT_T); a.outU = u
-		pose(a, 'D', 'A', u); place(a, 1 - u); Rig.Eyes(a, u * EYE)
+		local u = smoother((now - a.t0) / (a.darkPeek and FIVE.OUT or OUT_T)); a.outU = u
+		pose(a, 'D', 'A', u); place(a, 1 - u); peekEyes(a, u * EYE)
 		if a.static then a.static.Volume = .09 * u end
 		if u >= 1 then a.phase = 'hold'; a.t0 = now; a.flick = 1 end
 	elseif a.phase == 'hold' then
@@ -680,14 +685,14 @@ local function step(a, cam, root, char, dt, now)
 		-- while he is out a little twitch in the head on each flick
 		if on then a.bones.Head.Transform = a.tf.A.Head * CFrame.Angles(math.rad(math.random(-3, 3)), math.rad(math.random(-4, 4)), 0)
 		else a.bones.Head.Transform = a.tf.A.Head end
-		if t >= HOLD_T then grey(a, false); a.phase = 'retract'; a.t0 = now; a.seg = 1 end
+		if t >= (a.darkPeek and FIVE.HOLD or HOLD_T) then grey(a, false); a.phase = 'retract'; a.t0 = now; a.seg = 1 end
 	elseif a.phase == 'retract' then
 		local seg = RETRACT[a.seg]
 		local u = math.clamp((now - a.t0) / seg[3], 0, 1)
 		local e = seg[2] == 'D' and smoother(u) or u * u * (3 - 2 * u)
 		pose(a, seg[1], seg[2], e)
 		if seg[2] == 'D' then place(a, e) end
-		Rig.Eyes(a, EYE)
+		peekEyes(a, EYE)
 		if a.static then a.static.Volume = .09 * (1 - (a.seg - 1 + u) / #RETRACT) end
 		if u >= 1 then
 			if a.seg < #RETRACT then a.seg += 1; a.t0 = now

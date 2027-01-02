@@ -222,6 +222,7 @@ end
 --  * the floor left behind is removed in one go just after the doors shut (see _DisposeFloor).
 -- (Dec 22, Ryan: 'the elevator ride after the jumpscare should be +3.5 seconds longer') Level 5 -> 4 only. Marty's lift
 -- scare starts MartyFlash.AT (3.2 s) into the ride and is over at ~5.6 s; this is added to the ride after it.
+local FLOOR_LIVE_AT=.35 -- (R88) how far open the doors are when a floor goes live
 local LIFT_SCARE_AFTER=3.5
 local PROFILE=false -- (dev: prints how long each step of a departure takes)
 local function mark(label,t0)if PROFILE then print(string.format("[Lift] %s %.1fms",label,(os.clock()-t0)*1000)) end;return os.clock() end
@@ -406,7 +407,7 @@ function Service:_Load(snapshot)
 		local implementation=encounter=="Level5" and Level5Floor or encounter=="Level4" and Level4Floor or encounter=="Level3" and Level3Floor or encounter=="Level2" and model:GetAttribute("L2Built") and Level2Floor or encounter=="Level1" and Level1Floor or TemporaryFloor
 		local tp=os.clock()
 		 floor=implementation.new(model,snapshot.currentFloorNumber);floor:Prepare(context)
-		if encounter=="Level5" or encounter=="Level4" then local okC,errC=pcall(CoinStashes.Place,model,context,self._coins,snapshot.currentFloorNumber);if not okC then warn("[ElevatorHorror] coin stashes: "..tostring(errC)) end end
+		if encounter=="Level5" or encounter=="Level4" or encounter=="Level3" or encounter=="Level2" then local okC,errC=pcall(CoinStashes.Place,model,context,self._coins,snapshot.currentFloorNumber);if not okC then warn("[ElevatorHorror] coin stashes: "..tostring(errC)) end end
 		-- (Dec 13 D) Floor 3: the 1974 log pages (paper reader, saved across runs) and 2 coin piles by the anomaly beats
 		if encounter=="Level3" then local okP,errP=pcall(function()return require(script.Parent.Parent.Floors.F3LogPages).Place(model,context,self._coins,snapshot.currentFloorNumber)end);if not okP then warn("[ElevatorHorror] F3 log pages: "..tostring(errP)) end end
 		-- (Nov 21, Ryan) the optional puddle job pays: once every puddle on Floor 5 has been mopped, each crew member on
@@ -607,9 +608,11 @@ function Service:_Step(dt)
 			self:_State("Opening","ARRIVING",self._arrivalDoorSeconds);self._sealed=false
 		elseif self._floor and self.State=="Opening" then
 			self:_Doors(self._alpha+dt/(self._doorSeconds or 2))
-			if self._alpha>=1 then
+			-- (R88, Ryan: 'the objectives and stuff load slow when you first get to Floor 4') the floor used to start only once the doors had
+			-- finished their slow opening. Now it starts as soon as there is a gap to walk through; the doors finish on the branch below
+			if self._alpha>=math.min(1,FLOOR_LIVE_AT) then
 				local result=self:_Command("ActivateFloor")
-				if result.ok then self:_State("Open","COME BACK HERE TO GO DOWN");self._floor:Activate();self:_PreloadNext(s.currentFloorNumber-1);logDescent(s.currentFloorNumber,false) else self:_Failure("InternalError")end
+				if result.ok then if self._alpha>=1 then self:_State("Open","COME BACK HERE TO GO DOWN") end;self._floor:Activate();self:_PreloadNext(s.currentFloorNumber-1);logDescent(s.currentFloorNumber,false) else self:_Failure("InternalError")end
 			end
 		end
 	elseif self.State=="Closing" then
@@ -619,7 +622,7 @@ function Service:_Step(dt)
 		if not allowed or crossed then self:_State("Opening","DOORS BLOCKED")
 		else self:_Doors(self._alpha-dt/2);if self._alpha<=0 then self:_Seal()end end
 	elseif self.State=="Opening" then
-		self:_Doors(self._alpha+dt/2);if self._alpha>=1 then self:_State("Open","COME BACK HERE TO GO DOWN")end
+		self:_Doors(self._alpha+dt/(self._doorSeconds or 2));if self._alpha>=1 then self:_State("Open","COME BACK HERE TO GO DOWN")end
 	end
 	if self._floor then self._floor:OnParticipantStateChanged(s)end
 end
@@ -635,7 +638,9 @@ function Service:_BeginBoarding()
 	local template=self._preloadEnabled and (assets:FindFirstChild("SurfaceYard"))
 	if not template then return end
 	if self._yard then self._yard:Destroy() end
-	self._yard=template:Clone();self._yard.Parent=self._environment.Model
+	-- (Dec 27) normally the copy made in Start: it has been on its way to every client since they joined
+	local early=self._earlyYard;self._earlyYard=nil
+	self._yard=early and early.Parent and early or template:Clone();self._yard.Parent=self._environment.Model
 	self._boarding={started=os.clock(),ready=0,closing=false}
 	-- the arrival drive (ArrivalDrive): the crew's car pulls into the gatehouse driveway first
 	self._carVotes={}
@@ -1277,9 +1282,9 @@ function Service:_Debug(cmd)
 		if not self._yard or not self._boarding then return "NoYard" end
 		if not self._yard:GetAttribute("CheckedInAt") then self._yard:SetAttribute("CheckedInAt",workspace:GetServerTimeNow()) end
 		self:_AllIntoCar();return "GateDriveAt "..tostring(self._yard:GetAttribute("GateDriveAt"))
-	elseif type(cmd)=="string" and (string.sub(cmd,1,3)=="L3:" or string.sub(cmd,1,3)=="L2:" or string.sub(cmd,1,3)=="L1:") then
+	elseif type(cmd)=="string" and (string.sub(cmd,1,3)=="L5:" or string.sub(cmd,1,3)=="L3:" or string.sub(cmd,1,3)=="L2:" or string.sub(cmd,1,3)=="L1:") then
 		-- (R41) Level 3 test shortcuts (Level3Floor:Debug): "L3:Stage=Bypass", "L3:Sent", "L3:Turn", "L3:Snuff", "L3:Reveal", "L3:State"
-		local f=self._floor;if not f or not f.Debug then return "NoLevel3" end
+		local f=self._floor;if not f or not f.Debug then return "NoDebug" end
 		return f:Debug(string.sub(cmd,4))
 	elseif cmd=="Hurt" then
 		-- a lethal Attack on the first player: Extra Life, downed, revive and wipe can be tested before a floor can hurt anyone
@@ -1420,17 +1425,9 @@ function Service:_ArrivalCar(s)
 	local b=self._boarding;local yard=self._yard
 	if not b or not yard or not yard:GetAttribute("ArrivalCar") then return end
 	if not b.carAt then
-		local ready,total=0,0
-		for _,p in self._players:GetPlayers()do
-			local rec=s.participants[tostring(p.UserId)]
-			if rec and rec.connectionState=="Connected" then
-				total+=1
-				if p.Character and p.Character:GetAttribute("EHYardPlaced") then ready+=1 end
-			end
-		end
-		if (total>0 and ready>=total) or os.clock()-b.started>15 then
-			b.carAt=workspace:GetServerTimeNow()+1;yard:SetAttribute("ArrivalCarAt",b.carAt);self._textDone={}
-		end
+		-- (Dec 27, Ryan: 'it never loads quick') the opening lines run over black, so they no longer wait for anyone's avatar;
+		-- the drive itself does (below)
+		b.carAt=workspace:GetServerTimeNow();self._textDone={};yard:SetAttribute("ArrivalCarAt",b.carAt)
 		return
 	end
 	-- (Nov 21, Ryan) everyone reads the opening lines at their own pace (skipping only their own line); the drive
@@ -1439,7 +1436,7 @@ function Service:_ArrivalCar(s)
 		local done,total=0,0
 		for _,p in self._players:GetPlayers()do
 			local rec=s.participants[tostring(p.UserId)]
-			if rec and rec.connectionState=="Connected" then total+=1;if (self._textDone or {})[p.UserId] then done+=1 end end
+			if rec and rec.connectionState=="Connected" then total+=1;if (self._textDone or {})[p.UserId] and ((p.Character and p.Character:GetAttribute("EHYardPlaced")) or os.clock()-b.started>15) then done+=1 end end
 		end
 		local now=workspace:GetServerTimeNow()
 		if (total>0 and done>=total) or now>b.carAt+40 then yard:SetAttribute("ArrivalDriveAt",now+.5) end
@@ -1463,7 +1460,11 @@ function Service:Start()
 	end
 	-- Every run begins on the surface: until boarding has started, no character is created (see
 	-- CharacterService.Spawn), so nobody ever appears in the lift before the yard.
-	if self._players==Players and self._preloadEnabled and game.ServerStorage.GameAssets:FindFirstChild("SurfaceYard") then game.ReplicatedStorage.Game:SetAttribute("SurfacePending",true) end
+	if self._players==Players and self._preloadEnabled and game.ServerStorage.GameAssets:FindFirstChild("SurfaceYard") then 
+		game.ReplicatedStorage.Game:SetAttribute("SurfacePending",true)
+		-- (Dec 27) the yard is the biggest thing a new player waits for: put it out now, not once the whole crew has loaded
+		if not self._yard then local early=game.ServerStorage.GameAssets.SurfaceYard:Clone();early.Parent=self._environment.Model;self._earlyYard=early end
+	end
 	-- Any character created while boarding is placed on its apron spot in the same frame.
 	local function watch(p)
 		if typeof(p)~="Instance" or not p:IsA("Player") then return end
@@ -1544,7 +1545,7 @@ function Service:Start()
 	end))
 end
 function Service:Destroy()
-	self._active=false;pcall(function()self:_EndBoarding()end);if self._preloaded then self._preloaded:Destroy();self._preloaded=nil end;self:_DisposeFloor();if self._scope then self._scope:Destroy()end
+	self._active=false;pcall(function()self:_EndBoarding()end);if self._earlyYard then self._earlyYard:Destroy();self._earlyYard=nil end;if self._preloaded then self._preloaded:Destroy();self._preloaded=nil end;self:_DisposeFloor();if self._scope then self._scope:Destroy()end
 	if self._survival then self._survival:SetCabinProtection(nil)end
 end
 return table.freeze(Service)

@@ -15,6 +15,7 @@ local M={}
 -- from the bigger spot list (Floor 4 now has ~45 spots)
 M.MIN,M.MAX=9,10           -- piles per floor
 M.LOW,M.HIGH=25,25         -- coins per pile
+M.CREW=10                  -- (R97) every living crewmate gets this too, so friends don't split what one player would find
 M.CURVE=3                  -- higher = big piles rarer (1 + 49*r^3: half of all piles are 6 or less, ~7% are 40+)
 local PICKUP_SFX='rbxassetid://9113867249'
 function M.Roll(rng)
@@ -58,7 +59,12 @@ function M.PlaceAt(model,context,coins,floorNumber,spots,count,name)
     if taken then return false,'Unavailable' end
     taken=true
     local amount=M.Roll(rng)
-    if coins then coins:Award(player,amount,'HiddenCoins') end
+    if coins then
+     coins:Award(player,amount,'HiddenCoins')
+     for _,mate in game:GetService('Players'):GetPlayers() do
+      if mate~=player and mate:GetAttribute('EHLifeState')~='Dead' then coins:Award(mate,M.CREW,'HiddenCoins') end
+     end
+    end
     if context.SetInteractionEnabled then context.SetInteractionEnabled(id,false) end
     -- a little chink where it lay, then the pile is gone
     local a=Instance.new('Attachment');a.WorldPosition=hit.Position;a.Parent=workspace.Terrain

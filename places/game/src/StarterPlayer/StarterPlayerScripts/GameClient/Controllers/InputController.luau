@@ -19,7 +19,7 @@ local ABILITIES={Flashlight=true}
 local LEGEND={
  {id='Move',kb='W A S D  Move',pad='LEFT STICK  Move'},
  {id='Sprint',kb='SHIFT  Sprint',pad='L3  Sprint'},
- {id='Crouch',kb='CTRL  Crouch',pad='R3  Crouch'},
+ {id='Crouch',kb='C  Crouch',pad='R3  Crouch'},
  {id='Interact',kb='E  Interact',pad='X  Interact'},
  {id='Flashlight',kb='F  Flashlight',pad='Y  Flashlight'},
  {id='Drop',kb='X  Drop item',pad='D-PAD DOWN  Drop item'},
@@ -110,11 +110,14 @@ function Controller:_SetShown(o,shown)
 end
 function Controller:_StepFades(dt)
  -- (after a cutscene the controls ease back in over a moment instead of popping)
+ -- (R74) a face right up against yours (EHFaceClose): the controls are gone at once and ease back in
+ local close=self._player:GetAttribute('EHFaceClose')==true
+ if close then self._easeUntil=math.max(self._easeUntil or 0,os.clock()+.6) end
  local easing=os.clock()<(self._easeUntil or 0)
  for o,f in self._fade do
   if not o.Parent then self._fade[o]=nil;continue end
   if f.want then f.since+=dt end
-  local target=f.want and (f.dim or 1) or 0
+  local target=f.want and not close and (f.dim or 1) or 0
   if f.alpha~=target then
    if easing and target>0 and f.alpha<target then f.alpha=math.min(target,f.alpha+dt/(Reveal.Active() and 1.3 or .45)) else f.alpha=target end
    self:_ApplyFade(o,f)
@@ -251,7 +254,7 @@ function Controller:Register(action,callback)
 		for _,d in button:GetChildren() do if not d:IsA("UICorner") and not d:IsA("UIStroke") then d:Destroy() end end
 		button.Name=action;button.Text=Config[action].label;button.Parent=self._touchFrame
 	end
- self._buttons[action]=button;self:_LayoutTouch()
+ if action=='Interact' then button.Visible=false else self._buttons[action]=button;self:_LayoutTouch() end
  if action=='Flashlight'then
   self._scope:Add(button.Activated:Connect(function()self:Handle(action,'Begin',button);self:Handle(action,'End',button)end))
  else

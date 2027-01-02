@@ -7,7 +7,7 @@
 --           patch under it, and now and then a single drop falls with a soft drip.
 --   middle  the stage is Filter4 and the rail is off your screen: the wet hat is GONE. The next time you see the rail,
 --           its empty hook is still swinging (decays over 6 s, one creak).
---   payoff  Shift Change (Beat_LightsDie): every hat on the rail is wet and a wet footprint trail runs to the lift.
+--   payoff  Shift Change (Beat_LightsDie): every hat on the rail is wet.
 -- Client only (this screen); every change is put back when the run ends.
 -- Debug (Studio): EHF3Beat = 'hats|open' / 'hats|middle' / 'hats|payoff'.
 local Players=game:GetService('Players')
@@ -58,24 +58,6 @@ local function drop(ctx,sl)
 		if ctx.alive() then ctx.sound('drip',wp.Position,.22,1.1,3) end
 	end)
 end
-local function trail(ctx,S)
-	local dock=ctx.find('ElevatorDock');if not dock then return end
-	local rcf=S.rail:GetPivot()
-	local from=rcf.Position+rcf.LookVector*2.2
-	local flat=Vector3.new(dock.Position.X-from.X,0,dock.Position.Z-from.Z);local L=flat.Magnitude;if L<4 then return end
-	local dir=flat.Unit;local side=dir:Cross(Vector3.yAxis);L-=2.5
-	local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.RespectCanCollide=true
-	local ex={};for _,p in Players:GetPlayers() do if p.Character then table.insert(ex,p.Character) end end;rp.FilterDescendantsInstances=ex
-	for k=0,math.floor(L/1.35) do
-		local p=from+dir*(k*1.35)+side*((k%2==0) and .32 or -.32)
-		-- cast from just above the landing floor (the dock's height), and only print on the floor itself
-		local hit=workspace:Raycast(Vector3.new(p.X,dock.Position.Y+3,p.Z),Vector3.new(0,-6,0),rp)
-		if hit and hit.Normal.Y>.9 and math.abs(hit.Position.Y-dock.Position.Y)<1.5 then
-			ctx.part({Name='WetPrint',Size=Vector3.new(.42,.02,.95),Material=Enum.Material.Glass,Color=Color3.fromRGB(26,28,27),
-				Transparency=.45,Reflectance=.12,CFrame=CFrame.lookAt(hit.Position,hit.Position+dir)*CFrame.new(0,.01,0)})
-		end
-	end
-end
 local beat={id='hats',kind='M',noSkip=true,ledger=false}
 function beat.Start(ctx)
 	local floor=ctx.floor
@@ -103,7 +85,7 @@ function beat.Start(ctx)
 			if st.phase~='payoff' and (f=='payoff' or (type(ld)=='number' and ctx.now()-ld<90)) then
 				st.phase='payoff';shared.force=nil;st.swingAt=nil;st.pendingSwing=false;extra.hook:PivotTo(extra.hook0)
 				for _,sl in S.slots do if sl.shown and not (sl==extra and st.gone) then wetHat(S,sl) end end
-				trail(ctx,S);ctx.hook('hats_payoff')
+				ctx.hook('hats_payoff') -- (R78, Ryan: 'remove the rectangles near the lift') the wet prints were flat boxes on the floor up to the lift doors. Gone
 				return
 			end
 			if st.phase=='payoff' then return end

@@ -179,6 +179,7 @@ function Fear.Cue(pool,opts)
 	-- the building is far away and around corners: take the top off it
 	if opts.muffle~=false and not LOUD[pool] then local eq=Instance.new('EqualizerSoundEffect');eq.HighGain=-9;eq.MidGain=-2;eq.LowGain=2;eq.Parent=s end
 	s:Play()
+	if opts.attack then local v=s.Volume;s.Volume=0;game:GetService('TweenService'):Create(s,TweenInfo.new(opts.attack,Enum.EasingStyle.Sine,Enum.EasingDirection.Out),{Volume=v}):Play() end -- (R76) comes in on a slope
 	local life=opts.life or 7
 	-- (long library takes are faded out, never cut off)
 	task.delay(opts.fadeAfter or math.max(.5,life-1.6),function() Fear.FadeOut(s,opts.fadeTime or 1.4) end)
@@ -190,6 +191,8 @@ end
 local ducked={}
 function Fear.Duck(sec,level)
 	level=level or .12
+	-- (Dec 27) AtmosphereController sets the drone and the hum every frame, so it has to be told as well (it eases down and back)
+	SoundService:SetAttribute('FearDuckLevel',level);SoundService:SetAttribute('FearDuckUntil',os.clock()+sec+.24)
 	for _,s in SoundService:GetDescendants() do
 		if s:IsA('Sound') and s.Looped and not s:GetAttribute('Fear') and not ducked[s] then
 			local base=s.Volume;ducked[s]=base
@@ -470,7 +473,10 @@ end
 -- breathing / panting / gasps are heard ONLY during a real chase (Fear.Music on) or for a few seconds after a scare
 local intenseUntil=0
 function Fear.Intense() return music.on or os.clock()<intenseUntil end
+-- (R76, Ryan: 'the sounds shouldn't just all of a sudden be hella loud except when he screams and grabs you') Fear.Soft (Floor 3): a scare that is
+-- somewhere else in the room is only something heard over there, and your own heart. No scream, no jolt of the view
 function Fear.Scare(at,vol,id)
+	if Fear.Soft and at~=nil then Pulse.Kick(.55);Noise.Swell(at,math.clamp(vol or 1,.4,1));return end
 	intenseUntil=os.clock()+5
 	vol=(vol or 1)*GAIN
 	Fear.Duck(1.2,.05)

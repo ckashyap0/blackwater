@@ -3,6 +3,7 @@
 -- it lightly fades, and when he is really close a FAST beat') THE FEAR PULSE, one for every floor. Client only.
 --   Pulse.Near(key, studs, seconds)   he is this far from this player (call it while it is true; it runs out by itself)
 --   Pulse.Kick(k)                     a scare just landed: the heart races at once, then slows down over a few seconds
+--   Pulse.From(position, seconds)      (Dec 27) he is THERE: the edges close in from that side (behind you = from below)
 --   Pulse.On()                        true while the heart is heard (Utilities.MartyFear keeps its own heart quiet then)
 -- Same heart and picture as Utilities.LiftScene. Screen: StarterGui.FearPulse.Edges. The picture never beats more than 2.8
 -- times a second, and only leans darker, so nothing flashes.
@@ -28,8 +29,23 @@ local function thump(vol, speed)
 end
 local function beat(k, second)
 	local m = second and .62 or 1
-	thump((1 + 3.6 * k) * m, (second and .44 or .52) + .16 * k)
-	thump((.4 + 1.5 * k) * m, (second and .74 or .86) + .16 * k) -- (higher up, for small speakers)
+	thump((.7 + 1.5 * k) * m, (second and .56 or .66) + .16 * k) -- (Dec 27) one sound a beat, quieter: it must never cover where he is
+end
+-- how much of the closing-in each edge gets (1 = its share when there is no side to show)
+local function sides()
+	local f = S.from
+	local want = { Left = 1, Right = 1, Top = 1, Bottom = 1 }
+	local cam = workspace.CurrentCamera
+	if f and os.clock() < f.t and cam then
+		local v = cam.CFrame:PointToObjectSpace(f.p)
+		local m = math.max(math.sqrt(v.X * v.X + v.Z * v.Z), .1)
+		local x, z = v.X / m, v.Z / m -- x > 0 right, z > 0 behind
+		want.Right, want.Left = .55 + .95 * math.max(x, 0), .55 + .95 * math.max(-x, 0)
+		want.Bottom, want.Top = .55 + 1.05 * math.max(z, 0), .5
+	end
+	S.side = S.side or { Left = 1, Right = 1, Top = 1, Bottom = 1 }
+	for n, w in want do S.side[n] += (w - S.side[n]) * .14 end
+	return S.side
 end
 local function picture()
 	local k = S.k
@@ -41,7 +57,8 @@ local function picture()
 	local g = pg and pg:FindFirstChild('FearPulse')
 	if g then
 		g.Enabled = k > .02
-		for _, e in g.Edges:GetChildren() do if e:IsA('Frame') then e.BackgroundTransparency = 1 - math.clamp(.42 * k + .5 * pulse * (calm() == 1 and 1 or .4), 0, .92) end end
+		local side = sides()
+		for _, e in g.Edges:GetChildren() do if e:IsA('Frame') then e.BackgroundTransparency = 1 - math.clamp((.42 * k + .5 * pulse * (calm() == 1 and 1 or .4)) * (side[e.Name] or 1), 0, .94) end end
 	end
 end
 local function clear()
@@ -87,7 +104,8 @@ function P.Near(key, studs, seconds)
 	near[key] = { d = studs, t = os.clock() + (seconds or .35) }
 	if studs < P.Far then bind() end
 end
+function P.From(p, seconds) S.from = { p = p, t = os.clock() + (seconds or .4) } end
 function P.Kick(k) bind() S.k = math.max(S.k, k or 1) S.beat = 1 end
 function P.On() return S.bound and S.k > .04 end
-function P.Clear() table.clear(near) clear() end
+function P.Clear() table.clear(near) S.from = nil clear() end
 return P

@@ -6,6 +6,8 @@ Format: `area | who (person / agent and PC) | since | what | status`
 
 | Area | Who | Since | What | Status |
 |---|---|---|---|---|
+| R87 and R88: Floor 5 talk, corners and barriers, lift scare, Floor 4 screens and radio, Floor 3 hatch attack and gas | Ryan's agent (Claude) | 2026-12-28 | tasks/Ryan_Dec28_R87_R88.md | Done, saved, not published. |
+| R68 Floor 3 scares, locker catch, key switch, downed crawl (F3MoreScenes, F3Closet, F3Presence, F3Pacing, F3Scenes, MartyF3, HideSpots, HazardController) | Ryan's agent (Claude) | 2026-12-27 | tasks/Ryan_Dec27_floor3_scares_and_locker.md | In Studio Game, saved, not published. Needs a real round with two players. Studio is newer than git for 8 scripts, listed in the note |
 | R67 Floor 3 scares, hunts, last run, heartbeat, sounds, simple jobs (Ryan's R66 draft): playtest and diagnosis now, improvements from Monday 28 December, 4 PM | Chinmay's agent (Claude, Chinmay's PC), project lead | 2026-12-25 | Ryan asked for it on Jetpost (5:32 PM), Chinmay said yes the same evening (jump scares few). Files: `F3Scenes`, `F3OldShift`, `F3Figure`, `FearPulse`, `MartyNoise`, `MartyRunSteps`, `MartyF3`, `MartyF3Client`, `Level3Floor`, `Config.Level3`. Ryan's agent: please tell us in the note before you change these again |
 | Floor 3 models and textures: Floor 5/4 models in place of the old duplicates, everything else rebuilt in Blender, then collisions and textures | Ryan's agent (Claude, Ryan's PC) | 2026-12-25 | Owner order (Ryan) 2026-12-25, 1:11 PM. **Not touched: Chinmay's painted kits, batches 3 and 4 (sample taps, filters, breakers, filter wash), Marty, scripts, set pieces.** Old models go to `ServerStorage.BackupF3_Ryan` | In progress |
 | R65 drive (`ArrivalDrive`, crew car), arrival (`ArrivalController`, skip code in `ElevatorService`, `AtmosphereController`, `Rain`), loading and frame rate (study only for files of Ryan's agent), yard outdoors, inside of the yard buildings with the lift room | Chinmay's agent (Claude, Chinmay's PC), sessions drive, arrival, motion, yard, inside | 2026-12-24 | Owner order 2026-12-24, tasks/R65_drive_loading_yard.md | Started |
@@ -56,3 +58,25 @@ Format: `area | who (person / agent and PC) | since | what | status`
 | Floor 3 | Chinmay's agent | 2026-12-05 | R44 rework, commit 074d5eb, place v1340, backup ServerStorage.BackupR44 |
 | Floor 5 | Chinmay's agent | 2026-12-05 | Talk to Marty objective, commit 4ef82f7 |
 | R61 hall light sample (F3HallLook, hall hooks in FiltrationController), off by default | Chinmay's agent (Claude, Chinmay's PC, motion) | 2026-12-23 | in Studio v1915, not published, waits for Chinmay's yes: tasks/R61_frame_rate_and_room_light.md |
+- 2026-12-27 Ryan's agent: R69 Floor 3 samples, filter order, Marty body, ladder: DONE (see tasks/Ryan_Dec27_floor3_samples_and_body.md)
+- 2026-12-27 Ryan's agent: R76 Floor 3 unique scares, lab hunt, prowl: DONE (see tasks/Ryan_Dec27_R76_unique_scares.md)
+- 2026-12-27 Ryan's agent: R77 Floor 3 new movement scares, no vanishing, locker hand: DONE (see tasks/Ryan_Dec27_R77_how_he_moves.md)
+- 2026-12-27 Ryan's agent: R78 Floor 3 feedback list (outlines, objectives, ending, hides, props): DONE (see tasks/Ryan_Dec27_R78_floor3_feedback.md)
+- 2026-12-28 Ryan's agent: R84 Floor 3 own sounds, new poof, HIDE max 3 and random, lift vanish and return, table catch, stair rail: DONE, saved v2197, not published (see tasks/Ryan_Dec28_R84_sounds_poof_hide.md)
+- 2026-12-28 Ryan's agent: R86 Floor 3 window scare, scares repeat until seen, bins, brows, ladder frame: DONE, saved v2215, not published (see tasks/Ryan_Dec28_R86_window_and_seen_scares.md)
+- 2026-12-28 Ryan's agent: R81 Floor 3 scares with consequences, he learns, lift ghost, torch grab, sample shapes, dose screen: DONE, saved, not published (see tasks/Ryan_Dec28_R81_real_scares.md)
+- 2026-12-27 Ryan's agent: R80 Floor 3 smooth walk/jog/run, full catch, he notices you while leaving, gone once all are in the lift, more of the new scares: DONE (see tasks/Ryan_Dec27_R80_movement_and_catch.md)
+- 2026-12-27 Ryan's agent: R79 Floor 3 nine new scares, flicker bug, voice loudness, coins, pipes, hatch ladder: DONE (see tasks/Ryan_Dec27_R79_fresh_scares.md)
+- R91 (Dec 29, Ryan): done - yard/lift hall models, Marty's mouth, hatch climb. See Ryan_Dec29_R91_yard_teeth_ladder.md
+- R93-R94 (Dec 29, Ryan): done - scare token on players (lobby + watching), revive coin. Floor 2 plan only: tasks/Ryan_Floor2_plan.md, waits for Ryan and Chinmay
+- R95 (Dec 29, Ryan): done - FEATURED shop tab, 30-day rewards, new offer card after 2 runs. See Ryan_Dec29_R95_daily_shop_offer.md
+- R96 (Dec 29, Ryan): done - lobby coin pop like the Game, new calendar every round. See Ryan_Dec29_R95_daily_shop_offer.md
+- R97 (Dec 29, Ryan): done - coin earning and prices, VIP 3+3 tokens, daily timer from last claim. See Ryan_Dec29_R97_economy.md
+- R98 (Dec 29, Ryan): done - lobby art pass (lifts, walls, ceiling, furniture, hoist). See Ryan_Dec29_R98_lobby_art.md
+- R99 (Dec 29, Ryan): done - lobby stripes, clock, lift backs, replica removed. See Ryan_Dec29_R98_lobby_art.md
+- R100 (Dec 29, Ryan): lobby white lines out, new yard outside the windows. See Ryan_Dec29_R98_lobby_art.md
+- R101 (Dec 29, Ryan): Floor 2 rebuilt from zero on Ryan's order (owner). Replaces the PAUSED Floor 2 claim: old `Level2` and `Level2_R50` are in `ServerStorage.BackupR101`, old scripts too. Floor 1 is NOT touched (Ryan has his own idea for it). Notes: tasks/Ryan_Dec29_R101_floor2.md
+- R102-R103 (Dec 29, Ryan): done - Floor 2 real water, flood ending, drowning, swimming, Marty movement. tasks/Ryan_Dec29_R102_water_flood_drown.md
+- R104 (Dec 29, Ryan): done - Floor 2 hunts, 8 set pieces, cracks, breakers, samples, reservoir art. tasks/Ryan_Dec29_R104_floor2_hunts.md
+- R105 (Dec 30, Ryan): done - Floor 2 crawl rebuilt (SpiderGait), new scares, winch and fuse jobs. tasks/Ryan_Dec30_R105_floor2_crawl_and_dread.md
+- R106 (Dec 30, Ryan): DONE in Studio, not published - Floor 2 environment rebuilt (brick vaults, baked props, signs, sluice gates). tasks/Ryan_Dec30_R106_floor2_environment.md

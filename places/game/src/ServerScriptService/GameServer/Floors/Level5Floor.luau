@@ -104,7 +104,7 @@ function Floor:_Linkage(name)
   if offset then Motion.Move(p,Motion.Pose(p)+offset,.45)end
  end
 end
-function Floor:_Available(stage)return self._state=='Active' and self._stage==stage and (stage~=1 or self._metMarty) and not self._context.IsSuspended(),'Unavailable'end
+function Floor:_Available(stage)return self._state=='Active' and self._stage==stage and (stage~=1 or self._metMarty) and (stage~=4 or not self._again) and not self._context.IsSuspended(),'Unavailable'end
 function Floor:_Tween(part,properties,seconds)
  if not part then return end
  local tween=TweenService:Create(part,TweenInfo.new(seconds,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),properties)
@@ -123,6 +123,8 @@ function Floor:_Target()
   targets={}
   for _,id in Config.SwitchIds do if not self._circuits[id] then table.insert(targets,'Switch'..id)end end
   target=targets[1]or target
+ elseif self._stage==4 and self._again then
+  target='';targets={}
  elseif self._stage==4 then
   -- all three panel buttons are outlined for the whole step
   if self._simplePanel then targets={'TankFill','TankBleed','TankLock'}
@@ -142,7 +144,7 @@ function Floor:_Publish()
  if enable then
   enable('BW5Isolation',active and self._stage==1 and self._metMarty==true)
   enable('BW5GateRelease',active and self._stage==5)
-  for _,id in {'BW5TankFill','BW5TankBleed','BW5TankConfirm'}do enable(id,active and self._stage==4)end
+  for _,id in {'BW5TankFill','BW5TankBleed','BW5TankConfirm'}do enable(id,active and self._stage==4 and not self._again)end
   if not self._simplePanel then
    enable('BW5SealCheck',active and self._stage==4)
    enable('BW5Compressor',active and self._stage==4 and not self._compressor)
@@ -154,6 +156,7 @@ function Floor:_Publish()
  local link=Ref(self.Model,'ReplacementLink')
  if self._stage==2 and link and link:GetAttribute('EHItemState')=='Carried'then taskText='Put the fuse in the fuse box'end
  if self._state=='Active' and self._stage==1 and not self._metMarty then taskText='Talk to Marty' end
+ if self._state=='Active' and self._stage==4 and self._again then taskText='Talk to Marty' end
  self.Model:SetAttribute('TaskText',taskText)
  self.Model:SetAttribute('TaskCount',#Config.Tasks);self.Model:SetAttribute('TaskIndex',self._stage);self.Model:SetAttribute('TaskActive',active or self._state=='Completed');self.Model:SetAttribute('BreakerProgress',self._count)
  self.Model:SetAttribute('TaskRevision',(self.Model:GetAttribute('TaskRevision') or 0)+1);self:_Target()
@@ -189,7 +192,7 @@ function Floor:_Terminals()
 end
 function Floor:_Power(id)
  self._circuits[id]=true;self._count+=1;self.Model:SetAttribute('Circuit'..id..'At',workspace:GetServerTimeNow());self.Model:SetAttribute('Circuit'..id,true)
- if self._count==3 then self.Model:SetAttribute('PowerRestored',true);self._stage=4;beat(self.Model,'PowerBack') end
+ if self._count==3 then self.Model:SetAttribute('PowerRestored',true);self._stage=4;beat(self.Model,'PowerBack');fx('marty again',function()self:_BringMarty()end) end
  self:_Publish()
  fx('circuit',function()
   local index=table.find(Config.SwitchIds,id)
@@ -274,6 +277,12 @@ function Floor:Prepare(context)
    end)
    -- (Dec 22, Ryan) the whole crew comes together at the lever while every screen is black (GateCut)
    task.delay(REGROUP_AT,function()if self._state=='Active' then fx('regroup',function()self:_Regroup(player)end)end end)
+   -- (R88, Ryan: 'an invisible barrier so players can't go right, you must go left and see Marty') the two walls have been on the floor since
+   -- November; what switched them on had been lost
+   task.delay(REGROUP_AT+.2,function()
+    if self._state=='Stopped' then return end
+    for _,n in {'GateRouteBarrierSouth','MartyRouteBarrier'} do local w=Ref(self.Model,n);if w then w.CanCollide=true end end
+   end)
    return true,'GateReleased'
   end})
  -- The air task is the plain three-button panel again (FILL / RELEASE to the PSI on the task,
@@ -642,9 +651,65 @@ function Floor:_MartyTalkStep()
  if not done then return end
  self._metMarty=true;self:_Publish()
 end
+-- (R88, Ryan: 'right before the gate, after you flick the three levers, you have to talk to him again. Not scary, just normal Marty, but unexpected') the
+-- third breaker goes over, and he is standing behind you. He gets there while nobody is looking, has a word, and is gone before the gate
+local AGAIN={Vector3.new(8,20,-171),Vector3.new(-6,20,-172),Vector3.new(24,20,-172),Vector3.new(8,20,-178),Vector3.new(-20,20,-176),Vector3.new(40,20,-176)}
+function Floor:_BringMarty()
+ if self._context.RunId=='HorrorFixture' then return end
+ local npc
+ for _,x in game:GetService('CollectionService'):GetTagged('MartyNPC') do if x:IsDescendantOf(self.Model) and x:GetAttribute('TalkSets')=='L5' and x.PrimaryPart then npc=x break end end
+ local dock=Ref(self.Model,'ElevatorDock')
+ if not npc or not dock then return end
+ self._again=true;self._againNpc=npc;self:_Publish()
+ local off=dock.Position-Vector3.new(0,20,-8)
+ task.spawn(function()
+  local Seen=require(script.Parent.Parent.Services.MartyDirector).Seen
+  local Players=game:GetService('Players')
+  local t0=os.clock()
+  while self._state=='Active' and self._again and npc.Parent do
+   local best,bd=nil,1e9
+   for i,v in AGAIN do
+    local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Include;rp.FilterDescendantsInstances={self.Model};rp.RespectCanCollide=true
+    local hit=workspace:Raycast(v+off+Vector3.new(0,4,0),Vector3.new(0,-9,0),rp)
+    if hit then
+     local near,look=1e9,nil
+     for _,p in Players:GetPlayers() do local r=p.Character and p.Character:FindFirstChild('HumanoidRootPart');if r then local d=(r.Position-hit.Position).Magnitude;if d<near then near,look=d,r.Position end end end
+     local hidden=not Seen(hit.Position+Vector3.new(0,5.2,0),npc) and not Seen(hit.Position+Vector3.new(0,1.5,0),npc)
+     local late=os.clock()-t0>6
+     if look and near>7 and (hidden or late) then local k=math.abs(near-15)+i*.5+(hidden and 0 or 60);if k<bd then best,bd={at=hit.Position,look=look},k end end
+    end
+   end
+   if best then
+    local flat=Vector3.new(best.look.X-best.at.X,0,best.look.Z-best.at.Z)
+    local f=CFrame.lookAlong(best.at,flat.Magnitude>.1 and flat.Unit or Vector3.zAxis)
+    npc:PivotTo(f*npc.PrimaryPart.CFrame:ToObjectSpace(npc:GetPivot()))
+    npc:SetAttribute('TalkSets','L5B');npc:SetAttribute('SpotSerial',(npc:GetAttribute('SpotSerial') or 0)+1)
+    self._againAt=os.clock()
+    return
+   end
+   task.wait(.2)
+  end
+ end)
+end
+function Floor:_AgainStep()
+ local npc=self._againNpc;local done=npc==nil or npc.Parent==nil
+ if not done and self._againAt then
+  local okT,Talk=pcall(require,game.ReplicatedStorage.Game.Shared.Utilities.MartyTalk);local now=workspace:GetServerTimeNow()
+  for _,p in game:GetService('Players'):GetPlayers() do
+   local at,set=p:GetAttribute('EHMartyTalkAt'),p:GetAttribute('EHMartyTalkSet')
+   if okT and type(at)=='number' and type(set)=='string' and set:sub(1,3)=='L5B' then
+    local ends=at+Talk.Duration(set);if not self._againEnds or ends<self._againEnds then self._againEnds=ends end
+   end
+  end
+  if self._againEnds and now>=self._againEnds then done=true end
+ end
+ if not done then return end
+ self._again=nil;self.Model:SetAttribute('MetAgainAt',workspace:GetServerTimeNow());self:_Publish()
+end
 function Floor:_Step()
  if self._state~='Active' or self._context.IsSuspended()then return end
  if self._stage==1 and not self._metMarty then local ok,err=pcall(self._MartyTalkStep,self);if not ok then warn('[ElevatorHorror] Level 5 Marty talk: '..tostring(err))end end
+ if self._again then local ok,err=pcall(self._AgainStep,self);if not ok then warn('[ElevatorHorror] Level 5 Marty again: '..tostring(err))end end
  local link=Ref(self.Model,'ReplacementLink');local carried=link and link:GetAttribute('EHItemState')=='Carried'
  if self._stage==2 and carried~=self._linkCarried then self._linkCarried=carried;self:_Publish()else self:_Target()end
 end
@@ -652,7 +717,13 @@ function Floor:Activate()assert(self._context);self._state='Active';self:_Publis
 function Floor:GetObjectiveSnapshot()return {status=self._state,progress=self._stage-1}end
 function Floor:OnParticipantStateChanged(snapshot)self._participants=snapshot.participants end
 function Floor:Stop()if self._hazards then pcall(function()self._hazards:Stop()end)end;self._state='Stopped';self.Model:SetAttribute('TaskActive',false);pcall(function()self:_Publish()end);self._scope:Destroy()end
+-- (R88) Studio only, through ElevatorService:_Debug: "L5:Stage=3" jumps to a stage, "L5:Power" throws the next breaker, "L5:Gate" fills the tank and is ready to open
+function Floor:Debug(cmd)
+ if not game:GetService('RunService'):IsStudio() then return 'StudioOnly' end
+ if cmd=='Power' then for _,id in Config.SwitchIds do if self._stage==3 and not self._circuits[id] then self:_Power(id);return id..' '..self._count end end return 'NoBreaker' end
+ local n=tonumber(string.match(cmd,'^Stage=(%d)$'));if not n then return 'Unknown' end
+ self._metMarty=true;self._again=nil;self._stage=n;self:_Publish();return 'Stage '..n
+end
 function Floor:Destroy()self:Stop();self.Model:Destroy()end
 
 return table.freeze(Floor)
---Make the floor 

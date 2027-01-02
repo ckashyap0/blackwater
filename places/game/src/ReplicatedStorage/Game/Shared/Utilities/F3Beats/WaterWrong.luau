@@ -27,7 +27,7 @@ local function info(ctx) -- one scan per run
 		for _,p in C:GetChildren() do if p.Name=='PuddleReflect' and p:IsA('BasePart') then table.insert(w.plates,p) end end
 	end
 	local spills=ctx.find('Spills')
-	if spills then for _,p in spills:GetChildren() do if p.Name=='Puddle' and p:IsA('BasePart') then table.insert(w.puddles,p) end end end
+	if spills then for _,p in spills:GetChildren() do if p.Name=='Puddle' and p:IsA('Model') then p=p:FindFirstChild('SpillBody') end;if p and p:IsA('BasePart') and (p.Name=='Puddle' or p.Name=='SpillBody') then table.insert(w.puddles,p) end end end
 	ctx._ww=w;return w
 end
 local function nearSheet(ctx,r)

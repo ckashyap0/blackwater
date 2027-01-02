@@ -54,6 +54,20 @@ M.Sets = {
 	L52 = {
 		{who = 'him', text = "Everything alright? Holler if you need me."},
 	},
+	-- (R88) Level 5, right behind you once the third breaker is over. Nothing wrong with him at all
+	L5B1 = {
+		{who = 'him', text = "Hey! Sorry, didn't mean to scare you."},
+		{who = 'you', text = "Marty! It's okay. How long were you standing there?"},
+		{who = 'him', text = "Long enough. Three breakers, first try. Took me a whole week when I started."},
+		{who = 'him', text = "I was about your age. They gave me a torch and said I'd be home by morning."},
+		{who = 'you', text = "Were you?"},
+		{who = 'him', text = "...You learn to like it down here."},
+		{who = 'him', text = "Anyway. I'll be down on Floor Four when you get there. The rest is up to you."},
+		{who = 'him', text = "Fill the air tank, then open the maintenance gate. And stick together."},
+	},
+	L5B2 = {
+		{who = 'him', text = "Air tank first, then the gate. You've got this."},
+	},
 	-- (R45) Level 3, at the landing when the doors open (TalkSets L3A). The crew sees him as the normal man
 	-- here and again behind the booth glass (Dec 21 R53). On Floor 4 he walked at them in the dark and they woke on the floor; here he acts like they
 	-- dreamed it. Small things are off (wet sleeves, he knows about Four). One sentence per line.
@@ -91,7 +105,7 @@ M.Sets = {
 		{who = 'him', text = "I think you're seeing things. Don't worry about it."},
 	},
 	L42 = {
-		{who = 'him', text = "Lift's right there. Go on."},
+		{who = 'him', text = "Look for the keycard. Go on."},
 	},
 	-- (Nov 13) your own line once the main gate has shut behind you: he was standing just inside it a moment ago
 	Gone = {
@@ -291,7 +305,12 @@ function M.Start()
 			Panel.Place(box, boxPos)
 			task.spawn(Fit.Fit, box, line, txt, baseH, baseTS, 54)
 			speaker.Text = player:GetAttribute('EHRadioWho') or 'Shift Tape'
-			portrait.Visible = false
+			-- (R88, Ryan: 'when the radio says something make an icon for the radio') the works' own radio where a face would be
+			local radio = portrait:FindFirstChild('Radio')
+			portrait.Visible = radio ~= nil
+			if radio then radio.Visible = true end
+			face.Visible = false; npcView.Visible = false
+			if npcFace then npcFace.Visible = false end
 		end
 		local n = utf8.len(line.ContentText) or #txt
 		local k = math.clamp((t - .3) / math.max(n / 30, .1), 0, 1)
@@ -303,6 +322,8 @@ function M.Start()
 		line.Position = basePos
 		line.TextTransparency, line.TextStrokeTransparency = 1 - (1 - baseT) * a, 1 - (1 - baseS) * a
 		speaker.TextTransparency = 1 - (1 - baseSp) * a
+		local radio = portrait:FindFirstChild('Radio')
+		if radio then radio.ImageTransparency = 1 - a end
 		return true
 	end
 	RunService.RenderStepped:Connect(function()
@@ -339,6 +360,8 @@ function M.Start()
 			task.spawn(Fit.Fit, box, line, line.Text, baseH, baseTS, 54) -- (54 = the box's 22 px inset + the 32 px speaker row above the line)
 			speaker.Text = (string.gsub(M.Speakers[l.who] or '', '{name}', player.Name))
 			portrait.Visible = true -- (R47) a tape line hides it
+			local radio = portrait:FindFirstChild('Radio')
+			if radio then radio.Visible = false end
 			local hideHim = M.NoPortrait[set] == true
 			local him, drawn = l.who == 'him' and not hideHim, pictureReady()
 			if him and not drawn then buildMarty() end

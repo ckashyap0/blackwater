@@ -90,8 +90,8 @@ function Checks.Run()
   win:_OnTask(P,'Done','Dose',1,win._dose);assert(not win:Passed('Dose'),'a Done with no open window was accepted')
   win:_Finish('Dose',P);assert(win:Passed('Dose') and enabled.BW3DosingValve==true and not enabled.BW3Dose,'the valve did not open after the dose')
   -- (Dec 25, Ryan) one steady line a part, no film, no bars, no kick-back
-  local T=Config.Text;local function line(s,a)assert(m:GetAttribute('TaskText')==T[s] and (not a or m:GetAttribute('TaskTargets')==a),s..' objective: '..tostring(m:GetAttribute('TaskText'))..' / '..tostring(m:GetAttribute('TaskTargets'))) end
-  assert(T.Dosing==T.Vent and T.Beds==T.Filter4,'a part changes its line half way')
+  local T=Config.Text;local function line(s,a,k)assert(m:GetAttribute('TaskText')==T[k or s] and (not a or m:GetAttribute('TaskTargets')==a),(k or s)..' objective: '..tostring(m:GetAttribute('TaskText'))..' / '..tostring(m:GetAttribute('TaskTargets'))) end
+  assert(T.Arrival=='','a line shows before the first job')
   assert(not enabled.BW3DosingLamp and not f:_DosingCovered());line('Dosing','DosingValve')
   for _=1,Config.Step.Dosing.Turns do assert(use(defs,'BW3DosingValve')) end
   assert(f._stage=='Vent','dosing did not lead to the fan');line('Vent','FanStarter')
@@ -99,19 +99,29 @@ function Checks.Run()
   assert(f._stage=='Samples' and m:GetAttribute('ExtractFanAt'),'vent did not lead to the samples');line('Samples','SampleTap1,SampleTap2')
   f._cutUntil=0
   assert(not use(defs,'BW3Analyse'),'analyser ran without samples')
-  for _,i in Config.Samples.Taps do assert(use(defs,'BW3Tap'..i)) end
+  -- (R69) each tap opens the bottle window; only the right turn (or half a turn from it) counts
+  for _,i in Config.Samples.Taps do
+   local id,a='Jar'..i,win._jars[i]
+   local okJ,whyJ=use(defs,'BW3Tap'..i);assert(not okJ and whyJ=='NeedWindow','a sample was taken without the bottle window')
+   assert(win:Check(id,a) and win:Check(id,a+180) and win:Check(id,a-360) and not win:Check(id,a+40) and not win:Check(id,0/0) and not win:Check(id,'x'),'bottle check')
+   win:_OnTask(P,'Done',id,1,a);assert(not f._taps[i],'a Done with no open bottle was accepted')
+   win:_Finish(id,P);assert(f._taps[i]==P.UserId,'the sample was not taken')
+  end
   assert(not use(defs,'BW3Tap1'),'a tap was taken twice')
   local okA,whyA=use(defs,'BW3Analyse');assert(not okA and whyA=='NeedWindow' and not f._analyse,'the analyser ran without the scope window')
   local sr=win._scope;assert(type(m:GetAttribute('ScopeRef'))=='string' and type(m:GetAttribute('DoseLog'))=='string','window answers not published')
   assert(not win:Check('Scope',{sr[1],sr[2]%9+1}) and not win:Check('Scope',sr[1]) and win:Check('Scope',{sr[1],sr[2]}),'scope check')
   win:_Finish('Scope',P);assert(f._analyse,'a matched scope did not start the analyser');f._analyse.progress=100;f:_Step(.2);assert(f._stage=='Beds')
-  local order=f._order;assert(#order==5 and not table.find(order,4));line('Beds')
-  for _,i in {order[3],order[1],order[5],order[2],order[4]} do assert(use(defs,'BW3Bed'..i),'a filter was refused');assert(not use(defs,'BW3Bed'..i),'shut twice') end
+  local order=f._order;assert(#order==5 and not table.find(order,4));line('Beds','BedBoard','Board')
+  -- (R69) in the board's order: the board is the outline until it is read. (R78) a wrong one is refused and the outlines stay where they are
+  f._boardRead=true;f:_Publish();do local t={};for i=1,6 do if i~=4 then table.insert(t,'BedStand'..i) end end;line('Beds',table.concat(t,',')) end
+  local okW,whyW=use(defs,'BW3Bed'..order[2]);assert(not okW and whyW=='WrongBed' and f._bedIdx==1 and not f._beds[order[2]],'a filter out of order was shut');do local t={};for i=1,6 do if i~=4 then table.insert(t,'BedStand'..i) end end;line('Beds',table.concat(t,',')) end
+  for _,i in order do assert(use(defs,'BW3Bed'..i),'a filter was refused');assert(not use(defs,'BW3Bed'..i),'shut twice') end
   assert(f._stage=='Filter4');line('Filter4','F4Wheel')
   -- (R60 A11) HIDE: the two hunt stages, or while a hunt runs
   local function hideAt(stage,state)local s,o=f._stage,m:GetAttribute('MF3State');f._stage=stage;m:SetAttribute('MF3State',state);local a=f:HideAllowed();f._stage=s;m:SetAttribute('MF3State',o);return a end
-  for _,s in {'Samples','Beds','Filter4','Power','Bypass'} do assert(hideAt(s,'Hidden'),'no HIDE in '..s) end
-  for _,s in {'Dosing','Lift'} do for _,o in {'Hidden','Overhead','Climb'} do assert(not hideAt(s,o),'HIDE allowed in '..s..' while he is '..o) end end
+  for _,s in {'Samples','Beds','Filter4','Power','Bypass','Lift'} do assert(hideAt(s,'Hidden'),'no HIDE in '..s) end
+  for _,s in {'Dosing'} do for _,o in {'Hidden','Overhead','Climb'} do assert(not hideAt(s,o),'HIDE allowed in '..s..' while he is '..o) end end
   for _,o in {'Telegraph','Drop','Hunt','Search'} do assert(hideAt('Dosing',o),'a running hunt lost its HIDE: '..o) end
   assert(not f:_F4Covered() and not enabled.BW3SumpLamp)
   for _=1,Config.Step.Filter4.Heaves do assert(use(defs,'BW3F4Wheel')) end
@@ -122,14 +132,14 @@ function Checks.Run()
   for _,rr in f._water._reaches do if rr.folder:GetAttribute('Zone')=='Hall' then assert(not rr.folder:GetAttribute('Asleep'),'hall film still asleep in the blackout') end end
   -- (R60 A1) any order completes; two on one breaker: the second to land gets nothing and costs nothing
   local bo={4,2,3,1}
-  assert(math.abs(defs.BW3Breaker1.holdDuration-.8)<1e-6 and defs.BW3BypassWheel.holdDuration==Config.Holds.Step,'breaker hold length')
+  assert(math.abs(defs.BW3Breaker1.holdDuration-.8)<1e-6 and defs.BW3BypassWheel.holdDuration==Config.Step.Wheel.Hold,'breaker hold length')
   assert(use(defs,'BW3Breaker4') and f._breakerCount==1)
   local okT,whyT=use(defs,'BW3Breaker4');assert(not okT and whyT=='Unavailable' and f._breakerCount==1,'a breaker counted twice')
   assert(m:GetAttribute('TaskTargets')=='Breaker1,Breaker2,Breaker3','the open breakers are not all outlined')
   table.remove(bo,1)
   for _,i in bo do assert(use(defs,'BW3Breaker'..i)) end
   assert(f._stage=='Bypass' and m:GetAttribute('HallPower')==1 and m:GetAttribute('HallPart')==4 and m:GetAttribute('PowerBackAt'),'hall power did not come back')
-  assert(f._marty.forceAt,'he does not come after the lights');line('Bypass','BypassKey,HeaderPump')
+  assert(f._marty.plan and (f._marty.forceAt or not f._marty.plan.Bypass),'he does not come after the lights');line('Bypass','BypassKey,HeaderPump')
   assert(defs.BW3TankValve1==nil and defs.BW3PitPump1==nil,'cut jobs are still registered')
   local ok2,why2=use(defs,'BW3BypassWheel');assert(not ok2 and why2=='NeedKey','wheel turned without the key')
   Refs.Get(m,'BypassStand'):SetAttribute('EHInstalledItem',Config.KeyItemId)
@@ -139,11 +149,11 @@ function Checks.Run()
   assert(f._stage=='Bypass' and type(m:GetAttribute('GreyFaceAt'))=='number','no grey face after the wheel')
   for _,sh in f._stepJobs do sh:Refresh() end -- (every gauge and label still draws)
   assert(not use(defs,'BW3BypassWheel'),'wheel turned twice')
-  task.wait(Config.Grey.Delay+Config.Grey.End+.4)
-  assert(f._stage=='Lift' and f._state=='Active' and count()==0,'the lift was free before the payoff cut was over')
+  repeat task.wait() until f._stage=='Lift' -- (the floor steps itself as well: look at once)
+  assert(f._stage=='Lift' and f._state=='Active' and count()==0,'the lift was free too early')
   line('Lift')
-  f:_Step(.2);assert(count()==0 and type(m:GetAttribute('Beat_ClearWaterTurns'))=='number','payoff did not play with nobody in the chamber')
-  f._paid-=20;f:_Step(.2);assert(count()==1 and f._state=='Completed','the floor did not complete after the payoff')
+  f._liftFor=0;f:_Step(.2);assert(count()==0 and type(m:GetAttribute('Beat_LightsDie'))=='number' and m:GetAttribute('Beat_ClearWaterTurns')==nil,'the ending: lamps only, no black water yet')
+  f:_Step(.3);assert(count()==1 and f._state=='Completed' and not f:InCut(),'the lift did not open at once, with no cut')
   f._finishNext=0;f:_Step(.2);f:_Step(1);assert(count()==1,'objective completed twice')
   assert(m:GetAttribute('FumesActive')==false,'the fumes never cleared after the fan')
  end)end)
@@ -207,7 +217,7 @@ function Checks.Run()
  test('Marty stays hidden through arrival and holds still during a camera cut',function()fixture(function(f)
   local mm=f._marty;assert(mm,'no Marty')
   for _=1,20 do f:_Step(.2) end;assert(mm.state=='Hidden','Marty showed during arrival: '..tostring(mm.state))
-  f:_OpenPassage();mm:Force('Hunt')
+  f:_OpenPassage();mm.crawled=false;mm:Force('Hunt')
   assert(mm.state=='Telegraph' and mm.pos~=nil,'hunt did not produce a telegraph position')
   local stamp=mm.model:GetAttribute('MF3TeleAt')-10;mm.model:SetAttribute('MF3TeleAt',stamp)
   mm.stateAt=os.clock()-5
@@ -216,36 +226,33 @@ function Checks.Run()
   assert(mm.state=='Telegraph' and mm.pos==pos,'Marty acted during a cut')
   f._cutUntil=0;mm:Step(.2)
   assert(mm.state=='Telegraph' and mm.model:GetAttribute('MF3TeleAt')~=stamp,'warning did not restart')
-  mm.stateAt=os.clock()-3.8;mm:Step(.2)
-  assert(mm.state=='Telegraph','Marty dropped before four seconds')
-  mm.stateAt=os.clock()-4.1;mm:Step(.2)
+  mm.stateAt=os.clock()-2.8;mm:Step(.2)
+  assert(mm.state=='Telegraph','Marty dropped before three seconds')
+  mm.stateAt=os.clock()-3.1;mm:Step(.2)
   assert(mm.state=='Drop','Marty did not drop after the restarted warning')
  end)end)
  -- (R60 A6) no payoff at all, a pause in the middle, a refused completion
- test('The lift waits for the ending and a pause never loses it',function()fixture(function(f,_,_,count)
+ test('The lift opens at once and a pause never loses it',function()fixture(function(f,_,_,count)
   local ctx=f._context;f:Debug('Stage=Bypass')
   f:_SetStage('Lift');assert(f._state=='Active' and count()==0)
-  f:_Step(17);assert(count()==0,'completed before the payoff had its time')
   ctx.IsSuspended=function()return true end;for _=1,5 do f:_Step(20) end
-  assert(count()==0 and not f._paid,'suspended time counted')
+  assert(count()==0,'suspended time counted')
   ctx.IsSuspended=function()return false end
-  f._greyDoneAt=os.clock();f:_Step(.2);assert(f._paid and count()==0,'no cut after the pause')
-  f:_Step(5);assert(count()==0,'completed in the middle of the cut')
   local real,tries=ctx.CompleteObjective,0
   f._finishWarned=true;ctx.CompleteObjective=function()tries+=1;return false,'Refused' end
-  f._paid-=20;f:_Step(.2);f:_Step(.2);assert(tries==1 and f._state=='Active','a refusal was not spaced out')
+  f:_Step(.5);f:_Step(.2);assert(tries==1 and f._state=='Active','a refusal was not spaced out')
   ctx.CompleteObjective=real;f._finishNext=0;f:_Step(.2);assert(count()==1 and f._state=='Completed')
  end)
  fixture(function(f,_,_,count)
-  f:Debug('Stage=Bypass');f:_SetStage('Lift');f:_Step(17.5);assert(count()==0);f:_Step(.6);assert(count()==1,'no payoff: the lift never opened')
+  f:Debug('Stage=Bypass');f:_SetStage('Lift');f:_Step(.2);assert(count()==0);f:_Step(.3);assert(count()==1 and not f:InCut(),'the lift never opened')
  end)end)
- -- (Dec 25) he is already standing in the lab; the last run only takes you back
- test('He can stand in the lab and hunt from there, and the last run never downs anyone',function()fixture(function(f)
+ -- (Dec 25) he is already standing in the lab. (R78) in the last stretch he looks for you without end
+ test('He can stand in the lab and hunt from there, and in the last stretch he searches without end',function()fixture(function(f)
   local mm=f._marty;f:_OpenPassage();f._cutUntil=0
   assert(mm:Appear(mm:_W(Vector3.new(90,-280,-72)),1.5) and mm.state=='Hunt','no lab hunt')
   local at=mm.pos;mm:_HuntStep(.1,{});assert(mm.pos==at,'he moved before the warning was over')
   mm:_Enter('Climb');assert(mm.state=='Hidden','he climbed through the lab ceiling')
-  mm:Retire();mm:Final();assert(mm.final and not mm.stopped)
+  mm:Retire();assert(mm:Final() and mm.final and not mm.stopped and mm.state=='Search','he is not looking');mm:Step(.2);assert(mm.data.giveUp==math.huge,'he gives up')
  end)end)
  -- (R60 A7) the key at the top, middle and foot of the ladder, over nothing, and where it should stay
  test('A dropped key always ends where someone can pick it up',function()fixture(function(f,_,m)
@@ -263,8 +270,32 @@ function Checks.Run()
   assert((key.Position-stand.Position).Magnitude<7,'the drop was not watched')
   assert(string.find(m:GetAttribute('TaskTargets') or '','BypassKey',1,true),'the dropped key lost its outline')
  end)end)
+ -- (R75) 'it should be INSTANT after I do it' and 'after I turn the breaker on there is nowhere to hide'
+ test('He comes the moment a job is done, and there is a place for a crew near every breaker',function()fixture(function(f,defs,m)
+  local mm=f._marty;f:_OpenPassage()
+  -- (R84) one to five seconds after a job, never on the same beat, sometimes in the middle of one, and never more than three a run
+  local function wait(at)return at and at-os.clock() or -1 end
+  mm.plan={Filter4='after',Bypass='mid'}
+  mm:OnStage('Beds');local w=wait(mm.labAt);assert(w>.9 and w<5.1,'the lab hunt: '..w)
+  mm:OnStage('Filter4');w=wait(mm.forceAt);assert(w>.9 and w<5.1,'the filter 4 hunt: '..w)
+  mm:OnStage('Power');assert(wait(mm.forceAt)<5.1 and mm.forceAt,'one he still owed was dropped');mm.forceAt=nil
+  mm:OnStage('Bypass');w=wait(mm.forceAt);assert(w>10 and w<25,'the one in the middle of a job: '..w)
+  for _,p in mm.Plans do local n=0;for _ in p do n+=1 end;assert(n==2,'a plan is two and the lab') end
+  local spots={};for _,s in f._hideSpots or {} do table.insert(spots,s) end
+  assert(#spots>=20,'hiding places: '..#spots)
+  for i=1,4 do
+   local b=Refs.Get(m,'Breaker'..i).Position;local n=0
+   for _,s in spots do if (s.seat.Position-b).Magnitude<62 and math.abs(s.seat.Position.Y-b.Y)<9 then n+=1 end end
+   assert(n>=1,'nowhere to hide near breaker '..i)
+  end
+  -- one person a place: a second one is refused there and welcome in the next
+  f:_SetStage('Power');f._cutUntil=0
+  local Q={UserId=1,GetAttribute=function()return nil end};local a,b=spots[1],spots[2];a.who={UserId=-1}
+  assert(not defs['BW3Hide'..a.id].canUse(Q) and defs['BW3Hide'..b.id].canUse(Q),'two people in one place')
+  a.who=nil;assert(defs['BW3Hide'..a.id].canUse(Q),'a freed place stays shut')
+ end)end)
  test('His first warning tells the hall once, and only the hall',function()fixture(function(f)
-  local mm=f._marty;f:_OpenPassage();mm.stage='Filter4'
+  local mm=f._marty;f:_OpenPassage();mm.stage='Filter4';mm.crawled=false
   local said={};f._Toast=function(_,p,t)table.insert(said,{p,t}) end
   local function stand(id,pos)return {UserId=id,Character={FindFirstChild=function()return {Position=mm:_W(pos)} end}} end
   local a,b=stand(-1,Vector3.new(0,-289.5,-160)),stand(-2,Vector3.new(-90,-277,-60))
@@ -293,7 +324,7 @@ function Checks.Run()
    return true,s.lifeState
   end
   mm:OnStage('Filter4');mm.pos=people[1].Character.PrimaryPart.Position
-  local function catch(p)mm:_Enter('Hunt',{repath=0});mm:_Kill(p);assert(mm.state=='Kill' and p.Character.PrimaryPart.Anchored);task.wait(3.9) end
+  local function catch(p)mm:_Enter('Hunt',{repath=0});mm:_Kill(p);assert(mm.state=='Kill' and p.Character.PrimaryPart.Anchored);task.wait(3.85) end
   local function revive(target,by)local s,why=Model.Revive(states[target.UserId],states[by.UserId],os.clock());assert(s,why);set(target,s) end
   mm:_Crew();for _,p in people do mm._grace[p].until_=0 end -- past the landing grace
   assert(#mm:_Crew()==count,'stand-ins are not in his crew')
@@ -310,6 +341,7 @@ function Checks.Run()
   assert(k.mm.state=='Hidden' and k.mm.data.until_-os.clock()>28,'he is back before the downed time ends')
   k.revive(a,b);assert(a:GetAttribute('EHLifeState')=='Alive')
   local seen=k.mm:_Crew();assert(#seen==1 and seen[1].p==b,'he can hunt somebody just revived')
+  task.wait(2.6) -- (the catch is quicker now: let the protection after a revive run out first)
   k.catch(a);assert(a:GetAttribute('EHLifeState')=='Dead','second catch on the floor was not death')
  end)end)
  test('The last one standing goes to the checkpoint and can come back for the other',function()catchFixture(2,function(k)
@@ -322,20 +354,135 @@ function Checks.Run()
   assert((a.Character.PrimaryPart.Position-cp.Position).Magnitude>12 or (downAt-cp.Position).Magnitude<=12,'the push moved the one who is down')
   k.revive(a,b)
  end)end)
+ -- (Dec 27, Ryan: 'add the UI back when you died, it shouldn't just respawn you')
+ test('Alone, a catch is death and the death screen, not a trip back to the stairs',function()catchFixture(1,function(k)
+  local a=k.people[1];local at=a.Character.PrimaryPart.Position
+  k.catch(a);assert(#k.hits==1 and k.hits[1].lethal==true,'he was only put back')
+  task.wait(1.3);assert((a.Character.PrimaryPart.Position-at).Magnitude<12,'moved to the checkpoint')
+ end)end)
+ test('He hears a loud voice: he goes to it, he finds the locker it comes from, and away he comes for it',function()catchFixture(1,function(k)
+  local mm,p=k.mm,k.people[1];mm._Graced=function()return false end
+  local r=p.Character.PrimaryPart
+  mm:_Enter('Search',{repath=0});mm.pos=r.Position+Vector3.new(30,-3,0)
+  assert(mm:Voice(p,1)=='Heard' and mm.data.heard==r.Position,'he did not hear it')
+  mm.pos=r.Position+Vector3.new(90,-3,0);assert(mm:Voice(p,1)==nil and mm:Voice(p,2)=='Heard','loud carries too far, or a shout not far enough')
+  local s={who=p};k.f._hideSpots={s};p:SetAttribute('EHHiding','x');mm.pos=r.Position+Vector3.new(20,-3,0);mm.data.voiceP=nil
+  assert(mm:Voice(p,1)=='Heard' and not mm.closet,'one loud word gave the locker away');assert(mm:Voice(p,1)=='Locker' and mm.closet.s==s,'he does not know which locker')
+  mm.closet=nil;p:SetAttribute('EHHiding',nil);k.f._hideSpots={}
+  mm:_Enter('Hidden',{until_=math.huge});mm.stage='Dosing';for _=1,5 do assert(mm:Voice(p,2)==nil) end;assert(not mm.voiceSum,'he counts before the samples')
+  mm.stage='Filter4';mm._Prowl=function()return true end;mm._InHall=function()return true end
+  assert(mm:Voice(p,2)==nil and mm:Voice(p,2)=='Came' and mm:Voice(p,2)==nil,'two shouts bring him, once')
+  local V=require(game.ReplicatedStorage.Game.Shared.Utilities.F3Voice);V.Reset();V.Usual=.03
+  local n=0;for _=1,60 do n=math.max(n,V.Judge(.05,1/30)) end;assert(n==0,'ordinary talking is loud')
+  for _=1,20 do n=math.max(n,V.Judge(.12,1/30)) end;assert(n==1,'loud talking: '..n);for _=1,20 do n=math.max(n,V.Judge(.3,1/30)) end;assert(n==2,'shouting: '..n);V.Reset()
+ end)end)
+ test('He looks round in quick snaps, not like a turntable',function()catchFixture(1,function(k)
+  local mm=k.mm;mm._Graced=function()return true end;mm:_Enter('Search',{repath=0,giveUp=os.clock()+60});mm.huntStart=os.clock();mm.data.pauseUntil=os.clock()+5
+  local y0=mm.yaw;for _=1,4 do mm:_HuntStep(.05,{}) end;assert(math.abs(mm.yaw-y0)>.6,'slow: '..math.abs(mm.yaw-y0))
+  -- (R80: the look itself is put past its time, so a slow frame cannot skip one)
+  mm.data.pauseUntil=os.clock()+5;mm.data.looks.at=os.clock()-2;local i=mm.data.looks.i;local y1=mm.yaw
+  if i==1 then for _=1,4 do mm:_HuntStep(.05,{}) end;assert(math.abs(mm.yaw-y1)>.6 and (mm.yaw-y1)*(y1-y0)<0,'he does not look the other way') end
+ end)end)
+ -- (R80) walking off, he still notices whoever stands in the open; all four count, and somebody tucked away does not
+ test('Walking away, he turns on whoever stands up and looks at him',function()catchFixture(4,function(k)
+  local mm=k.mm;mm._Graced=function()return false end
+  mm._Clear=function()return true end;mm._MoveTo=function()return 'ok' end;mm._Watched=function()return true end
+  local at=mm.pos or mm:_W(Vector3.new(0,-292,-100));mm.pos=at;mm.yaw=0 -- (he faces -Z)
+  local function person(i,z,look,vel)return {p=k.people[i],pos=at+Vector3.new(i,3,z),head=at+Vector3.new(i,4.5,z),look=Vector3.new(0,0,look),vel=vel or Vector3.zero} end
+  local function leave()mm:_Enter('Search',{repath=0});mm.data.leaving=at+Vector3.new(0,0,-60);mm.data.leftAt=os.clock()-2;mm.data.unseen=0;mm.noReach=nil end
+  local function after(crew,sec)for i=1,math.floor(sec/.2) do mm:_HuntStep(.2,crew);if mm.state=='Hunt' then return i*.2 end end;return nil end
+  leave();local t=after({person(4,20,-1)},4);assert(t and t<=1.4 and mm.data.target==k.people[4],'looked at from behind, he does not turn: '..tostring(t))
+  assert(mm.data.holdUntil>os.clock(),'no moment in which he turns round')
+  leave();t=after({person(1,20,1),person(2,-25,1)},4);assert(t and t<=.5 and mm.data.target==k.people[2],'he walks past somebody in front of him')
+  leave();assert(after({},3)==nil,'he turned on nobody')
+  leave();t=after({person(3,40,1)},1.5);assert(not t,'he has eyes in his back')
+  mm:_Enter('Hidden',{until_=math.huge})
+ end)end)
+ test('He is gone once the whole crew is in the lift, not before',function()catchFixture(4,function(k)
+  local mm=k.mm;mm._Graced=function()return false end;mm:Retire();assert(mm:Final())
+  local function put(i,v)local c=k.people[i].Character;c.PrimaryPart.Position=mm:_W(v);c.Head.Position=mm:_W(v)+Vector3.new(0,1.5,0) end
+  for i=1,3 do put(i,Vector3.new(i-2,-277,-2)) end;put(4,Vector3.new(0,-289,-90))
+  mm._HuntStep=function()end
+  mm:Step(.2);assert(not mm.boardAt and mm.state=='Search','he left with one of you still out there')
+  put(4,Vector3.new(2,-277,-1));local was=mm.pos;mm:Step(.2);assert(mm.boardAt,'he does not see that you are all in');mm.boardAt-=2;mm:Step(.2)
+  assert((mm.pos-was).Magnitude<14,'he goes somewhere else to vanish')
+  assert(mm.state=='Hidden' and k.m:GetAttribute('MF3VanishAt'),'he is still there')
+  mm.data.until_=0;mm:Step(.2);assert(mm.state=='Hidden','he came back with everybody in')
+  put(2,Vector3.new(0,-289,-90));mm:Step(.2);mm.outFor=0;mm:Step(.2);assert(mm.state=='Hunt' and k.m:GetAttribute('MF3FormAt'),'one stepped out again and he is not back: '..mm.state)
+  assert(mm.data.holdUntil>os.clock()+.7,'no moment to get back in')
+ end)end)
+ -- (R81)
+ test('One step out of the lift brings him back, further from it than you are',function()catchFixture(4,function(k)
+  local mm=k.mm;mm._Graced=function()return false end;mm:Retire();assert(mm:Final())
+  local function put(i,v)local c=k.people[i].Character;c.PrimaryPart.Position=mm:_W(v);c.Head.Position=mm:_W(v)+Vector3.new(0,1.5,0) end
+  for i=1,4 do put(i,Vector3.new(i-2.5,-277,-2)) end
+  mm._HuntStep=function()end;mm:Step(.2);mm.boardAt-=2;mm:Step(.2);assert(mm.state=='Hidden' and mm.banished,'he did not go')
+  mm.data.until_=0;mm:Step(.2);assert(mm.state=='Hidden' and not mm.outAt,'he came back with everybody in')
+  put(3,Vector3.new(0,-277,-16));mm:Step(.2);assert(mm.state=='Hidden' and mm.outAt,'on the very same beat');mm.outFor=0;mm:Step(.2);assert(mm.state=='Hunt','he did not come back')
+  assert(#mm:_Crew()==1,'near the lift he cannot see you')
+  local dock=mm._dock.Position;local me=k.people[3].Character.PrimaryPart.Position
+  assert((mm.pos-dock).Magnitude>(me-dock).Magnitude,'he stands between them and the lift')
+ end)end)
+ test('A scare turns real only when it may, and never twice close together',function()catchFixture(4,function(k)
+  local mm=k.mm;mm._Graced=function()return false end;mm.stage='Beds';mm.labAt=nil;mm.forceAt=nil
+  local function put(i,v)local c=k.people[i].Character;c.PrimaryPart.Position=mm:_W(v);c.Head.Position=mm:_W(v)+Vector3.new(0,1.5,0) end
+  for i=1,4 do put(i,Vector3.new(-90+i*4,-289,-150)) end
+  mm:_Enter('Hidden',{until_=math.huge});mm.reals=nil;mm.realNext=nil
+  mm.stage='Dosing';assert(not mm:Real(k.people[1]),'before there is anywhere to hide');mm.stage='Beds'
+  assert(mm:Real(k.people[1]),'he did not come');assert(mm.state=='Hunt' and mm.data.target==k.people[1])
+  for i=1,4 do assert((mm.pos-k.people[i].Character.PrimaryPart.Position).Magnitude>14,'he appeared on top of somebody') end
+  assert(not mm:Real(k.people[2]),'twice at once')
+  mm:_Enter('Hidden',{until_=math.huge});assert(not mm:Real(k.people[2]),'again right away')
+  mm.realNext=0;mm.reals=3;assert(not mm:Real(k.people[2]),'more than three in a run')
+ end)end)
+ test('After the samples he comes even if everybody has run out of the lab',function()catchFixture(4,function(k)
+  local mm=k.mm;mm._Graced=function()return false end
+  local function put(i,v)local c=k.people[i].Character;c.PrimaryPart.Position=mm:_W(v);c.Head.Position=mm:_W(v)+Vector3.new(0,1.5,0) end
+  for i=1,4 do put(i,Vector3.new(-90+i*4,-289,-150)) end
+  mm:_Enter('Hidden',{until_=math.huge});mm.downUntil=nil;mm:OnStage('Beds');assert(mm.labAt>os.clock()+.9,'no wait');mm.labAt=os.clock();mm._HuntStep=function()end
+  mm:Step(.2);assert(mm.state=='Search' and k.m:GetAttribute('MF3LabAt'),'he never came: '..mm.state)
+ end)end)
+ test('The third time in one hiding place he opens it',function()catchFixture(2,function(k)
+  local mm=k.mm;local at=mm:_W(Vector3.new(-50,-292,-150));mm.pos=at
+  local function part(p)local x=Instance.new('Part');x.Anchored=true;x.CanCollide=false;x.Position=p;x.Parent=k.m;return x end
+  local s={id='test',door=part(at+Vector3.new(0,3,-20)),seat=part(at+Vector3.new(0,3,-22)),who=k.people[1],out=function()end}
+  for i=1,3 do mm.huntStart=i;mm:_Learn(s);mm:_Learn(s) end
+  assert(mm.used.test.n==3,'one hunt counts once');assert(mm:_Suspect()==mm.used.test,'he has not worked it out')
+  mm.used.test.n=1;assert(mm:_Suspect()==nil,'he knows after one time')
+  mm.used.test.n=3
+  local opened=nil;mm._ClosetCatch=function(_,c)opened=c.p end;mm._Ground=function(_,p)return p end;mm._MoveTo=function()mm.pos=mm.goal return 'ok' end
+  mm:_Enter('Search',{repath=0});mm.goal=s.door.Position+s.seat.CFrame.LookVector*2.5-Vector3.new(0,2.5,0)
+  k.people[1]:SetAttribute('EHHiding','test')
+  mm.data.check={u=mm.used.test,at=os.clock()}
+  mm:_CheckStep(.2);assert(mm.data.check.there,'he does not get there');mm.data.check.there-=3;mm:_CheckStep(.2)
+  assert(opened==k.people[1],'he walked away from it');k.people[1]:SetAttribute('EHHiding',nil)
+ end)end)
+ test('In the last stretch the lift is safe',function()catchFixture(1,function(k)
+  local mm=k.mm;mm:Retire();assert(mm:Final());local r=k.people[1].Character.PrimaryPart
+  mm._Graced=function()return false end
+  r.Position=mm:_W(Vector3.new(0,-277,-2));k.people[1].Character.Head.Position=r.Position+Vector3.new(0,1.5,0)
+  assert(#mm:_Crew()==0,'he can take somebody out of the lift')
+  mm.final=false;assert(#mm:_Crew()==1,'only the last stretch has that rule')
+ end)end)
+ test('No roof crawl in a run (R78), and after one he always runs',function()catchFixture(1,function(k)
+  assert(k.mm.crawled,'the roof crawl is still on');k.mm.crawled=false -- (the old way in still works when it is asked for)
+  k.mm.stage='Filter4';k.mm:_StartTelegraph();assert(k.mm.state=='Telegraph' and k.m:GetAttribute('MF3Gait')=='Crawl','the first is not the crawl')
+  k.mm:_Enter('Hidden',{until_=math.huge});k.mm:_StartTelegraph();assert(k.mm.state=='Hunt' and k.m:GetAttribute('MF3Gait')=='Run','the second is not the run: '..k.mm.state)
+ end)end)
  -- (R60 A8) the floor ends in the middle of a catch
- test('A catch at the very end still lands, then he is gone',function()catchFixture(2,function(k)
+ test('A catch at the very end still lands before the lift opens',function()catchFixture(2,function(k)
   local a=k.people[1];local f=k.f;local done=0
   f:Debug('Stage=Bypass');f._context.CompleteObjective=function()done+=1;return true end
   k.mm:_Enter('Hunt',{repath=0});k.mm:_Kill(a)
   f:_SetStage('Lift');assert(k.mm.state=='Kill','the catch was cut short')
   f._paid=os.clock()-20;f:_Step(.2);assert(done==0,'the lift opened during a catch')
-  task.wait(3.9)
+  task.wait(3.85)
   assert(a:GetAttribute('EHLifeState')=='Downed','caught player is '..tostring(a:GetAttribute('EHLifeState')))
-  assert(k.mm.state=='Hidden' and k.m:GetAttribute('MF3State')=='Hidden' and k.mm.data.until_==math.huge,'he is still about: '..k.mm.state)
+  assert(k.mm.state=='Hidden' or k.mm.final,'he went back to an ordinary hunt: '..k.mm.state) -- (R78: he comes back and looks)
   f:_Step(.2);assert(done==1,'the lift never opened')
  end)end)
  test('A catch that ends after the floor stopped hurts nobody',function()catchFixture(2,function(k)
-  local a=k.people[1];k.mm:_Enter('Hunt',{repath=0});k.mm:_Kill(a);k.mm.stopped=true;task.wait(3.9)
+  local a=k.people[1];k.mm:_Enter('Hunt',{repath=0});k.mm:_Kill(a);k.mm.stopped=true;task.wait(3.85)
   assert(#k.hits==0 and a:GetAttribute('EHLifeState')=='Alive' and not a.Character.PrimaryPart.Anchored)
  end)end)
  -- (R60 D4) the look of the black water, with plain parts in place of the art

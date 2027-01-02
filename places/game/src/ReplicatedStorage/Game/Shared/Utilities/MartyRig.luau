@@ -130,6 +130,49 @@ local function fitBody(m)
 end
 
 -- builds the rig standing on `feet` (a CFrame at his feet, LookVector = the way he faces), with the given pose sets
+local HIDE_LASHES = true
+-- (Dec 24, Ryan: 'fix his mouth, I can see what's below his teeth, it's like a white thing') wide open, you looked past the
+-- bottom of the throat piece at the skin of his own neck, and at the bare plate his lower teeth stand on. Three soft dark
+-- shapes close it: gums round the foot of the lower teeth, a floor behind them, and a bigger bag behind the throat. Measured
+-- on his real meshes (five views, shut to full scream): nothing shows outside his face, the teeth stay in sight.
+-- (R91) the first two are gone: his new mouth has real gums, a tongue and a floor of its own. Only the dark bag is left.
+-- {rides: 'teeth' = lower teeth | 'half' = half way between head and jaw, y, z, w, h, d, tilt deg, colour}
+local MOUTH = {
+	{'half', -.166, .0035, .379, .423, .267, 13.6, Color3.fromRGB(9, 3, 3)},
+}
+-- the roar opened him a third wider than the scream, further than his chin covers: its jaw stops at the scream's
+local ROAR_JAW = .55
+local JAW_BONES = {'Jaw', 'LowerTeeth', 'LowerLipL', 'LowerLipR', 'LipCornerL', 'LipCornerR'}
+local function buildMouth(m, bones, rest, feet)
+	local jaw, low, head = bones.Jaw, bones.LowerTeeth, bones.Head
+	if not (jaw and low and head) then return nil end
+	local jr = jaw.WorldCFrame
+	local b0 = feet.Rotation + jr.Position
+	local mo = {parts = {}, jaw = jr:ToObjectSpace(b0), low = low.WorldCFrame:ToObjectSpace(b0), shut = (rest.Head or head.WorldCFrame):ToObjectSpace(b0), scale = m:GetScale()}
+	for i, d in MOUTH do
+		local p = Instance.new('Part')
+		p.Name = 'MouthFill'; p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false
+		p.Material = Enum.Material.Fabric; p.Color = d[8]; p.Size = Vector3.new(d[4], d[5], d[6]); p.Transparency = 1; p.CFrame = b0
+		local sm = Instance.new('SpecialMesh'); sm.MeshType = Enum.MeshType.Sphere; sm.Parent = p
+		p.Parent = m; mo.parts[i] = p
+	end
+	return mo
+end
+local function scaled(c, k) return CFrame.new(c.Position * k) * c.Rotation end
+-- put them where the mouth is now. Only drawn while a face is being mixed; hidden the moment he moves without one
+local function placeMouth(a, open)
+	local mo = a.mouth; if not mo then return end
+	local k = a.model:GetScale() / mo.scale
+	local jaw = a.bones.Jaw.TransformedWorldCFrame * scaled(mo.jaw, k)
+	local low = a.bones.LowerTeeth.TransformedWorldCFrame * scaled(mo.low, k)
+	local half = (a.bones.Head.TransformedWorldCFrame * scaled(mo.shut, k)):Lerp(jaw, .5)
+	for i, d in MOUTH do
+		local p = mo.parts[i]
+		p.CFrame = (d[1] == 'teeth' and low or half) * CFrame.new(0, d[2] * k, d[3] * k) * CFrame.Angles(math.rad(d[7]), 0, 0)
+		p.Transparency = open and 0 or 1
+	end
+	mo.at = a.bones.Head.TransformedWorldCFrame.Position
+end
 function M.Build(feet, sets)
 	local stages = RS:FindFirstChild('MartyStages')
 	local tpl = stages and stages:FindFirstChild('PeekRig')
@@ -137,6 +180,9 @@ function M.Build(feet, sets)
 	if body == nil and tpl:FindFirstChild('Face') and not tpl:GetAttribute('SkinHeadless') then cutBody(tpl) end -- (normally already made by Prewarm)
 	local m = tpl:Clone()
 	local faceOn = fitBody(m)
+	-- (Dec 24) his lash strip rides his lids: with the mouth wide open the lids pull it through the skin and it shows as
+	-- jagged black bits round both eyes. Never drawn on an effect rig (his lids are painted on the face itself)
+	if HIDE_LASHES then local fc = m:FindFirstChild('FaceCards'); if fc then fc.Transparency = 1 end end
 	local bones = {}
 	for _, d in m:GetDescendants() do
 		if d:IsA('Bone') then bones[d.Name] = d
@@ -219,6 +265,7 @@ function M.Build(feet, sets)
 			end
 			fp.poses[name] = t
 		end
+		if fp.poses.roar then for _, n in JAW_BONES do local d = fp.poses.roar[n]; if d then fp.poses.roar[n] = CFrame.identity:Lerp(d, ROAR_JAW) end end end
 	elseif fc then
 		for _, n in M.FACS do pcall(function() fc[n] = 0 end) end
 	elseif bones.Jaw and bones.Head then
@@ -240,7 +287,22 @@ function M.Build(feet, sets)
 			face.order = {'Jaw', 'UpperLip', 'LipCornerL', 'LipCornerR', 'BrowL', 'BrowR', 'UpperTeeth', 'LowerTeeth'}
 		end
 	end
-	return {model = m, bones = bones, tf = tf, base = m:GetPivot(), feet = feet, scale = s, eyes = eyes, face = face, fc = fc, fp = fp, axes = axes}
+	local throat = m:FindFirstChild('Throat')
+	if throat then throat.Material = Enum.Material.Fabric; throat.Color = Color3.fromRGB(9, 3, 3) end -- (smooth plastic shone grey in a light)
+	local rig = {model = m, bones = bones, tf = tf, base = m:GetPivot(), feet = feet, scale = s, eyes = eyes, face = face, fc = fc, fp = fp, axes = axes}
+	if fp then
+		rig.mouth = buildMouth(m, bones, rest, feet)
+		if rig.mouth then
+			local conn
+			conn = game:GetService('RunService').Heartbeat:Connect(function()
+				if not m.Parent then return end
+				local mo = rig.mouth
+				if mo.at and mo.parts[1].Transparency == 0 and (bones.Head.TransformedWorldCFrame.Position - mo.at).Magnitude > .03 then for _, p in mo.parts do p.Transparency = 1 end end
+			end)
+			m.Destroying:Connect(function() conn:Disconnect() end)
+		end
+	end
+	return rig
 end
 
 -- (Nov 24 d) his face from the Blender poses: weights = {pose = w, ...} (stare, smirk, snarl, scream, jaw, funnel;
@@ -262,6 +324,7 @@ function M.FaceMix(a, weights)
 		b.Transform = (pw * b.CFrame):Inverse() * want
 		world[n] = want
 	end
+	placeMouth(a, next(weights) ~= nil)
 	return true
 end
 

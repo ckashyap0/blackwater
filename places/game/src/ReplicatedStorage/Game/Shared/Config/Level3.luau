@@ -19,23 +19,34 @@ return Freeze({
 	-- (Dec 20 f3list) objective lines cut down to short shift-sheet wording (old lines: BW_ScriptBackups.Level3_Dec20f3list)
 	-- (R59, Chinmay) sentence case, as on Floors 5 and 4: no place or object names in capitals. Prompt labels keep theirs
 	Text={
+		-- (R78, Dec 27, Ryan: 'make the objectives easier, guide the player more') each line now says the one thing to do next, in plain
+		-- words. Nothing at all until the shift scene is over: the bar fades in with the first real one.
 		-- (Dec 25, Ryan: 'make the objective text simple, stop switching objectives so fast, group things and just move the
 		-- white outlines') ONE plain line for each part of the floor. It never changes inside a part; only the outlines move.
-		Arrival='Wait for the doors',
-		Dosing='Stop the leak',Vent='Stop the leak',
-		Samples='Test the water',
-		Beds='Shut the filters',Filter4='Shut the filters',
-		Power='Turn the power back on',
-		Bypass='Open the bypass',
-		Lift='Get to the lift',
+		Arrival='',
+		Dose='Set the chemical pump',
+		Dosing='Shut the leaking valve',Vent='Start the fan',
+		Samples='Fill both water samples',Scope='Test the samples in the lab',Analysing='Wait by the machine',
+		Board='Read the filter board',Beds='Shut the filters in order',Filter4='Shut filter 4',
+		Power='Reset the four breakers',
+		Bypass='Get the key and work the pump upstairs',Key='Get the bypass key',Pump1='Work the pump upstairs',
+		Socket='Take the key down the hatch',Wheel='Turn the wheel',Out='Climb back up',
+		Lift="Get to the lift. Don't let him see you",
 		-- prompt labels. (Dec 25, Ryan: no bars) every step just works: no needle to wait for, nothing kicks back
 		ValveTurn='TURN VALVE (%d/%d)',FanPrime='PRIME (%d/%d)',FanStart='START FAN',Heave='HEAVE (%d/%d)',Pump='PUMP (%d/%d)',WheelTurn='TURN (%d/%d)',
 		RoofWarning='Something is on the roof. Get into a locker or out of its sight', -- (R60 A11) his first warning of a run
 		RoomWarning='He is in the room. Run or hide',
 		NoPressure="It won't move. Pump the header on the upper walkway.",
 		NeedSamples='You need both samples first.',
+		HeardVoice='He heard you',VoiceTip='He can hear your microphone. Keep your voice down', -- (R79)
+		WrongBed="That's not the next one. The order is on the board.",
 	},
-	Holds={Sample=1.2,Analyse=1,Bed=1.6,Key=.5,Socket=.8,Lamp=.4,Step=.3,Breaker=.8},
+	-- (R79) YOUR VOICE. Only for players who use Roblox voice chat. Loud = Rms over Loud and over LoudTimes your own normal talking (so a hot
+	-- microphone is not punished), held for Hold seconds. Hear = studs he hears it from, {loud, shouting}; Enough = how much of it (1 loud, 2 shout)
+	-- inside Forget seconds brings him when he is away; Rest = then not again for this long; Locker = this close he finds the locker you shout in
+	Voice={Loud=.085,LoudTimes=1.9,Shout=.17,ShoutTimes=3,Hold=.22,Every=1.6,Hear={62,115},Enough=4,Forget=14,Rest=70,Locker=40,
+		Stages={Samples=true,Beds=true,Filter4=true,Power=true,Bypass=true}},
+	Holds={Sample=.35,Analyse=1,Bed=1.6,Key=.5,Socket=.8,Lamp=.4,Step=.3,Breaker=.8},
 	-- (Dec 11 tasks) StepHold jobs (Floors.StepHold): each step is a Holds.Step hold (+ InteractionService's .5 s).
 	-- (Dec 25, Ryan) no gauges and no timing: the machine itself shows how far it is.
 	Step={
@@ -43,13 +54,13 @@ return Freeze({
 		Fan={Strokes=3},
 		Filter4={Heaves=4,SpinDeg=90},
 		Header={Strokes=3},
-		Wheel={Turns=3,SpinDeg=120},
+		Wheel={Hold=2.4,Turns=3,SpinDeg=120},
 		Bed={SpinDeg=180},
 	},
 	-- InteractionService job modes: Crank turns, Pump strokes
 	Work={DosingValve=2,F4Wheel=4,FanPrime=14,BypassWheel=3,Header=20,Breaker=1.2},
 	Header={WheelNeeds=60,Decay=1.1,PumpGap={min=.32,max=1.25}},
-	Analyse={Seconds=20,Range=16},
+	Analyse={Seconds=12,Range=16},
 	-- (R45 playtest) taps in use: hall west (1) and hall east (2). Tap 3 in the pump house was a long detour.
 	Samples={Taps={1,2}},
 	Beds={Running={1,2,3,5,6}},
@@ -93,12 +104,12 @@ return Freeze({
 	-- (Dec 25, Ryan: 'we need much more scares') the ambient scare director (MartyF3Client): ShowMarty = he may be seen
 	-- outside a chase (on the roof too), MartyMax = beats that show him, Max = beats a floor, Picks of the pool, Quiet after each.
 	-- (Dec 25) the hatch ladder (Floors.Glide): seconds for the whole climb; authored floor heights and the top target's height
-	Ladder={Seconds=2.3,TopFloor=-292.5,BottomFloor=-306.5,TopAt=-291.4},
-	Scares={ShowMarty=true,MartyMax=3,Max=8,Picks=5,Quiet={35,55}},
+	Ladder={Seconds=3.1,TopFloor=-292.5,BottomFloor=-306.5,TopAt=-291.4},
+	Scares={ShowMarty=true,MartyMax=1,Max=3,Picks=4,Quiet={60,95}},
 	-- (Dec 25, Ryan) Marty=false: he does not stand on the landing. The passage opens ShiftSeconds after the floor starts,
 	-- when the old shift has gone (Utilities.F3OldShift). true = the Dec 21 landing talk again.
 	-- (Dec 25, Ryan: 'terrifying') his hunts on this floor: how many a run, the first one no sooner than this after the start
-	Hunts={Max=6,After=45,Filter4=5,Power=3.5},
+	Hunts={Max=4,After=45,Last=1.6,Wait={1,5},Mid={11,24}}, -- (R84) Wait: seconds between a finished job and HIDE; Mid: seconds into a job. -- Last: he is back this long after the bypass is done (R78)
 	Arrival={Marty=false,ShiftSeconds=3.6,LeaveDistance=25,LeaveAfter=4,LeaveNearAfter=60,OpenAtLine=8},
 	-- (R45) the payoff cut plays once the grey face is over and the crew is out of the chamber (or after this long)
 	Payoff={After=8},
@@ -113,13 +124,14 @@ return Freeze({
 	},
 	-- (Dec 11) SHIFT CHANGE, the Floor 3 hook (Utilities.F3ShiftChange). Delay/Seconds: the black water's run to the stairs.
 	ShiftChange={
+		On=false, -- (R78, Ryan: 'don't have the black water flood yet on Floor 3, that will come, just not now')
 		Delay=2,Seconds=18, -- (Dec 12 QA: was 5/40, it played out behind the crew)
 	},
 	-- (Dec 5 b) Marty no longer speaks over the radio on this floor (he changed). Kept empty for shared readers.
 	Marty={},
 	-- (kept for shared modules that still read them: RadioLine, KnockSignal, MartyGrey)
 	-- (Dec 22 R59) ordinary Marty behind the glass; his stand is 1.45 studs under the booth floor so the window frames his face (the sill hides his legs)
-	Grey={Figure=true,Delay=2.7,Hold=4,LineAt=3,Dark=.3,Empty=1.2,End=8,EyesAt=3.2,CompleteAfter=45,
+	Grey={Figure=true,Delay=4.5,Hold=1.4,LineAt=3,Dark=.3,Empty=1.2,End=3,EyesAt=3.2,CompleteAfter=45,
 		-- (R47) his one line, caption only (static from the booth, no radio box)
 		Line={Text="It's open. Go back up to the lift.",Seconds=3.2}},
 	Knock={Gap=.38,Pause=1.1,Sound='rbxassetid://9116642648',Speed=.8,Volume=.5},
@@ -155,7 +167,8 @@ return Freeze({
 		click='rbxassetid://9118026602',clunk='rbxassetid://9114533169',creak='rbxassetid://9116799448',lever='rbxassetid://9119630180',
 		drip='rbxassetid://9120519525',motor='rbxassetid://9112889325',fan='rbxassetid://9114776167',drone='rbxassetid://9112839813',
 		static='rbxassetid://9117060042',torchOn='rbxassetid://9116283749',torchOff='rbxassetid://9116283546',heart='rbxassetid://9119872797',
-		crawl='rbxassetid://9120570661',gasp='rbxassetid://9114555843',
+		crawl='rbxassetid://9113597625', -- (Dec 27: was a clip of lapping water; the black water itself still laps: `lap`) clothes dragged over a floor
+		gasp='rbxassetid://9114555843',
 		squelch='rbxassetid://9118023324',crackle='rbxassetid://9116279339',lap='rbxassetid://9120570661',fizz='rbxassetid://9119380766',
 		cough='rbxassetid://9116457892',bulb='rbxassetid://9112823811',scour='rbxassetid://9125741935',lurePop='rbxassetid://9114592817',
 		-- (Dec 13 D) STAND-INS (licensed ids already in this table) until the owner uploads the original set in

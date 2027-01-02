@@ -118,7 +118,68 @@ local function moveTo(marty, stand, sets)
 	marty:SetAttribute('SpotSerial', (marty:GetAttribute('SpotSerial') or 0) + 1)
 end
 
+-- Floor 4 only. Camera reports are visual hints. The server owns the encounter and the exit.
+local sight = game.ReplicatedStorage.Game.Shared.Utilities.MartySight.Report
+local reports = setmetatable({}, {__mode="k"})
+local clocks = setmetatable({}, {__mode="k"})
+local function receive(player,actor,level)
+ if typeof(actor)~="Instance" or not actor:IsA("Model") or not actor:IsDescendantOf(workspace) then return end
+ if not CS:HasTag(actor,"MartyNPC") or actor:GetAttribute("TalkSets")~="L4" then return end
+ if level~=0 and level~=1 and level~=2 then return end
+ local now=os.clock()
+ local old=reports[player]
+ if old and now-old.at<.055 then return end
+ reports[player]={actor=actor,level=level,at=now}
+end
+local function decision(clock,now,eligible,near,visible,staring)
+ if not eligible then clock.clear=nil;clock.stare=nil;return end
+ if staring then clock.stare=clock.stare or now else clock.stare=nil end
+ if visible or near then clock.clear=nil else clock.clear=clock.clear or now end
+ if clock.stare and now-clock.stare>=12 then return "eyes" end
+ if clock.clear and now-clock.clear>=1.5 then return "quiet" end
+end
+local function watchFour(m,now)
+ local state=clocks[m]
+ if not state then state={};clocks[m]=state end
+ if state.exit then
+  if now>=state.exit then m:Destroy() end
+  return
+ end
+ local floor=m:FindFirstAncestorWhichIsA("Model")
+ while floor and floor:GetAttribute("EncounterId")==nil do floor=floor:FindFirstAncestorWhichIsA("Model") end
+ if not floor or floor:GetAttribute("EncounterId")~="Level4" then return end
+ local base=m.PrimaryPart.Position
+ local nearby,visible,staring=false,false,false
+ local crew=Players:GetPlayers()
+ for _,p in crew do
+  local char=p.Character
+  local head=char and (char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart"))
+  if head and (head.Position-(base+Vector3.new(0,4,0))).Magnitude<25 then nearby=true end
+  local r=reports[p]
+  if not r or r.actor~=m or os.clock()-r.at>.85 then
+   visible=true -- unknown is never safe for the quiet exit
+  elseif r.level>0 then
+   visible=true
+   if r.level==2 and head and (head.Position-base).Magnitude<95 then staring=true end
+  end
+ end
+ local barrier=floor:FindFirstChild("Anchors")
+ barrier=barrier and barrier:FindFirstChild("MartyTalkBarrier")
+ local eligible=#crew>0 and barrier and not barrier.CanCollide and not talking(now)
+ if nearby and not m:GetAttribute("Met") then m:SetAttribute("Met",true) end
+ local outcome=decision(state,now,eligible,nearby,visible,staring)
+ if outcome=="quiet" then m:Destroy()
+ elseif outcome=="eyes" then
+  local at=now+.3
+  state.exit=at+.86
+  local prompt=m:FindFirstChild("MartyTalk")
+  if prompt then prompt:SetAttribute("EHInteractionEnabled",false) end
+  m:SetAttribute("BWExitAt",at)
+ end
+end
+
 function M.Start(service)
+ sight.OnServerEvent:Connect(receive)
 	task.spawn(function()
 		local yardState = setmetatable({}, {__mode = 'k'}) -- yard model -> index in ORDER
 		while true do
@@ -165,32 +226,20 @@ function M.Start(service)
 					end
 				end
 			end
-			-- (Nov 22, Ryan) Level 4: he is in the lift lobby when the crew steps out. Once they have met him (someone
-			-- came within 30 studs), he is gone the moment nobody is near him AND nobody can see him - never in view.
-			-- (And never into the blackout: if the lights are going, he goes in the dark.)
+			-- Floor 4 watchers include everyone, even a spectator looking through a different camera.
+   for _,m in CS:GetTagged("MartyNPC") do
+    if m.PrimaryPart and m:GetAttribute("TalkSets")=="L4" and m:IsDescendantOf(workspace) then
+     watchFour(m,now)
+    end
+   end
+   -- Level 5: he leaves the lift once the shaft gate is open and nobody is looking
 			for _, m in CS:GetTagged('MartyNPC') do
-				if m.PrimaryPart and m:GetAttribute('TalkSets') == 'L4' and m:IsDescendantOf(workspace) then
-					local c = chest(m)
-					if nearAny(c, 30) then m:SetAttribute('Met', true) end
-					local floor = m.Parent
-					while floor and floor ~= workspace and floor:GetAttribute('EncounterId') == nil do floor = floor.Parent end
-					local dark = floor and floor:GetAttribute('BlackoutAt') ~= nil
-					-- (Nov 24) talking to him is now the floor's first objective: he never leaves before someone has
-					local clear
-					if REALISM then clear = clearFor(m) else clear = not seen(c, m) and not seen(m.PrimaryPart.Position + Vector3.new(0, 1, 0), m) end
-					if not talking(now) and ((m:GetAttribute('Met') and talked('L4') and not nearAny(c, 25) and clear) or dark) then
-						m:Destroy()
-					end
-				end
-			end
-			-- Level 5: he leaves the lift once the shaft gate is open and nobody is looking
-			for _, m in CS:GetTagged('MartyNPC') do
-				if m.PrimaryPart and m:GetAttribute('TalkSets') == 'L5' and m:IsDescendantOf(workspace) then
+				if m.PrimaryPart and (m:GetAttribute('TalkSets') == 'L5' or m:GetAttribute('TalkSets') == 'L5B') and m:IsDescendantOf(workspace) then
 					local floor = m.Parent
 					while floor and floor ~= workspace and floor:GetAttribute('EncounterId') == nil do floor = floor.Parent end
 					local clear
 					if REALISM then clear = clearFor(m) else clear = not seen(chest(m), m) end
-					if floor and floor:GetAttribute('GateReleased') and not talking(now) and clear then
+					if floor and (floor:GetAttribute('GateReleased') or (m:GetAttribute('TalkSets') == 'L5B' and floor:GetAttribute('MetAgainAt'))) and not talking(now) and clear then -- (R88) after his second word he has gone, once you look away
 						m:Destroy()
 					end
 				end

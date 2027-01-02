@@ -82,6 +82,9 @@ function M.Adornee(model)
 	if k and k.Parent then
 		return k
 	end
+	-- (R89, Ryan: 'the outline is the outer car, not every detail') the car has no one part that is all of it: the biggest is its trim. One line
+	-- round everything together instead
+	if model:GetAttribute('OutlineWhole') then known[model] = model return model end
 	local list = M.Outer(M.Solid(model))
 	k = #list == 1 and list[1] or model
 	known[model] = k

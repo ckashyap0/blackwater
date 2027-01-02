@@ -9,13 +9,11 @@
 local Players=game:GetService('Players')
 local CollectionService=game:GetService('CollectionService')
 local Glide=require(script.Parent.Glide) -- (Dec 25, Ryan) a clean quick move in and out instead of a jump
-local IN,OUT=.5,.42
+local IN,OUT=.56,.5 -- (R85, Ryan: 'cleaner and smoother') you count as hidden from the first moment, so the extra tenth costs nothing
 local KINDS={Closet=true,Table=true}
 local H={}
-local HOLD=.45
--- (Dec 6 review) a closet is not a permanent safe room: after MAX_HIDE seconds the doors are forced open and you
--- stumble out with a loud bang (a Marty noise), so you have to move on.
-local MAX_HIDE=45
+local HOLD=.39 -- (Dec 27, Ryan: .06 quicker)
+-- (R78, Dec 27, Ryan: 'don't make the player auto get out of closets or under the table') you stay in for as long as you like
 local function rootOf(p)return p.Character and p.Character:FindFirstChild('HumanoidRootPart') end
 local function hum(p)return p.Character and p.Character:FindFirstChildOfClass('Humanoid') end
 function H.Prepare(floor,context)
@@ -27,6 +25,7 @@ function H.Prepare(floor,context)
    local door,leave,seat=m:FindFirstChild('HideDoor',true),m:FindFirstChild('HideLeave',true),m:FindFirstChild('HideSeat',true)
    if door and leave and seat then
     n+=1
+    local fast=floor.Number==3 and m:GetAttribute('HideSpot')=='Closet'
     local s={id=floor.Number..'_'..n,model=m,door=door,leave=leave,seat=seat,who=nil}
     spots[s.id]=s
     m:SetAttribute('HideId',s.id);CollectionService:AddTag(m,'BWHideSpot')
@@ -42,7 +41,9 @@ function H.Prepare(floor,context)
       if hit then floorY=hit.Position.Y end
       local at=CFrame.lookAt(Vector3.new(front.X,floorY+y,front.Z),Vector3.new(front.X,floorY+y,front.Z)+look)
       p:SetAttribute('EHHiding',nil)
-      if not (calm and Glide.Go(p,{kind='leave',seconds=OUT,points={at},id=s.id})) then
+      local under=m:GetAttribute('HideSpot')=='Table'
+      local pts=under and {CFrame.lookAlong(s.seat.Position+look*3.6+Vector3.new(0,y-s.low-s.seat.Size.Y/2,0),look),at} or {at}
+      if not (calm and Glide.Go(p,{kind=under and 'slideout' or 'leave',seconds=under and .64 or OUT,points=pts,id=s.id})) then
        Glide.Stop(p);r.Anchored=false
        r.CFrame=at
        r.AssemblyLinearVelocity=Vector3.zero
@@ -53,9 +54,9 @@ function H.Prepare(floor,context)
      context.SetInteractionEnabled('BW3Hide'..s.id,allowed());context.SetInteractionEnabled('BW3Leave'..s.id,false)
     end
     s.out=out
-    context.RegisterInteraction({interactionId='BW3Hide'..s.id,target=door,interactionType='Panel',label='HIDE',holdDuration=HOLD,allowedRunPhases={FloorActive=true},
+    context.RegisterInteraction({interactionId='BW3Hide'..s.id,target=door,interactionType='Panel',label='HIDE',holdDuration=floor.Number==3 and .18 or HOLD,quick=floor.Number==3,allowedRunPhases={FloorActive=true},
      canUse=function(player)
-      if floor._state~='Active' or s.who or context.IsSuspended() then return false,'Unavailable' end
+      if (floor._state~='Active' and not (floor.Number==3 and floor._state=='Completed')) or s.who or context.IsSuspended() then return false,'Unavailable' end
       -- (R45b) a floor can say when hiding makes sense, and nobody hides during a camera cut
       if floor.HideAllowed and not floor:HideAllowed() then return false,'Unavailable' end
       if floor.InCut and floor:InCut() then return false,'Unavailable' end
@@ -73,14 +74,18 @@ function H.Prepare(floor,context)
       local look=s.seat.CFrame.LookVector
       local seat=CFrame.lookAt(base+Vector3.new(0,y,0),base+Vector3.new(0,y,0)+look)
       local mouth=seat+look*2.6+Vector3.new(0,s.low*.4,0)
-      if not Glide.Go(player,{kind='hide',seconds=IN,points={mouth,seat},id=s.id,hold=true}) then r.CFrame=seat;r.Anchored=true end
+      -- (R75, Ryan: 'the table you can slide under, make a smooth animation for it') down on the run, under on your side, turning as you go
+      local under=m:GetAttribute('HideSpot')=='Table'
+      if under then mouth=seat+look*3.4+Vector3.new(0,.15,0) end
+      if not Glide.Go(player,{kind=under and 'slide' or 'hide',seconds=under and .72 or fast and .5 or IN,points={mouth,seat},id=s.id,hold=true}) then r.CFrame=seat;r.Anchored=true end
       player:SetAttribute('EHHiding',s.id);player:SetAttribute('EHHidingAt',workspace:GetServerTimeNow())
       context.SetInteractionEnabled('BW3Hide'..s.id,false);context.SetInteractionEnabled('BW3Leave'..s.id,true)
+      if floor._marty and floor._marty.OnHide then pcall(floor._marty.OnHide,floor._marty,player,s) end -- (Dec 27) did he see you get in?
       if floor._Noise then pcall(floor._Noise,floor,door.Position,.25) end
       return true,'Hidden'
      end})
     context.RegisterInteraction({interactionId='BW3Leave'..s.id,target=leave,interactionType='Panel',label='LEAVE',holdDuration=.25,enabled=false,requiresLineOfSight=false,allowedRunPhases={FloorActive=true},
-     canUse=function(player) if s.who~=player or Glide.Busy(player) then return false,'Unavailable' end return true end,
+     canUse=function(player) if s.who~=player or s.held or Glide.Busy(player) then return false,'Unavailable' end return true end,
      complete=function(player) if s.who~=player then return false,'Unavailable' end out(player,true) return true,'Left' end})
    end
   end
@@ -95,9 +100,6 @@ function H.Prepare(floor,context)
      -- died, respawned (a new body never inherits the hiding) or left
      if p.Parent then p:SetAttribute('EHHiding',nil);p:SetAttribute('EHHidingAt',nil) end
      if p.Parent and p.Character==s.char then pcall(s.out,p) else s.who=nil;s.char=nil;context.SetInteractionEnabled('BW3Hide'..s.id,allowed());context.SetInteractionEnabled('BW3Leave'..s.id,false) end
-    elseif workspace:GetServerTimeNow()-(p:GetAttribute('EHHidingAt') or math.huge)>MAX_HIDE then
-     pcall(s.out,p,true)
-     if floor._Noise then pcall(floor._Noise,floor,s.door.Position,1) end
     end
    end
   end

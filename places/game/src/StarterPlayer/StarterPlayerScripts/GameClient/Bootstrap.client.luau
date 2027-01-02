@@ -89,7 +89,7 @@ local ClearwellController=require(root.Controllers.ClearwellController)
  task.spawn(function()
   local attempts=0
   while alive and root.Parent and not state:GetSnapshot()do
-   attempts+=1;state:SendReady();task.wait(attempts<15 and 1 or 3)
+   attempts+=1;state:SendReady();task.wait(attempts<6 and .4 or attempts<15 and 1 or 3)
   end
   if alive and root.Parent then root:SetAttribute("ConnectionState","Ready")end
  end)

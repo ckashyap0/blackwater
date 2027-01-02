@@ -32,6 +32,9 @@ function Controller:_Apply(s)
 	local v = cam and cam.ViewportSize
 	if not v or v.X < 2 or v.Y < 2 then return end
 	local k = HudScale.Factor(v, optionsFor(s), HudScale.IsTenFoot())
+	-- (Dec 26) text that nobody taps may follow a small screen further down than the shared floor: attribute Floor
+	local floor = s:GetAttribute('Floor')
+	if type(floor) == 'number' then k = k / HudScale.Global(v) * math.max(math.min(v.X / HudScale.DESIGN.X, v.Y / HudScale.DESIGN.Y), floor) end
 	local p0 = s.Parent
 	if p0 and p0:IsA('GuiObject') then -- (Dec 13 uiscale) never wider / taller than 98% of the screen (small phones)
 		local ox, oy = p0.Size.X.Offset, p0.Size.Y.Offset

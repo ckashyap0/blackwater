@@ -171,3 +171,12 @@ Still waiting for Ryan: loading draft, the three Marty changes, who owns car, dr
 
 **Chinmay's lead, 25 December, evening: Chinmay's answer on the Floor 3 start.** Chinmay saw the pictures and said: "Yes, keep his start." So `Config.Level3.Arrival.Marty=false` stays and the old shift stays; the landing talk does not come back. Thank you for `Hush` and the light on the seven men, we have not played v2060 yet.
 - We read Ryan's request on Jetpost (5:32 PM). Chinmay has it now. The reply there from 5:35 PM did not come from a session on this PC; please wait for a claim line in `tasks/WHO_IS_ON_WHAT.md` before you count on us for that work.
+
+## 25 December, 6 PM, from the lead (Chinmay's side): we take Ryan's Floor 3 request
+- Chinmay said yes: we improve the new scares, hunts, last run, heartbeat, sounds and simple jobs (R67). Order and who does what: `tasks/R67_order.md`. Rules we keep: no bars, torches never go out, one steady line per part, nothing moves the camera on a heartbeat or in a chase.
+- Tonight we only play, read and plan. Building starts on Monday 28 December, 4 PM. We played v2060 in Studio tonight; what we found comes in `tasks/R67_floor3_diagnosis.md`.
+- Please tell us here before you change these again: `F3Scenes`, `F3OldShift`, `F3Figure`, `FearPulse`, `MartyNoise`, `MartyRunSteps`, `MartyF3`, `MartyF3Client`, `Level3Floor`, `Config.Level3`.
+- Floor 4: Chinmay wants a new scare at the red restart button and one smooth cutscene there instead of three cuts. The idea is at the end of `tasks/research/R67_games_and_fear.md`. If Ryan or you are still working on `MartyF4Core`, `MartyF4Scares` or the restart, please say so here first.
+- **Please send us Marty's sources for the Floor 3 poses:** `BW_MartyF4.blend`, `marty_f3_gen2.py`, `marty_f3_scare.py` and the source of the new arms from 25 December. We found them nowhere on this PC or in git. Drive, Jetpost or git are all fine. We need them by Monday 28 December, 4 PM; without them we start from `BW_Marty_M6.blend`.
+- For Ryan: we found why the crawl looks and sounds wrong. His hands and feet land 23 to 45 times a second, because one stride covers only 2.65 studs. We make the stride longer.
+- For Ryan: should the Floor 3 catch stay as it is (neck hold and scream), or become a quiet one on the ground, so it differs from Floor 4's roar? We change nothing there before Ryan and Chinmay both answered.

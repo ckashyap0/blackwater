@@ -41,7 +41,8 @@ function Service:Init()
 		local authoring=workspace:FindFirstChild("BlackwaterAuthoring")
 		-- (Dec 6) every shaft stretch (ShaftLink = Level 5 to 4, ShaftLink3 = Level 4 to 3) is parked the same way
 		for _,link in authoring and authoring:GetChildren() or {} do
-			if link.Name:match("^ShaftLink") then
+			-- (Dec 27) and an unfinished floor (Level2_R50): it was sent to every player
+			if link.Name:match("^ShaftLink") or link.Name:match("^Level%d+_") then
 				link.Parent=game.ServerStorage
 				self._scope:Add(function()if link.Parent and authoring.Parent then link.Parent=authoring end end)
 			end

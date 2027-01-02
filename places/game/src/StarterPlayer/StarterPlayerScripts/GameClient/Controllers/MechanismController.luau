@@ -109,7 +109,7 @@ function Controller:_GateFx(yard,moving,phase,u,pose,now)
  -- status stacks: red = shut, amber flashing = moving, green = open
  local state=moving and 'Amber' or (pose>.5 and 'Green' or 'Red')
  local flash=(t*2.4)%1<.55
- for _,l in fx.lamps do if l.p.Parent then local on=l.kind==state and (state~='Amber' or flash);l.p.Transparency=on and 0 or .85
+ for _,l in fx.lamps do if l.p.Parent then local on=l.kind==state and (state~='Amber' or flash);l.p.Transparency=on and 0 or .97
   -- each signal lens also throws a little coloured light while it is lit
   local gl=l.p:FindFirstChildWhichIsA('Light');if gl and gl.Enabled~=on then gl.Enabled=on end end end
  -- (no camera rumble or slam jolt any more: the gate's own motion is the whole effect, and the

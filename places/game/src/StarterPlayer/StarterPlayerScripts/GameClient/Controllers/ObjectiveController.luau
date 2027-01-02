@@ -77,6 +77,7 @@ local INSET=.03           -- (Nov 13: was .012 - at range the stand-in z-fought 
 -- is drawn as geometry (smooth at any distance, no jagged pixel line, no crawl) and never hits Roblox's limit on
 -- how many Highlights can be on screen (going over it is what made outlines blink). It fades in from SHELL_FAR
 -- studs and is full strength inside SHELL_NEAR. 'Highlight' brings back the old pixel line.
+local LEAVE_FADE=.9 -- seconds a finished job's outline takes to fade away
 local OUTLINE_STYLE='Highlight' -- (Nov 13, later: Ryan prefers the white line back)
 local SHELL_NEAR,SHELL_FAR=260,320 -- studs
 local SHELL_T=.25 -- shell transparency when fully shown (0 = brightest)
@@ -143,7 +144,8 @@ local BREAKER={'BW5_BreakerBody','Brk_Housing'}
 local OUTLINE_AS={LinkSocket={'BW5_FuseBoxBody','DisconnectHousing'},GateRelease={'BW5_GateReleaseBody','GateReleaseHousing'},ValveWheel={'WheelMesh'},IsolationValve={'WheelMesh'},
  SwitchA=BREAKER,SwitchB=BREAKER,SwitchC=BREAKER,TankFill=TANK,TankBleed=TANK,TankLock=TANK,ControlBox={'Cab_PanelPlate'},WirePanel={'BW5_WireBox'},
  BreakerHit1=LEVERS,BreakerHit2=LEVERS,BreakerHit3=LEVERS,BreakerHit4=LEVERS,BreakerHit5=LEVERS,
- DialDesk={'BW5_ControlDeskBody'},RadioSet={'BW5_RadioSetBody'},UploadTerminal={'BW5_UploadTerminalBody'},RebootButton={'BW28_RebootConsole__05'}}
+ DialDesk={'BW5_ControlDeskBody'},RadioSet={'BW5_RadioSetBody'},UploadTerminal={'BW5_UploadTerminalBody'},RebootButton={'BW28_RebootConsole__05'},
+ FanStarter={'StarterBox__PaintGreen'},HeaderPump={'Pump__PaintBlue'}} -- (R75) the new box and pump: one line round the casting
 local function objectOf(part)
  -- (Nov 21, Ryan: the lift panel's line didn't go round the panel) the lift's ControlBox sits behind the face plate,
  -- so the face plate (the whole visible panel) is outlined instead
@@ -198,9 +200,10 @@ end
 -- opaque, so the Highlight draws it): reads as a single circle round the outside of the wheel, no spokes or hub
 -- a body made of two pieces that belong in the same line
 local WITH={BW28_RebootConsole__05={'BW28_RebootConsole__04'}}
-local RING={WheelMesh={r=.475,w=.01,z=-.1,n=56,circleZ=0},
- -- (Dec 25) Floor 3's wheels: one circle, not a line round every spoke
- F3BedWheel__Red={r=.475,w=.01,z=0,n=56,circleZ=0},F3BypassWheel__Red={r=.475,w=.01,z=0,n=56,circleZ=0}}
+-- (R89, Ryan: the same for Floor 5's first red wheel) no wheel is drawn as a circle any more
+local RING={}
+-- (R78, Dec 27, Ryan: 'the outlines around the wheels, make it like the pixel one like the rest') Floor 3's wheels are drawn by the same
+-- Highlight as everything else now
 local OutlineBody=require(game.ReplicatedStorage.Game.Shared.Utilities.OutlineBody)
 -- (Nov 21, Ryan: 'the wheel outline is good but make it like the other ones - it's a bit far out, not right on the
 -- wheel') the circle now hugs the rim's outer edge in the wheel's own plane and keeps the same on-screen width as
@@ -251,7 +254,7 @@ function Controller:_Mark(obj)
  end
  local model=Instance.new('Model');model.Name='Outline_'..obj.Name
  local pairs_={}
- for _,p in require(game.ReplicatedStorage.Game.Shared.Utilities.OutlineBody).Outer(bodyParts(obj)) do -- (Dec 25: the outer part only)
+ for _,p in obj:GetAttribute('OutlineWhole') and bodyParts(obj) or require(game.ReplicatedStorage.Game.Shared.Utilities.OutlineBody).Outer(bodyParts(obj)) do -- (Dec 25: the outer part only)
   local c,off=standIn(p,obj)
   if c then c.Parent=model;table.insert(pairs_,{src=p,copy=c,cf=p.CFrame,off=off}) end
  end
@@ -299,7 +302,14 @@ function Controller:_DrawOutlines(dt)
   -- (Nov 21, Ryan: 'everything immersive') outlines ease in and out (about half a second) and come in together with the
   -- task bar after a cutscene (cutK), instead of popping on
   local barK=self._cutK or 1;barK=barK*barK*(3-2*barK)
-  if OUTLINE_ALWAYS then mk.alpha+=(((mk.leaving and 0 or 1)*barK)-mk.alpha)*(1-math.exp(-math.clamp(dt,0,.1)*7)) else mk.alpha+=((mk.leaving and 0 or 1)-mk.alpha)*(1-math.exp(-math.clamp(dt,0,.1)*9)) end
+  -- (Dec 27, Ryan: 'if you completed a task have the white outline fade out cleanly') a finished job's line goes in one even
+  -- fade from however bright it was, also when you stand right at it (it used to drop out at once up close)
+  if mk.leaving then
+   if not mk.leaveFrom then mk.leaveFrom=mk.alpha;mk.leaveT=0 end
+   mk.leaveT+=math.clamp(dt,0,.1);local u=math.min(1,mk.leaveT/LEAVE_FADE);mk.alpha=mk.leaveFrom*(1-u*u*(3-2*u))
+  else mk.leaveFrom=nil end
+  if mk.leaving then
+  elseif OUTLINE_ALWAYS then mk.alpha+=(((mk.leaving and 0 or 1)*barK)-mk.alpha)*(1-math.exp(-math.clamp(dt,0,.1)*7)) else mk.alpha+=((mk.leaving and 0 or 1)-mk.alpha)*(1-math.exp(-math.clamp(dt,0,.1)*9)) end
   -- the object itself has gone (picked up - even just predicted on this screen): its outline goes
   -- with it at once instead of fading out where the object used to be
   -- (Nov 13) a dropped item gets its outline only once it has landed and settled (it used to sit where the
@@ -383,7 +393,9 @@ function Controller:_DrawOutlines(dt)
      local u=math.clamp((dist-FAR_SOFT[1])/(FAR_SOFT[2]-FAR_SOFT[1]),0,1);u=u*u*(3-2*u)
      local look=OutlineBody.Look
      local lit=(look.obj==obj and os.clock()-look.at<.12) and look.k or 0
-     strength=mk.alpha*(1-FAR_SOFT[3]*u)*math.max(nearFade(groupD[obj] or dist),lit)
+     local shownK=math.max(nearFade(groupD[obj] or dist),lit)
+     if mk.leaving then shownK=mk.shownK or shownK else mk.shownK=shownK end
+     strength=mk.alpha*(1-(self._firmFar or FAR_SOFT[3])*u)*shownK -- (R79, Ryan: 'the first task's white outline isn't showing') from the lift the Floor 3 pump is 110 studs away: it was nearly nothing
     end
     local t=1-(1-OUTLINE_T)*strength
     if math.abs(mk.h.OutlineTransparency-t)>.002 then mk.h.OutlineTransparency=t end
@@ -402,12 +414,34 @@ function Controller:_HideOutlines()
  table.clear(OutlineBody.Task)
  for obj in self._marks do self:_Unmark(obj) end
 end
+-- the nearest places to hide while he is about on Floor 3; nil = the ordinary task outlines. Kept as they are for as long as they are near, so
+-- they do not hop from one to the next while you run
+local HUNTS={Telegraph=true,Drop=true,Hunt=true,Search=true,Closet=true,Kill=true}
+local SHELTERS,SHELTER_FAR=4,85
+function Controller:_Shelters(floor)
+ local p=self._player
+ if floor:GetAttribute('EncounterId')~='Level3' or floor:GetAttribute('Stage')=='Lift' or not HUNTS[floor:GetAttribute('MF3State') or ''] or p:GetAttribute('EHL3InChamber') and not floor:GetAttribute('MF3Below') then self._shelter=nil;return nil end
+ local root=p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+ if not root or p:GetAttribute('EHHiding') or p:GetAttribute('EHInVent') then return {} end
+ local list={}
+ for _,m in game:GetService('CollectionService'):GetTagged('BWHideSpot') do
+  if m:IsDescendantOf(floor) then
+   local at=m:GetPivot().Position;local d=(at-root.Position).Magnitude
+   if d<SHELTER_FAR and math.abs(at.Y-root.Position.Y)<9 then table.insert(list,{m=m,d=d-(self._shelter and self._shelter[m] and 14 or 0)}) end
+  end
+ end
+ table.sort(list,function(a,b)return a.d<b.d end)
+ local out,keep={},{}
+ for i=1,math.min(SHELTERS,#list) do out[i]=list[i].m;keep[list[i].m]=true end
+ self._shelter=keep
+ return out
+end
 function Controller:_Update()
  local runtime=workspace:FindFirstChild('Runtime');local env=runtime and runtime:FindFirstChild('DescentEnvironment');local floor
  if env then for _,m in env:GetChildren()do local e=m:GetAttribute('EncounterId');if (e=='Level5' or e=='Level4' or e=='Level3' or e=='Level2' or e=='Level1') and m:GetAttribute('TaskActive')then floor=m;break end end end
  local src=(not floor) and Sources.Current(self._player) or nil -- (no floor task: a registered source, e.g. the surface keycard)
  if src then floor=src.key end
- local active=(src and not self._player:GetAttribute('EHCinematic') or self._input:GetContext()=='ActiveFloor') and not self._menu and not self._player:GetAttribute('EHLoreOpen') and floor~=nil
+ local active=(src and not self._player:GetAttribute('EHCinematic') or self._input:GetContext()=='ActiveFloor') and not self._player:GetAttribute('EHLoreOpen') and floor~=nil
  -- (a single short gap while the floor republishes its attributes never blinks the bar off)
  local now=os.clock()
  if active then self._activeSince=self._activeSince or now;self._inactiveSince=nil else self._inactiveSince=self._inactiveSince or now;self._activeSince=nil end
@@ -421,6 +455,7 @@ function Controller:_Update()
  -- (Nov 13) the same short grace as the bar: a brief gap never blinks the outlines off and on again
  if not active then if not shown then self:_HideOutlines() end;return end
  local message=src and src.text or floor:GetAttribute('TaskText')or ''
+ self._firmFar=not src and (floor:GetAttribute('EncounterId')=='Level3' and .22 or floor:GetAttribute('EncounterId')=='Level2' and 0) or nil -- (R106, Ryan: 'you should be able to see it from far away') Floor 2 is 300 studs wide: full strength to its far end
  -- (R41) Level 3 split-up: the crew member sent down the hatch reads their own line
  if not src and self._player:GetAttribute('EHL3Sent') then message=floor:GetAttribute('TaskTextSent') or message end
  -- (Nov 22 f) Level 4: the keycard line is about whoever is carrying it - everyone else reads the teammate line
@@ -550,6 +585,9 @@ function Controller:_Update()
    end
   end
  end
+ -- (R84, Ryan: 'when it says HIDE fade out the tasks and fade in the outlines for the places to hide ... then after he's gone fade them back in')
+ local shelters=not src and self:_Shelters(floor) or nil
+ if shelters then targets=shelters;asked={} end
  -- one outline per whole object (several parts of the same object share it)
  local want={}
  table.clear(OutlineBody.Task)
@@ -586,10 +624,13 @@ function Controller:_FadeStep()
  local away=self._player:GetAttribute('EHCinematic')~=nil or (ctx~=nil and ctx~='ActiveFloor')
  -- (Nov 16) a line that is about to change is never shown fading back in: the bar waits until it is current
  if self._pending~=nil and self._pending~=self._shownState and (self._cutK or 1)<.995 then away=true end
+ -- (R78, Ryan: 'at the start don't have the objective wait, just fade the objectives in after that') no line yet: no bar at all
+ if self._pending=='\n' or self._shownState=='\n' then away=true end
  local pg=self._player:FindFirstChild('PlayerGui')
  if not away and pg then for _,n in {'ArrivalCover','DescentFade','WakeLids','ArrivalText','IntroHud'} do local g=pg:FindFirstChild(n);if g and g.Enabled then away=true;break end end end
  self._cutK=self._cutK or (away and 0 or 1)
  self._cutK+=((away and 0 or 1)-self._cutK)*math.min(1,dt*(away and 9 or 4))
+ if self._player:GetAttribute('EHFaceClose') then self._cutK=0 end -- (R74) a face against yours: gone at once
  local ck=self._cutK*self._cutK*(3-2*self._cutK)
  a*=ck
  local function inK(key) local t=self[key];if not t then return 1 end;local u=math.clamp((os.clock()-t)/.45,0,1);if u>=1 then self[key]=nil end;return u*u*(3-2*u) end

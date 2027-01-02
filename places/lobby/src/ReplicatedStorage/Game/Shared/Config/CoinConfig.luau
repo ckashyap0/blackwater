@@ -16,13 +16,13 @@ return Freeze({
 	EarnMultiplier=2,
 	-- left to right, top to bottom in the shop's COINS tab
 	Packs={
-		-- base rate 4 coins per Robux; Bonus = how much more than that the pack gives
-		{Id="Handful",  Name="Pocket Change",  Coins=100,  Bonus=0,  Price=25,   ProductId=3717544877},
-		{Id="Pouch",    Name="Coin Pouch",     Coins=250,  Bonus=25, Price=50,   ProductId=3717544952},
-		{Id="Stack",    Name="Coin Stack",     Coins=560,  Bonus=40, Price=100,  ProductId=3717545016},
-		{Id="Chest",    Name="Treasure Chest", Coins=1200, Bonus=50, Price=200,  ProductId=3717545159},
-		{Id="Vault",    Name="Gold Vault",     Coins=3200, Bonus=60, Price=500,  ProductId=3717545213},
-		{Id="Hoard",    Name="Midas's Treasury", Coins=7000, Bonus=75, Price=999, ProductId=3717546001, BestValue=true},
+		-- (R97) base rate 8 coins per Robux, twice what it was: one run could earn as much as the R$100 pack gave; Bonus = how much more than that the pack gives
+		{Id="Handful",  Name="Pocket Change",  Coins=200,  Bonus=0,  Price=25,   ProductId=3717544877},
+		{Id="Pouch",    Name="Coin Pouch",     Coins=500,  Bonus=25, Price=50,   ProductId=3717544952},
+		{Id="Stack",    Name="Coin Stack",     Coins=1120, Bonus=40, Price=100,  ProductId=3717545016},
+		{Id="Chest",    Name="Treasure Chest", Coins=2400, Bonus=50, Price=200,  ProductId=3717545159},
+		{Id="Vault",    Name="Gold Vault",     Coins=6400, Bonus=60, Price=500,  ProductId=3717545213},
+		{Id="Hoard",    Name="Midas's Treasury", Coins=14000, Bonus=75, Price=999, ProductId=3717546001, BestValue=true},
 	},
 	-- how often earned coins are written to the DataStore (seconds); also saved when you leave
 	SaveInterval=30,

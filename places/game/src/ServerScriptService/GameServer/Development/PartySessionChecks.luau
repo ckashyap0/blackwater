@@ -269,6 +269,16 @@ function Checks.Run()
   assert(f.s._ended and f.d:Get("SessionFixture").status=="Ended")
   local q=f.person(101);f.s:_Join(q);assert(q.kicked)
  end)end)
+ -- (Dec 27, Ryan: 'then in game place it kicks me')
+ test("A slow solo load is never sent back while still loading",function()sessionFixture({101},function(f)
+  local p=f.person(101);f.s:_Join(p);f.advance(100);f.s:_Step()
+  assert(not p.kicked and not f.s._ended and f.d:Get("SessionFixture").status~="Ended","sent back while loading")
+  f.s:ClientReady(p);f.s:_Step();assert(f.s:IsReady(p) and f.r:GetSnapshot(),"run did not start")
+ end)end)
+ test("One failed session call does not send a player back",function()sessionFixture({101},function(f)
+  local claim,calls=f.d.Claim,0;f.d.Claim=function(self,...)calls+=1;if calls==1 then error("Throttled")end;return claim(self,...)end
+  local p=f.person(101);f.s:_Join(p);assert(calls==2 and not p.kicked and f.s._joining[p])
+ end)end)
  local passed=0;for _,r in results do if r.passed then passed+=1 end end
 	return {passed=passed,total=#results,results=results}
 end

@@ -125,7 +125,7 @@ function M.Start(getFloor,scope)
  scope:Add(RunService.Heartbeat:Connect(function()
   local floor=getFloor();if not floor then return end
   if active and active.floor~=floor then active.stop(false);active=nil end
-  local at=floor:GetAttribute('Beat_LightsDie')
+  local at=SC.On~=false and floor:GetAttribute('Beat_LightsDie')
   if type(at)=='number' and seen[floor]~=at then
    seen[floor]=at
    if now()-at<MAX_AGE-10 then if active then active.stop(false) end;active=run(floor,at) end
