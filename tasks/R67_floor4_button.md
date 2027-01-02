@@ -14,9 +14,11 @@ Seconds after the server accepts the press. One server time for every screen.
 | 0.40 | LAMPS | Room lamps and the READY screen go out in 0.25 s. The torch stays on, the button keeps a red glow. Silence |
 | 0.80 | HAND | The first fingertip comes into view from the right, at the height of your cheek. Slow and even |
 | 1.60 | STOP | The hand stands dead still over the cap |
-| 1.95 | PUSH | The palm pushes the cap all the way down in 0.10 s. Clunk. His weight pushes the view 0.14 studs towards the desk, once |
+| 1.95 | PUSH | The palm starts to push the cap down. His weight pushes the view 0.14 studs towards the desk, once |
+| 2.04 | BOTTOM | The cap hits the bottom (between 2.03 and 2.05). This is the clunk |
 | 2.05 | FACE | The screen is lit. Its light shows his face beside yours. He looks at the button |
-| 2.60 | EYES | Only the eyes turn to you, in 0.03 s. Nothing else moves |
+| 2.20 to 2.95 | BREATH | He breathes out: chest and shoulders sink, slowly. It goes on under EYES |
+| 2.60 | EYES | Only the eyes turn to you, in 0.03 s. The head stays still |
 | 2.95 | RELEASE | The screen blinks dark for 0.12 s. When it is back, he is gone |
 | 3.40 | END | The view is back in your own eyes, control returns, the restart bar starts |
 
@@ -50,14 +52,16 @@ No black before or after, no cut, no letterbox. Hide the HUD and the torch model
 - Reduced motion: no glide and no push, the view turns only. Reduced flashing: no blink, he fades in 0.12 s.
 
 ## For sound
+Agreed with the lead on 2 January: clunk at 2.03, breath at 2.20. Sound's own table: `tasks/R67_sound.md` on `claude/r67-sound-431d7f`.
+
 | From | To | Wanted |
 |---|---|---|
 | 0.00 | | The button's own click, but dull: it did not go in |
-| 0.40 | 1.95 | Everything dies, the room tone too. Real silence until 0.80 |
+| 0.40 | 2.03 | Everything dies, the room tone too. Real silence until 0.80 |
 | 0.80 | 1.60 | Cloth on cloth, very close, right ear. Nothing else |
-| 1.60 | 1.95 | Nothing |
-| 1.95 | | One heavy clunk, the loudest thing in the scene |
-| 2.05 | 2.95 | A slow breath out through the nose, right ear. He is content. No scream |
+| 1.60 | 2.03 | Nothing |
+| 2.03 | | One heavy clunk, the loudest thing in the scene. The cap is at the bottom |
+| 2.20 | 2.95 | A slow breath out through the nose, right ear. He is content. No scream. It starts after the clunk has rung out |
 | 2.95 | | Relay click with the blink, then the core starts to hum |
 
 ## Why like this
