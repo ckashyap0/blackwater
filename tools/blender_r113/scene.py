@@ -1,7 +1,7 @@
 # blender -b BW_Marty_M6.blend -P scene.py -- out_dir [stills t1,t2,..|film|out t1,..] [WxH]
 import bpy,sys,os,math,json
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from core import *
-av=sys.argv[sys.argv.index('--')+1:]; OUT=av[0]; MODE=av[1] if len(av)>1 else 'stills'; TS=[float(x) for x in av[2].split(',')] if len(av)>2 and av[2]!='-' else []
+av=sys.argv[sys.argv.index('--')+1:]; OUT=os.path.abspath(av[0]); MODE=av[1] if len(av)>1 else 'stills'; TS=[float(x) for x in av[2].split(',')] if len(av)>2 and av[2]!='-' else []
 W,H=[int(x) for x in (av[3] if len(av)>3 else '960x540').split('x')]; os.makedirs(OUT,exist_ok=True)
 sc=bpy.context.scene; cfg=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'rig.json')))
 arm=bpy.data.objects[cfg['arm']]; keep=set(cfg['meshes'])|{cfg['arm']}
@@ -78,7 +78,7 @@ L=cfg.get('light',{})
 torch=lamp('SPOT','Torch',(.75,-.1,3.3),(1,.93,.80),spot_size=rad(L.get('beam',50)),spot_blend=.6,shadow_soft_size=.02); aim(torch,(.05,.1,0))
 red=lamp('AREA','Red',(5,9,8),(1,.10,.06),size=3); aim(red,(0,0,0)); red2=lamp('AREA','Red2',(-9,8,2),(1,.10,.06),size=3); aim(red2,(0,0,0))
 under=lamp('POINT','Under',tuple(L.get('underat',(-.5,.55,1.15))),(1,.74,.50),shadow_soft_size=.1,use_shadow=False)
-glow=lamp('POINT','Glow',(0,.25,0),(1,.08,.04),shadow_soft_size=.15); scl=lamp('AREA','ScreenLight',(0,5.3,-1.9),(1,.90,.70),shape='RECTANGLE',size=11*S.k,size_y=4*S.k); aim(scl,(.8,.6,2.6))
+glow=lamp('POINT','Glow',(.1,.45,.5),(1,.08,.04),shadow_soft_size=.15); scl=lamp('AREA','ScreenLight',(0,5.3,-1.9),(1,.90,.70),shape='RECTANGLE',size=11*S.k,size_y=4*S.k); aim(scl,(.8,.6,2.6))
 wd=sc.world or bpy.data.worlds.new('w'); sc.world=wd; wd.use_nodes=True; bg=next(n for n in wd.node_tree.nodes if n.type=='BACKGROUND'); bg.inputs[0].default_value=(1,.1,.07,1)
 capn=next(n for n in st['capmat'].node_tree.nodes if n.type=='BSDF_PRINCIPLED'); scn=next(n for n in st['screenmat'].node_tree.nodes if n.type=='BSDF_PRINCIPLED')
 def lights(t):

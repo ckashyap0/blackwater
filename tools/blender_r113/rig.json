@@ -94,9 +94,9 @@
  },
  "light": {
   "under": 7,
-  "torch": 5,
-  "glow": 0.7,
+  "torch": 6,
+  "glow": 2.4,
   "screen": 30,
-  "beam": 36
+  "beam": 42
  }
 }

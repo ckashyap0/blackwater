@@ -4,6 +4,23 @@ Order: `tasks/R113_orders_2027-01-02.md`, row marty-anim. Owner's words: `tasks/
 
 You press RESTART and nothing happens. A hand comes over your shoulder and presses it for you. The screen lights up, and his face is beside yours, pleased with the work. Then his eyes move to you.
 
+## Where it stands (2 January)
+
+The movement is built in Blender, grey desk, real Marty (M6), and filmed at 30 frames a second. Scripts: `tools/blender_r113` (`scene.py`, `core.py`, `rig.json`). Working files: `Downloads/BlackWaterModels/R113_button`.
+
+Measured in the film: the cap is at the bottom at 2.03. Hand and face stand still from 1.60 to 1.95. His face fills about a third of the picture's height, at 16:9 and at a phone's 19.5:9. The button's times did not change.
+
+**What the pictures changed in the plan:**
+1. **He stands at your right and leans across the desk.** Right beside your head, his eyes would have to turn 108 degrees to reach you. Now his head points between the button and you, and the eyes swing 45 degrees: 23 to the button side, 22 to you. You can see that on a phone.
+2. **The light on his face comes from the button, from below.** The screen hangs behind him and lights only his back. So at FACE a warm lamp in the button has to come on with the screen (point light, no shadows, half a stud above the cap, towards the player's left).
+3. **Before the light you can just see him:** a dark red outline over the button, from the button's own glow. Whoever looks closely knows before the light comes.
+4. **The view turns 16 degrees to the right (not 12)** and closes in from 66 to 59 degrees by 2.70.
+
+**Open:**
+- **One fault in the model:** a single point of the shirt, in the middle of the chest, hangs on the left upper arm (it closes the sleeve from inside). With the arm stretched out it pulls a flap of cloth down under the arm. I moved it in my copy. Look at the game's Marty in this pose before building on it.
+- **He needs free floor** at the player's right: 1.5 to 3.5 studs to the side, 2.5 to 4.5 back from the button. If a crew mate stands there, play it mirrored, and if both sides are taken, without his body: hand and face only.
+- The poses are not baked for the game yet. That comes after Chinmay's yes.
+
 ## The times (they stand, build on these)
 
 Seconds after the server accepts the press. One server time for every screen.
@@ -16,7 +33,7 @@ Seconds after the server accepts the press. One server time for every screen.
 | 1.60 | STOP | The hand stands dead still over the cap |
 | 1.95 | PUSH | The palm starts to push the cap down. His weight pushes the view 0.14 studs towards the desk, once |
 | 2.04 | BOTTOM | The cap hits the bottom (between 2.03 and 2.05). This is the clunk |
-| 2.05 | FACE | The screen is lit. Its light shows his face beside yours. He looks at the button |
+| 2.05 | FACE | Screen and button lamp are lit. The button's light shows his face beside yours, from below. He looks at the button |
 | 2.20 to 2.95 | BREATH | He breathes out: chest and shoulders sink, slowly. It goes on under EYES |
 | 2.60 | EYES | Only the eyes turn to you, in 0.03 s. The head stays still |
 | 2.95 | RELEASE | The screen blinks dark for 0.12 s. When it is back, he is gone |
@@ -36,8 +53,8 @@ Place = studs from the middle of the cap's top (0, -126.0, -181.1 in the authore
 | 0.60 | 0, 0.95, 2.95 | at the cap, 15 degrees down | 66 |
 | 1.95 | 0, 0.95, 2.85 | same | 66 |
 | 2.05 | 0, 0.90, 2.71 | same | 66 |
-| 2.60 | same | 12 degrees to the right, 9 down: you begin to turn to him | 66 |
-| 2.95 | same | holds | 66 |
+| 2.60 | same | 16 degrees to the right, 9 down: you turn to him | 60 |
+| 2.95 | same | holds | 59 |
 | 3.40 | your own eyes | straight at the desk. Your own view goes on from this look, it does not swing back | 70 |
 
 No black before or after, no cut, no letterbox. Hide the HUD and the torch model, leave the torch's light on.
@@ -47,6 +64,8 @@ No black before or after, no cut, no letterbox. Hide the HUD and the torch model
 ## For floor4-build
 - A state before `_StartReboot` / the `_reboot` table, 3.4 s long, with one server time. `RebootStartedAt` is set at END, so leaving the room during the scare costs nothing.
 - The presser stands still for 3.4 s and nobody can be caught.
+- The button: its own red glow from LAMPS on, a warm lamp at FACE, out at RELEASE.
+- The torch stays as it is, all the time.
 - The screen: dark at LAMPS, `RESTARTING` at FACE, the blink at RELEASE.
 - If the presser dies, leaves or the floor stops: skip to END.
 - Reduced motion: no glide and no push, the view turns only. Reduced flashing: no blink, he fades in 0.12 s.
