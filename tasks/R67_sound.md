@@ -1,5 +1,112 @@
 # R67 part C: the sound of Floor 3
 
+## 2 January 2027: the sound of the red button scare (Floor 4), and what is left of the Floor 3 repair
+
+For floor4-build and marty-anim. Times are seconds after the server accepts the press, from `R67_floor4_button.md` (branch claude/r67-marty-anim-82dfcf). Scripts read from `claude/live-snapshot-2027-01-02`. **Nothing is in Studio, nothing was uploaded, and nobody has heard any of this.** Every clip is one the game already uses or already has on Roblox.
+
+### A. What plays
+All of it goes through one new SoundGroup, `F4ButtonBus`, with the same limiter as `MartyCatch.newBus` (threshold -9, ratio 20, attack .002, release .12). Every Sound in it is named `F4Button`, so the silence in part B can leave it alone. "Tone" is the equaliser: low / mid / high in dB.
+
+| Time | What you hear | Clip | Start in clip | Length | Speed | Volume | Tone | Where | Who |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.00 | The button's own click, dull: it did not go in | 9116283749 (the click every button uses, normally speed .86, volume .50) | .08 | .25, last .10 fades | .62 | .40 | +2 / -4 / -16 | on the cap, range 6 to 40 | all |
+| 0.40 | Nothing new. The room goes (part B) | | | | | | | | |
+| 0.80 | Cloth on cloth, close | 130724517440996, take `cloth1` | 26.368 | .78, fades 1.46 to 1.58 | 1.04 | .24 | +2 / 0 / -1 | **right ear** | presser |
+| 1.60 | Nothing | | | | | | | | |
+| 2.03 | The heavy clunk, top layer | 9116642648 (relay clunk of Floor 4's lamp scare) | .08 | 1.0, last .3 fades | .78 | .40 | +4 / 0 / -4 | on the cap, range 10 to 120 | all |
+| 2.03 | The same clunk, low layer | 9113518281 (soft body thud, pool `whomp`) | 0 | .6, last .3 fades | .50 | .50 | +6 / -4 / -20 | on the cap | all |
+| 2.20 | One slow breath out through the nose | 101692877499814, take `abreath2` (second choice `abreath3`, start 30.731) | 28.658 | .75, last .10 fades | .92 | .44 | +3 / 0 / -6 | **right ear** | presser |
+| 2.95 | Relay, with the blink of the screen | 9120098454 (the floor's breaker click) | 0 | .30 | 1.25 | .35 | 0 / 0 / 0 | on the button's screen | all |
+| 2.95 | The core starts to hum | 9125446564, loop (the clip the core drum uses anyway) | anywhere from 0 to 20 | up over .9, holds to 4.40, gone by 6.00 | .50 | 0 to .10 | 0 / -2.4 / -8 | core drum (authored 0, -122, -165), range 7 to 62 | all |
+
+- **Right ear** = the method of `MartyFear.Ear(pool, 1)`: the sound rides on the camera, .85 studs to the right. Do not call `Ear` itself, its sounds are not in our group and the silence would shut them. Copy how it does that.
+- **Two changes to the times, marty-anim please confirm.** The clunk sits at 2.03, not 1.95: the palm needs .10 s to push the cap down, so the hit is at the bottom. The breath starts at 2.20, not 2.05: before that the clunk still rings over it. Under his face there is only the ring, then he breathes.
+- The breath breaks off under the relay click, because he is gone. It fades over .10 s and is not cut.
+- Load all seven clips with `PreloadAsync` when the stage turns to `Reboot`, or the first one comes late. Set `TimePosition` before and again after `Play()`; a clip that is still loading forgets the first one.
+
+**How loud.** Two clips have a known peak (.5, `Config.MartyTakes`), so their level is calculated: cloth .12, breath .22. Marty's normal voice beside you is .42. Aim for the clunk at .45 to .55, press and relay at .15 to .25, hum at .05 or less. The volumes of those are first guesses: their peaks are not known here [UNCLEAR]. `tools/studio/r67/measure_button.luau` measures them in one minute; then Volume = wanted level / measured peak. The clunk is the loudest thing in the scene and stays below his scream when he catches you, which is Ryan's rule.
+
+### B. The silence, 0.40 to 0.80 and 1.60 to 2.03
+**Do not use `Fear.Duck` for the presser.** It is not tight enough here, for three reasons:
+1. If an older `Duck` is still running (30 s after the fourth job, 11 s for the hammering, 2 to 6 s for the cards), a new call does not reach the three room beds. They follow the old curve and come back up in the middle of our silence.
+2. It does not reach single sounds: heart, steps, radio, toasts.
+3. Loops whose volume a script sets every frame can climb back (the chase rumble).
+
+**Use the method `MartyCatch` already has (lines 398 to 440):** an equaliser at -80 dB on every sound, so no volume of anybody's script is touched, and everything that starts meanwhile is born silent. Copy it into the scene with these changes:
+- Leave out sounds named `F4Button`.
+- Start at 0.40. It falls over .22 s: -60 dB at 0.59, -80 dB at 0.62. That leaves .18 s of true silence before the hand.
+- Also shut the step sound in every character, **even when it is not playing**: `ImmersionController` keeps one Sound per player and starts it again for each step. Also listen for new sounds under the camera (`ControlRoomController` puts its clicks and toasts there) and in PlayerGui.
+- Bring it back from 2.95 over 1.2 s with the same curve: -10 dB at 3.55, full at 4.15.
+- If the scene is cut short (he dies, leaves, the floor stops): our sounds fade in .15 s, the room is back in .4 s. Every equaliser must be gone afterwards.
+
+Every loop on Floor 4, at the button:
+
+| Loop | File | Volume there | How it goes down |
+|---|---|---|---|
+| Drone, hum | `AtmosphereController` | .16 and .07 before its own floor factor | Equaliser. (With `Duck` alone: -49 dB at 0.80) |
+| Three room beds, `F4Bed1` to `3` | `F4Ambience` | .062, .035, .027 (blackout: 55%, then 70%) | Equaliser. These are the ones an older `Duck` would bring back |
+| Core drum, two motor cabinets, leak by the filters | `F4TaskDread` | 0 before the press; up to .10 after it | They start as soon as `RebootStartedAt` is set. Today that happens **at the press**: they would rise into the silence. Set it at END (3.40), as the scene page says. Equaliser as well |
+| Low layer `F4DreadLow` | `F4TaskDread` | 0, only while a job is open | Nothing to do |
+| Your heart | `MartyFear`, `FearPulse` | Blackout fear is .22 and the heart starts at .25, so it is silent, except for about 10 s after a chase | Each beat is a new sound and is born silent |
+| Chase rumble | `MartyFloor4` 1831 | .38 in a chase, else 0 | Equaliser |
+| His breath while he is near | `MartyBreath`, `MartyFear` 530 | 0 unless he is near | Equaliser |
+| Live wire buzz | `ControlRoomController` 453 | Not heard: 107 and 112 studs away, range 26 | Nothing to do |
+| Desk fans | `DeskFans` | Not heard: 150 studs and more, range 28 | Nothing to do |
+| Sounds placed in the map | read today in Edit, 10,881 objects | **No loop at all.** 58 lamp crackles that no script plays | Nothing to do |
+| Marty's core room scares | `MartyF4Core` | Switched off (`RED_QUIET = true`) | Nothing to do |
+| Random bangs, hammering, creaks | `F4Ambience` | Off in the blackout | Nothing to do |
+
+**The other players** keep control and walk about, so their world must not go dead. Give them `Fear.Duck(2.3, .05)` at 0.40: the room thins out and returns at 2.95. They keep their own steps. They hear click, clunk, relay and hum from where the button is, no cloth and no breath.
+
+**One risk for the effect:** in the blackout the room is already quiet (.062 at most, plus drone and hum). The drop may be too small to notice. If so, lift the beds a little during the half second of holding the button. Judge by ear first.
+
+### C. What floor4-build has to know
+1. **The button already clicks too early.** The cap `BW5_RebootCapR` has the tag `BWPressCap` with `PressMove` -.2 for `RebootButton`. So it goes all the way in, with its click, when you start to hold: half a second before 0.00. It clicks again at 0.00 when it comes out. For the first press take the tag off the floor's copy and let the scene move the cap.
+2. For 3.4 s the restart has not begun, so the press needs its own lock. Otherwise a second player can press too.
+3. `RebootStartedAt`, `RebootProgress` and the status line `RESTARTING...` all belong to END.
+4. Do not accept the press while he hunts (`MartyState` Chase or Kill): the silence would swallow the sounds that warn the player.
+5. Set `EHCinematic` on the presser. Late scare cards then stay away (`MartyF4Scares.play` checks it).
+6. A screen that gets the start late skips every sound that is more than .15 s overdue.
+
+### D. What needs Chinmay's ears (headphones first, then a phone)
+1. **The breath.** It was made from code and has never been played in the game. Does it go out, or does it begin with a breath in? Nose or mouth? Content, or angry? If it begins with a breath in, start later in the clip.
+2. **The clunk.** Heavy and mechanical, or a door? Loud enough to jolt, not louder than his scream?
+3. **The cloth.** A sleeve beside your ear, or a foot on the floor? It was made for his steps.
+4. **The silence.** Do you notice it, or is it only dark?
+5. **The first click.** Do you understand that the button stuck?
+6. **The hum.** Does the core start, or does a sound just switch on?
+On a phone there is no right ear and no low layer; the clunk has to work from its top layer alone.
+
+### E. Floor 3 repair, compared with the live scripts: an offer to Ryan's side
+`tasks/R67_sound_repairs.patch` is new: 37 new lines instead of 73, no new script, fits the live snapshot of today, no new Selene finding. **Not applied, never run, never heard.** These are their files and their choice. All of it is still needed in the live scripts:
+
+| # | File | What is wrong today | Change |
+|---|---|---|---|
+| 1 | `F3Dread` | The room bed and the wind climb back during every quiet. Calculated: 72% of the bed is back when the hit of `F3Scenes` comes, 67% in `F3Slow` 395, 87% in `F3Moves` 843, all of it in the 14 s quiet. Floor 3 now asks for quiet in about 30 places | The two loops follow the quiet: 2%, 2%, 4% and 6% |
+| 2 | `F2Dread` | In the big silence on Floor 2 the drone and the hum keep running | Two lines tell them |
+| 3 | `FiltrationController` | The thud of the power cut comes 2.0 s late | Start at .9 s, as `MartyF3Client` does |
+| 4 | `F3Anomalies` | Four small events use the same clip and come 1.3 to 2.8 s late | The same |
+| 5 | `F2Dread` | The breaker on Floor 2 thuds 1.5 s late | The same |
+| 6 | `MartyRunSteps` | On all fours his rhythm limps by 13 to 33% | The same limit, but even |
+
+If they want only one, take number 1. **Dropped since yesterday:** the new script `SoundMix` and its switch, the coughing pump on Floor 2 (it no longer uses that clip), and the line "Floor 2 has no quiet before a hit" (since R107 to R112 it has, in `F2Beats` and `F2Strange`).
+
+**Seen on the way, not touched:** the live Game has 133 idle sounds lying in `SoundService` in Edit (42 `BW5_Scare`, 91 `TypeStroke`). They look like leftovers of `Floor5ScareAudio` and `ArrivalDrive` running in Edit. Each of his catches puts an equaliser on every one of them. Whether they are saved in the place is not known [UNCLEAR].
+
+### F. Checked how, and what not
+- Read: all loops and all `Duck` calls in the live snapshot; Level4, the button's tags and distances in the Game's Edit view (reading only, during motion's playtest).
+- Calculated: fall and return of the silence, levels of cloth and breath, the quiet on Floor 3 at 60 frames a second.
+- Tried and refused by Roblox: measuring a clip with a player that is outside the place. So `measure_button.luau` has to put one temporary folder into the place and remove it again. That needs a Studio turn and the lead's yes.
+- Not checked: everything by ear, the peaks of five clips, the length of the first silence on a slow PC, a phone, two players.
+
+### Next steps
+1. marty-anim: yes or no to 2.03 and 2.20.
+2. Lead: one minute of Studio for `measure_button.luau`, then I put in the real volumes.
+3. floor4-build builds A, B and C. Then Chinmay listens to D.
+4. Lead: pass E to Ryan's side.
+
+---
+
 ## CATCH-UP, 1 January 2027: most of this page is done or overtaken. Read this part first
 
 Ryan's agent reworked the sound of Floor 3 from 26 to 28 December (R68 to R88) and built Floor 2 after it (R101 to R106). I compared my page with main at 975a8b1. **Read from scripts and calculated. Nothing played, nothing measured in Studio, and nobody in our sessions has listened.** Ryan's notes say "not checked: sound by ear" for nearly every round.
@@ -39,7 +146,7 @@ Ryan's agent reworked the sound of Floor 3 from 26 to 28 December (R68 to R88) a
 ### What is still wrong, biggest first
 1. **The quiet on Floor 3 leaks.** `F3Dread` sets its bed (volume .34) and its wind (up to .46) every frame and pulls them back up during the quiet. Calculated: a hit asks for 1.2 s at 5%, and both are back at 85% by the end. A scene asks for 6 s at 6%, and they are back at 100%. How loud these two are beside the rest is not measured. `F3Dread` is on main and R87's `F3Scenes` needs it, so it is probably live: look in Studio.
 2. **The big silence on Floor 2 leaks the same way.** At the third pump every machine should stop for 4.7 s. `F2Dread.hush` sets each loop to 0 once, and `AtmosphereController` turns the drone and the hum back up on the next frame. Fix: `hush` also sets `FearDuckUntil` and `FearDuckLevel`, as `MartyFear.Duck` does.
-3. **Floor 2 has no quiet before a hit at all.** `MartyF2Client`, `F2Dread` and `ClearwellController` never call `Fear.Duck`. Taste or oversight: ask Ryan's side.
+3. **(No longer true since R107 to R112.) Floor 2 has no quiet before a hit at all.** `MartyF2Client`, `F2Dread` and `ClearwellController` never call `Fear.Duck`. Taste or oversight: ask Ryan's side.
 4. **Late thuds**: the power cut and four small events on Floor 3; on Floor 2 the breaker that throws itself out (1.5 s) and the coughing pump (1.3 s).
 5. **The players' own steps** still use the clip Ryan's agent found very quiet and made of wood (`ImmersionController` 56).
 6. **Made and uploaded, never played:** wet steps (`swet`), short shrieks (`bark`), close breath (`abreath`). The catch roar (`roarc`) waits for Ryan's ear. Floor 2 is full of water and uses no wet step of his.
@@ -56,7 +163,7 @@ Ryan's agent reworked the sound of Floor 3 from 26 to 28 December (R68 to R88) a
 **No longer fits:** the big mix of section 4 (nine groups, 12 voices). Ryan's side has limiters, levels and pacing built on Ryan's own feedback. A second system over it would undo that work.
 
 ### What I would do first
-Points 1 and 4 on Floor 3 and the uneven crawl are written as a draft: `tasks/R67_sound_repairs.patch`. I wrote it tonight before I saw the rule "read only", so it is **not applied anywhere**. It fits main at d5cbe4e, adds no new Selene finding, and was never run in the game. It brings a switch for the ear, in Studio only: workspace attribute `BWSoundMix` = `old` plays everything as before.
+**Overtaken on 2 January, see part E above: the patch is smaller now and has no switch.** Points 1 and 4 on Floor 3 and the uneven crawl are written as a draft: `tasks/R67_sound_repairs.patch`. I wrote it tonight before I saw the rule "read only", so it is **not applied anywhere**. It fits main at d5cbe4e, adds no new Selene finding, and was never run in the game. It brings a switch for the ear, in Studio only: workspace attribute `BWSoundMix` = `old` plays everything as before.
 - After the repair the two loops stay at 5% for the whole 1.2 s, and the crawl is 3 to 5% uneven at every speed tried (calculated).
 - Needs: the lead's word, and Ryan's side, because Floors 3 and 2 are theirs now. They may prefer to make these small changes themselves.
 - Before it goes in: compare the live `F3Dread`, `F3Anomalies`, `MartyRunSteps` and `FiltrationController` with git.

@@ -1,8 +1,8 @@
 --!strict
 -- R67 part C. READ ONLY: lists the placed sounds and SoundGroups, then measures clips. Run with execute_luau in Edit,
 -- only while nobody plays (it loads up to 200 clips). It parents nothing and changes nothing.
--- NOT RUN YET (25 December 2026): GetWaveformAsync on an unparented AudioPlayer is untested here. If every clip says
--- "not ready", ask the lead before parenting the player anywhere.
+-- 2 January 2027: TRIED, DOES NOT WORK AS IT IS. Roblox refuses GetWaveformAsync on an AudioPlayer that is not in a DataModel.
+-- measure_button.luau shows the way (one temporary folder, removed at the end). It needs a Studio turn and the lead's yes.
 local SoundService = game:GetService('SoundService')
 local ContentProvider = game:GetService('ContentProvider')
 local out: { string } = {}
