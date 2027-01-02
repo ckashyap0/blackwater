@@ -2,7 +2,51 @@
 
 Session "drive", branch `claude/r65-drive-046d65`. Order: `tasks/R65_drive_loading_yard.md`.
 
-## RUNNING NOW, 25 December, from 11:22 AM (drive holds the Studio turn): the lead's last order
+## CATCH-UP, 1 January 2027 (read from `origin/main` d839ee5, order: `R107_catch_up_2027-01-01.md`)
+
+Read only: git, no Studio, no Blender, no merge. "In the code" is not "seen in the game": nobody on our side has played the start of the run since 25 December.
+
+**What Ryan's side changed here**
+- `ArrivalDrive` (e018be2, 1d4ba3c, a1440f4): old look of the first skip button; no loading card after a skip; opening lines copied from `StarterGui`, so they are fitted to the screen once; black after the last line up to 6 s (was 3); the camera is taken back if your character arrives during the lines. All my fixes of 24 and 25 December are still in it: main and this branch differ in those places only.
+- Start of the run (R70 to R73): the yard is put out when the server starts, the opening lines no longer wait for an avatar, the drive waits for everyone's character (15 s limit) and for everyone's lines (40 s limit). First card stays up to 180 s. R73 repaired a stray letter in `MobileLayout` that kept the client from starting at all.
+- R89: the crew car has the attribute `OutlineWhole` (`OutlineBody` line 87): one outline round the whole car.
+- R91: new yard lights, signals, bollards in `SurfaceYard.22_R91`; old parts in `BackupR91.Yard`.
+
+**Chinmay's complaints of 24 December**
+| Complaint | Today | Proof | Open |
+|---|---|---|---|
+| First skip button does not fade | In the code | `ArrivalDrive` line 264, unchanged since our fix; Ryan's side only put the old look back | Not seen since |
+| BlackWater card during the drive | In the code | Nothing sets `EHWarmHold` any more; only its listener is left (`LoadingScreen` lines 118 to 140, dead code) | After a skip it can stay plain black for up to 6 s, then the drive starts even if the yard is not ready. Never timed in a real join |
+| Parts of the car not attached | Done in Game v2009 | No commit since names a change to the car except `OutlineWhole` | Studio: read the car once |
+| Inside visible, light flickers when it stops | Done in Game v2009 | Our lamp code is unchanged in `ArrivalDrive`; black glass is a model change, git cannot show it | Studio, after the new yard lights of R91 |
+| Models and shaders load late | Worked on (R70 to R72, R89), motion's area | R89's quiet drawing is described for floors; I found no word that it covers the yard and the car [UNCLEAR] | Real join, phone |
+
+**My branch, piece by piece**
+| Piece | Verdict |
+|---|---|
+| `ArrivalDrive` in this branch | No longer fits. Main has all of it plus Ryan's changes. On a merge keep main's file |
+| Larger skip plate for phones | No longer fits: taken out by Ryan's order (e018be2). Do not put it back |
+| Glow on 91 lamp glasses (v2019) | [UNCLEAR] R91 built new street lamps. Count first: `lamp_glass.py check` must say 33 street and 58 flood |
+| Flicker of the flood pole at x -14, z -70 | Not checked, needs Play |
+| `car4`: round bumper corners, clean paint edge | Still needed, still fits by the code, not installed |
+
+**Does `car4` still fit?** By the code, yes.
+- The opening lines now wait for the car's `PrimaryPart`. That is `CarRoot`, which the swap does not touch.
+- `OutlineWhole` sits on the model, the swap changes parts inside it. The light patches on the road are Beams on the light rig, not parts.
+- `apply_lamps.py` cannot run as it is: it needs `ServerStorage.BackupR65`, which R72 most likely removed (it is not among the folders listed as left), and it does not change the body paint yet. Make a new `BackupR107` first.
+- The body picture 119692185702558 is listed in `FloorTextureManifest` and `SurfaceTones`. A new picture means: run `ArtTools.WarmHolders.Build()` and `BuildTones()` in Studio, then pull both files. Never push git over them.
+- My old copies in `BackupR65` (car of v1998, parked cars, 91 lamp glasses) are then gone from the place too. Undo for the lamps needs no copy: empty `EmissiveMaskContent`.
+
+**First steps, only after the lead's word**
+1. One look in Studio, read only: car parts, `PrimaryPart`, `OutlineWhole`, black glass, lamp count, which backups are left.
+2. Play the start twice, graphics levels 10 and 21: fade of the skip button, length of the black after a skip, light in the car when it stops, outline of the car.
+3. Then `car4` on all five cars, pictures from the saved place.
+
+**Owner question:** still no answer in the repo. In practice Ryan's side has changed `ArrivalDrive` three times and the car once since 25 December. No save from me before an owner says so.
+
+**Could not check:** everything that lives only in Studio (car model, lamps, skip button layout), the length of the black, a real join, phone, controller, two players, the published game.
+
+## OLD, was running on, 25 December, from 11:22 AM (drive holds the Studio turn): the lead's last order
 1. No flicker test, no search for the exact level. Write the flicker into `tasks/Note_for_Ryans_agent_2026-12-24.md` on main: level 10, left flood pole nearest the lift hall (x -14, z -70), light gone .17 s when `LightingTiersController` gives it its shadow, seen once (picture `saved/level10_walk/look7.jpg`, 35.76 to 36.02 s).
 2. Six torch pictures of chrome and trim at 3 studs: `cams.py OUT parked tools/studio/r65/stills_close.json` in a playtest after both drives. Send them to the lead, decide nothing. `bar.py` was never run on the car (say so).
 3. Lamp glass glows by itself, warm, colour of its own light (255,168,88), no white disc at level 10. No extra light, no script. ONE lamp first (`StreetLamp_R12` at -7.4, z -270), pictures at 21 and 10 from the ground at 15 and 40 studs; if right, all 21 street lamps of that kind, backup in `ServerStorage.BackupR65`, save. Flood poles (58 lenses, same paint 98170229548371) only if they have the same fault.
