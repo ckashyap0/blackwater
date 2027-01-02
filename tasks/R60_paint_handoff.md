@@ -1,5 +1,49 @@
 # R60: painting batches 3 and 4, where it stands (24 December, 5:05 PM)
 
+## Catch-up, 1 January 2027, evening: our models against today's Floor 3
+Read from `origin/main` and from disk. Nothing played, no Studio, nothing uploaded or merged. "Studio" in the last column: only the place can answer it. The plans further down are older than this section.
+
+**Short answer:** two of our sets still have a place and a job: **filter stand A** and the **comparator with its cabinet**. Ryan's side replaced or dropped the job of the rest. Install nothing with the old placing scripts.
+
+| Ours | Today | Verdict | Proof | Studio |
+|---|---|---|---|---|
+| Filter stand A, wheel, scale (x6) | Same six spots, same job: one hold shuts a filter, filter 4 takes four | **Still fits** | `BedStand1-6` and `F4Wheel` in `Level3Floor`; no stand or wheel in `F3RedoTable` or the later notes | Old stands still there? Anything now within 2 studs of them? |
+| Comparator, recorder, cabinet | `RUN SAMPLES` still works at one machine in the lab, after the `Scope` window | **Still fits** | Ref `Analyser`; "Not touched: F3Analyser" (25 Dec models note) | Room beside the new lab bench, and with the lab hunt's path |
+| Tap board, taps, trough, word plates | New sinks with tap and bottles, and a window where you turn the bottle | **Replaced, drop** | R69: `BW5_SampleStation`, `Level3Windows` Jar1 to Jar3 | |
+| Sample bottles | The bottle is a picture in that window now | **Drop** | R69, R81 (`JarShape`) | |
+| Gauge case, two paints | Gauges are off the floor. A check fails if `GaugeDosing`, `GaugeF4` or `GaugeBreaker1` comes back | **Drop** | R66; `Level3Checks` line 44 | |
+| Breaker handle | The breaker cabinets were remodelled. At our old height the plate would lie over the louvres and across the gap between two doors, and the cabinet has a switch of its own | **No longer fits as placed**; advice: drop | `MCCRow` in `art/ryan_f3kit/props_v.py` | Exact door position |
+| Wash tables (x5) and the wash job | Filters are shut in the order on the board, with simpler lines on Ryan's order | **No longer fits**; keep the files, owners could still choose it | R69, R78; `_WrongBed`, `_BoardStep`. Our `FilterWash` is not on main | |
+| Lamp panel, and its sharpness fix (214 of 256) | The order board does this job and the players must read it | **Drop, no repair bake** | `BedBoard`, `BedOrder` | |
+| Black water, try 4 | Films over valve, wheel and hatch are off; only two hall films are left, as scenery in the blackout. The flood at the end is off: "that will come, just not now" | **Keep the files, do not install now** | `Light.Films=false`, `ShiftChange.On=false` | Is `BackupR60.D4_Kit` gone? |
+| Batch 5: header console, key cabinet (D2) | New hand pump; the key board was remodelled | **Done by Ryan's side** | R75 `HeaderPumpSet`; `F3KeyHook` in `F3RedoTable` | |
+| Batch 5: bypass chamber (D1) | Wheel and stand turned to a new window at z -156.5, where Marty comes. Our great main was planned at z -155, in front of it | **No longer fits**, drop or plan anew | R86 `ChamberView`, `F3Slow` line 208 | |
+| Batch 5: last water (D3) | Flood off | **On hold with Ryan** | as above | |
+| E3: fan and starter | New fan, starter box | **Done by Ryan's side** | R75 `R75_FanPumpKit` | |
+
+### On disk (this PC)
+- **Black water kit: complete.** `Downloads/BlackWaterModels/BW3/f3_black_water` (model, 7 pictures, list). `upmap.json` still holds the seven Roblox asset numbers from December; not checked that they still load. It can be built again with `install_film.py kit` after inserting the package, and needs a new `BackupR60` folder first.
+- **Painted kits: all eight complete**, `BW3/f3_paint_*`, every listed picture is there. Never uploaded. Bake scripts are on this branch.
+- The grey kits and the old originals lay only in `ServerStorage.BackupR60`. R72 took the old backups out; copies are on Ryan's PC and in place version v2106. Rough models for the grey kits are still in `BW3/f3_work_at_hand_rough2` and `f3_wash_rough2`.
+
+### Found on the way: main misses a script
+`BlackWaterController` (line 29) and `Level3Checks` (lines 490, 544) on main load `Shared.Utilities.BlackWaterFilm`, and **that file is not on main**, only on this branch. It came over from Studio with R74 without its module. The place should have it, because their checks pass there. A place built from git alone would not start that controller. Fix: bring `BlackWaterFilm.luau` and its `.meta.json` to main, after comparing with Studio's copy.
+
+### Our placing scripts are out of date
+- `stations.luau` and `wash.luau` stop at once: they need `BackupR60`. After that they look for `07_StepGauges`, which R66 removed, and for the old tap signs.
+- `stations.luau` would also swap the whole `04_Interactables` folder and delete targets in it. That folder now holds `HeaderPumpSet` and the new order of things. Do not repair it: write a small new one that touches the six stands and the comparator only.
+- A dry merge with main conflicts in four files: `Config/Level3`, `Level3Checks`, `Level3Floor`, `FiltrationController`. Advice: never merge this branch whole. Take the kits' scripts, the stand, the comparator and `BlackWaterFilm`.
+
+### What I would do first, after the lead's word and Ryan's side's yes (Floor 3 is theirs)
+1. `BlackWaterFilm.luau` to main (small, no Studio change).
+2. One read-only look in Studio at the last column above.
+3. Critic try 3 for stand A and the comparator only, not for all eight.
+4. Upload those two, a new placing script, one look in Play: does the dark green read at 8 studs, does the wheel turn, does the outline follow the new shape. The stand's moving pointer needs a few client lines; without them it stands still.
+5. `ArtTools.WarmHolders.Build()` afterwards, or the new surfaces load late.
+
+### Could not check
+Everything in the "Studio" column; where the hiding tables in the filter aisles and by the breakers stand (R75, positions are not in git); whether the December uploads still load; the work lamp that may shine through the floor at (-31,-286,-87), still open from arrival.
+
 ## State 25 Dec, 12:55 PM: the one bake is done, STOPPED until Monday 28 December, 4 PM
 - All eight kits baked and photographed. Sheet: `tasks/R63_bar/batch34_painted_last.jpg`. Nothing in Studio, nothing uploaded.
 - bar.py: stand 75, gauge 25, handle 30, bottles 32 checks, 0 failed. Seven lines fail elsewhere:
