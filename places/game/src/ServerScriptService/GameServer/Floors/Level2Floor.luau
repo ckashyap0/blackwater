@@ -24,6 +24,7 @@ local PushBack = require(script.Parent.PushBack)
 local StepHold = require(script.Parent.StepHold)
 local MartyF2 = require(script.Parent.MartyF2)
 local Cues = require(script.Parent.F2Cues)
+local Hand = require(script.Parent.HandProp)
 local Water = require(Shared.Utilities.ClearwellWater)
 local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
@@ -31,6 +32,10 @@ local RunService = game:GetService("RunService")
 local STAGES = Config.Stages
 local Floor = {}
 Floor.__index = Floor
+-- (R107) the crawl ducts work exactly as on Floors 5, 4 and 3: same covers, same climb. He cannot follow you into one (Floors.MartyF2)
+local Level5Floor = require(script.Parent.Level5Floor)
+Floor._PrepareVents = Level5Floor._PrepareVents
+Floor._DropCover = Level5Floor._DropCover
 local function Ref(root, name)
 	return Refs.Find(root, name)
 end
@@ -445,7 +450,13 @@ function Floor:Prepare(context)
 	})
 	self:_Gate(true)
 	self._marty = MartyF2.new(self, m, context, self._rng)
-	self._cuePlan = Cues.Plan(self._rng)
+	-- (R108: where the timeline looks, F2Cues)
+	self._outletPart = { A = Refs.Get(m, "OutletA"), B = Refs.Get(m, "OutletB") }
+	self._crackSpot = {}
+	for i = 1, 3 do
+		self._crackSpot[i] = Refs.Get(m, "Crack" .. i).Position - self.Off
+	end
+	m:SetAttribute("ThirdPump", self._order[3])
 	self.Lamped = {} -- pillars with something bolted to them: he does not climb those
 	for _, d in m:GetDescendants() do
 		if d:IsA("Model") and (d.Name:find("^Lamp_Hall") or d.Name == "LampSwitch" or d.Name == "Crack" or d.Name == "DepthGauge" or d.Name:find("^Lamp_Night") or d.Name == "CJacket" or d.Name == "SignWheel") then
@@ -492,8 +503,9 @@ function Floor:Prepare(context)
 
 	job("BW2Intercom", "Intercom", "ANSWER", { holdDuration = H.Answer }, "Arrival", nil, function()
 		m:SetAttribute("AnsweredAt", self:_Now())
-		self:_Say("C1", 0.4)
-		self:_Say("C2", 7.4)
+		-- (R108: the ringing stops. Nothing but drops. Then the hand on the glass, and only then the voice)
+		self:_Say("C1", 3.4)
+		self:_Say("C2", 10.4)
 		self:_Next()
 		return true, "Answered"
 	end)
@@ -551,9 +563,9 @@ function Floor:Prepare(context)
 			label = function(j)
 				return labels[math.min(j.step + 1, #labels)]
 			end,
-			step = function(j)
+			step = function(j, player)
 				if step then
-					step(j.step, j)
+					step(j.step, j, player)
 				end
 			end,
 			done = done,
@@ -596,8 +608,8 @@ function Floor:Prepare(context)
 			m:SetAttribute("Hall" .. i .. "At", self:_Now())
 			m:SetAttribute("Pillars", self._pillarCount)
 			self:_Swing("PillarLever" .. i, 0, -90, 0.2)
-			if self._pillarCount == 2 or self._pillarCount == 4 then
-				self._marty:WantHunt()
+			if self._pillarCount == 4 then
+				self._marty:WantHunt("Roof")
 			end
 			if self._pillarCount >= 4 then
 				self:_Next()
@@ -620,8 +632,9 @@ function Floor:Prepare(context)
 			label = function(j)
 				return j.step == 0 and "FIT CLAMP" or "TIGHTEN"
 			end,
-			step = function(j)
+			step = function(j, player)
 				if j.step == 1 then
+					Hand.Use(player, "Clamp")
 					self._clampsHeld -= 1
 					self:_Shown("Clamp" .. i, true)
 				end
@@ -642,7 +655,7 @@ function Floor:Prepare(context)
 		})
 		self._steps[id] = sh
 		job(id, "Crack" .. i, "FIT CLAMP", { holdDuration = H.Clamp }, "Cracks", function(player)
-			if self._cracks[i] or sh.step == 0 and self._clampsHeld < 1 then
+			if self._cracks[i] or sh.step == 0 and self._clampsHeld < 1 or self._crackNow == i and self._crackUntil and os.clock() < self._crackUntil then
 				return false, "Unavailable"
 			end
 			return sh:Can(player)
@@ -652,7 +665,8 @@ function Floor:Prepare(context)
 		sh:Refresh()
 		job("BW2Clamp" .. i, "ClampTake" .. i, "TAKE CLAMP", { holdDuration = H.Take }, "Cracks", function()
 			return not self._clampOff[i] and self:_MayTake(), "Unavailable"
-		end, function()
+		end, function(player)
+			Hand.Give(player, "Clamp")
 			self._clampOff[i] = true
 			self._clampsHeld += 1
 			self:_Shown("ClampSpare" .. i, false)
@@ -664,7 +678,8 @@ function Floor:Prepare(context)
 	-- and something gets its hands under 3 and throws it up again, once
 	job("BW2Wheel", "WheelSpare", "TAKE WHEEL", { holdDuration = H.Take }, "Breakers", function()
 		return not self._wheel, "Unavailable"
-	end, function()
+	end, function(player)
+		Hand.Give(player, "GateWheel")
 		self._wheel = true
 		self:_Shown("WheelLoose", false)
 		self:_Publish()
@@ -677,8 +692,9 @@ function Floor:Prepare(context)
 				return false, "Unavailable"
 			end
 			return true
-		end, function(n, j)
+		end, function(n, j, player)
 			if i == 2 and n == 1 then
+				Hand.Use(player, "GateWheel")
 				self:_Shown("WheelFitted", true)
 			end
 			if i == 3 and n == 3 and not self._tripUntil then
@@ -702,9 +718,6 @@ function Floor:Prepare(context)
 			self._breakerCount += 1
 			self:_Sluice(i, 1, 0.5)
 			m:SetAttribute("Breaker" .. i .. "At", self:_Now())
-			if self._breakerCount == 2 then
-				self._marty:WantHunt()
-			end
 			if self._breakerCount >= 3 then
 				self:_Next()
 			else
@@ -762,7 +775,8 @@ function Floor:Prepare(context)
 	end
 	job("BW2Bottles", "BottleTake", "TAKE BOTTLES", { holdDuration = H.Take }, "Samples", function()
 		return not self._bottles, "Unavailable"
-	end, function()
+	end, function(player)
+		Hand.Give(player, "BottleSet")
 		self._bottles = true
 		self:_Shown("BottleSet", false)
 		self:_Publish()
@@ -771,14 +785,19 @@ function Floor:Prepare(context)
 	for i = 1, 3 do
 		stepped("BW2Sample" .. i, "Sample" .. i, { "FILL BOTTLE", "TAKE SAMPLE" }, H.Sample * 0.6, "Samples", function()
 			return self._bottles and not self._samples[i], "Unavailable"
-		end, function(n)
+		end, function(n, _, player)
+			-- (R108) the bottle goes under the tap: it leaves your hand. Full, it comes up again
 			self:_Shown("SampleBottles" .. i, n == 1)
-		end, function()
+			if n == 1 then
+				Hand.Clear(player)
+			end
+		end, function(_, player)
+			Hand.Give(player, "SampleBottle")
 			self._samples[i] = true
 			self._sampleCount += 1
 			m:SetAttribute("Sample" .. i .. "At", self:_Now())
 			if self._sampleCount == 2 then
-				self._marty:WantHunt()
+				self._marty:WantHunt("Flood")
 			end
 			self:_Publish()
 			return true, "Done"
@@ -788,6 +807,7 @@ function Floor:Prepare(context)
 		return self._sampleCount >= Config.Samples, "Unavailable"
 	end, function(n)
 		if n == 1 then
+			Hand.ClearAll() -- (into the bench)
 			self:_Shown("TesterVials", true)
 		end
 	end, function()
@@ -904,6 +924,10 @@ function Floor:Prepare(context)
 		sh:_Spin()
 		sh:Refresh()
 	end
+	local okV, errV = pcall(self._PrepareVents, self, context)
+	if not okV then
+		warn("[ElevatorHorror] Level 2 vents unavailable: " .. tostring(errV))
+	end
 	self._scope:Add(RunService.Heartbeat:Connect(function(dt)
 		local ok, err = pcall(self._Step, self, dt)
 		if not ok and not self._warned then
@@ -920,6 +944,7 @@ function Floor:_Step(dt)
 	end
 	if self._state == "Completed" then
 		self:_Finale(os.clock())
+		self:_RackStep(os.clock())
 		self._marty:Step(dt)
 		self:_FloodStep(dt)
 		return
@@ -958,6 +983,8 @@ function Floor:_Step(dt)
 	end
 	self._marty:Step(dt)
 	Cues.Step(self)
+	self:_CrackStep()
+	self:_RackStep(t)
 	if self._gateAt and t >= self._gateAt then
 		self._gateAt = nil
 		self._gateFree = true -- (the water is off the stairs: the bolt can be drawn)
@@ -1052,6 +1079,55 @@ function Floor:_Finale(t)
 	end
 end
 -- wading, breath and drowning. The same water every client draws (Utilities.ClearwellWater)
+-- (R108) the hand in the split pillar waits for you to come up to it: three seconds at most
+function Floor:_CrackStep()
+	local i, at = self._crackNow, self.Model:GetAttribute("F2ScareAt")
+	if not i or self._crackDone or self.Model:GetAttribute("F2Scare") ~= "Crack" then
+		return
+	end
+	local close = self:_Now() - at > 3.2
+	for _, p in self:_Crew() do
+		local d = rootOf(p).Position - self.Off - self._crackSpot[i]
+		close = close or self:_Now() - at > 0.9 and Vector3.new(d.X, 0, d.Z).Magnitude < 6
+	end
+	if close then
+		self._crackDone, self._crackUntil = true, os.clock() + 1.3
+		self.Model:SetAttribute("F2CrackAt", self:_Now())
+	end
+end
+-- (R108) the last run: the pipe rack comes off the corridor's ceiling in front of you. It takes the left half; the right half stays open
+function Floor:_RackStep(t)
+	if self._stage ~= "Lift" or self._rackDone then
+		return
+	end
+	local solid = Ref(self.Model, "RackSolid")
+	if not solid then
+		self._rackDone = true
+		return
+	end
+	if not self._rackAt then
+		self._rackFrom = self._rackFrom or t
+		local go = t - self._rackFrom > 1.6
+		for _, p in self:_Crew() do
+			local z = rootOf(p).Position.Z - self.Off.Z
+			go = go or z > -51 and z < -30
+		end
+		if go then
+			self._rackAt = t
+			self:_Shown("FallenRack", true)
+			self.Model:SetAttribute("RackAt", self:_Now())
+		end
+	elseif t - self._rackAt > 0.55 then
+		for _, p in self:_Crew() do -- (never round somebody)
+			local q = solid.CFrame:PointToObjectSpace(rootOf(p).Position)
+			if math.abs(q.X) < 3.6 and math.abs(q.Z) < 4.8 then
+				return
+			end
+		end
+		solid.CanCollide = true
+		self._rackDone = true
+	end
+end
 function Floor:_FloodStep(dt)
 	local folder, X, t = Ref(self.Model, "Clearwell"), Config.Flood, os.clock()
 	local server = self:_Now()
@@ -1160,6 +1236,7 @@ function Floor:Stop()
 			pcall(self._context.SetSpeedModifier, p, "L2Flood", nil)
 		end
 	end
+	Hand.ClearAll()
 	self.Model:SetAttribute("TaskActive", false)
 	self._scope:Destroy()
 end
@@ -1173,9 +1250,13 @@ function Floor:Debug(cmd)
 	end
 	local k, v = string.match(cmd, "^(%w+)=(%w+)$")
 	if k == "Scare" then -- (played where its cue would be, whoever is watching)
-		local at = { Ring = Vector3.new(46, 0, 0), Hop = Vector3.new(-40, 1, 0), Cork = Vector3.new(-60, 0, -148), Shadow = Vector3.new(96, 0, 0), Arches = Vector3.new(110, 1, 0), Under = Vector3.new(-100, 0, 0), Lamps = Vector3.zero, Wheel = Vector3.new(22, 0, 0), Rails = Vector3.new(84, 1, 0), Embrace = Vector3.new(-60, 0, -172), Escort = Vector3.zero, Still = Vector3.new(60, 0, -172), Above = Vector3.zero, Tug = Vector3.new(-24, 2.3, -175) }
+		local at = { Slap = Vector3.new(7.6, 36, -26.2), Rails = Vector3.new(84, 1, 0), Rain = Vector3.new(108, 0, -196), Crack = self._crackSpot[1], Shower = Vector3.new(158.5, 0, -153.1), Glass = Vector3.new(96, 0, -184), Above = Vector3.zero, Tug = Vector3.new(-24, 2.3, -175), Shot = Vector3.new(84, 0, -196), Stair = Vector3.new(-142, 0, -73), Mirror = Vector3.new(22, 0, 0) }
 		self._marty.scareUntil, self._marty.quietUntil = 0, 0
-		return tostring(self._marty:Scare(v, at[v], v == "Still" and 26 or v == "Embrace" and 15 or v == "Escort" and 12 or 6, Players:GetPlayers()[1].UserId))
+		if v == "Crack" then
+			self._crackNow, self._crackDone = 1, nil
+		end
+		local p = Players:GetPlayers()[1]
+		return tostring(self._marty:Scare(v, at[v], 9, p.UserId, true, rootOf(p).Position - self.Off))
 	elseif k == "Do" and self._jobs[v] then
 		local p = Players:GetPlayers()[1]
 		local sh = self._steps[v]
@@ -1209,11 +1290,16 @@ function Floor:Debug(cmd)
 		local p = Players:GetPlayers()[1]
 		self._marty:Kill(p)
 		return "Kill"
-	elseif cmd == "Hunt" then
+	elseif cmd == "Pin" then -- (R107: he lands on you, from in front)
+		local p = Players:GetPlayers()[1]
+		local r = rootOf(p)
+		self._marty:Pin(p, r.Position + r.CFrame.LookVector * 9)
+		return "Pin"
+	elseif cmd == "Hunt" or cmd == "HuntRoof" or cmd == "HuntFlood" then
 		self._marty.below, self._marty.huntAfter, self._marty.quietUntil, self._marty.scareUntil = 99, 0, 0, 0
 		self._marty.hunts = 0
-		self._marty:StartHunt()
-		return "Hunt"
+		self._marty:StartHunt(cmd == "HuntRoof" and "Roof" or cmd == "HuntFlood" and "Flood" or nil)
+		return cmd
 	elseif cmd == "State" then
 		return string.format("state=%s stage=%s pillars=%d pumps=%d leak=%d level=%.1f marty=%s at %s below=%.0f hunts=%d wants=%d scare=%s", self._state, self._stage, self._pillarCount, self._pumps, self._leak, self._flood:Level(), self._marty.mode, tostring(self._marty.pos), self._marty.below, self._marty.hunts, self._marty.wants, tostring(self.Model:GetAttribute("F2Scare")))
 	end

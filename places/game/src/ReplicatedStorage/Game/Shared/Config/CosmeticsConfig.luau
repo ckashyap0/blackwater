@@ -47,11 +47,11 @@ local T={
 	Flashlight={
 		-- everyone's starting flashlight: the rusty one (it used to be sold in the shop as "Rustbelt")
 		{Id="Default",Name="Rustbelt",Label="RUSTBELT",Color="#C0683A",Model="SkinRustbelt"},
-		{Id="Standard",Name="Standard Issue",Label="STANDARD ISSUE",Color="#6E747C",Model="SkinStandard",Price=400},
+		{Id="Standard",Name="Standard Issue",Label="STANDARD ISSUE",Color="#6E747C",Model="SkinStandard",Price=250},
 		{Id="Phantom",Name="Phantom Flashlight",Label="PHANTOM FLASHLIGHT",Color="#B36BFF",Model="PhantomFlashlight",Hint="Hidden somewhere behind the SECRET door"},
 		{Id="VIP",Name="VIP Flashlight",Label="VIP FLASHLIGHT",Color="#E2B651",Model="VIPFlashlight",Pass="VIP",Hint="Comes with the VIP gamepass"},
-		{Id="Gunmetal",Name="Gunmetal",Label="GUNMETAL",Color="#9AA3AE",Model="SkinGunmetal",Price=500},
-		{Id="Hazard",Name="Hazard",Label="HAZARD",Color="#F0C020",Model="SkinHazard",Price=600},
+		{Id="Gunmetal",Name="Gunmetal",Label="GUNMETAL",Color="#9AA3AE",Model="SkinGunmetal",Price=400},
+		{Id="Hazard",Name="Hazard",Label="HAZARD",Color="#F0C020",Model="SkinHazard",Price=500},
 		{Id="Lantern",Name="Lantern Brass",Label="LANTERN BRASS",Color="#C8964A",Model="SkinLantern",Price=650},
 		{Id="Bone",Name="Bone",Label="BONE",Color="#E2D8BE",Model="SkinBone",Price=750},
 		{Id="Bloodline",Name="Bloodline",Label="BLOODLINE",Color="#D2283A",Model="SkinBloodline",Price=900},
@@ -100,8 +100,8 @@ local T={
 		{Id="Default",Name="Warm White",Label="WARM WHITE",Beam={237,231,196},Bounce={169,177,145}},
 		{Id="Phantom",Name="Phantom Purple",Label="PHANTOM PURPLE",Color="#B36BFF",Beam={168,84,255},Bounce={132,86,200},Hint="Comes with the Phantom Flashlight"},
 		{Id="VIP",Name="VIP Emerald",Label="VIP EMERALD",Color="#46D26E",Beam={110,235,150},Bounce={90,170,115},Pass="VIP",Hint="Comes with the VIP gamepass"},
-		{Id="Amber",Name="Amber Alert",Label="AMBER ALERT",Color="#FFB03C",Beam={255,176,60},Bounce={180,130,70},Price=200},
-		{Id="Sodium",Name="Sodium Lamp",Label="SODIUM LAMP",Color="#FF872D",Beam={255,135,45},Bounce={170,100,50},Price=250},
+		{Id="Amber",Name="Amber Alert",Label="AMBER ALERT",Color="#FFB03C",Beam={255,176,60},Bounce={180,130,70},Price=150},
+		{Id="Sodium",Name="Sodium Lamp",Label="SODIUM LAMP",Color="#FF872D",Beam={255,135,45},Bounce={170,100,50},Price=200},
 		{Id="Crimson",Name="Crimson",Label="CRIMSON",Color="#DC2828",Beam={220,40,40},Bounce={150,50,50},Price=300},
 		{Id="Glacier",Name="Glacier",Label="GLACIER",Color="#A0D7FF",Beam={160,215,255},Bounce={110,150,180},Price=300},
 		{Id="Toxic",Name="Toxic",Label="TOXIC",Color="#A0FF46",Beam={160,255,70},Bounce={110,170,70},Price=350},
@@ -138,6 +138,13 @@ local T={
 		{Id="BlueBlaze",Name="Blue Blaze",Label="BLUE BLAZE",Color="#3CA0FF",Beam={60,160,255},Bounce={40,100,170},Flicker={170,235,255},Box="Flame",Rarity="LEGENDARY",Value=1600,Hint="Only in the FLAME CASE - an animated flame light"},
 		{Id="Beacon",Name="Hazard Beacon",Label="HAZARD BEACON",Color="#FFB000",Beam={255,176,0},Bounce={170,118,0},Pulse={255,90,0},Box="Hazard",Rarity="COMMON",Value=150,Hint="Only in the HAZARD KIT"},
 		{Id="Frostlight",Name="Frostlight",Label="FROSTLIGHT",Color="#AEE8FF",Beam={174,232,255},Bounce={116,155,170},Pulse={255,255,255},Box="Freeze",Rarity="RARE",Value=450,Hint="Only in the DEEP FREEZE CASE"},
+		-- (R95) the last DAILY REWARD (Config.DailyConfig, day 30); never sold
+		{Id="NightShift",Name="Night Shift",Label="NIGHT SHIFT",Color="#FFAA5A",Beam={255,170,90},Bounce={170,115,62},Pulse={90,150,255},Rarity="LEGENDARY",Hint="Day 30 of the DAILY REWARDS"},
+		{Id="Undertow",Name="Undertow",Label="UNDERTOW",Color="#1496A0",Beam={20,150,160},Bounce={14,100,107},Pulse={120,70,220},Rarity="LEGENDARY",Hint="A last-day DAILY REWARD"},
+		{Id="FirstLight",Name="First Light",Label="FIRST LIGHT",Color="#FF8CAA",Beam={255,140,170},Bounce={170,93,113},Pulse={255,215,120},Rarity="LEGENDARY",Hint="A last-day DAILY REWARD"},
+		{Id="SwampGas",Name="Swamp Gas",Label="SWAMP GAS",Color="#78DC5A",Beam={120,220,90},Bounce={80,147,60},Pulse={30,170,160},Rarity="LEGENDARY",Hint="A last-day DAILY REWARD"},
+		{Id="Brownout",Name="Brownout",Label="BROWNOUT",Color="#C87828",Beam={200,120,40},Bounce={133,80,27},Pulse={190,30,40},Rarity="LEGENDARY",Hint="A last-day DAILY REWARD"},
+		{Id="Static",Name="Static",Label="STATIC",Color="#EBF0FF",Beam={235,240,255},Bounce={157,160,170},Pulse={110,130,170},Rarity="LEGENDARY",Hint="A last-day DAILY REWARD"},
 	},
 	-- secret-room pickups: model name -> what taking it unlocks
 	Collectibles={

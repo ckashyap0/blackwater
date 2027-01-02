@@ -94,8 +94,7 @@ function Controller:_JobScope(w,body)
  local val={ref[1],ref[2]}
  while val[1]==ref[1] do val[1]=math.random(1,9) end
  while val[2]==ref[2] do val[2]=math.random(1,9) end
- local stamp,tag=scr.Stamp,scr.Tag
- stamp.Text='SAMPLE';stamp.TextColor3=PHOS;tag.Text='REF 4 MAR 74';tag.TextColor3=MUTED
+ -- (R110, Ryan: 'much less text') two traces on a screen: the dim one is the old one, the bright one is yours. No labels on it
  local matched,mirrorUntil,mirrorUsed=false,0,false
  local function pips(group,n)for k=1,9 do group.Pips['P'..k].BackgroundTransparency=k<=n and 0 or .8 end end
  local function refresh()pips(p.Freq,val[1]);pips(p.Gain,val[2]) end
@@ -110,12 +109,8 @@ function Controller:_JobScope(w,body)
   if val[1]==ref[1] and val[2]==ref[2] then
    matched=true
    self:_Sound('flip',.5,.8)
-   -- the stamp rewrites itself, letter by letter: the sample is the reference
    task.spawn(function()
-    local to='4 MAR 74'
-    for i=1,#to do if self._window~=w then return end;stamp.Text=string.sub(to,1,i)..string.rep(' ',#to-i);task.wait(.07) end
-    stamp.TextColor3=INK
-    task.wait(.5);if self._window==w then self._jw:Success(w,{val[1],val[2]}) end
+    task.wait(.9);if self._window==w then self._jw:Success(w,{val[1],val[2]}) end
    end)
   end
  end
@@ -166,14 +161,19 @@ function Controller:_JobJar(w,body,n)
  local still=self._player:GetAttribute('EHReduceMotion')==true
  local function off()local d=(want-goal)%180;return d>90 and d-180 or d end
  local function turn(d)if w.done or w.found then return end;want+=d end
+ -- (R110, Ryan: 'do the task so the bottle fills up') the water comes up in the glass first (Jar.Air is what is still empty), and the specks with it
+ local FILL,air=2.4,p:FindFirstChild('Air')
+ local level=0
  self:_Stream(w,n)
  JobWindow.Dragger(w,p,function(d)turn(d.X*.32) end)
  repeater(w,p.Left,function()turn(-5) end);repeater(w,p.Right,function()turn(5) end)
  local t0=os.clock()
  w.scope:Add(RunService.RenderStepped:Connect(function(dt)
   local t=os.clock()-t0
+  level=math.clamp(t/FILL,0,1);level=level*level*(3-2*level)
+  if air then air.Size=UDim2.fromScale(air.Size.X.Scale,.8*(1-level)+.06+.006*math.sin(t*5)*(1-level)) end
   if not w.found then
-   if math.abs(off())<FAR then near+=dt else near=0 end
+   if level>=1 and math.abs(off())<FAR then near+=dt else near=0 end
    if near>HOLD then
     w.found=true;want-=off();self:_Sound('flip',.35,.7)
     -- it holds still just long enough to see what it is
@@ -195,7 +195,8 @@ function Controller:_JobJar(w,body,n)
    local bob=calm*.012
    dot.Position=UDim2.fromScale(.5+(x+math.sin(t*.7+i*2.4)*bob)*SPAN.X,.52-(q.Y+math.cos(t*.6+i*1.7)*bob)*SPAN.Y)
    local r=5+1.6*depth;dot.Size=UDim2.fromOffset(r,r)
-   dot.BackgroundTransparency=w.found and .04 or .28-.18*depth
+   local under=math.clamp((dot.Position.Y.Scale-(.8*(1-level)+.06))*12,0,1)
+   dot.BackgroundTransparency=1-(1-(w.found and .04 or .28-.18*depth))*under
   end
  end))
 end
@@ -205,6 +206,50 @@ function Controller:_Open(id)
  local jar=string.match(id,'^Jar(%d)$')
  local build=self['_Job'..(jar and 'Jar' or id)];if not build then return end
  self._jw:Open(id,{build=function(w,body)return build(self,w,body,tonumber(jar)) end,first=FIRST[jar and 'Jar' or id]})
+end
+-- (R110) the glasses and the chute, on this screen: the glass in a sink goes when somebody takes it, a bottle put in the chute goes down it and
+-- turns up behind the window of the machine; and a tap says FILL BOTTLE to the one who has a glass
+function Controller:_Samples()
+ local f=self:_Floor()
+ if f~=self._sf then self._sf=f;self._sm=nil end
+ if not f then return end
+ local s=self._sm
+ if not s then
+  s={glass={},taps={},inn={},n=0};self._sm=s
+  for i=1,2 do s.taps[i]=f:FindFirstChild('SampleTap'..i,true);local sink=f:FindFirstChild('SampleSink'..i,true);s.glass[i]=sink and sink:FindFirstChild('SampleGlass');s.inn[i]=f:FindFirstChild('ChuteBottle'..i,true) end
+  local c=f:FindFirstChild('SampleChute',true);s.mouth=c and c:FindFirstChild('Mouth');s.at=f:GetAttribute('ChuteAt');s.n=f:GetAttribute('ChuteN') or 0
+  s.shown=0;if not (s.taps[1] and s.inn[2] and s.mouth) then self._sm=nil;return end -- (still arriving)
+ end
+ local function see(m,on)for _,p in m:GetChildren() do if p:IsA('BasePart') then p.Transparency=on and (p:GetAttribute('T') or 0) or 1 end end end
+ local mine=self._player:GetAttribute('EHSample')
+ local label=mine=='Empty' and 'FILL BOTTLE' or mine=='Full' and 'HANDS FULL' or 'TAKE BOTTLE'
+ for i=1,2 do
+  local t=s.taps[i];if t and t:GetAttribute('EHInteractionLabel')~=label then t:SetAttribute('EHInteractionLabel',label) end
+  local g=s.glass[i]
+  local gone=f:GetAttribute('Glass'..i..'At')~=nil
+  if g and gone and not s['gone'..i] then s['gone'..i]=true;for _,p in g:GetChildren() do if p:IsA('BasePart') then p.Transparency=1 end end end
+ end
+ local n,at=f:GetAttribute('ChuteN') or 0,f:GetAttribute('ChuteAt')
+ if at~=s.at then
+  s.at=at;s.fall=n
+  task.spawn(function()
+   local src=game.ReplicatedStorage.HandProps:FindFirstChild('SampleGlassFull');if not src then return end
+   local b=src:Clone();b:ScaleTo(.9);b.Name='ChuteFall';b.Parent=workspace
+   local p0=s.mouth.WorldPosition
+   local function snd(key,v,sp,late)task.delay(late,function()local a=Instance.new('Attachment');a.WorldPosition=p0-Vector3.new(0,1,0);a.Parent=workspace.Terrain;local x=Instance.new('Sound');x.SoundId=SND[key];x.Volume=v;x.PlaybackSpeed=sp;x.RollOffMaxDistance=45;x.Parent=a;x:Play();game:GetService('Debris'):AddItem(a,5) end) end
+   snd('glass',.5,1.25,.28);snd('glass',.35,.8,.62);snd('flip',.4,.7,.95)
+   local t0=os.clock()
+   while os.clock()-t0<.55 and b.Parent do
+    local u=(os.clock()-t0)/.55
+    b:PivotTo(CFrame.new(p0+Vector3.new(0,1-2.3*u*u,0))*CFrame.Angles(0,u*1.4,math.rad(5*math.sin(u*9))))
+    for _,q in b:GetChildren() do if q:IsA('BasePart') and q.Position.Y<p0.Y-.02 then q.Transparency=1 end end -- (the pipe is round it)
+    RunService.RenderStepped:Wait()
+   end
+   b:Destroy();task.wait(.45);s.fall=nil
+  end)
+ end
+ local show=s.fall and s.fall-1 or n
+ for i=1,2 do local on=i<=show;if s['in'..i]~=on and s.inn[i] then s['in'..i]=on;see(s.inn[i],on) end end
 end
 function Controller:Start()
  task.spawn(function()
@@ -223,6 +268,7 @@ function Controller:Start()
  self._scope:Add(function()CAS:UnbindAction('BlackwaterL3Task')end)
  -- leaving the floor (death, results, the lift) closes any open window
  self._scope:Add(RunService.Heartbeat:Connect(function()
+  if os.clock()>(self._sAt or 0) then self._sAt=os.clock()+.1;local ok,e=pcall(self._Samples,self);if not ok and not self._sWarn then self._sWarn=true;warn('[ElevatorHorror] F3 samples: '..tostring(e)) end end
   if self._window and self._input:GetContext()~='ActiveFloor' then self._jw:Close(true) end
  end))
 end

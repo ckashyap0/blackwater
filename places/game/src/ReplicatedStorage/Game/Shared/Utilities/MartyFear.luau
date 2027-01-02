@@ -242,7 +242,10 @@ function Fear.Ear(pool,side,opts)
 	return s
 end
 function Fear.FadeOut(s,t)
-	task.spawn(function() local v=s.Volume;local n=math.max(1,math.floor(t/.03));for i=1,n do if not s.Parent then return end;s.Volume=v*(1-i/n);task.wait(.03) end;if s.Parent then s:Destroy() end end)
+	-- (R111) one smooth curve all the way to nothing (it went down in steps)
+	if not s.Parent then return end
+	game:GetService('TweenService'):Create(s,TweenInfo.new(t,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{Volume=0}):Play()
+	task.delay(t+.05,function() if s.Parent then s:Destroy() end end)
 end
 
 local function gui()

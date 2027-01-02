@@ -323,10 +323,9 @@ function Controller:_ExitPath()
 		local to=ep.to+((typeof(ep.rot)=="CFrame") and ep.rot:VectorToWorldSpace(off) or off)
 		ep.target=to
 		-- leaves at the crawl's own speed (capped so the curve can never overshoot the landing)
-		local flat=Vector3.new(ep.vel.X,0,ep.vel.Z)*ep.dur
-		local reach=Vector3.new(to.X-ep.from.X,0,to.Z-ep.from.Z).Magnitude*2.95
-		if flat.Magnitude>reach then flat=flat.Magnitude>1e-3 and flat.Unit*reach or Vector3.zero end
-		ep.m0=flat
+		local delta=Vector3.new(to.X-ep.from.X,0,to.Z-ep.from.Z)
+  local flat=delta.Magnitude>.01 and delta*math.clamp(ep.vel:Dot(delta.Unit)*ep.dur/delta.Magnitude,0,2.25) or Vector3.zero
+  ep.m0=flat
 	end
 	-- toward the end the goal slides onto where the normal camera really is right now (your body as it
 	-- actually lands), so handing back control is seamless
@@ -337,11 +336,14 @@ function Controller:_ExitPath()
 	local edt=math.clamp(self._lastDt or 1/60,1/240,.1)
 	ep.live=(ep.live and (rawLive-ep.live).Magnitude<4) and ep.live:Lerp(rawLive,1-math.exp(-edt*10)) or rawLive
 	local live=ep.live
-	local w=math.clamp((u-.5)/.5,0,1);w=w*w*(3-2*w)
-	local goal=ep.target:Lerp(live,w)
+	-- Blend back only once the root is settled.
+	local goal=ep.target:Lerp(live,smoothstep((u-.84)/.16))
 	local u2,u3=u*u,u*u*u
 	local pos=ep.from*(2*u3-3*u2+1)+ep.m0*(u3-2*u2+u)+goal*(-2*u3+3*u2)
-	camera.CFrame=CFrame.new(pos)*camera.CFrame.Rotation
+	local fall=smoothstep((u-.16)/.64)
+ local cushion=.14*smoothstep((u-.68)/.13)*(1-smoothstep((u-.81)/.19))
+ pos=Vector3.new(pos.X,ep.from.Y+(goal.Y-ep.from.Y)*fall-cushion,pos.Z)
+ camera.CFrame=CFrame.new(pos)*camera.CFrame.Rotation
 end
 -- Crawling in a duct: the lens rides the body's velocity and eases onto it (so the physics-step
 -- judder between frames never shows), with a slight crawl bob that fades out when you stop.

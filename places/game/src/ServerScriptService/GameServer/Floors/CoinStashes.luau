@@ -66,10 +66,7 @@ function M.PlaceAt(model,context,coins,floorNumber,spots,count,name)
      end
     end
     if context.SetInteractionEnabled then context.SetInteractionEnabled(id,false) end
-    -- a little chink where it lay, then the pile is gone
-    local a=Instance.new('Attachment');a.WorldPosition=hit.Position;a.Parent=workspace.Terrain
-    local s=Instance.new('Sound');s.SoundId=PICKUP_SFX;s.Volume=.6;s.PlaybackSpeed=Pitch.Get(1.25);s.RollOffMinDistance=4;s.RollOffMaxDistance=40;s.Parent=a;s:Play()
-    game:GetService('Debris'):AddItem(a,3)
+    -- (R110, Ryan: 'whenever coins are grabbed, only play the coin sound') no second sound here: CoinPopController plays CoinSound
     pile:Destroy()
     return true,'Collected'
    end})

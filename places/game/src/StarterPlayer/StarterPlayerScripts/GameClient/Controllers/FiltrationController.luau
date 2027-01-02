@@ -348,6 +348,16 @@ function Controller:_Board(floor,b)
  end
 end
 function Controller:_Beds(floor,b)
+ -- (R110) the wrong filter: a flat buzz from the wheel you turned, heard by whoever is near
+ local wrong=floor:GetAttribute('WrongBedAt')
+ if wrong~=b.wrongAt then
+  if b.wrongKnown and wrong then
+   local at=Refs.Find(floor,'BedStand'..tostring(floor:GetAttribute('WrongBedRef') or 1))
+   if at then for i,sp in {.62,.5} do task.delay((i-1)*.2,function()local a=Instance.new('Attachment');a.WorldPosition=at.Position;a.Parent=workspace.Terrain;local s=Instance.new('Sound');s.SoundId='rbxassetid://9119592127';s.Volume=1.1;s.PlaybackSpeed=sp;s.RollOffMinDistance=12;s.RollOffMaxDistance=90;s.Parent=a;s:Play();game:GetService('Debris'):AddItem(a,4) end) end end
+  end
+  b.wrongAt=wrong
+ end
+ b.wrongKnown=true
  for i,w in b.bedWater do
   if floor:GetAttribute('Bed'..i..'ShutAt') and not w.sunk then w.sunk=true;TweenService:Create(w.part,TweenInfo.new(8,Enum.EasingStyle.Sine),{CFrame=w.base*CFrame.new(0,-.6,0)}):Play()
   -- (Dec 12 QA) a wrong filter opens every bed again: the water comes back up

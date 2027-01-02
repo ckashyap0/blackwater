@@ -212,7 +212,7 @@ function M.Install(X: any, H: any, K: any)
 		local function burst(n: number, tex: string, size: { number }, clear: number, life: NumberRange, speed: NumberRange, spread: number, fall: number, squash: number?, shade: number?)
 			local e = Instance.new('ParticleEmitter')
 			e.Texture = tex e.Rate = 0 e.LightInfluence = 1
-			e.Color = ColorSequence.new(Color3.fromRGB(150, 164, 158):Lerp(Color3.new(0, 0, 0), shade or 0))
+			e.Color = ColorSequence.new(Color3.fromRGB(54, 57, 47):Lerp(Color3.fromRGB(176, 184, 166), shade or 0)) -- (R110, Ryan: 'blackwater coming out instead of just normal water') shade = how much of it catches the light
 			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size[1]), NumberSequenceKeypoint.new(1, size[2]) })
 			e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, clear), NumberSequenceKeypoint.new(.55, clear + (1 - clear) * .4), NumberSequenceKeypoint.new(1, 1) })
 			e.Lifetime = life e.Speed = speed e.SpreadAngle = Vector2.new(spread, spread)
@@ -220,13 +220,26 @@ function M.Install(X: any, H: any, K: any)
 			e.EmissionDirection = Enum.NormalId.Top e.Acceleration = V(0, fall, 0) e.Parent = at
 			e:Emit(n)
 		end
-		burst(95, T.Spray, { .7, 2.9 }, .08, NumberRange.new(.7, 1.2), NumberRange.new(13, 21), 52, -40) -- the crown
-		burst(60, T.Spray, { .3, .8 }, .02, NumberRange.new(.6, 1.05), NumberRange.new(20, 30), 60, -44, 1.6) -- and what flies off the edge of it
+		-- (R110) thick, oily and dark. Sheets of it are thrown outward first, they tear into ropes, the ropes into drops; a few of them catch a lamp
+		burst(70, T.Spray, { .9, 3.2 }, 0, NumberRange.new(.7, 1.2), NumberRange.new(14, 25), 50, -44) -- the crown
+		burst(46, T.Spray, { .5, 1.3 }, 0, NumberRange.new(.7, 1.2), NumberRange.new(17, 28), 48, -46, 2.2) -- the ropes
+		burst(70, T.Spray, { .16, .34 }, 0, NumberRange.new(.7, 1.3), NumberRange.new(16, 34), 64, -48, 1.2) -- the drops off the ends of them
+		burst(26, T.Spray, { .2, .5 }, .15, NumberRange.new(.6, 1), NumberRange.new(16, 30), 56, -46, 1.8, 1) -- wet light on a few
+		-- rings, one after another, as heavy as the water is
+		for i = 0, 2 do task.delay(.1 + i * .28, function()
+			local r = Instance.new('Part') r.Name = 'F3SceneFoam' r.Anchored = true r.CanCollide = false r.CanQuery = false r.CanTouch = false r.Transparency = 1 r.CastShadow = false
+			r.Size = V(2, .05, 2) r.CFrame = CFrame.new(p + V(0, .05 + .01 * i, 0)) * CFrame.Angles(0, i * 2, 0)
+			local d = Instance.new('Decal') d.Face = Enum.NormalId.Top d.Texture = T.Foam d.Color3 = Color3.fromRGB(54, 58, 50) d.Transparency = .3 + .15 * i d.Parent = r r.Parent = workspace
+			local TS = game:GetService('TweenService')
+			TS:Create(r, TweenInfo.new(2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = V(11 + 3 * i, .05, 11 + 3 * i) }):Play()
+			TS:Create(d, TweenInfo.new(2), { Transparency = 1 }):Play()
+			game:GetService('Debris'):AddItem(r, 2.2)
+		end) end
 		local sheet = Instance.new('Part')
 		sheet.Name = 'F3SceneFoam' sheet.Anchored = true sheet.CanCollide = false sheet.CanQuery = false sheet.CanTouch = false sheet.Transparency = 1 sheet.CastShadow = false
 		sheet.Size = V(3, .05, 3) sheet.CFrame = CFrame.new(p + V(0, .04, 0)) * CFrame.Angles(0, math.random() * 6, 0)
 		local foam = Instance.new('Decal')
-		foam.Face = Enum.NormalId.Top foam.Texture = T.Foam foam.Color3 = Color3.fromRGB(150, 160, 154) foam.Transparency = .35 foam.Parent = sheet
+		foam.Face = Enum.NormalId.Top foam.Texture = T.Foam foam.Color3 = Color3.fromRGB(46, 50, 42) foam.Transparency = .1 foam.Parent = sheet
 		sheet.Parent = workspace
 		local TS = game:GetService('TweenService')
 		TS:Create(sheet, TweenInfo.new(2.6, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = V(15, .05, 15) }):Play()
@@ -234,8 +247,9 @@ function M.Install(X: any, H: any, K: any)
 		game:GetService('Debris'):AddItem(sheet, 3)
 		task.delay(.13, function()
 			if not at.Parent then return end
-			burst(80, T.Spray, { .9, 2.2 }, .04, NumberRange.new(.7, 1.2), NumberRange.new(8, 31), 7, -46) -- the column
-			burst(16, T.Mist, { 3, 9 }, .66, NumberRange.new(1.6, 2.6), NumberRange.new(2, 7), 40, -2, nil, .25)
+			burst(76, T.Spray, { .8, 2 }, 0, NumberRange.new(.7, 1.2), NumberRange.new(8, 31), 7, -46) -- the column
+			burst(10, T.Spray, { .3, .6 }, .2, NumberRange.new(.7, 1.1), NumberRange.new(14, 30), 9, -46, 1.6, 1)
+			burst(12, T.Mist, { 2, 6 }, .78, NumberRange.new(1.2, 2), NumberRange.new(2, 6), 40, -2, nil, .35)
 		end)
 		task.delay(.85, function() if at.Parent then Fear.Cue('drops', { id = 'rbxassetid://9117644077', at = at, vol = .7, speed = 1.7, startAt = .9, near = 13, life = 1.8, muffle = false, exact = true }) end end)
 	end
@@ -315,15 +329,15 @@ function M.Install(X: any, H: any, K: any)
 		ground(0, 0, 0, 0) light(1) him:Show()
 		-- he is standing on the edge with his back straight, looking at the water. Then at you
 		local seen = 0
-		if not run(c, 16, function(_, dt)
+		if not run(c, 9, function(_, dt) -- (R110, Ryan: 'he stared at me for too long') a glance, and he goes
 			ground(0, 0, 0, 0) him:Face({ stare = 1 }, 1) light(1)
 			if lookingAt(him:Head().Position, .9) and sees(eye(), him:Head().Position) then seen += dt end
-			return seen > .45
+			return seen > .18
 		end) then return false end
-		if seen <= .2 then c:gone(him) return true end
+		if seen <= .1 then c:gone(him) return true end
 		Noise.Play('Joints', him:Head().Position, .9)
-		if not run(c, 1.15, function(a)
-			ground(0, 0, smoother(a / .4), 0) him:Face({ stare = 1, grin = 1.1 * smooth((a - .45) / .5) }, 1) light(1)
+		if not run(c, .5, function(a)
+			ground(0, 0, smoother(a / .28), 0) him:Face({ stare = 1, grin = 1.1 * smooth((a - .15) / .3) }, 1) light(1)
 			return false
 		end) then return false end
 		jolt(.6)
@@ -374,7 +388,10 @@ function M.Install(X: any, H: any, K: any)
 				at = V(tip.X, at.Y, tip.Z)
 				ripple.WorldCFrame = CFrame.new(at + V(0, .1, 0)) * CFrame.fromAxisAngle(UP:Cross(dir).Unit, math.rad(13)) ripple.Parent = workspace.Terrain
 				game:GetService('Debris'):AddItem(ripple, 7)
-				Fear.Cue('water', { id = 'rbxassetid://9117644077', at = ripple, vol = 2.6, startAt = .3, near = 16, life = 3.4, muffle = false, exact = true })
+				Fear.Cue('water', { id = 'rbxassetid://9117644077', at = ripple, vol = 3, startAt = .3, near = 20, life = 3.4, muffle = false, exact = true })
+				Fear.Cue('water', { id = 'rbxassetid://9117644077', at = ripple, vol = 2.2, speed = .62, startAt = .3, near = 20, life = 4, muffle = false, exact = true }) -- (the weight of him)
+				Fear.Cue('whomp', { at = ripple, vol = 1.5, speed = .55, near = 18, life = 1.4, muffle = false, exact = true })
+				pcall(require(U.HorrorFx).Shake, .25, .4)
 				splash(at, ripple)
 				jolt(.9)
 			end
@@ -383,12 +400,12 @@ function M.Install(X: any, H: any, K: any)
 			local up = him.at.UpVector
 			local down = math.sqrt(UPV * UPV + 2 * G * math.max(.1, mid0.Y - entry.Y))
 			shape(mid + up * down * (1 - math.exp(-b * 2.2)) / 2.2, TILT, 0, 1)
-			light(1 - smooth(b / .5), at + V(0, 3, 0))
+			light(1.6, at + V(0, 5, 0))
 			return him:World('LeftFoot').Position.Y < at.Y - .6 and him:World('RightFoot').Position.Y < at.Y - .6
 		end) then return false end
 		him:Show(false)
 		-- his light stays on what he left behind
-		if not run(c, 1.5, function(a) light(1.1 * (1 - smooth((a - .5) / 1)), at + V(0, 2.5, 0)) return false end) then return false end
+		if not run(c, 1.5, function(a) light(1.6 * (1 - smooth((a - .35) / .9)), at + V(0, 5, 0)) return false end) then return false end
 		c:gone(him, true)
 		-- and nothing comes up
 		return c:wait(2) or true

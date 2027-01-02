@@ -140,6 +140,7 @@ function Checks.Run()
 			m._Prey = function() who.pos = Vector3.new(root.Position.X, 2.3, root.Position.Z) return { who } end
 			local caught = false
 			m.Kill = function() caught = true m:_End() end
+			m.Pin = m.Kill -- (R107: he takes you by landing on you)
 			local function run(speed)
 				root.Position = at
 				caught = false
@@ -172,42 +173,143 @@ function Checks.Run()
 			assert(not run(function(x) return x < 5 and 18 or 12 end), "running gets you away")
 			assert(m.mode == "Away", "he leaves")
 			m.scareUntil, m.quietUntil = 0, 0
-			assert(m:Scare("Ring", Vector3.zero, 3) and not m:Scare("Hop", Vector3.zero, 3), "one at a time")
+			assert(m:Scare("Glass", Vector3.zero, 3) and not m:Scare("Rain", Vector3.zero, 3), "one at a time")
 		end)
 	end)
-	test("Level 2 set pieces: every path stays in the tank, and ends", function()
+	test("Level 2 paths: every run stays in its room, does not jump, and ends", function()
 		local S = require(game.ReplicatedStorage.Game.Shared.Utilities.F2Scares)
-		local at = { Ring = Vector3.new(46, 0, 0), Hop = Vector3.new(-40, 1, 0), Cork = Vector3.new(-60, 0, -148), Shadow = Vector3.new(96, 0, 0), Arches = Vector3.new(110, 1, 0), Under = Vector3.new(-100, 0, 0), Lamps = Vector3.zero, Wheel = Vector3.new(22, 0, 0), Above = Vector3.zero }
+		local me = { Shower = Vector3.new(170, 5, -160), Above = Vector3.new(-19, 5, -310), Shot = Vector3.new(84, 5, -222) }
+		local n = 0
 		for id in S.List do
-			local P = S.Build(id, at[id], 16, Vector3.new(-30, 5, -120))
-			assert(P and P.len > 1.5 and P.len < 7.5, id .. " " .. tostring(P and P.len))
+			local P = S.Build(id, Vector3.new(84, 0, -196), 2, me[id], "")
+			if id == "Shot" and not P then
+				for x = 60, 132, 24 do for z = -148, -244, -24 do P = P or S.Build(id, Vector3.new(x, 0, z), 2, me[id], "") end end
+			end
+			assert(P and P.len > 1.2 and P.len < 7.5, id .. " " .. tostring(P and P.len))
+			n += 1
 			local last = nil
 			for t = 0, P.len, 0.02 do
-				local p, n, look = S.At(P, t)
-				assert(math.abs(p.X) < 152 and p.Z < -51 and p.Z > -316 and p.Y < 38.5 and p.Y > -9, id .. " " .. tostring(p))
-				assert(math.abs(n.Magnitude - 1) < 0.01 and look == look, id)
+				local p, out, look = S.At(P, t)
+				assert(p.X < 175 and p.X > -152 and p.Z < -51 and p.Z > -316 and p.Y < 38.5 and p.Y > -9, id .. " " .. tostring(p))
+				assert(math.abs(out.Magnitude - 1) < 0.01 and look == look, id)
 				assert(not last or (p - last).Magnitude < 2.2, id .. " jumps")
 				last = p
 			end
 		end
+		assert(n == 3, "three")
 	end)
-	test("Level 2 plan: two, two, one, one and two set pieces, never the same list by rule", function()
-		local Q = require(root.Floors.F2Cues)
-		local seen = {}
-		for i = 1, 60 do
-			local n, names = 0, {}
-			for id in Q.Plan(Random.new(i)) do
-				assert(Q.Cues[id], id)
-				n += 1
-				table.insert(names, id)
+	test("Level 2 ducts: both ends, a floor from mouth to mouth, and nothing in the way", function()
+		local n = 0
+		for _, r in template.Ventilation:GetChildren() do
+			n += 1
+			local id = r:GetAttribute("VentId")
+			assert(Refs.Find(r, "VentVolume" .. id) and r:GetAttribute("Corner"), "volume")
+			for _, E in { "A", "B" } do
+				assert(Refs.Find(r, "VentCover" .. id .. E) and Refs.Find(r, "VentMouth" .. id .. E) and r:GetAttribute("EntryFrame" .. E), "end " .. E)
+				local at = r:GetAttribute("EntryFrame" .. E).Position
+				local held = false
+				for _, q in r:GetChildren() do
+					if q.Name == "VentVolume" or q.Name == "VentSegment" then
+						local p = q.CFrame:PointToObjectSpace(at + (template:GetAttribute("AuthoringOffset") or Vector3.zero) * (q.Position.Y < -200 and 1 or 0))
+						held = held or math.abs(p.X) < q.Size.X / 2 and math.abs(p.Y) < q.Size.Y / 2 and math.abs(p.Z) < q.Size.Z / 2
+					end
+				end
+				assert(held, "you climb into it at " .. E)
 			end
-			assert(n == 8, "eight a run")
-			table.sort(names)
-			seen[table.concat(names, ",")] = true
 		end
-		local lists = 0
-		for _ in seen do lists += 1 end
-		assert(lists > 10, "they differ")
+		assert(n == 2, "two ducts")
+	end)
+	test("Level 2 timeline: fixed, one of each, and every scene exists", function()
+		local Q = require(root.Floors.F2Cues)
+		local U = game.ReplicatedStorage.Game.Shared.Utilities
+		local drawn = {}
+		for id in require(U.F2Scares).List do drawn[id] = true end
+		for id in require(U.F2Beats).List do assert(not drawn[id], id .. " twice") drawn[id] = true end
+		for id in require(U.F2Strange).List do assert(not drawn[id], id .. " twice") drawn[id] = true end
+		drawn.Rails = true -- (F2Dread)
+		local seen, last = {}, 0
+		for _, id in Q.Order do
+			assert(Q.Cues[id] and drawn[id] and not seen[id], id)
+			seen[id] = true
+			local first = 99
+			for st in Q.Cues[id].stages do first = math.min(first, table.find(Config.Stages, st) or error(st)) end
+			assert(first >= last, id .. " is out of order")
+			last = first
+		end
+		for id in Q.Cues do assert(seen[id], id .. " is never asked for") end
+		assert(Config.Hunt.Max == 2, "two hunts")
+	end)
+	test("Level 2 hunt 1: up, along the roof and down; stand still and he has you, walk and he misses", function()
+		fixture(function(f)
+			local m = f._marty
+			local function run(speed)
+				local at = Vector3.new(84, 5, -200)
+				local r = { Position = at, CFrame = CFrame.new(at), AssemblyLinearVelocity = Vector3.zero }
+				local who = { p = { GetAttribute = function() return nil end }, root = r, pos = at }
+				m._Prey = function() who.pos = Vector3.new(r.Position.X, 2.3, r.Position.Z) return { who } end
+				local caught, steps, drops = nil, {}, 0
+				m.Pin = function() caught = m.high == nil and "down" or "?" m:_End() end
+				m.allowed = true
+				m:StartHunt("Roof")
+				local x = 0
+				for _ = 1, 3000 do
+					m:Step(0.02)
+					x += 0.02
+					if m.high then
+						steps[m.high.name] = true
+						-- keep out of his reach until he is up there; then do what the test says
+						local v = (m.high.name == "Coil" or m.high.name == "Drop") and speed or 0
+						r.Position += Vector3.new(0, 0, v * 0.02)
+						assert(m.pos.Y > 2.2 and m.pos.Y < 38 and math.abs(m.pos.X) < 150, tostring(m.pos))
+					elseif m.mode == "Hunt" and m.t > Config.Hunt.Leap then
+						m.highNext = 0
+						m.jump = nil
+						m.pounceNext = math.huge
+						local d = r.Position - m.pos
+						if Vector3.new(d.X, 0, d.Z).Magnitude < 12 then
+							r.Position = Vector3.new(math.clamp(m.pos.X + 14, 50, 140), 5, m.pos.Z > -200 and m.pos.Z - 8 or m.pos.Z + 8)
+						end
+					end
+					drops = math.max(drops, m.drops or 0)
+					if m.mode == "Away" then break end
+				end
+				return caught, steps, drops
+			end
+			local caught, steps = run(0)
+			assert(steps.On and steps.Up and steps.Flare and steps.Roof and steps.Coil and steps.Drop, "every step of the climb")
+			assert(caught == "down", "standing still under him: " .. tostring(caught))
+			local free, _, drops = run(12)
+			assert(free ~= "down" and drops >= 1, "walking gets you out from under him: " .. tostring(free) .. " " .. drops)
+		end)
+	end)
+	test("Level 2 hunt 2: the water comes up, he bursts beside you, and it goes down again", function()
+		fixture(function(f)
+			local m = f._marty
+			local at = Vector3.new(0, 5, -200)
+			local r = { Position = at, CFrame = CFrame.new(at), AssemblyLinearVelocity = Vector3.zero }
+			local who = { p = { GetAttribute = function() return nil end }, root = r, pos = at }
+			m._Prey = function() who.pos = Vector3.new(r.Position.X, 2.3, r.Position.Z) return { who } end
+			local killed = false
+			m.Kill = function() killed = true m:_End() end
+			local function run(v)
+				killed = false
+				r.Position = at
+				m.allowed = true
+				m:StartHunt("Flood")
+				assert(m.mode == "Under" and f._flood.Folder:GetAttribute("ToRise") == Config.Hunt.Flood, "it rises")
+				for _ = 1, 3000 do
+					r.AssemblyLinearVelocity = Vector3.new(0, 0, v)
+					r.Position += r.AssemblyLinearVelocity * 0.02
+					-- (straight on: turning back into where he boils is how you get caught)
+					m:Step(0.02)
+					if m.mode == "Away" then break end
+				end
+				assert(m.mode == "Away" and f._flood.Folder:GetAttribute("ToRise") == 0, "it goes down again")
+				return killed
+			end
+			assert(run(0), "standing still")
+			assert(not run(8.4), "keep walking and he comes up behind you")
+		end)
 	end)
 	test("Level 2 Marty: the last walk", function()
 		fixture(function(f)

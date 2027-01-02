@@ -254,7 +254,33 @@ function Controller:_Mark(obj)
  end
  local model=Instance.new('Model');model.Name='Outline_'..obj.Name
  local pairs_={}
- for _,p in obj:GetAttribute('OutlineWhole') and bodyParts(obj) or require(game.ReplicatedStorage.Game.Shared.Utilities.OutlineBody).Outer(bodyParts(obj)) do -- (Dec 25: the outer part only)
+ -- (R109, Ryan: 'the outline around the yellow gate should be on the border, fully around') a gate or a grille is all holes, and a Highlight traces
+ -- every bar of it. OutlineFrame = its stand-in is only the outside edge: four thin bars, so there is one line all the way round
+ local framed=obj:IsA('BasePart') and obj:GetAttribute('OutlineFrame')==true
+ if framed then
+  local z,t=obj.Size,.012
+  for _,q in {{0,z.Y/2,z.X+t,t},{0,-z.Y/2,z.X+t,t},{z.X/2,0,t,z.Y+t},{-z.X/2,0,t,z.Y+t}} do
+   local c=Instance.new('Part');c.Name='Edge';c.Anchored=true;c.CanCollide=false;c.CanQuery=false;c.CanTouch=false;c.CastShadow=false
+   c.Material=Enum.Material.SmoothPlastic;c.Color=Color3.fromRGB(236,234,222);c.Size=Vector3.new(q[3],q[4],t)
+   local off=CFrame.new(q[1],q[2],0);c.CFrame=obj.CFrame*off;c.Parent=model;table.insert(pairs_,{src=obj,copy=c,cf=obj.CFrame,off=off})
+  end
+ end
+ -- (R110, Ryan: 'the white outline is only around the outer circle, no need to outline the beams') OutlineRing = a hand wheel: its stand-in is a hair-thin hoop
+ -- along the outside edge of the rim, so there is one circle and nothing in it. The two long sides of the part are the wheel's own width
+ if obj:IsA('BasePart') and obj:GetAttribute('OutlineRing')==true then
+  framed=true
+  local z=obj.Size;local a,b=Vector3.xAxis,Vector3.yAxis
+  if z.X<=z.Y and z.X<=z.Z then a,b=Vector3.yAxis,Vector3.zAxis elseif z.Y<=z.X and z.Y<=z.Z then a,b=Vector3.zAxis,Vector3.xAxis end
+  local r,n,t=math.max(z.X,z.Y,z.Z)/2-.012,44,.012
+  for i=0,n-1 do
+   local w=i/n*math.pi*2
+   local out,along=a*math.cos(w)+b*math.sin(w),b*math.cos(w)-a*math.sin(w)
+   local c=Instance.new('Part');c.Name='Edge';c.Anchored=true;c.CanCollide=false;c.CanQuery=false;c.CanTouch=false;c.CastShadow=false
+   c.Material=Enum.Material.SmoothPlastic;c.Color=Color3.fromRGB(236,234,222);c.Size=Vector3.new(2*math.pi*r/n*1.04,t,t)
+   local off=CFrame.fromMatrix(out*r,along,out);c.CFrame=obj.CFrame*off;c.Parent=model;table.insert(pairs_,{src=obj,copy=c,cf=obj.CFrame,off=off})
+  end
+ end
+ for _,p in framed and {} or obj:GetAttribute('OutlineWhole') and bodyParts(obj) or require(game.ReplicatedStorage.Game.Shared.Utilities.OutlineBody).Outer(bodyParts(obj)) do -- (Dec 25: the outer part only)
   local c,off=standIn(p,obj)
   if c then c.Parent=model;table.insert(pairs_,{src=p,copy=c,cf=p.CFrame,off=off}) end
  end
@@ -272,7 +298,7 @@ function Controller:_Mark(obj)
   h.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop;h.Adornee=model;h.Parent=model
  end
  model.Parent=folder()
- self._marks[obj]={obj=obj,model=model,h=h,parts=pairs_,alpha=0,leaving=false}
+ self._marks[obj]={obj=obj,model=model,h=h,parts=pairs_,alpha=0,leaving=false,hoop=obj:IsA('BasePart') and obj:GetAttribute('OutlineRing')==true and .012 or nil}
 end
 function Controller:_Unmark(obj)
  local mk=self._marks[obj];if mk then mk.leaving=true end
@@ -340,6 +366,11 @@ function Controller:_DrawOutlines(dt)
    -- studs and then stays on until you are past OUTLINE_OUT (two distances, so it never flickers at the edge);
    -- it eases in and out, and the Highlight is switched off entirely while it is invisible
    local dist=(cam and ref) and (cam.CFrame.Position-ref.Position).Magnitude or 0
+   -- (R110) a hoop thinner than a pixel breaks up into dots: it gets thicker with distance, never more than the rim it lies in
+   if mk.hoop then
+    local w=math.clamp(dist*.0022,.012,.09)
+    if w>mk.hoop*1.2 or w<mk.hoop/1.2 then mk.hoop=w;for _,pr in mk.parts do pr.copy.Size=Vector3.new(pr.copy.Size.X,w,w) end end
+   end
    -- (Nov 13, Ryan: 'the outlines glitch and look pixelated far away') a Highlight's line is a fixed
    -- pixel width, so on a small far-off shape it turns into a jagged, crawling smear. It now thins out
    -- smoothly with distance (full strength inside FAR_FULL, gone by FAR_NONE) instead of a hard switch
@@ -464,9 +495,21 @@ function Controller:_Update()
   if card and card:GetAttribute('EHItemOwner')~=self._player.UserId then message=Level4.Text.KeycardTeammate or message end
  end
  local names={}
- for name in string.gmatch(floor:GetAttribute('TaskTargets')or floor:GetAttribute('TaskTarget')or '','[^,]+')do table.insert(names,name)end
+ -- (R110) what only you have to do next (you are holding the bottle): your own line and your own target
+ local own=not src and self._player:GetAttribute('EHOwnTargets') or nil
+ if own then message=self._player:GetAttribute('EHOwnText') or message end
+ for name in string.gmatch(own or floor:GetAttribute('TaskTargets')or floor:GetAttribute('TaskTarget')or '','[^,]+')do table.insert(names,name)end
  local targets={}
- for _,name in names do local part=Refs.Find(floor,name) or (env.Elevator and Refs.Find(env.Elevator,name));if part then table.insert(targets,part)end end
+ -- (R110, Ryan: 'sometimes the white outlines around the filters show up when they shouldn't') they came through the walls from the lab, the stairs and the
+ -- ducts, and over his scares. Only in the hall with them, near enough to walk up to, and never while he is in front of you
+ local me=self._player.Character and self._player.Character:FindFirstChild('HumanoidRootPart')
+ local function off(part)
+  if not string.find(part:GetAttribute('Ref') or '','^BedStand') then return false end
+  if not me or self._player:GetAttribute('EHF3Scene') or self._player:GetAttribute('EHHiding') or self._player:GetAttribute('EHInVent') then return true end
+  local d=part.Position-me.Position
+  return math.abs(d.Y)>7 or d.Magnitude>95
+ end
+ for _,name in names do local part=Refs.Find(floor,name) or (env.Elevator and Refs.Find(env.Elevator,name));if part and not off(part) then table.insert(targets,part)end end
  if src then targets=src.targets or {} end
  local stage=floor:GetAttribute('TaskIndex')
  if floor:GetAttribute('EncounterId')~='Level5' then stage=nil end -- (the stage tweaks below are Level 5's)

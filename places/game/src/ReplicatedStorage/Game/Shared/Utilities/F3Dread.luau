@@ -58,8 +58,9 @@ function M.Step(dt: number, calm: boolean)
 end
 function M.Off()
 	T, hushed = 0, false
-	if bed then bed:Destroy() bed = nil end
-	if wind then wind:Destroy() wind = nil end
+	-- (R111) the air goes out of the room, it is not switched off
+	if bed then Noise.FadeOut(bed, 1.6) bed = nil end
+	if wind then Noise.FadeOut(wind, 1.6) wind = nil end
 	if cc then cc:Destroy() cc = nil end
 end
 return M

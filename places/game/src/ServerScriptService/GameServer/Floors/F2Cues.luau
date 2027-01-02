@@ -1,187 +1,181 @@
 --!strict
--- WHEN EACH SET PIECE OF FLOOR 2 PLAYS (R104, from Ryan's own list). Every one of them once a run, for the whole crew, and only when somebody
--- stands where it can be seen. The pictures are Utilities.F2Scares; the ban on two at once is Floors.MartyF2 (Scare, Busy).
---   Ring     he drops down the gallery wall, snatches a life ring and goes over the rail with it
---   Hop      between the two drains he leaps from pillar to pillar beside the gallery, keeping up with you
---   Cork     round and round a pillar, down to the floor, and away between the others
---   Shadow   a light behind him: his shadow, the size of the wall, runs over the arches
---   Arches   he throws himself from arch to arch along the end wall, and over your head
---   Under    you jog over the open grating; he is under it, in time with you
---   Lamps    he comes along the wall at you, over the lamps, and each one bursts
---   Rails    (R105) nobody to be seen: the railing bends, piece after piece, up to where you work
---   Embrace  (R105) his fingers round the edge of a pillar. He goes round it as you do
---   Escort   (R105) under the floor, hand for hand with you
---   Still    (R106) he hangs on a pillar far off and only moves while you look away. Every run has this one
--- A run gets some of them, not all (Plan), so the second run is not the first one again. Tug (the winch) and Above (the breaker) come from the jobs.
---   Wheel    your hands are on the outlet wheel: he comes across the water straight at you, up to the rail
+-- THE TIMELINE OF FLOOR 2 (R108, Ryan: 'must be unique', and his list of eighteen moments). Nothing is drawn by chance any more: every moment has its one place
+-- in the run, comes once, for the whole crew at the same second, and no two are alike. Four screams, two hunts, and the hunts are not the same hunt.
+--    0:00  Slap     the intercom is answered: drops, and one heavy wet hand on the glass over your head        here
+--    0:45  (passer) first drain valve: somebody walks under the water, and snaps his head up               client, DrainAAt / DrainBAt
+--    1:45  Rails    second valve: the railing bends towards your hands, finger marks come as you crank             here
+--    3:00  Rain     SCREAM 1. It rains upwards; he drops off a pillar onto the beam behind you                     here
+--    4:15  HUNT 1   'Roof': up the pillars, along the ceiling, down on top of you (Floors.MartyF2)                 the last lamp
+--    5:45  Crack    something races up and down inside the hollow pillar; a hand comes out of the split            here
+--    7:00  Shower   the lights are out; he goes over the stall and down the drain                                  here
+--    8:00  Glass    a man made of water sprints at you and bursts in your face                                     here
+--    9:00  Above    the last gate is thrown up, and something runs over the roof                                   its job
+--    9:45  Tug      SCREAM 2. The winch                                                                            its job
+--   10:30  Shot     SCREAM 3. Off two pillars and past your shoulder; your torch goes                              here
+--   11:30  HUNT 2   'Flood': the water comes up over the floor and he is under it                                  the second sample
+--   12:30  (test)   lights, glass behind your ear, wet prints                                                      client, TestedAt
+--   13:15  (hush)   steps that stop at your neck                                                                   client, HushAt
+--   14:00  Stair    a hand on the step under your boots                                                            here
+--   14:45  Mirror   your reflection turns the wheel too                                                            here
+--   15:30  (rise)   nearer with every turn; then he hits the rail                                                  client, F2Near / DoorAt
+--   16:15  (come)   SCREAM 4. The lamps burst behind you, he drops as the doors shut                               Floors.MartyF2
+-- test(floor, q, v, look) -> where, or nil. q = that player, in-game coordinates. The pictures: Utilities.F2Beats (scenes) and F2Scares (paths).
+local Config = require(game.ReplicatedStorage.Game.Shared.Config.Level2) :: any
+local NoPool = Config.NoPool
+local function pool(x: number, z: number): boolean
+	return math.abs(x) <= 120 and z <= -88 and z >= -280 and NoPool[x .. "," .. z] == nil
+end
 local M = {}
 M.__index = M
 local function rootOf(p: any): BasePart?
 	local c = p.Character
 	return c and c:FindFirstChild("HumanoidRootPart")
 end
-local Cues = {} :: { [string]: { stages: { [string]: boolean }, seconds: number, test: (any, Vector3, Vector3, Vector3) -> Vector3? } }
-Cues.Ring = {
+local function since(floor: any, name: string): number
+	local at = floor.Model:GetAttribute(name)
+	return at and workspace:GetServerTimeNow() - at or -1
+end
+local V = Vector3.new
+type Cue = { stages: { [string]: boolean }, seconds: number, now: boolean?, test: (any, Vector3, Vector3, Vector3) -> Vector3? }
+local Cues = {} :: { [string]: Cue }
+Cues.Slap = {
 	stages = { Drain = true },
-	seconds = 3.2,
-	test = function(_, q, v)
-		if q.Y < 19 or math.abs(q.X) > 60 or math.abs(v.X) < 2 then
-			return nil
-		end
-		local s = v.X > 0 and 1 or -1
-		local gap = 46 * s - q.X
-		return gap * s > 13 and gap * s < 28 and Vector3.new(46 * s, 0, 0) or nil
+	seconds = 3,
+	now = true,
+	test = function(floor)
+		return since(floor, "AnsweredAt") > 0.05 and V(7.6, 36, -26.2) or nil
 	end,
 }
-Cues.Hop = {
-	stages = { Drain = true },
-	seconds = 5,
-	test = function(floor, q, v)
-		local at = floor.Model:GetAttribute("DrainAAt") or floor.Model:GetAttribute("DrainBAt")
-		if not at or workspace:GetServerTimeNow() - at < 8.6 or q.Y < 19 or math.abs(q.X) > 78 or math.abs(v.X) < 2 then
-			return nil
-		end
-		return Vector3.new(q.X, v.X > 0 and 1 or -1, 0)
-	end,
-}
+-- the second wheel, from its first turn. x = the wheel, y = the way the bending comes from
 Cues.Rails = {
-	stages = { Drain = true, Outlet = true },
-	seconds = 7,
-	test = function(floor, q, v)
-		if q.Y < 19 or q.Z > -53 or v.Magnitude > 1.5 or math.abs(q.X) > 126 then
-			return nil
-		end
-		local at = floor.Model:GetAttribute("DrainAAt") or floor.Model:GetAttribute("DrainBAt")
-		if floor._stage == "Drain" and at and workspace:GetServerTimeNow() - at < 8.6 then
-			return nil
-		end
-		-- (at a wheel, both hands on it)
-		local near = math.min(math.abs(math.abs(q.X) - 84), math.abs(math.abs(q.X) - 22))
-		return near < 6 and Vector3.new(q.X, q.X > 0 and 1 or -1, 0) or nil
-	end,
-}
-Cues.Embrace = {
-	stages = { Cracks = true, Samples = true },
-	seconds = 15,
-	test = function(floor, q, v, look)
-		if q.Y > 8 or v.Magnitude < 2 or q.Z > -90 then
-			return nil
-		end
-		local best, score = nil :: Vector3?, 0.8
-		for x = -132, 132, 24 do
-			for z = -100, -268, -24 do
-				local d = Vector3.new(x - q.X, 0, z - q.Z)
-				local k = d.Magnitude > 17 and d.Magnitude < 31 and d.Unit:Dot(look) or 0
-				if k > score and x > -36 and x ~= 36 and not floor.Lamped[x .. "," .. z] and not floor._marty.Walled(q, Vector3.new(x, 0, z)) then
-					best, score = Vector3.new(x, 0, z), k
-				end
+	stages = { Drain = true, Pillars = true },
+	seconds = 5,
+	now = true,
+	test = function(floor)
+		local d = floor._drains
+		for k, x in { A = -84, B = 84 } do
+			local other = k == "A" and "B" or "A"
+			if d[other] and since(floor, "Drain" .. other .. "At") > 1 and (d[k] or floor:_StepOf("BW2Drain" .. k) >= 1) then
+				return V(x, x > 0 and 1 or -1, 0)
 			end
 		end
-		return best
+		return nil
 	end,
 }
-Cues.Still = {
-	stages = { Cracks = true, Breakers = true, Samples = true },
-	seconds = 26,
-	test = function(floor, q, v, look)
-		if q.Y > 8 or v.Magnitude < 2 or q.Z > -84 or q.X < -30 or floor._marty.below < 14 then
-			return nil
-		end
-		local best, score = nil :: Vector3?, 0.86
-		for x = -12, 132, 24 do
-			for z = -100, -292, -24 do
-				local d = Vector3.new(x - q.X, 0, z - q.Z)
-				local k = d.Magnitude > 36 and d.Magnitude < 58 and d.Unit:Dot(look) or 0
-				if k > score and x ~= 36 and not floor.Lamped[x .. "," .. z] and not floor._marty.Walled(q, Vector3.new(x, 0, z)) then
-					best, score = Vector3.new(x, 0, z), k
-				end
+-- a pillar in front of you, bare, with nothing between
+local function pillarAhead(floor: any, q: Vector3, look: Vector3, near: number, far: number): Vector3?
+	local best, score = nil :: Vector3?, 0.55
+	for x = -12, 132, 24 do
+		for z = -100, -292, -24 do
+			local p = V(x, 0, z)
+			local d = V(x - q.X, 0, z - q.Z)
+			local k = d.Magnitude > near and d.Magnitude < far and d.Unit:Dot(look) or 0
+			if k > score and x ~= 36 and not floor.Lamped[x .. "," .. z] and not floor._marty.Walled(q, p) then
+				best, score = p, k
 			end
 		end
-		return best
-	end,
-}
-Cues.Escort = {
-	stages = { Pillars = true, Cracks = true, Breakers = true, Samples = true },
-	seconds = 11,
-	test = function(floor, q, v)
-		return q.Y < 8 and v.Magnitude > 4 and q.Z < -96 and q.Z > -276 and math.abs(q.X) < 112 and floor._marty.below > 24 and Vector3.zero or nil
-	end,
-}
-Cues.Cork = {
+	end
+	return best
+end
+Cues.Rain = {
 	stages = { Pillars = true },
-	seconds = 5,
-	test = function(floor, q, v, look)
-		if q.Y > 8 or q.Z > -80 or v.Magnitude < 2 or floor._marty.below < 6 then
+	seconds = 8.5,
+	test = function(floor, q, _, look)
+		if floor._pillarCount < 2 or floor._pillarCount > 3 or q.Y > 8 or q.X < -20 or q.Z > -90 then
 			return nil
 		end
-		local best, score = nil :: Vector3?, 0.86
-		for x = -132, 132, 24 do
-			for z = -100, -292, -24 do
-				local d = Vector3.new(x - q.X, 0, z - q.Z)
-				local k = d.Magnitude > 24 and d.Magnitude < 42 and d.Unit:Dot(look) or 0
-				if k > score and x > -36 and x ~= 36 and not floor._marty.Walled(q, Vector3.new(x, 0, z)) then
-					best, score = Vector3.new(x, 0, z), k
+		return pillarAhead(floor, q, look, 11, 27)
+	end,
+}
+-- the second pillar you bring a clamp to. The hand comes when you are at it (Level2Floor sets F2CrackAt)
+Cues.Crack = {
+	stages = { Cracks = true },
+	seconds = 7,
+	test = function(floor, q)
+		if floor._crackCount < 1 or q.Y > 8 then
+			return nil
+		end
+		for i = 1, 3 do
+			if not floor._cracks[i] and floor:_StepOf("BW2Crack" .. i) == 0 and floor._clampsHeld > 0 then
+				local at = floor._crackSpot[i]
+				if (V(at.X, 0, at.Z) - V(q.X, 0, q.Z)).Magnitude < 15 then
+					floor._crackNow = i
+					return at
+				end
+			end
+		end
+		return nil
+	end,
+}
+Cues.Shower = {
+	stages = { Chlorine = true, Breakers = true },
+	seconds = 4.5,
+	now = true,
+	test = function(floor)
+		return since(floor, "ChlorDarkAt") > 2.5 and V(158.5, 0, -153.1) or nil
+	end,
+}
+-- you carry the wheel: out of a pool ahead of you
+Cues.Glass = {
+	stages = { Breakers = true },
+	seconds = 9,
+	test = function(floor, q, _, look)
+		if not floor._wheel or q.Y > 8 or q.Z > -88 then
+			return nil
+		end
+		local best, score = nil :: Vector3?, 0.62
+		for x = -120, 120, 24 do
+			for z = -88, -280, -24 do
+				local d = V(x - q.X, 0, z - q.Z)
+				local k = d.Magnitude > 24 and d.Magnitude < 46 and pool(x, z) and d.Unit:Dot(look) or 0
+				if k > score and floor._marty:_Clear(V(x, 2.3, z), V(q.X, 2.3, q.Z)) then
+					best, score = V(x, 0, z), k
 				end
 			end
 		end
 		return best
 	end,
 }
-Cues.Shadow = {
-	stages = { Breakers = true },
-	seconds = 5,
-	test = function(_, q, _, look)
-		return q.X > 44 and q.X < 150 and q.Z < -176 and q.Z > -262 and q.Y < 8 and look.Z < -0.35 and Vector3.new(96, 0, 0) or nil
-	end,
-}
-Cues.Arches = {
-	stages = { Breakers = true },
-	seconds = 5,
-	test = function(floor, q)
-		if floor._breakerCount < 1 or q.Z > -278 or q.Y > 8 or q.X < -34 then
+-- on your way to the first sample. The way he flies is worked out from here and from where you stand (F2Scares.Shot)
+Cues.Shot = {
+	stages = { Samples = true },
+	seconds = 3,
+	test = function(floor, q, v, look)
+		if not floor._bottles or floor._sampleCount > 1 or q.Y > 8 or q.X < -30 or q.Z > -92 or q.Z < -300 or v.Magnitude < 4 then
 			return nil
 		end
-		return Vector3.new(q.X, q.X > 72 and 1 or -1, 0)
+		local at = pillarAhead(floor, q, look, 12, 30)
+		local bare = floor.Model:GetAttribute("F2Lamped")
+		return at and M.Scares.Build("Shot", at, 2, q, bare) and at or nil
 	end,
 }
-Cues.Under = {
-	stages = { Climb = true, Outlet = true },
-	seconds = 5,
-	test = function(_, q, v)
-		return q.Y > 19 and q.X > -122 and q.X < -84 and v.X > 3 and Vector3.new(q.X, 0, 0) or nil
-	end,
-}
-Cues.Lamps = {
-	stages = { Outlet = true },
-	seconds = 4.4,
+-- the last one on the stairs
+Cues.Stair = {
+	stages = { Climb = true },
+	seconds = 3,
+	now = true,
 	test = function(_, q)
-		return q.Y > 19 and math.abs(q.X) < 42 and q.Z < -50 and Vector3.new(q.X, 0, 0) or nil
+		return math.abs(q.X + 142) < 3.4 and q.Z > -80 and q.Z < -66 and q.Y > 9 and q.Y < 21 and V(q.X, 0, q.Z) or nil
 	end,
 }
-Cues.Wheel = {
+-- hands on an outlet wheel
+Cues.Mirror = {
 	stages = { Outlet = true },
 	seconds = 5,
-	test = function(floor, q)
-		if floor._cuePlan.Lamps and not floor._marty.cues.Lamps then
-			return nil
+	now = true,
+	test = function(floor)
+		for k, x in { A = -22, B = 22 } do
+			local t = floor._outletPart[k]
+			if t and t:GetAttribute("EHInUseBy") ~= nil then
+				return V(x, 0, 0)
+			end
 		end
-		return q.Y > 19 and q.Z < -52 and math.abs(math.abs(q.X) - 22) < 7 and Vector3.new(q.X > 0 and 22 or -22, 0, 0) or nil
+		return nil
 	end,
 }
 M.Cues = Cues
-local ORDER = { "Ring", "Rails", "Hop", "Cork", "Still", "Embrace", "Escort", "Shadow", "Arches", "Under", "Lamps", "Wheel" }
--- two of each line, drawn when the floor is made
-local DRAW = { { 2, "Ring", "Hop", "Rails" }, { 2, "Cork", "Embrace", "Escort" }, { 1, "Still" }, { 1, "Shadow", "Arches" }, { 2, "Under", "Lamps", "Wheel" } }
-function M.Plan(rng: Random): { [string]: boolean }
-	local plan = {}
-	for _, line in DRAW do
-		local left = { table.unpack(line, 2) }
-		for _ = 1, line[1] do
-			plan[table.remove(left, rng:NextInteger(1, #left))] = true
-		end
-	end
-	return plan
-end
+M.Scares = require(game.ReplicatedStorage.Game.Shared.Utilities.F2Scares) :: any
+M.Order = { "Slap", "Rails", "Rain", "Crack", "Shower", "Glass", "Shot", "Stair", "Mirror" }
 
 function M.Step(floor: any)
 	local marty = floor._marty
@@ -190,16 +184,17 @@ function M.Step(floor: any)
 		return
 	end
 	local off = floor.Off
-	for _, id in ORDER do
+	for _, id in M.Order do
 		local c = Cues[id]
-		if floor._cuePlan[id] and c.stages[floor._stage] and not marty.cues[id] then
+		if c.stages[floor._stage] and not marty.cues[id] then
 			for _, p in floor:_Crew() do
 				local r = rootOf(p)
 				if r and p:GetAttribute("EHMartyKillAt") == nil then
-					local look = Vector3.new(r.CFrame.LookVector.X, 0, r.CFrame.LookVector.Z)
+					local look = V(r.CFrame.LookVector.X, 0, r.CFrame.LookVector.Z)
 					local v = r.AssemblyLinearVelocity
-					local at = c.test(floor, r.Position - off, Vector3.new(v.X, 0, v.Z), look.Magnitude > 0.1 and look.Unit or Vector3.zAxis)
-					if at and marty:Scare(id, at, c.seconds, p.UserId) then
+					local q = r.Position - off
+					local at = c.test(floor, q, V(v.X, 0, v.Z), look.Magnitude > 0.1 and look.Unit or Vector3.zAxis)
+					if at and marty:Scare(id, at, c.seconds, p.UserId, c.now, q) then
 						marty.cues[id] = true
 						return
 					end

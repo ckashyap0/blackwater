@@ -24,6 +24,7 @@ function RequestGuard:AcceptId(key,requestId)
 	if not record or requestId<=record.lastRequestId then return false end
 	record.lastRequestId=requestId
 	return true
+	
 end
 function RequestGuard:SetReady(key)
 	assert(self._records[key],"Missing request record")

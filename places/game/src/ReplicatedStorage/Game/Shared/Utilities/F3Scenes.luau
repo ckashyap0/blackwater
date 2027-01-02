@@ -353,6 +353,8 @@ local UNSEEN = { Torch = true, Barrel = true, Locker = true, Valve = true, Frien
 local ONCE = { Back = true, Slam = true, Plunge = true, Drum = true, Chair = true, Rail = true, Over = true, Swing = true, Ladder = true } -- (the shift's own)
 -- the ones that stand and wait for you. Until you have found him, he makes it easy: a lamp that swells and sinks over him, and a knock from
 -- exactly there every couple of seconds. Both stop the moment you look
+-- (R110) the moment you first see him the room answers: a lamp, some dust, a push of air (Utilities.HorrorFx). Not for the ones that hide first
+local MARKED = { Back = true, Rail = true, Chair = true, Over = true, Plunge = true, Twin = true, Friend = true }
 local WAITS = { Back = true, Rail = true, Plunge = true, Over = true }
 local function watchHim(c, id)
 	task.spawn(function()
@@ -366,6 +368,9 @@ local function watchHim(c, id)
 			for _, x in c.made do if type(x) == 'table' and x.lamp and x.shown and x.at then at = x:Head().Position end end
 			local eye = cam().CFrame.Position
 			local on = at ~= nil and lookingAt(at, .82) and (c.glass or sees(eye, at + (eye - at).Unit * .9))
+			if on and MARKED[id] and not c.marked then
+				for _, x in c.made do if type(x) == 'table' and x.lamp and x.shown and x.at then c.marked = true pcall(require(U.HorrorFx).Arrive, x.at.Position) break end end
+			end
 			if on then c.seenT = (c.seenT or 0) + dt end
 			if WAITS[id] and at then
 				if not a then
@@ -499,7 +504,7 @@ local function near(p, d) local r = root() return p ~= nil and r ~= nil and (r.P
 local function inLab(floor) local r = root() if not r then return false end local q = r.Position - F.Offset(floor) return q.X > 50 and q.X < 130 and q.Z > -80 and q.Z < -28 and q.Y > -284 end
 local function doorOwed(floor)
 	local left = floor:GetAttribute('MF3LabLeftAt')
-	return left ~= nil and not R.count.Door and workspace:GetServerTimeNow() - left < 75 and inLab(floor)
+	return left ~= nil and not R.count.Door and workspace:GetServerTimeNow() - left < 240 and inLab(floor)
 end
 local function watch(floor)
 	local function fresh(attr, key)
@@ -624,6 +629,15 @@ local function step(floor)
 	if not R or R.floor ~= floor then start(floor) end
 	watch(floor)
 	local t = os.clock()
+	-- (R110, Ryan: 'after you die, all processes should still work') a scene that is owed waits for you: while you are down, dead, being stood up again or hunted its
+	-- time does not run, so nothing is lost by dying in the middle of it
+	do
+		local gap = math.min(t - (R.tWas or t), 1) R.tWas = t
+		if (player:GetAttribute('EHLifeState') or 'Alive') ~= 'Alive' or player:GetAttribute('EHMartyKillAt') or player:GetAttribute('EHReviveHold') or hunted(floor) then
+			for _, e in R.q do e.untilT += gap end
+			if R.stageAt then R.stageAt += gap * .5 end
+		end
+	end
 	for i = #R.q, 1, -1 do if t > R.q[i].untilT then table.remove(R.q, i) end end
 	if hunted(floor) then
 		R.calm = 0
@@ -673,6 +687,8 @@ local function step(floor)
 	wild(floor, t)
 end
 function M.Start(getFloor, scope)
+	-- (R110) Studio only: set the player attribute BWDebugScene to a scene's name and it plays here, in the running game
+	if RunService:IsStudio() then scope:Add(player:GetAttributeChangedSignal('BWDebugScene'):Connect(function() local id = player:GetAttribute('BWDebugScene') if id and X[id] then player:SetAttribute('BWDebugScene', nil) M.Run(id) end end)) end
 	local acc = 0
 	scope:Add(RunService.RenderStepped:Connect(function(dt)
 		local floor = getFloor()

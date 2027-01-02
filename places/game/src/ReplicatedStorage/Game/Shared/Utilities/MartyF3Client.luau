@@ -58,7 +58,11 @@ local function sound(id,parent,vol,speed,life)
  if id=='rbxassetid://9114533169' then s.TimePosition=.9 end -- (Dec 27) this recording opens with .9 s of nothing: the thump came late
  s:Play()
  if id=='rbxassetid://9114533169' then s.TimePosition=.9 end
- game:GetService('Debris'):AddItem(s,life or 6);return s
+ life=life or 6
+ -- (R111) what is still sounding at the end of its time goes down to nothing first
+ local out=math.min(.9,life*.4)
+ task.delay(life-out,function() if s.Parent and not s.Looped then require(Shared.Utilities.MartyNoise).FadeOut(s,out) end end)
+ game:GetService('Debris'):AddItem(s,life+.2);return s
 end
 local function atPoint(pos)
  local a=Instance.new('Attachment');a.WorldPosition=pos;a.Parent=workspace.Terrain
@@ -88,7 +92,8 @@ local function follow(pos,speed,dt)
  local cap=math.max(speed*1.2,3)+math.max(0,gap.Magnitude-4)*1.5
  if go.Magnitude>cap then go=go.Unit*cap end
  S.vel=(S.vel or Vector3.zero):Lerp(go,1-math.exp(-dt*(speed<.5 and 9 or 11)))
- S.pos=Vector3.new(S.pos.X,S.pos.Y+(pos.Y-S.pos.Y)*(1-math.exp(-dt*14)),S.pos.Z)+S.vel*dt
+ local y=S.pos.Y+(pos.Y-S.pos.Y)*(1-math.exp(-dt*14))
+ S.pos=require(Shared.Utilities.MartyBody).Move(Vector3.new(S.pos.X,y,S.pos.Z),S.vel*dt,pos,dt)
  -- (R84, Ryan: 'he was floating in the air, like above the staircase') he is drawn a little ahead of what the server last said, but at the height it
  -- said: down a staircase that was two and a half studs of air under his shoes. On a stair the stair says how high he is
  if S.offset then S.pos=Motion.Ground(S.pos,S.offset) end
@@ -248,6 +253,7 @@ local function frame(floor,dt)
  local st=floor:GetAttribute('MF3State') or 'Hidden'
  local pos=floor:GetAttribute('MF3Pos');local yaw=floor:GetAttribute('MF3Yaw') or 0
  local speed=floor:GetAttribute('MF3Speed') or 0
+ Noise.Pace=floor:GetAttribute('MF3Pace') or 1 -- (R110) every time he comes back he is 1.25x as fast, and so is everything you hear of him
  if not build() then return end
  S.dt=dt
  local cam=workspace.CurrentCamera;local eye=cam and cam.CFrame.Position or Vector3.zero
@@ -264,7 +270,7 @@ local function frame(floor,dt)
    -- (R80, Ryan: 'after you get in the elevator he disappears') everybody is in: the light goes, and where he stood there is nobody
    if type(van)=='number' and now()-van<2 then
     -- (R81) the black poof of Floor 4: he goes black, is pulled into one point in his own chest, and his eyes go last
-    local okP,fx=pcall(GFX.Vanish,A,{len=.35,setAlpha=alphaAll});if okP and fx then S.poof=fx else pcall(Gone.Blink,S.pos);S.vanish=true end
+    local okP,fx=pcall(GFX.Vanish,A,{len=.35,setAlpha=alphaAll});if okP and fx then S.poof=fx;pcall(require(Shared.Utilities.HorrorFx).Leave,S.pos) else pcall(Gone.Blink,S.pos);S.vanish=true end
    elseif S.roof then pcall(Gone.Blink,S.pos+Vector3.new(0,-2.5,0)) else local okL,on=pcall(Gone.Leave,CFrame.new(S.pos)*CFrame.Angles(0,S.yaw or 0,0),floor,A.bones,S.lastState=='Search' and 'walk' or 'run');handed=okL and on==true end
   end
   if F3_NO_SIGHT and st=='Overhead' and typeof(pos)=='Vector3' and speed>.5 then -- (Dec 14 martymech) unseen on the roof: a creak above you
@@ -418,7 +424,9 @@ local function frame(floor,dt)
  if not S.shown then show(true);
   local form=floor:GetAttribute('MF3FormAt')
   if type(form)=='number' and now()-form<2 then S.come=nil;S.comeIn=3;alphaAll(0) -- (his bones need a frame or two in the new place before the black can gather round them)
-  elseif onScreen(S.pos) and os.clock()-(Figure.Handoff or -9)>1.6 then pcall(GFX.ShadowIn,A.model,.8) end end -- (R81: taking over from a scene he is simply there)
+  elseif onScreen(S.pos) and os.clock()-(Figure.Handoff or -9)>1.6 then
+   -- (R110, Ryan: 'still sometimes just appears out of nowhere ... strong, varied transition methods') the room does something first (Utilities.HorrorFx), and he comes up out of the dark of it
+   pcall(require(Shared.Utilities.HorrorFx).Arrive,S.pos);pcall(GFX.ShadowIn,A.model,.45) end end -- (R81: taking over from a scene he is simply there)
  if S.comeIn then
   alphaAll(0);S.comeIn-=1
   if S.comeIn<=0 then S.comeIn=nil;local okA,fx=pcall(GFX.Appear,A,{len=1,setAlpha=alphaAll});if okA then S.come=fx else alphaAll(1) end end
@@ -1636,8 +1644,10 @@ end
 local CATCH={roar=1.45,dark=.75,len=3.6,rl=1.45}
 -- (R84, Ryan: 'you shouldn't see him grab you, you should just go to the cutscene; the players around you should see it') the one he has: black at
 -- once and his face. Everybody else still sees the whole of it (CATCH)
-local CATCH_MINE={roar=1.12,dark=.02,len=3.6,rl=1.6}
-local CATCH_CLOSET={roar=.62,dark=.05,len=2.8,rl=1.45} -- (out of a locker the grab has already been played: Utilities.F3Closet)
+-- (R110, Ryan: 'tween from the player's current angle toward Marty's face over ~0.35 seconds ... start the scream audio slightly before the visual switch')
+-- one movement: you are pulled to his face, the picture smears shut, and it opens on him screaming (MartyCatch opts.grab / jcut / cut)
+local CATCH_MINE={roar=.74,dark=.56,len=3.6,rl=1.75} -- (R112: dark = the moment the hold has become the first frame of the scream)
+local CATCH_CLOSET={roar=.56,dark=.42,len=2.8,rl=1.5} -- (out of a locker the grab has already been played: Utilities.F3Closet)
 local witness
 local function releaseWitness()
  if witness and witness.root.Parent and witness.root.Anchored and witness.last==witness.root.CFrame then witness.root.CFrame=witness.base end
@@ -1731,7 +1741,11 @@ function M.Start(getFloor,scope,lookup)
     local d=r and Vector3.new(r.Position.X-at.X,0,r.Position.Z-at.Z) or Vector3.zero
     local face=d.Magnitude>.2 and d.Unit or CFrame.Angles(0,floor:GetAttribute('MF3Yaw') or 0,0).LookVector
     if r and d.Magnitude<3.3 then at=Vector3.new(r.Position.X,at.Y,r.Position.Z)-face*3.3 end -- (nose to nose there is nothing to see)
-    local ok,on=pcall(SharedCatch.Play,k,CFrame.lookAlong(at,face),closet and {roar=CATCH_CLOSET.roar,dark=CATCH_CLOSET.dark,len=CATCH_CLOSET.len,rl=CATCH_CLOSET.rl,mono=true} or {roar=CATCH_MINE.roar,dark=CATCH_MINE.dark,len=CATCH_MINE.len,rl=CATCH_MINE.rl,mono=true})
+    -- (R112) whoever has you on this screen: the one at the locker or the table, the one off the ladder, or the one who ran you down
+    local scene=closet and (Closet.Mine() and Closet or Down.Mine() and Down) or nil
+    local K=closet and CATCH_CLOSET or CATCH_MINE
+    local ok,on=pcall(SharedCatch.Play,k,CFrame.lookAlong(at,face),{roar=K.roar,dark=K.dark,len=K.len,rl=K.rl,mono=true,jcut=.15,grey=scene==Closet and 1 or scene and .8 or 0,
+     source=function() if scene then return scene.Mine() end;return A and A.model end,hand=scene and scene.Hand or nil})
     started=ok and on==true;if not ok then warn('[F3 catch] '..tostring(on)) end
    end
    if not started and okD then local ok,err=pcall(DeathCut.Play,k,floor);if not ok then warn('[F3 catch] '..tostring(err)) end end

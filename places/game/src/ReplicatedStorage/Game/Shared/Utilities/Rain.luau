@@ -42,15 +42,42 @@ function M.Start()
  snd.Parent=SoundService;snd:Play()
  local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude
  local cover,ground,t,on=0,nil,0,nil
+ -- (Dec 25, R65) the drops fall straight through roofs and the sheet hangs 16 studs ahead of the camera, so from a doorway
+ -- it rained inside the lift hall. The sheet and the splashes now stay clear of that building's roof edge.
+ local box,boxFrom=nil,nil
+ local function findBox()
+  if boxFrom and boxFrom.Parent then return end
+  box,boxFrom=nil,nil
+  local rt=workspace:FindFirstChild('Runtime');local yard=rt and rt:FindFirstChild('SurfaceYard',true);if not yard then return end
+  local x0,x1,z0,z1=math.huge,-math.huge,math.huge,-math.huge
+  for _,name in {'15_ShaftHall','02_ShaftHeadHouse'} do local m=yard:FindFirstChild(name);if m then for _,d in m:GetDescendants() do
+   if d:IsA('BasePart') and (d.Parent.Name=='Roof' or string.find(d.Name,'Cladding',1,true)) then
+    local c,s=d.CFrame,d.Size/2;local hx=math.abs(c.RightVector.X)*s.X+math.abs(c.UpVector.X)*s.Y+math.abs(c.LookVector.X)*s.Z
+    local hz=math.abs(c.RightVector.Z)*s.X+math.abs(c.UpVector.Z)*s.Y+math.abs(c.LookVector.Z)*s.Z
+    x0=math.min(x0,c.X-hx);x1=math.max(x1,c.X+hx);z0=math.min(z0,c.Z-hz);z1=math.max(z1,c.Z+hz)
+   end end end end
+  if x0<x1 then box,boxFrom={x0,x1,z0,z1},yard end
+ end
+ local function dry(c,p,half) -- c: where a square of rain (half its width) wants to be; p: the camera
+  if not box then return c end
+  local x0,x1,z0,z1=box[1]-half,box[2]+half,box[3]-half,box[4]+half
+  if c.X<=x0 or c.X>=x1 or c.Z<=z0 or c.Z>=z1 then return c end
+  -- outside, it goes to the side of the building you stand on; under the roof, to the nearest edge
+  local out={box[1]-p.X,p.X-box[2],box[3]-p.Z,p.Z-box[4]};local side,far=1,out[1]
+  for i=2,4 do if out[i]>far then side,far=i,out[i] end end
+  if far<0 then local need={c.X-x0,x1-c.X,c.Z-z0,z1-c.Z};side=1;for i=2,4 do if need[i]<need[side] then side=i end end end
+  if side==1 then return Vector3.new(x0,c.Y,c.Z) elseif side==2 then return Vector3.new(x1,c.Y,c.Z) elseif side==3 then return Vector3.new(c.X,c.Y,z0) end
+  return Vector3.new(c.X,c.Y,z1)
+ end
   local entry,deep,outside=nil,0,nil
   M.Level=function()return cover end -- (Oct 25) in the lift building the rain fades further the deeper in you walk
  conn=RunService.RenderStepped:Connect(function(dt)
   local cam=workspace.CurrentCamera;if not cam then return end
   local p=cam.CFrame.Position;local look=cam.CFrame.LookVector
   local ahead=Vector3.new(look.X,0,look.Z);ahead=ahead.Magnitude>.05 and ahead.Unit*16 or Vector3.zero
-  sheet.CFrame=CFrame.new(((cover==2 and outside) or (p+ahead))+Vector3.new(0,24,0)) -- (inside the lift building the sheet sits outside, past the roof, where you look)
+  sheet.CFrame=CFrame.new(dry((cover==2 and outside) or (p+ahead),p,25)+Vector3.new(0,24,0)) -- (inside the lift building the sheet sits outside, past the roof, where you look)
   t+=dt
-  if t>.12 then t=0
+  if t>.12 then t=0;findBox()
    -- (Oct 25) the fade to black into the lift scene: the rain is gone while the screen is black, before the cutscene fades in
    local pg=game:GetService('Players').LocalPlayer:FindFirstChild('PlayerGui');local df=pg and pg:FindFirstChild('DescentFade');local bk=df and df.Enabled and df:FindFirstChild('Black',true)
    if bk and bk.Visible and bk.BackgroundTransparency<.05 then M.Stop();return end
@@ -78,7 +105,7 @@ function M.Start()
   local want=(cover==2 and outside) and 3 or cover
   if want~=on then on=want;for k,e in streaks do e.Enabled=(want==0) or (want==1 and k<=6) or (want==3 and k<=4) end end -- (open: all; a small roof: barely lighter; an enclosed hall: much lighter)
   for _,e in splashes do local w=want<2 and ground~=nil;if e.Enabled~=w then e.Enabled=w end end
-  if ground then floor.CFrame=CFrame.new(p.X+ahead.X*.3,ground+.12,p.Z+ahead.Z*.3) end
+  if ground then floor.CFrame=CFrame.new(dry(Vector3.new(p.X+ahead.X*.3,ground+.12,p.Z+ahead.Z*.3),p,25.5)) end
   local wantVol=want>=2 and (.38-.34*deep) or .55;snd.Volume+=(wantVol-snd.Volume)*math.min(1,dt*3)
   local wantHi=want>=2 and (-10-16*deep) or 0;eq.HighGain+=(wantHi-eq.HighGain)*math.min(1,dt*3)
  end)

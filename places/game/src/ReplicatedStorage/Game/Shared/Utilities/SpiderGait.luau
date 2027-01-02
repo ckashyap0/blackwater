@@ -21,6 +21,10 @@ local LIMBS = {
 	{ side = "Right", hand = true, x = 1.62, z = -2.2, off = 0.5, s = 1 },
 	{ side = "Left", hand = false, x = -1.75, z = 1.35, off = 0.57, s = -1 },
 }
+-- (R109, Ryan: "make his animations 10x better") FLAT OUT HE GALLOPS: both hands, then both feet driven up under him, his back opening and shutting. Under 13 studs a second
+-- it is the crawl in diagonal pairs as before; in between he changes over. When each limb comes down in the gallop (same order as LIMBS)
+local GALLOP = { 0, 0.62, 0.14, 0.5 }
+local TAU = math.pi * 2
 local WRIST, ANKLE = 0.24, 0.3 -- how high the wrist and the ankle stand over the point they are on
 local function smooth(u)
 	u = math.clamp(u, 0, 1)
@@ -103,6 +107,7 @@ end
 function M:Reset()
 	table.clear(self.limbs)
 	self.v, self.airK = 0, 0
+	self.sy, self.syv, self.was, self.v0, self.lean, self.dig, self.gal = 0, 0, nil, nil, 0, 0, 0
 	for _, q in self.set do
 		q.twist = nil
 	end
@@ -206,7 +211,25 @@ function M:Step(dt, o)
 	local landed = self.airWas and not o.air
 	self.airWas = o.air ~= nil
 	self.airK = (self.airK or 0) + ((o.air and 1 or 0) - (self.airK or 0)) * (1 - math.exp(-dt * 16))
-	self.squat = math.max((self.squat or 0) * math.exp(-dt * 7), landed and 1 or 0)
+	-- (R109) HIS WEIGHT: a spring. He goes down into a landing, comes up a little too far, and settles; it was a jump to the bottom and a slide back
+	do
+		local h = math.min(dt, 1 / 30)
+		local vy = (self.syv or 0) - (landed and 11 or 0)
+		vy += (-260 * (self.sy or 0) - 17 * vy) * h
+		self.sy, self.syv = math.clamp((self.sy or 0) + vy * h, -0.62, 0.2), vy
+	end
+	-- he leans into a turn, and digs in when he starts and stops
+	local was = self.was or look
+	local yaw = math.atan2(was:Cross(look):Dot(up), math.clamp(was:Dot(look), -1, 1)) / math.max(dt, 1e-3)
+	self.was = look
+	local go = (moving and math.clamp(v / 10, 0, 1) or 0)
+	self.lean = (self.lean or 0) + (math.clamp(yaw * 0.05, -0.24, 0.24) * go - (self.lean or 0)) * (1 - math.exp(-dt * 7))
+	local acc = (v - (self.v0 or v)) / math.max(dt, 1e-3)
+	self.v0 = v
+	self.dig = (self.dig or 0) + (math.clamp(acc * 0.004, -0.09, 0.07) - (self.dig or 0)) * (1 - math.exp(-dt * 9))
+	local gal = moving and not o.round and smooth((v - 12.5) / 4.5) or 0
+	self.gal = (self.gal or 0) + (gal - (self.gal or 0)) * (1 - math.exp(-dt * 4))
+	gal = self.gal
 	local busy = 0
 	for _, l in self.limbs do
 		if l.u then
@@ -220,7 +243,7 @@ function M:Step(dt, o)
 			l = { at = rest, n = rn }
 			self.limbs[i] = l
 		end
-		local p = (self.phase + L.off) % 1
+		local p = (self.phase + mix(L.off, GALLOP[i], gal)) % 1
 		local grip = o.grip and L.hand and o.grip[L.side]
 		if grip then
 			-- on the rim: quickly there, and then it holds
@@ -255,6 +278,7 @@ function M:Step(dt, o)
 				if p >= duty and not l.u then
 					l.u, l.from, l.fn = 0, l.at, l.n
 					l.u0 = (p - duty) / (1 - duty)
+					l.jx, l.jz = (math.random() - 0.5) * 0.34, (math.random() - 0.5) * 0.5 -- (no two steps on the same line)
 				elseif l.u and p < duty then
 					l.u = 1
 				elseif l.u then
@@ -269,7 +293,7 @@ function M:Step(dt, o)
 			if l.u then
 				local left = moving and (1 - math.min(l.u, 1)) * (1 - duty) * stride / math.max(v, 1) or 0
 				local ahead = dir * (v * left + (moving and sweep * 0.5 or 0))
-				local goal, gn = onto(cf + ahead, L.x * (o.round and (L.hand and 0.7 or 0.6) or 1), L.z, o.round)
+				local goal, gn = onto(cf + ahead, L.x * (o.round and (L.hand and 0.7 or 0.6) or 1 - 0.14 * gal) + (moving and l.jx or 0), L.z + (moving and l.jz or 0), o.round)
 				local u = math.min(l.u, 1)
 				local e = smooth(u)
 				l.n = l.fn:Lerp(gn, e).Unit
@@ -288,13 +312,14 @@ function M:Step(dt, o)
 	self.run = (self.run or 0) + (run - (self.run or 0)) * (1 - math.exp(-dt * 9))
 	run = self.run
 	local breath = math.sin(os.clock() * 2.1) * (1 - run)
-	local h = 0.1 + 0.07 * math.cos(w * 2 - 0.7) * run + 0.03 * breath - 0.5 * math.max(self.squat, (o.low or 0)) - (o.round and 0.42 or 0)
-	local pitch = 0.05 * math.sin(w * 2) * run - 0.1 * self.airK
-	local body = cf * CFrame.new(0, h, 0) * CFrame.new(0, 1.6, 0) * CFrame.Angles(pitch, 0.07 * math.sin(w + 0.5) * run, 0.09 * math.sin(w + 0.5) * run) * CFrame.new(0, -1.6, 0)
+	local trot = run * (1 - gal)
+	local h = 0.1 + 0.07 * math.cos(w * 2 - 0.7) * trot + 0.1 * math.cos(w - 0.02 * TAU) * gal + 0.03 * breath + self.sy - 0.5 * (o.low or 0) - (o.round and 0.42 or 0)
+	local pitch = 0.05 * math.sin(w * 2) * trot - 0.1 * math.cos(w - 0.31 * TAU) * gal - 0.1 * self.airK + self.dig
+	local body = cf * CFrame.new(0, h, 0) * CFrame.new(0, 1.6, 0) * CFrame.Angles(pitch, 0.07 * math.sin(w + 0.5) * trot, 0.09 * math.sin(w + 0.5) * trot + 0.03 * math.sin(w + 0.9) * gal + self.lean) * CFrame.new(0, -1.6, 0)
 	fig:Pose("C1")
 	fig:Place(body)
 	-- the back works against the hips, and stretches out as he leaves the ground
-	curl(fig, body, 1 - 0.6 * self.airK, CFrame.fromAxisAngle(up, -0.16 * math.sin(w + 0.5) * run) * CFrame.fromAxisAngle(cf.RightVector, 0.04 + 0.16 * self.airK + 0.025 * breath))
+	curl(fig, body, 1 - 0.6 * self.airK - 0.2 * gal * math.cos(w), CFrame.fromAxisAngle(up, -0.16 * math.sin(w + 0.5) * trot + self.lean * 0.5) * CFrame.fromAxisAngle(cf.RightVector, 0.04 + 0.16 * self.airK + 0.025 * breath + 0.09 * gal * math.cos(w - 0.3)))
 	for i, L in LIMBS do
 		local l = self.limbs[i]
 		local out = cf.RightVector * L.s

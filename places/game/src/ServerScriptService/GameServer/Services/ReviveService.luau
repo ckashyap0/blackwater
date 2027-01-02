@@ -12,6 +12,7 @@
 -- e.g. Floor 4's core room once the final chase has started) - with a few seconds' protection.
 -- Network.ReviveOffer (RemoteFunction):
 --   Invoke('Revive') -> ok, reason ('NeedPurchase': nothing to pay with)
+--   Invoke('Revive','Free') -> the one free revive of this account (Services.FreeRevive, attribute EHFreeRevive)
 --   Invoke('Leave', playAgain) -> true: out of the run, back to the lobby (playAgain: straight into a new lift)
 --   Invoke('Decline') -> true (kept for old clients)
 local Players = game:GetService('Players')
@@ -21,6 +22,8 @@ local Scope = require(Shared.Utilities.CleanupScope)
 local SurvivalConfig = require(Shared.Config.SurvivalConfig)
 local TokenConfig = require(Shared.Config.TokenConfig)
 -- (Dec 4 c) where you stand back up is decided by Floors.ReviveSpot (modular: any floor, checkpoints, waits for Marty)
+-- (R111) one free revive per account, ever
+local Free = require(script.Parent.FreeRevive)
 local ReviveSpot = require(game.ServerScriptService.GameServer.Floors.ReviveSpot)
 local TRAVEL = { Transit = true, PreparingFloor = true } -- (R54) nobody can be stood up in these phases
 local TRAVEL_WAIT = 90 -- longest a paid revive waits for the next floor before it is given back
@@ -132,8 +135,18 @@ function Service:_Frame(p)
 		end
 	end
 	local r = p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+	-- (R110) exactly standing on the floor under you: it used to be a foot and a half up, and you dropped
+	local h = p.Character and p.Character:FindFirstChildOfClass('Humanoid')
+	local lift = .1
+	if r and h then
+		local rp = RaycastParams.new() rp.FilterType = Enum.RaycastFilterType.Exclude rp.RespectCanCollide = true
+		local ex = {} for _, o in Players:GetPlayers() do if o.Character then table.insert(ex, o.Character) end end
+		rp.FilterDescendantsInstances = ex
+		local hit = workspace:Raycast(r.Position + Vector3.new(0, 1, 0), Vector3.new(0, -9, 0), rp)
+		if hit then lift = hit.Position.Y + h.HipHeight + r.Size.Y / 2 + .05 - r.Position.Y end
+	end
 	return r
-			and CFrame.new(r.Position + Vector3.new(0, 1.5, 0)) * CFrame.Angles(
+			and CFrame.new(r.Position + Vector3.new(0, lift, 0)) * CFrame.Angles(
 				0,
 				select(2, r.CFrame:ToEulerAnglesYXZ()),
 				0
@@ -141,10 +154,14 @@ function Service:_Frame(p)
 		or nil
 end
 -- (R57) give a Life token back in the background; BindToClose waits until it is saved
-function Service:_Refund(p)
+function Service:_Refund(p, kind)
 	self._moving += 1
 	task.spawn(function()
-		pcall(self._tokens.Refund, self._tokens, p, 'Life')
+		if kind == 'Free' then
+			pcall(Free.GiveBack, p)
+		else
+			pcall(self._tokens.Refund, self._tokens, p, 'Life')
+		end
 		self._moving -= 1
 	end)
 end
@@ -171,6 +188,30 @@ function Service:_Revive(p, kind)
 			self._passUsed[p] = run
 			paid = 'Pass'
 		end
+	elseif kind == 'Free' then
+		-- (R111, Ryan: 'FREE REVIVE ... after it is used once it goes back to tokens') claimed in the saved record before anybody stands up.
+		-- A refusal never falls through to a token: the screen changes to the token button and the player decides
+		if self._closing then
+			self._busy[p] = nil
+			return false, 'TokensUnavailable'
+		end
+		self._moving += 1
+		local okFree, got, freeWhy = pcall(Free.Claim, p)
+		self._moving -= 1
+		if not (okFree and got) then
+			if not okFree then
+				warn('[ElevatorHorror] Free revive failed: ' .. tostring(got))
+			end
+			self._busy[p] = nil
+			return false, okFree and freeWhy or 'TokensUnavailable'
+		end
+		if self._closing then
+			self:_Refund(p, 'Free')
+			self._busy[p] = nil
+			return false, 'TokensUnavailable'
+		end
+		paid = 'Free'
+		self._heldToken[p] = 'Free'
 	else
 		-- (Nov 30, Ryan: 'if the player has more than one revive token ... use one and do -1; if they run out THEN
 		-- prompt them to buy') every token is one life: no once-per-run limit. The token data may still be loading
@@ -203,7 +244,7 @@ function Service:_Revive(p, kind)
 		end
 		if used then
 			paid = 'Token'
-			self._heldToken[p] = true
+			self._heldToken[p] = 'Token'
 		elseif useWhy == 'SaveFailed' or p:GetAttribute('EHTokensFailed') then
 			-- (Dec 4) the balance could not be read or saved: never answer NeedPurchase (that prompts a Robux buy)
 			self._busy[p] = nil
@@ -216,7 +257,7 @@ function Service:_Revive(p, kind)
 	end
 	-- (Dec 4 c) wait in black (the client covers the screen on EHReviveHold) until the spot where you fell - or the
 	-- nearest checkpoint - is far enough from Marty, then stand up there
-	p:SetAttribute('EHReviveHold', paid) -- (Dec 5) 'Pass' or 'Token': the client shows the right black card
+	p:SetAttribute('EHReviveHold', paid) -- (Dec 5) 'Pass', 'Token' or (R111) 'Free': the client shows the right black card
 	local at = p:GetAttribute('EHDeadAt')
 	local function floorId()
 		local s = self._runs:GetSnapshot()
@@ -229,7 +270,7 @@ function Service:_Revive(p, kind)
 	-- (a shutdown that took the token back, BindToClose below, also ends the wait: refunded means not revived)
 	local function waiting()
 		return p.Parent == Players
-			and (paid ~= 'Token' or self._heldToken[p] == true)
+			and (paid == 'Pass' or self._heldToken[p] ~= nil)
 			and p:GetAttribute('EHDeadAt') == at
 			and self._survival:GetLifeState(p.UserId) == 'Dead'
 	end
@@ -259,7 +300,7 @@ function Service:_Revive(p, kind)
 	end
 	p:SetAttribute('EHReviveHold', nil)
 	-- (R49) false when a shutdown already gave the token back (BindToClose below): never refund it twice
-	local tokenHeld = self._heldToken[p] == true
+	local tokenHeld = self._heldToken[p] ~= nil
 	self._heldToken[p] = nil
 	if done then
 		self._spot[p] = nil
@@ -270,10 +311,10 @@ function Service:_Revive(p, kind)
 		end
 	end
 	if not done then
-		if paid == 'Token' then
+		if paid == 'Token' or paid == 'Free' then
 			-- (Dec 4) retried, and saved by user id even if the player has already left
 			if tokenHeld then
-				self:_Refund(p)
+				self:_Refund(p, paid)
 			end
 			self._tokenUsed[p] = nil
 		else
@@ -340,7 +381,7 @@ end
 function Service:Start()
 	self._remote.OnServerInvoke = function(p, action, arg)
 		if action == 'Revive' then
-			return self:_Revive(p, arg == 'Pass' and 'Pass' or 'Token')
+			return self:_Revive(p, (arg == 'Pass' or arg == 'Free') and arg or 'Token')
 		end
 		if action == 'Leave' then
 			return self:_Leave(p, arg == true)
@@ -459,6 +500,7 @@ function Service:Start()
 		self._spot[p] = { cf = r.CFrame, t = os.clock(), grab = grab == true }
 	end
 	local function watch(p)
+		task.spawn(Free.Load, p)
 		self._scope:Add(p:GetAttributeChangedSignal('EHMartyHeldAt'):Connect(function()
 			if p:GetAttribute('EHMartyHeldAt') ~= nil then
 				record(p, true)
@@ -493,8 +535,8 @@ function Service:Start()
 		self._closing = true
 		local held = self._heldToken
 		self._heldToken = {}
-		for p in held do
-			self:_Refund(p)
+		for p, kind in held do
+			self:_Refund(p, kind)
 		end
 		-- (R57) also a payment still being saved, and a refund already on its way for someone who just left
 		local t0 = os.clock()
@@ -503,6 +545,7 @@ function Service:Start()
 		end
 	end)
 	self._scope:Add(Players.PlayerRemoving:Connect(function(p)
+		Free.Forget(p)
 		self._declined[p] = nil
 		self._passUsed[p] = nil
 		self._autoFailed[p] = nil

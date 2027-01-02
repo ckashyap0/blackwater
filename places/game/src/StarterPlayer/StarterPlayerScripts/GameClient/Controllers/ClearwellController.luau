@@ -21,6 +21,7 @@ local Drown = require(Shared.Utilities.DrownView)
 local Swim = require(Shared.Utilities.SwimPose)
 local FXC = require(Shared.Config.FX)
 local Dread = require(Shared.Utilities.F2Dread)
+local Leak = require(Shared.Utilities.LeakFX)
 local Props = require(Shared.Utilities.ClearwellProps)
 
 local Controller = {}
@@ -83,9 +84,16 @@ local function sound(id, parent, volume, speed, loop, near, far)
 	s.Volume = volume
 	s.PlaybackSpeed = speed or 1
 	s.Looped = loop == true
+	s.RollOffMode = Enum.RollOffMode.InverseTapered -- (R109: silent at the end of its range, not cut off there)
 	s.RollOffMinDistance = near or 6
 	s.RollOffMaxDistance = far or 60
 	s.Parent = parent
+	local Fade = require(Shared.Utilities.F2Sound)
+	Fade.Tone(s)
+	s.Volume = 0
+	if volume > 0 then
+		Fade.To(s, volume, loop and 1.6 or 0.06)
+	end
 	return s
 end
 function Controller:_Bind(floor)
@@ -105,7 +113,7 @@ function Controller:_Bind(floor)
 			if mirror then -- (it goes out with the lamp it mirrors)
 				y = 2 * (b.off.Y + 2) - y
 			end
-			local e = { group = m:GetAttribute("Group"), lights = {}, glow = glow, mirror = mirror, color = glow.Color, y = y, z = glow.Position.Z - b.off.Z, x = glow.Position.X - b.off.X, k = 0 }
+			local e = { flicker = m:GetAttribute("Flicker"), group = m:GetAttribute("Group"), lights = {}, glow = glow, mirror = mirror, color = glow.Color, y = y, z = glow.Position.Z - b.off.Z, x = glow.Position.X - b.off.X, k = 0 }
 			for _, l in glow:GetChildren() do
 				if l:IsA("Light") then
 					table.insert(e.lights, { l = l, full = l.Brightness })
@@ -132,6 +140,29 @@ function Controller:_Bind(floor)
 	b.call = com and com:FindFirstChild("Lamp")
 	b.nextRing, b.nextDrip = os.clock() + 1.5, os.clock() + 4
 	b.sounds = {}
+	-- (R108) the lift's doors are still shut: every sound he makes is here before he makes it
+	task.spawn(function()
+		local list = {}
+		local function add(id)
+			local q = Instance.new("Sound")
+			q.SoundId = id
+			table.insert(list, q)
+		end
+		for _, id in Config.Sounds do
+			add(id)
+		end
+		for _, c in require(Shared.Utilities.MartyNoise).Clips do
+			add("rbxassetid://" .. c[1])
+		end
+		for i = 1, #list, 12 do
+			pcall(function()
+				game:GetService("ContentProvider"):PreloadAsync({ table.unpack(list, i, math.min(i + 11, #list)) })
+			end)
+		end
+		for _, q in list do
+			q:Destroy()
+		end
+	end)
 	return b
 end
 function Controller:_Unbind()
@@ -159,13 +190,15 @@ function Controller:_Unbind()
 			b.props:Destroy()
 		end
 		Dread.Clear()
+		if b.mist then
+			b.mist:Destroy()
+		end
 		if b.stopLeak then
 			b.stopLeak()
 		end
 		for _, j in b.jets or {} do
-			if j.s then
-				j.stop()
-				j.s:Destroy()
+			if j.fx then
+				j.fx:Destroy()
 			end
 		end
 		if b.stopShower then
@@ -316,6 +349,77 @@ function Controller:_Water(b, dt)
 	Drown.Step(dt, Water.At(floor, b.folder, cam, t) - cam.Y, floor:GetAttribute("BlackAt") ~= nil)
 end
 ------------------------------------------------------------------ lamps
+local LEVEL = {} -- (R108: how much is left of each kind of lamp, Config.Lighting.Lamps)
+local function levelOf(g)
+	local k = LEVEL[g]
+	if not k then
+		k = Config.Lighting.Lamps[string.match(g, "^%a+")] or 1
+		LEVEL[g] = k
+	end
+	return k
+end
+-- (R108) mist lies on the water, thick at your knees and gone at your waist. One emitter that goes where you go
+function Controller:_Mist(b)
+	local cam = workspace.CurrentCamera.CFrame.Position - b.off
+	local open = b.floor:GetAttribute("BlackAt") == nil and cam.Z < -56 and math.abs(cam.X) < 151 and cam.Z > -316
+	if not b.mist then
+		local p = strip("ClearwellMist", 1)
+		p.Size = Vector3.new(74, 0.4, 74)
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = FXC.Textures.Mist
+		e.Color = ColorSequence.new(Color3.fromRGB(122, 136, 134))
+		e.LightInfluence = 1
+		e.Size = NumberSequence.new(5, 9)
+		e.Squash = NumberSequence.new(-1.1)
+		e.Lifetime = NumberRange.new(6, 9)
+		e.Speed = NumberRange.new(0.1, 0.5)
+		e.SpreadAngle = Vector2.new(180, 4)
+		e.EmissionDirection = Enum.NormalId.Right
+		e.Rotation = NumberRange.new(0, 0)
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.86), NumberSequenceKeypoint.new(0.7, 0.88), NumberSequenceKeypoint.new(1, 1) })
+		e.ZOffset = -1
+		e.Rate = 0
+		e.Parent = p
+		b.mist, b.mistE = p, e
+		b.mistRate = game:GetService("UserInputService").TouchEnabled and 6 or 14
+	end
+	b.mistE.Rate = open and b.mistRate or 0
+	local x, z = math.clamp(cam.X, -112, 112), math.clamp(cam.Z, -276, -94)
+	b.mist.CFrame = CFrame.new(b.off + Vector3.new(x, math.max(b.level - b.off.Y, 2.1) + 0.7, z))
+end
+-- (R108) the rack comes off the corridor's ceiling
+function Controller:_Rack(b)
+	local at = b.floor:GetAttribute("RackAt")
+	if not at or b.rackDone then
+		return
+	end
+	local m = Refs.Find(b.floor, "FallenRack")
+	if not m then
+		b.rackDone = true
+		return
+	end
+	b.rack0 = b.rack0 or m:GetPivot()
+	local u = math.clamp((now() - at) / 0.42, 0, 1)
+	-- it hangs on by the end that is nearer to the lift, and the other end comes down
+	local hinge = CFrame.new(2.2, 11, 4.4)
+	m:PivotTo(b.rack0 * hinge * CFrame.Angles(math.rad(-62 * (1 - u * u)), 0, 0) * hinge:Inverse())
+	if not b.rackSaid then
+		b.rackSaid = true
+		local p = (b.rack0 * CFrame.new(2.4, 6, 1)).Position
+		local Noise = require(Shared.Utilities.MartyNoise)
+		Noise.Play("Pipe", p, 1.4)
+		task.delay(0.4, function()
+			Noise.Play("Slam", p, 1.3)
+			Noise.Duct(p, 1.6, 0.8)
+			FX.Shake(0.3, 0.5, p)
+			require(Shared.Utilities.F2Beats).Burst(p, "Sparks", 0.5)
+		end)
+	end
+	if u >= 1 then
+		m:PivotTo(b.rack0)
+		b.rackDone = true
+	end
+end
 local ORDER = {}
 for i, name in Config.Stages do
 	ORDER[name] = i
@@ -348,8 +452,13 @@ function Controller:_Lamps(b, dt, marty)
 			want = math.abs(e.x) > math.max(reach, 31) and 0 or (comeZ or (b.risen and mode == "Away" and stage == ORDER.Lift)) and 0 or 0.75
 		end
 		if comeZ and e.z > -52 then
-			if comeZ > e.z - 7 then
+			if comeZ > e.z - 7 and not e.dead then
 				e.dead = true
+				if not e.mirror then -- (R108: they do not go out, they burst, one after the other, behind you)
+					local Beats = require(Shared.Utilities.F2Beats)
+					Beats.Burst(e.glow.Position, "Sparks", 0.35)
+					Beats.Clip(Config.Sounds.smash, e.glow.Position, 1.1, 0.85 + math.random() * 0.3)
+				end
 			end
 		end
 		if marty and g == "Gallery" and marty.Burst[math.floor(e.x + 0.5)] then
@@ -357,6 +466,11 @@ function Controller:_Lamps(b, dt, marty)
 		end
 		if marty and marty.Dark and (hall or g == "Night" or string.match(g, "^Break")) then
 			want = 0
+		end
+		want *= levelOf(g)
+		if e.flicker and want > 0 then -- (a bad contact: mostly there)
+			local k = math.noise(os.clock() * 2.3, e.flicker)
+			want *= k > 0.34 and 0.12 or k > 0.26 and 0.55 or 1
 		end
 		want *= Dread.Lamp(g, e.x, e.z, marty and marty.At and marty.At - b.off or nil)
 		if e.dead then
@@ -374,7 +488,8 @@ function Controller:_Lamps(b, dt, marty)
 			end
 			e.glow.Color = Color3.fromRGB(52, 50, 46):Lerp(e.color, e.k)
 			e.glow.Material = e.k > 0.05 and Enum.Material.Neon or Enum.Material.SmoothPlastic
-			if (e.k == 0 or e.k == 1) and stage > 1 and not e.mirror then
+			if (e.k == 0 or e.k == want) and (e.k == 0) ~= (e.was == 0) and stage > 1 and not e.mirror and not e.flicker then
+				e.was = e.k
 				local s = sound(Config.Sounds.click, e.glow, 0.35, 0.8 + math.random() * 0.2, false, 8, 70)
 				s:Play()
 				task.delay(2, s.Destroy, s)
@@ -435,7 +550,7 @@ function Controller:_Things(b, dt)
 			b.sounds.leak = s
 			b.stopLeak = function()
 				stop()
-				s:Stop()
+				require(Shared.Utilities.F2Sound).Stop(s, 1.4)
 			end
 		end
 	elseif not leaking and b.stopLeak then
@@ -450,44 +565,41 @@ function Controller:_Things(b, dt)
 		if on and not j then
 			local at = Refs.Find(floor, "CrackJet" .. i)
 			if at then
-				local stop = FX.Burst(at, "Spray", nil, { Rate = 46, Speed = NumberRange.new(9, 14), SpreadAngle = Vector2.new(9, 20), EmissionDirection = Enum.NormalId.Back, Acceleration = Vector3.new(0, -26, 0) })
-				local s = sound(FX.SoundId("Spray"), at, 0.5, 1.1, true, 7, 60)
-				s:Play()
-				b.jets[i] = { stop = stop, s = s, e = at:FindFirstChildOfClass("ParticleEmitter"), k = 1 }
+				-- (R108: a real stream, Utilities.LeakFX)
+				local out = -at.CFrame.LookVector
+				b.jets[i] = { fx = Leak.New(CFrame.lookAlong(at.Position - out * 0.18, out), { speed = 12, width = 0.24, floor = b.off.Y + 2.3, wall = 0.9 }) }
 			end
-		elseif on and j.s then -- it gives a little with every turn of the clamp
-			local k = 1 - 0.36 * (floor:GetAttribute("Crack" .. i .. "Step") or 0)
-			if k ~= j.k then
-				j.k = k
-				j.s.Volume = 0.5 * k
-				j.s.PlaybackSpeed = 1.1 + 0.4 * (1 - k)
-				if j.e then
-					j.e.Rate = 46 * k
-					j.e.Speed = NumberRange.new(9 * k, 14 * k)
+		elseif j and j.fx then
+			if on then
+				-- it gives a little with every turn of the clamp
+				j.fx:Set(1 - 0.33 * (floor:GetAttribute("Crack" .. i .. "Step") or 0))
+				j.fx:Step()
+			else
+				j.fx:Set(0)
+				j.fx:Step()
+				j.off = (j.off or 0) + dt
+				if j.off > 1.6 then
+					j.fx:Destroy()
+					j.fx = nil
 				end
 			end
-		elseif j and not on and j.s then
-			j.stop()
-			j.s:Destroy()
-			j.s = nil
 		end
+	end
+	if b.showerFx then
+		b.showerFx:Step()
 	end
 	-- the shower that nobody turned on
 	local dark = floor:GetAttribute("ChlorDarkAt")
 	if dark and not b.shower and t - dark > 1.1 and t - dark < 20 then
 		b.shower = true
 		local sh = Refs.Find(floor, "Shower")
-		local head = Instance.new("Attachment")
-		head.WorldPosition = (sh:GetPivot() * CFrame.new(0, 10, 2.2)).Position
-		head.Parent = workspace.Terrain
-		local stop = FX.Burst(head, "Drip", nil, { Rate = 90 }) or function() end
-		local s = sound(FX.SoundId("Spray"), head, 0.4, 0.8, true, 6, 45)
-		s:Play()
+		local fx = Leak.Shower(CFrame.new((sh:GetPivot() * CFrame.new(0, 9.4, 2.2)).Position), b.off.Y + 2.4, 1.7)
+		b.showerFx = fx
 		b.stopShower = function()
-			stop()
-			s:Destroy()
-			task.delay(3, head.Destroy, head)
-			b.stopShower = nil
+			b.stopShower, b.showerFx = nil, nil
+			fx:Set(0)
+			fx:Step(true)
+			task.delay(2, fx.Destroy, fx)
 		end
 		task.delay(24, function()
 			if b.stopShower then
@@ -567,6 +679,8 @@ function Controller:_Step(dt)
 	local okM, marty = pcall(require, Shared.Utilities.MartyF2Client)
 	self:_Lamps(b, dt, okM and marty or nil)
 	self:_Things(b, dt)
+	self:_Mist(b)
+	self:_Rack(b)
 	b.props = b.props or Props.New(floor, b.off)
 	b.props:Step(dt)
 	Dread.Step(floor, b.off, b.level, floor:GetAttribute("F2Mode") ~= "Away" or now() - (floor:GetAttribute("F2ScareAt") or -99) < 10)

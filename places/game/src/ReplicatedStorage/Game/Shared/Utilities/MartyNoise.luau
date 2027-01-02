@@ -44,7 +44,8 @@ local OWN = {}
 for name, t in require(script.Parent.Parent.Config.MartyTakes) :: any do if t[1] ~= 0 then C[name] = t OWN[string.match(name, '^%a+')] = (OWN[string.match(name, '^%a+')] or 0) + 1 end end
 M.Clips = C
 M.Own = OWN
-local SLOPE = { nail = .12, afar = .3, hum = .8, abreath = .2, groan = .5, far = .5, breath = .3, inhale = .16, gurgle = .3, hiss = .22, glottal = .1, drag = .06, duct = .02 }
+-- (R111, Ryan: 'the audio just pops up ... perfect fade outs that go ALL the way') longer slopes in; the way out is in voice()
+local SLOPE = { nail = .2, tap = .06, afar = .7, hum = 1, abreath = .5, groan = .7, far = .8, breath = .7, inhale = .4, gurgle = .55, hiss = .5, glottal = .22, drag = .1, duct = .03, knock = .01, chase = .2 }
 local last = {}
 local function pick(kind, n)
 	local i = math.random(1, n)
@@ -96,7 +97,7 @@ local function voice(clip, holder, level, speed, delay, tone)
 	local function go()
 		local c = C[clip]
 		if typeof(holder) == 'Vector3' then holder = holderOf(holder) end
-		if holder ~= SoundService and not holder.Parent then return end
+		if holder ~= SoundService and (not holder.Parent or holder:GetAttribute('Leaving')) then return end -- (R111: nothing new from somebody who is going)
 		if soften and holder ~= SoundService and not (tone and tone.bus) and walled(holder) then
 			tone = table.clone(tone or {})
 			tone.high = (tone.high or 0) - 13 tone.mid = (tone.mid or 0) - 4 tone.room = math.max(tone.room or 0, 1.4)
@@ -107,7 +108,7 @@ local function voice(clip, holder, level, speed, delay, tone)
 		speed = speed or 1
 		local want = .42 * level / c[2]
 		s.Volume = math.min(want, 10)
-		s.PlaybackSpeed = speed * (.96 + math.random() * .08)
+		s.PlaybackSpeed = speed * (M.Pace or 1) * (.96 + math.random() * .08)
 		s.RollOffMode = Enum.RollOffMode.InverseTapered s.RollOffMinDistance = 13 s.RollOffMaxDistance = 120
 		-- what the volume cannot reach (10 is its limit) comes from the equaliser
 		local lift = want > 10 and math.min(10, 20 * math.log10(want / 10)) or 0
@@ -125,14 +126,25 @@ local function voice(clip, holder, level, speed, delay, tone)
 		s.TimePosition = c[3]
 		s:Play()
 		-- breath and throat come in on a slope; a joint or a click is a click
+		-- (R111) as long as it REALLY runs, his pace and the small dealt difference counted in: it used to be taken for longer than it was, and was cut off
+		local len = c[4] / s.PlaybackSpeed
 		local slope = tone.attack or (soften and SLOPE[string.match(clip, '^%a+')])
+		if slope then slope = math.min(slope, len * .4) end
 		if slope then local v = s.Volume s.Volume = 0 game:GetService('TweenService'):Create(s, TweenInfo.new(slope, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { Volume = v }):Play() end
-		local len = c[4] / speed
-		task.delay(math.max(.05, len - .25), function() if s.Parent then game:GetService('TweenService'):Create(s, TweenInfo.new(.25), { Volume = 0 }):Play() end end)
+		local out = soften and math.clamp(len * .5, .1, 1.3) or math.clamp(len * .4, .1, .6)
+		task.delay(math.max(.03, len - out), function() if s.Parent and not s:GetAttribute('Leaving') then game:GetService('TweenService'):Create(s, TweenInfo.new(out, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Volume = 0 }):Play() end end)
 		Debris:AddItem(s, len + (tone.room or 0) + .4)
 	end
 	if delay and delay > 0 then task.delay(delay, go) else go() end
 end
+-- (R111) any sound, down to nothing, then away with it
+function M.FadeOut(s, t)
+	if not s.Parent or s:GetAttribute('Leaving') then return end
+	s:SetAttribute('Leaving', true)
+	game:GetService('TweenService'):Create(s, TweenInfo.new(t, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Volume = 0 }):Play()
+	task.delay(t + .08, function() s:Destroy() end)
+end
+M.Walled, M.Throat = walled, throat
 local R = {}
 -- something above you, clicking in its throat to find you: slow, then faster, then nothing
 function R.Clicks(h, v, p)
@@ -202,7 +214,7 @@ function M.Laugh(at, vol, len)
 	layer(LAUGH, .3, .6, 5, { 6, 1, -8 })
 	layer(LAUGH, .3, .74, 2.1, { -4, 3, 2 }, .55)
 	layer('rbxassetid://' .. C.glottal1[1], C.glottal1[3], .5, 1.6, { 6, 0, -8 })
-	local function stop() for _, s in list do if s.Parent then s:Stop() s:Destroy() end end table.clear(list) end
+	local function stop() for _, s in list do M.FadeOut(s, .4) end table.clear(list) end -- (R111: never cut dead)
 	task.delay(len or 3, stop)
 	return stop
 end

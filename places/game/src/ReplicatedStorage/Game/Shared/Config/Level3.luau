@@ -39,7 +39,8 @@ return Freeze({
 		NoPressure="It won't move. Pump the header on the upper walkway.",
 		NeedSamples='You need both samples first.',
 		HeardVoice='He heard you',VoiceTip='He can hear your microphone. Keep your voice down', -- (R79)
-		WrongBed="That's not the next one. The order is on the board.",
+		WrongBed="Wrong filter. Start again from the board.",
+		Chute="Put the bottle in the lab chute",HandsFull="Take this one to the lab first",
 	},
 	-- (R79) YOUR VOICE. Only for players who use Roblox voice chat. Loud = Rms over Loud and over LoudTimes your own normal talking (so a hot
 	-- microphone is not punished), held for Hold seconds. Hear = studs he hears it from, {loud, shouting}; Enough = how much of it (1 loud, 2 shout)

@@ -102,10 +102,15 @@ function Checks.Run()
   -- (R69) each tap opens the bottle window; only the right turn (or half a turn from it) counts
   for _,i in Config.Samples.Taps do
    local id,a='Jar'..i,win._jars[i]
-   local okJ,whyJ=use(defs,'BW3Tap'..i);assert(not okJ and whyJ=='NeedWindow','a sample was taken without the bottle window')
+   assert(use(defs,'BW3Tap'..i) and f._bottles[P].state=='Empty','no glass in hand') -- (R110) the glass first
+    assert(not use(defs,'BW3Chute'),'an empty glass went down the chute')
+    local okJ,whyJ=use(defs,'BW3Tap'..i);assert(not okJ and whyJ=='NeedWindow','a sample was taken without the bottle window')
    assert(win:Check(id,a) and win:Check(id,a+180) and win:Check(id,a-360) and not win:Check(id,a+40) and not win:Check(id,0/0) and not win:Check(id,'x'),'bottle check')
    win:_OnTask(P,'Done',id,1,a);assert(not f._taps[i],'a Done with no open bottle was accepted')
-   win:_Finish(id,P);assert(f._taps[i]==P.UserId,'the sample was not taken')
+   win:_Finish(id,P);assert(f._taps[i]==P.UserId and f._bottles[P].state=='Full','the sample was not taken')
+    assert(f._tapCount==i-1 and not use(defs,'BW3Analyse'),'a bottle counted before it was in the machine')
+    if i==1 then local o2=use(defs,'BW3Tap2');assert(not o2 and not f._taps[2] and f._bottles[P].state=='Full','two bottles at once') end
+    assert(use(defs,'BW3Chute') and f._tapCount==i and f._bottles[P]==nil,'the chute did not take it')
   end
   assert(not use(defs,'BW3Tap1'),'a tap was taken twice')
   local okA,whyA=use(defs,'BW3Analyse');assert(not okA and whyA=='NeedWindow' and not f._analyse,'the analyser ran without the scope window')
@@ -115,8 +120,11 @@ function Checks.Run()
   local order=f._order;assert(#order==5 and not table.find(order,4));line('Beds','BedBoard','Board')
   -- (R69) in the board's order: the board is the outline until it is read. (R78) a wrong one is refused and the outlines stay where they are
   f._boardRead=true;f:_Publish();do local t={};for i=1,6 do if i~=4 then table.insert(t,'BedStand'..i) end end;line('Beds',table.concat(t,',')) end
-  local okW,whyW=use(defs,'BW3Bed'..order[2]);assert(not okW and whyW=='WrongBed' and f._bedIdx==1 and not f._beds[order[2]],'a filter out of order was shut');do local t={};for i=1,6 do if i~=4 then table.insert(t,'BedStand'..i) end end;line('Beds',table.concat(t,',')) end
-  for _,i in order do assert(use(defs,'BW3Bed'..i),'a filter was refused');assert(not use(defs,'BW3Bed'..i),'shut twice') end
+  local okW,whyW=use(defs,'BW3Bed'..order[2]);assert(not okW and whyW=='WrongBed' and m:GetAttribute('WrongBedRef')==order[2] and f._bedIdx==1 and not f._beds[order[2]],'a filter out of order was shut');do local t={};for i=1,6 do if i~=4 then table.insert(t,'BedStand'..i) end end;line('Beds',table.concat(t,',')) end
+  -- (R110) two right, one wrong: all of it starts again
+   task.wait(.9);assert(use(defs,'BW3Bed'..order[1]) and use(defs,'BW3Bed'..order[2]) and f._bedIdx==3);task.wait(.9)
+   assert(not use(defs,'BW3Bed'..order[4]) and f._bedIdx==1 and not f._beds[order[1]] and m:GetAttribute('Bed'..order[1]..'ShutAt')==nil,'a wrong filter did not start it over')
+   for _,i in order do assert(use(defs,'BW3Bed'..i),'a filter was refused');assert(not use(defs,'BW3Bed'..i),'shut twice') end
   assert(f._stage=='Filter4');line('Filter4','F4Wheel')
   -- (R60 A11) HIDE: the two hunt stages, or while a hunt runs
   local function hideAt(stage,state)local s,o=f._stage,m:GetAttribute('MF3State');f._stage=stage;m:SetAttribute('MF3State',state);local a=f:HideAllowed();f._stage=s;m:SetAttribute('MF3State',o);return a end
@@ -442,7 +450,7 @@ function Checks.Run()
   mm:_Enter('Hidden',{until_=math.huge});mm.downUntil=nil;mm:OnStage('Beds');assert(mm.labAt>os.clock()+.9,'no wait');mm.labAt=os.clock();mm._HuntStep=function()end
   mm:Step(.2);assert(mm.state=='Search' and k.m:GetAttribute('MF3LabAt'),'he never came: '..mm.state)
  end)end)
- test('The third time in one hiding place he opens it',function()catchFixture(2,function(k)
+ test('He listens at a locker he has worked out, keeps off its doors, and never opens it unless he saw',function()catchFixture(2,function(k)
   local mm=k.mm;local at=mm:_W(Vector3.new(-50,-292,-150));mm.pos=at
   local function part(p)local x=Instance.new('Part');x.Anchored=true;x.CanCollide=false;x.Position=p;x.Parent=k.m;return x end
   local s={id='test',door=part(at+Vector3.new(0,3,-20)),seat=part(at+Vector3.new(0,3,-22)),who=k.people[1],out=function()end}
@@ -451,11 +459,12 @@ function Checks.Run()
   mm.used.test.n=1;assert(mm:_Suspect()==nil,'he knows after one time')
   mm.used.test.n=3
   local opened=nil;mm._ClosetCatch=function(_,c)opened=c.p end;mm._Ground=function(_,p)return p end;mm._MoveTo=function()mm.pos=mm.goal return 'ok' end
-  mm:_Enter('Search',{repath=0});mm.goal=s.door.Position+s.seat.CFrame.LookVector*2.5-Vector3.new(0,2.5,0)
+  mm:_Enter('Search',{repath=0});mm.goal=s.door.Position+s.seat.CFrame.LookVector*4.4-Vector3.new(0,2.5,0)
   k.people[1]:SetAttribute('EHHiding','test')
   mm.data.check={u=mm.used.test,at=os.clock()}
   mm:_CheckStep(.2);assert(mm.data.check.there,'he does not get there');mm.data.check.there-=3;mm:_CheckStep(.2)
-  assert(opened==k.people[1],'he walked away from it');k.people[1]:SetAttribute('EHHiding',nil)
+  assert(opened==nil and mm.data.check==nil,'he opened a locker he had not seen anybody get into')
+   mm.floor._hideSpots={s};local q=mm:_KeepOut(s.door.Position+s.seat.CFrame.LookVector*1);assert((q-s.door.Position).Magnitude>4.2,'he stands in the doors');mm.closet={s=s};assert(mm:_KeepOut(s.door.Position)==s.door.Position,'he cannot get to the one he saw');mm.closet=nil;k.people[1]:SetAttribute('EHHiding',nil)
  end)end)
  test('In the last stretch the lift is safe',function()catchFixture(1,function(k)
   local mm=k.mm;mm:Retire();assert(mm:Final());local r=k.people[1].Character.PrimaryPart

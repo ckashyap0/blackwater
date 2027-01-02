@@ -25,7 +25,8 @@ local function thump(vol, speed)
 	s.Parent = SoundService
 	s.TimePosition = .02
 	s:Play()
-	task.delay(1.4, function() s:Destroy() end)
+	task.delay(.8, function() if s.Parent then game:GetService('TweenService'):Create(s, TweenInfo.new(.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Volume = 0 }):Play() end end) -- (R111)
+	task.delay(1.45, function() s:Destroy() end)
 end
 local function beat(k, second)
 	local m = second and .62 or 1

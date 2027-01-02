@@ -586,6 +586,8 @@ function Floor:_PrepareVents(context)
     local since=workspace:GetServerTimeNow()-(p:GetAttribute('EHVentAt')or 0)
     local dead=not v or not root or not h or h.Health<=0
     local isIn=not dead and inside(v.volume,root.Position)
+     -- (R107) a duct with a corner in it (Floor 2): any of its pieces counts
+     if not dead and not isIn and v.route:GetAttribute('Corner') then for _,q in v.route:GetChildren() do if q.Name=='VentSegment' and inside(q,root.Position) then isIn=true;break end end end
     -- The climb is driven by the climber's own client and reaches the server over the network, so
     -- nothing is judged until the body has actually arrived inside the duct (a slow connection can
     -- never drop you out mid-climb and stand you up inside it). After that, being out of the duct

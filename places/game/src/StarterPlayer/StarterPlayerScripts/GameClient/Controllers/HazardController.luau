@@ -16,7 +16,7 @@ local Shared=game.ReplicatedStorage.Game.Shared
 local Scope=require(Shared.Utilities.CleanupScope)
 local MobilePerf=require(Shared.Utilities.MobilePerf) -- (R51) particle rates go through the tier scale
 local Crawl=require(Shared.Utilities.CrawlState)
-local SinkCurve=require(Shared.Utilities.SinkCurve)
+local SinkEffects=require(script:WaitForChild('SinkEffects'))
 local ScreenFade=require(Shared.Utilities.ScreenFade)
 local Controller={};Controller.__index=Controller
 local FALL,RISE=.42,.85
@@ -118,9 +118,9 @@ local KNEEL={drop=.5,z=.15,root={-12,0,5},waist={-16,0,0},lhip={14,0,-6},rhip={2
 local function downPose(a,phase,move,breath)
  local s,c=math.sin(phase),math.cos(phase)
  local b=math.sin(breath)
- local four={drop=.52,z=.2,root={-66+2*b+3*s*move,4*s*move,7*c*move+3*(1-move)},waist={-6-4*b,-5*s*move,0},
-  lhip={72+24*s*move,0,-7},rhip={66-24*s*move,0,8},lknee={-88-10*math.max(s,0)*move,0,0},rknee={-86-10*math.max(-s,0)*move,0,0},
-  lsh={76+30*c*move,0,-9},rsh={46+4*b,0,-24},lel={6+16*math.max(-c,0)*move,0,0},rel={98,0,0},neck={-20+5*b+26*move,8*s*move,0}}
+ local four={drop=.52,z=.2,root={-77+2*b+3*s*move,4*s*move,7*c*move+3*(1-move)},waist={-6-4*b,-5*s*move,0},
+  lhip={82+24*s*move,0,-7},rhip={76-24*s*move,0,8},lknee={-88-10*math.max(s,0)*move,0,0},rknee={-86-10*math.max(-s,0)*move,0,0},
+  lsh={84+28*c*move,0,-9},rsh={46+4*b,0,-24},lel={6+16*math.max(-c,0)*move,0,0},rel={98,0,0},neck={-14+5*b+34*move,8*s*move,0}}
  if a>=1 then return four end
  if a<.5 then return blend(ZERO,KNEEL,smooth(a/.5)) end
  return blend(KNEEL,four,smooth((a-.5)/.5))
@@ -152,11 +152,8 @@ local CLIMB_KEYS={
 -- nothing rises above 2.3 - the Animator's walk swing is faded out underneath, see _Pose).
 -- The torso rolls and turns a little toward each pulling arm; the head stays low, eyes up the duct.
 -- With the torch on, the right hand holds it forward and makes only short, careful pulls.
--- Prone "swim" pull, belly flat on the duct floor: BOTH arms reach forward together, plant, then
--- drag the body up to them (the propulsive part), elbows tucked in under the chest. The arms
--- themselves are solved by proneArms below (two-bone IK inside a fixed corridor); the angles here
--- are only the rest of the body and a rough arm pose used while blending in from the climb.
--- pull(w): 0 = hands drawn back in front of the chest, 1 = reached right out ahead
+-- Opposite hand and knee advance together. Keep the downed drag separate.
+local EXIT_SECONDS=1.15
 local REACH_END,PLANT_END=.36,.44
 local function pullCurve(w)
  if w<REACH_END then return smooth(w/REACH_END)elseif w<PLANT_END then return 1 end
@@ -263,12 +260,12 @@ local function proneArms(r,c,phase,move,weight,dt)
    local depth=ut and ut.Size.Z or 1
    local S=a.s0.Position
    local floorZ=-depth/2-.12 -- chest just off the floor, propped on the forearms
-   local w=(phase/(2*math.pi))%1
+   local w=(phase/(2*math.pi)+(r.duct and side>0 and .5 or 0))%1
    local f=.5+(pullCurve(w)-.5)*move
    -- slow up-and-down sway: the hands rise in a soft arc as they reach forward and settle back
    -- onto the floor to pull, the whole arm lifting and dipping with the cadence
    local recover=w<REACH_END and math.sin(w/REACH_END*math.pi) or 0
-   local heave=.03*math.sin(phase-math.pi/2)*move
+   local heave=r.duct and 0 or .03*math.sin(phase-math.pi/2)*move
    local reach=(a.L1+a.L2)*.9
    local yBack=S.Y+.35;local yFront=S.Y+math.max(.6,reach-.25)
    local handX=math.clamp(math.abs(S.X)+.18,.95,HAND_MAX) -- (Nov 16, Ryan: hands looked crunched together from the front) just outside the shoulders, like a real army crawl
@@ -282,10 +279,14 @@ local function proneArms(r,c,phase,move,weight,dt)
     W=W:Lerp(hold,lw)
    end
    -- elbows: back along the ribs and in under the chest
-   local pole=Vector3.new(side*.6,-1,-.35).Unit -- elbows out to the sides, like a real army crawl
+   local pole=r.duct and Vector3.new(-side*.24,-1,.28).Unit or Vector3.new(side*.6,-1,-.35).Unit -- elbows out to the sides, like a real army crawl
    local T1,T2,E=solveArm(a,W,pole)
    -- keep the elbow inside the 2.5-stud box (pull it toward the centre if a wide avatar pushes it out)
-   if math.abs(E.X)>ELBOW_BOX then
+   if r.duct and math.abs(E.X)>ELBOW_BOX-.18 then
+    -- Ease wide avatars inward before reaching the wall instead of snapping between elbow solutions.
+    local w=smooth((math.abs(E.X)-ELBOW_BOX+.18)/.18)
+    T1,T2,E=solveArm(a,W,pole:Lerp(Vector3.new(-side*1.6,-1,-.2).Unit,w))
+   elseif math.abs(E.X)>ELBOW_BOX then
     T1,T2,E=solveArm(a,W,Vector3.new(-side*1.6,-1,-.2).Unit)
    end
    -- every joint glides toward its solved angle (frame-rate independent), so even a sudden change
@@ -333,15 +334,30 @@ function Controller:_Pose(p,t)
  -- lying down: only ever inside a duct (the local player's own state is used straight away)
  -- (Nov 22 f) and DOWNED: a downed crew member lies prone and drags themselves along (same crawl pose)
  local lying=p:GetAttribute('EHInVent')~=nil or (p==self._player and Crawl.state=='Vent')
- -- (Dec 27) downed has a body of its own (downPose), and a way up again (upPose)
- local down=not lying and p:GetAttribute('EHLifeState')=='Downed'
- local crawlTarget=lying and 1 or 0
+ local vent=p:GetAttribute('EHInVent')
+ local localVent=p==self._player and self._vent
+ local down=p:GetAttribute('EHLifeState')=='Downed'
+ -- (Dec 27) downed on open floor has a body of its own (downPose) and a way up again (upPose); in a duct you stay prone
+ local floored=down and not lying
+ if r and (vent or down or k>.001 or r.c~=c) then r.remoteDrop=nil end
+ if r and p~=self._player and r.inDuct and not vent and not down and k<.001 and r.c==c then
+  r.remoteDrop=now-.35 -- server clears the vent after .35 seconds outside
+ end
+ if r then r.inDuct=vent~=nil end
+ local exitAt=localVent and localVent.phase=='exit' and localVent.exitAt or (r and r.remoteDrop)
+ local exitU=exitAt and not down and k<.001 and math.clamp((now-exitAt)/EXIT_SECONDS,0,1) or nil
+ if exitU==1 then exitU=nil;if r then r.remoteDrop=nil end end
+ local crawlTarget=(lying or exitU) and 1 or 0
  local crawlW=r and r.crawlW or 0
- if crawlW<.001 and crawlTarget==0 and k<.001 and not g and not down and not (r and (r.downAt or r.upAt)) then if r then r.lift=0;r.crawlW=0 end;return end
+ if r and r.exitLift and not exitU and not lying then
+  r.crawlW=0;r.exitLift=nil;r.crawlSmooth=nil;r.armSmooth=nil;r.ikW=0;crawlW=0
+ end
+ if crawlW<.001 and crawlTarget==0 and k<.001 and not g and not floored and not (r and (r.downAt or r.upAt)) then if r then r.lift=0;r.crawlW=0 end;return end
  if not r or r.c~=c then local j,parts=rig(c);r={c=c,j=j,parts=parts,lift=0,crawlW=0,lastC=now};self._rigs[p]=r end
  r.crawlW=crawlW+(crawlTarget-crawlW)*(1-math.exp(-dt*7));if math.abs(r.crawlW-crawlTarget)<.002 then r.crawlW=crawlTarget end
+ r.duct=(vent~=nil or exitU~=nil) and not down
  local pose
- if down then r.downAt=r.downAt or now;r.upAt=nil
+ if floored then r.downAt=r.downAt or now;r.upAt=nil
  elseif r.downAt then r.downAt=nil;r.upAt=not lying and p:GetAttribute('EHLifeState')=='Alive' and now or nil end
  if r.upAt and (now-r.upAt>=DOWN_RISE or lying) then r.upAt=nil;r.downPose=nil end
  local ventAt=p:GetAttribute('EHVentAt')
@@ -362,8 +378,8 @@ function Controller:_Pose(p,t)
     snd.RollOffMinDistance=4;snd.RollOffMaxDistance=45;snd.Parent=root;snd:Play();game:GetService('Debris'):AddItem(snd,3)
    end)
   end
- elseif down or r.upAt then
-  if down then
+ elseif r.downAt or r.upAt then
+  if r.downAt then
    local v=root.AssemblyLinearVelocity;local speed=Vector3.new(v.X,0,v.Z).Magnitude;if speed<.4 then speed=0 end
    r.downSpeed=(r.downSpeed or 0)+(speed-(r.downSpeed or 0))*(1-math.exp(-dt*6))
    r.downPhase=(r.downPhase or 0)+dt*math.clamp(r.downSpeed,0,5)*1.9
@@ -374,15 +390,23 @@ function Controller:_Pose(p,t)
  elseif r.crawlW>.001 then
   local v=root.AssemblyLinearVelocity;local speed=Vector3.new(v.X,0,v.Z).Magnitude
   -- (tiny physics creep while lying still is not crawling: below this the body is perfectly still)
-  if speed<.4 then speed=0 end
+  if speed<.4 or exitU then speed=0 end
   -- smoothed speed so the limbs don't twitch with every tiny change in velocity
   r.crawlSpeed=(r.crawlSpeed or 0)+(speed-(r.crawlSpeed or 0))*(1-math.exp(-dt*6))
   -- slow, even pushes: about one push of each foot per stud and a half of sliding
   -- heavy and slow: about one full elbow-knee cycle per 1.9 s at the duct crawl speed
   -- one two-arm pull per ~1.3 s at the duct crawl speed (5)
-  r.crawlPhase=(r.crawlPhase or 0)+dt*math.clamp(r.crawlSpeed,0,8)*.78
+  r.crawlPhase=(r.crawlPhase or 0)+dt*math.clamp(r.crawlSpeed,0,8)*(r.duct and 1.22 or .78)
   local move=math.clamp(r.crawlSpeed/4,0,1)
-  pose=blend(ZERO,crawlPose(r.crawlPhase,move,r.lightW),smooth(r.crawlW))
+  local cycle=crawlPose(r.crawlPhase,move,r.lightW)
+  if r.duct then
+   local shift=math.sin(r.crawlPhase-.45)*move
+   cycle.root[2]=1.6*shift
+   cycle.waist[2]=-3.4*shift
+   cycle.neck[2]=1.8*shift
+   cycle.waist[1]=-2-1.6*math.sin(2*r.crawlPhase)*move
+  end
+  pose=blend(ZERO,cycle,smooth(r.crawlW))
   -- (lying still means still: no idle breathing sway - the body, the arms and the head-cam only
   -- move while you actually crawl)
   -- constrained joints: every limb angle is kept inside a safe range for a 3x3 / 4x4 duct and then
@@ -407,7 +431,28 @@ function Controller:_Pose(p,t)
  local hit=workspace:Raycast(root.Position,Vector3.new(0,-(base+root.Size.Y/2+3),0),FIT_PARAMS)
  if hit then floorY=hit.Position.Y end
  -- (no floor fit while hanging off the vent lip mid-climb)
- if floorY and #r.parts>0 and style~='Climb' then
+ if exitU then
+  -- Clear the sill on the forearms, tuck the legs, absorb the landing, then stand.
+  local tuck={drop=0,z=0,root={-34,0,2},waist={-9,0,-2},neck={24,0,0},
+   lhip={56,3,-6},rhip={34,-3,6},lknee={-65,0,0},rknee={-48,0,0},
+   lsh={48,0,-23},rsh={35,0,24},lel={40,0,0},rel={50,0,0}}
+  local brace={drop=0,z=0,root={-10,0,0},waist={-7,0,0},neck={10,0,0},
+   lhip={24,0,-4},rhip={16,0,4},lknee={-30,0,0},rknee={-24,0,0},
+   lsh={15,0,-24},rsh={10,0,24},lel={16,0,0},rel={19,0,0}}
+  local land={drop=.09,z=0,root={-17,0,0},waist={-9,0,0},neck={13,0,0},
+   lhip={48,0,-5},rhip={42,0,5},lknee={-57,0,0},rknee={-52,0,0},
+   lsh={30,0,-17},rsh={26,0,17},lel={24,0,0},rel={28,0,0}}
+  local release=smooth((exitU-.08)/.43)
+  pose=blend(pose,tuck,release)
+  pose=blend(pose,brace,smooth((exitU-.51)/.21))
+  pose=blend(pose,land,smooth((exitU-.72)/.1))
+  local rise=smooth((exitU-.82)/.18)
+  pose=blend(pose,ZERO,rise)
+  r.exitLift=r.exitLift or r.lift
+  r.lift=r.exitLift*(1-release)
+  r.crawlW=1-rise
+  style='DuctExit'
+ elseif floorY and #r.parts>0 and style~='Climb' then
   local lowest=math.huge
   for _,part in r.parts do
    if part.Parent then
@@ -433,8 +478,9 @@ function Controller:_Pose(p,t)
  local drop=(base+root.Size.Y/2-.62)*pose.drop
  -- In the duct the crawl owns the limbs: the Animator's walk/idle swing is faded out underneath
  -- it (otherwise the arm swing of the walk cycle throws the elbows out into the duct walls).
- local keep=style=='Crawl' and 1-smooth(r.crawlW) or 1
- if style=='Down' then keep=r.upAt and smooth(((now-r.upAt)/DOWN_RISE-.6)/.4) or 1-smooth((now-r.downAt)/.4) end
+ if not exitU then r.exitLift=nil end
+ local keep=(style=='Crawl' or exitU) and 1-smooth(r.crawlW) or 1
+ if style=='Down' then keep=r.upAt and smooth(((now-r.upAt)/DOWN_RISE-.6)/.4) or 1-smooth((now-(r.downAt or now))/.4) end
  local function base_(t)return keep<1 and CFrame.identity:Lerp(t,keep) or t end
  local function apply(joint,v)if joint and joint.Parent then pcall(function()joint.Transform=CFrame.Angles(math.rad(v[1]),math.rad(v[2]),math.rad(v[3]))*base_(joint.Transform)end)end end
  local j=r.j
@@ -448,16 +494,17 @@ function Controller:_Pose(p,t)
  apply(j.LeftShoulder,pose.lsh);apply(j.RightShoulder,pose.rsh);apply(j.LeftElbow,pose.lel);apply(j.RightElbow,pose.rel)
  apply(j.Neck,pose.neck)
  -- prone swim pull: the arms are solved (IK) inside the corridor, blended in over the climb's end
- if style=='Crawl' then
+ if style=='Crawl' or exitU then
   r.ikW=(r.ikW or 0)+(1-(r.ikW or 0))*(1-math.exp(-dt*8))
   local move=math.clamp((r.crawlSpeed or 0)/4,0,1)
-  proneArms(r,c,r.crawlPhase or 0,move,r.ikW*smooth(r.crawlW),dt)
+  proneArms(r,c,r.crawlPhase or 0,move,r.ikW*smooth(r.crawlW)*(exitU and 1-smooth((exitU-.06)/.36) or 1),dt)
   -- feet: toes tuck as the knees draw up, point back as the legs push straight
   local lw=((r.crawlPhase or 0)/(2*math.pi))%1
   local ld=legDraw(lw)*move*r.ikW
   for _,n in {'LeftFoot','RightFoot'}do
+   if r.duct then ld=legDraw((lw+(n=='LeftFoot' and .5 or 0))%1)*move*r.ikW end
    local foot=c:FindFirstChild(n);local ank=foot and foot:FindFirstChild((n:gsub('Foot','Ankle')))
-   if ank and (ank:IsA('Motor6D') or ank:IsA('AnimationConstraint')) then pcall(function()ank.Transform=CFrame.Angles(math.rad(-25+35*ld),0,0)end)end
+   if ank and (ank:IsA('Motor6D') or ank:IsA('AnimationConstraint')) then pcall(function()ank.Transform=ank.Transform:Lerp(CFrame.Angles(math.rad(-25+35*ld),0,0),exitU and 1-smooth((exitU-.26)/.4) or 1)end)end
   end
   r.pull=pullCurve(((r.crawlPhase or 0)/(2*math.pi))%1)
  else r.ikW=0;r.pull=nil end
@@ -800,13 +847,16 @@ function Controller:_ViewModel(dt)
   local centre,surfaceY
   if spill then
    centre=spill.Position;surfaceY=self:_WaterTop(spill)
+   -- Work the near half, leaving the middle of the puddle visible.
+   local distance=Vector3.new(centre.X-root.Position.X,0,centre.Z-root.Position.Z).Magnitude
+   centre-=flat*math.clamp((distance-2.4)*.22,0,.68)
   else
    centre=root.Position+flat*3
    local hit=workspace:Raycast(centre+Vector3.new(0,2.5,0),Vector3.new(0,-9,0),params)
    surfaceY=hit and hit.Position.Y or root.Position.Y-((h:GetAttribute('EHStandingHipHeight')or h.HipHeight)+root.Size.Y/2)
   end
   -- strokes across the puddle, left-right relative to the view, with a little push and pull
-  local across=right*math.sin(self._sweep)*.9+flat*math.sin(self._sweep*2)*.25
+  local across=right*math.sin(self._sweep)*.82+flat*math.sin(self._sweep*2)*.18
   local contact=Vector3.new(centre.X,surfaceY,centre.Z)+across
   -- the strand tips land on the water plane (two passes: the lift depends on the shaft angle)
   local headW=contact+Vector3.new(0,CLAMP_ABOVE_FLOOR,0)
@@ -919,11 +969,11 @@ function Controller:_PlantMop(c,grip,k,t,s,dt)
  local drop,reach
  for _=1,2 do
   drop=joint.Position.Y-clampY
-  reach=math.clamp(drop*1.3,length,(GRIP_ALONG-CLAMP_ALONG)*scale)
+  reach=math.clamp(drop*1.24,length,(GRIP_ALONG-CLAMP_ALONG)*scale)
   clampY=surfaceY+clampLift(drop/math.max(reach,.05),scale)
  end
  drop=joint.Position.Y-clampY
- reach=math.clamp(drop*1.3,length,(GRIP_ALONG-CLAMP_ALONG)*scale)
+ reach=math.clamp(drop*1.24,length,(GRIP_ALONG-CLAMP_ALONG)*scale)
  local slide=(reach-length)*k
  local out=math.sqrt(math.max(reach*reach-drop*drop,.01))
  local cleanHead=Vector3.new(joint.Position.X,clampY,joint.Position.Z)+sweep*out
@@ -946,16 +996,30 @@ function Controller:_Scrub(dt)
   local contact
   if grip then contact=self:_PlantMop(c,grip,s.k*s.k*(3-2*s.k),t,s,dt)end
   if p==self._player then contact=self._vmContact end
+  if s.waterFill and s.waterFill.Parent then
+   local target=contact and .47*s.k or 0
+   s.waterFill.Brightness+=(target-s.waterFill.Brightness)*(1-math.exp(-dt*10))
+  end
   if s.k>.05 and contact then
    if not s.fx or not s.fx.Parent then
     local part=Instance.new('Part');part.Name='ScrubFX';part.Size=Vector3.new(.2,.2,.2);part.Transparency=1;part.Anchored=true;part.CanCollide=false;part.CanQuery=false;part.CanTouch=false;part.Parent=workspace.CurrentCamera
     s.fx=part;s.splash,s.foam=fxEmitters(part)
+   if p==self._player then
+    local mount=Instance.new("Attachment")
+    mount.Position=Vector3.new(0,1.65,0)
+    mount.Parent=part
+    local fill=Instance.new("PointLight")
+    fill.Name="WaterDetail"
+    fill.Color=Color3.fromRGB(202,224,232)
+    fill.Brightness=0;fill.Range=5;fill.Shadows=false
+    fill.Parent=mount;s.waterFill=fill
+   end
    end
    s.fx.CFrame=CFrame.new(contact+Vector3.new(0,.08,0))
    s.acc=(s.acc or 0)+dt
    if s.acc>.09 then s.acc=0;s.splash:Emit(math.random(1,3))end
    s.foam.Rate=14*s.k*MobilePerf.ParticleScale()
-  elseif s.fx then s.foam.Rate=0;if s.k<.01 then s.fx:Destroy();s.fx=nil end end
+  elseif s.fx then s.foam.Rate=0;if s.k<.01 then s.fx:Destroy();s.fx=nil;s.waterFill=nil end end
  end
  for p,s in self._scrubs do if p.Parent~=Players then if s.fx then s.fx:Destroy()end;self._scrubs[p]=nil end end
 end
@@ -1001,251 +1065,14 @@ function Controller:_Water(L,zone,serverNow)
    local a=e.film and damp or wet
    -- the whole puddle (one merged sheet) thins out and fades away smoothly as it is mopped and
    -- dries - no discs shrinking, so no circles ever show; the damp ring lingers a moment longer
-   local m2=(e.film and .5 or .85)*m
+   local m2=(e.film and .42 or .74)*m*m
    local lt=a<.02 and 1 or 1-(1-m2)*a
    if math.abs(p.LocalTransparencyModifier-lt)>.002 then p.LocalTransparencyModifier=lt end
    local cg=e.film and p:FindFirstChild('Fade',true);if cg and math.abs(cg.GroupTransparency-lt)>.002 then cg.GroupTransparency=lt end
   end
  end
 end
--- Janitor Closet sinks (server: SlipHazards). Black water pours from the spout as a solid stream
--- with a slow sheen running down it, splashes and churns where it lands, and the basin fills and
--- drains on the server's curve (Shared.Utilities.SinkCurve - both sides use the same function):
---  * tap on: the stream's leading end falls from the spout to the basin; once it lands the flow
---    builds up and ONE smooth surface rises - steadily at first, slowing heavily near the rim. The
---    drawn surface also follows that level through a critically damped filter, so it never steps
---    or jumps, and a slow, heavy heave rolls through it while the stream is pouring in;
---  * tap off: the water already in the air keeps falling - the stream's top end drops away from the
---    spout down into the basin (it never runs backward up the spout) - then the surface sinks evenly,
---    slowing as it empties, while a vortex forms over the plughole (_DrainSwirl).
--- Look: ONE opaque, oily, near-black body (no see-through layers, no glass - those were what
--- flashed as they faded in and out): a dull oily reflection, and a slow murky swirl drifting across
--- its top face (a Texture, tiled in studs so it never stretches as the surface changes size), plus
--- dingy flat foam that drifts out from where the stream lands. Handles turn a quarter turn.
--- Below FILM the water no longer fills the basin: it gathers into a shrinking puddle (over the
--- plughole when draining, under the stream when filling) that is never thinner than MIN_T, so its
--- top always stays clear above the drain fittings - nothing is ever coplanar, nothing z-fights.
-local DRAIN_FILM=.035 -- below this depth the water is a puddle gathering at the plughole
-local MIN_T=.019      -- the drawn surface never sinks lower than this above the basin floor
-local SINK_FILLS=false -- (Nov 13) false: the water runs away instead of filling the basin
-local SINK_FOLLOW=5 -- how quickly the drawn surface catches up with the true level (per second)
-local function sinkLook(S)
- local w=S.water
- w.Material=Enum.Material.SmoothPlastic;w.Color=Color3.fromRGB(9,11,10);w.Reflectance=.16;w.CastShadow=false;w.Transparency=1
- -- murk: a slow, faint oily swirl on the top face only
- for _,name in {'Murk','Oil'}do local old=w:FindFirstChild(name);if old then old:Destroy()end end
- local murk=Instance.new('Texture');murk.Name='Murk';murk.Face=Enum.NormalId.Top;murk.Texture='rbxasset://textures/particles/smoke_main.dds'
- murk.Color3=Color3.fromRGB(58,50,36);murk.Transparency=.8;murk.StudsPerTileU=1.7;murk.StudsPerTileV=1.3;murk.ZIndex=1;murk.Parent=w
- local oil=Instance.new('Texture');oil.Name='Oil';oil.Face=Enum.NormalId.Top;oil.Texture='rbxasset://textures/particles/smoke_main.dds'
- oil.Color3=Color3.fromRGB(34,44,46);oil.Transparency=.86;oil.StudsPerTileU=.9;oil.StudsPerTileV=1.1;oil.ZIndex=2;oil.Parent=w
- S.murkTex,S.oilTex=murk,oil
- -- foam: flat, dingy bubbles that spread out over the surface from where the stream lands
- if S.bottomAtt then
-  local f=Instance.new('ParticleEmitter');f.Name='SinkFoam';f.Texture='rbxasset://textures/particles/smoke_main.dds'
-  f.Orientation=Enum.ParticleOrientation.VelocityPerpendicular;f.EmissionDirection=Enum.NormalId.Top
-  f.Color=ColorSequence.new(Color3.fromRGB(58,56,50),Color3.fromRGB(34,34,31));f.LightInfluence=1;f.LightEmission=0
-  f.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.04),NumberSequenceKeypoint.new(.4,.22),NumberSequenceKeypoint.new(1,.34)})
-  f.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.15,.62),NumberSequenceKeypoint.new(.7,.78),NumberSequenceKeypoint.new(1,1)})
-  -- nearly straight-up launch + VelocityPerpendicular = the flakes lie flat on the surface
-  f.Lifetime=NumberRange.new(1.4,2.4);f.Speed=NumberRange.new(.03,.08);f.SpreadAngle=Vector2.new(25,25)
-  f.Rotation=NumberRange.new(0,360);f.RotSpeed=NumberRange.new(-12,12);f.Drag=2.5;f.Rate=0;f.ZOffset=.02
-  f.Parent=S.bottomAtt;S.foam=f
- end
-end
-function Controller:_Sink(m,serverNow,dt)
- self._sinks=self._sinks or {}
- local S=self._sinks[m]
- if not S then
-  local water=m:FindFirstChild('BlackWater',true);local target=m:FindFirstChild('FlowTarget',true)
-  local start=m:FindFirstChild('FlowStart',true)
-   local drain=m:FindFirstChild('DrainThroat',true) or m:FindFirstChild('DomeStrainer',true) or m:FindFirstChild('Strainer',true)
-  S={water=water,target=target,start=start,stream=m:FindFirstChild('Stream',true),glint=m:FindFirstChild('StreamGlint',true),
-   splash=m:FindFirstChild('Splash',true),murk=m:FindFirstChild('Murk',true),drain=drain and drain.Position,
-   sound=m:FindFirstChild('RunningWater',true),bottom=water and water:GetAttribute('Bottom') or 0,depth=water and water:GetAttribute('MaxDepth') or .5,
-   handles={},turn=0,head=0,tail=1}
-  -- a local, movable top for the stream so it can detach from the spout when the tap closes
-  local endAtt=target and target:FindFirstChildOfClass('Attachment')
-  if target and endAtt then
-   -- (S.flowTop - not S.top, which is the water surface height below; sharing the name broke the stream)
-   local top=Instance.new('Attachment');top.Name='FlowTop';top.Parent=target;S.flowTop=top;S.bottomAtt=endAtt
-   for _,beam in {S.stream,S.glint}do if beam then beam.Attachment0=top end end
-  end
-  for _,h in m:GetDescendants()do if h:IsA('Model') and h:GetAttribute('PivotFrame') then table.insert(S.handles,{m=h,frame=h:GetPivot(),sign=h.Name=='HotHandle' and 1 or -1})end end
-  if water then pcall(sinkLook,S);if S.foam then self._scope:Add(S.foam)end
-   S.full=water.Size;S.centre=water.CFrame
-   -- (Bottom is authored just above the basin floor; if the sink was moved, fall back to the part)
-   if math.abs(S.bottom-water.Position.Y)>1 then S.bottom=water.Position.Y-.0295 end
-  end
-  S.level=SinkCurve.FromModel(m,serverNow);S.agit=0;S.flow=0
-  S.widths={}
-  for _,beam in {S.stream,S.glint}do if beam then S.widths[beam]={beam.Width0,beam.Width1} end end
-  self._sinks[m]=S
- end
- local on=m:GetAttribute('WaterOn')==true
- -- (Nov 13) the basin never fills: the tap just pours straight down into it and runs away, with a
- -- light spray of droplets where it lands (like the leaking pipes). The server's level curve is ignored here.
- local level=SINK_FILLS and SinkCurve.FromModel(m,serverNow) or 0
- -- the drawn level eases after the true one, so a late attribute or a clock correction never pops
- S.level+=(level-S.level)*(1-math.exp(-dt*SINK_FOLLOW))
- level=S.level
- -- draining: the whole surface goes down smoothly; the last film gathers into a round pool over
- -- the plughole and swirls away (_DrainSwirl)
- local draining=not on and level>.0005
- local depth=S.depth*level
- -- a slow, heavy heave while the stream pours in (eases in and out, a few millimetres at most)
- S.agit+=(((on and S.head>=1) and 1 or 0)-S.agit)*(1-math.exp(-dt*(on and 1.2 or .7)))
- local heave=S.agit*math.min(1,depth/.08)*(.0045*math.sin(serverNow*1.7)+.0025*math.sin(serverNow*2.9+1.3))
- -- SLOSH: the surface is a damped spring that tilts and bobs. The pouring stream keeps kicking it
- -- (small random pushes where it lands), turning the tap on or off gives it a shove, and it rings
- -- down on its own once the tap is off - so the water rocks and settles like real water.
- do
-  local W,Z=2*math.pi*1.4,.14
-  S.ax=S.ax or 0;S.az=S.az or 0;S.vx=S.vx or 0;S.vz=S.vz or 0;S.by=S.by or 0;S.vy=S.vy or 0
-  if S.wasOn~=nil and S.wasOn~=on then S.vx+=(math.random()-.5)*.09;S.vz+=(math.random()-.5)*.09;S.vy-=.05 end
-  S.wasOn=on
-  local pour=(on and S.head>=1) and (S.flow or 0) or 0
-  local deep=math.min(1,depth/.06)
-  if pour>0 then local k=pour*deep*dt*1.6;S.vx+=(math.random()-.5)*k;S.vz+=(math.random()-.5)*k;S.vy+=(math.random()-.5)*k*.6 end
-  local h=math.min(dt,1/30)
-  for _=1,2 do
-   S.vx+=(-W*W*S.ax-2*Z*W*S.vx)*h*.5;S.ax+=S.vx*h*.5
-   S.vz+=(-W*W*S.az-2*Z*W*S.vz)*h*.5;S.az+=S.vz*h*.5
-   S.vy+=(-W*W*1.6*S.by-2*Z*W*S.vy)*h*.5;S.by+=S.vy*h*.5
-  end
-  S.ax=math.clamp(S.ax,-.022,.022)*deep;S.az=math.clamp(S.az,-.022,.022)*deep;S.by=math.clamp(S.by,-.006,.006)
-  heave+=S.by*deep
- end
- S.ax,S.az,heave=0,0,0 -- (Oct 18: no slosh, the surface stays flat)
- if S.water and S.full then
-  -- footprint: the whole basin above FILM; below it a puddle that gathers toward the plughole
-  -- (draining) or spreads out from under the stream (filling) - it changes SIZE, never fades
-  -- through see-through, except the last few millimetres of a tiny puddle sitting right over the
-  -- black plughole (dark on dark, so even that is invisible)
-  local f=math.clamp(depth/DRAIN_FILM,0,1);local g=f^.7
-  local cf0=S.centre
-  local anchor=cf0.Position
-  if draining and S.drain then anchor=Vector3.new(S.drain.X,cf0.Y,S.drain.Z)
-  elseif S.bottomAtt then local p=S.bottomAtt.WorldPosition;anchor=Vector3.new(p.X,cf0.Y,p.Z) end
-  local small=.24
-  local sx=small+(S.full.X-small)*g;local sz=small+(S.full.Z-small)*g
-  -- keep the puddle inside the basin
-  local lp=cf0:PointToObjectSpace(anchor:Lerp(cf0.Position,g))
-  lp=Vector3.new(math.clamp(lp.X,-(S.full.X-sx)/2,(S.full.X-sx)/2),0,math.clamp(lp.Z,-(S.full.Z-sz)/2,(S.full.Z-sz)/2))
-  local t=math.max(MIN_T,depth+heave)
-  -- (the last of the puddle fades with the depth itself, all the way to zero - no cut-off pop)
-  local alpha=math.clamp(f/.12,0,1)
-  local shown=alpha>.003
-  S.water.Transparency=shown and (1-alpha)^1.5 or 1
-  if shown then
-   S.water.Size=Vector3.new(sx,t,sz)
-   S.water.CFrame=cf0*CFrame.new(lp.X,S.bottom-cf0.Y+t/2,lp.Z)*CFrame.Angles(S.ax or 0,0,S.az or 0)
-  end
-  S.top=S.bottom+t;S.foot=math.min(sx,sz)
-  if S.murkTex then S.murkTex.OffsetStudsU=serverNow*.035;S.murkTex.OffsetStudsV=serverNow*.021;S.oilTex.OffsetStudsU=-serverNow*.022;S.oilTex.OffsetStudsV=serverNow*.031 end
- end
- -- (drain swirl removed Oct 18: the water simply drains away)
- local surface=S.bottom+depth
- local spout=S.start and S.start.WorldPosition
- -- head = how far the leading end has fallen, tail = how far the trailing end has fallen (0 at the
- -- spout, 1 at the water). Opening: head falls, tail stays at the spout. Closing: tail falls too.
- local fall=dt/.32
- if on then
-  if S.tail>=1 then S.head=0;S.tail=0 end -- a fresh pour
-  S.tail=0;S.head=math.min(1,S.head+fall)
- else
-  S.tail=math.min(1,S.tail+fall*(S.tail<1 and 1 or 0))
-  if S.head<1 then S.head=math.min(1,S.head+fall)end
- end
- local flowing=S.tail<1 and S.head>0
- if spout and S.flowTop and S.bottomAtt then
-  local function at(k)k=k*k;return Vector3.new(spout.X,spout.Y+(surface-spout.Y)*k,spout.Z)end -- accelerating fall
-  S.flowTop.WorldPosition=at(S.tail);S.bottomAtt.WorldPosition=at(S.head)
- end
- if S.stream then S.stream.Enabled=flowing end
- if S.glint then S.glint.Enabled=flowing end
- -- the flow builds as the tap opens and chokes off as it closes: the stream starts as a thin
- -- trickle, swells to a full pour, and thins out again before the last of it falls away
- S.flow=(S.flow or 0)+(((on and 1 or 0))-(S.flow or 0))*(1-math.exp(-dt*(on and 2.6 or 5)))
- if S.widths then
-  local k=.28+.72*S.flow
-  -- (the falling column necks down a little as it speeds up, like a real pour)
-  for beam,w in S.widths do beam.Width0=w[1]*k;beam.Width1=w[2]*k*(.78+.22*S.flow) end
- end
- local landed=flowing and S.head>=1
- -- RIPPLES: rings of disturbed water spread out from where the stream hits and fade as they go
- -- (glossy discs that grow and thin out; capped to the basin)
- S.ripples=S.ripples or {}
- if false and landed then -- ripples removed Oct 18
-  S.rippleT=(S.rippleT or 0)-dt
-  if S.rippleT<=0 then
-   S.rippleT=.22+math.random()*.18
-   local cam=workspace.CurrentCamera
-   if cam and #S.ripples<6 then
-    local r=Instance.new('Part');r.Name='SinkRipple';r.Shape=Enum.PartType.Cylinder;r.Material=Enum.Material.Glass
-    r.Color=Color3.fromRGB(70,74,72);r.Reflectance=.35;r.Anchored=true;r.CanCollide=false;r.CanQuery=false;r.CanTouch=false;r.CastShadow=false
-    r.Transparency=1;r.Parent=cam;self._scope:Add(r)
-    local p=S.bottomAtt.WorldPosition
-    table.insert(S.ripples,{p=r,x=p.X,z=p.Z,age=0,life=1+math.random()*.3,max=math.min(S.full.X,S.full.Z)*(.45+math.random()*.12)})
-   end
-  end
- end
- for i=#S.ripples,1,-1 do
-  local q=S.ripples[i];q.age+=dt
-  local u=q.age/q.life
-  if u>=1 or not q.p.Parent then q.p:Destroy();table.remove(S.ripples,i)
-  else
-   local e=1-(1-u)^2
-   local d=math.max(.05,q.max*e*2)
-   q.p.Size=Vector3.new(.004,d,d)
-   q.p.CFrame=CFrame.new(q.x,(S.top or S.bottom)+.004,q.z)*CFrame.Angles(0,0,math.rad(90))
-   q.p.Transparency=.62+.38*u
-  end
- end
- -- the falling stream is never perfectly steady: its thickness wavers a little all the time
- if flowing and S.widths then
-  local n=1+.07*math.noise(serverNow*3.1,.37)+.05*math.sin(serverNow*17.3)
-  for beam,w in S.widths do beam.Width0*=n;beam.Width1*=(2-n) end
- end
- -- loose droplets breaking off the stream and falling beside it
- if S.start and not S.drops then
-  local e=Instance.new('ParticleEmitter');e.Name='StreamDrops';e.Texture='rbxasset://textures/particles/sparkles_main.dds'
-  e.Color=ColorSequence.new(Color3.fromRGB(40,44,42));e.LightEmission=0;e.LightInfluence=1
-  e.Size=NumberSequence.new(.025);e.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.3),NumberSequenceKeypoint.new(1,.6)})
-  e.Orientation=Enum.ParticleOrientation.VelocityParallel;e.Squash=NumberSequence.new(1.6)
-  e.EmissionDirection=Enum.NormalId.Bottom;e.Speed=NumberRange.new(.2,.6);e.SpreadAngle=Vector2.new(8,8)
-  e.Acceleration=Vector3.new(0,-workspace.Gravity*.28,0);e.Rate=0;e.Parent=S.start;S.drops=e;self._scope:Add(e)
- end
- if S.drops then
-  local h=math.max(.05,(S.start.WorldPosition.Y-(S.top or S.bottom)))
-  S.drops.Lifetime=NumberRange.new(math.sqrt(2*h/(workspace.Gravity*.28))*.95)
-  MobilePerf.SetRate(S.drops,(not SINK_FILLS and flowing) and 14*(S.flow or 0) or 0)
- end
- if S.splash then S.splash.Enabled=landed;MobilePerf.SetRate(S.splash,SINK_FILLS and (level>.15 and 30 or 55) or 40) end
- -- (Nov 13) a fine spray kicking up where the stream hits the basin
- if not SINK_FILLS and S.bottomAtt and not S.spray then
-  local e=Instance.new('ParticleEmitter');e.Name='SinkSpray';e.Texture='rbxasset://textures/particles/sparkles_main.dds'
-  e.Color=ColorSequence.new(Color3.fromRGB(150,160,160));e.LightEmission=0;e.LightInfluence=1
-  e.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.03),NumberSequenceKeypoint.new(1,.012)})
-  e.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.25),NumberSequenceKeypoint.new(1,1)})
-  e.EmissionDirection=Enum.NormalId.Top;e.SpreadAngle=Vector2.new(70,70);e.Speed=NumberRange.new(.8,1.8)
-  e.Acceleration=Vector3.new(0,-workspace.Gravity*.3,0);e.Lifetime=NumberRange.new(.25,.45);e.Drag=1.5;e.Rate=0
-  e.Parent=S.bottomAtt;S.spray=e;self._scope:Add(e)
- end
- if S.spray then MobilePerf.SetRate(S.spray,landed and 45*(S.flow or 0) or 0) end
- if S.murk then S.murk.Enabled=landed and level>.05 end
- if S.foam then
-  -- foam builds where the stream lands once there is water to float on, and stops with the tap
-  MobilePerf.SetRate(S.foam,0)
- end
- if S.sound then
-  local v=flowing and .55 or 0
-  S.sound.Volume+= (v-S.sound.Volume)*(1-math.exp(-dt*(flowing and 8 or 4)))
-  if S.sound.Volume>.01 and not S.sound.IsPlaying then S.sound:Play()elseif S.sound.Volume<=.01 and S.sound.IsPlaying then S.sound:Stop()end
- end
- S.turn+=((on and 1 or 0)-S.turn)*(1-math.exp(-dt*9))
- -- the hot/cold cross handles turn a quarter turn as the tap opens (and back as it closes)
- for _,h in S.handles do if h.m.Parent then h.m:PivotTo(h.frame*CFrame.Angles(h.sign*S.turn*math.rad(90),0,0)) end end
-end
+Controller._Sink=SinkEffects.Step
 -- One real drop of water: a small glassy bead lets go of the ceiling, falls under gravity for the
 -- measured drop time (stretching into a streak as it speeds up) and bursts on the floor into a
 -- crown of tiny droplets - a proper splash into standing water, a small splat on bare concrete.
@@ -1331,7 +1158,7 @@ function Controller:_Leaks(dt)
  if floor~=self._leakFloor or now>(self._leakScan or 0) then
   -- (Dec 21 f5opt) three sweeps while the floor settles in, then no more: these parts never change afterwards, and
   -- walking the whole floor every 25 s was a regular small hitch on phones
-  if floor~=self._leakFloor then self._leakScans=0 end
+  if floor~=self._leakFloor then self._leakScans=0;self._sinks={} end
   self._leakScans=(self._leakScans or 0)+1
   self._leakFloor=floor;self._leakScan=self._leakScans<3 and now+25 or math.huge;self._leakZones={} -- (per floor; a slow re-sweep only)
   self._ambientDrips={};self._sinkModels={}
@@ -1422,7 +1249,6 @@ end
 -- drop down onto your feet below it (EXIT_SECONDS), again moved smoothly and replicated.
 local CrouchState=require(Shared.Utilities.CrouchState)
 local VENT_HIP=.35
-local EXIT_SECONDS=1.15 -- (Nov 16, Ryan: 'make going out of the vents much smoother') was .8
 local function inVolume(volume,pos)
  local p=volume.CFrame:PointToObjectSpace(pos);local h=volume.Size/2
  return math.abs(p.X)<=h.X and math.abs(p.Y)<=h.Y and math.abs(p.Z)<=h.Z
@@ -1474,10 +1300,17 @@ local function hold(v,c,h,on)
 end
 -- one physics step along a path: the position for this step, and the velocity toward the next
 -- point, so the replicated body (and every other client's interpolation) moves smoothly
+-- One continuous horizontal glide, late descent, zero speed at handoff.
+local function exitPoint(keys,u)
+ local a,b,t=keys[1],keys[2],keys[3]
+ local x=smooth(u)+t*u*(1-u)^2
+ local y=smooth((u-.19)/.61)
+ return Vector3.new(a.X+(b.X-a.X)*x,a.Y+(b.Y-a.Y)*y,a.Z+(b.Z-a.Z)*x)
+end
 local function drive(root,keys,times,u,seconds,rot)
- local pos=climbPath(keys,times,u)
+ local pos=times and climbPath(keys,times,u) or exitPoint(keys,u)
  local du=math.min(.04,1-u)
- local ahead=climbPath(keys,times,u+du)
+ local ahead=times and climbPath(keys,times,u+du) or exitPoint(keys,u+du)
  root.CFrame=CFrame.new(pos)*rot
  root.AssemblyLinearVelocity=du>1e-3 and (ahead-pos)/(du*seconds) or Vector3.zero
  root.AssemblyAngularVelocity=Vector3.zero
@@ -1775,15 +1608,18 @@ function Controller:_Vent(dt)
     local floorY=hit and hit.Position.Y or landing.Y-6
     local standY=floorY+v.hip+root.Size.Y/2
     local start=root.Position
-    v.exitKeys={start,Vector3.new(lip.X,lip.Y-.15,lip.Z)+outward*.55,Vector3.new(landing.X,math.max(standY+.9,floorY+2.6),landing.Z)-outward*.3,Vector3.new(landing.X,standY,landing.Z)}
-    v.exitTimes={0,.34,.74,1}
-    v.exitRot=CFrame.lookAt(Vector3.zero,outward).Rotation
+    local goal=Vector3.new(landing.X,standY,landing.Z)
+   local delta=Vector3.new(goal.X-start.X,0,goal.Z-start.Z)
+   local vel=root.AssemblyLinearVelocity
+   local tangent=delta.Magnitude>.01 and math.clamp(vel:Dot(delta.Unit)*EXIT_SECONDS/delta.Magnitude,0,2.25) or 0
+   v.exitKeys={start,goal,tangent}
+   v.exitRot=CFrame.lookAt(Vector3.zero,outward).Rotation
     v.exitFrom=root.CFrame.Rotation
     v.exitAt=os.clock();v.phase='exit'
     -- the eye's own path out (CameraController): from where it is now to standing height over the
     -- landing spot, leaving at the crawl's pace and arriving at rest - one smooth curve, no second
     -- dip or rise afterwards. You stand straight back up (no crouch left over from the duct).
-    Crawl.exitPath={t0=os.clock(),dur=EXIT_SECONDS,to=v.exitKeys[4],rot=v.exitRot,vel=root.AssemblyLinearVelocity}
+    Crawl.exitPath={t0=v.exitAt,dur=EXIT_SECONDS,to=goal,rot=v.exitRot,vel=root.AssemblyLinearVelocity}
     CrouchState.wanted=false
     dropAlign(v)
     prone(v,c,h,root,false)
@@ -1797,7 +1633,7 @@ function Controller:_Vent(dt)
  end
  if v.phase=='exit' then
   local u=math.clamp((os.clock()-v.exitAt)/EXIT_SECONDS,0,1)
-  drive(root,v.exitKeys,v.exitTimes,u,EXIT_SECONDS,v.exitFrom:Lerp(v.exitRot,smooth(u/.5)))
+  drive(root,v.exitKeys,nil,u,EXIT_SECONDS,v.exitFrom:Lerp(v.exitRot,smooth(u/.5)))
   -- unfold from hands and knees back to standing as you drop
   h.HipHeight=v.proneHip+(v.hip-v.proneHip)*smooth(math.clamp((u-.2)/.8,0,1))
   if u>=1 then root.AssemblyLinearVelocity=Vector3.zero;hold(v,c,h,false);h.HipHeight=v.hip;h.AutoRotate=true;v.phase='done' end -- (Nov 16) lands at rest: no jolt when the Humanoid takes over

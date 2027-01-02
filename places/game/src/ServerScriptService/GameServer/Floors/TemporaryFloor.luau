@@ -24,3 +24,4 @@ function Floor:OnParticipantStateChanged(snapshot)self._participants=snapshot.pa
 function Floor:Stop()self._stopped=true;self._state="Stopped"end
 function Floor:Destroy()self:Stop();if self.Model then self.Model:Destroy()end end
 return table.freeze(Floor)
+

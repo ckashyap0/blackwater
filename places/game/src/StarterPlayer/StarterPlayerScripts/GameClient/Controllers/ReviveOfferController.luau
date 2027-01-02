@@ -83,11 +83,12 @@ function Controller:_Revive()
 	-- (Dec 4 c) the token is spent the moment the server starts waiting for a safe spot (EHReviveHold): the -1 plays,
 	-- then the screen goes fully black while Marty moves off, and fades back in once you are standing
 	local shown,shownAt=false,0
+	local free=p:GetAttribute('EHFreeRevive')==true -- (R111) the one free revive of this account goes first; no token is touched
 	local conn=p:GetAttributeChangedSignal("EHReviveHold"):Connect(function()
 		-- (Dec 11, R47 shop) after the -1, the same calm card as the pass: EXTRA LIFE USED, and how many tokens are left
-		if p:GetAttribute("EHReviveHold") and not shown then shown=true;shownAt=os.clock();self:_MinusOne();task.delay(.55,function() if self._busy then self:_Life(true,self:_TokenLine());self._screen.Enabled=false end end) end
+		if p:GetAttribute("EHReviveHold") and not shown then shown=true;shownAt=os.clock();if free then self._burst=os.clock() else self:_MinusOne() end;task.delay(.55,function() if self._busy then self:_Life(true,free and 'YOUR FREE REVIVE' or self:_TokenLine());self._screen.Enabled=false end end) end
 	end)
-	local ok,done,why=pcall(function() return r:InvokeServer("Revive","Token") end)
+	local ok,done,why=pcall(function() return r:InvokeServer("Revive",free and "Free" or "Token") end)
 	conn:Disconnect()
 	if ok and done then
 		self._spectating=false
@@ -97,7 +98,7 @@ function Controller:_Revive()
 		if self._lifeOn then
 			self._screen.Enabled=false;self:_Life(false)
 		else
-			if not shown then self:_MinusOne();task.wait(.55) end
+			if not shown and not free then self:_MinusOne();task.wait(.55) end
 			self:_FadeOut()
 		end
 		self._busy=false
@@ -115,6 +116,7 @@ function Controller:_FadeOut()
 	self._panel.Visible=false;self._spec.Visible=false;self._dim.Visible=true
 	local d=self._dim;d.BackgroundTransparency=0
 	task.wait(.25)
+	if self._player:GetAttribute('EHEyesShut') then self._screen.Enabled=false;self._panel.Visible=true;return end -- (R110: your own eyelids are shut under it)
 	local t0=os.clock()
 	while os.clock()-t0<.9 do local u=(os.clock()-t0)/.9;d.BackgroundTransparency=u*u*(3-2*u);RunService.RenderStepped:Wait() end
 	d.BackgroundTransparency=1;self._screen.Enabled=false;self._panel.Visible=true;d.BackgroundTransparency=0
@@ -145,9 +147,10 @@ function Controller:_Life(on,sub)
 				local u=math.clamp(t/.45,0,1);u=u*u*(3-2*u);b.BackgroundTransparency=from*(1-u)
 				local w=math.clamp((t-.4)/.6,0,1);w=w*w*(3-2*w)
 				c.Title.TextTransparency=1-w;c.Sub.TextTransparency=1-w;c.Line.BackgroundTransparency=1-w
+				if c:FindFirstChild('Wait') then c.Wait.TextTransparency=1-.75*w end -- (R110) Please wait...
 				RunService.RenderStepped:Wait()
 			end
-			if self._lifeOn then b.BackgroundTransparency=0;c.Title.TextTransparency=0;c.Sub.TextTransparency=0;c.Line.BackgroundTransparency=0 end
+			if self._lifeOn then b.BackgroundTransparency=0;c.Title.TextTransparency=0;c.Sub.TextTransparency=0;c.Line.BackgroundTransparency=0;if c:FindFirstChild('Wait') then c.Wait.TextTransparency=.25 end end
 		end)
 	else
 		if not self._lifeOn then return end
@@ -160,6 +163,8 @@ function Controller:_Life(on,sub)
 				local t=os.clock()-t0
 				local w=math.clamp(t/.25,0,1);w=w*w*(3-2*w)
 				c.Title.TextTransparency=w;c.Sub.TextTransparency=w;c.Line.BackgroundTransparency=w
+				if c:FindFirstChild('Wait') then c.Wait.TextTransparency=.25+.75*w end
+				if w>=1 and self._player:GetAttribute('EHEyesShut') then break end -- (R110: straight to the eyelids, which are shut under it)
 				local u=math.clamp((t-.25)/.9,0,1);u=u*u*(3-2*u);b.BackgroundTransparency=u
 				RunService.RenderStepped:Wait()
 			end
@@ -216,7 +221,10 @@ function Controller:_Render(dt)
 	local over=p:GetAttribute("EHContext")=="Results" or left<=0
 	self._revive.Visible=not over -- (Nov 30: every token is a life - no once-per-run limit)
 	if over then self._timer.Visible=false end
-	if not self._busy then
+	local free=p:GetAttribute('EHFreeRevive')==true
+	if not self._busy then self._revive.Label.Text=free and 'FREE REVIVE' or 'REVIVE' end
+	if free and not self._busy then self._caption.Text='ONE TIME ONLY'
+	elseif not self._busy then
 		local price=self:_Price()
 		self._caption.Text=n>0 and ("x"..n) or (price and ("R$ "..price) or "")
 	end

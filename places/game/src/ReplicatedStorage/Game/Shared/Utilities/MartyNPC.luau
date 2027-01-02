@@ -20,6 +20,8 @@ local Players = game:GetService('Players')
 
 local M = {}
 local started = false
+local Sight
+local pending=setmetatable({},{__mode="k"})
 local okTalk, Talk = pcall(require, script.Parent:WaitForChild('MartyTalk', 5))
 if not okTalk then Talk = nil end
 local state = {}
@@ -175,7 +177,8 @@ local function stepReal(s, model, dt, now, player, cam, talk)
 		flat = Vector3.new(d.X, 0, d.Z); dist = flat.Magnitude
 	end
 	local near = root and (root.Position - pos).Magnitude < 25
-	-- his last appearance (Floor 3 arrival): the talk set is set after he is cloned, so read it every frame
+ -- The original Floor 5 attention, gaze and look-away timings apply to both landings.
+ -- his last appearance (Floor 3 arrival): the talk set is set after he is cloned, so read it every frame
 	local last = string.sub(tostring(model:GetAttribute('TalkSets') or ''), 1, 3) == 'L3A'
 	if talk and root and near then s.holdUntil = now + 1.5 + (last and s.stareExtra or 0) end
 	local engaged = root and near and now < s.holdUntil
@@ -384,7 +387,8 @@ end
 function M.Start()
 	if started or not RunService:IsClient() then return end
 	started = true
-	local player = Players.LocalPlayer
+ task.spawn(function() Sight=require(script.Parent:WaitForChild("MartySight")) end)
+ local player = Players.LocalPlayer
 	RunService.RenderStepped:Connect(function(dt)
 		dt = math.min(dt, 1 / 30)
 		local cam = workspace.CurrentCamera
@@ -393,9 +397,24 @@ function M.Start()
 			local s = state[model]
 			-- (R37) the server moved him to his next spot (SpotSerial): start again from where he now stands
 			if s and model:GetAttribute('SpotSerial') ~= s.serial then s = nil end
-			if s == nil then s = setup(model) or false; state[model] = s end
+			if not s then
+    local set=model:GetAttribute("TalkSets")
+    if set=="L4" or set=="L5" then
+     -- Both landings use the same standing rig. A partially replicated clip must not be cached.
+     if (pending[model] or 0)>os.clock() then continue end
+     pending[model]=os.clock()+.16
+     local root=model.PrimaryPart
+     local idle=model:FindFirstChild("Anim_Idle")
+     if not root or not root:FindFirstChildWhichIsA("Bone",true) or not idle then continue end
+     local count=0
+     for _,b in root:GetDescendants() do if b:IsA("Bone") then count+=1 end end
+     if count<(model:GetAttribute("BWIdleBones") or 1) or #idle:GetDescendants()<(model:GetAttribute("BWIdleNodes") or 1) then continue end
+    end
+    s=setup(model);state[model]=s
+   end
 			if not s or not s.mesh.Parent then continue end
-			if cam and (cam.CFrame.Position - s.mesh.Position).Magnitude > 160 then continue end
+			if Sight and model:GetAttribute("TalkSets")=="L4" then Sight.Step(model,s,player,cam) end
+   if cam and (cam.CFrame.Position - s.mesh.Position).Magnitude > 160 then continue end
 			if REALISM then stepReal(s, model, dt, os.clock(), player, cam, Talk and Talk.State()); continue end
 			local talk = Talk and Talk.State()
 			local now = os.clock()

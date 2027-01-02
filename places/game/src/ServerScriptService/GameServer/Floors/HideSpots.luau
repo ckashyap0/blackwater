@@ -64,7 +64,8 @@ function H.Prepare(floor,context)
       if (player:GetAttribute('EHKnockedUntil') or 0)>workspace:GetServerTimeNow() then return false,'Knocked' end
       return true
      end,
-     complete=function(player)
+     complete=function(player) return s.hide(player) end})
+    s.hide=function(player)
       if s.who or player:GetAttribute('EHHiding') then return false,'Unavailable' end
       local r=rootOf(player);local h=hum(player);if not r or not h or h.Health<=0 then return false,'Unavailable' end
       s.who=player;s.char=player.Character
@@ -83,7 +84,7 @@ function H.Prepare(floor,context)
       if floor._marty and floor._marty.OnHide then pcall(floor._marty.OnHide,floor._marty,player,s) end -- (Dec 27) did he see you get in?
       if floor._Noise then pcall(floor._Noise,floor,door.Position,.25) end
       return true,'Hidden'
-     end})
+     end
     context.RegisterInteraction({interactionId='BW3Leave'..s.id,target=leave,interactionType='Panel',label='LEAVE',holdDuration=.25,enabled=false,requiresLineOfSight=false,allowedRunPhases={FloorActive=true},
      canUse=function(player) if s.who~=player or s.held or Glide.Busy(player) then return false,'Unavailable' end return true end,
      complete=function(player) if s.who~=player then return false,'Unavailable' end out(player,true) return true,'Left' end})

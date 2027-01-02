@@ -172,7 +172,9 @@ function Floor:_Publish()
  if st=='Dosing' then targets={'DosingValve'}
  elseif st=='Vent' then targets={'FanStarter'}
  elseif st=='Samples' then
-  if self._tapCount<NEED then for _,i in TAPS do if not self._taps[i] then table.insert(targets,'SampleTap'..i) end end
+  if self._tapCount<NEED then
+   for _,i in TAPS do if not self._taps[i] then table.insert(targets,'SampleTap'..i) end end
+   if #targets==0 then targets={'SampleChute'} end -- (R110) both are in somebody's hand: the chute is next
   else targets={'Analyser'} end
  elseif st=='Beds' then 
   -- (Dec 27) the board first: once someone has been to it, every filter still open is outlined. Which one is next is only on
@@ -195,6 +197,7 @@ function Floor:_Publish()
   enable('BW3DosingValve',live and st=='Dosing' and self:_DosingValveReady()) -- (R46) no prompt under the film
   enable('BW3DosingLamp',live and st=='Dosing' and self:_DosingLampReady())
   for _,i in TAPS do enable('BW3Tap'..i,live and st=='Samples' and not self._taps[i]) end
+  enable('BW3Chute',live and st=='Samples' and self._tapCount<NEED and self:_AnyBottle('Full'))
   enable('BW3Analyse',live and st=='Samples' and self._tapCount>=NEED and not self._analyse)
   for i=1,6 do if i~=4 then enable('BW3Bed'..i,live and st=='Beds' and not self._beds[i]) end end
   enable('BW3F4Wheel',live and st=='Filter4' and not self:_F4Covered()) -- (Dec 11) no E prompt under the film
@@ -218,10 +221,42 @@ function Floor:_Publish()
  m:SetAttribute('TaskTargets',table.concat(targets,','));m:SetAttribute('TaskTarget',targets[1] or '')
  m:SetAttribute('TaskCount',6);m:SetAttribute('TaskIndex',PART[st] or 1)
  m:SetAttribute('TaskActive',self._state=='Active' or self._state=='Completed');m:SetAttribute('Stage',st)
+ self:_OwnTargets()
  m:SetAttribute('SamplesTaken',self._tapCount);m:SetAttribute('BedsShut',self._bedIdx-1);m:SetAttribute('WheelTurns',self._turns)
  m:SetAttribute('TaskRevision',(m:GetAttribute('TaskRevision') or 0)+1)
 end
 ------------------------------------------------------------------ the bypass key and header
+-- (R110, Ryan: 'make players grab the glass, do the task so the bottle fills up, and only allow one at a time ... they must put it in the lab before
+-- returning back down') ONE BOTTLE EACH. player attribute EHSample: nil -> 'Empty' (the glass out of the sink) -> 'Full' -> down the chute in the lab.
+-- _taps[i] = who filled it; _tapCount = how many are IN THE MACHINE. Go down or leave with a full one and that tap is open again
+function Floor:_Bottle(player,state,tap)
+ local b=self._bottles;if not b then b={};self._bottles=b end
+ b[player]=state and {state=state,tap=tap} or nil
+ local Hand=require(script.Parent.HandProp)
+ if typeof(player)=='Instance' then
+  player:SetAttribute('EHSample',state)
+  if state then Hand.Give(player,state=='Full' and 'SampleGlassFull' or 'SampleGlass') else Hand.Clear(player) end
+ end
+end
+function Floor:_AnyBottle(state)for _,b in self._bottles or {} do if b.state==state then return true end end;return false end
+function Floor:_BottleStep()
+ for p,b in self._bottles or {} do
+  if typeof(p)=='Instance' and (not p.Parent or p:GetAttribute('EHLifeState')~='Alive') then
+   self:_Bottle(p,nil)
+   if b.state=='Full' and b.tap then self._taps[b.tap]=nil;if self._windows then self._windows._passed['Jar'..b.tap]=nil end end
+   self:_Publish()
+  end
+ end
+end
+-- the one with a full bottle has the chute for a target, whatever the others are doing (ObjectiveController: EHOwnTargets / EHOwnText)
+function Floor:_OwnTargets()
+ local on=self._state=='Active' and self._stage=='Samples'
+ for _,p in Players:GetPlayers() do
+  local b=on and self._bottles and self._bottles[p]
+  local full=b and b.state=='Full'
+  p:SetAttribute('EHOwnTargets',full and 'SampleChute' or nil);p:SetAttribute('EHOwnText',full and Config.Text.Chute or nil)
+ end
+end
 function Floor:_KeyState()
  local k=Ref(self.Model,'BypassKey');return k and k:GetAttribute('EHItemState') or 'AtSpawn'
 end
@@ -340,7 +375,11 @@ local HIDE_IN={Samples=true,Beds=true,Filter4=true,Power=true,Bypass=true,Lift=t
 function Floor:_WrongBed(player,i)
  -- (R78, Ryan: 'the water treatment task glitches') the outlines used to jump back to the board and the filters you still had to shut lost
  -- theirs. Nothing moves now: he is told, and the board is where it was
- self:_Toast(player,Config.Text.WrongBed);self.Model:SetAttribute('WrongBedAt',self:_Now());self:_Beat('BedWrong')
+ -- (R110, Ryan: 'allow players to hold down the wrong filters; if they mess up, play an error sound and make them restart') the whole hold goes
+ -- through, it buzzes at the wheel you turned, and every filter you had shut opens again
+ self:_Toast(player,Config.Text.WrongBed);self.Model:SetAttribute('WrongBedRef',i);self.Model:SetAttribute('WrongBedAt',self:_Now());self:_Beat('BedWrong')
+ self._bedIdx=1
+ for k=1,6 do if k~=4 and self._beds[k] then self._beds[k]=nil;self.Model:SetAttribute('Bed'..k..'ShutAt',nil);local sh=self._stepJobs and self._stepJobs['BW3Bed'..k];if sh then sh:Reset() end end end
  self:_Noise((Ref(self.Model,'BedStand'..i) or Ref(self.Model,'BedBoard')).Position,.7);self:_Publish()
 end
 local BOARD_NEAR=13
@@ -613,13 +652,29 @@ function Floor:Prepare(context)
   job('BW3Tap'..i,'SampleTap'..i,'TAKE SAMPLE',{holdDuration=Config.Holds.Sample},
    function()if not at('Samples') or self._taps[i] then return false,'Unavailable' end;return true end,
    function(player)
+    local have=self._bottles and self._bottles[player]
+    if have and have.state=='Full' then self:_Toast(player,Config.Text.HandsFull);return false,'HandsFull' end
+    if not have then self:_Bottle(player,'Empty');m:SetAttribute('Glass'..i..'At',self:_Now());return true,'Glass' end -- (the glass first)
     if self._windows and not self._windows:Passed('Jar'..i) then return self._windows:Open(player,'Jar'..i) end -- (R69) turn the bottle in the light first
-    self._taps[i]=player.UserId;self._tapCount+=1
+    self._taps[i]=player.UserId
+    self:_Bottle(player,'Full',i)
     m:SetAttribute('Tap'..i..'At',self:_Now())
     self:_Noise(pos('SampleTap'..i),.25)
     self:_Publish();return true,'Taken'
    end)
  end
+ -- (R110) the chute on the side of the analyser: the bottle goes in, and you see it stand behind the glass
+ job('BW3Chute','SampleChute','PUT BOTTLE IN',{holdDuration=Config.Holds.Sample},
+  function(player)
+   if not at('Samples') then return false,'Unavailable' end
+   local b=self._bottles and self._bottles[player];if not b or b.state~='Full' then return false,'NeedBottle' end;return true
+  end,
+  function(player)
+   self:_Bottle(player,nil)
+   self._tapCount+=1
+   m:SetAttribute('ChuteN',self._tapCount);m:SetAttribute('ChuteAt',self:_Now())
+   self:_Noise(pos('SampleChute'),.25);self:_Publish();return true,'In'
+  end)
  job('BW3Analyse','Analyser','RUN SAMPLES',{holdDuration=Config.Holds.Analyse},
   function()if not at('Samples') or self._analyse then return false,'Unavailable' end;if self._tapCount<NEED then return false,'NeedSamples' end;return true end,
   function(player)
@@ -809,7 +864,7 @@ function Floor:_Step(dt)
  if self._water and self._stage=='Lift' then
   if not self._waterStopped then self._waterStopped=true;pcall(function()self._water:Stop()end) end
  elseif self._water then self._water:Step(dt) end
- self:_DosingStep();self:_F4Step();self:_HatchStep();self:_ChamberStep();self:_PayoffStep();self:_HideStep();self:_BoardStep();self:_FinishStep(dt)
+ self:_DosingStep();self:_F4Step();self:_HatchStep();self:_ChamberStep();self:_PayoffStep();self:_HideStep();self:_BoardStep();self:_BottleStep();self:_FinishStep(dt)
  -- the analyser runs while someone stands close to it
  local a=self._analyse
  if a and self._stage=='Samples' then
@@ -854,7 +909,7 @@ function Floor:Stop()
  if self._marty then pcall(self._marty.Stop,self._marty) end
  if self._water then pcall(function()self._water:Stop()end) end
  if self._npc and self._npcParent and not self._npc.Parent then self._npc.Parent=self._npcParent end
- for _,p in Players:GetPlayers()do for _,a in {'EHL3InChamber','EHMartyTalkedL3A','EHL3Toast'} do p:SetAttribute(a,nil) end end
+ for _,p in Players:GetPlayers()do if p:GetAttribute('EHSample') then pcall(function()require(script.Parent.HandProp).Clear(p) end) end;for _,a in {'EHSample','EHOwnTargets','EHOwnText','EHL3InChamber','EHMartyTalkedL3A','EHL3Toast'} do p:SetAttribute(a,nil) end end
  self._state='Stopped';self.Model:SetAttribute('TaskActive',false);self._scope:Destroy()
 end
 function Floor:Destroy()self:Stop()end
@@ -872,7 +927,7 @@ function Floor:Debug(cmd)
   if past('Arrival') then local b=Ref(self.Model,'L3TalkBarrier');if b then b.CanCollide=false end;self._metAt=self._metAt or os.clock() end
   if past('Dosing') and self._water then local r=self:_ReachIn('Dosing');if r then self._water:SetRest(r.id,0) end end
   if past('Vent') then self.Model:SetAttribute('ExtractFanAt',self:_Now());self.Model:SetAttribute('FumesActive',false) end
-  if past('Samples') then self._tapCount=NEED;for _,i in TAPS do self._taps[i]=self._taps[i] or 0 end;self._analysed=true end
+  if past('Samples') then self._tapCount=NEED;self.Model:SetAttribute('ChuteN',NEED);for p in table.clone(self._bottles or {}) do self:_Bottle(p,nil) end;for _,i in TAPS do self._taps[i]=self._taps[i] or 0 end;self._analysed=true end
   if past('Beds') then for _,i in self._order do self._beds[i]=true end;self._bedIdx=#self._order+1 end
   if past('Filter4') and self._water then local r=self:_ReachIn('Filter4');if r then self._water:SetRest(r.id,0) end end
   if past('Power') then for i=1,4 do self._breakers[i]=true end;self._breakerCount=4 end
@@ -888,6 +943,11 @@ function Floor:Debug(cmd)
   if sh then return tostring((sh:Finish(p))) end
   return table.concat({tostring((self._jobs[v].complete(p)))},' ')
  elseif cmd=='Order' then return table.concat(self._order,',')
+ elseif cmd=='Hide' then -- (R110) the first player gets into the nearest place to hide
+  local p=Players:GetPlayers()[1];local r=p and rootOf(p);local best,bd;for _,s in self._hideSpots or {} do local d=r and (s.door.Position-r.Position).Magnitude or 1e9;if not bd or d<bd then best,bd=s,d end end
+  return best and tostring((best.hide(p))) or 'none'
+ elseif cmd=='Leave' then -- (R112) and out again
+  for _,x in self._hideSpots or {} do if x.who then pcall(x.out,x.who,true) end end;return 'Left'
  elseif cmd=='Open' then self:_OpenBypass();return 'Open'
  elseif cmd=='Payoff' then self._greyDoneAt=self._greyDoneAt or os.clock();self:_Payoff();return 'Payoff'
  elseif cmd=='State' then

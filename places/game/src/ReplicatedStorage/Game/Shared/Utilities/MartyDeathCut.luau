@@ -91,7 +91,7 @@ local function catchF4(killAt)
 	if not floor then return false end
 	local mp,yaw=floor:GetAttribute('MartyPos'),floor:GetAttribute('MartyYaw')
 	if typeof(mp)~='Vector3' or type(yaw)~='number' then return false end
-	local ok,on=pcall(Catch.Play,killAt,CFrame.new(mp)*CFrame.Angles(0,yaw,0))
+	local ok,on=pcall(Catch.Play,killAt,CFrame.new(mp)*CFrame.Angles(0,yaw,0),{source=function() return workspace:FindFirstChild('MartyF4Local') end}) -- (R112: the scream grows out of the one who has you)
 	if not ok then warn('[MartyDeathCut] '..tostring(on)) end
 	return ok and on==true
 end
@@ -99,9 +99,17 @@ end
 function Cut.Busy() return playing~=nil or (okCatch and Catch.Busy()) end
 
 
-function Cut.Play(killAt)
-	if playing then return end
-	if catchF4(killAt) then return end
+function Cut.Play(killAt,plant)
+ if playing then return end
+ if plant and plant:GetAttribute('EncounterId')=='Level3' then
+  local mp=plant:GetAttribute('MF3Pos')
+  if okCatch and typeof(mp)=='Vector3' then
+   local feet=CFrame.new(mp)*CFrame.Angles(0,plant:GetAttribute('MF3Yaw') or 0,0)
+   local ok,on=pcall(Catch.Play,killAt,feet)
+   if ok and on then return end
+   if not ok then warn('[MartyDeathCut] F3 capture: '..tostring(on)) end
+  end
+ elseif catchF4(killAt) then return end
 	local cam=workspace.CurrentCamera;if not cam then return end
 	local char=player.Character;local root=char and char:FindFirstChild('HumanoidRootPart');if not root then return end
 	playing=killAt

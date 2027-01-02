@@ -40,6 +40,15 @@ function Sink.Level(on,l0,e)
 end
 function Sink.FromModel(m,serverNow)
  local at=m:GetAttribute('WaterChangedAt')
+ -- Unplugged basins settle at a shallow equilibrium. Drain rate scales with sqrt(depth).
+ if m:GetAttribute("OpenDrain") then
+  local l=math.clamp(m:GetAttribute("WaterLevelAt") or 0,0,1)
+  local e=at and math.max(0,serverNow-at) or 0
+  if m:GetAttribute("WaterOn") then
+   return 1-(1-l)*math.exp(-ramped(e-.25,.22)*1.45)
+  end
+  return math.max(0,math.sqrt(l)-math.max(0,e-.25)/2.85)^2
+ end
  return Sink.Level(m:GetAttribute('WaterOn')==true,m:GetAttribute('WaterLevelAt'),at and serverNow-at)
 end
 return Sink

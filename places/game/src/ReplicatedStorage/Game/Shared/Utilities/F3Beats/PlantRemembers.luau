@@ -73,8 +73,8 @@ function V.b(ctx)
 	if ctx.attr('ExtractFanAt') then return false end
 	local rotor=fanRotor(ctx);if not rotor then return false end
 	if not ctx.claim() then return false end
-	local base=rotor:GetPivot();local blade=rotor:FindFirstChildWhichIsA('BasePart',true)
-	local axis=blade and blade.CFrame.LookVector or Vector3.xAxis;local c=blade and blade.Position or base.Position
+ local base=rotor:GetPivot()
+ local axis=base.RightVector;local c=base.Position
 	ctx.guard(function()if not ctx.attr('ExtractFanAt') then pcall(function()rotor:PivotTo(base) end) end end)
 	local ang,speed,stopAt,t0,last=0,0,nil,os.clock(),os.clock()
 	while ctx.alive() and not ctx.attr('ExtractFanAt') do

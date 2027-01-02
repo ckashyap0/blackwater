@@ -3,38 +3,23 @@
 local TweenService = game:GetService("TweenService")
 local SoundService = game:GetService("SoundService")
 local ContentProvider = game:GetService("ContentProvider")
+local Foley=require(script.Parent.MartyFoley)
 local cues = {
-	-- delay, asset, gain, speed, hold, release
-	-- (Dec 22, Ryan: 'make sure sounds look good') each hit is built the way a startle works: a hush first, then everything on
-	-- the same instant - a sub you feel, a hard metal edge, a rough animal voice on top - and a short dark tail.
-	Peek = {
-		{0, 9113551901, .62, .62, .5, .6}, -- sub thump
-		{0, 9116887596, .5, .81, .32, .5}, -- tank wall flexing
-		{0, 9047014318, .34, .92, 1.1, 1.0}, -- strings, held under the stare
-		{.05, 9113973119, .5, .62, .7, .6}, -- a rasp, close
-	},
-	LiftHush = {
-		{0, 9039693361, .3, .9, .5, .12}, -- the air is drawn out of the cabin, cut dead at the hit
-	},
-	Lift = {
-		{0, 9113551901, .95, .55, .6, .7}, -- sub thump
-		{0, 9120188288, .72, .7, .4, .6}, -- hard metal edge
-		{0, 9125474863, .62, .74, .55, .3}, -- the voice, pitched down
-		{.02, 9125474229, .42, .86, .4, .3}, -- a second, rougher one across it
-		{0, 9047014318, .42, .86, 1.0, .9},
-	},
-	LiftOut = {
-		{0, 9039693523, .42, 1.25, .5, .35}, -- a rush of air as he goes
-		{.1, 9116887596, .3, .5, .4, .8}, -- the cabin settling
-	},
-	Spook = {
-		{0, 9116887596, .56, .95, .28, .45},
-		{.06, 9116893799, .35, .78, .22, .27},
-	},
+ Peek={{0,9120371080,.56,.95,.2,.36},{.16,9113983665,.32,.97,.58,.48}},
+ LiftHush={{0,9113436640,.36,.97,.34,.1}},
+ Lift={{0,9126003568,.63,.94,.27,.42},{.075,9125474863,.52,.91,.38,.27}},
+ LiftOut={{0,9113080188,.39,1.04,.3,.36}},
+ Spook={{0,9126149124,.55,.91,.46,.52}},
 }
 -- (Dec 22) the sounds are real Sound objects made once, loaded before anyone reaches the lift and kept: a Sound made at the
 -- moment of the scare was still downloading, so the hit was silent
 local bank: {[any]: Sound} = {}
+-- (Dec 23 e1) measured: these takes open with silence, so they start on the sound itself
+local START: {[number]: number} = {
+	[9113523963] = .06, [9120371080] = .1, [9113983665] = .38, [9114624343] = .2, [9113436640] = 3, [9113523399] = .06,
+	[9126003568] = .46, [9126149124] = .56, [9113080188] = .55, [9116642612] = .08, [9125370141] = .14, [9116822048] = .26,
+	[9125474863] = .46,
+}
 local function make(row: {number}): Sound
 	local sound = Instance.new("Sound")
 	sound.Name = "BW5_Scare"
@@ -50,7 +35,7 @@ local function layer(row: {number})
 	sound:SetAttribute("Run", (sound:GetAttribute("Run") or 0) + 1)
 	local run = sound:GetAttribute("Run")
 	sound.Volume = row[3]
-	sound.TimePosition = 0
+	sound.TimePosition = START[row[2]] or 0
 	sound:Play()
 	task.delay(row[5], function()
 		if sound.Parent and sound:GetAttribute("Run") == run then
@@ -63,7 +48,12 @@ end
 
 local Audio = {}
 function Audio.Play(cue: "Peek" | "Lift" | "LiftHush" | "LiftOut" | "Spook")
-	for _, row in cues[cue] do
+	 if cue=="Peek" or cue=="Lift" or cue=="Spook" then
+  if not Foley.Hit() then return end
+  local kind=if cue=="Peek" then "Whisper" elseif cue=="Spook" then "Scratch" else "Startle"
+  if Foley.Play(kind,nil,if cue=="Peek" then .49 else .76) then return end
+ end
+ for _, row in cues[cue] do
 		if row[1] == 0 then layer(row) else task.delay(row[1], layer, row) end
 	end
 end

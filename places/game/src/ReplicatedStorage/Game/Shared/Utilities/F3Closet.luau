@@ -22,6 +22,7 @@ local Pulse = require(U.FearPulse)
 local player = Players.LocalPlayer
 local V = Vector3.new
 local Mono = require(U.F3Mono)
+local Fx = require(U.HorrorFx) -- (R110) the grab runs on into the scream: smear, dark, and he is heard first
 local M = { Pre = 2.05 }
 local RIP, LAUGH, HUSH, GRAB = .34, .62, 1.7, 1.8
 -- (R87, Ryan: 'when I was under the table he looked insanely weird, make him look natural and then have him grab me') under a table: he goes down on one
@@ -63,7 +64,7 @@ local function finish(S, quick)
 	if S.him then S.him:Destroy() end
 	if S.light then S.light:Destroy() end
 	if S.laugh then S.laugh() end
-	if S.cam then Mono.Off(player:GetAttribute('EHMartyKillAt') and .05 or .5) end
+	if S.cam and not S.handed then Mono.Off(player:GetAttribute('EHMartyKillAt') and .12 or .5) end
 	if S.mouth then S.mouth:Destroy() end
 	for p, v in S.hid do if p.Parent then p.LocalTransparencyModifier = v end end
 	if S.cam and not player:GetAttribute('EHMartyKillAt') then
@@ -82,6 +83,16 @@ local function finish(S, quick)
 		end)
 	end
 	if now == S then now = nil end
+end
+-- (R112) the one it has is taken over by the scream (MartyCatch FLOW): the man he is copied from, and the letting go of it. Gives back the lamp, still lit
+function M.Mine() return now and now.cam and now.him and now.him.model or nil end
+function M.Hand()
+	local S = now
+	if not (S and S.cam) then return nil end
+	local lamp = S.light
+	S.light = nil S.handed = true
+	finish(S)
+	return lamp
 end
 M.Stop = function() if now then finish(now, true) end end
 function M.Busy() return now ~= nil end
@@ -124,7 +135,7 @@ function M.Play(m, clock, mine)
 	local doorAt = door.Position
 	S.conn = RunService.RenderStepped:Connect(function()
 		local t = clock()
-		if not m.Parent or t > M.Pre + .3 then finish(S) return end
+		if not m.Parent or t > M.Pre + (mine and .9 or .3) then finish(S) return end
 		local ok, err = pcall(function()
 			-- the doors: gone in .13 s, one soft rebound off the end of their hinges
 			local x = t - RIP
@@ -202,7 +213,7 @@ function M.Play(m, clock, mine)
 			if mine then
 				for p in S.hid do if p.Parent then p.LocalTransparencyModifier = 1 end end
 				if not player:GetAttribute('EHMartyKillAt') or t < M.Pre then
-					Mono.Set(smooth(t / .2), .1 * smooth(t / .2) + .8 * smooth((t - M.Pre + .05) / .05))
+					Mono.Set(smooth(t / .2), .1 * smooth(t / .2)) -- (R112: it does not go dark any more: the scream grows out of this very picture)
 					local jolt = x > 0 and .055 * math.exp(-x * 11) or 0
 					local home = S.low and eye0.Position or P * V(0, 0, .35) -- (under a table your eyes stay at the edge of the sheet)
 					local base = V(home.X, eye0.Position.Y, home.Z)
@@ -213,7 +224,8 @@ function M.Play(m, clock, mine)
 						local tug = .16 * math.sin(math.pi * sat((t - HELD) / .12))
 						p = base + out * (1.75 * grab * grab + tug) - V(0, .55 * grab, 0)
 					end
-					cam.CFrame = eye0:Lerp(CFrame.lookAt(p, look), smoother(t / .3)) * CFrame.Angles(math.rad(-16) * jolt * 4, 0, S.low and math.rad(-9 * grab) or 0)
+					cam.CFrame = eye0:Lerp(CFrame.lookAt(p, look), smoother(t / .3)) * CFrame.Angles(math.rad(-16) * jolt * 4, 0, S.low and math.rad(-9 * grab) or math.rad(8 * grab))
+					if grab > 0 and player:GetAttribute('EHReduceMotion') ~= true then local n = t * 17 cam.CFrame *= CFrame.Angles(math.rad(1.6 * grab * math.noise(n, 3)), math.rad(1.6 * grab * math.noise(n, 9)), math.rad(2.4 * grab * math.noise(n, 15))) end
 					cam.FieldOfView = S.fov + (52 - S.fov) * smoother((t - RIP) / (GRAB - RIP)) + (S.low and 9 or 20) * grab
 				end
 			end
@@ -234,6 +246,9 @@ function M.Play(m, clock, mine)
 			once('air', DOWN + FOLD + .1, t, function() Noise.Play('Breath', mouth, 2) end)
 		else once('laugh', LAUGH, t, function() S.laugh = Noise.Laugh(mouth, 1, 3) end) end
 		once('hush', HUSH, t, function() if S.laugh then S.laugh() S.laugh = nil end end)
+		if mine then
+			once('fx', S.low and HELD or GRAB, t, function() Fx.Grab() Fx.Dust(feet0, .6) end)
+		end
 		once('grab', S.low and REACH or GRAB, t, function() Noise.Play(S.low and 'Shriek' or 'Inhale', mouth, 1.8) Fear.Cue('whoosh', { at = mouth, vol = 1.8, near = 12, life = 1.2, muffle = false }) end)
 	end)
 	return true

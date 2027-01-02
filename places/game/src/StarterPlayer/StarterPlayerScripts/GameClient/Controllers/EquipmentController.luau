@@ -300,12 +300,15 @@ function Controller:_View(dt,camera,b)
    end
   end
  end
- -- A drop/fit is instant: the item leaves the hand this frame (no lowering animation that
- -- would leave it hanging in front of the camera). While a local drop is in flight the view
+ -- (R108) things that belong to a job (ReplicatedStorage.HandProps, server: Floors.HandProp) come up in the same hand
+ if carried==nil then local prop=self._player:GetAttribute('EHHandProp');if prop then carried='@'..prop end end
+ -- A drop is instant: the item leaves the hand this frame. (R108: anything you USE goes down out of view, like the mop on
+ -- Floor 5: only a throw cuts it.) While a local drop is in flight the view
  -- stays empty even before the server confirms.
  if self._dropPredict and (carried==nil or os.clock()-self._dropPredict>1.2) then self._dropPredict=nil end
- if self._dropPredict then carried=nil end
- if carried==nil and self._carryMotion.item~=nil then
+ local thrown=self._dropPredict~=nil
+ if thrown then carried=nil end
+ if thrown and self._carryMotion.item~=nil then
   self._carryMotion=HeldMotion.New()
    self:_ClearCarryTool()
  end
@@ -316,9 +319,20 @@ function Controller:_View(dt,camera,b)
  end
  if self._carryId and not self._carryTool and os.clock()>=(self._nextCarryResolve or 0)then
   self._nextCarryResolve=os.clock()+.05
+  local prop=string.sub(self._carryId,1,1)=='@' and game.ReplicatedStorage:FindFirstChild('HandProps')
+  local source=prop and prop:FindFirstChild(string.sub(self._carryId,2))
+  if source then
+   local size=source:GetExtentsSize()
+   local tool=Instance.new('Part');tool.Name='HeldHandProp';tool.Size=size;tool.Anchored=true;tool.CanCollide=false;tool.CanQuery=false;tool.CanTouch=false
+   local view=source:Clone();view.Name='HeldObjectiveView'
+   local turn=source:GetAttribute('HeldTurn') or Vector3.zero
+   view.PrimaryPart=nil;view.WorldPivot=view:GetPivot()*CFrame.Angles(math.rad(turn.X),math.rad(turn.Y),math.rad(turn.Z)):Inverse()
+   view:ScaleTo(HeldMotion.Near*(source:GetAttribute('HeldScale') or 1))
+   self._carryTool,self._carryView,self._carryFlat,self._carryDrop=tool,view,false,nil
+  end
   -- (only the tagged interactables are searched - walking every part of the level here made the
   -- pick-up hitch and show up late)
-  local runtime=workspace:FindFirstChild('Runtime')
+  local runtime=not source and workspace:FindFirstChild('Runtime')
   if runtime then for _,part in game:GetService('CollectionService'):GetTagged('EHInteractable')do
    if part:IsA('BasePart')and part:GetAttribute('EHInteractionId')==self._carryId and part:IsDescendantOf(runtime) then
     self._carryTool=HeldMotion.CloneDisplayPart(part,'HeldObjective');self._carryFlat=part:GetAttribute('DropFlat')==true

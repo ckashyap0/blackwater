@@ -76,6 +76,9 @@ local MOVING = { color = Color3.fromRGB(29, 35, 26), clear = 0.2, mirror = 0.3, 
 local BLACK = { color = Color3.fromRGB(3, 4, 4), clear = 0.02, mirror = 0.55, size = 0.42, speed = 24 }
 -- (R106) the end: brown with everything it tore loose, and it keeps running after it has stopped rising
 local FLOOD = { color = Color3.fromRGB(33, 33, 24), clear = 0.08, mirror = 0.34, size = 0.3, speed = 22 }
+-- (R108) while somebody walks or stands under it, the water lets you look down into it (MartyF2Client's passer, F2Beats' Mirror: M.ClearUntil)
+local OPEN = { color = Color3.fromRGB(40, 58, 50), clear = 0.97, mirror = 0.02, size = 0.03, speed = 4 }
+M.ClearUntil = 0
 local W = {}
 W.__index = W
 function M.New(floor, folder, off)
@@ -176,7 +179,8 @@ function W:Step(dt)
 	local level = M.Level(self.floor, self.folder, t)
 	self.now = level
 	local black = self.floor:GetAttribute("BlackAt")
-	self:Look(self.floor:GetAttribute("FloodAt") and t > self.floor:GetAttribute("FloodAt") and FLOOD or black and t > black and BLACK or (self.level and math.abs(self.level - level) > 0.004 or (self.stir or 0) > os.clock()) and MOVING or CALM, 1 - math.exp(-dt * (black and 1.6 or 0.9)))
+	local open = os.clock() < M.ClearUntil and not black
+	self:Look(open and OPEN or self.floor:GetAttribute("FloodAt") and t > self.floor:GetAttribute("FloodAt") and FLOOD or black and t > black and BLACK or (self.level and math.abs(self.level - level) > 0.004 or (self.stir or 0) > os.clock()) and MOVING or CALM, 1 - math.exp(-dt * (open and 4 or black and 1.6 or 0.9)))
 	if os.clock() < self.next then
 		return
 	end

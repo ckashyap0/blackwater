@@ -47,8 +47,28 @@ function Controller:_Downed(downed,dt)
 	local h=p.Character and p.Character:FindFirstChildOfClass("Humanoid")
 	if h then local want=Vector3.new(0,-2.6*k,0);if (h.CameraOffset-want).Magnitude>.005 then h.CameraOffset=want end end
 end
+-- (R110, Ryan: 'remove the getting-up animation when revived and only play the eye-opening') you come back with your eyes shut and standing still: no
+-- rise from the floor, no drop. The lids are shut first, under whatever black card is up; EHEyesShut tells that card to just go; then they open
+local function covered(pg)
+	for _,q in {{'LifeNotice','Black'},{'ReviveOffer','Dim'},{'MartyJumpscare','Black'}} do
+		local g=pg and pg:FindFirstChild(q[1]);local f=g and g.Enabled and g:FindFirstChild(q[2])
+		if f and f.Visible and f.BackgroundTransparency<.9 then return true end
+	end
+	return false
+end
 function Controller:_EyesOpen()
 	for _,t in self._tweens do t:Cancel() end;self._tweens={}
+	self._eyes=(self._eyes or 0)+1;local mine=self._eyes
+	local p=self._player;local pg=p:FindFirstChild('PlayerGui')
+	self._downK=0
+	local h=p.Character and p.Character:FindFirstChildOfClass('Humanoid');if h then h.CameraOffset=Vector3.zero end
+	self._lids[1].Parent.Visible=true
+	for _,lid in self._lids do lid.Size=UDim2.fromScale(1.2,.56) end
+	p:SetAttribute('EHEyesShut',true)
+	local t0=os.clock()
+	while os.clock()-t0<9 and self._eyes==mine and covered(pg) do RunService.RenderStepped:Wait() end
+	if self._eyes~=mine then return end
+	p:SetAttribute('EHEyesShut',nil)
 	for _,lid in self._lids do
 		lid.Size=UDim2.fromScale(1.2,.56)
 		local tween=TweenService:Create(lid,TweenInfo.new(1.7,Enum.EasingStyle.Quad,Enum.EasingDirection.Out,0,false,.3),{Size=UDim2.fromScale(1.2,0)})
@@ -71,6 +91,10 @@ function Controller:_CrewSize()
 end
 function Controller:_Render()
 	local p=self._player;local context=self._input:GetContext();local now=workspace:GetServerTimeNow()
+	-- picked up by a team mate: the same eyes, no climbing up off the floor
+	local life=p:GetAttribute('EHLifeState')
+	if self._lifeWas=='Downed' and life=='Alive' then task.spawn(function() self:_EyesOpen() end) end
+	self._lifeWas=life
 	local dead=context=="Dead";local downed=context=="Downed"
 	local dt=math.min(.1,os.clock()-(self._lastR or os.clock()));self._lastR=os.clock();pcall(self._Downed,self,downed,dt)
 	if dead then self:_Targets() else self._target=nil;self._ids={} end
@@ -98,7 +122,7 @@ function Controller:_Render()
 	elseif downed then
 		text="You're down! "..math.max(0,math.ceil((p:GetAttribute("EHDownedDeadline") or now)-now)).."s for a teammate to revive you"
 	elseif (p:GetAttribute("EHProtectionUntil") or 0)>now and context~="Results" then
-		text="Getting back up..."
+		text="" -- (R110: nobody gets up, the eyes open)
 	end
 	if p:GetAttribute("EHAwaitingReconnect") and self:_CrewSize()>1 then text="Waiting for a teammate to reconnect…" end
 	-- (Nov 26) who you are watching, for the death screen's SPECTATING bar (which replaces this line while it is up)
@@ -113,7 +137,7 @@ function Controller:Start()
 			if state=="Begin" and self._input:GetContext()=="Dead" then self:_Targets();self._target=Spectator.Select(self._ids,self._target,pair[2]) end
 		end))
 	end
-	self._scope:Add(self._player:GetAttributeChangedSignal("EHReturnSerial"):Connect(function() self:_EyesOpen() end))
+	self._scope:Add(self._player:GetAttributeChangedSignal("EHReturnSerial"):Connect(function() task.spawn(function() self:_EyesOpen() end) end))
 	-- (Nov 26) the death screen's white arrows: + next, - previous
 	self._scope:Add(self._player:GetAttributeChangedSignal("EHSpectateNudge"):Connect(function()
 		local v=self._player:GetAttribute("EHSpectateNudge") or 0

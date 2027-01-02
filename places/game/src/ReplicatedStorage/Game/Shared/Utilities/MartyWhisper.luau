@@ -34,12 +34,61 @@ local lean -- (REALISM, below)
 local function floorId()
 	local rt=workspace:FindFirstChild('Runtime');local env=rt and rt:FindFirstChild('DescentEnvironment')
 	if not env then return nil end
-	for _,x in env:GetChildren() do local id=x:GetAttribute('EncounterId');if id then return id,x end end
+	local first
+ for _,x in env:GetChildren() do
+  local id=x:GetAttribute('EncounterId')
+  if id and x:GetAttribute("TaskActive") then return id,x end
+  if id and not first then first=x end
+ end
+ if first then return first:GetAttribute("EncounterId"),first end
 end
-function M.Task(key)
+-- The first sustained task at each landing gets a close shush. Existing chatter keeps its cooldown.
+local hushed=setmetatable({},{__mode="k"})
+local pending=setmetatable({},{__mode="k"})
+local function shush(floor,key,window)
+ if not okV or hushed[floor] then return false end
+ -- A panel can open while its short activation hold is still pending.
+ if pending[floor] and not window then return true end
+ local p=Players.LocalPlayer
+ local function working()
+  if not floor.Parent or not floor:GetAttribute("TaskActive") then return false end
+  if window then return window() end
+  return p:GetAttribute("EHInteractionState")=="Holding" and p:GetAttribute("EHActiveInteraction")==key
+ end
+ if not floor:GetAttribute("TaskActive") then return false end
+ if not window and (tostring(key):find("Marty") or tostring(key):find("Vent")) then return false end
+ local token={}
+ pending[floor]=token
+ task.delay(window and 2.1 or 1.15,function()
+  if pending[floor]~=token then return end
+  pending[floor]=nil
+  if not working() or not Voice.Calm(floor,5) or os.clock()-last<22 then return end
+  local take=RS.Game.Shared.Utilities.MartyVoice.Takes:FindFirstChild("whisper_shh")
+  if not take then return end
+  -- The existing licensed take stays active until the approved BW_Marty_Shush.wav ID is available.
+  local override=script:GetAttribute("ApprovedShushId")
+  local source=take
+  if type(override)=="number" and override>0 then
+   source=take:Clone()
+   source.SoundId="rbxassetid://"..override
+   source.PlaybackSpeed=1;source:SetAttribute("Life",1.36)
+   source:SetAttribute("PendingOriginal",nil)
+  end
+  local sound=Voice.Play(source,{vol=1.1,move=1.25})
+  if source~=take then source:Destroy() end
+  if sound then
+   hushed[floor]=true;last=os.clock();done[tostring(floor:GetAttribute("EncounterId"))..":"..tostring(key)]=true
+   Fear.Duck(1.2,.63)
+   if okL then pcall(Ledger.Hook,"voice:whisper") end
+  end
+ end)
+ return true
+end
+function M.Task(key,window)
 	local id,floor=floorId()
 	if id~='Level4' and id~='Level5' and id~='Level3' then return end -- (Dec 14 voice: + Floor 3)
-	-- (Dec 12, Ryan: 'only scares on floor 5 are in the lift to floor 4, keep the peek') Config.Level5.TaskScares
+	if (id=="Level4" or id=="Level5") and shush(floor,key,window) then return end
+ -- Keep the old Floor 5 setting for all other task scares.
 	if id=='Level5' and not require(RS.Game.Shared.Config.Level5).TaskScares then return end
 	key=tostring(id)..':'..tostring(key)
 	if done[key] then return end
@@ -107,5 +156,5 @@ lean=function()
 	end
 end
 -- a new run: every job may whisper again
-function M.Reset() table.clear(done);last=-999 end
+function M.Reset() table.clear(done);table.clear(hushed);last=-999 end
 return M

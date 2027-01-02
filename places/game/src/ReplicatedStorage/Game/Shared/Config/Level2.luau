@@ -81,18 +81,37 @@ return Freeze({
 	Washed = 4.4, -- water this far over your feet carries you back up to the gallery (nobody is hurt)
 	-- HIS HUNT (Floors.MartyF2). Your walk is 12, your sprint 18 with about five seconds in it: walking gets you caught
 	Hunt = {
-		Max = 4, -- on one floor
+		Max = 2, -- on one floor (R108: one from the roof, one from under the water)
 		Gap = 42, -- seconds from the end of one to the start of the next
 		First = 12, -- seconds on the tank floor before the first
 		Pops = { 74, 52, 33 }, -- he comes up this far from you, three times
 		PopGap = 1.75, -- seconds from one to the next (he is up for PopUp of them)
 		PopUp = 1.05,
-		Leap = 0.7, -- out of the last pool, then he runs
+		Gather = 0.34, -- (R107) at the rim: hands down, coiled
+		Leap = 0.88, -- .. off it, through the air and down (from the start), then he runs
+		Coil = 0.32, -- the pounce: he sinks onto his hands first
+		Fly = 0.44, -- .. and is in the air this long
+		Pin = 2.35, -- (R109) he has you on your back this long: the whole scare, from the fall to the black
+		PinRoar = 1.36, -- .. and roars here
+		PinDown = 2.3, -- then this long in the dark before you hit the floor
 		Speed = 17,
 		Seconds = 8.5,
 		Turn = 3.6, -- radians a second: he overshoots a corner you take
 		Reach = 4.3,
 		Slam = 1.4,
+		-- (R108) hunt 1, from the roof
+		Drops = 2, -- he comes down on you this often
+		RoofSeconds = 22, -- and gives up after this in any case
+		Warn = 0.62, -- over you, coiled: joints, dust. This is when you move
+		Drop = 0.52, -- the fall
+		Under = 3.3, -- this close to where he lands and he has you
+		-- hunt 2, from under the water
+		Flood = 2.05, -- how far it comes up
+		Fill = 5, -- in this many seconds
+		Wake = 12.5, -- how fast the wake is (wading: walk 8.4, sprint 12.6)
+		Boil = 0.75, -- it boils where he is about to come up
+		Grab = 3.2,
+		Bursts = 4,
 		After = 30, -- gone this long after a catch
 	},
 	ChlorDark = 9, -- seconds the lights are out after the lever
@@ -111,13 +130,14 @@ return Freeze({
 		Gasp = 2.5, -- times faster back in air
 		Slow = 0.42, -- of your speed lost in water up to your chest
 	},
-	Rise = { First = 4, After = 2.6, Speed = 7.4, Reach = 4.2 }, -- his head comes up; he walks once the door is open
+	Rise = { First = 4, After = 2.6, Speed = 9, Reach = 4.2 }, -- his head comes up; he sets off once the door is open
 	Lighting = {
-		FogStart = 14,
-		FogEnd = 290,
-		FogColor = Color3.fromRGB(9, 13, 14),
+		FogStart = 8,
+		FogEnd = 215,
+		FogColor = Color3.fromRGB(7, 11, 12),
 		EnvironmentSpecularScale = 0.15,
-		Ambient = Color3.fromRGB(46, 53, 55),
+		Ambient = Color3.fromRGB(31, 37, 39), -- (R108: was 46, 53, 55)
+		Lamps = { Night = 0.6, Hall = 0.78, Break = 0.75, Gallery = 0.82, Pump = 0.85 }, -- how much of each kind of lamp is left
 		Grade = { Contrast = 0.18, Saturation = -0.22, TintColor = Color3.fromRGB(230, 240, 238) },
 		Fade = 1.5,
 	},

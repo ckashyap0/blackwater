@@ -25,12 +25,23 @@ local function finish(S)
 	S.done = true
 	if S.conn then S.conn:Disconnect() end
 	S.him:Destroy()
+	if S.cam and not S.handed then require(U.F3Mono).Off(.3) end
 	if S.lamp then S.lamp:Destroy() end
 	if S.cam and not player:GetAttribute('EHMartyKillAt') then
 		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom workspace.CurrentCamera.FieldOfView = S.fov
 		player:SetAttribute('EHCinematic', nil)
 	end
 	if now == S then now = nil end
+end
+-- (R112) as in F3Closet
+function M.Mine() return now and now.cam and now.him and now.him.model or nil end
+function M.Hand()
+	local S = now
+	if not (S and S.cam) then return nil end
+	local lamp = S.lamp
+	S.lamp = nil S.handed = true
+	finish(S)
+	return lamp
 end
 function M.Stop() if now then finish(now) end end
 local function play(floor, at)
@@ -91,7 +102,7 @@ local function play(floor, at)
 				Fear.Cue('whoosh', { at = him:Head().Position, vol = 1.5, speed = .9, near = 12, life = 1.2, muffle = false, attack = .06 })
 				if mine then
 					Pulse.Kick(1.2)
-					S.cam = true S.fov = cam.FieldOfView S.cam0 = cam.CFrame
+					S.cam = true S.fov = cam.FieldOfView S.cam0 = cam.CFrame S.camT = os.clock()
 					cam.CameraType = Enum.CameraType.Scriptable player:SetAttribute('EHCinematic', true)
 				end
 			end)
@@ -115,7 +126,9 @@ local function play(floor, at)
 				-- your head comes round to it, and then you go over backwards
 				local fall = smooth((u - .72) / .28)
 				local pos = eye + d * (.8 * fall) - V(0, .9 * fall, 0)
-				cam.CFrame = S.cam0:Lerp(CFrame.lookAt(pos, p), smooth(b / .24)) * CFrame.Angles(0, 0, math.rad(7 * fall))
+				cam.CFrame = S.cam0:Lerp(CFrame.lookAt(pos, p), smooth((os.clock() - S.camT) / .3)) * CFrame.Angles(0, 0, math.rad(7 * fall))
+				require(U.F3Mono).Set(.8 * smooth(b / LEAP), 0) -- (R112: the colour goes; the scream grows out of this picture)
+				if b > LEAP * .6 then once('fx', function() require(U.HorrorFx).Grab() end) end
 			end
 			if b > LEAP + .8 then finish(S) end
 		end)

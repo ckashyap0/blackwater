@@ -157,7 +157,7 @@ SIGHT.FilterType = Enum.RaycastFilterType.Include
 -- is decided once, when the lamp arrives, and never by distance: T1 all lamps authored with a shadow, T2 only the few
 -- tagged BWHeroShadow, T3 none. Measured on Ryan's PC: all 32 lit lamps cost the same as the nearest 12 (the engine
 -- skips the ones that are not in view). A tier change is only applied to a lamp while its light is out of sight.
-local STABLE: { [string]: boolean } = { Level4 = true }
+local STABLE: { [string]: boolean } = { Level4 = true, Level3 = true }
 
 local function stableFloor(env: Instance?): Instance?
 	if env then

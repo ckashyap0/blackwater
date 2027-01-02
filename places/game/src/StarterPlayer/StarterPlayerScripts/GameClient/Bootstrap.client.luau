@@ -84,6 +84,7 @@ local ClearwellController=require(root.Controllers.ClearwellController)
 		MovementController.new(player,playerGui),CameraController.new(player),InteractionController.new(player,playerGui),LightingTiersController.new(player),
 		EquipmentController.new(player),SurvivalController.new(player,playerGui),PartyController.new(player,playerGui),ArrivalController.new(player,playerGui),FixtureController.new(),ImmersionController.new(player),ObjectiveController.new(player,playerGui),LoreController.new(player,playerGui),CrouchPoseController.new(player),MechanismController.new(),HazardController.new(player),AtmosphereController.new(player),VentScrewController.new(player),CosmeticsController.new(player),CrawlController.new(player),ControlRoomController.new(player,playerGui),AssetWarmupController.new(player),InterfaceController.new(playerGui),UiScaleController.new(playerGui),FiltrationController.new(player,playerGui),ClearwellController.new(player),BlackWaterController.new(player,playerGui),SetPieceController.new(player),ReviveOfferController.new(player,playerGui),CoinPopController.new(player,playerGui),SpookController.new(player,playerGui),F3WindowController.new(player,playerGui)})
 	runner:Start()
+	task.spawn(function()require(need(utilities,'ButtonPress')).Start(playerGui)end) -- (Dec 23e) every button dips and clicks when pressed
 	script.Destroying:Connect(function() alive=false;runner:Destroy() end)
 	root:SetAttribute("ConnectionState","Connecting")
  task.spawn(function()

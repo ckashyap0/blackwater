@@ -516,20 +516,28 @@ function M.Install(X, H)
 			him:Look(at - dir * 4 + V(0, 5, 0), 1, 60):Face({ grin = 1, stare = 1 }, 1)
 			him.light.CFrame = CFrame.new(jamb - dir * 1.6 + V(0, 5, 0) - side)
 		end
-		wait_(1) him:Show()
+		-- (R110, Ryan: 'I ran past it and looked back to see him just standing static ... messy with way too many things overlapping') he used to stand behind the wall with his
+		-- hand through the frame for up to seven seconds, and there he was if you ran by. Now there is nobody to see until he comes: his nails tap on the frame, so that
+		-- is where you look, and he always comes while the doorway is still in front of you
+		wait_(1)
 		Fear.Duck(6, .03) -- the room goes quiet as you come up to it
+		local tap = .25
 		local function gap() local r = root() return r and math.abs((r.Position - at).X) or 99 end
 		local come = false
 		if not c:wait(7, function(a)
-			wait_(1) him.lamp.Brightness = .7 * smooth(a / .6)
+			if a > tap then tap = a + .7 Fear.Cue('metal', { id = 'rbxassetid://9126003568', at = jamb + V(0, 4.3, 0), vol = .7, speed = 1.9, near = 10, life = .6, muffle = false, exact = true }) end
+			wait_(1)
 			local r = root()
+			if r and (at - r.Position):Dot(dir) < 1 then return true end -- (you are through it: then it was nothing)
 			if gap() > 15 or math.abs(r.Position.Z - at.Z) > 9 then return true end
-			if gap() < 5.4 and lookingAt(at + V(0, 4.5, 0), .55) then come = true return true end
+			if gap() < 7.2 and lookingAt(at + V(0, 4.5, 0), .35) then come = true return true end
 			return false
 		end) then return false end
-		if not come then return leave(c, him, 30) and false end -- (you changed your mind. So does he, this time)
+		if not come then c:gone(him, true) return false end -- (you changed your mind. So does he, this time)
 		-- he swings round the frame on that hand and fills the doorway
 		local from, r0, h0 = him:Keep(), him.at.Rotation, him.at.Position
+		him:Show()
+		pcall(function() require(script.Parent.HorrorFx).Arrive(stand, 'air', -dir) end)
 		if not c:wait(.13, function(a)
 			local u = smooth(a / .13)
 			him:Run(.42):From(from, u):Place(r0:Lerp(CFrame.lookAlong(Vector3.zero, -dir), u) + h0:Lerp(stand, u)):Face({ roar = 1, stare = 1 }, u)
