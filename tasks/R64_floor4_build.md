@@ -2,7 +2,46 @@
 
 Plan: `R56_floor4_action_plan.md`. Branch `claude/floor4-build-284879`. **Nothing here is in Studio, saved, played or published.**
 
-## Check against today's main (R107, 1 January 2027). Read this first
+## Ready for the lead to read (R113, 2 January 2027). Read this first
+
+Nothing in Studio changed, saved, played or published. All machines are off (`Config.Level4.Machines`).
+
+**Done on the branch**
+- Main (60e0446) merged, three conflicts solved: Ryan's half second on the restart button stays, his guarded whisper stays for windows, both outline blocks stay.
+- Live Studio versions taken in from the snapshot (ce3d344): `ObjectiveController`, `ReviveOfferController`, `ReviveService`, and also `SurvivalController`, which was not on the order but differs in Studio and holds our lift line. Checked: every live line is in ours, except seven we change on purpose.
+- `Cinematic` NOT taken from Studio: its copy there is older than git (it lacks the sky code for the Floor 1 endings, 14f704a). We do not change that script.
+- Clock tick: it only runs while an offer to come back is on screen. The free revive (R111) counts as an offer on Floor 4, it is not a purchase.
+- Points 1 to 5 of the list below:
+  1. and 2. Wire sockets: `canUse` is silent, CONNECT always shows, the hint comes when you press with empty hands.
+  3. Knobs say TURN (2/6), the radio TUNE (3/6), so the prompt stays between notches.
+  4. Titles on all new parts (`EHObjectName`: PUMP 1, SET LEVER, RADIO, WIRE A, SOCKET). The breaker prompt is BREAKER / PULL.
+  5. One outline per machine, knobs and wires included (`OUTLINE_AS`). The restart outline is back on `RebootButton`.
+- The whisper at a machine only comes while that machine is on, so no job whispers twice.
+- Objective: "do the jobs on your list", not "on the board": the lamp board (B1) does not exist yet.
+
+**Plan items in this batch**
+| Item | State |
+|---|---|
+| A2 "..." only | in, `_RebootDone` hides the bar before the objective completes |
+| A3 job free when its player goes down | in |
+| A4 idle player | in, restart and lift |
+| A6 words, reading fade | in |
+| A8 breaker marks | screen in. The five plates and the yellow arm's tint are Studio work |
+| A11 checks | in, 19 tests |
+| A12 lift line, last warning, no sale | in |
+| Also in the branch, not on today's order | A5 outlines by room, A7 lamp code (does nothing without its part), A9 no dial prompt from behind the desk, A13 the work mark, A14 clean-up, C6 slips |
+
+**Checked:** Selene on all 19 scripts, no new errors (the two in `ObjectiveController` are on main too). `Level4Checks` and the compile test: NOT run yet, they wait for the Studio turn (motion has it).
+
+**Traps for the install**
+- `ReviveService` needs `Services/FreeRevive`. It exists only in Studio. Do not merge this branch into main before Ryan's side has pushed R107 to R112, or main's server script has a missing module.
+- The machine parts (knobs, lever, wires, sockets) must sit in the same Model as their body, or the outline does not find it.
+- "TURN (2/6)" counts notches, not progress. Look at it in Studio: if it reads as "turn six times", use the needle's number instead.
+- Job scare (point 6 below) is still open, it is in Ryan's side's scripts.
+
+---
+
+## Check against today's main (R107, 1 January 2027).
 
 Read from `origin/main` d5cbe4e. Code only: nothing played, Studio not opened, main not merged into the branch.
 
