@@ -1,5 +1,21 @@
 # R65 yard: ranked list, DRAFT (25 December, 12:35 AM)
 
+## R113, 2 January 2027: live gate read, pillar and top baked
+
+**Live gate** (Game version 2359, Edit, read only; two pictures taken, camera put back; nothing changed or saved)
+- Old pillar unchanged: 2 `GatePier` (Concrete block 2 x 18 x 2, colour 80 80 75) at x 9.40 and -9.40, y 110.50, z -250.40, and 2 `PierCap` (2.4 x .5 x 2.4) at y 119.75. They collide and have no surface of their own.
+- Signals: 4 `TrafficHeadR` and 12 `SignalGlass` in `22_R91.Signals`. Road side x 9.40 and -9.40, inner side x 9.15 and -9.15, middle y 112.50. Our pillar keeps both faces where they were, and our cable pipe ends .03 under the heads (by numbers, not seen together).
+- Hinges: 6 `HingeBracket`, 2 `HingePin` visible. Also there: `GateTrack`, reader (5 visible parts), `SafetyNotice.Board`, 24 R55 `Render_Panel`.
+- No part in the yard has two SurfaceAppearances. `BackupR55` and `BackupR65` are gone from the place. `BackupR91.Yard` holds the old signal parts (4 BackPlate, 12 Lens, 36 Hood, 4 LampRed, 4 LampGreen), lamps and bollards, no pillar.
+
+**Baked:** GatePier and GatePierTop, one 2048 sheet (`GateConcrete`). The second sheet was for the signal heads and is not needed. Delivery: `Downloads/BlackWaterModels/BW3/yard_gate_paint`. bar.py: 22 of 22. GatePier 1,386 triangles, 140 px per stud (needs 128). GatePierTop 370 triangles, 77 px per stud (needs 64).
+Picture: `R65_yard/pier_old_new.jpg`. The old block in the Blender pictures is a stand-in with the right size and colour; the Studio picture shows the real one.
+
+**Weak points, in my eye:** the broken corner is made of flat facets and its pebbles are all round and alike, visible from 4 studs. A small dark nick with a pale triangle under it on the road face reads like a mistake. The white paint up to 4.3 studs is brighter than the wall beside it.
+
+**Next, after the lead has seen the picture:** if wanted, one paint round for those three points (about 2 minutes of bake). Nothing goes into the yard before Ryan answers. Then: upload, place at the two old spots, old parts to a new backup folder, keep the old blocks as invisible colliders, turn the east one so the two do not look alike, check with the gate leaves moving.
+**Not checked:** in the game, with Ryan's signal heads, hinges and moving leaves; phone; two players.
+
 ## R107 catch-up, 1 and 2 January 2027: what still stands of this plan
 
 Read from git only. Studio was opened on 1 January but the place never loaded, and after that the lead said no Studio. So the live yard of today has NOT been seen. Every "done" below is from Ryan's notes and the code on main. Nothing was built, changed in Studio, saved or published.

@@ -96,7 +96,7 @@ def pier_top():
     loft(p, 'TopConcrete', [pier_ring(y, h) for y, h in ((JOINT, HALF-.035), (9.10, HALF-.035), (9.13, HALF), (13.3, HALF), (17.45, HALF))], (False, False))
     # cap: overhang with a drip groove, weathered top
     loft(p, 'TopConcrete', [pier_ring(y, h) for y, h in ((17.44, .9), (17.44, 1.08), (17.465, 1.10), (17.465, 1.12), (17.44, 1.14), (17.44, 1.185), (17.452, 1.21), (17.48, 1.22), (17.77, 1.22), (17.80, 1.21), (17.825, 1.185), (18.0, .5))], (False, True))
-    p.views = [(-35, 0), (145, 10)]; p.detail = (V(0, 17.4, -1), 2.4, -35, -10); return p
+    p.views = [(-35, 0), (35, 4), (145, 10)]; p.detail = (V(0, 17.4, -1), 2.4, -35, -10); return p
 
 
 def visor(p, cy, slot):
@@ -338,8 +338,8 @@ def gate_main():
                              'GateSignalHeadB': [P[1] @ T(V(0, HEADY, -HALF)), P[0] @ T(V(0, HEADY, HALF)) @ turn],
                              'GateHingeE': [T(V(px, y, pz)) for y in HINGES], 'GateHingeW': [T(V(-px, y, pz)) for y in HINGES], 'GateTrack': [Matrix.Identity(4)], 'LeafStandIn': [Matrix.Identity(4)],
                              'GateSignBoard': [T(V(-15.8, 10.5, -.2))], 'GateReader': [T(V(-9.5, 4.62, -HALF))]}, G_SHOTS, '--clay' in ARGS)
-    if '--greykit' not in ARGS:                                                                    # paint, first look: pier and signal heads. The rest follows after the lead has seen these
-        first = [p for p in props if p.name in ('GatePier', 'GatePierTop', 'GateSignalHead', 'GateSignalHeadB')]; q = 512 if '--draft' in ARGS else 2048
+    if '--greykit' not in ARGS:                                                                    # paint: pier and its top only. Signal heads dropped, Ryan's R91 heads hang there (R107)
+        first = [p for p in props if p.name in ('GatePier', 'GatePierTop')]; q = 512 if '--draft' in ARGS else 2048
         return run_kit('YardGate', first, gate_specs(), resolutions={k: (q, q) for k in ('GateConcrete', 'GateSteel')})
     names = {s for p in props for slots in p.slots.values() for s in slots}                       # flat greys, for bar.py and the grey test in Play
     return run_kit('YardGateGrey', props, {s: surface(lambda nb, c=(.05 if s.startswith((H, 'ReaderCase', 'ReaderKey')) else .32): (nb.mixc(nb.noise(20, 4, .6), [c*.85]*3, [c]*3), .6, 0.0, 0.0)) for s in names}, resolutions={k: (512, 512) if '--shapeonly' in ARGS else (2048, 2048) for k in ('GateConcrete', 'GateSteel')})
