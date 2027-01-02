@@ -1,5 +1,63 @@
 # R65 inside: the lift room first, then the other yard buildings
 
+## 0. Catch-up, 1 January 2027: this plan against today's main (R107)
+
+Read from `origin/main` (b36473f), nothing merged. Read only: nothing changed in Studio, nothing in Blender, nothing saved or published. Where this section and the older ones below differ, this section counts.
+
+**In short:** Ryan's side rebuilt the big steel of the lift hall on 29 December (R91). My crane is no longer needed. Workbench, lamp, notice board and drum rack are still needed as far as git shows. The workbench still fits at its agreed place, the drum rack has to move .6 studs.
+
+**How sure this is:** the R91 note says one line about the hall ("`SurfaceYard.22_R91`, models from `props_x.py` plus existing Floor 3/5 kits, old parts in `ServerStorage.BackupR91.Yard`"). No script that placed the models is in git, and the loading list of the yard in git is from 25 December. So git proves which models were BUILT for the hall, not which ones stand there. "Built" below is from `art/ryan_f3kit/props_x.py`, "fits" is calculated from my readings of 24 and 25 December.
+
+### My five models
+| Model | Verdict | Proof | Room |
+|---|---|---|---|
+| **Crane** | **Done by Ryan's side. Drop mine** | `CraneSegR`, `CraneEndR`, `CraneHoistR`, `RunwaySegR`. Six pieces of 10.25 make 61.5 long and 1.75 deep, exactly the old `SH_CraneBridge`; four of 10.375 make 41.5 long and 1.3 deep, exactly the old `SH_CraneRunway` | None, theirs takes the place |
+| **Workbench** (painted, `bar.py` 13 of 13) | **Still needed**, as far as git shows | No bench in `props_x.py`. An older kit has one (`WallBenchA`, `WallBenchB`), so look whether it was put there | **Yes.** North wall, x 14.0 to 20.0. The new lift post (`PortalJambR`) ends at x 10.08 with its foot: 3.9 studs free, 3 were asked for. Marty's spot did not change (`MartyDirector` changed for Floors 4 and 5 only) |
+| **High-bay lamp** x7 (grey) | **Still needed**, as far as git shows | Not in `props_x.py`. `HighBayR` of the Floor 3 kit could hang there now | Yes, if `LightAnchors` is as before. `LightingTiersController` is unchanged |
+| **Notice board** (grey) | **Still needed**, as far as git shows | Not in `props_x.py`. Floor 4's `NoticeBoard` kit could hang there | Yes, wall at z -25.8 to -22.2, between the columns |
+| **Drum rack** (grey) | **Still needed, but moves** | Not in `props_x.py`. Floor 4's `DrumRackQ` could stand there | At the old place (z -26.9) its foot ends at z -29.54 and the new column (`HallColumnR`, column at z -30) starts at -29.47. With the new column guard (`ColGuardR`) that is -29.02. **New middle: z -26.3**, clear of both. It stays under the notice board (top y 107.07, board from y 107.10) |
+
+### The rest of my plan for the lift hall
+| Piece | Verdict | Proof |
+|---|---|---|
+| Columns (batch 3) | **Done by Ryan's side** | `HallColumnR`, 23.4 high like the old column, with the bracket for the crane beam |
+| Column guards (batch 2) | **Done by Ryan's side**, probably for these columns | `ColGuardR`, "round a 1.2 square column" |
+| Lift opening with warning bars (yard's, not mine) | **Done by Ryan's side** | `PortalJambR`, `PortalHeadR`, `PortalHeadL` |
+| Pumps in the hall (`04_PumpHouse.PumpSkid`) | **Done by Ryan's side** | `PumpHeaderR` over two `BigPumpR`. Its main ends 8.22 behind the pump middle (z -45): that is the south wall. It passes 2 studs above the tool board of the old bench |
+| Pump guard rail at the old bench | **Gone or open now** | R91 note: rail colliders off (`R91Collide`). So players may be able to walk up to the old bench. The north wall stays the better place, people pass it on the way to the lift |
+| Hall pipes and hangers (`SH_Pipes`, batch 3) | **Not known** | `PumpHeaderR` covers the pumps, the pipes along the walls are not named |
+| Lockout board, gauge board, lockers, parts shelf, hose reel (batch 2), desk, sample bench, dosing set, cable drum, tote, pallets, floods (batch 3) | **Still needed**, as far as git shows. Floor 3/5 kits may stand there | Not in `props_x.py` |
+| Trusses, purlins (batch 3, 7 pieces inside out were in the columns) | **Low need now** | Shape was good, the inside-out pieces went with the old columns |
+
+### The other rooms
+| Room | Verdict |
+|---|---|
+| Gatehouse stall | **Still needed, plan unchanged.** `FrontDeskNPC` and `CheckInTalk` are the same as on 25 December, so the list of names that must stay holds |
+| `02_ShaftHeadHouse`, `03_FiltrationHall`, `05_ControlBooth` | **Still needed in the old order.** R91 names nothing inside them |
+| `04_PumpHouse` | Only the pump set was touched, and that stands in the lift hall |
+
+### New rules for the day something goes in
+- Old bench to `ServerStorage.BackupR65`: make the folder new, R72 took the old backup folders out of the place.
+- `ArtTools.WarmHolders.Build()` after the change, then `python tools/studio/r55/pack_built.py`.
+- One `SurfaceAppearance` per part. New high parts with `CastShadow` off.
+- **The question who owns the yard is not answered anywhere in git.** Ryan's side went on working there on 29 December. My hold of 25 December stays until the owners say so.
+- This branch merges into today's main without a conflict (tested with `git merge-tree`, not merged).
+
+### What only Studio can answer (one look in Edit, no Play, no change)
+1. What stands in `22_R91`, with names and places, and which `SH_*` parts and `F4...` props of the hall are still visible.
+2. Is there a bench, a high-bay lamp, a notice board or a drum rack from a Floor 3, 4 or 5 kit in the hall now?
+3. Is x 10 to 20 at the north wall still free (no bollard, no column guard, no new prop), and do the warning sign and the floor lamp stand where they stood?
+4. Do the columns at z -20 and -30 carry a guard? That decides the place of the drum rack.
+5. Is the pump guard rail visible, and is the old bench (`SH_BenchFrame`, `SH_BenchWood`, `SH_ToolboxRed`) still there and solid?
+6. `LightAnchors`: seven lamps, two floods, three fills as in section 5, point 8?
+7. Does my painted bench match the paint of their new steel? By eye, in Play.
+
+### What I would do first, after the lead's word
+1. The look above, in one Studio turn.
+2. Then only the workbench: it is finished and has its place. It still waits for **Chinmay's eye** (`R65_inside/bench_painted.jpg`) and for the owner question.
+3. Then lamp, notice board and drum rack in one paint job. The crane falls out, so the sheet for the high things only has to carry the lamps.
+4. Then the gatehouse stall, which every player sees from 5 studs.
+
 Session `inside` (`local_3446477f-c241-4a72-9591-6e796697eb3c`), 24 December 2026. Preparation only: nothing changed in Studio, nothing saved or published. Building starts on the lead's go.
 
 **Border with yard (lead, 24 December):** yard takes outer walls, roofs, facades, entrances, door frames and doors of 02, 03, 04, 05, 15 and the gatehouse. `inside` takes everything behind the door.
