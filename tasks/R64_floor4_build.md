@@ -31,7 +31,17 @@ Nothing in Studio changed, saved, played or published. All machines are off (`Co
 | A12 lift line, last warning, no sale | in |
 | Also in the branch, not on today's order | A5 outlines by room, A7 lamp code (does nothing without its part), A9 no dial prompt from behind the desk, A13 the work mark, A14 clean-up, C6 slips |
 
-**Checked:** Selene on all 19 scripts, no new errors (the two in `ObjectiveController` are on main too). `Level4Checks` and the compile test: NOT run yet, they wait for the Studio turn (motion has it).
+**Checked, 2 January, 11:04 AM**
+- Selene on all 19 scripts: no new errors (the two in `ObjectiveController` are on main too). All 19 compile in Studio.
+- `Level4Checks` on a copy in memory: 16 of 19 pass. The three that fail wait for model work: the A7 lamp and A8 plates are not made, `KeycardSpot2` says "Monitoring Room" where the room is called Monitoring, Hall B is 6 studs wide at x 10 (the scaffold, A10).
+- Live scripts read again at the same time: all 13 that exist in Studio are still the same as the snapshot, the other six are new. The bodies named in `OUTLINE_AS` all stand on the live floor.
+- **Not tested:** anything in Play. The free revive and the clock on the dead screen, the two new lift lines, the outlines, the prompts on real knobs, two players, a phone.
+
+**Next, after the lead's go and a Studio turn**
+1. Compare the live scripts with the snapshot once more, then a backup.
+2. Write the six new modules first (`F4Rooms`, `F4Index`, `F4Marks`, `F4Hands`, `F4Crew`, `F4Machines`) and `Level4Checks`, then `Config.Level4`, then the other scripts.
+3. Parts: A7 lamp, A8 plates and the yellow arm's tint. `KeycardSpot2` attribute `Room` = Monitoring. A10 (the scaffold) is its own job.
+4. `Level4Checks` twice in Play, one solo run, one death on Floor 4 with and without a life. Then a save, only with the lead's word.
 
 **Traps for the install**
 - `ReviveService` needs `Services/FreeRevive`. It exists only in Studio. Do not merge this branch into main before Ryan's side has pushed R107 to R112, or main's server script has a missing module.
