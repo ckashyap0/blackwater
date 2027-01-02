@@ -1,0 +1,53 @@
+# R67 part D: no visible loading (plan, step 1)
+
+Session motion, 1 January 2027. Read from the scripts on main (975a8b1) and from `R65_loading_fps.md`. **Studio was closed: nothing was measured, seen or changed today.** Each cause says whether it is read in the code or a guess that needs a test.
+
+Chinmay's complaint is from 25 December. Ryan's agent changed the loading on 28 December (R89): every surface of a floor is now drawn once in a nearly invisible picture during the floor above, and again behind the closed lift doors. **I found no note that anybody on our side has looked at Floors 3, 4 and the lift for this since then.** So the first job is to look again, not to build.
+
+## What loads now
+1. Start: yard and lift, then Floor 5 in the background. On floor N the next floor loads, after floor N has arrived.
+2. Meshes are loaded by request, eight batches at once. Surfaces are only fetched when something draws them.
+3. Lift doors wait until the floor reports ready, 18 s at most on the player's side, 20 s on the server. After that they open, ready or not.
+
+## Causes, most likely first
+| | Cause | Known or guess | Where you would see it | Proof | Fix | File owner |
+|---|---|---|---|---|---|---|
+| 1 | **The hidden picture shows each surface small.** A copy of .9 studs at 7 studs covers about 9% of the screen height (at a 70 degree view): about 100 px on a 1080p screen, 35 to 70 px on a phone. Roblox picks the texture size by size on screen, so a sharper version may still have to load when you stand in front of it. "Arrived" in the script does not say which size arrived. | Sizes: read in the code. That only a small version loads: guess | Floors 3 and 4, big walls and machines first | One fresh start per case: surface shown at 100 px, at 500 px, not at all. Then jump the camera to 3 studs and film the first 2 s | Show large surfaces large (fewer per page), small ones as now | Ryan's agent |
+| 2 | **The lift is prepared once, at the start, and never shown again.** Only `LevelN` gets the second showing behind the doors. | Read in the code. That this is what Chinmay saw: guess | Lift, every ride | Film the first 3 s in the cabin after 10 minutes on a floor | Show the lift again just before the crew can enter it | Ryan's agent |
+| 3 | **Each page stays .9 s, arrived or not.** 48 surfaces a page. On a slow line the page is gone before they are there. | Read in the code | Slow internet, every floor | Count "not arrived" at the end of each page with a slowed line | Keep the page until its surfaces are there, with a limit | Ryan's agent |
+| 4 | **Phone memory.** Surfaces nobody draws can be thrown out again. The next floor is prepared minutes before you see it. | Guess | Phones, Floors 4 and 3 | Texture memory and reloads on a real phone. The simulator cannot show this | Fewer and smaller surfaces (below), second showing stays | both |
+| 5 | **Lamp shadows switch with distance.** PC: nearest 6 lamps within 110 studs (in the seamless mode 8, up to 12, within 140). Phone: 2. When a shadow comes on, the shine on a wet floor or steel changes too. This can look like reflections loading. | Numbers: read in the code. That this is his "reflections": guess | Long halls of Floors 3 and 4 | Same walk twice, once with the shadow choice frozen | Switch only out of sight, or fixed shadows per room | Ryan's agent |
+| 6 | **Quality step.** The tier drops when the middle frame time over 10 s is above 30 ms, and Roblox's own graphics level moves too. Much changes at once. | Read in the code | Weak devices, after a heavy room | Write down tier and level while walking | Hold the tier during a floor | Ryan's agent |
+| 7 | **Parts the list does not know.** Several scare and scene scripts work with surfaces or materials while you play (`F3Fresh`, `F3Moves`, `MartyF4Scares`, `LiftScene` and others), and art placed after the last `WarmHolders.Build()` is missing. R89 found 47 missing Floor 3 meshes that way. | The gap: read in the code and Ryan's note. Number today: unknown | At a scare, at a new prop | Compare list and floor in Edit (step 2.1) | Build the list again, add the scare models | both |
+| 8 | **Low-detail stand-ins** on props under 6 studs (`RenderFidelity` Automatic). | Read in the code | Small props when you walk closer | Same film | Precise for the few that show it | us |
+| 9 | **Packs Roblox never built.** 23 December: 36 of 425 on Floors 5, 4, 3 and the lift. | Old count | Blank or late surfaces | `pack_built.py Level3 Level4 Elevator` | New upload on a fresh surface (a fresh upload did not cure the yard's in December) | us |
+
+## Numbers
+Packs per floor from the list in git (25 December, the live list is newer):
+
+| | Packs | Not loaded by an earlier floor |
+|---|---|---|
+| Yard + lift | 137 | 132 |
+| Floor 5 | 198 | 162 |
+| Floor 4 | 276 | 176 |
+| Floor 3 | 192 | 129 |
+
+**Rough download size.** The only measurement is the first visit: about 110 MB in 1,192 files, 92 KB a file. Meshes counted on 25 December: 658, 614 and 689 (Floor 3 has changed since). If files are about that size on the floors too, each of Floors 5, 4 and 3 needs about 70 to 75 MB: about 60 s at 10 Mbit/s, 12 s at 50 Mbit/s. An estimate, to be replaced in step 2.1.
+- So at 10 Mbit/s the ride plus the door limit (about 18 to 20 s) can never load a floor. It has to happen while the floor above is played, and that is enough time if it starts early and is not interrupted.
+- A crew that rushes a floor in under a minute will see late surfaces on such a line. Only smaller files help there.
+
+**What gets smaller**
+- Hidden old models off the list: Floor 5 658 to 522 meshes and 25 packs fewer, Floor 4 614 to 520 and 22 packs fewer (counted 25 December, draft on `claude/r65-loading`, must be redone on the live script). By the estimate about 15 MB and 10 MB.
+- Yard first, the rest during the drive: first wait at 10 Mbit/s down to 28 s (calculated, draft on the same branch, written before R89).
+- Sharing doubled textures on Floors 5 and 4: little left on visible parts. Drop it.
+
+**Memory.** Floor 3 used 348 MB of textures in Studio on 23 December. If cause 1 is real, its fix loads larger versions, so memory goes UP. Proposed limit: no more than 50 MB above today on a phone, else large versions only for what stands within 30 studs of the path.
+
+## Step 2, in this order
+1. **Look and count (one Studio turn, about 30 min, no change, no save).** Live list against live floors, unbuilt packs, megabytes per floor. Then film Floors 4, 3 and the lift from a fresh start at graphics level 21 and 3, walking up to ten fixed spots per floor, and count the surfaces that change in the first 2 s. This is the "before". Studio shares memory between Edit and Play, so Studio restarts before each film. If nothing changes any more, R89 has solved it on a PC and only causes 3 to 6 stay.
+2. **Test cause 1** with the three cases above. It decides whether the rest is worth building.
+3. **Word with Ryan's agent** (note on main): `AssetWarmupController`, `LoadingScreen`, `LightingTiersController`, `WarmHolders`, `FloorReadyGate` are theirs. We bring films and numbers and ask who writes causes 1, 2 and 3. No change of ours before the answer.
+4. Causes 1, 2, 3 as one small change, then 7 and 9, then 5 and 6.
+5. **After:** the same films. Target: 0 of the ten spots change on a PC at 21 and 3; at 10 Mbit/s the doors never open on the limit when the floor above lasted over 2 minutes.
+
+**What Studio cannot prove:** a real phone, a slow line in the published game, a first visit with an empty store. Those need Chinmay or Ryan for about ten minutes on a phone, before and after.
