@@ -141,7 +141,7 @@ function Controller:_Screen(f,s,now,state)
  local kind=s.kind
  if kind=='Graph' then
   setBars(s,12,s.seed%2==0 and GREEN or CYAN)
-  s.title.Text=(s.seed%2==0 and 'FLOW L/s ' or 'PRESSURE ')..(state.rebooted and 'NOMINAL' or 'NO DATA')
+  s.title.Text=(s.seed%2==0 and 'FLOW L/s ' or 'PRESSURE ')..(state.rebooted and 'NOMINAL' or 'LOW')
   for _,b in s.bars do b.v=math.clamp(b.v+(math.random()-.5)*.35,.05,1);if not state.rebooted then b.v*=.9 end;b.f.Size=UDim2.fromScale(b.f.Size.X.Scale,.05+b.v*.72) end
   s.next=now+.35
  elseif kind=='Cam' then
@@ -172,12 +172,22 @@ function Controller:_Screen(f,s,now,state)
   end
   s.next=now+.25
  elseif kind=='Static' then
+  -- (R88, Ryan: 'old TV glitch') a set with no picture: snow in short dashes, a band that rolls down it, and now and then the lines tear sideways
   if not s.cells then
    s.bg=s.gui:FindFirstChildWhichIsA('Frame') or make('Frame',{Size=UDim2.fromScale(1,1),BorderSizePixel=0},s.gui)
-   s.bg:ClearAllChildren();s.cells={}
-   for y=0,5 do for x=0,7 do table.insert(s.cells,make('Frame',{Position=UDim2.fromScale(x/8,y/6),Size=UDim2.fromScale(1/8+.002,1/6+.002),BorderSizePixel=0},s.bg)) end end
+   s.bg:ClearAllChildren();s.bg.BackgroundColor3=Color3.fromRGB(22,25,25);s.bg.ClipsDescendants=true;s.cells={}
+   for y=0,15 do for x=0,6 do table.insert(s.cells,{y=y,f=make('Frame',{Position=UDim2.fromScale(x/7,y/16),Size=UDim2.fromScale(.12,.045),BackgroundColor3=Color3.fromRGB(158,170,168),BorderSizePixel=0},s.bg)}) end end
+   s.roll=make('Frame',{Size=UDim2.fromScale(1,.16),BackgroundColor3=Color3.fromRGB(214,224,222),BackgroundTransparency=.82,BorderSizePixel=0,ZIndex=3},s.bg)
+   for y=0,23 do make('Frame',{Position=UDim2.fromScale(0,y/24),Size=UDim2.fromScale(1,.012),BackgroundColor3=Color3.new(),BackgroundTransparency=.55,BorderSizePixel=0,ZIndex=4},s.bg) end
   end
-  for _,c in s.cells do local v=math.random(20,200);c.BackgroundColor3=Color3.fromRGB(v,v,v) end
+  if (self:_Cam()-s.p.Position).Magnitude<60 then
+   local tear=math.sin(now*.9+s.seed)>.82 and math.noise(now*9,s.seed)*.5 or 0
+   for _,c in s.cells do
+    c.f.Position=UDim2.fromScale((math.random()+tear*math.noise(c.y*.4,now*3))%1-.04,c.y/16+math.random()*.03)
+    c.f.Size=UDim2.fromScale(.03+math.random()*.17,.014+math.random()*.02);c.f.BackgroundTransparency=.5+math.random()*.45
+   end
+   s.roll.Position=UDim2.fromScale(0,(now*.17+s.seed*.31)%1.2-.18)
+  end
   s.next=now+.08
  elseif kind=='Alert' then
   if not s.bg then
@@ -638,6 +648,12 @@ function Controller:_OpenWindow(id)
  self._jw:Open(id,{
   build=build and function(w,body)return build(self,w,body) end,
   first=function(body)return ({Upload=body.Upload.Run,Wires=body.Wires.L1,Dials=body.Dials.Dial1.Gauge,Radio=body.Radio.HoldButton})[id] end,
+  opened=function()
+   local job=self._jw.window
+   require(game.ReplicatedStorage.Game.Shared.Utilities.MartyWhisper).Task('L4:'..id,function()
+    return job~=nil and self._jw.window==job and not job.done
+   end)
+  end, -- (Dec 5) his whisper, once per job
  })
 end
 function Controller:_CloseWindow(cancel,instant)self._jw:Close(cancel,instant) end

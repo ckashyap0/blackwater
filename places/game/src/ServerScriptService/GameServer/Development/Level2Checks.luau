@@ -1,7 +1,6 @@
 --!nonstrict
--- Development checks for Level 2 (the Clearwell). Studio only; run with Workspace.RunDevChecks = true.
--- Uses a copy of the Level 2 template and a stand-in floor context, never the live run. Until the template is
--- built (attribute L2Built on FloorTemplates.Level2) only the config checks run; the rest report as skipped.
+-- Development checks for Level 2 (the Clearwell, R101). Studio only; run with Workspace.RunDevChecks = true.
+-- Plays a copy of the template through with a stand-in context, never the live run.
 local Checks = {}
 function Checks.Run()
 	local root = script.Parent.Parent
@@ -14,323 +13,211 @@ function Checks.Run()
 		local ok, err = xpcall(fn, debug.traceback)
 		table.insert(results, { name = name, passed = ok, error = not ok and tostring(err) or nil })
 	end
-	local function template()
-		local t = game.ServerStorage:FindFirstChild("GameAssets")
-		t = t and t:FindFirstChild("FloorTemplates")
-		return t and t:FindFirstChild("Level2")
-	end
-	local built = template() ~= nil and template():GetAttribute("L2Built") == true
-	test("Level 2 config: stages, radio lines and papers are short and plain", function()
-		assert(
-			Config.Stages[1] == "Arrival" and Config.Stages[#Config.Stages] == "Lift",
-			"stages must start at Arrival and end at Lift"
-		)
-		for _, group in { "Control", "Paper" } do
-			for key, e in Config[group] do
-				assert(type(e.text) == "string" and #e.text > 0 and #e.text <= 120, group .. "." .. key .. " length")
-				assert(not e.text:lower():find("http") and not e.text:find("www"), group .. "." .. key .. " has a link")
-				assert(not e.text:find(utf8.char(0x2014), 1, true), group .. "." .. key .. " has an em dash")
-			end
-		end
-		local W = Config.Water
-		local total = W.RefillDelay
-		for _, s in W.Refill do
-			total += s.seconds
-		end
-		assert(total <= 60, "the refill takes longer than a minute")
-		assert(Config.Step.Pump.Window[1] < Config.Step.Pump.Window[2], "pump window inverted")
-	end)
-	if not built then
-		table.insert(results, {
-			name = "Level 2 template checks (skipped: FloorTemplates.Level2 has no L2Built attribute yet)",
-			passed = true,
-		})
-		return { results = results }
-	end
+	local template = game.ServerStorage.GameAssets.FloorTemplates:FindFirstChild("Level2")
 	local P = { UserId = 1 }
 	local function fixture(fn)
-		local m = template():Clone()
+		local m = template:Clone()
 		m.Parent = workspace
 		local f = Floor.new(m, 2)
-		local defs = {}
-		local count = 0
-		local enabled = {}
+		local defs, enabled, done = {}, {}, 0
 		f:Prepare({
 			RunId = "HorrorFixture",
-			IsSuspended = function()
-				return false
-			end,
-			RegisterInteraction = function(d)
-				defs[d.interactionId] = d
-			end,
-			RegisterItem = function() end,
-			RegisterSocket = function() end,
-			SetInteractionEnabled = function(id, on)
-				enabled[id] = on
-			end,
-			SetStatus = function() end,
-			GetPlayers = function()
-				return {}
-			end,
-			DrainStamina = function()
-				return true
-			end,
-			SetSpeedModifier = function()
-				return true
-			end,
-			CompleteObjective = function()
-				count += 1
-				return true, "Test"
-			end,
+			IsSuspended = function() return false end,
+			GetPlayers = function() return {} end,
+			RegisterInteraction = function(d) defs[d.interactionId] = d end,
+			SetInteractionEnabled = function(id, on) enabled[id] = on end,
+			CompleteObjective = function() done += 1 return true, "Ok" end,
+			Damage = function() return true, "Dead" end,
 		})
 		f:Activate()
-		local ok, err = xpcall(function()
-			fn(f, defs, m, function()
-				return count
-			end, enabled)
-		end, debug.traceback)
+		local ok, err = xpcall(function() fn(f, defs, enabled, function() return done end) end, debug.traceback)
 		f:Destroy()
 		m:Destroy()
 		assert(ok, err)
 	end
-	-- a press as InteractionService runs it: canUse when the hold starts (StepHold's 'begin' check), complete when
-	-- it lands ('land' check). Player stand-ins are tables, so StepHold never sees them as already holding.
-	local function use(defs, id, who)
-		local d = assert(defs[id], "no interaction " .. id)
-		local ok, why = d.canUse(who or P)
-		if not ok then
-			return false, why
+	test("Level 2 template: anchors, refs and coin spots", function()
+		Contract.ValidateTemplate(template)
+		assert(require(root.Data.ElevatorPolicy).ValidateMap(template))
+		for _, n in { "Intercom", "StairGate", "StairGateLeaf", "StairGateBlock", "DrainA", "DrainB", "Pillar1", "Pillar2", "Pillar3", "Pillar4", "Cylinder1", "Cylinder5", "ChlorLever", "Pump1", "Pump4", "InletMouth2", "PumpCard", "OutletA", "OutletB", "FloodWheel", "FloodDoor", "DrownCheckpoint", "GalleryCheckpoint", "InletMouth", "Clearwell", "ClearwellSurface", "ShowerSpot", "Shower", "Crack1", "Crack2", "Crack3", "Clamp1", "Clamp3", "Breaker1", "Breaker2", "Breaker3", "Sluice1", "Sluice3", "SluiceWheel1", "SluiceWheel3", "Sample1", "Sample2", "Sample3", "SampleBottles3", "Tester", "TesterVials", "WheelSpare", "WheelLoose", "WheelFitted", "Winch", "WinchCrank", "WinchRim", "Clog", "BreakerSpark", "Flywheel1", "Flywheel4", "ClampTake1", "ClampTake3", "ClampSpare2", "BottleTake", "BottleSet" } do
+			assert(Refs.Find(template, n), "missing " .. n)
 		end
-		return d.complete(who or P)
-	end
-	test("Level 2 template has its anchors, every job target, the clearwell and its camera markers", function()
-		local m = template()
-		Contract.ValidateTemplate(m)
-		local names = {
-			"DrainValveA",
-			"DrainValveB",
-			"GaugeDrainA",
-			"GaugeDrainB",
-			"CylinderValve1",
-			"CylinderValve2",
-			"ChlorLever",
-			"HighLift1",
-			"HighLift2",
-			"HighLift3",
-			"GaugePump1",
-			"GaugePump2",
-			"GaugePump3",
-			"PumpCard",
-			"OutletWheelA",
-			"OutletWheelB",
-			"GaugeOutletA",
-			"GaugeOutletB",
-			"OutletGauge",
-			"PillarLamp1",
-			"PillarLamp2",
-			"PillarLure1",
-			"PillarLure2",
-			"GalleryZone",
-			"GalleryCheckpoint",
-			"GalleryLadder",
-			"Clearwell",
-			"ClearwellSurface",
-			"InletMouth",
-			"ChlorLamp1",
-			"ChlorLamp2",
-			-- (R49) no ControlBox here: GO DOWN is the lift's own box (Elevator.Controls), as on Level 3
-			"HallBeacon1",
-			"HallBeacon2",
-			"HallBeacon3",
-			"HallBeacon4",
-			"HallLampsNorth",
-			"HallLampsSouth",
-			"ReflectMarty",
-			"ReflectMartyClose",
-			"MirrorZone",
-			"DrainWheelPropA",
-			"DrainWheelPropB",
-			"OutletWheelPropA",
-			"OutletWheelPropB",
-			"ChlorLeverHandle",
-			"ChlorCorner",
-			"GalleryLampFar",
-			"CamFloodA",
-			"CamFloodB",
-			"CamMainA",
-			"CamMainB",
-		}
-		for _, n in names do
-			assert(Refs.Find(m, n), "Missing Ref: " .. n)
-		end
-		local cw = Refs.Find(m, "Clearwell")
-		assert(
-			game:GetService("CollectionService"):HasTag(cw, "BWRisingWater"),
-			"Clearwell folder not tagged BWRisingWater"
-		)
-		assert(cw:FindFirstChild("Volume"), "Clearwell has no Volume")
-		assert(type(cw:GetAttribute("Stages")) == "string", "Clearwell has no Stages")
-		local mk = m:FindFirstChild("MartyMarkers")
-		assert(mk and mk:FindFirstChild("Marty"), "no pillar Marty")
-		local n = 0
-		for _, f in game:GetService("CollectionService"):GetTagged("BlackWaterReach") do
-			if f:IsDescendantOf(m) and f:GetAttribute("Zone") == "Hall" then
-				n += 1
-			end
-		end
-		assert(n >= 1, "no Hall black water reach")
+		assert(#template.CoinSpots:GetChildren() >= 20, "coin spots")
 	end)
-	test("Every job runs in order and the lift completes the floor exactly once", function()
-		fixture(function(f, defs, m, count, enabled)
-			assert(f._stage == "Arrival")
-			f._activeAt -= 60
-			f:_Step(0.1)
-			assert(f._stage == "Drain", "arrival did not hand over")
-			assert(enabled.BW2DrainA == true and enabled.BW2DrainB == true and not enabled.BW2ChlorLever)
-			-- drain valves: a turn while the needle is up kicks back and costs one
-			local dj = f._stepJobs.BW2DrainA
-			assert(use(defs, "BW2DrainA") and dj.step == 1)
-			local okK, whyK = use(defs, "BW2DrainA")
-			assert(not okK and whyK == "TooSoon" and dj.step == 0, "a turn in the air lock was accepted")
-			for _, k in { "A", "B" } do
-				local j = f._stepJobs["BW2Drain" .. k]
-				for _ = 1, Config.Step.Drain.Turns - j.step do
-					j.pushAt = nil
-					assert(use(defs, "BW2Drain" .. k))
+	test("Level 2 text: short, plain, no links", function()
+		for _, group in { Config.Text, Config.Control } do
+			for k, t in group do
+				assert(#t <= 90 and not t:lower():find("http"), k)
+			end
+		end
+	end)
+	test("Level 2 plays from the intercom to the lift", function()
+		fixture(function(f, d, on, done)
+			local function go(id) return (d[id].complete(P)) end
+			assert(on.BW2Intercom and not on.BW2DrainA and not go("BW2DrainA"), "drain is shut before the intercom")
+			assert(go("BW2Intercom") and f._stage == "Drain")
+			for _, k in { "A", "B" } do for _ = 1, Config.DrainTurns do assert(go("BW2Drain" .. k)) end end
+			assert(f._stage == "Pillars" and not go("BW2Pillar1"), "stairs shut while it drains")
+			f._gateAt = 0
+			f:_Step(0.02)
+			assert(Refs.Find(f.Model, "StairGateBlock").CanCollide == true and not go("BW2Pillar1"), "the gate is yours to open")
+			assert(on.BW2Gate and go("BW2Gate") and not go("BW2Gate"), "open it once")
+			assert(Refs.Find(f.Model, "StairGateBlock").CanCollide == false)
+			for i = 1, 4 do for _ = 1, Config.SwitchSteps do assert(go("BW2Pillar" .. i)) end assert(not go("BW2Pillar" .. i), "one pillar counts once") end
+			for i = 3, 1, -1 do
+				assert(not go("BW2Crack" .. i), "no clamp in hand")
+				assert(go("BW2Clamp" .. i) and not go("BW2Clamp" .. (i % 3 + 1)), "one clamp for each pair of hands")
+				for _ = 1, Config.ClampTurns do assert(f._stage == "Cracks" and go("BW2Crack" .. i)) end
+				assert(not go("BW2Crack" .. i), "one clamp each")
+			end
+			assert(f._stage == "Chlorine" and not go("BW2ChlorLever"), "leak first")
+			assert(go("BW2Cylinder" .. f._leak) and go("BW2ChlorLever"))
+			assert(f._stage == "Breakers" and not go("BW2Breaker2"), "it has no wheel")
+			assert(go("BW2Wheel") and not go("BW2Wheel"))
+			for _, i in { 2, 1 } do for _ = 1, Config.GateSteps do assert(go("BW2Breaker" .. i)) end assert(not go("BW2Breaker" .. i), "down once") end
+			for _ = 1, 3 do assert(go("BW2Breaker3")) end
+			assert(f._stage == "Breakers" and f._steps.BW2Breaker3.step == 1 and not go("BW2Breaker3"), "it is thrown up again once")
+			f._tripUntil = 0
+			for _ = 1, 3 do assert(go("BW2Breaker3")) end
+			assert(f._stage == "Intake")
+			for _ = 1, 12 do
+				if f._stage == "Intake" then
+					f._tugUntil = nil
+					assert(go("BW2Winch"))
 				end
 			end
-			assert(type(m:GetAttribute("DrainStartAt")) == "number", "both valves open but no drain")
-			f._drainAt -= Config.Water.DrainSeconds
-			f:_Step(0.1)
-			assert(f._stage == "Chlorine", "drained tank did not lead to the chlorine room")
-			assert(not use(defs, "BW2ChlorLever"), "lever pulled before the cylinders")
-			assert(use(defs, "BW2Cylinder1") and use(defs, "BW2Cylinder2"))
-			assert(not use(defs, "BW2Cylinder1"), "a cylinder shut twice")
-			assert(use(defs, "BW2ChlorLever"))
-			assert(f._stage == "Pumps" and type(m:GetAttribute("Beat_ChlorineOff")) == "number")
-			-- pumps: a pump out of order trips every pump
-			local order = f._pumpOrder
-			local PS = Config.Step.Pump
-			local okT, whyT = use(defs, "BW2Pump" .. order[2])
-			assert(not okT and whyT == "Trip" and f._pumpIdx == 1, "an out-of-order pump was accepted")
-			local function start(i)
-				local j = f._stepJobs["BW2Pump" .. i]
-				for _ = 1, PS.Strokes do
-					assert(use(defs, "BW2Pump" .. i))
-				end
-				j.primedAt = f:_Now() - 0.1 * PS.Sweep
-				j._kickAt = {}
-				local okM, whyM = use(defs, "BW2Pump" .. i)
-				assert(not okM and whyM == "Misfire", "a START outside the green was accepted")
-				assert(use(defs, "BW2Pump" .. i))
-				j.primedAt = f:_Now() - (PS.Window[1] + PS.Window[2]) / 2 * PS.Sweep
-				assert(use(defs, "BW2Pump" .. i) and j.finished, "pump did not start in the green")
-			end
-			start(order[1])
-			f._stepJobs["BW2Pump" .. order[1]]._kickAt = {}
-			local okT2, whyT2 = use(defs, "BW2Pump" .. order[3])
-			assert(
-				not okT2 and whyT2 == "Trip" and f._pumpIdx == 1 and not f._stepJobs["BW2Pump" .. order[1]].finished,
-				"a wrong pump did not trip the running one"
-			)
-			for _, i in order do
-				start(i)
-			end
-			assert(
-				f._stage == "Flood" and type(m:GetAttribute("Beat_PumpsOn")) == "number",
-				"pumps did not start the refill"
-			)
-			-- flood: a fail with nobody below goes straight to the Reckoning, which hands over after its hold
-			f:_FloodFail()
-			assert(
-				type(m:GetAttribute("ReckoningAt")) == "number" and f._stage == "Flood",
-				"no Reckoning after the flood"
-			)
-			f:_FloodFail()
-			assert(type(m:GetAttribute("Beat_Reckoning")) == "number", "Reckoning beat not stamped")
-			task.wait(Config.Reckoning.Hold + 0.3)
-			assert(f._stage == "Outlet", "the Reckoning did not hand over")
-			for _ = 1, 40 do
-				if not f:InCut() then
-					break
-				end
-				task.wait(0.25)
-			end
-			assert(not f:InCut(), "the flood cut never ended")
-			-- outlet: solo (no crew) nothing slips; both wheels open it
-			for _ = 1, Config.Step.Outlet.Turns do
-				assert(use(defs, "BW2OutletA"))
-			end
-			assert(not f._outletOpen, "one wheel opened the outlet")
-			for _ = 1, Config.Step.Outlet.Turns do
-				assert(use(defs, "BW2OutletB"))
-			end
-			assert(f._outletOpen and type(m:GetAttribute("Beat_MainPrimed")) == "number", "outlet did not open")
-			task.wait(Config.Payoff.LiftAfter + 0.5)
-			assert(f._stage == "Lift" and count() == 1, "outlet did not hand over to the lift")
-			f:_Step(0.1)
-			assert(count() == 1, "objective completed twice")
+			assert(f._stage == "Samples" and not go("BW2Tester"), "three samples first")
+			assert(not go("BW2Sample1") and go("BW2Bottles"), "bottles first")
+			for i = 1, 3 do assert(go("BW2Sample" .. i) and go("BW2Sample" .. i) and f._stage == "Samples") end
+			for _ = 1, Config.TestSteps do assert(go("BW2Tester")) end
+			assert( f._stage == "Pumps")
+			assert(go("BW2Pump" .. f._order[2]) and f._pumps == 0, "a wrong pump starts nothing")
+			for i = 1, Config.Pumps do assert(go("BW2Pump" .. f._order[i])) assert(f._pumps == i) end
+			assert(f._stage == "Climb")
+			f._refillAt = 0
+			f:_Step(0.02)
+			assert(f._fastAt and f._flood.Folder:GetAttribute("ToRise") == Config.Water.Chest, "it fills")
+			f:_SetStage("Outlet")
+			assert(go("BW2OutletA") and f._stage == "Outlet" and go("BW2OutletB") and f._stage == "Door", "the flood door comes next")
+			assert(not go("BW2FloodDoor"), "it has to be shut first")
+			f._shut = true
+			for i = 1, Config.DoorTurns do assert(go("BW2FloodDoor")) assert((f._stage == "Lift") == (i == Config.DoorTurns)) end
+			f:_Step(0.02)
+			assert(done() == 1 and f._state == "Completed", "the floor completes once")
 		end)
 	end)
-	test("Two-man rule: with two on the gallery each turn needs the other wheel turned by someone else", function()
-		fixture(function(f, defs)
-			f:Debug("Stage=Outlet")
-			assert(f._stage == "Outlet")
-			local A, B = { UserId = 11 }, { UserId = 12 }
-			local on = true
-			f._TwoManActive = function()
-				return on
-			end
-			-- the very first turn on the penstock starts it
-			assert(
-				use(defs, "BW2OutletA", A) and f._stepJobs.BW2OutletA.step == 1,
-				"the first turn on untouched wheels slipped"
-			)
-			-- A again, with B never worked: slips
-			f._stepJobs.BW2OutletA._kickAt = {}
-			local ok, why = use(defs, "BW2OutletA", A)
-			assert(
-				not ok and why == "Slip" and f._stepJobs.BW2OutletA.step == 0,
-				"a turn held with the other wheel never worked"
-			)
-			-- B turns wheel B; A's turn on A now holds
-			f._stepJobs.BW2OutletB._kickAt = {}
-			f._wheelAt.BW2OutletA = f:_Now()
-			f._wheelBy.BW2OutletA = A
-			assert(use(defs, "BW2OutletB", B), "B refused with A just worked")
-			f._stepJobs.BW2OutletA._kickAt = {}
-			assert(use(defs, "BW2OutletA", A) and f._stepJobs.BW2OutletA.step == 1, "A refused with B just worked")
-			-- one player alternating both wheels: the other wheel was last turned by himself, so it slips
-			f._stepJobs.BW2OutletB._kickAt = {}
-			f._wheelBy.BW2OutletA = B
-			local okS, whyS = use(defs, "BW2OutletB", B)
-			assert(not okS and whyS == "Slip", "one operator worked both wheels")
-			-- stale support slips
-			f._wheelBy.BW2OutletA = A
-			f._wheelAt.BW2OutletA = f:_Now() - Config.Step.Outlet.Together - 1
-			f._stepJobs.BW2OutletB._kickAt = {}
-			assert(not use(defs, "BW2OutletB", B), "stale support accepted")
-			-- both wheels gone cold: a fresh first turn starts it again
-			f._wheelAt.BW2OutletB = f:_Now() - Config.Step.Outlet.Together - 1
-			f._stepJobs.BW2OutletB._kickAt = {}
-			assert(use(defs, "BW2OutletB", B), "the rule could not restart after both wheels went cold")
-			-- rule lifted (one crew up, or Fallback passed): nothing slips
-			on = false
-			f._stepJobs.BW2OutletB._kickAt = {}
-			assert(use(defs, "BW2OutletB", B), "a turn slipped with the rule lifted")
-			-- the real rule lifts after Fallback seconds
-			f._TwoManActive = nil
-			f._outletFrom = os.clock() - Config.Step.Outlet.Fallback - 1
-			assert(not f:_TwoManActive(), "the rule did not lift after Fallback")
-		end)
+	test("Level 2 water: the flood is over your head only after the time it should take, and never by the lift", function()
+		local W = require(game.ReplicatedStorage.Game.Shared.Utilities.ClearwellWater)
+		local floor, tank = Instance.new("Model"), Instance.new("Folder")
+		tank:SetAttribute("FromRise", 14) tank:SetAttribute("ToRise", 14)
+		floor:SetAttribute("FloodAt", 100)
+		assert(math.abs(W.Level(floor, tank, 99) - 16) < 0.01 and math.abs(W.Level(floor, tank, 105) - 20) < 0.05)
+		local last = 0
+		for t = 100, 140, 0.25 do local y = W.Level(floor, tank, t) assert(y >= last - 1e-6, "it never drops") last = y end
+		assert(last <= 28.5 and W.Level(floor, tank, 114) < 24.6 and W.Level(floor, tank, 120) > 24.7)
+		assert(W.At(floor, tank, Vector3.new(0, 23, -40), 130) < 0, "dry behind the shut door")
+		floor:SetAttribute("DoorAt", 110)
+		assert(W.At(floor, tank, Vector3.new(0, 23, -40), 130) > 22 and W.At(floor, tank, Vector3.new(0, 23, -10), 130) < 21.6)
+		for _, z in { -28, -22, -16 } do local y = W.At(floor, tank, Vector3.new(0, 23, z), 130) assert(y > 22.2 and y < 23.8, "the hall fills, and stays under your chin") end
+		floor:Destroy() tank:Destroy()
 	end)
-	test("Marty is parked until the tank is drained and the debug jumps work", function()
+	test("Level 2 flood: it takes you from the wheel to the lift, and nowhere else", function()
+		local G = require(game.ReplicatedStorage.Game.Shared.Utilities.FloodSurge)
+		local p, t = Vector3.new(10.9, 21, -56), 0
+		while p.Z < -11 and t < 12 do
+			p += G.Pull(p, t) * 0.02
+			t += 0.02
+			assert(p.Z < -50 or math.abs(p.X) < 7, "it carries you into the wall")
+		end
+		assert(t > 2 and t < 7, "from the wheel to the lift in " .. t)
+		assert(G.Pull(Vector3.new(100, 21, -57), 3).Magnitude == 0 and G.Pull(Vector3.new(0, 21, -5), 3).Magnitude == 0, "not in the lift, not at the far end")
+	end)
+	test("Level 2 Marty: comes closer pool by pool, catches a walker, loses a runner, leaves", function()
 		fixture(function(f)
-			if f._npc then
-				assert(f._npc.Parent == nil, "Marty in the world before the sighting")
+			local m = f._marty
+			local at, v = Vector3.new(0, 5, -220), 0
+			local root = { Position = at, CFrame = CFrame.new(at), AssemblyLinearVelocity = Vector3.zero }
+			local who = { p = { GetAttribute = function() return nil end }, root = root, pos = at }
+			m._Prey = function() who.pos = Vector3.new(root.Position.X, 2.3, root.Position.Z) return { who } end
+			local caught = false
+			m.Kill = function() caught = true m:_End() end
+			local function run(speed)
+				root.Position = at
+				caught = false
+				m.allowed = true
+				m:StartHunt()
+				local last, x = math.huge, 0
+				for _ = 1, 1100 do
+					m:Step(0.02)
+					if m.mode == "Mole" and m.popAt then
+						local d = (m.popAt - Vector3.new(root.Position.X, 2.3, root.Position.Z)).Magnitude
+						assert(d > 23, "never under you")
+						last = d
+					elseif m.mode == "Hunt" then
+						x += 0.02
+						local s = type(speed) == "function" and speed(x) or speed
+						local away = root.Position - m.pos
+						away = Vector3.new(away.X, 0, away.Z).Unit
+						local q = root.Position + away * s * 0.02
+						root.Position = Vector3.new(math.clamp(q.X, -30, 30), 5, q.Z) -- (one lane; its ends are far enough for this)
+						assert(math.abs(m.pos.X) <= 150 and m.pos.Y >= 2.2, "left the tank")
+					elseif m.mode == "Away" then
+						break
+					end
+				end
+				assert(last < 45, "the last pool is close")
+				return caught
 			end
-			assert(f:Debug("Stage=Pumps") == "true" and f._stage == "Pumps" and f._cylCount == 2)
-			assert(f:Debug("Stage=Lift") == "true")
+			assert(run(0), "standing still gets you caught")
+			assert(run(9), "strolling gets you caught")
+			assert(not run(function(x) return x < 5 and 18 or 12 end), "running gets you away")
+			assert(m.mode == "Away", "he leaves")
+			m.scareUntil, m.quietUntil = 0, 0
+			assert(m:Scare("Ring", Vector3.zero, 3) and not m:Scare("Hop", Vector3.zero, 3), "one at a time")
+		end)
+	end)
+	test("Level 2 set pieces: every path stays in the tank, and ends", function()
+		local S = require(game.ReplicatedStorage.Game.Shared.Utilities.F2Scares)
+		local at = { Ring = Vector3.new(46, 0, 0), Hop = Vector3.new(-40, 1, 0), Cork = Vector3.new(-60, 0, -148), Shadow = Vector3.new(96, 0, 0), Arches = Vector3.new(110, 1, 0), Under = Vector3.new(-100, 0, 0), Lamps = Vector3.zero, Wheel = Vector3.new(22, 0, 0), Above = Vector3.zero }
+		for id in S.List do
+			local P = S.Build(id, at[id], 16, Vector3.new(-30, 5, -120))
+			assert(P and P.len > 1.5 and P.len < 7.5, id .. " " .. tostring(P and P.len))
+			local last = nil
+			for t = 0, P.len, 0.02 do
+				local p, n, look = S.At(P, t)
+				assert(math.abs(p.X) < 152 and p.Z < -51 and p.Z > -316 and p.Y < 38.5 and p.Y > -9, id .. " " .. tostring(p))
+				assert(math.abs(n.Magnitude - 1) < 0.01 and look == look, id)
+				assert(not last or (p - last).Magnitude < 2.2, id .. " jumps")
+				last = p
+			end
+		end
+	end)
+	test("Level 2 plan: two, two, one, one and two set pieces, never the same list by rule", function()
+		local Q = require(root.Floors.F2Cues)
+		local seen = {}
+		for i = 1, 60 do
+			local n, names = 0, {}
+			for id in Q.Plan(Random.new(i)) do
+				assert(Q.Cues[id], id)
+				n += 1
+				table.insert(names, id)
+			end
+			assert(n == 8, "eight a run")
+			table.sort(names)
+			seen[table.concat(names, ",")] = true
+		end
+		local lists = 0
+		for _ in seen do lists += 1 end
+		assert(lists > 10, "they differ")
+	end)
+	test("Level 2 Marty: the last walk", function()
+		fixture(function(f)
+			local m = f._marty
+			m:Rise()
+			m:Step(0.05)
+			assert(m.mode == "Rise", "he waits in the water")
+			m:Come()
+			for _ = 1, 400 do m:Step(0.05) end
+			assert(math.abs(m.pos.Z + 12.5) < 0.6, "he ends at the lift's sill")
 		end)
 	end)
 	return { results = results }

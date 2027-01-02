@@ -38,7 +38,7 @@ end
 local function rootPart()return player.Character and player.Character:FindFirstChild('HumanoidRootPart') end
 local function busy(floor)
 	local st=floor:GetAttribute('MF3State')
-	return st=='Hunt' or st=='Search' or st=='Kill' or st=='Drop' or st=='Telegraph' or player:GetAttribute('EHCinematic')~=nil
+	return st=='Hunt' or st=='Search' or st=='Kill' or st=='Closet' or st=='Drop' or st=='Telegraph' or player:GetAttribute('EHCinematic')~=nil or player:GetAttribute('EHF3Scene')~=nil
 		or (player:GetAttribute('EHLifeState') or 'Alive')~='Alive'
 end
 local function critical()if okL then local ok,c=pcall(Ledger.Critical,player);return ok and c==true end;return false end
@@ -171,7 +171,13 @@ end
 local function abort(ctx)if ctx and not ctx._finished then ctx._dead=true;finish(ctx);log('abort',ctx.id) end end
 
 ------------------------------------------------------------------ playing a beat
+local Pace=require(script.Parent.F3Pacing)
 local function play(def,variant,forced)
+	local token
+	if not forced then
+		token=Pace.Begin(R.floor,def.id)
+		if not token then return end
+	end
 	local ctx=makeCtx(def,variant,forced)
 	local run=R
 	run.running=ctx;run.lockUntil=os.clock()+Cfg.MaxBeatSeconds
@@ -182,6 +188,7 @@ local function play(def,variant,forced)
 		if (res or ctx.claimed) and not forced then run.done[def.id]=true;if def.filler then run.fillers+=1 end end -- a debug run never uses up a beat
 		local hold=(type(res)=='number' and res>0) and math.min(res,Cfg.MaxBeatSeconds) or 0
 		if hold>0 and ctx.alive() then ctx.wait(hold) end
+		Pace.Finish(token,res or ctx.claimed)
 		if run.running==ctx then run.running=nil end
 		finish(ctx)
 		if not (res or ctx.claimed) and def.filler then run.retryAt=os.clock()+Cfg.Hook.Retry end
@@ -211,10 +218,11 @@ local function newRun(floor,getFloor,act)
 		local def=beats[id];local rng=Random.new((R.seed+hash(id))%2147483647)
 		R.variant[id]=pickVariant(def,rng)
 		if not def.filler and not def.noSkip and def.run and rng:NextNumber()<(Cfg.SkipChance or 0) then R.skip[id]=true end
+		if Cfg.Never and Cfg.Never[id] then R.skip[id]=true end
 	end
 	-- the filler order for this run
 	local fo={};for _,id in Cfg.Fillers.Ids do if beats[id] and beats[id].filler then table.insert(fo,id) end end
-	for _,id in order do if beats[id].filler and not table.find(fo,id) then table.insert(fo,id) end end
+	-- (R78: only the ones named in Fillers.Ids. One taken off that list used to be added again here)
 	local fr=Random.new((R.seed+7)%2147483647);for i=#fo,2,-1 do local j=fr:NextInteger(1,i);fo[i],fo[j]=fo[j],fo[i] end
 	R.fillerOrder=fo
 	-- threads (Start)
@@ -325,9 +333,10 @@ function M.Start(getFloor,scope)
 			scanHooks(floor)
 			if R.running and busy(floor) then abort(R.running);R.running=nil end
 			if R.running and os.clock()>R.lockUntil then R.running=nil end
-			if busy(floor) then return end
+			Pace.Observe(floor)
+			if busy(floor) or not Pace.Ready(floor) then return end
 			stepBeats(floor)
-			stepClock(floor)
+			if not R.running and Pace.Ready(floor) then stepClock(floor) end
 		end)
 		if not ok and not M.warned then M.warned=true;warn('[ElevatorHorror] F3 anomalies: '..tostring(err)) end
 	end))

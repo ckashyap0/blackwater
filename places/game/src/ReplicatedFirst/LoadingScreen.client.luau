@@ -18,13 +18,30 @@ local template=script:WaitForChild('BlackwaterLoading')
 local gui=template:Clone()
 -- any trip out of here (back to the lobby, or being sent back because this isn't your descent)
 -- shows this card instead of Roblox's default teleport screen
+-- (Dec 27, Ryan: 'make it identical on both') ONE size rule, the same lines in the Lobby and the Game: a share of the real screen.
+-- For the first moments a screen can report a size of nothing: until the real size is known the card keeps the size of the one
+-- that came along with you (startScale). The words are always shown.
+local lastSize
+local function screenSize()
+ local cam=workspace.CurrentCamera;local v=cam and cam.ViewportSize
+ if v and v.X>=200 and v.Y>=120 then lastSize=v end
+ return lastSize
+end
+local function cardScale(v)return math.min(1.5*math.max(math.min(v.X/1280,v.Y/720),.75),v.X*.92/340) end -- (Dec 27, Ryan: 20% bigger; never wider than the screen)
 local function card()
  local c=template:Clone();c.Panel.Status.Text='Loading...'
- local w=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.X or 420
- local s=c.Panel:FindFirstChildOfClass('UIScale');if s then s.Scale=math.clamp(w/420,.7,1.25) end
+ local v=screenSize() or Vector2.new(1280,720)
+ local s=c.Panel:FindFirstChildOfClass('UIScale');if s then s.Scale=cardScale(v) end
  return c
 end
-pcall(function()TeleportService:SetTeleportGui(card())end)
+-- the card for the next trip always fits the screen as it is now
+task.spawn(function()
+ while not screenSize() do task.wait() end
+ while true do
+  local v=screenSize();pcall(function()TeleportService:SetTeleportGui(card())end)
+  while screenSize()==v do task.wait(1) end
+ end
+end)
 local back=gui:WaitForChild('Black')
 local panel=gui:WaitForChild('Panel')
 local scale=panel:FindFirstChildOfClass('UIScale') or Instance.new('UIScale',panel)
@@ -36,21 +53,59 @@ for _,o in panel:GetChildren() do if o:IsA('Frame') then lines[o]=o.BackgroundTr
 local backBase=back.BackgroundTransparency
 -- the dots grow without the word sliding sideways: pad with spaces to a fixed width
 local FRAMES={'Loading.  ','Loading.. ','Loading...'}
+-- same size as the card that came along, from the very first frame
+local arriving;pcall(function()arriving=TeleportService:GetArrivingTeleportGui()end)
+do
+ local v=screenSize();local p=arriving and arriving:FindFirstChild('Panel');local s=p and p:FindFirstChildOfClass('UIScale')
+ scale.Scale=v and cardScale(v) or s and s.Scale or 1.5
+end
 gui.Parent=player:WaitForChild('PlayerGui')
 pcall(function()ReplicatedFirst:RemoveDefaultLoadingScreen()end)
+-- the card the teleport carried over is identical; ours is now on top, so it can go
+task.delay(.1,function() if arriving then arriving:Destroy() end end)
 local t0=os.clock();local fadeAt
 local STEP=.45 -- seconds per frame of the dots
+-- Log only slow joins. Never record crew names, ticket data or user IDs.
+local nextSample=6
+local function stage()
+ local scripts=player:FindFirstChild("PlayerScripts")
+ local client=scripts and scripts:FindFirstChild("GameClient")
+ if not client then return "replication" end
+ local state=client:GetAttribute("BootstrapState")
+ if state~="Running" then return "client-"..tostring(state) end
+ if player:GetAttribute("EHSpawnError") then return "spawn-error" end
+ if player:GetAttribute("ProfileStatus")=="Loading" then return "profile" end
+ if player:GetAttribute("EHSessionAdmitted")==false then return "admission" end
+ local ch=player.Character
+ if not ch or not ch:FindFirstChild("HumanoidRootPart") then return "crew-or-character" end
+ local rt=workspace:FindFirstChild("Runtime")
+ local env=rt and rt:FindFirstChild("DescentEnvironment")
+ local lift=env and env:FindFirstChild("Elevator")
+ if not lift then return "environment" end
+ if lift:GetAttribute("Boarding") then
+  local yard=env:FindFirstChild("SurfaceYard")
+  if not yard then return "yard-replication" end
+  if not yard:GetAttribute("ArrivalCarAt") then return "crew-placement" end
+ end
+ return player:GetAttribute("EHWarmReady") and "reveal" or "assets"
+end
 local conn
 conn=RunService.RenderStepped:Connect(function()
+ if not fadeAt and os.clock()-t0>=nextSample then
+  warn(("[BWJoin] v%d %.1fs %s"):format(game.PlaceVersion,os.clock()-t0,stage()))
+  nextSample+=12
+ end
  local now=os.clock()
- -- small screens: shrink the panel to fit
- local w=gui.AbsoluteSize.X;scale.Scale=math.clamp(w/420,.7,1.25)
+ local size=screenSize();if size then scale.Scale=cardScale(size) end
  -- starts on 'Loading...', the same text the lobby's teleport card was showing
  status.Text=FRAMES[((math.floor((now-t0)/STEP)+2)%#FRAMES)+1]
- if not fadeAt and player:GetAttribute('EHArrivalReady')==true then fadeAt=now end
+ if not fadeAt and player:GetAttribute('EHArrivalReady')==true then
+  fadeAt=now
+  if nextSample>6 then print(("[BWJoin] v%d ready %.1fs"):format(game.PlaceVersion,now-t0)) end
+ end
  -- safety: never block the screen for ever if the arrival signal is lost
- -- (90 s: the crew's arrival window is 45 s, plus loading on slow devices)
- if not fadeAt and now-t0>90 then fadeAt=now end
+ -- (180 s, was 90: as long as the server lets you load, SessionService LOAD_GRACE)
+ if not fadeAt and now-t0>180 then fadeAt=now end
  if fadeAt then
   local u=math.clamp((now-fadeAt)/.45,0,1);u=u*u*(3-2*u)
   for o,base in words do o.TextTransparency=base+(1-base)*u end

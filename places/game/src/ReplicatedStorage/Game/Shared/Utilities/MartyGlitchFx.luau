@@ -21,6 +21,7 @@
 local RS=game:GetService('ReplicatedStorage')
 local Debris=game:GetService('Debris')
 local Fear=require(RS.Game.Shared.Utilities.MartyFear)
+local Noise=require(RS.Game.Shared.Utilities.MartyNoise)
 local Rig=require(RS.Game.Shared.Utilities.MartyRig)
 local Order=require(RS.Game.Shared.Config.MartyPeekPoses).Order
 
@@ -46,6 +47,17 @@ local function smokeEmitter(parent,props)
 	e.Parent=parent
 	return e
 end
+-- (R85, Ryan: 'the vfx are better but more realistic please') SMOKE THAT WAS ONCE REALLY SMOKE. Two flipbooks of our own: a small fluid simulation, lit
+-- from above through itself, 64 frames each. It rolls, tears and wears through by itself, so the emitter only has to place it. It takes the room's light
+-- (dark in the dark, grey under a lamp) and keeps upright, so the light stays on top of it. PUFF = a body of it, WISP = a thin torn strand
+local PUFF,WISP='rbxassetid://86998184973098','rbxassetid://93809714405154'
+local function cloud(parent,tex,props)
+	local p=table.clone(props)
+	p.Texture=tex;p.FlipbookLayout=Enum.ParticleFlipbookLayout.Grid8x8;p.FlipbookMode=Enum.ParticleFlipbookMode.OneShot
+	p.Color=p.Color or ColorSequence.new(Color3.fromRGB(46,45,46));p.LightInfluence=p.LightInfluence or .8
+	p.Rotation=p.Rotation or NumberRange.new(-24,24);p.RotSpeed=p.RotSpeed or NumberRange.new(-9,9)
+	return smokeEmitter(parent,p)
+end
 local function holder(cf,size)
 	local p=Instance.new('Part');p.Name='MartyPoof';p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false
 	p.Transparency=1;p.Size=size;p.CFrame=cf;p.Parent=workspace
@@ -61,8 +73,12 @@ function GFX.Puff(cf,scale)
 		Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(.35,.15),NumberSequenceKeypoint.new(1,1)}),
 		Lifetime=NumberRange.new(.22,.34),Speed=NumberRange.new(6,11),SpreadAngle=Vector2.new(180,180),
 		Rotation=NumberRange.new(0,360),RotSpeed=NumberRange.new(-90,90),Drag=9})
-	burst:Emit(18)
-	Debris:AddItem(p,.7)
+	burst:Emit(7)
+	cloud(p,PUFF,{Shape=Enum.ParticleEmitterShape.Box,ShapeStyle=Enum.ParticleEmitterShapeStyle.Volume,
+		Size=NumberSequence.new({NumberSequenceKeypoint.new(0,2.6*scale),NumberSequenceKeypoint.new(.3,4.6*scale),NumberSequenceKeypoint.new(1,6*scale)}),
+		Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.05),NumberSequenceKeypoint.new(.5,.3),NumberSequenceKeypoint.new(1,1)}),
+		Lifetime=NumberRange.new(.32,.5),Speed=NumberRange.new(4,8),SpreadAngle=Vector2.new(180,180),Drag=5}):Emit(6)
+	Debris:AddItem(p,1.3)
 	return p
 end
 -- the smoke welling up round his body as he sinks into the dark (short-lived puffs hugging him)
@@ -120,7 +136,7 @@ function GFX.new(rig,opts)
 	local self=setmetatable({rig=rig,opts=opts,t=0,done=false},GFX)
 	-- a running burst: nothing. He just runs (glitches only ever when he leaves)
 	if opts.keep then self.done=true;if opts.setAlpha then opts.setAlpha(1) end;return self end
-	self.len=math.clamp(opts.len or .42,.32,.5)
+	self.len=math.clamp((opts.len or .42)*.62,.2,.3)
 	self.pop=self.len*.72
 	self.pivot0=rig.model:GetPivot()
 	-- (the rig's pivot is at his feet: the smoke is centred on his body)
@@ -212,15 +228,16 @@ end
 -- opts: att, setAlpha(k 0..1), dip(fn), quiet, len, force (Edit mode tests), auto (runs itself), done(fn, with auto).
 -- No screen effects. Lights: ONE lamp on this screen, one dip a call (Glitch: never more than ~2.8 changes a second).
 local F4_INK=true
-local VANISH_LEN=.32
-local BLACK_BY=.05       -- s to flat black
-local PULL_FROM=.06      -- s the pull starts
+-- (R86, Ryan: 'the poof should be quicker, definitely quicker') all of it, and the smoke with it, in about half the time
+local VANISH_LEN=.19
+local BLACK_BY=.03       -- s to flat black
+local PULL_FROM=.03      -- s the pull starts
 local STRANDS=7
 local EYE_OUT=.13        -- studs the two points sit in front of his eyes
 local LUMP=.97           -- share of the pull where the body shuts (what is left is only the strands)
-local GATHER=.45
-local APPEAR_LEN=1.1
-local UNFOLD=.2            -- s for the black shape to come out of the point
+local GATHER=.26
+local APPEAR_LEN=.6
+local UNFOLD=.12            -- s for the black shape to come out of the point
 local DIP_LEVEL,DIP_HOLD,DIP_BACK=.3,.14,.3
 local HOLD_FRAMES={2,4}
 local TEAR={.05,.13}     -- studs sideways
@@ -308,6 +325,73 @@ local function pull(self,u)
 	end
 end
 
+-- (R84, Ryan: 'the poof can be improved ... research video effects for horror games') What was missing: the cloud had no shape and nothing came
+-- after it. An effect reads in three beats: a tell, the hit, and what is left. So now:
+--   the tell   he goes black, as before
+--   the hit    smoke in the SHAPE OF HIM, limb by limb, stays standing where he was while the body is dragged out of it into one point
+--   after      the shape leans in on the point, a low skirt of it runs out over the floor, and black ash comes down for a second or two
+-- Coming back is the same film the other way round. The smoke takes a little of the room's light, so it is in the room and not on the lens.
+local LIMBS={Head={1.15,3},UpperTorso={2,5},LowerTorso={1.7,4},LeftUpperArm={.85,2},RightUpperArm={.85,2},LeftLowerArm={.75,2},RightLowerArm={.75,2},
+	LeftHand={.6,1},RightHand={.6,1},LeftUpperLeg={1.05,3},RightUpperLeg={1.05,3},LeftLowerLeg={.85,3},RightLowerLeg={.85,3},LeftFoot={.7,2},RightFoot={.7,2}}
+local ASH='rbxasset://textures/particles/sparkles_main.dds'
+local function seq(...) local k={};for _,p in {...} do table.insert(k,NumberSequenceKeypoint.new(p[1],p[2],p[3] or 0)) end;return NumberSequence.new(k) end
+local function shape(W0,point,life,coming)
+	local p=holder(CFrame.new(point),Vector3.new(.2,.2,.2));p.Name='MartyShade'
+	for n,q in LIMBS do
+		local w=W0[n]
+		if w then
+			local a=Instance.new('Attachment');a.Parent=p;a.WorldPosition=w.Position
+			local to=point-w.Position
+			cloud(a,PUFF,{Color=ColorSequence.new(Color3.fromRGB(30,29,30)),
+				Size=coming and seq({0,q[1]*2.5,.25},{1,q[1]*1.6,.15}) or seq({0,q[1]*1.45,.15},{.35,q[1]*1.9,.25},{1,q[1]*2.3,.4}),
+				Transparency=coming and seq({0,1},{.5,.45,.1},{.85,.15},{1,1}) or seq({0,.02},{.45,.2,.1},{1,1}),
+				Lifetime=NumberRange.new(life*.75,life),Speed=NumberRange.new(.05,.5),SpreadAngle=Vector2.new(180,180),
+				Drag=1.4,
+				Acceleration=coming and Vector3.zero or to*2.6/math.max(life,.3)+Vector3.new(0,.6,0)}):Emit(math.max(1,q[2]-1))
+		end
+	end
+	Debris:AddItem(p,life+.3)
+	return p
+end
+-- what is left on the floor and in the air. feet = the lowest of him
+local function after(W0,point)
+	local low=math.huge;for _,n in {'LeftFoot','RightFoot'} do if W0[n] then low=math.min(low,W0[n].Position.Y) end end
+	if low==math.huge then low=point.Y-3.6 end
+	local p=holder(CFrame.new(point.X,low+.1,point.Z),Vector3.new(1.4,.2,1.4));p.Name='MartyShade'
+	cloud(p,PUFF,{Shape=Enum.ParticleEmitterShape.Cylinder,ShapeStyle=Enum.ParticleEmitterShapeStyle.Surface,
+		EmissionDirection=Enum.NormalId.Top,Size=seq({0,1},{.3,2.6,.4},{1,4.4,.6}),Squash=seq({0,-.45},{1,-.7}),
+		Transparency=seq({0,.25},{.4,.5,.1},{1,1}),Lifetime=NumberRange.new(.5,.8),Speed=NumberRange.new(3,6.5),SpreadAngle=Vector2.new(88,88),
+		Acceleration=Vector3.new(0,-1.4,0),Rotation=NumberRange.new(-8,8),RotSpeed=NumberRange.new(-5,5),Drag=3.6}):Emit(9)
+	-- a last strand or two that goes up from where he stood
+	local w=holder(CFrame.new(point),Vector3.new(1,2.4,1));w.Name='MartyShade'
+	cloud(w,WISP,{Shape=Enum.ParticleEmitterShape.Box,ShapeStyle=Enum.ParticleEmitterShapeStyle.Volume,Size=seq({0,2.6,.4},{1,5.2,.8}),Transparency=seq({0,1},{.12,.35,.1},{.7,.6},{1,1}),
+		Lifetime=NumberRange.new(.6,.95),Speed=NumberRange.new(1,2.4),SpreadAngle=Vector2.new(20,20),EmissionDirection=Enum.NormalId.Top,Drag=.6}):Emit(4)
+	Debris:AddItem(w,2.9)
+	local h=holder(CFrame.new(point),Vector3.new(1.8,4.6,1.4));h.Name='MartyShade'
+	smokeEmitter(h,{Texture=ASH,Color=ColorSequence.new(Color3.fromRGB(16,15,15)),LightInfluence=.6,Shape=Enum.ParticleEmitterShape.Box,ShapeStyle=Enum.ParticleEmitterShapeStyle.Volume,
+		Size=seq({0,.16,.09},{1,.05,.03}),Transparency=seq({0,.05},{.7,.25},{1,1}),Lifetime=NumberRange.new(.45,.9),Speed=NumberRange.new(1,4.4),SpreadAngle=Vector2.new(180,180),
+		Acceleration=Vector3.new(0,-2.3,0),Rotation=NumberRange.new(0,360),RotSpeed=NumberRange.new(-160,160),Drag=2.6}):Emit(26)
+	Debris:AddItem(p,2.2);Debris:AddItem(h,2.4)
+end
+-- the dark that comes off him while he is there: thin, from his shoulders, his hands and the back of his head, and it stays where he was a moment
+-- ago, so anything quick he does leaves a smear behind it
+function GFX.Bleed(bones)
+	for n,q in {UpperTorso={1.05,7},LeftLowerArm={.55,5},RightLowerArm={.55,5},LowerTorso={.9,4}} do
+		local b=bones[n]
+		if b and not b:FindFirstChild('Bleed') then
+			local e=cloud(b,WISP,{Color=ColorSequence.new(Color3.fromRGB(26,25,26)),
+				Size=seq({0,q[1]*1.3},{1,q[1]*2.8,.4}),Transparency=seq({0,1},{.18,.5,.08},{1,1}),Lifetime=NumberRange.new(.6,1.2),
+				Speed=NumberRange.new(.1,.6),SpreadAngle=Vector2.new(180,180),Acceleration=Vector3.new(0,.9,0),Drag=1.2,ZOffset=-.4})
+			e.Name='Bleed';e.Rate=q[2];e.Enabled=true
+		end
+	end
+end
+-- (R85) the slow one (Utilities.F3Gone.Sink): the shape of him in smoke, standing, then coming apart upwards. at = bone name -> CFrame
+function GFX.Shroud(at)
+	local mid=(at.UpperTorso or at.Head).Position
+	shape(at,mid+Vector3.new(0,.6,0),.42,true)
+	task.delay(.2,function()shape(at,mid+Vector3.new(0,1.6,0),.5,false);after(at,mid) end)
+end
 local Ink={};Ink.__index=Ink
 -- ink strands: thin black beams from his hands, feet and head into the one point
 local function strands(point,W0)
@@ -332,7 +416,7 @@ local function strands(point,W0)
 end
 function GFX.Vanish(rig,opts)
 	opts=opts or {}
-	local self=setmetatable({rig=rig,opts=opts,t=0,done=false,len=math.clamp(opts.len or VANISH_LEN,.25,.35)},Ink)
+	local self=setmetatable({rig=rig,opts=opts,t=0,done=false,len=math.clamp(opts.len or VANISH_LEN,.15,.24)},Ink)
 	self.setAlpha=opts.setAlpha or defaultAlpha(rig)
 	if coming[rig.model] then coming[rig.model]() end
 	capture(self,rig)
@@ -354,6 +438,7 @@ function Ink:Step(dt)
 	if self.done then return true end
 	if self.t==0 then
 		Fear.Cue('suck',{at=self.point,vol=self.opts.quiet and .4 or .9,speed=2.1,exact=true,near=6,far=70,life=.7,fadeAfter=.2,fadeTime=.1})
+		if not self.opts.quiet then Noise.Play('Gone',self.point,1.7) end -- (R84) air rushing in, and a dull thump
 	end
 	self.t+=dt
 	local t=self.t
@@ -369,7 +454,7 @@ function Ink:Step(dt)
 	local u=math.clamp((t-PULL_FROM)/(self.len-PULL_FROM),0,1)
 	if u>0 then
 		pull(self,u)
-		if not self.smoked then self.smoked=true;self.ink.smoke:Emit(16) end
+		if not self.smoked then self.smoked=true;self.ink.smoke:Emit(16);pcall(shape,self.W0,self.point,.34,false) end
 		for _,s in self.ink.list do
 			local v=math.clamp((u-.15-s.late)/(1-.15-s.late),0,1);v=v*v
 			s.a.WorldPosition=s.from:Lerp(self.point,v)
@@ -395,10 +480,13 @@ function Ink:Finish()
 	-- (his bones go back where they were, unseen: some callers use the same copy of him again)
 	for n,t in self.T0 do local b=self.rig.bones[n];if b and b.Parent then b.Transform=t end end
 	self.ink.part:Destroy()
+	pcall(after,self.W0,self.point)
 	if self.eyes then self.eyes.model:Destroy();self.eyes=nil end -- (this very frame)
 	if not self.opts.quiet then
 		pcall(Fear.Duck,.3,.1) -- (the room itself is missing for a moment)
 		Fear.Cue('whomp',{at=self.point,vol=1.1,speed=.62,exact=true,near=6,far=80,life=.9,fadeAfter=.25,fadeTime=.2})
+		-- (R84) the end of a scream, shut off with him
+		Fear.Cue('scream',{id='rbxassetid://9113988430',at=self.point,vol=.9,speed=.7,exact=true,near=7,far=80,startAt=.2,life=.5,fadeAfter=.2,fadeTime=.06})
 	end
 end
 
@@ -421,8 +509,12 @@ function GFX.Appear(rig,opts)
 	local was=rig.model:FindFirstChild('MartyShape');if was then was:Destroy() end
 	self.hl=shadowHl(rig.model);self.hl.Enabled=false
 	self.smoke=gather(self.point,self.gather)
+	pcall(shape,self.W0,self.point,self.gather+self.unfold+.25,true)
 	lampDip(self.point,.5,.25,.5,self.gather)
-	if not opts.quiet then Fear.Cue('suck',{at=self.point,vol=.3,speed=.8,exact=true,near=5,far=40,life=1.2,fadeAfter=.45,fadeTime=.3}) end
+	if not opts.quiet then
+		Fear.Cue('suck',{at=self.point,vol=.3,speed=.8,exact=true,near=5,far=40,life=1.2,fadeAfter=.45,fadeTime=.3})
+		task.delay(math.max(0,self.gather-.05),function() if not self.done then Noise.Play('Come',self.point,1.7) end end)
+	end
 	return autoRun(self,opts)
 end
 function Come:Step(dt)

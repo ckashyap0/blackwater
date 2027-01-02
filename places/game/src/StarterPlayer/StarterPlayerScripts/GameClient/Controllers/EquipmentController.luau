@@ -9,6 +9,7 @@ local Controller={};Controller.__index=Controller
 local HeldMotion=require(Shared.Utilities.HeldItemMotion)
 local Stride=require(Shared.Utilities.StrideState)
 local HeldView=require(Shared.Utilities.HeldView)
+local TorchHold=require(Shared.Utilities.F3TorchHold) -- (R81) Floor 3: somebody else has hold of your torch
 local ScreenFade=require(Shared.Utilities.ScreenFade)
 local Lock=require(Shared.Utilities.ControlLock)
 -- Cutscenes (the gate shot, waking up, the lift ride - anything that takes the controls): the light
@@ -101,7 +102,7 @@ function Controller:_Add(player)
  local part=Instance.new('Part');part.Name='LocalFlashlightBeam';part.Size=V(.1,.1,.1);part.Transparency=1;part.Anchored=true;part.CanQuery=false;part.CanTouch=false;part.CanCollide=false;part.Parent=workspace
  -- (Nov 21, Ryan) a tighter circle of light, as it was before (beam 30 -> 22 deg, spill 48 -> 34 deg)
  local light=Instance.new('SpotLight',part);light.Name='Flashlight';light.Angle=30;light.Range=64;light.Brightness=2.6;light.Face=Enum.NormalId.Front;light.Color=Color3.fromRGB(237,231,196);light.Shadows=false;light.Enabled=false
- -- (R51) other players' beams never cast shadows; LightingTiersController sets them on your own (SetFlashlight in _View)
+ -- LightingTiersController owns every beam's shadow: your own (SetFlashlight in _View) and teammates' (SetPeerFlashlight)
  -- a soft, wide spill around the hot spot, like a real reflector throws (no shadows, cheap)
  local spill=Instance.new('SpotLight',part);spill.Name='Spill';spill.Angle=48;spill.Range=16;spill.Brightness=.12;spill.Face=Enum.NormalId.Front;spill.Shadows=false;spill.Enabled=false
  -- a tight, paler hot spot in the middle of the beam, so the centre of the light always reads clearly
@@ -216,7 +217,7 @@ function Controller:_View(dt,camera,b)
   b.light.Enabled=false;b.bounce.Enabled=false;if self._viewFill then self._viewFill.Fill.Enabled=false end;return
  end
  -- Read one stable server result, not several independently replicated sprint/equip flags.
- local on=self._player:GetAttribute('EHFlashlightOn')==true
+ local on=self._player:GetAttribute('EHFlashlightOn')==true or TorchHold.On -- (running does not switch off a torch that somebody else is holding)
  self._draw=HeldMotion.StepSimple(self._lightMotion,on,dt)
  local aspect=camera.ViewportSize.X/math.max(1,camera.ViewportSize.Y)
  local width=math.clamp(aspect/1.6,.58,1)
@@ -262,8 +263,10 @@ function Controller:_View(dt,camera,b)
  local toolFrame=camera.CFrame*lag*CFrame.new(spread,-1.14-(1-draw)*1.5,-1.8)
   *CFrame.Angles(math.rad(-4-(1-draw)*12),math.rad(7),math.rad(-3))
  self._tool:PivotTo(HeldMotion.Compress(camera.CFrame.Position,toolFrame))
+ TorchHold.Frame=draw>.9 and toolFrame or nil
+ if not self._torchMake then self._torchMake=function()local m=self._tool:Clone();m:ScaleTo(m:GetScale()/HeldMotion.Near);return m end;TorchHold.Make=self._torchMake end
  spinOrbiters(self._tool,self._toolOrbit)
- self._tool.Parent=draw>.001 and camera or nil
+ self._tool.Parent=draw>.001 and not TorchHold.On and camera or nil
  self._tool:SetAttribute('DrawAmount',draw)
  local carried=self._player:GetAttribute('EHCarriedItem')
  -- a pick-up predicted on this screen (InteractionController) is shown straight away; the server's
@@ -449,6 +452,7 @@ function Controller:_View(dt,camera,b)
   self._bClose=math.clamp(self._bDist/8,0,1)
  end
  b.part.CFrame=CFrame.lookAt(point,point+dir)
+ if TorchHold.On then b.part.CFrame=b.part.CFrame:Lerp(TorchHold.Beam,TorchHold.K);k*=1-(1-TorchHold.Dim)*TorchHold.K end
  -- (no shadows while in or easing out of a duct: the crawling arms would cut the beam; off on the low tier too)
  local inDuct=vw>=.01;if b.inDuct~=inDuct then b.inDuct=inDuct;self._lighting:SetFlashlight(b.light,inDuct) end
  local lit=k>.01
@@ -632,6 +636,7 @@ function Controller:_PreloadClicks()
 end
 function Controller:_CanToggle()
  local p=self._player
+ if TorchHold.On then return false end -- (R87, Ryan: 'when he takes my flashlight the player cannot use it') it is in his hand, not yours
  if p:GetAttribute('EHFlashlightAllowed')~=true then return false end
  if p:GetAttribute('EHSprinting')==true then return false end
  if p:GetAttribute('EHLifeState')~='Alive' then return false end
@@ -699,6 +704,7 @@ function Controller:_Render(dt)
     b.ventW=(b.ventW or wT)+(wT-(b.ventW or wT))*(1-math.exp(-math.min(dt,.1)*(wT>.5 and 7 or 4.5)))
     if math.abs(b.ventW-wT)<.002 then b.ventW=wT end
     local vw=b.ventW*b.ventW*(3-2*b.ventW)
+    local inDuct=vw>=.01;if b.inDuct~=inDuct then b.inDuct=inDuct;self._lighting:SetPeerFlashlight(b.light,inDuct) end -- (Dec 24 e5) teammates' torches cast shadows too
     local beam=flat*math.cos(NEUTRAL_PITCH)+Vector3.new(0,math.sin(NEUTRAL_PITCH),0)
     local o,d=lensPos,beam
     if head and vw>0 then

@@ -208,7 +208,7 @@ function Reach:Step(dt)
   end
   local onFilm=near<=1.9 and nearUp>-1.5 and nearUp<2.5
   -- the flashlight
-  if c.lit and not s.blocked and not s.snuffing and near<=L.Snuff and nearUp>-4 and nearUp<=L.SnuffHeight then self:Snuff(p) end
+  if L.Snuffs and c.lit and not s.blocked and not s.snuffing and near<=L.Snuff and nearUp>-4 and nearUp<=L.SnuffHeight then self:Snuff(p) end
   if s.blocked then
    if near>=L.ClearDistance then s.clear+=dt else s.clear=0 end
    if s.clear>=L.ClearSeconds then s.blocked=false;s.clear=0;p:SetAttribute('EHLightBlocked',nil) end

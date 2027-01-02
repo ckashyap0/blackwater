@@ -81,7 +81,7 @@ function Service:IsReady(p)return not self._required or self._admitted[p]==true 
 -- friend through Roblox's own "Join" lands outside the crew's reserved server, and a run that
 -- has already ended cannot be re-entered. Instead of a hard kick they are sent back to the lobby,
 -- which tells them why. (Only if that teleport cannot even start are they disconnected.)
-local LOAD_GRACE=90
+local LOAD_GRACE=180 -- (Dec 27, was 90)
 local NOT_YOUR_DESCENT="This game is only for its crew. Join your friend's lift in the lobby to play together."
 function Service:_Reject(p,why)
 	warn("[ElevatorHorror] Returning "..p.Name.." to the lobby: "..tostring(why or "?")) -- (Nov 16) every send-back is logged
@@ -125,12 +125,28 @@ function Service:_Join(p)
 		assert(type(d)=="table" and V.IsIdentifier(d.sessionId,64),"MissingTicket")
 		assert(self._server.ownerId==0 and self._server.privateId~="","ReservedServerRequired")
 		if self._ticket then assert(self._ticket.id==d.sessionId,"WrongSession")end
-		local claimed=assert(self._directory:Claim(d.sessionId,p.UserId,self._server.privateId,self._server.jobId))
-		return claimed
+		-- (Dec 27, Ryan: 'it kicks me') one failed call to Roblox's session store used to send you straight back: try again first
+		local why
+		for try=1,4 do
+			local reached,claimed,code=pcall(function()return self._directory:Claim(d.sessionId,p.UserId,self._server.privateId,self._server.jobId)end)
+			if reached and claimed then return claimed end
+			why=reached and code or claimed
+			if reached then
+				-- an earlier try can have gone through although its answer was lost
+				local now=try>1 and self._directory:Get(d.sessionId);local m=now and now.members[tostring(p.UserId)]
+				if m and now.ownerJob==self._server.jobId and m.state=="Joining" then return now end
+				break
+			end
+			if try<4 then task.wait(try*.5) end
+		end
+		error(tostring(why),0)
 	end)
 	if not self._active or not ok or p.Parent~=self._players then self:_Reject(p,not ok and tostring(ticket) or "inactive");return end
 	if self._ticket and self._ticket.id~=ticket.id then self:_Reject(p);return end
 	self._ticket=ticket;self._removed[p.UserId]=nil
+	-- (Dec 27) the ticket is made while the lobby counts down, so a slow start of this server had used up most of the crew's time
+	-- before anyone was here: they always get 25 s from the first arrival
+	self._arriveBy=self._arriveBy or math.max(ticket.arrivalDeadline,self._clock()+25)
 	local run=self._runs:GetSnapshot();local participant=run and run.participants[tostring(p.UserId)]
 	if run and (finished[run.phase] or not participant or participant.connectionState=="Abandoned" or Policy.ConnectionExpired(participant,self._clock())) then self:_Reject(p);return end
 	local spawn=self._environment.Spawn;local frame=spawn and Slots.Frame(spawn.CFrame,p.UserId,ticket.roster)
@@ -157,7 +173,7 @@ function Service:_Join(p)
 	-- its own apron spot. Handing it a spot inside the lift as well made it spawn in the cabin and
 	-- get moved out again (clipping through the lift walls/floor at the very start).
 	if not run and game.ReplicatedStorage.Game:GetAttribute("SurfacePending")==true then frame=nil end
-	local deadline=participant and participant.reconnectDeadline or ticket.members[tostring(p.UserId)].deadline
+	local deadline=participant and participant.reconnectDeadline -- (Dec 27) before the run starts only LOAD_GRACE counts
 	self._joining[p]={deadline=math.min(self._clock()+LOAD_GRACE,deadline or math.huge),life=life,advanced=advanced,frame=frame,
 		floor=run and run.currentFloorInstanceId,completed=run and #run.completedFloorNumbers or 0,
 		stamina=not advanced and previous and previous.stamina or nil}
@@ -195,13 +211,17 @@ function Service:_StartRun()
 	if self._runs:GetSnapshot() or not self._ticket then return end
 	local present={};local count=0
 	for _,id in self._ticket.roster do local p=self._players:GetPlayerByUserId(id);if p and self._admitted[p] then present[id]=true;count+=1 end end
-	if count==0 and self._clock()>=self._ticket.arrivalDeadline then
+	local arriveBy=self._arriveBy or self._ticket.arrivalDeadline
+	-- (Dec 27, Ryan: 'then in game place it kicks me') never while somebody is still loading in: this closed the trip 45 s after the
+	-- lobby made it, however close they were. Each of them has their own LOAD_GRACE.
+	if count==0 and next(self._joining)~=nil then return end
+	if count==0 and self._clock()>=arriveBy then
 		pcall(function()self._directory:End(self._ticket.id)end)
 		for _,p in self._players:GetPlayers() do self:_Reject(p)end
 		return
 	end
-	if count==0 or (count<#self._ticket.roster and self._clock()<self._ticket.arrivalDeadline) then return end
-	local result=self._runs:CreateSessionRun(self._ticket.id,self._ticket.roster,present,self._ticket.arrivalDeadline+120)
+	if count==0 or (count<#self._ticket.roster and self._clock()<arriveBy) then return end
+	local result=self._runs:CreateSessionRun(self._ticket.id,self._ticket.roster,present,arriveBy+120)
 	if not result.ok then return end
 	for _,action in {"Queue","BeginIntro"} do self._runs:Dispatch({token=self._runs:GetToken(),action=action,payload={}})end
 	self._introUntil=self._mono()+3

@@ -5,7 +5,7 @@ Shared by both owners' agents. Paths under `C:\Users\chinm\` (Downloads/BlackWat
 ## Project
 - Roblox co-op horror game for 1 to 4 players, audience 13+. New hires ride an elevator into a failing water treatment works.
 - Two places: Lobby "BlackWater" (97536935253958) and "Game" (96605018559143). Studio runs in Team Create, so a collaborator may be live.
-- Flow: Lobby, surface yard, intro lift ride, then floors 5 down to 1. Floor 3 (Filtration) was built in R41. Floors 2 and 1 are placeholders.
+- Flow: Lobby, surface yard, intro lift ride, then floors 5 down to 1. Floor 3 (Filtration) was built in R41. Floor 2 (the Clearwell) was built in R101. Floor 1 is not in the Game place.
 - Authoring lives in `Workspace.BlackwaterAuthoring`: SurfaceYard, Elevator, ShaftLink, Level5 to Level1.
 - Read `Project/Working Rules.md` and `Gotchas.md` in the vault for depth. This file wins on conflicts.
 
@@ -93,9 +93,10 @@ Paths are the same in both places unless marked.
 - R37 z-fight pass: 974 block parts nudged up to 0.048 studs (attribute `R37ZFixFrom` = original CFrame). Floor 4: 297 meshes Precise->Automatic (`R37WasPrecise`), 1866 small parts no shadow (`R37NoShadow`).
 
 ### Floor 3: the Chemical Plant (R45, Dec 9-10)
+- **(R66, Dec 25, Ryan) read `tasks/Ryan_Dec25_floor3_terrifying.md` first.** It replaces what is below on: objectives (six steady lines), gauges and timed steps (gone), lamps and films over jobs (off), torches (never go out), filter order (any), and when Marty hunts (from the lab on; `Utilities.F3Scenes`, `Utilities.FearPulse`).
 - One Floor 3: the friend's Dec 5 "Chemical Plant" (`Level3` model, `Floors.Level3Floor`, `Config.Level3`, `Controllers.FiltrationController`, roof Marty `Floors.MartyF3` + `Utilities.MartyF3Client`, `Floors.HideSpots`) with R44's best parts merged in. The A/B switch (`/floor transfer 3a|3b`, `Floor3Variant`, `Level3R44*`) is retired; its scripts and template sit in `ServerStorage.BackupR45`.
 - Stages `Arrival, Dosing, Vent, Samples, Beds, Filter4, Power, Bypass, Lift` (R45c moved Vent up beside the dosing room). Tanks and Pumps are scenery.
-- **Marty rule (Chinmay, 2026-12-21; replaces Ryan's Dec 14 "no seeing or talking to Marty on Floor 3 outside a chase"):** Outside a chase, Marty may be seen and heard on Floor 3 as the crew's shift supervisor: he gives real work and advice that turns out to be true. What unsettles is what he knows, never a jump scare. He is never in two places at once. In Studio since Game v1761 (22 Dec), not published.
+- **Marty rule (Chinmay, 2026-12-21; replaces Ryan's Dec 14 "no seeing or talking to Marty on Floor 3 outside a chase"):** Outside a chase, Marty may be seen and heard on Floor 3 as the crew's shift supervisor: he gives real work and advice that turns out to be true. What unsettles is what he knows, never a jump scare. He is never in two places at once. **Exception, Chinmay on 2026-12-25 ("Yes, keep his start"):** the Floor 3 start is Ryan's old shift scene (`F3OldShift`, `Config.Level3.Arrival.Marty=false`); nobody stands on the landing to talk to. In Studio since Game v1761 (22 Dec), not published. (2026-12-25, evening: Chinmay said yes to jump scares on Floor 3 too, as Ryan asked, but few of them, so Marty stays unsettling. Budget and rules: `tasks/research/R67_games_and_fear.md`.)
 - Arrival: Marty (normal man, last time) at `Level3.MartyMarkers.Marty` (Ref `MartyArrival`, TalkSets `L3A`). `L3TalkBarrier` blocks the landing until his talk reaches line `Config.Level3.Arrival.OpenAtLine`; he leaves once unseen and nobody is within 25 studs.
 - Black water (`Floors.BlackWaterReach`, client `Controllers.BlackWaterController`): runs to light. Dosing: `Reach1` covers the drum valve, the work lamp (`BW3DosingLamp`, lure `DosingLure2`) draws it off. Power: the two Hall reaches wake in the blackout.
 - (R45b) Filter 4: `Reach4` (Zone `Filter4`) floods over the wheel when the stage starts; the `SUMP LAMP` switch on the tank wall (`BW3SumpLamp`, lure `SumpLure`) draws it back to the drain. The bypass key stays on its hook until Bypass (`RegisterItem` takes `opts.canUse`). HIDE shows only from Filter 4 to Lift (`HideSpots` asks `floor:HideAllowed()`). No Floor 3 job starts during a camera cut. Crank/Lever/Pump holds are 2/1.5/2 s.
@@ -111,6 +112,13 @@ Paths are the same in both places unless marked.
 - Props: arrival room (`06_Props.Entry`) and lab (`06_Props.LabFill`) use the R45 Blender kits (vault `Art Pipeline/scripts/bw3_entry.py`, `bw3_lab.py`; one shared atlas; templates in `ServerStorage.R45_Kits`; replaced models in `ServerStorage.BackupR45.EntryProps` / `LabProps`). Kit FBX imports arrive at 100x scale and each MeshPart's local Y is up and local -Z is the front.
 - Debug: `ElevatorDebug` `L3:Do=<id>`, `L3:Stage=<name>`, `L3:Open`, `L3:Payoff`, `L3:State`. Dev checks `Development.Level3Checks`.
 - The section below is the R41 build record; its stage list and Marty notes are history.
+
+### Floor 2: the Clearwell (R101, Dec 29, Ryan)
+- Read `tasks/Ryan_Dec29_R101_floor2.md` first. Built from zero: `Level2` (offset -450), `Floors.Level2Floor`, `Floors.MartyF2`, `Utilities.MartyF2Client`, `Controllers.ClearwellController`, `Config.Level2`, checks `Development.Level2Checks`. It replaces every older Floor 2 note, `tasks/Floor2_build_sheet.md` included.
+- The model is made by `ServerStorage.ArtTools.Floor2Builder` (git `art/r101`): change the builder, build `Level2_New`, then swap. Kit in `ServerStorage.BackupR101.ClearwellKit`.
+- (R102) Water, flood, drowning, flood door: `tasks/Ryan_Dec29_R102_water_flood_drown.md`. The water is terrain water drawn by `Utilities.ClearwellWater` on each client; server and client share its heights.
+- (R104) He hunts now: up out of three pools, then a chase you must sprint from. Set pieces, new stages (Cracks, Breakers, Samples) and the arches: `tasks/Ryan_Dec29_R104_floor2_hunts.md`. This replaces the walker in the reflection.
+- (R105) His crawl is `Utilities.SpiderGait` (planted hands and feet), scares without him are `Utilities.F2Dread`, new stage Intake: `tasks/Ryan_Dec30_R105_floor2_crawl_and_dread.md`.
 
 ### Set pieces (R43, shared by every floor)
 - Job modes on `InteractionService` defs (`mode`): `Hold` (default), `Crank` (circle the mouse, stick or finger; `work` = turns), `Lever` (pull down), `Pump` (tap in a beat; `decay` drains it, `sustain` never completes, so a floor can read it as a level), `Sync` (needs `syncGroup`; the crew completes together). The server caps effort at `maxRate`, and `rate(player)` = 0 stalls a job. Progress goes on the target as `EHWorkProgress`. Floors read and set it with `context.GetInteractionProgress` / `SetInteractionProgress`. A target with `SpinRef` / `LeverRef` (a Ref name) moves that part with progress.

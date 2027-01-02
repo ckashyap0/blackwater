@@ -231,6 +231,12 @@ function Controller:_Audio(dt)
 		setVolume(self:_Sound('arrivalHum'), 0)
 	end
 	local g = self._ambDb <= -59 and 0 or db(self._ambDb)
+	-- (Dec 27) the quiet before a scare (MartyFear.Duck): down fast, back slowly
+	local duckUntil = game:GetService('SoundService'):GetAttribute('FearDuckUntil')
+	local duckTo = type(duckUntil) == 'number' and os.clock() < duckUntil and (game:GetService('SoundService'):GetAttribute('FearDuckLevel') or .12) or 1
+	self._fearDuck = self._fearDuck or 1
+	self._fearDuck += (duckTo - self._fearDuck) * (1 - math.exp(-dt * (duckTo < self._fearDuck and 14 or 1.2)))
+	g *= self._fearDuck
 	setVolume(self:_Sound('drone'), SOUNDS.drone[2] * g)
 	setVolume(self:_Sound('hum'), SOUNDS.hum[2] * g)
 end
@@ -1038,7 +1044,7 @@ function Controller:_SpawnCover(dt)
 		local ready = false
 		if root and cabin then
 			if cabin:GetAttribute('Boarding') == true then
-				ready = not inCabin(root) -- placed out on the apron
+				ready = ch:GetAttribute("EHYardPlaced")==true or not inCabin(root) -- server placement can precede the local position update
 			elseif context and context ~= 'Lobby' then
 				ready = true
 			end -- a run already under way
@@ -1058,18 +1064,34 @@ function Controller:_SpawnCover(dt)
 		-- (a run already under way is only trusted after a few settled seconds: at the start of a run the
 		-- character and context can arrive a moment before the cabin's Boarding flag, which would skip
 		-- the arrival drive and wake-up)
-		local need = (cabin and cabin:GetAttribute('Boarding') == true) and 0.1 or 3
+		local boarding=cabin and cabin:GetAttribute("Boarding")==true
+        local activeFloor=false
+        if env and not boarding and ready then
+            for _,floor in env:GetChildren() do
+                if floor.Name:match("^Level%d$") and floor:GetAttribute("TaskActive")==true then activeFloor=true;break end
+            end
+        end
+        local need = boarding and 0.1 or (activeFloor and .35 or 3)
 		if c.stable >= need or (c.rootSince and os.clock() - c.rootSince > 15) or os.clock() - c.start > 90 then
 			c.readyAt = c.readyAt or os.clock()
 		end
-		-- (Dec 22, Ryan: 'when I join the models still load') the loading screen stays up until the place you start in has
-		-- loaded (AssetWarmupController), 10 s longer at most: the opening lines are skipped for anyone later than that
-		if c.readyAt and (self._player:GetAttribute('EHWarmReady') == true or os.clock() - c.readyAt > 10) then
-			c.revealAt = os.clock()
+		-- The opening lines run over black. Start them once the car and timeline are replicated,
+        -- so yard downloads run alongside the dialogue. Keep the cover for a mid-run rejoin.
+        local introReady=false
+        if cabin and cabin:GetAttribute('Boarding') and cabin:GetAttribute('ArrivalCar') and not self._woke then
+            local yard=env:FindFirstChild('SurfaceYard')
+            if yard and type(yard:GetAttribute('ArrivalCarAt'))=='number' then
+                local car=yard:FindFirstChild('ArrivalCar',true)
+                introReady=car and car:IsA('Model') and car.PrimaryPart~=nil and yard:FindFirstChild('YardSpawns')~=nil
+            end
+        end
+        -- (Dec 27) the lines do not wait for your avatar either: it is hidden until the drive is over
+        if introReady or (c.readyAt and (self._player:GetAttribute('EHWarmReady') == true or (activeFloor and os.clock()-c.readyAt>2) or os.clock() - c.readyAt > 10)) then
+            c.revealAt = os.clock()
 			-- the loading screen (ReplicatedFirst) fades its words out over the black now
 			self._player:SetAttribute('EHArrivalReady', true)
 			-- first time on the surface: you wake up instead of the screen simply fading in
-			if ready and cabin and cabin:GetAttribute('Boarding') == true and not self._woke then
+			if (ready or introReady) and cabin and cabin:GetAttribute('Boarding') == true and not self._woke then
 				self._woke = true
 				-- the black screen after joining lasts exactly JOIN_BLACK seconds before the eyes start to
 				-- open (if your character is ready sooner, the rest of that second is held black here)

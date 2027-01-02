@@ -27,7 +27,8 @@ local function cinematicAlpha():number
 	-- (also hidden for the whole control lock: the HUD only comes back with control, after the
 	-- camera is home - see ControlLock)
 	local away=(player~=nil and player:GetAttribute('EHCinematic')==true) or (Lock :: any).active==true
-	if away then cine=math.max(0,cine-dt/FADE_OUT) else cine=math.min(1,cine+dt/FADE_IN) end
+	-- (R74) a face right up against yours: gone at once, back with the same glide
+	if player~=nil and player:GetAttribute('EHFaceClose')==true then cine=0 elseif away then cine=math.max(0,cine-dt/FADE_OUT) else cine=math.min(1,cine+dt/FADE_IN) end
 	return cine*cine*(3-2*cine)
 end
 -- 0 (hidden) .. 1 (fully shown), eased at both ends

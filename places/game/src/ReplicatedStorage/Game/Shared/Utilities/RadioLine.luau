@@ -50,6 +50,8 @@ function M.Start()
 	local lamp, meter = box:WaitForChild('Lamp'), box:WaitForChild('Meter')
 	local portrait = box:WaitForChild('Portrait')
 	local face, noVideo = portrait:WaitForChild('Face'), portrait:WaitForChild('NoVideo')
+	local radioIcon = portrait:FindFirstChild('Radio')
+	if radioIcon then task.spawn(function() pcall(function() game:GetService('ContentProvider'):PreloadAsync({radioIcon}) end) end) end
 	local bars = {}
 	for _, b in meter:GetChildren() do if b:IsA('Frame') then table.insert(bars, b) end end
 	table.sort(bars, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
@@ -82,6 +84,9 @@ function M.Start()
 			local crew = kind == 'Crew' and id > 0
 			face.Visible = crew; noVideo.Visible = not crew
 			if crew then headshot(id, face) end
+			-- (R88) the voice on the wall has a picture too: the radio itself
+			local radio = portrait:FindFirstChild('Radio')
+			if radio then radio.Visible = not crew; noVideo.Visible = false; portrait.Visible = true end
 			gui.Enabled = true
 			task.spawn(Fit.Fit, box, line, text, baseH, baseTS, -line.Size.Y.Offset) -- (the line fills the box under the header rows)
 			local sq = sound(Config.Sounds.squelch, .22 * M.Volume, kind == 'Old' and .8 or 1)
@@ -89,6 +94,10 @@ function M.Start()
 			static.PlaybackSpeed = kind == 'Old' and .85 or 1
 			static.Volume = 0; static:Play()
 		end
+		-- the picture sits just left of the words, however long they are
+		local s = math.max(.2, (box.AbsoluteSize.X - line.AbsoluteSize.X) / math.max(1, -line.Size.X.Offset)) -- (the UIScale over it)
+		local left = line.Position.X.Offset + (line.AbsoluteSize.X - line.TextBounds.X) / s / 2 - 72
+		portrait.Position = UDim2.fromOffset(math.max(6, left), portrait.Position.Y.Offset)
 		local n = utf8.len(line.ContentText) or #text
 		local typing = n / M.CharsPerSecond
 		local k = math.clamp((t - M.Lead) / typing, 0, 1)

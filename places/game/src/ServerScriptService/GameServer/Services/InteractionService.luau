@@ -5,6 +5,7 @@ local Tags = game:GetService('CollectionService')
 local Shared = game.ReplicatedStorage.Game.Shared
 local Scope = require(Shared.Utilities.CleanupScope)
 local V = require(Shared.Utilities.Validation)
+local Aim = require(Shared.Utilities.InteractAim) -- (Dec 24 f) the same look and reach rule the prompt uses
 local Service = {}
 Service.__index = Service
 -- Every hold in the game takes this much longer than the time its interaction asks for, so
@@ -179,9 +180,9 @@ function Service:Unregister(id)
 	self._defs[id] = nil
 	Tags:RemoveTag(d.target, 'EHInteractable')
 	d.target:SetAttribute('EHInteractionEnabled', false)
+	d.target:SetAttribute('EHUsable', nil)
 end
-local RANGE_SLACK = 1.5
-function Service:_Validate(player, d, epoch)
+function Service:_Validate(player, d, epoch, holding)
 	if not self._active or player.Parent ~= self._players then
 		return false, 'Unavailable'
 	end
@@ -219,44 +220,19 @@ function Service:_Validate(player, d, epoch)
 	end
 	-- (a little slack over the range the client shows the prompt at: the server sees your body a moment
 	-- late, so a press made right at the edge must not come back as "Move closer")
-	if (root.Position - d.target.Position).Magnitude > d.maximumDistance + RANGE_SLACK then
-		return false, 'OutOfRange'
+	if not Aim.ServerReach(d.target, root.Position, d.maximumDistance) then
+		-- (third answer: only a step too far)
+		return false, 'OutOfRange', Aim.ServerReach(d.target, root.Position, d.maximumDistance + 2.5)
 	end
 	if d.requiresLineOfSight then
 		local origin = (c:FindFirstChild('Head') or root).Position
-		local params = RaycastParams.new()
-		params.FilterType = Enum.RaycastFilterType.Exclude
 		local ignore = { c }
 		for _, v in Tags:GetTagged('EHInvisibleCollider') do
 			table.insert(ignore, v)
 		end
-		params.FilterDescendantsInstances = ignore
-		-- only solid things block the view (thin decor - papers lying on top of each other, stains, labels,
-		-- clutter on a desk - never does), and whatever the target is resting on or tucked against right
-		-- beside it doesn't count either: that is what made papers say "Something's in the way."
-		params.RespectCanCollide = true
-		local toTarget = d.target.Position - origin
-		local hit = workspace:Raycast(origin, toTarget, params)
-		-- (Dec 12, Ryan: 'the tasks do NOT work at all') nothing you cannot see blocks a job, same rule as the client's
-		-- aim: fully invisible solid parts (the NoStand table blockers over every bench, invisible colliders) are looked
-		-- straight through. CanQuery=false is ignored by Roblox on a CanCollide part, so those used to say 'Occluded'.
-		for _ = 1, 6 do
-			local i = hit and hit.Instance
-			if not (i and i ~= d.target and not i:IsDescendantOf(d.target) and i.Transparency >= 0.95) then
-				break
-			end
-			table.insert(ignore, i)
-			params.FilterDescendantsInstances = ignore
-			hit = workspace:Raycast(origin, toTarget, params)
-		end
-		if
-			hit
-			and hit.Instance ~= d.target
-			and not hit.Instance:IsDescendantOf(d.target)
-			and not (d.lineOfSightModel and hit.Instance:IsDescendantOf(d.lineOfSightModel))
-			and hit.Distance
-				< toTarget.Magnitude - math.max(0.6, math.max(d.target.Size.X, d.target.Size.Y, d.target.Size.Z) * 0.5)
-		then
+		-- (Dec 24 f) the handle, the middle or the nearest side in plain sight; nothing you cannot see blocks a job (Dec 12);
+		-- a teammate walking past never breaks a hold that is under way
+		if not Aim.CanSee(d.target, origin, { ignore = ignore, model = d.lineOfSightModel, through = holding }) then
 			return false, 'Occluded'
 		end
 	end
@@ -354,7 +330,7 @@ function Service:Continue(player, id, epoch, work)
 		-- full but missed its completion (the check failed at that moment) completes on the next good report
 		local full = not d.sustain and d.progress >= d.work - 1e-6
 		if add > 0 or full then
-			local ok, phase = self:_Validate(player, d, h.epoch)
+			local ok, phase = self:_Validate(player, d, h.epoch, true)
 			if not ok or phase ~= h.phase then
 				return true, 'Continued'
 			end
@@ -383,7 +359,7 @@ function Service:Cancel(player, reason, id, epoch)
 	local d = self._defs[h.id]
 	if reason == 'Released' and d and not d.work and not h.ready then
 		if self._clock() - h.started >= d.holdDuration - RELEASE_GRACE then
-			local ok, phase = self:_Validate(player, d, h.epoch)
+			local ok, phase = self:_Validate(player, d, h.epoch, true)
 			if ok and phase == h.phase then
 				if d.mode ~= 'Sync' then
 					self:_Complete(player, h, d)
@@ -433,13 +409,55 @@ function Service:_TrySync(group)
 	end
 	return true
 end
+-- (Dec 24 f) EHUsable = false on a target whose own check refuses every living player right now, so no screen offers a job
+-- that cannot be done. It only hides a prompt: whether a press counts is still decided in Begin. Floor 3 is left as it is.
+local USABLE_EVERY = 0.1
+function Service:_PublishUsable(now)
+	if now - (self._usableAt or -math.huge) < USABLE_EVERY then
+		return
+	end
+	self._usableAt = now
+	local crew = {}
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute('EHLifeState') == 'Alive' then
+			table.insert(crew, p)
+		end
+	end
+	for id, d in self._defs do
+		if d.canUse and d.enabled and #crew > 0 and string.sub(id, 1, 3) ~= 'BW3' then
+			local usable = false
+			for _, p in crew do
+				local called, ok = pcall(d.canUse, p)
+				if not called or ok then
+					usable = true
+					break
+				end
+			end
+			local want = if usable then nil else false
+			if d.target:GetAttribute('EHUsable') ~= want then
+				d.target:SetAttribute('EHUsable', want)
+			end
+		end
+	end
+end
+local HOLD_GRACE = 0.3
 function Service:_Step()
 	local now = self._clock()
+	self:_PublishUsable(now)
 	for player, h in self._holds do
 		local d = self._defs[h.id]
-		local ok, phase = false, 'Removed'
+		local ok, phase, near = false, 'Removed', nil
 		if d then
-			ok, phase = self:_Validate(player, d, h.epoch)
+			ok, phase, near = self:_Validate(player, d, h.epoch, true)
+		end
+		-- (Dec 24 f) a step too far or a corner in the way for a moment does not end the hold (nothing completes meanwhile)
+		if d and not ok and (phase == 'OutOfRange' and near or phase == 'Occluded') then
+			h.badSince = h.badSince or now
+			if now - h.badSince < HOLD_GRACE and now <= h.expires then
+				continue
+			end
+		else
+			h.badSince = nil
 		end
 		if not ok or phase ~= h.phase or now > h.expires then
 			self:Cancel(player, not ok and phase or 'Interrupted')

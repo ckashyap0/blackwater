@@ -77,7 +77,7 @@ function Controller:_Pose(player,dt)
  -- and the whole pose, so don't fight it
  local lying=player:GetAttribute('EHInVent')~=nil or (player==self._player and Crawl.state=='Vent')
  if player==self._player and not lying then
-  local target=s.base-DROP*a
+  local target=s.base-DROP*a+(h:GetAttribute('EHFloat') or 0) -- (R103) lifted off the floor by deep water (Utilities.SwimPose)
   if math.abs(h.HipHeight-target)>1e-3 then h.HipHeight=target end
  end
  if a<.001 then return end

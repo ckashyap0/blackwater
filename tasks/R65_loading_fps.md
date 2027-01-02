@@ -146,3 +146,24 @@ Next (point 1 is closed, see below): 1. Floor 5, 13 parts (`Term4_Keys` 8, `Wall
 
   Draft on branch `claude/r65-loading` (`WarmHolders.luau`, based on the live version: git main's copy is OLDER, do not push that one). Goes in with the start draft after Ryan's agent's finish note, then one `Build()`. Megabytes not measured. Not known: whether Roblox still fetches a hidden part's mesh by itself once the floor stands there.
 - **Doubled textures, Floor 5:** `tex_swap.py list Level5` (the tool takes a floor now and leaves hidden old models out). 33 parts, all pictures equal to the pixel at 64 x 64: the floor holds 28 copies, 25 after the swap. Sets worn as materials stay. Five old sets leave this floor; they leave the game's download only when Floor 4 and the others are swapped too. Waits for the lead's go: `swap Level5`, look at the 33 parts in Play, save.
+
+## 25 December, 11:25 AM: doubled textures on Floor 5, NOT swapped (nothing changed or saved)
+- The list above said 33 parts. 22 of them are invisible too, without the marks the tool looks for. Only 11 are visible (`JanitorDoor` metal, wheels, a lever, gauges, ledger shelf). Swapping them saves this floor one texture set (`85535196465164` and `77290745841358` become one; the ledger shelf's set has no twin among visible parts). Not worth a round of two playtests and a save; advice to the lead: drop it, or take it along when Floors 5 and 4 get other art work. The same holds for the yard-style count of Floor 4: nearly all of its copies sit on hidden parts (0 visible parts wear a "goes" set of groups 4.1, 10.1, 20.1).
+- `tex_swap.py list` therefore counts too many on Floors 5 and 4. Count visible parts first.
+- One playtest ran for pictures; they came out black because the skip to Floor 5 (`go_floor5.luau`) ran while the opening drive still played on screen. Wait for the end of the drive before skipping. For the same reason `graphics_auto.py` failed there; graphics mode was put back to Automatic in a second playtest and read back.
+- `WarmHolders` draft knows a fourth mark (`place2OldT`): Floor 5 now 136 meshes less instead of 131. Some hidden models carry no mark at all (ladders, gate release box, old emergency lights): still loaded, left out on purpose because a script might show them.
+
+## Measured again, 25 December, 3:57 to 4:12 PM (lead, live place after v2043, one playtest, no bake, light tier 1, graphics Automatic, nothing saved)
+Same spots and tools as in the night. Each spot twice for 5 seconds. This PC in Studio, NOT a phone and not the published game.
+
+| Area | Worst spot in the night | fps then | fps now | draw calls then | now |
+|---|---|---|---|---|---|
+| Drive | rows of lamps, end of the drive | 31 to 45 | 39 (4 seconds), then 46 to 57 | 2,840 to 4,135 | 609 to 906 |
+| Yard | lift landing | 41 | 57 | 1,825 | 465 |
+| Floor 5 | hose link | 50 | 60 | 2,320 | 172 |
+| Floor 4 | core, hall B | 38 | 57 to 59, 52 to 58 | 1,090 / 1,530 | 157 to 162 / 173 to 197 |
+| Floor 3 | landing | 49 | 60 | 884 | 149 |
+
+- All eight Floor 3 spots: 60 fps, with Ryan's agent's new models in. Yard, other spots: 55 to 60.
+- **What is left:** the end of the drive (3.3 M triangles seen, up to 4.8 M in the shadows) and Floor 4's stutter (1 % of the frames take 29 to 49 ms, as in the night, cause not found). One reading each at Floor 5's gate (43) and landing (55) was lower, the repeat gave 60.
+- Loading: Floor 3 got 132 of 192 texture sets ready in its 10 seconds, the rest came later or is not built on Roblox's side yet (list: note for Ryan's agent, 25 December, 4:30 PM).

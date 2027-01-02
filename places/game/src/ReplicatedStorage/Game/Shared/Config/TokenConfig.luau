@@ -16,15 +16,19 @@ local Freeze=require(script.Parent.Parent.Utilities.TableUtil).DeepFreeze
 return Freeze({
 	Store="EHTokensV1",
 	Tokens={
-		{Id="Scare",Name="Spook Token",Attr="EHScareTokens",ProductId=3731064291,OnSale=true,Price=25,Amount=1,Model="JumpscareToken",Accent="16C454",
-			Description="Press J (or tap SPOOK) on a floor to give a random teammate a jumpscare."},
-		{Id="Life",Name="Extra Life Token",Attr="EHLifeTokens",ProductId=3731064377,OnSale=true,Price=49,Amount=1,Model="LifeToken",Accent="CD3E48",
+		{Id="Scare",Name="Spook Token",Attr="EHScareTokens",ProductId=3731064291,OnSale=true,Price=15,Amount=1,Model="JumpscareToken",Accent="16C454",
+			Reach=12,Rest=20, -- (R93) lobby: how near you stand; seconds one player is left alone after a scare
+			Description="Jumpscare another player: walk up to them in the lobby, or scare a teammate during a run."},
+		{Id="Life",Name="Extra Life Token",Attr="EHLifeTokens",ProductId=3731064377,OnSale=true,Price=35,Amount=1,Model="LifeToken",Accent="CD3E48",
 			Description="One extra life: press REVIVE after you die to come back."},
 	},
-	-- the VIP gamepass comes with one Spook Token (given once, the first time a VIP owner joins)
+	-- the VIP gamepass comes with these tokens, given once (R97, Ryan: 3 and 3; it was one Spook Token, so VIPs who
+	-- already had that one get the difference). VipGiftKey is the once-only mark: change it only to give again.
 	VipPassId=2017910251,
 	-- (Nov 22 e) the permanent EXTRA LIFE (FOREVER) gamepass from the lobby shop: owners can come back from the dead once
 	-- per run from the revive screen (StarterGui.ReviveOffer). 0 = not linked yet (the card shows COMING SOON).
 	LifePassId=2013464483, -- (Dec 2) the shop's Extra Life (FOREVER) pass - was 0, so owners got nothing in a run
-	VipGift={Scare=1},
+	VipGift={Scare=3,Life=3},
+	VipGiftKey="vip:2",
+	VipGiftBefore={Scare=1}, -- what a save marked vip=true has already had
 })

@@ -1,7 +1,7 @@
 --!nonstrict
 -- TOKENS (Spook Token, Extra Life Token): how many each player has. Same file in the Lobby and Game places.
 -- Saved in its own DataStore (Config.TokenConfig.Store), key "U_<userId>" ->
---   {v=1, tokens={Scare=n,Life=n}, receipts={[purchaseId]=time}, vip=true once the VIP gift was given}
+--   {v=1, tokens={Scare=n,Life=n}, receipts={[purchaseId]=time}, vip=true once the VIP gift was given (receipts[VipGiftKey] says which gift)}
 -- Replicated player attributes: one per token (TokenConfig Attr, e.g. EHScareTokens = 3) and EHTokensReady.
 -- Network.Tokens (server -> client): ("Bought",tokenId,amount) after a purchase is delivered
 --
@@ -28,6 +28,9 @@ local byId = {}
 for _, t in Config.Tokens do
 	byId[t.Id] = t
 end
+local scare = byId.Scare
+-- what Marty is doing (MF3State on Floor 3, MartyState on Floor 4) while he is on somebody
+local AFTER_YOU = { Hunt = true, Chase = true, Kill = true, Telegraph = true, Closet = true, Climb = true, Bang = true }
 
 local function clean(raw)
 	local d = { v = 1, tokens = {}, receipts = {}, vip = false }
@@ -56,7 +59,9 @@ local KEEP_CBOX_RECEIPTS = 20
 local function trim(receipts)
 	local bought, cbox = {}, {}
 	for k, t in receipts do
-		table.insert(string.sub(k, 1, 4) == "cbox" and cbox or bought, { k, t })
+		if string.sub(k, 1, 4) ~= "vip:" then -- (a gift mark is never dropped)
+			table.insert(string.sub(k, 1, 4) == "cbox" and cbox or bought, { k, t })
+		end
 	end
 	for _, e in { { bought, KEEP_RECEIPTS }, { cbox, KEEP_CBOX_RECEIPTS } } do
 		local list, keep = e[1], e[2]
@@ -291,8 +296,8 @@ function Service:_Load(p)
 	p:SetAttribute("EHTokensFailed", (not ok) or nil)
 	self._data[p] = clean(ok and raw or nil)
 	self:_Apply(p)
-	-- VIP comes with a Spook Token: given once
-	if not self._data[p].vip and (Config.VipPassId or 0) > 0 then
+	-- VIP comes with tokens: given once
+	if not self._data[p].receipts[Config.VipGiftKey] and (Config.VipPassId or 0) > 0 then
 		for attempt = 1, 3 do
 			local okPass, owns = pcall(function()
 				return MarketplaceService:UserOwnsGamePassAsync(p.UserId, Config.VipPassId)
@@ -308,17 +313,19 @@ function Service:_Load(p)
 	end
 end
 function Service:_GiveVipGift(p)
-	if not self._data[p] or self._data[p].vip then
+	if not self._data[p] or self._data[p].receipts[Config.VipGiftKey] then
 		return
 	end
 	self:_Write(p, function(d)
-		if d.vip then
+		if d.receipts[Config.VipGiftKey] then
 			return
 		end
-		d.vip = true
 		for id, n in Config.VipGift do
-			d.tokens[id] = (d.tokens[id] or 0) + n
+			local had = d.vip and Config.VipGiftBefore[id] or 0
+			d.tokens[id] = (d.tokens[id] or 0) + math.max(0, n - had)
 		end
+		d.vip = true
+		d.receipts[Config.VipGiftKey] = os.time()
 	end)
 end
 -- n tokens once per receipt key, by user id (the player may have left). Returns ok, fresh (false = given before).
@@ -407,71 +414,119 @@ function Service:Start()
 			end)
 		end
 	end))
-	-- (Nov 30) SPOOK TOKEN (Game place only): Network.Tokens:FireServer("Spook") spends one to
-	-- give a random teammate who is out on the floor with you a short scare (SpookController). Nothing is spent if
-	-- nobody can be spooked; at most one every 12 s.
-	if self._isGame then
-		local last = {}
-		self._scope:Add(self._remote.OnServerEvent:Connect(function(p, action)
-			if action ~= "Spook" then
-				return
+	-- SPOOK TOKEN: Network.Tokens:FireServer("Spook", targetUserId?) spends one to give another player a short scare on
+	-- their own screen (SpookController). The server picks or checks who gets it:
+	--   Lobby (R93): the named player, standing within reach of you
+	--   Game, dead and watching (R93): the named teammate of your run who is out on the floor
+	--   Game, out on the floor: a random teammate on it
+	-- Nothing is spent if nobody can be spooked. At most one every 12 s from you, and one every SpookRest s on anyone.
+	local last, rested, busy = {}, {}, {}
+	local rest = scare and scare.Rest or 20
+	local function character(o)
+		local h = o.Parent == Players and o.Character and o.Character:FindFirstChildOfClass("Humanoid")
+		local r = h and h.Health > 0 and o.Character:FindFirstChild("HumanoidRootPart")
+		return r or nil
+	end
+	-- a floor's Marty is after somebody: a black screen now would cost them the run
+	local function hunted()
+		local runtime = workspace:FindFirstChild("Runtime")
+		local floors = runtime and runtime:FindFirstChild("DescentEnvironment")
+		for _, f in floors and floors:GetChildren() or {} do
+			if AFTER_YOU[f:GetAttribute("MF3State") or ""] or AFTER_YOU[f:GetAttribute("MartyState") or ""] then
+				return true
 			end
-			local now = os.clock()
-			if last[p] and now - last[p] < 12 then
-				return
+		end
+		return false
+	end
+	-- nil = fine, else why not
+	local function refuse(p, o)
+		if o == p or not character(o) then
+			return "Nobody"
+		end
+		if self._isGame then
+			if o:GetAttribute("EHContext") ~= "ActiveFloor" or o:GetAttribute("EHRunId") ~= p:GetAttribute("EHRunId") then
+				return "Nobody"
 			end
-			if
-				p:GetAttribute("EHContext") ~= "ActiveFloor"
-				or p:GetAttribute("EHCinematic")
-				or self:Get(p, "Scare") < 1
-			then
+			if o:GetAttribute("EHCinematic") or hunted() then
+				return "Busy"
+			end
+		else
+			local mine, theirs = character(p), character(o)
+			-- (a few studs of slack for lag)
+			if not mine or (mine.Position - theirs.Position).Magnitude > (scare.Reach or 12) + 6 then
+				return "Nobody"
+			end
+		end
+		if rested[o] and os.clock() - rested[o] < rest then
+			return "Again"
+		end
+		return nil
+	end
+	self._scope:Add(self._remote.OnServerEvent:Connect(function(p, action, userId)
+		if action ~= "Spook" or busy[p] or self:Get(p, "Scare") < 1 then
+			return
+		end
+		local now = os.clock()
+		if last[p] and now - last[p] < 12 then
+			return
+		end
+		local target, why = nil, "Nobody"
+		local watching = self._isGame and p:GetAttribute("EHLifeState") == "Dead"
+		if watching or not self._isGame then
+			local o = type(userId) == "number" and Players:GetPlayerByUserId(userId) or nil
+			why = o and refuse(p, o) or (not o and "Nobody" or nil)
+			target = not why and o or nil
+		else
+			if p:GetAttribute("EHContext") ~= "ActiveFloor" or p:GetAttribute("EHCinematic") then
 				return
 			end
 			local pool = {}
 			for _, o in Players:GetPlayers() do
-				local h = o.Character and o.Character:FindFirstChildOfClass("Humanoid")
-				if
-					o ~= p
-					and h
-					and h.Health > 0
-					and o:GetAttribute("EHContext") == "ActiveFloor"
-					and not o:GetAttribute("EHCinematic")
-				then
+				local no = refuse(p, o)
+				if not no then
 					table.insert(pool, o)
+				elseif no ~= "Nobody" then
+					why = no
 				end
 			end
-			if #pool == 0 then
-				self._remote:FireClient(p, "SpookNone")
-				return
+			target = pool[1] and pool[math.random(#pool)] or nil
+		end
+		if not target then
+			self._remote:FireClient(p, "SpookNone", why)
+			return
+		end
+		last[p] = now
+		busy[p] = true
+		local reserved = os.clock()
+		local before = rested[target]
+		rested[target] = reserved -- (held while the token is saved, so two people cannot land on one player)
+		local ok, spent = pcall(self.Use, self, p, "Scare")
+		busy[p] = nil
+		if not (ok and spent) then
+			if rested[target] == reserved then
+				rested[target] = before
 			end
-			last[p] = now
-			local target = pool[math.random(#pool)]
-			if not self:Use(p, "Scare") then
-				return
-			end
-			-- (Dec 4) the save yields: check the teammate again, and give the token back if the scare cannot land
-			local th = target.Parent == Players
-				and target.Character
-				and target.Character:FindFirstChildOfClass("Humanoid")
-			if
-				not (
-					th
-					and th.Health > 0
-					and target:GetAttribute("EHContext") == "ActiveFloor"
-					and not target:GetAttribute("EHCinematic")
-				)
-			then
-				task.spawn(self.Refund, self, p, "Scare")
-				self._remote:FireClient(p, "SpookNone")
-				return
-			end
-			self._remote:FireClient(target, "Spooked", p.DisplayName)
-			self._remote:FireClient(p, "SpookSent", target.DisplayName)
-		end))
-		self._scope:Add(Players.PlayerRemoving:Connect(function(p)
 			last[p] = nil
-		end))
-	end
+			self._remote:FireClient(p, "SpookNone", "Busy")
+			return
+		end
+		-- (Dec 4) the save yields: check them again, and give the token back if the scare cannot land
+		rested[target] = nil
+		local no = refuse(p, target)
+		rested[target] = reserved
+		if no then
+			rested[target] = before
+			last[p] = nil
+			task.spawn(self.Refund, self, p, "Scare")
+			self._remote:FireClient(p, "SpookNone", no)
+			return
+		end
+		self._remote:FireClient(target, "Spooked", p.DisplayName)
+		self._remote:FireClient(p, "SpookSent", target.DisplayName)
+	end))
+	self._scope:Add(Players.PlayerRemoving:Connect(function(p)
+		last[p], rested[p], busy[p] = nil, nil, nil
+	end))
 	-- Studio only: a test hook (ServerStorage.TokenDebug) - Invoke("Add",player,"Scare",n) / ("Use",player,"Life") / ("Buy",player,"Scare")
 	if game:GetService("RunService"):IsStudio() then
 		local fn = Instance.new("BindableFunction")

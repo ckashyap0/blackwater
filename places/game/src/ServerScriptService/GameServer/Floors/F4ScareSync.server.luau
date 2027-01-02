@@ -9,8 +9,8 @@
 --   floor  'F4Feed'   'marty' | 'empty'  what the camera screen in Monitoring shows this run
 -- Drawing: Utilities.MartyF4Scares (and MartyPeek for the peeks). Nothing here moves, turns or hurts a player.
 -- A RUN: door (keycard) -> 45-75 s of nothing -> a sign -> a sighting -> a sign -> the strong one (behind you) once three
--- jobs are done -> nothing at all until the restart -> at most one peek while it runs. Never two within MIN_GAP.
--- Marty is seen 3-4 times a run (door, one of crossing/peek, behind you, camera or core peek). At most ONE of them is a
+-- jobs are done. The core restart no longer arms a second doorway peek. Never two within MIN_GAP.
+-- Sightings include the door, one crossing/peek, behind you and the optional camera. At most ONE of them is a
 -- shadow or a black shape, at most ONE is only the build-up. The signs are never him.
 local ENABLED = true
 local LEAD = 0.25 -- s between the stamp and the first frame of it (long enough to reach every screen)
@@ -21,6 +21,13 @@ local STRONG_AT = 3 -- jobs done
 local DOOR_READY, DOOR_WAIT = 0.7, 40 -- s after the keycard: the door is far enough open / nobody looked, drop it
 local SIGN_WAIT, OPEN_WAIT = 25, 40 -- s a card waits for its moment before another takes its place
 local FAKE_CHANCE, DARK_CHANCE = 0.4, 0.45
+-- THE JOB (Dec 23 evening, Ryan: 'have him jumpscare at least once while doing the tasks... not on the lever one, only once
+-- and only the one player who does the task'). One of these is drawn; whoever is in the middle of it gets it, alone. If it
+-- is finished first the next one takes over, and with two left either will do. It replaces that player's 'behind you'.
+local JOB_SCARE = true
+local JOBS = { 'Upload', 'Wires', 'Dials', 'Radio' } -- (never 'Breakers')
+local JOB_OPEN_FOR = 1.2 -- s the window has been up
+local JOB_ACK = 2.5 -- s for that screen to say it played; if not, it is armed again
 local PRINTS = { -- authored spots: {start, direction}
 	{ Vector3.new(-46, -130, -67), Vector3.xAxis },
 	{ Vector3.new(44, -130, -61), -Vector3.xAxis },
@@ -50,16 +57,24 @@ type Run = {
 	last: number,
 	lastFor: { [Player]: number },
 	behindDone: { [Player]: boolean },
+	behindSeen: boolean,
 	doorState: string,
 	signsSince: number,
 	openDone: boolean,
 	openAt: number?,
 	strongAt: number?,
 	hushed: boolean,
-	coreDone: boolean,
 	info: { pos: Vector3, n: Vector3, top: number, h: number }?,
 	shift: Vector3,
 	force: string?,
+	job: string, -- 'wait' | 'sent' | 'done' | 'off'
+	jobPick: string?,
+	jobWho: Player?,
+	jobSentAt: number,
+	jobPrev: number?,
+	jobOpen: { [Player]: { id: string, at: number } },
+	hard: number, -- the last time HE was in one for the whole crew (a sign is not him)
+	round: boolean, -- (Dec 25) his walk round the core has been
 }
 local run: Run? = nil
 local seenDoors: { [Player]: { [string]: boolean } } = {}
@@ -153,6 +168,9 @@ local function stamp(r: Run, id: string, kind: string, extra: { [string]: any }?
 		r.lastFor[who] = now()
 	else
 		r.floor:SetAttribute('F4Scare', s)
+		if id == 'door' or id == 'cross' or id:sub(1, 5) == 'peek_' then
+			r.hard = now()
+		end
 		r.last = now()
 		r.nextAt = now() + between(QUIET)
 	end
@@ -195,10 +213,9 @@ local function draw(r: Run)
 	elseif dark == 'behind' then
 		plan.behind = 'shadow'
 	end
-	-- the last one: the camera screen or the core peek, never both (always one of them if another was only a build-up)
+	-- Keep the original camera draw. The retired Hall B peek is not replaced by another scare.
 	local extra = fake ~= nil or rng:NextNumber() < 0.5
 	local feed = rng:NextNumber() < 0.5
-	plan.core = if extra and not feed then 'lean' else 'off'
 	r.floor:SetAttribute('F4Feed', if extra and feed then 'marty' else 'empty')
 	local signs = { 'lights', 'phone', 'prints', 'chair', 'knock', 'steps' }
 	if plan.openKind == 'steps' then
@@ -234,17 +251,26 @@ local function begin(floor: Model): Run
 		last = -math.huge,
 		lastFor = {},
 		behindDone = {},
+		behindSeen = false,
 		doorState = 'shut',
 		signsSince = 0,
 		openDone = false,
 		openAt = nil,
 		strongAt = nil,
 		hushed = false,
-		coreDone = false,
 		info = nil,
 		shift = shift,
 		force = nil,
+		job = if JOB_SCARE then 'wait' else 'off',
+		jobPick = nil,
+		jobWho = nil,
+		jobSentAt = 0,
+		jobPrev = nil,
+		jobOpen = {},
+		hard = -math.huge,
+		round = false,
 	}
+	floor:SetAttribute('F4JobArmed', '')
 	-- the doorway, measured while the door is still shut
 	local door = floor:FindFirstChild('ServerDoor', true)
 	if door and door:IsA('Model') then
@@ -346,6 +372,7 @@ local function fire(r: Run, id: string, p: Player): boolean
 			return false
 		end
 		r.behindDone[p] = true
+		r.behindSeen = true
 		stamp(r, 'behind', kind, nil, p)
 		return true -- (stays armed: each of the crew can get their own, once)
 	elseif not gapOk(r) then
@@ -370,6 +397,7 @@ local function fire(r: Run, id: string, p: Player): boolean
 		r.openDone = true
 		stamp(r, 'cross', kind, { a = arr(from), b = arr(to), l = arr(root.Position + Vector3.new(0, 1.6, 0)) })
 	elseif id:sub(1, 5) == 'peek_' then
+		if id ~= 'peek_LockerDoor' and id ~= 'peek_SupervisorDoor' then return false end
 		local mf = r.floor:FindFirstChild('MartyF4')
 		local peeks = mf and mf:FindFirstChild('Peeks')
 		local m = peeks and peeks:FindFirstChild('P' .. id:sub(2))
@@ -385,11 +413,7 @@ local function fire(r: Run, id: string, p: Player): boolean
 		if kind ~= 'none' and anySees(r, { at + Vector3.new(0, 6.3, 0), at + Vector3.new(0, 4, 0) }) then
 			return false
 		end
-		if id == 'peek_HallBDoor' then
-			r.coreDone = true
-		else
-			r.openDone = true
-		end
+		r.openDone = true
 		stamp(r, id, kind)
 	elseif id == 'lights' then
 		local lx = root.CFrame.LookVector.X
@@ -476,6 +500,89 @@ local function startSign(r: Run, id: string): boolean
 	return false
 end
 
+------------------------------------------------------------------ the one scare in a job
+local function jobsLeft(r: Run): { string }
+	local s = r.floor:GetAttribute('JobsDone')
+	local done = string.split(if type(s) == 'string' then s else '', ',')
+	local left = {}
+	for _, id in JOBS do
+		if not table.find(done, id) then
+			table.insert(left, id)
+		end
+	end
+	return left
+end
+local function jobStep(r: Run, t: number)
+	if r.job == 'off' or r.job == 'done' then
+		return
+	end
+	if r.job == 'sent' then
+		if t - r.jobSentAt > JOB_ACK then -- (it never got to play: the window was closed first)
+			r.job = 'wait'
+			if r.jobWho then
+				r.lastFor[r.jobWho] = r.jobPrev
+			end
+		else
+			return
+		end
+	end
+	for _, p in Players:GetPlayers() do
+		local id = p:GetAttribute('EHL4Task')
+		local o = r.jobOpen[p]
+		if type(id) ~= 'string' then
+			r.jobOpen[p] = nil
+		elseif not o or o.id ~= id then
+			r.jobOpen[p] = { id = id, at = t }
+		end
+	end
+	local left = jobsLeft(r)
+	if #left == 0 then
+		r.job = 'off'
+	end
+	if #left > 2 and not (r.jobPick and table.find(left, r.jobPick)) then
+		r.jobPick = left[rng:NextInteger(1, #left)]
+	end
+	local list = if #left > 2 then r.jobPick :: string else table.concat(left, ',')
+	if r.floor:GetAttribute('Stage') ~= 'Jobs' or r.floor:GetAttribute('BlackoutAt') then
+		list = ''
+	end
+	if r.floor:GetAttribute('F4JobArmed') ~= list then
+		r.floor:SetAttribute('F4JobArmed', list)
+	end
+end
+local function jobFire(r: Run, p: Player)
+	local t = now()
+	local o = r.jobOpen[p]
+	local id = p:GetAttribute('EHL4Task')
+	if r.job ~= 'wait' or not o or o.id ~= id or t - o.at < JOB_OPEN_FOR then
+		return
+	end
+	if not table.find(string.split(r.floor:GetAttribute('F4JobArmed') or '', ','), id) then
+		return
+	end
+	if t - r.born < FIRST_QUIET or r.doorState ~= 'done' or martyAbout(r) or p:GetAttribute('EHCinematic') or not table.find(standing(r), p) then
+		return
+	end
+	-- (the last job left: only another scare of HIS counts against it, not a ringing phone)
+	local since = if #jobsLeft(r) <= 1 then r.hard else r.last
+	if t - since < MIN_GAP or t - (r.lastFor[p] or -math.huge) < MIN_GAP then
+		return
+	end
+	r.job = 'sent'
+	r.jobWho = p
+	r.jobSentAt = t
+	r.jobPrev = r.lastFor[p]
+	stamp(r, 'job', id, nil, p)
+end
+local function jobShown(r: Run, p: Player)
+	if r.job == 'sent' and r.jobWho == p then
+		r.job = 'done'
+		r.behindDone[p] = true -- (one strong one each)
+		r.floor:SetAttribute('F4JobArmed', '')
+		r.nextAt = math.max(r.nextAt, now() + between(QUIET))
+	end
+end
+
 ------------------------------------------------------------------ four times a second
 local function jobsDone(floor: Model): number
 	local s = floor:GetAttribute('JobsDone')
@@ -485,7 +592,7 @@ local function jobsDone(floor: Model): number
 	return #string.split(s, ',')
 end
 local function studioForce(r: Run)
-	-- (Studio only) workspace attribute BWF4Force='door=tall,behind=turn,open=cross,openKind=walk,core=lean' changes the draw;
+	-- (Studio only) workspace attribute BWF4Force='door=tall,behind=turn,open=cross,openKind=walk' changes the draw;
 	-- BWF4Now='phone' starts a sign at once, or arms 'cross:walk' / 'lights:any' / 'behind:turn' at once
 	local f = workspace:GetAttribute('BWF4Force')
 	if type(f) == 'string' and f ~= r.force then
@@ -501,7 +608,12 @@ local function studioForce(r: Run)
 		table.clear(r.lastFor)
 		table.clear(r.behindDone)
 		local id, kind = go:match('^([%w_]+):(%w+)$')
-		if id and kind then
+		if id == 'job' and kind then
+			r.job = 'wait'
+			r.jobPick = kind
+			r.hard = -math.huge
+			r.doorState = 'done'
+		elseif id and kind then
 			r.armed[id] = kind
 			r.signUntil = now() + 120
 			r.nextAt = now() + 120
@@ -511,30 +623,88 @@ local function studioForce(r: Run)
 		end
 	end
 end
+-- HIS ROUND (Dec 25, Ryan: 'in the room with the red button I need Marty to do something new, other than peeking'). While the core
+-- restarts: slow steps behind you. He is walking round the reactor as if it were any shift, stops, turns his head to you, the
+-- lamps sag and he is gone. He starts where the drum hides him from everybody and never comes nearer than ROUND_NEAR.
+local CORE = Vector3.new(0, -130, -165.2) -- the drum's foot as authored
+local ROUND_R, ROUND_NEAR = 10, 8.5
+local ROUND_FROM, ROUND_TO = 34, 70 -- % of the restart
+local function roundStep(r: Run)
+	local p = r.floor:GetAttribute('RebootProgress')
+	if r.round or type(p) ~= 'number' or p < ROUND_FROM or p > ROUND_TO or martyAbout(r) or r.floor:GetAttribute('PowerBackAt') then
+		return
+	end
+	local c = CORE + r.shift
+	local eyes: { Vector3 } = {}
+	for _, q in standing(r) do
+		local root = rootOf(q)
+		if root and (root.Position - c).Magnitude < 60 then
+			table.insert(eyes, root.Position + Vector3.new(0, 1.6, 0))
+		end
+	end
+	if #eyes == 0 then
+		return
+	end
+	local function at(deg: number): Vector3
+		return c + Vector3.new(math.sin(math.rad(deg)), 0, math.cos(math.rad(deg))) * ROUND_R
+	end
+	local function behindDrum(eye: Vector3, x: Vector3): boolean
+		local a, b = Vector3.new(eye.X - c.X, 0, eye.Z - c.Z), Vector3.new(x.X - c.X, 0, x.Z - c.Z)
+		local ab = b - a
+		local u = math.clamp(-a:Dot(ab) / math.max(ab:Dot(ab), 0.01), 0, 1)
+		return (a + ab * u).Magnitude < 6.3
+	end
+	local best, from, to = 0, 0, 0
+	for deg = 0, 345, 15 do
+		local hid = true
+		for _, e in eyes do
+			if not behindDrum(e, at(deg)) then
+				hid = false
+				break
+			end
+		end
+		if hid then
+			for _, dir in { -1, 1 } do
+				local gone = 0
+				while gone < 125 do
+					local near = math.huge
+					for _, e in eyes do
+						local d = at(deg + dir * (gone + 5)) - e
+						near = math.min(near, Vector3.new(d.X, 0, d.Z).Magnitude)
+					end
+					if near < ROUND_NEAR then
+						break
+					end
+					gone += 5
+				end
+				local seen = false
+				for _, e in eyes do
+					seen = seen or not behindDrum(e, at(deg + dir * gone))
+				end
+				local score = if seen and gone >= 45 then 100 - math.abs(gone - 95) + rng:NextNumber() * 6 else 0
+				if score > best then
+					best, from, to = score, deg, deg + dir * gone
+				end
+			end
+		end
+	end
+	if best > 0 then
+		r.round = true
+		stamp(r, 'round', 'walk', { c = arr(c), r = ROUND_R, a = from, b = to })
+	end
+end
 local function step(r: Run)
 	local floor = r.floor
 	local t = now()
 	if STUDIO then
 		studioForce(r)
 	end
+	jobStep(r, t)
 	local opened = floor:GetAttribute('ServerDoorOpenAt')
-	-- the restart: one peek at most, well after it has begun, never while the real one is about
-	local started = floor:GetAttribute('RebootStartedAt')
+	-- Disarm remaining job triggers when the blackout begins. Keep the reboot room quiet.
 	if type(floor:GetAttribute('BlackoutAt')) == 'number' then
-		local want = r.plan.core ~= 'off'
-			and not r.coreDone
-			and type(started) == 'number'
-			and t - started > 6
-			and floor:GetAttribute('PowerBackAt') == nil
-			and (tonumber(floor:GetAttribute('RebootProgress')) or 0) < 80
-			and not martyAbout(r)
-		if want and not r.armed.peek_HallBDoor then
-			disarm(r)
-			r.armed.peek_HallBDoor = r.plan.core
-			publish(r)
-		elseif not want and next(r.armed) then
-			disarm(r)
-		end
+		if next(r.armed) then disarm(r) end
+		roundStep(r)
 		return
 	end
 	if type(opened) ~= 'number' or floor:GetAttribute('Stage') ~= 'Jobs' then
@@ -559,9 +729,16 @@ local function step(r: Run)
 		r.hushed = true
 		floor:SetAttribute('F4HushAt', t)
 	end
+	-- (two jobs left and the one in a job still to come: nothing else of ours until it has been, so it always has its room)
+	if (r.job == 'wait' or r.job == 'sent') and #jobsLeft(r) <= 2 then
+		if next(r.armed) then
+			disarm(r)
+		end
+		return
+	end
 	if r.strongAt then
 		-- (nobody has stood still for it: the sighting that was not used may come instead)
-		if done >= 4 and t - r.strongAt > 25 and not r.openDone and next(r.behindDone) == nil and not r.armed[r.plan.open] then
+		if done >= 4 and t - r.strongAt > 25 and not r.openDone and not r.behindSeen and not r.armed[r.plan.open] then
 			r.armed[r.plan.open] = r.plan.openKind
 			publish(r)
 		end
@@ -640,7 +817,12 @@ if ENABLED then
 			return
 		end
 		local r = run
-		if r and r.floor.Parent and r.armed[id] then
+		if r and r.floor.Parent and (id == 'job' or id == 'jobshown') then
+			local ok, err = pcall(if id == 'job' then jobFire else jobShown, r, p)
+			if not ok then
+				warn('[F4ScareSync] job: ' .. tostring(err))
+			end
+		elseif r and r.floor.Parent and r.armed[id] then
 			local ok, err = pcall(fire, r, id, p)
 			if not ok then
 				warn('[F4ScareSync] ' .. id .. ': ' .. tostring(err))
@@ -654,6 +836,7 @@ if ENABLED then
 		if r then
 			r.lastFor[p] = nil
 			r.behindDone[p] = nil
+			r.jobOpen[p] = nil
 		end
 	end)
 	while true do

@@ -3,6 +3,7 @@
 -- authored there in the Floor 4 window / HUD style). The server (Floors.Level3Windows) opens a job by setting EHL3Task and
 -- checks the answer; this file only fills the panels in.
 --   Dose   the shift log on the left (4 March is faded), the pump's dose on the right: set it, press SET
+--   Jar1-3 (R69) the sample bottle held to the light: turn it until the specks in the water line up into something
 --   Scope  match your sample's trace to the 1974 reference with FREQ and GAIN
 -- Abstract touches, never in the way: the shift log writes one more line in the same hand, echoing your dose, then it is
 -- gone; once, the scope trace answers your input backwards; on a match the SAMPLE stamp rewrites itself to the date.
@@ -13,10 +14,12 @@ local AuthoredGui=require(game.ReplicatedStorage.Game.Shared.Utilities.AuthoredG
 local JobWindow=require(game.ReplicatedStorage.Game.Shared.Utilities.JobWindow)
 local Scope=require(game.ReplicatedStorage.Game.Shared.Utilities.CleanupScope)
 local Controller={};Controller.__index=Controller
-local SND={beep='rbxassetid://9113880475',good='rbxassetid://9113867249',bad='rbxassetid://9119592127',click='rbxassetid://9118026602',flip='rbxassetid://9120098454'}
+local SND={water='rbxassetid://9125741935',glass='rbxassetid://9120918417',beep='rbxassetid://9113880475',good='rbxassetid://9113867249',bad='rbxassetid://9119592127',click='rbxassetid://9118026602',flip='rbxassetid://9120098454'}
 -- the HUD style (Dec 16 UI pass): text ebe8e1, muted 96928a, gold accent d6ac3e; the scope's phosphor is Floor 4's terminal green
 local INK=Color3.fromHex('ebe8e1');local MUTED=Color3.fromHex('96928a');local GOLD=Color3.fromHex('d6ac3e');local RED=Color3.fromRGB(232,84,80)
 local PHOS=Color3.fromHex('9cf0b0')
+-- (R81, Ryan: 'for the first task make the UI a bit better') the shift log is a sheet of paper now, so its writing is dark
+local PENCIL,FADED=Color3.fromHex('2c2721'),Color3.fromHex('6d6353')
 local repeater=JobWindow.Repeater
 function Controller.new(player,gui)return setmetatable({Name='F3WindowController',Dependencies={'InputController'},_player=player,_gui=gui},Controller)end
 function Controller:Init(deps)
@@ -47,15 +50,15 @@ function Controller:_JobDose(w,body)
  local book,pump=p.Log,p.Pump
  for i=1,4 do
   local row=book['Row'..i]
-  row.Text=string.format('%d MAR 74  %.1f',i,log[i]/10)
-  -- the older lines are plain; today's (4 March) has nearly faded out
-  row.TextColor3=i<4 and MUTED or INK;row.TextTransparency=i<4 and .15 or .62
+  row.Text=string.format('%d MAR',i);row.Value.Text=string.format('%.1f',log[i]/10)
+  -- the older lines are plain; today's (4 March, the one in the box) has nearly faded out
+  row.TextColor3=i<4 and FADED or PENCIL;row.Value.TextColor3=row.TextColor3;row.Value.TextTransparency=i<4 and 0 or .55
  end
- local echo=book.Row5;echo.Visible=false;echo.TextTransparency=1
+ local echo=book.Row5;echo.Visible=false;echo.TextTransparency=1;echo.Value.TextTransparency=1
  local v=target;while math.abs(v-target)<15 do v=math.random(4,16)*5 end
- local disp=pump.Display;local echoed=false
+ local disp,track=pump.Screen.Display,pump.Track;local echoed=false
  disp.TextColor3=INK
- local function draw()disp.Text=string.format('%.1f',v/10);if echo.Visible then echo.Text=string.format('5 MAR 74  %.1f',v/10) end end
+ local function draw()disp.Text=string.format('%.1f',v/10);track.Fill.Size=UDim2.fromScale((v-20)/60,1);track.Knob.Position=UDim2.fromScale((v-20)/60,.5);if echo.Visible then echo.Value.Text=string.format('%.1f',v/10) end end
  draw()
  local function nudge(d)
   if w.done then return end
@@ -65,8 +68,8 @@ function Controller:_JobDose(w,body)
    task.delay(1.2+math.random()*1.5,function()
     if self._window~=w or w.done then return end
     echo.Visible=true;draw()
-    TweenService:Create(echo,TweenInfo.new(.8),{TextTransparency=.45}):Play()
-    task.delay(2.8,function()if echo.Parent then TweenService:Create(echo,TweenInfo.new(1.2),{TextTransparency=1}):Play() end end)
+    for _,x in {echo,echo.Value} do TweenService:Create(x,TweenInfo.new(.8),{TextTransparency=.35}):Play() end
+    task.delay(2.8,function()for _,x in {echo,echo.Value} do if x.Parent then TweenService:Create(x,TweenInfo.new(1.2),{TextTransparency=1}):Play() end end end)
    end)
   end
  end
@@ -132,11 +135,76 @@ function Controller:_JobScope(w,body)
   end
  end))
 end
+------------------------------------------------ JAR (the water sample, R69)
+-- The specks hang in the water at different depths, so they only make a shape from one side. Drag the bottle, or hold < >.
+-- Nothing is timed. (R81) four shapes: a hand, a face, an eye, a man. The server deals them, no two alike in a run (JarShape); once you have
+-- it, it moves, fast, and the bottle is taken.
+local Shapes=require(game.ReplicatedStorage.Game.Shared.Config.JarShapes)
+local FAR,HOLD=6.5,.3 -- degrees that count as lined up, and for how long
+local SPAN=Vector2.new(.197,.425) -- how much of the picture a shape fills (its half width and half height)
+function Controller:_Stream(w,n)
+ -- the tap runs while you hold the bottle: dark water into the basin, on this screen only
+ local floor=self:_Floor();local tap=floor and floor:FindFirstChild('SampleTap'..n,true);local a=tap and tap:FindFirstChild('Spout')
+ if not a then return end
+ local p=Instance.new('Part');p.Name='SampleStream';p.Shape=Enum.PartType.Cylinder;p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.CastShadow=false
+ p.Material=Enum.Material.SmoothPlastic;p.Color=Color3.fromRGB(34,30,20);p.Reflectance=.06
+ local drop=a:GetAttribute('Drop') or 1
+ p.Size=Vector3.new(drop,.07,.07);p.CFrame=CFrame.new(a.WorldPosition-Vector3.new(0,drop/2,0))*CFrame.Angles(0,0,math.pi/2);p.Parent=workspace
+ local s=Instance.new('Sound');s.SoundId=SND.water;s.Looped=true;s.Volume=.16;s.PlaybackSpeed=1.5;s.RollOffMaxDistance=40;s.Parent=p;s:Play()
+ w.scope:Add(p)
+end
+function Controller:_JobJar(w,body,n)
+ local p=body.Jar;p.Visible=true
+ local floor=self:_Floor()
+ local goal=nums(floor and floor:GetAttribute('JarTurn'))[n] or 120
+ local name=string.split(tostring(floor and floor:GetAttribute('JarShape') or ''),',')[n];if not (name and Shapes[name]) then name=n==1 and 'Hand' or 'Face' end
+ local from,to=Shapes[name],Shapes[name..'End']
+ local dots={};for i=1,#from do dots[i]=p.Specks['S'..i] end
+ -- start well away from the answer, from either side
+ local yaw=goal+(math.random()<.5 and -1 or 1)*math.random(48,80);local want=yaw
+ local near,burst=0,0
+ local still=self._player:GetAttribute('EHReduceMotion')==true
+ local function off()local d=(want-goal)%180;return d>90 and d-180 or d end
+ local function turn(d)if w.done or w.found then return end;want+=d end
+ self:_Stream(w,n)
+ JobWindow.Dragger(w,p,function(d)turn(d.X*.32) end)
+ repeater(w,p.Left,function()turn(-5) end);repeater(w,p.Right,function()turn(5) end)
+ local t0=os.clock()
+ w.scope:Add(RunService.RenderStepped:Connect(function(dt)
+  local t=os.clock()-t0
+  if not w.found then
+   if math.abs(off())<FAR then near+=dt else near=0 end
+   if near>HOLD then
+    w.found=true;want-=off();self:_Sound('flip',.35,.7)
+    -- it holds still just long enough to see what it is
+    task.delay(.55,function()
+     if self._window~=w then return end
+     burst=os.clock();self:_Sound('glass',.75,(name=='Face' or name=='Man') and .8 or 1)
+     task.delay(.6,function()if self._window==w then self._jw:Success(w,math.round(want)) end end)
+    end)
+   end
+  end
+  -- heavy water: the specks come round a little after the glass
+  yaw+=(want-yaw)*(1-math.exp(-dt*(w.found and 14 or 7)))
+  local a=math.rad(yaw-goal);local c,s=math.cos(a),math.sin(a)
+  local k=burst>0 and math.min(1,(os.clock()-burst)/.09) or 0
+  local calm=(w.found or still) and 0 or 1
+  for i,dot in dots do
+   local q=from[i];if k>0 then q=q:Lerp(to[i],k) end
+   local x=q.X*c+q.Z*s;local depth=-q.X*s+q.Z*c
+   local bob=calm*.012
+   dot.Position=UDim2.fromScale(.5+(x+math.sin(t*.7+i*2.4)*bob)*SPAN.X,.52-(q.Y+math.cos(t*.6+i*1.7)*bob)*SPAN.Y)
+   local r=5+1.6*depth;dot.Size=UDim2.fromOffset(r,r)
+   dot.BackgroundTransparency=w.found and .04 or .28-.18*depth
+  end
+ end))
+end
 ------------------------------------------------------------------ lifecycle
-local FIRST={Dose=function(b)return b.Dose.Pump.Plus end,Scope=function(b)return b.Scope.Freq.Plus end}
+local FIRST={Dose=function(b)return b.Dose.Pump.Plus end,Scope=function(b)return b.Scope.Freq.Plus end,Jar=function(b)return b.Jar.Right end}
 function Controller:_Open(id)
- local build=self['_Job'..id];if not build then return end
- self._jw:Open(id,{build=function(w,body)return build(self,w,body) end,first=FIRST[id]})
+ local jar=string.match(id,'^Jar(%d)$')
+ local build=self['_Job'..(jar and 'Jar' or id)];if not build then return end
+ self._jw:Open(id,{build=function(w,body)return build(self,w,body,tonumber(jar)) end,first=FIRST[jar and 'Jar' or id]})
 end
 function Controller:Start()
  task.spawn(function()

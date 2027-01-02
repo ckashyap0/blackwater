@@ -5,7 +5,7 @@ local GuiService=game:GetService("GuiService")
 local Input=game:GetService("UserInputService")
 local RunService=game:GetService("RunService")
 local TeleportService=game:GetService("TeleportService")
-local FADE_LEAD=.9 -- seconds before departure the screen starts going black
+local FADE_TIME=.6 -- seconds the screen takes to go black; it starts when the countdown is at 0 (Dec 27, Ryan)
 local FADE_HOLD=1.4 -- minimum time to stay black if the departure doesn't happen (e.g. Studio)
 local Scope=require(game.ReplicatedStorage.Game.Shared.Utilities.CleanupScope)
 local Responsive=require(game.ReplicatedStorage.Game.Shared.Utilities.ResponsiveScale)
@@ -67,8 +67,8 @@ function Controller:_BuildFade()
 	end
 	self._fadeBlack=self._fade:WaitForChild("Black").BackgroundTransparency
 end
--- same sizing rule as the Game loading screen: scale the card with the screen width
-local function cardScale(width)return math.clamp(width/420,.7,1.25)end
+-- same sizing rule as the Game loading screen (Dec 26): the same share of every screen, with a floor for phones
+local function cardScale(v)return math.min(1.5*math.max(math.min(v.X/1280,v.Y/720),.75),v.X*.92/340)end
 local DOTS={'Loading.  ','Loading.. ','Loading...'}
 function Controller:_TeleportCard()
 	local copy=self._fade:Clone();copy.Enabled=true
@@ -92,11 +92,15 @@ function Controller:_StepFade(dt)
 		local bay=env and env:FindFirstChild("Bay"..tostring(party.bayId))
 		local departAt=bay and bay:GetAttribute("DepartAt")
 		if party.state~="Open" then target=1
-		elseif departAt then target=math.clamp((now-(departAt-FADE_LEAD))/FADE_LEAD,0,1) end
+		elseif departAt then target=now>=departAt and 1 or 0 end
 	end
-	local width=self._fade.AbsoluteSize.X
-	if width<=0 and workspace.CurrentCamera then width=workspace.CurrentCamera.ViewportSize.X end
-	self._fadeScale.Scale=cardScale(width)
+	local size=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize -- (Dec 27: read the same way as both loading screens)
+	if size and size.X>=200 and size.Y>=120 then
+		self._fadeScale.Scale=cardScale(size)
+		-- (Dec 27) the card for the trip is handed over long before the lift leaves (and again if the screen changes size): set only
+		-- at the last moment, a quick departure could go without it
+		if self._cardFor~=self._fadeScale.Scale then self._cardFor=self._fadeScale.Scale;pcall(function()TeleportService:SetTeleportGui(self:_TeleportCard())end) end
+	end
 	if target>=1 and not self._blackSince then
 		self._blackSince=os.clock()
 		pcall(function()TeleportService:SetTeleportGui(self:_TeleportCard())end)
@@ -104,8 +108,8 @@ function Controller:_StepFade(dt)
 		-- departure didn't happen: hold black briefly, then fade back in
 		if os.clock()-self._blackSince<FADE_HOLD then target=1 else self._blackSince=nil end
 	end
-	local rate=target>self._fadeLevel and 1/FADE_LEAD or 1.6
-	if target>self._fadeLevel then self._fadeLevel=math.min(target,self._fadeLevel+dt*rate*1.5)
+	local rate=target>self._fadeLevel and 1/FADE_TIME or 1.6
+	if target>self._fadeLevel then self._fadeLevel=math.min(target,self._fadeLevel+dt*rate)
 	else self._fadeLevel=math.max(target,self._fadeLevel-dt*rate) end
 	local k=self._fadeLevel
 	self._fade.Enabled=k>0
@@ -161,7 +165,7 @@ function Controller:_Refresh()
 		-- the instant every crew member is ready, and auto-launches at zero -- no button, no
 		-- host action needed. If anyone un-readies, the server cancels it and this goes blank.
 		self._countdown.Visible=party.countdown~=nil
-		self._countdown.Text=party.countdown and string.format("DESCENDING IN %02d",party.countdown) or ""
+		self._countdown.Text=party.countdown and string.format("DESCENDING IN %02d",party.countdown) or party.state~="Open" and "DESCENDING IN 00" or ""
 		if appeared and Input.PreferredInput==Enum.PreferredInput.Gamepad then GuiService.SelectedObject=self._ready end
 	end
 	local results=p:GetAttribute("EHContext")=="Results";self._reconnect.Visible=not party and (p:GetAttribute("EHReconnectAvailable")==true or results);self._reconnect.Text=results and "RETURN TO LOBBY" or "REJOIN YOUR CREW"

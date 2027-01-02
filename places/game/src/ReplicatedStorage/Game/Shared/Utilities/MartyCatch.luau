@@ -60,7 +60,7 @@ local ID=CFrame.identity
 function Catch.Scene(feet,var)
 	local rig=Rig.Build(feet,Poses.Poses);if not rig then return nil end
 	if not (rig.fp and rig.fp.poses.roar and rig.fp.poses.grin and rig.tf.Stand) then rig.model:Destroy();return nil end
-	local S={rig=rig,feet=feet,var=var,T_ROAR=var.roar,T_BLACK=var.roar+ROAR_LEN}
+	local S={rig=rig,feet=feet,var=var,T_ROAR=var.roar,T_BLACK=var.roar+(var.rl or ROAR_LEN),RL=var.rl or ROAR_LEN,GROW=var.rl and .7 or .12,DARK=var.dark or T_DARK,LEN=var.len or LEN}
 	rig.model.Name='MartyDeathCut_' -- (the floor's own code leaves this name alone)
 	-- (his lash cards tear into loose black flecks this close, once his brows and lids move)
 	local cards=rig.model:FindFirstChild('FaceCards');if cards then cards.Transparency=1 end
@@ -150,7 +150,7 @@ function Catch:At(t,aspect,calm)
 	calm=calm or 1
 	-- how far into it he is, and the surge over the lens at the very end
 	local go1=smoother(st/.15);local go=go1+.08*math.sin(math.pi*sat((st-.1)/.24)) -- (go: with one small overshoot)
-	local surge=smoother((st-(ROAR_LEN-.2))/.2)
+	local surge=smoother((st-(self.RL-.2))/.2)
 	-- the shake: a full hit, down to a rumble, up again to the end
 	local tr=st<=0 and 0 or go1*(.34+.66*math.exp(-st*3.2)+.42*smooth((st-.7)/.55))
 	-- body: bent down to you; the chest drives in on the roar
@@ -177,7 +177,7 @@ function Catch:At(t,aspect,calm)
 	local fov=mix(mix(58,54,smooth(t/self.T_ROAR)),77,go1)-9*smooth((st-.15)/.9)*go1
 	local tan=math.tan(d(fov)/2)
 	-- fill: how much of the picture his face takes (its height on a wide screen, its width on an upright one)
-	local fill=mix(mix(.86,1.06,smooth((t-T_DARK)/(self.T_ROAR-T_DARK))),1.36,go1)+.12*smooth(st/ROAR_LEN)
+	local fill=mix(mix(.86,1.06,smooth((t-self.DARK)/(self.T_ROAR-self.DARK))),1.36,go1)+self.GROW*smooth(st/self.RL)
 	local faceH,faceW=mix(1.1,1.42,go1),.92
 	local dist=math.max(faceH/(2*tan*fill),faceW/(2*tan*aspect*fill*1.08))
 	dist=math.max(mix(dist,.56,surge),.56)
@@ -186,7 +186,7 @@ function Catch:At(t,aspect,calm)
 	local cf=CFrame.lookAt(eye,mid,up)*CFrame.Angles(d(3.2)*n2(t*.8,21)*a,d(3.2)*n2(t*.8,22)*a,d(5)*n2(t*.6,23)*a-d(side*5*crack*(1-go1)))
 	self:_eyes(eye)
 	-- light: from under his chin; it flares as he opens up, then dies on him
-	local come=smooth((t-T_DARK-.02)/.12)
+	local come=smooth((t-self.DARK-.02)/.12)
 	local die=1-.5*smooth((st-.3)/.8)
 	self.keyAt.WorldPosition=mid+out*mix(.62,.6,go1)-up*mix(.8,.85,go1)+right*(side*mix(.95,.3,go1))
 	self.key.Brightness=come*mix(1.2,2.8,go1)*die -- (judged in Play: the floor's own grade darkens it)
@@ -202,6 +202,13 @@ function Catch:Destroy() if self.rig then self.rig.model:Destroy();self.rig=nil 
 ------------------------------------------------------------------ sound
 -- everything of ours goes through one bus with a limiter, so the layers can stack without clipping
 local P=Fear.POOLS
+-- Dec 23 catch only. The shared pools for the rest of the plant change independently.
+local catchMix={kill={'rbxassetid://9125474863','rbxassetid://9125474518','rbxassetid://9113985971'},
+yell={'rbxassetid://9125652949','rbxassetid://9125652666','rbxassetid://9125652443'},
+growl={'rbxassetid://9113973119','rbxassetid://9113971433'},
+roar={'rbxassetid://9113985596'},
+whomp={'rbxassetid://9119872797','rbxassetid://9119874551'},
+metal={'rbxassetid://9120188288','rbxassetid://9116887596','rbxassetid://9114204396'},}
 local function newBus()
 	local g=Instance.new('SoundGroup');g.Name='MartyCatchBus';g.Volume=LOUD
 	local c=Instance.new('CompressorSoundEffect');c.Threshold=-9;c.Ratio=20;c.Attack=.002;c.Release=.12;c.GainMakeup=0;c.Parent=g
@@ -230,26 +237,26 @@ local function stopAll(list) for _,e in list do if e.s.Parent then e.s:Stop();e.
 local function roarSound(bus,list,lead)
 	local function lv(i) return lead==i and 1.35 or .8 end
 	local p=.97+math.random()*.06
-	play(bus,list,P.kill[1],1.9*lv(1),.68*p,{dist=.25,low=3,from=.44})
-	play(bus,list,P.kill[2],1.3*lv(1),.63*p,{pan=-1,dist=.2,from=.44})
-	play(bus,list,P.kill[1],1.3*lv(1),.655*p,{pan=1,dist=.2,from=.46})
-	play(bus,list,P.yell[1],2*lv(2),.70*p,{dist=.35,low=4,high=-3})
-	play(bus,list,P.yell[3],1.5*lv(2),.60*p,{dist=.3,low=5,high=-4})
-	play(bus,list,P.roar[1],1.7*lv(3),.55*p,{low=4})
-	play(bus,list,P.growl[2],1.6*lv(3),.62*p,{dist=.45,low=5})
-	play(bus,list,P.whomp[1],2.4,.34,{low=10,mid=-6,high=-30})
-	play(bus,list,P.metal[2],.7,.6,{high=-4})
+	play(bus,list,catchMix.kill[1],1.9*lv(1),.68*p,{dist=.25,low=3,from=.44})
+	play(bus,list,catchMix.kill[2],1.3*lv(1),.63*p,{pan=-1,dist=.2,from=.44})
+	play(bus,list,catchMix.kill[1],1.3*lv(1),.655*p,{pan=1,dist=.2,from=.46})
+	play(bus,list,catchMix.yell[1],2*lv(2),.70*p,{dist=.35,low=4,high=-3})
+	play(bus,list,catchMix.yell[3],1.5*lv(2),.60*p,{dist=.3,low=5,high=-4})
+	play(bus,list,catchMix.roar[1],1.7*lv(3),.55*p,{low=4})
+	play(bus,list,catchMix.growl[2],1.6*lv(3),.62*p,{dist=.45,low=5})
+	play(bus,list,catchMix.whomp[1],2.4,.34,{low=10,mid=-6,high=-30})
+	play(bus,list,catchMix.metal[2],.7,.6,{high=-4})
 end
 -- he empties his lungs at you as his mouth comes over the lens
 local function roarSwell(bus,list)
-	play(bus,list,P.kill[2],2.2,.74,{dist=.35,low=3,from=.46})
-	play(bus,list,P.yell[2],2.2,.66,{dist=.35,low=4,high=-3})
-	play(bus,list,P.whomp[2],1.6,.4,{low=10,mid=-6,high=-30})
+	play(bus,list,catchMix.kill[2],2.2,.74,{dist=.35,low=3,from=.46})
+	play(bus,list,catchMix.yell[2],2.2,.66,{dist=.35,low=4,high=-3})
+	play(bus,list,catchMix.whomp[2],1.6,.4,{low=10,mid=-6,high=-30})
 end
 -- ready before he ever catches you
 if RunService:IsClient() then task.spawn(function()
 	local t={}
-	for _,id in {P.kill[1],P.kill[2],P.yell[1],P.yell[2],P.yell[3],P.roar[1],P.growl[2],P.whomp[1],P.whomp[2],P.metal[2],P.thump[1],P.thump[2],P.crunch[2],P.crunch[4],P.crunch[6],P.suck[1],P.exhale[3]} do
+	for _,id in {catchMix.kill[1],catchMix.kill[2],catchMix.yell[1],catchMix.yell[2],catchMix.yell[3],catchMix.roar[1],catchMix.growl[2],catchMix.whomp[1],catchMix.whomp[2],catchMix.metal[2],P.thump[1],P.thump[2],P.crunch[2],P.crunch[4],P.crunch[6],P.suck[1],P.exhale[3]} do
 		local s=Instance.new('Sound');s.SoundId=id;table.insert(t,s)
 	end
 	pcall(function() game:GetService('ContentProvider'):PreloadAsync(t) end)
@@ -283,13 +290,18 @@ local nextCatch=nil -- {killAt, feet}: caught again before the last one had ende
 function Catch.Busy() return playing end
 
 -- feet = where he stands. true = the scene has started; false = it can't be built (the caller plays the older cut)
-function Catch.Play(killAt,feet)
-	if playing then if killAt~=playing then nextCatch={killAt,feet} end;return true end
+-- (Dec 27) opts, Floor 3's own quick catch: roar, len (= the floor's KILL_SECONDS), dark (when the room goes), mono = black, white and
+-- grey, from = the bones he comes from (Rig.Snapshot): he gets up off the floor in front of you and his hands take you (see lead)
+function Catch.Play(killAt,feet,opts)
+	if playing then if killAt~=playing then nextCatch={killAt,feet,opts} end;return true end
 	if RunService:IsStudio() and workspace:GetAttribute('BWDebugWatchCatch') then return true end -- (Studio only: see a catch as a team mate does)
 	local player=Players.LocalPlayer;local cam=workspace.CurrentCamera
 	local char=player and player.Character
 	if not (cam and char) then return false end
-	local vk=Catch.Vary(player.UserId,killAt);local var={side=vk.side,roar=vk.roar,lead=vk.lead}
+	local vk=Catch.Vary(player.UserId,killAt);local var={side=vk.side,roar=opts and opts.roar or vk.roar,lead=vk.lead,len=opts and opts.len,rl=opts and opts.rl,dark=opts and opts.dark}
+	local mono=opts~=nil and opts.mono==true
+	local Mono=require(script.Parent.F3Mono) :: any
+	local from=opts and opts.from
 	local ok,S=pcall(Catch.Scene,feet,var)
 	if not ok or not S then warn('[MartyCatch] not built: '..tostring(S));return false end
 	playing=killAt
@@ -308,6 +320,10 @@ function Catch.Play(killAt,feet)
 	-- (the news of the catch arrives a moment late: the scene starts at its first frame all the same and has caught up with
 	-- the server's clock a second later, so the wrench never begins part-way round)
 	local late=math.clamp(workspace:GetServerTimeNow()-killAt,0,.6)
+	-- (R74, seen on video: for one frame a second Marty stood upright in front of the one who had you, because a rig that has only just
+	-- arrived is drawn once in its rest pose.) He is not shown until his first pose is on him; until then the other one still is.
+	local unseen,steps={},0
+	for _,p in S.rig.model:GetDescendants() do if p:IsA('BasePart') or p:IsA('Decal') then unseen[p]=p.LocalTransparencyModifier;p.LocalTransparencyModifier=1 end end
 	S.rig.model.Parent=workspace;S.box.Parent=workspace
 	-- off your screen: you, what you hold, his other copies, every other GUI
 	local hid,guisOff={},{}
@@ -398,7 +414,7 @@ function Catch.Play(killAt,feet)
 		if g then g.Vignette.Visible=false;if not quick then g.Black.BackgroundTransparency=1;g.Enabled=false end end
 		playing=false
 		local n=nextCatch;nextCatch=nil
-		if n and workspace:GetServerTimeNow()-n[1]<2 then Catch.Play(n[1],n[2]) end
+		if n and workspace:GetServerTimeNow()-n[1]<2 then Catch.Play(n[1],n[2],n[3]) end
 	end
 	-- the server puts you down where his hand was: if that is inside something, back to the spot you were standing on
 	local function clearSpot()
@@ -432,6 +448,37 @@ function Catch.Play(killAt,feet)
 	local function once(k,fn) if not fired[k] then fired[k]=true;fn() end end
 	local function vig(k) if g then for _,e in g.Vignette:GetChildren() do if e:IsA('Frame') then e.BackgroundTransparency=1-sat(k) end end end end
 	local tc=S.T_ROAR-CRACK
+	-- HE GETS UP (Dec 27, Ryan: 'for a split second he would just stand up; make a custom animation where he stands up then grabs you').
+	-- From whatever the chase had him doing: the hips drive up first, the chest after them, the head comes up last and whips round to
+	-- you, and before he is straight both hands are on you and you are pulled in. .5 s, one movement, no pop.
+	local DELAY={UpperTorso=.05,LeftUpperArm=.07,LeftLowerArm=.09,LeftHand=.1,RightUpperArm=.03,RightLowerArm=.05,RightHand=.06,Head=.1}
+	local hands
+	local function lead(t,aspect)
+		S:At(t,aspect,calm)
+		for n,cf in from do local b=S.rig.bones[n];if b then b.Transform=cf:Lerp(b.Transform,smoother((t-(DELAY[n] or 0))/.25)) end end
+		if not hands then hands=require(RS.Game.Shared.Utilities.F3Figure).Wrap(S.rig.bones,S.rig.model) end
+		local out,right=S.feet.LookVector,S.feet.RightVector
+		local head=hands:World('Head').Position+V(0,.45,0)
+		local pull=smoother((t-.29)/(S.DARK-.29))
+		local eye=eye0.Position:Lerp(head+out*1.25-V(0,.1,0),pull*.85)
+		local g=smooth((t-.17)/.13)
+		if g>0 then
+			for name,k in {Left=-1,Right=1} do
+				hands:Arm(name,eye+right*(k*.62)-V(0,.55,0)-out*(.12-.3*pull),(V(0,-1,0)+right*(k*.9)).Unit,(out+V(0,.35,0)).Unit,name=='Right' and g or smooth((t-.21)/.13),right*-k)
+			end
+		end
+		hands:Face({grin=1-.6*pull,stare=1,roar=.8*pull},1)
+		local u=smooth(t/.13)
+		local jolt=t>.29 and math.exp(-(t-.29)*14)*.05 or 0
+		cam.CFrame=CFrame.new(eye)*eye0.Rotation:Lerp(CFrame.lookAt(eye,head).Rotation,u)*CFrame.Angles(-jolt,0,var.side*jolt*1.6)
+		cam.FieldOfView=fov0+(62-fov0)*u
+		local k=smooth(t/.12)
+		-- (his own lamp: he can be read in the darkest corner)
+		S.keyAt.WorldPosition=head+out*1.6+V(0,.7,0)+right*(var.side*.8);S.key.Range=9;S.key.Brightness=1.5*k
+		S.rim.Brightness=0
+		Mono.Set(k,0);grade.Brightness=-smooth((t-S.DARK+.07)/.06)
+		vig(.55*k)
+	end
 	local function step()
 		local t=workspace:GetServerTimeNow()-killAt
 		local held=RunService:IsStudio() and workspace:GetAttribute('BWDebugCutT') -- (Studio only: hold one moment for a picture)
@@ -441,7 +488,7 @@ function Catch.Play(killAt,feet)
 		t=math.max(t,0)
 		if not endAt and player:GetAttribute('EHMartyKillAt')~=killAt then endAt=os.clock() end
 		-- (let go early - he left, the floor ended, a new body: straight to black, and out the same way)
-		if blackAt or t>=S.T_BLACK or (endAt and st<LEN) or player.Character~=char then
+		if blackAt or t>=S.T_BLACK or (endAt and st<S.LEN) or player.Character~=char then
 			once('black',function()
 				blackAt=os.clock()
 				if g then g.Enabled=true;g.Black.Visible=true;g.Black.BackgroundTransparency=0;vig(0) end
@@ -456,12 +503,12 @@ function Catch.Play(killAt,feet)
 				end
 			end
 			if os.clock()-blackAt>=.6 and not endAt then once('breath',function() play(bus,after,P.exhale[3],9,.92,{pan=math.random()<.5 and -1 or 1,high=3,from=2.1,len=2.8}) end) end
-			if st>=LEN and player.Character==char then once('floor',function() play(bus,after,P.whomp[1],1.6,.55,{low=6,high=-24});play(bus,after,P.thump[2],.5,.6,{high=-14}) end) end
+			if st>=S.LEN and player.Character==char then once('floor',function() play(bus,after,P.whomp[1],1.6,.55,{low=6,high=-24});play(bus,after,P.thump[2],.5,.6,{high=-14}) end) end
 			if nextCatch then finish(true);return end
 			if not fadeAt then
-				if not endAt and st<LEN+PATIENCE then return end
+				if not endAt and st<S.LEN+PATIENCE then return end
 				local how=ready()
-				if not how and st<LEN+PATIENCE+3 and os.clock()-(endAt or blackAt)<PATIENCE then return end
+				if not how and st<S.LEN+PATIENCE+3 and os.clock()-(endAt or blackAt)<PATIENCE then return end
 				fadeAt=os.clock();letGo();soundBack(how=='cut' and 1.6 or .9)
 				if how=='cut' then finish();return end
 			end
@@ -471,8 +518,11 @@ function Catch.Play(killAt,feet)
 			return
 		end
 		local vp=cam.ViewportSize;local aspect=math.clamp(vp.X/math.max(1,vp.Y),.4,2.4)
-		clearView(not inBox)
-		if t<T_DARK then
+		steps+=1
+		if steps==3 then for p,v in unseen do p.LocalTransparencyModifier=v end;table.clear(unseen) end
+		if steps>=3 then clearView(not inBox) end
+		if from and t<S.DARK then lead(t,aspect) return end
+		if t<S.DARK then
 			-- still in the room: your head is wrenched round to him as the light goes
 			S:At(t,aspect,calm)
 			local face=S.rig.bones.Head.TransformedWorldCFrame*S.eyeL
@@ -483,11 +533,11 @@ function Catch.Play(killAt,feet)
 			grade.Saturation=-.8*k;grade.Brightness=-k;vig(k)
 			return
 		end
-		if not inBox then inBox=true;S.Enter(feet+V(0,STAGE_UP,0));showAgain() end -- (on the first black; the room is out of sight now)
+		if not inBox then inBox=true;S.key.Range=5;S.Enter(feet+V(0,STAGE_UP,0));showAgain() end -- (on the first black; the room is out of sight now)
 		boxLight()
 		local cf,fov,x=S:At(t,aspect,calm)
 		cam.CFrame=cf;cam.FieldOfView=fov
-		grade.Saturation=-.72-.13*x.go;grade.Contrast=.16+.1*x.go;grade.Brightness=-.02-.05*(1-x.die)
+		if mono then Mono.Set(1,0) end;grade.Saturation=mono and 0 or -.72-.13*x.go;grade.Contrast=(mono and 0 or .16)+.1*x.go;grade.Brightness=-.02-.05*(1-x.die)
 		vig(.55*(1-x.go)+x.go*(.35+.5*(1-x.die)))
 		for _,e in list do if e.a then e.a.WorldPosition=cf*e.off end end
 		-- sound
@@ -496,7 +546,7 @@ function Catch.Play(killAt,feet)
 		if t>=tc then once('crack',function() play(bus,list,P.crunch[6],2,.8,{pan=var.side,low=4});play(bus,list,P.crunch[2],1.6,.72,{low=5}) end) end
 		if t>=S.T_ROAR-.16 then once('breathIn',function() play(bus,list,P.suck[1],.55,1.3,{high=3,from=1.95,len=.16}) end) end
 		if t>=S.T_ROAR then once('roar',function() roarSound(bus,list,var.lead) end) end
-		if t>=S.T_ROAR+.74 then once('swell',function() roarSwell(bus,list) end) end
+		if t>=S.T_ROAR+S.RL-.58 then once('swell',function() roarSwell(bus,list) end) end
 	end
 	-- (one error must never leave you locked in a Scriptable camera)
 	RunService:BindToRenderStep(name,Enum.RenderPriority.Camera.Value+40,function()
@@ -598,8 +648,8 @@ if RunService:IsClient() then
 		local root=char:FindFirstChild('HumanoidRootPart');local hum=char:FindFirstChildOfClass('Humanoid');local neck=neckOf(char)
 		if not (root and neck) then return end
 		local st=t-var.roar;local tc=var.roar-CRACK
-		local go=smoother(st/.15)*(1-smooth((st-ROAR_LEN)/.4))
-		local out=sat((t-LEN)/DROP)                    -- he lets go
+		local go=smoother(st/.15)*(1-smooth((st-(var.rl or ROAR_LEN))/.4))
+		local out=sat((t-(var.len or LEN))/DROP)                    -- he lets go
 		local w=smooth(t/.28)*(1-smooth(out))
 		local k=smooth((t-1.15)/.3)
 		-- him

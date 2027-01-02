@@ -1,5 +1,40 @@
 # R65 yard: ranked list, DRAFT (25 December, 12:35 AM)
 
+## R107 catch-up, 1 and 2 January 2027: what still stands of this plan
+
+Read from git only. Studio was opened on 1 January but the place never loaded, and after that the lead said no Studio. So the live yard of today has NOT been seen. Every "done" below is from Ryan's notes and the code on main. Nothing was built, changed in Studio, saved or published.
+
+**What Ryan's side did in the yard**
+- **R91** (29 December, Game v2242): new models in `SurfaceYard.22_R91`: street lamp, signal head, signal lens, bollard, and for the lift hall a crane and a portal round the lift opening (`art/ryan_f3kit/props_x.py`), plus Floor 3 and 5 kits. Old parts are in `ServerStorage.BackupR91.Yard`. Colliders of the pump rail and the old pipes are off (`R91Collide`).
+- **R91**, signal lamps: an unlit lens now goes to .97 see-through (`MechanismController` line 112; it was .85).
+- **R89**: the crew car gets one outline round all of it (`OutlineWhole`). The wheel in that note is the valve wheel on Floor 5, not a car wheel.
+- **R100** is the yard outside the LOBBY windows. It is not this yard.
+- **R72** took most old backups out of the place. Do not count on `BackupR55` or `BackupR65` before a look in Studio.
+
+| Batch | Today |
+|---|---|
+| 1 gate: GateSignalHead, lenses, my .85 to 1 lamp fix | **Dropped**, R91 covers both (agreed with the lead) |
+| 1 gate: GatePier, GatePierTop | **Still needed** as far as git shows. Shape ready, NOT baked |
+| 1 gate: hinges, track, sign board, reader | Still needed as far as git shows, nothing built |
+| 2 way in | Still needed for doors, frame, canopy, steps, windows. Check against the R91 lift hall first, and with `inside` |
+| 3 signs and wall, 4 brick hut, 5 ground, 6 hedges, 7 other fronts | In none of the notes, so open. Count again in Studio before any work |
+| R55 street lamps | Replaced by R91's lamp. The glow map fix of 25 December went with them |
+| Counts and triangle numbers in this plan | From before R91: too old to build from |
+
+**Does our gate still make sense?** The pillar and its top: yes. Signals and lamps: no.
+- Broken corner finished in the kit: `CRUMB = 118`, picked from 300 tries. Grey check of 1 January: pier 1,386 triangles (limit 1,500), top 370 (limit 700), sharp edges 1.2 % (limit 2), coarse 2.4 % (limit 6), 0.8 % of the pier left out of the count. Passed.
+- Not done: full paint, `bar.py` on the paint, a picture beside the old pillar, anything in the game.
+- The kit file still holds the signal head code. Leave it out of the bake.
+
+**Waits for:** Chinmay or Ryan to settle who owns the yard, then the lead's word. No bake before both.
+
+**First steps then**
+1. One look in Edit, read only: `22_R91`, the two gate pillars, where the new signal heads hang, hedges, bollards, which backups are left. If the new heads are fixed to the old pillar, the new one needs the same face there.
+2. Bake pillar and top only, then `bar.py`, then a picture old beside new to the lead.
+3. Count batches 2 to 7 again and rank them again.
+
+**Not checked:** today's yard by eye, phone, two players, published game.
+
 **Status: the lead agreed to the order and limits as a draft (25 December). Written from counts, before the look in Play.** The pictures may change the order and add my own R55 models. Nothing is built. No building before the lead's go.
 Order = how long and how close a player sees it on the way car, checkpoint, gate, plaza, entrance. Numbers: `near_groups.luau`, `yard_near.luau` (Edit, read only).
 Classes as in `R63_quality_bar.md`: hand 256, machine 128, large 64 pixels per stud. Sizes come from the parts that are there today; M1 (real proportions) is checked per piece before the grey model.
@@ -87,10 +122,14 @@ Pictures: `R65_yard/three_worst.jpg` (gate head and pier, brick hut, hedge), `R6
 - Signal heads: road left A, road right B, inside left B, inside right A.
 - The gate frees no old texture set: the pier panels' set is used by 884 pieces, the reader post's by 404. The painted gate goes into the saved place only after motion has taken the 20 doubled yard sets out.
 
-### Result with the open sill joint (25 December, 8:04 AM) and where to go on
-- Sharpness passes on both sheets: GatePier 135 and GateTrack 143 (need 128), GatePierTop 65 (needs 64). This replaces the numbers above.
-- One shape fault left: GatePier has 0.066% stacked texture (limit 0.05%). Find the overlapping islands of the pier (`art/hq/uv_overlap.py`), fix, measure again: `HOLD=motion bash art/hq/when_free.sh bash art/hq/out/yard/gate_shape.sh ""`.
-- Nothing painted, placed or saved. Paused at 92% usage, on the resume list (reset 10:20 AM). Then paint GatePier, GatePierTop and GateSignalHead first, when Blender is free (after drive and floor4-build), picture to the lead.
+### Correction, 25 December, 10:40 AM: the checks skipped most of the surface
+- `bake.py` marked 62 to 92% of each gate part as hidden, and `shape.py`, `bar.py` and `verify.py` leave hidden faces out. Fixed in 3a4417d. Other kits were NOT re-checked; the lead was told and decides.
+- Full surface, before the new shapes: sharpness passes on all nine (GatePier 128, GatePierTop 65, GateTrack 143). Failed: GatePier sharp edges 3.1% and coarse rounds 10.2%, GatePierTop coarse 50.3%, GateTrack sharp 79.1%, GateReader sharp 2.3%.
+- **12:10 PM, full surface, new shapes:** sharp edges, round parts, stacked texture and triangles pass on all nine parts (GatePier 1,464, GatePierTop 432, GateTrack 874, GateReader 1,242). `bar.py` prints the skipped share per mesh and failed a test model that hid 96%.
+- **Still short with all parts on the concrete sheet:** GateTrack 118 and GatePier 127.65, need 128. Cause: `p.weight = .92` of GateTrack; try 1.0. It does not concern the first bake (only pier, top and heads are on the sheets then).
+- **First paint, test size 512:** picture `R65_yard/gate_paint_draft.jpg`, Blender light. After it only the full bake is missing. NOT measured by `bar.py`, NOT seen in the game.
+- **25 Dec, 3:35 PM, crumbled corner written, NEVER CHECKED (stopped 3:52 PM at 85% weekly usage, go on Monday 28 Dec after 4 PM; the search script had started the bake instead of the search, repaired, not run since):** `crumbled()` in `yard_gate.py` (uneven outline, two bites on the corner, one on the road face, bar end bent out). Blender order: drive, inside, then yard after inside's message. First `bash art/hq/out/yard/seeds.sh 300` (picks `CRUMB`, the lump pattern with the fewest hard edges; open edges must be 0), then the grey check `gate_shape.sh --shapeonly` (GatePier at most 1,500 triangles), a `--draft`, then the steps below.
+- **Go on here:** 1. `bash art/hq/when_free.sh bash art/hq/out/yard/gate_paint_only.sh ""` (HOLD='motion|drive|arrival|inside'; about 10 min, 2048, ends with bar.py). 2. Put it into a playtest beside the old gate (`tools/studio/r65/gate_test.py`), torch and lamp light, one picture to the lead. 3. Grey hedge: today 18 pieces, two meshes, 2.3 x 2.9 x 10.1 to 12.6 studs at x +-11.8, material LeafyGrass, no own paint. 4. Saved place only after Chinmay's yes, with the lamp fix.
 
 ### Next steps
 1. Fix the concrete packing (look at the islands first: `art/hq/out/yard/gate_shape.sh`, started through `HOLD=motion bash art/hq/when_free.sh`). 2. bar.py clean except roughness. 3. Paint GatePier, GatePierTop and GateSignalHead first, picture to Chinmay, after drive's and floor4-build's bakes. 4. Hedge.
@@ -101,3 +140,6 @@ Pictures: `R65_yard/three_worst.jpg` (gate head and pier, brick hut, hedge), `R6
 - Check in Play, each also by torch: shut = only red, moving = amber blinking, open = only green, coloured light goes with the lit lens.
 - Paint the lens behind each lamp as dark, slightly coloured glass, nearly black by torch.
 - Street lamp at the gate (x -7, z -270): dark at 06:38:46 (old gate) and 06:38:58 (grey gate), lit at 06:39:11. Not caused by the gate; drive looks into it.
+
+## Open: my delivered yard models were passed by the old checker (lead, 25 December: not now)
+Truck, tanks, props, light towers, walls, lamps, pipes and parked cars from R55 were checked while `bar.py` skipped surfaces it wrongly took for hidden. Sharp edges, round parts and sharpness are unproven for them, not proven wrong. Re-check with `shape.py` on each delivery folder after the gate.

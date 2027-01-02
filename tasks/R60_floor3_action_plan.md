@@ -1,5 +1,43 @@
 # Floor 3 (Chemical Plant): action plan
 
+## Checked against main on 1 January 2027 (R107)
+Read from `origin/main` d5cbe4e: scripts and Ryan's notes. Nobody played, Studio was closed. Done 9, changed 10, dropped 5, open 5. "Done" means the script or the note says so, not that it was seen. Nothing below may be built before the owners settle who works on Floor 3.
+
+| Item | State | Proof |
+|---|---|---|
+| A1 breakers in any order | done | `Level3Floor`: no order check on `BW3Breaker1` to `4`, text "Reset the four breakers" |
+| A2 header needs two | dropped | `Config.Level3.Step.Header.Strokes=3`, then it stays full for any crew (Ryan, R66). The header comment of `Level3Floor` still tells the old story |
+| A3 bar never lies | done | `MartyF3Client` 1568: the pool holds `late`, `earshot`, `phones` only |
+| A4 five dead scares | done | `Scripted` is called by the debug line only (`Level3Floor` 881) |
+| A5 words | changed | Ryan rewrote `Config.Level3.Text` (R66, R78) |
+| A6 lift waits for the ending | changed | Both camera cuts are gone (R78), the lift opens .4 s into `Lift` |
+| A7 key always in reach | done | `_RescueKey`, `_WatchKey` in `Level3Floor` |
+| A8 Marty leaves at the end | changed | Turned round: he comes back and hunts until the crew is in the lift (R80, R81) |
+| A9 PRESSURE board | done | All gauges are gone, `Level3Checks` 44 tests that |
+| A10 windows on a phone | changed | Date is `4 MAR 74` (`F3WindowController` 98, 115). Button and text sizes: only Studio or a phone can tell |
+| A11 HIDE only when useful | changed | Open from Samples to Lift (`HIDE_IN`, 338). The one warning line still comes once per player (`MartyF3` 692) |
+| A12 1974 morning for all | done | `F3Beats/TimeSlip`: `HALL_WAIT=6` |
+| D4 look of the black water | dropped | `Light.Films=false`, `Snuffs=false`: no film lies over a job now. Two films remain as scenery. Our kit is on branch `claude/floor3-integration-e57fa4` |
+| B1 taps at the stair foot | open | Two of three taps are still asked for. Where they stand: only Studio can tell |
+| B3 a real sample point | done | New sinks `BW5_SampleStation` (R69) |
+| B4 filter stands | open | No new stand in any note. Our stand A is on our branch |
+| B5 gauges on the machines | dropped | No gauges at all since R66 |
+| C1 the lab gives an answer | changed | The bottle now shows a shape (R69, R81). The analyser still needs somebody within 16 studs for 12 s, and its answer `AnalyserResult` is read by no script |
+| C2 lamp panel | dropped | The order board stays, with a new random order each run (R69) |
+| C3 backwash | dropped | Five filters, one after the other. Our `FilterWash` is on our branch |
+| D1 bypass chamber | changed | Marty behind a new window while the wheel turns (R86). Still no main, no valve, no moving water |
+| D2 console and key | changed | New hand pump (R75), bigger key board (R74) |
+| D3 last water | open | `ShiftChange.On=false`. Ryan: it will come, not now |
+| E1 wear | done | About 830 models replaced or repainted (`F3RedoTable`) |
+| E2 right decade | done | RO rack, UV skid, drive panel, UPS, analyser rack all replaced (`F3RedoTable`) |
+| E3 fan and starter | changed | Ryan made both in R75. Blade shape and sharpness not checked against the bar |
+| E4 small things | changed | Most done (`F3Struct`, R78). Bypass hatch and hatch lamp post: in no note |
+| E5 fewer triangles | open | Every number of 23 December is out of date. Measure again |
+| F1 signs, option A | open | `F3ZoneSign` got a new frame but still hangs on rods. `F3Beats/Numbers` still needs the words FILTER 4 and FILTER 6 |
+
+**Our branch cannot be merged as it stands.** `claude/floor3-integration-e57fa4` changes `Level3Floor`, `Config.Level3`, `FiltrationController`, `BlackWaterController`, `Numbers` and `Level3Checks`, and Ryan rebuilt the floor since. Keep main's scripts and take over only single models. The score of 58 is out of date too: do not quote it without a new walk.
+**Worth doing first, if the owners give it to us:** C1's missing answer (one line of text that exists and is never shown), then F1.
+
 Round R60, 23 December 2026. Answers `R60_floor3_audit.md` (finding IDs F3-01 to F3-44). Written for a builder who has read nothing else.
 **Both owners agreed on 23 December: build it.** Chinmay said yes to Q1 to Q5 and picked sign option A. Ryan approved the same day (Chinmay asked in person and passed it on). Batches go in order. Status of each batch: `R63_bar/<batch>.md`.
 

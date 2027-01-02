@@ -69,7 +69,7 @@ function M.Start()
   local here=floor~=nil and root~=nil and (root.Position-floor:GetPivot().Position).Magnitude<400
   local chase=here and (type(floor:GetAttribute('ChaseAt'))=='number' or floor:GetAttribute('MartyState')=='Chase')
   local dark=here and type(floor:GetAttribute('BlackoutAt'))=='number' and not (type(floor:GetAttribute('PowerBackAt'))=='number')
-  local want=here and (chase and .35 or dark and .55 or 1) or 0
+  local want=here and (chase and .16 or dark and .55 or 1) or 0
   if root then dustBox.CFrame=CFrame.new(root.Position+Vector3.new(0,3,0)) end
   pe.Rate=here and (chase and 0 or 55*MobilePerf.ParticleScale()) or 0
   local bedK=1
