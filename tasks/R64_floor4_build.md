@@ -103,6 +103,21 @@ Nothing of it exists. Two ideas are on paper and they differ: the research page 
 
 First step after the yes: the state at the press with a plain stand-in arm, filmed for Chinmay.
 
+**Added 2 January 2027 (R113), for later. Nothing of this is built.** Shot and times: `tasks/R67_floor4_button.md` on `claude/r67-marty-anim-82dfcf`. Sound: `tasks/R67_sound.md` parts A to C on `claude/r67-sound-431d7f` (df3bf95). The scene is 3.40 s long, from the accepted press (0.00) to END. It has no mirror, so the mirror row above is out.
+
+From sound, checked against the code:
+1. **The button clicks too early.** `BW5_RebootCapR` carries the tag `BWPressCap`, so `ButtonPress` moves it all the way in, with its click, during the half second hold. Take the tag off the floor's copy in `Prepare` and let the scene move the cap. There is only one press, so it need not come back.
+2. **`RebootStartedAt` is set at END, not at the press.** `F4TaskDread` 368 starts the core's sounds from it, and they would rise into the silence. `RebootProgress`, `RESTARTING...` and the bar belong to END too.
+3. **The press needs its own lock for 3.4 s**, or a second player can press as well.
+4. **The press is refused while he hunts.**
+
+From reading our own code (not in either note):
+5. `_StartReboot` has two callers: the press, and `_IdleStep` when an idle player was fetched (A4). The scene has to start in both, and the second one must hand over who pressed (`mv.presser`).
+6. `_IdleStep` stops watching for idle players only once `_reboot` exists. The 3.4 s need the same pause, or the player held still at the button starts to count as idle.
+7. Our lamp over the button (A7, `F4Hands`) goes out at `RebootStartedAt`. In the scene it has to go out at LAMPS (0.40), or it lights the dark part.
+8. `SetCheckpoint` runs in `_StartReboot`. Keep it at END, so a revive never lands in the middle of the scene.
+9. If the one who pressed goes down, leaves, or the floor stops: jump to END. The lock must never outlive them.
+
 ### Only Studio can answer
 Whether live scripts match main. Whether `BW5_ControlDeskBody`, `BW5_RadioSetBody` and `BW5_WireBox` still stand where our sizes were taken. Whether the camera screens still carry `L4Screen`. Whether `MartyWhisper.Task` is newer there: `ControlRoomController` sends it a second value that git's version ignores. What `BW28_RebootConsole__04` and `__05` look like outlined. Any playtest, two players, phone, frame rate.
 
