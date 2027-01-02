@@ -19,7 +19,7 @@ Read only: git, no Studio, no Blender, no merge. "In the code" is not "seen in t
 | BlackWater card during the drive | In the code | Nothing sets `EHWarmHold` any more; only its listener is left (`LoadingScreen` lines 118 to 140, dead code) | After a skip it can stay plain black for up to 6 s, then the drive starts even if the yard is not ready. Never timed in a real join |
 | Parts of the car not attached | Done in Game v2009 | No commit since names a change to the car except `OutlineWhole` | Studio: read the car once |
 | Inside visible, light flickers when it stops | Done in Game v2009 | Our lamp code is unchanged in `ArrivalDrive`; black glass is a model change, git cannot show it | Studio, after the new yard lights of R91 |
-| Models and shaders load late | Worked on (R70 to R72, R89), motion's area | R89's quiet drawing is described for floors; I found no word that it covers the yard and the car [UNCLEAR] | Real join, phone |
+| Models and shaders load late | Worked on (R70 to R72, R89), motion's area | `AssetWarmupController` line 201 runs R89's quiet drawing for every place it loads, the yard first. The car is covered only if it stands in `BW_WarmHolders.SurfaceYard`, a list in Studio | Studio: is the car in that list; real join, phone |
 
 **My branch, piece by piece**
 | Piece | Verdict |
