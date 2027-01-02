@@ -1,5 +1,24 @@
 # R67 part D: no visible loading (plan, step 1)
 
+## Check against today's main (1 January 2027, for the R107 catch-up)
+Read only, from git. Studio is newer than git in places, so every "still needed" is to be confirmed there first.
+
+| Our piece of 25 December or earlier | Today | Proof |
+|---|---|---|
+| Highlight that made every floor draw double | **Done by Ryan's side** | `InteractionController` 29: `FocusEdge` is a copy that lives with the screen, not under Workspace |
+| Light of the filter bed hall | **Changed by Ryan's side**, still there, off with `BWHallLook = false` | `Utilities.F3HallLook`, used in `FiltrationController` 24 |
+| Long loading card, kick during loading | **Worked on by Ryan's side** (R70 to R73): yard put out at server start, old backups out of the place, a typing slip that stopped the game's start fixed. Their note: not timed in a real join | `Ryan_Dec27_loading.md` |
+| Surfaces that arrive late | **Partly done** (R89), see the causes below | `AssetWarmupController:_ShowQuietly` |
+| Our draft "first wait only for what the drive shows" | **Still needed, must be written again.** The card and the drive still wait for the whole yard and lift list | `AssetWarmupController` 385 to 393; `LoadingScreen` 90; `ArrivalDrive` 496 |
+| Our draft "hidden old models off the list" | **Still needed as far as git shows** | `ArtTools/WarmHolders.luau` has no check for the marks of hidden models |
+| Shared yard textures, 252 shadows off, double paints | **Not known.** The yard was partly rebuilt in R91 | Studio only |
+| Texture swap on Floor 5 | **No longer fits**, dropped on 25 December | `R65_loading_fps.md` |
+
+New since then: the yard is 27,000 objects sent whole to every player (their count, R72, before R91). That is a cost at the start that our tables never covered.
+
+**First, once the lead gives the word:** step 2.1 below. **Could not check:** anything on screen, times, megabytes, Studio's own version of the lists, a phone, a real join.
+
+## The plan
 Session motion, 1 January 2027. Read from the scripts on main (975a8b1) and from `R65_loading_fps.md`. **Studio was closed: nothing was measured, seen or changed today.** Each cause says whether it is read in the code or a guess that needs a test.
 
 Chinmay's complaint is from 25 December. Ryan's agent changed the loading on 28 December (R89): every surface of a floor is now drawn once in a nearly invisible picture during the floor above, and again behind the closed lift doors. **I found no note that anybody on our side has looked at Floors 3, 4 and the lift for this since then.** So the first job is to look again, not to build.
