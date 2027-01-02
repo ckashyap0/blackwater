@@ -11,7 +11,7 @@ Ryan's agent reworked the sound of Floor 3 from 26 to 28 December (R68 to R88) a
 | 2 | Heart: 4 sounds a beat, volume up to 4.6 | **Done** (R68): one per half beat, volume up to 2.2 | `FearPulse`, `beat` |
 | 3 | No quiet before a hit | **Done for the drone and the hum** (R68). **Still needed for two new room loops** from 28 December | `AtmosphereController` 234 to 241; `F3Dread.Step` |
 | 4 | Screams outside the mixer | **No longer fits.** Hits, screams and voice have limiters of their own, and the quiet makes the room | `MartyNoise`: `MartyHitBus`, `MartyScreamBus`, `MartyThroatBus` |
-| 5 | Late thuds | **Done in `MartyFear` and `MartyF3Client`. Still needed** for the power cut (2.0 s late) and five small events (1.3 to 2.8 s late) | `FiltrationController` 362; `ctx.sound` in `F3Anomalies` 143 (clank, far door, `Hush`, `Climber`, `Recede`) |
+| 5 | Late thuds | **Done in `MartyFear` and `MartyF3Client`. Still needed** for the power cut (2.0 s late) and four small events (1.3 to 2.8 s late; a fifth, `Climber`, is switched off) | `FiltrationController` 362; `ctx.sound` in `F3Anomalies` 143 (clank, far door, `Hush`, `Climber`, `Recede`) |
 | 6 | No silence after a hit | **Mostly done**: no giggle any more, 28 to 90 s of rest after a loud scare. A gurgle and a string sound still follow each hit: taste, for the owners' ears | `F3Pacing.rest`, `MartyNoise.Hit` |
 
 ### How many sounds start in one second
@@ -22,18 +22,33 @@ Ryan's agent reworked the sound of Floor 3 from 26 to 28 December (R68 to R88) a
 | Floor 3, hunt on all fours, 17 studs a second | 23 | about 20 (4.9 landings heard, four layers each); heart up to 5.5 |
 | Floor 2, hunt on all fours, 17 studs a second | no such floor | about 26 (13 landings, two layers each), no limit in the script |
 
+### Pile-ups and dead stretches of section 3
+| Moment of 25 December | Today |
+|---|---|
+| Gas: he rushes and hits, 58 in the worst second | **Gone**, the scene no longer exists |
+| Hunt starts near you, 39 | **Better**, about 26: 17 steps, heart 5.5, shriek 3, voice 1 |
+| Ceiling, then his face, 35 | **Gone**, the ceiling scene is off the list |
+| New: he beats on the booth window (R86) | about 17 in the worst second: scream 8, blows 4, heart about 5 |
+| Two strange moments at once | **Done.** `F3Scenes`, `F3Anomalies` and the old director in `MartyF3Client` share `F3Pacing` |
+| Long gaps between scares, 38 to 70 s | **Still there, on purpose**: 10 to 80 s, and 28 to 90 s after a loud one. Bed and wind change slowly over 80 s, with one lull. At most one small filler a run |
+| Nothing left after 5 minutes | **Done.** Scenes have fixed places in the shift (`PLAN` in `F3Scenes`) |
+| Hiding is silent | **Done**: nails on the door, his voice, and a second breath once a run. That scene asks for 14 s of quiet at 6%, and the bed of `F3Dread` plays on through it |
+| Vent is empty | **Still open.** No scene may play while you crawl (`stopped`, `EHInVent`) |
+| Lab is empty before the first glass scene | **Done**: he hits the window when the machine is 30% through, then the door scare |
+
 ### What is still wrong, biggest first
 1. **The quiet on Floor 3 leaks.** `F3Dread` sets its bed (volume .34) and its wind (up to .46) every frame and pulls them back up during the quiet. Calculated: a hit asks for 1.2 s at 5%, and both are back at 85% by the end. A scene asks for 6 s at 6%, and they are back at 100%. How loud these two are beside the rest is not measured. `F3Dread` is on main and R87's `F3Scenes` needs it, so it is probably live: look in Studio.
 2. **The big silence on Floor 2 leaks the same way.** At the third pump every machine should stop for 4.7 s. `F2Dread.hush` sets each loop to 0 once, and `AtmosphereController` turns the drone and the hum back up on the next frame. Fix: `hush` also sets `FearDuckUntil` and `FearDuckLevel`, as `MartyFear.Duck` does.
 3. **Floor 2 has no quiet before a hit at all.** `MartyF2Client`, `F2Dread` and `ClearwellController` never call `Fear.Duck`. Taste or oversight: ask Ryan's side.
-4. **Late thuds**: the power cut and five small events on Floor 3; on Floor 2 the breaker that throws itself out (1.5 s) and the coughing pump (1.3 s).
+4. **Late thuds**: the power cut and four small events on Floor 3; on Floor 2 the breaker that throws itself out (1.5 s) and the coughing pump (1.3 s).
 5. **The players' own steps** still use the clip Ryan's agent found very quiet and made of wood (`ImmersionController` 56).
 6. **Made and uploaded, never played:** wet steps (`swet`), short shrieks (`bark`), close breath (`abreath`). The catch roar (`roarc`) waits for Ryan's ear. Floor 2 is full of water and uses no wet step of his.
 
 ### My twelve new sounds
 | Sound | Today |
 |---|---|
-| 2 his boots, 3 all fours, 4 the hit, 6 the bed, 7 the hum, 8 the pipe knock, 9 one step too many, 12 inside the locker | **Done by Ryan's side** in their own way |
+| 2 his boots, 3 all fours, 4 the hit, 6 the bed, 7 the hum (scene `Back`), 9 one step too many (`MartyF3Client`, `X.late`), 12 inside the locker (`X.Locker`, nails on the door) | **Done by Ryan's side** in their own way |
+| 8 the pipe knock | **No longer fits Floor 3.** Written, then switched off with the other sound-only moments (`F3Scenes`: `uneaseAt = math.huge`, `free = false`), because Ryan said "half the time I just hear sounds but can't find it" (R86). It plays on Floor 2 |
 | 11 the approach | **Done another way**: his steps grow as he comes (`MartyRunSteps.Full`) |
 | 10 your own steps | **Still needed** |
 | 1 his keys, 5 the pumps run down when he is near | **Still open.** Both are questions in `research/R67_ryan_sound_research.md` (S-Q1, S-Q2), and I found no answer |
