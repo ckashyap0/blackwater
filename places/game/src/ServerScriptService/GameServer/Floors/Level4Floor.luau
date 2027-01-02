@@ -223,6 +223,7 @@ function Floor:_OnTask(player,action,id,serial,answer)
  end
  if action~='Done' or not self:_Live() or self._stage~='Jobs' or self._done[id] then return end
  if not lock or lock.player~=player or lock.serial~=serial then return end
+ if not Crew.Standing(player) then return end -- (R113) down: an answer sent in that same moment no longer counts
  if not near(player,Ref(self.Model,JOB[id].target),18) then return end
  local ok=false
  if id=='Upload' then ok=os.clock()-lock.at>=Config.UploadSeconds*.8
