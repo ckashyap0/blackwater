@@ -28,11 +28,11 @@ local ok,err=xpcall(function()
 	for _,name in {"Lifecycle","CleanupScope","TableUtil","Validation"} do need(utilities,name) end
 	for _,name in {"ServiceContract","RunContract","NetworkContract","CharacterContract"} do need(contracts,name) end
 	-- Parents may replicate before their ModuleScript children on live clients.
- for _,name in {"GameConfig","MovementConfig","InputConfig","PlaceConfig","ClothingCatalog","CosmeticsConfig"}do need(configFolder,name)end
+ for _,name in {"GameConfig","MovementConfig","InputConfig","PlaceConfig","ClothingCatalog","CosmeticsConfig","DailyConfig"}do need(configFolder,name)end
  for _,name in {"CleanupScope","TableUtil","Validation","Lifecycle","SprintModel","SpectatorPolicy","AuthoredGui"}do need(utilities,name)end
  for _,name in {"ServiceContract","RunContract","NetworkContract","CharacterContract"}do need(contracts,name)end
  local controllers=need(root,"Controllers")
- for _,name in {"StateController","InterfaceController","InputController","MovementController","CameraController","InteractionController","EquipmentController","SurvivalController","PartyController","ArrivalController","FixtureController","ShopController","DoorController","MachineController","GroupController","SecretDoorController","GalleryController","FocusController","CosmeticsController","LockerController","TVController"}do need(controllers,name)end
+ for _,name in {"StateController","InterfaceController","InputController","MovementController","CameraController","InteractionController","EquipmentController","SurvivalController","PartyController","ArrivalController","FixtureController","ShopController","DoorController","MachineController","GroupController","SecretDoorController","GalleryController","FocusController","CosmeticsController","LockerController","TVController","SpookController","OfferController","DailyController","CoinPopController"}do need(controllers,name)end
  local Config=require(configFolder.GameConfig)
 	local Constants=require(Shared.Constants)
 	local Lifecycle=require(Shared.Utilities.Lifecycle)
@@ -66,11 +66,15 @@ local ok,err=xpcall(function()
 	local CosmeticsController=require(root.Controllers.CosmeticsController)
 	local LockerController=require(root.Controllers.LockerController)
 	local TVController=require(root.Controllers.TVController)
+	local SpookController=require(root.Controllers.SpookController) -- (R93) the Spook Token on a player near you
+	local OfferController=require(root.Controllers.OfferController)
+	local CoinPopController=require(root.Controllers.CoinPopController) -- (R96) the Game's "+N"
+	local DailyController=require(root.Controllers.DailyController) -- (R95) 30-day rewards
 	local diagnostics=game:GetService("RunService"):IsStudio() and root or nil
 	local state=StateController.new(network,player,diagnostics)
 	runner=Lifecycle.new({state,FocusController.new(player,playerGui),InputController.new(player,playerGui),
 		MovementController.new(player,playerGui),CameraController.new(player),InteractionController.new(player,playerGui),
-		EquipmentController.new(player),SurvivalController.new(player,playerGui),PartyController.new(player,playerGui),ArrivalController.new(player,playerGui),FixtureController.new(),InterfaceController.new(playerGui),ShopController.new(player,playerGui),DoorController.new(),MachineController.new(),GroupController.new(player),SecretDoorController.new(player),GalleryController.new(player,playerGui),CosmeticsController.new(player,playerGui),LockerController.new(player,playerGui),TVController.new(player)})
+		EquipmentController.new(player),SurvivalController.new(player,playerGui),PartyController.new(player,playerGui),ArrivalController.new(player,playerGui),FixtureController.new(),InterfaceController.new(playerGui),ShopController.new(player,playerGui),DoorController.new(),MachineController.new(),GroupController.new(player),OfferController.new(player,playerGui),SecretDoorController.new(player),GalleryController.new(player,playerGui),CosmeticsController.new(player,playerGui),LockerController.new(player,playerGui),TVController.new(player),SpookController.new(player,playerGui),DailyController.new(player,playerGui),CoinPopController.new(player,playerGui)})
 	runner:Start()
 	script.Destroying:Connect(function() alive=false;runner:Destroy() end)
 	root:SetAttribute("ConnectionState","Connecting")

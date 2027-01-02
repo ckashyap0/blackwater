@@ -162,7 +162,7 @@ end
 local GuiService=game:GetService("GuiService")
 -- never tip through a menu: the shop / locker / gallery panels (or any other on-screen panel or
 -- button under your finger or cursor) block the boards
-local MENUS={{"ShopControls","ShopPanel"},{"ShopControls","LockerPanel"},{"GalleryPanel","Panel"}}
+local MENUS={{"ShopControls","ShopPanel"},{"ShopControls","LockerPanel"},{"ShopControls","DailyPanel"},{"GalleryPanel","Panel"}}
 local function menuOpen()
 	for _,m in MENUS do local g=playerGui:FindFirstChild(m[1]);local f=g and g:FindFirstChild(m[2]);if g and g.Enabled and f and f.Visible then return true end end
 	return false

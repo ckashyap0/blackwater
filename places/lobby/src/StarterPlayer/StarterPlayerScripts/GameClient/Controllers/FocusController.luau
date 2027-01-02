@@ -10,7 +10,7 @@ local Controller={};Controller.__index=Controller
 local BLUR_SIZE=14       -- background blur strength while a panel is open (BlurEffect.Size)
 local FADE_SECONDS=.28
 -- on-screen chrome that steps aside while a panel is open: {ScreenGui name, child name}
-local CHROME={{"ShopControls","ShopButton"},{"ShopControls","LockerButton"},{"GameInterface","StatusLayer"},{"BoardingControls","Reconnect"},{"DevelopmentStatus","FoundationStatus"}}
+local CHROME={{"ShopControls","ShopButton"},{"ShopControls","LockerButton"},{"ShopControls","DailyButton"},{"GameInterface","StatusLayer"},{"BoardingControls","Reconnect"},{"DevelopmentStatus","FoundationStatus"}}
 local PROPS={
 	Frame={"BackgroundTransparency"},CanvasGroup={"GroupTransparency"},
 	TextLabel={"BackgroundTransparency","TextTransparency","TextStrokeTransparency"},
@@ -73,7 +73,9 @@ function Controller:_Apply(a)
 end
 function Controller:_Step(dt)
 	local target=self:IsFocused() and 1 or 0
-	if self._t==target then return end
+	-- (Dec 4) while the chrome is hidden, hold it hidden every frame: something animating a button underneath (a
+	-- hover tint, an attention pulse) can never bring a ghost of it - an outline, an icon - back on screen
+	if self._t==target then if target==1 and self._cache then self:_Apply(1) end;return end
 	if not self._cache then self:_Capture() end
 	if target>self._t then self._t=math.min(1,self._t+dt/FADE_SECONDS) else self._t=math.max(0,self._t-dt/FADE_SECONDS) end
 	local a=smooth(self._t)

@@ -41,5 +41,6 @@ function Store:Update(key,transform)
 	self._records[key]=Clone(nextValue)
 	self._locks[key]=nil
 	return true,Clone(self._records[key]),metadata
+
 end
 return table.freeze(Store)

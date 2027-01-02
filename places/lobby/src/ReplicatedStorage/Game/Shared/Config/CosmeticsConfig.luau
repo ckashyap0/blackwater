@@ -6,7 +6,7 @@
 -- (FLASHLIGHT SKINS / BEAM COLORS tabs). Everything owned is equipped from the LOCKER, one tab per slot.
 -- Saved in their own DataStore (Store) so they follow the player between places and rejoins.
 local Freeze=require(script.Parent.Parent.Utilities.TableUtil).DeepFreeze
-return Freeze({
+local T={
 	Store="EHCosmeticsV1",
 	Slots={"Title","Flashlight","Beam"},
 	-- LOCKER tabs, left to right
@@ -31,17 +31,27 @@ return Freeze({
 		{Id="Unbroken",Name="Unbroken",Label="UNBROKEN",Color="#E2B651",Box=true,Rarity="LEGENDARY",Value=1500,Hint="Only found in MYSTERY BOXES"},
 		{Id="Abyssborn",Name="Abyssborn",Label="ABYSSBORN",Color="#FF4F8B",Box=true,Rarity="MYTHIC",Value=3000,Hint="Only found in MYSTERY BOXES"},
 		{Id="Blackwater",Name="Blackwater",Label="BLACKWATER",Color="#FF7AE0",Box=true,Rarity="ULTRA RARE",Value=6000,Hint="Only in the ABYSSAL CASE"},
+		-- (Nov 13) more box titles
+		{Id="GraveyardShift",Name="Graveyard Shift",Label="GRAVEYARD SHIFT",Color="#9AA3AE",Box=true,Rarity="COMMON",Value=150,Hint="Only found in MYSTERY BOXES"},
+		{Id="PipeRunner",Name="Pipe Runner",Label="PIPE RUNNER",Color="#5AA0FF",Box=true,Rarity="RARE",Value=400,Hint="Only found in MYSTERY BOXES"},
+		{Id="LastLight",Name="Last Light",Label="LAST LIGHT",Color="#E2B651",Box=true,Rarity="LEGENDARY",Value=1500,Hint="Only found in MYSTERY BOXES"},
+		-- CASE EXCLUSIVES (Box = that case's Id: only that case can give them)
+		{Id="Overtime",Name="Overtime",Label="OVERTIME",Color="#F0C020",Box="Hazard",Rarity="COMMON",Value=150,Hint="Only in the HAZARD KIT"},
+		{Id="ColdFront",Name="Cold Front",Label="COLD FRONT",Color="#B4E6FF",Box="Freeze",Rarity="EPIC",Value=800,Hint="Only in the DEEP FREEZE CASE"},
+		{Id="Firestarter",Name="Firestarter",Label="FIRESTARTER",Color="#FF6A1A",Box="Flame",Rarity="RARE",Value=400,Hint="Only in the FLAME CASE"},
+		-- GROUP: for members of the Blackwater Productions group (Groups below)
+		{Id="Crew",Name="Blackwater Crew",Label="BLACKWATER CREW",Color="#46D26E",Group="Crew",Hint="Join the Blackwater Productions group"},
 	},
 	-- Model = name of the held model in ReplicatedStorage.Game.Assets (Game place) and of its shop
 	-- preview in ReplicatedStorage.Game.ShopArt.Skins (Lobby). Price = coins in the shop.
 	Flashlight={
 		-- everyone's starting flashlight: the rusty one (it used to be sold in the shop as "Rustbelt")
 		{Id="Default",Name="Rustbelt",Label="RUSTBELT",Color="#C0683A",Model="SkinRustbelt"},
-		{Id="Standard",Name="Standard Issue",Label="STANDARD ISSUE",Color="#6E747C",Model="SkinStandard",Price=400},
+		{Id="Standard",Name="Standard Issue",Label="STANDARD ISSUE",Color="#6E747C",Model="SkinStandard",Price=250},
 		{Id="Phantom",Name="Phantom Flashlight",Label="PHANTOM FLASHLIGHT",Color="#B36BFF",Model="PhantomFlashlight",Hint="Hidden somewhere behind the SECRET door"},
 		{Id="VIP",Name="VIP Flashlight",Label="VIP FLASHLIGHT",Color="#E2B651",Model="VIPFlashlight",Pass="VIP",Hint="Comes with the VIP gamepass"},
-		{Id="Gunmetal",Name="Gunmetal",Label="GUNMETAL",Color="#9AA3AE",Model="SkinGunmetal",Price=500},
-		{Id="Hazard",Name="Hazard",Label="HAZARD",Color="#F0C020",Model="SkinHazard",Price=600},
+		{Id="Gunmetal",Name="Gunmetal",Label="GUNMETAL",Color="#9AA3AE",Model="SkinGunmetal",Price=400},
+		{Id="Hazard",Name="Hazard",Label="HAZARD",Color="#F0C020",Model="SkinHazard",Price=500},
 		{Id="Lantern",Name="Lantern Brass",Label="LANTERN BRASS",Color="#C8964A",Model="SkinLantern",Price=650},
 		{Id="Bone",Name="Bone",Label="BONE",Color="#E2D8BE",Model="SkinBone",Price=750},
 		{Id="Bloodline",Name="Bloodline",Label="BLOODLINE",Color="#D2283A",Model="SkinBloodline",Price=900},
@@ -73,14 +83,25 @@ return Freeze({
 		{Id="Glitch",Name="Glitch",Label="GLITCH",Color="#00F0FF",Model="SkinGlitch",Box=true,Rarity="LEGENDARY",Value=2200,Hint="Only found in MYSTERY BOXES"},
 		{Id="Hex",Name="Hex Totem",Label="HEX TOTEM",Color="#FF3B2F",Model="SkinHex",Box=true,Rarity="MYTHIC",Value=4200,Hint="Only found in MYSTERY BOXES"},
 		{Id="Supernova",Name="Supernova",Label="SUPERNOVA",Color="#FFC24A",Model="SkinSupernova",Box="Jackpot",Rarity="ULTRA RARE",Value=20000,Hint="The ABYSSAL CASE's 1% jackpot - nowhere else"},
+		-- (Nov 13) CASE EXCLUSIVES: Box = the one case that gives them (Config.MysteryBoxConfig)
+		{Id="Ember",Name="Ember",Label="EMBER",Color="#E0401A",Model="SkinEmber",Box="Flame",Rarity="RARE",Value=600,Hint="Only in the FLAME CASE"},
+		{Id="Firebrand",Name="Firebrand",Label="FIREBRAND",Color="#FF8A1A",Model="SkinFirebrand",Box="Flame",Rarity="EPIC",Value=1100,Hint="Only in the FLAME CASE"},
+		{Id="BlueFlame",Name="Blue Flame",Label="BLUE FLAME",Color="#3C9CFF",Model="SkinBlueFlame",Box="Flame",Rarity="LEGENDARY",Value=2200,Hint="Only in the FLAME CASE"},
+		{Id="Phoenix",Name="Phoenix",Label="PHOENIX",Color="#FFB43C",Model="SkinPhoenix",Box="Flame",Rarity="MYTHIC",Value=4200,Hint="Only in the FLAME CASE"},
+		{Id="Caution",Name="Caution",Label="CAUTION",Color="#F0C020",Model="SkinCaution",Box="Hazard",Rarity="COMMON",Value=300,Hint="Only in the HAZARD KIT"},
+		{Id="Flare",Name="Road Flare",Label="ROAD FLARE",Color="#FF3B2F",Model="SkinFlare",Box="Hazard",Rarity="RARE",Value=600,Hint="Only in the HAZARD KIT"},
+		{Id="Icebreaker",Name="Icebreaker",Label="ICEBREAKER",Color="#8FD8FF",Model="SkinIcebreaker",Box="Freeze",Rarity="RARE",Value=600,Hint="Only in the DEEP FREEZE CASE"},
+		{Id="GlacierCore",Name="Glacier Core",Label="GLACIER CORE",Color="#CFF4FF",Model="SkinGlacierCore",Box="Freeze",Rarity="LEGENDARY",Value=2200,Hint="Only in the DEEP FREEZE CASE"},
+		-- GROUP: for members of the Blackwater Productions group (Groups below)
+		{Id="Crew",Name="Crew Light",Label="CREW LIGHT",Color="#46D26E",Model="SkinCrew",Group="Crew",Hint="Join the Blackwater Productions group"},
 	},
 	-- Beam = light colour, Bounce = the soft light it throws back on your hands. Price = coins in the shop.
 	Beam={
 		{Id="Default",Name="Warm White",Label="WARM WHITE",Beam={237,231,196},Bounce={169,177,145}},
 		{Id="Phantom",Name="Phantom Purple",Label="PHANTOM PURPLE",Color="#B36BFF",Beam={168,84,255},Bounce={132,86,200},Hint="Comes with the Phantom Flashlight"},
 		{Id="VIP",Name="VIP Emerald",Label="VIP EMERALD",Color="#46D26E",Beam={110,235,150},Bounce={90,170,115},Pass="VIP",Hint="Comes with the VIP gamepass"},
-		{Id="Amber",Name="Amber Alert",Label="AMBER ALERT",Color="#FFB03C",Beam={255,176,60},Bounce={180,130,70},Price=200},
-		{Id="Sodium",Name="Sodium Lamp",Label="SODIUM LAMP",Color="#FF872D",Beam={255,135,45},Bounce={170,100,50},Price=250},
+		{Id="Amber",Name="Amber Alert",Label="AMBER ALERT",Color="#FFB03C",Beam={255,176,60},Bounce={180,130,70},Price=150},
+		{Id="Sodium",Name="Sodium Lamp",Label="SODIUM LAMP",Color="#FF872D",Beam={255,135,45},Bounce={170,100,50},Price=200},
 		{Id="Crimson",Name="Crimson",Label="CRIMSON",Color="#DC2828",Beam={220,40,40},Bounce={150,50,50},Price=300},
 		{Id="Glacier",Name="Glacier",Label="GLACIER",Color="#A0D7FF",Beam={160,215,255},Bounce={110,150,180},Price=300},
 		{Id="Toxic",Name="Toxic",Label="TOXIC",Color="#A0FF46",Beam={160,255,70},Bounce={110,170,70},Price=350},
@@ -112,6 +133,18 @@ return Freeze({
 		{Id="Hellfire",Name="Hellfire",Label="HELLFIRE",Color="#FF460A",Beam={255,70,10},Bounce={170,50,10},Box=true,Rarity="LEGENDARY",Value=1600,Hint="Only found in MYSTERY BOXES"},
 		{Id="AuroraShift",Name="Aurora Shift",Label="AURORA SHIFT",Color="#00FFC8",Beam={0,255,200},Bounce={0,171,134},Pulse={170,90,255},Box=true,Rarity="MYTHIC",Value=3000,Hint="Only found in MYSTERY BOXES"},
 		{Id="EventHorizon",Name="Event Horizon",Label="EVENT HORIZON",Color="#5A1EBE",Beam={90,30,190},Bounce={60,20,127},Pulse={225,240,255},Box=true,Rarity="ULTRA RARE",Value=6000,Hint="Only in the ABYSSAL CASE"},
+		-- (Nov 13) CASE EXCLUSIVES. Flicker = the light dances between Beam and Flicker like a real flame (animated).
+		{Id="Wildfire",Name="Wildfire",Label="WILDFIRE",Color="#FF7A1A",Beam={255,122,26},Bounce={170,80,20},Flicker={255,210,90},Box="Flame",Rarity="EPIC",Value=900,Hint="Only in the FLAME CASE - an animated flame light"},
+		{Id="BlueBlaze",Name="Blue Blaze",Label="BLUE BLAZE",Color="#3CA0FF",Beam={60,160,255},Bounce={40,100,170},Flicker={170,235,255},Box="Flame",Rarity="LEGENDARY",Value=1600,Hint="Only in the FLAME CASE - an animated flame light"},
+		{Id="Beacon",Name="Hazard Beacon",Label="HAZARD BEACON",Color="#FFB000",Beam={255,176,0},Bounce={170,118,0},Pulse={255,90,0},Box="Hazard",Rarity="COMMON",Value=150,Hint="Only in the HAZARD KIT"},
+		{Id="Frostlight",Name="Frostlight",Label="FROSTLIGHT",Color="#AEE8FF",Beam={174,232,255},Bounce={116,155,170},Pulse={255,255,255},Box="Freeze",Rarity="RARE",Value=450,Hint="Only in the DEEP FREEZE CASE"},
+		-- (R95) the last DAILY REWARD (Config.DailyConfig, day 30); never sold
+		{Id="NightShift",Name="Night Shift",Label="NIGHT SHIFT",Color="#FFAA5A",Beam={255,170,90},Bounce={170,115,62},Pulse={90,150,255},Rarity="LEGENDARY",Hint="Day 30 of the DAILY REWARDS"},
+		{Id="Undertow",Name="Undertow",Label="UNDERTOW",Color="#1496A0",Beam={20,150,160},Bounce={14,100,107},Pulse={120,70,220},Rarity="LEGENDARY",Hint="A last-day DAILY REWARD"},
+		{Id="FirstLight",Name="First Light",Label="FIRST LIGHT",Color="#FF8CAA",Beam={255,140,170},Bounce={170,93,113},Pulse={255,215,120},Rarity="LEGENDARY",Hint="A last-day DAILY REWARD"},
+		{Id="SwampGas",Name="Swamp Gas",Label="SWAMP GAS",Color="#78DC5A",Beam={120,220,90},Bounce={80,147,60},Pulse={30,170,160},Rarity="LEGENDARY",Hint="A last-day DAILY REWARD"},
+		{Id="Brownout",Name="Brownout",Label="BROWNOUT",Color="#C87828",Beam={200,120,40},Bounce={133,80,27},Pulse={190,30,40},Rarity="LEGENDARY",Hint="A last-day DAILY REWARD"},
+		{Id="Static",Name="Static",Label="STATIC",Color="#EBF0FF",Beam={235,240,255},Bounce={157,160,170},Pulse={110,130,170},Rarity="LEGENDARY",Hint="A last-day DAILY REWARD"},
 	},
 	-- secret-room pickups: model name -> what taking it unlocks
 	Collectibles={
@@ -119,6 +152,10 @@ return Freeze({
 		PhantomFlashlight={Name="Phantom Flashlight",Grants={{"Flashlight","Phantom"},{"Beam","Phantom"}}},
 	},
 	-- gamepasses that unlock items (checked every join, and granted right after an in-game purchase)
+	-- (Nov 13) Roblox groups that unlock items: checked every join (members get them for free)
+	Groups={
+		Crew={GroupId=281081000,Name="Blackwater Productions",Grants={{"Flashlight","Crew"},{"Title","Crew"}}},
+	},
 	GamePasses={
 		VIP={Id=2017910251,Name="VIP Flashlight",Grants={{"Flashlight","VIP"},{"Beam","VIP"},{"Title","VIP"}}},
 	},
@@ -126,4 +163,12 @@ return Freeze({
 	Renamed={["Flashlight:Rune"]="Flashlight:Phantom",["Flashlight:Rustbelt"]="Flashlight:Default"},
 	-- how close (studs) a player must be to take a collectible
 	ClaimDistance=9,
-})
+}
+-- (Nov 13) every case's own exclusives (Config.CaseCosmetics) join the lists; older box items move to one case
+do
+	local Case=require(script.Parent.CaseCosmetics)
+	local NAMES={Crate="RUSTY CRATE",Case="MIDNIGHT CASE",Vault="ABYSSAL CASE"}
+	for _,slot in {"Flashlight","Beam","Title"} do for _,e in Case[slot] do table.insert(T[slot],e) end end
+	for slot,m in Case.Move do for _,e in T[slot] do if m[e.Id] then e.Box=m[e.Id];e.Hint="Only in the "..NAMES[m[e.Id]] end end end
+end
+return Freeze(T)

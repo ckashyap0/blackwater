@@ -137,6 +137,7 @@ function Service:_FirstVisit(p)
 	-- In Studio (DataStores often off) prompt every session so it can be tested; live, only on a
 	-- confirmed first visit -- if the store is unavailable we stay quiet rather than risk repeats.
 	if not ok then first=RunService:IsStudio() end
+	p:SetAttribute("EHFirstVisit",first) -- (Nov 13) OfferController shows new players the VIP offer
 	if first and not inGroup and p.Parent==Players then
 		task.wait(Config.FirstVisitDelaySeconds)
 		if p.Parent==Players then game.ReplicatedStorage.Game.Network.GroupPrompt:FireClient(p,"FirstVisit") end

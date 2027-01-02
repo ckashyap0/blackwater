@@ -8,6 +8,8 @@
 --   /setcoins <player> <amount>        set someone's coins to an exact number
 --   /balance [player]                  how many coins someone has (you, if no name)
 --   /tokens <player> <spook|life> [n]  give tokens (1 if no number)
+--   /taketokens <player> <spook|life> <n>  take tokens away   (Dec 4 c)
+--   /settokens <player> <spook|life> <n>   set someone's tokens to an exact number
 --
 -- <player> is the start of a username or display name ("pan" finds PandaPenguin472), or me / all / others.
 -- Every change goes through CoinService / TokenService, so it is saved like any other coins or tokens.
@@ -29,6 +31,8 @@ local HELP={
 	"/setcoins <player> <amount>  -  set coins",
 	"/balance [player]  -  check coins",
 	"/tokens <player> <spook|life> [amount]  -  give tokens",
+	"/taketokens <player> <spook|life> <amount>  -  take tokens",
+	"/settokens <player> <spook|life> <amount>  -  set tokens",
 	"<player> = part of a name, or me / all / others",
 }
 
@@ -126,6 +130,21 @@ function Service:_Run(admin,cmd,args)
 		if #list==1 then self:_Say(admin,list[1].Name.." now has "..commas(self._coins:Get(list[1])).." coins",GOLD) end
 		return
 	end
+	if cmd=="taketokens" or cmd=="settokens" then
+		if not self._tokens or not self._tokens.Take then return self:_Say(admin,"Tokens aren't available here.",RED) end
+		local list,err=self:_Find(admin,args[1]);if not list then return self:_Say(admin,err,RED) end
+		local id=TOKEN_ALIAS[string.lower(args[2] or "")]
+		local n=amountOf(args[3])
+		if not id or not n then return self:_Say(admin,"Usage: /"..cmd.." <player> <spook|life> <amount>",RED) end
+		local label=id=="Scare" and "Spook" or "Extra Life"
+		for _,p in list do
+			local have=self._tokens:Get(p,id)
+			if cmd=="taketokens" then self._tokens:Take(p,id,n)
+			else local delta=n-have;if delta>0 then self._tokens:Add(p,id,delta) elseif delta<0 then self._tokens:Take(p,id,-delta) end end
+			self:_Say(admin,p.Name.." now has "..self._tokens:Get(p,id).." "..label.." tokens",GREEN)
+		end
+		return
+	end
 	if cmd=="tokens" then
 		if not self._tokens then return self:_Say(admin,"Tokens aren't available here.",RED) end
 		local list,err=self:_Find(admin,args[1]);if not list then return self:_Say(admin,err,RED) end
@@ -142,7 +161,7 @@ function Service:Start()
 	local folder=TextChatService:FindFirstChild("AdminCommands")
 	if folder then folder:Destroy() end
 	folder=Instance.new("Folder");folder.Name="AdminCommands"
-	for _,cmd in {"cmds","coins","takecoins","setcoins","balance","tokens"} do
+	for _,cmd in {"cmds","coins","takecoins","setcoins","balance","tokens","taketokens","settokens"} do
 		local c=Instance.new("TextChatCommand");c.Name="Admin_"..cmd;c.PrimaryAlias="/"..cmd
 		if cmd=="cmds" then c.SecondaryAlias="/admin" end
 		c.Parent=folder

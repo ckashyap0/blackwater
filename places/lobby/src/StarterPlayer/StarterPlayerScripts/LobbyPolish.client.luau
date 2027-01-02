@@ -53,7 +53,7 @@ end
 ------------------------------------------------------------------ wiring (survives respawns)
 local function attach()
  local controls=pg:FindFirstChild('ShopControls')
- if controls then motion(controls:FindFirstChild('ShopButton'));motion(controls:FindFirstChild('LockerButton')) end
+ if controls then motion(controls:FindFirstChild('ShopButton'));motion(controls:FindFirstChild('LockerButton'));motion(controls:FindFirstChild('DailyButton')) end
 end
 pg.ChildAdded:Connect(function()task.defer(attach)end)
 attach()

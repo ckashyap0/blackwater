@@ -24,7 +24,11 @@ function Controller:Prompt()
 	task.spawn(function()
 		if not self:_IsMember() then
 			local ok,status=pcall(function()return GroupService:PromptJoinAsync(Config.GroupId)end)
-			if ok and (status==Enum.GroupMembershipStatus.Joined or status==Enum.GroupMembershipStatus.AlreadyMember) then self._member=true end
+			if ok and (status==Enum.GroupMembershipStatus.Joined or status==Enum.GroupMembershipStatus.AlreadyMember) then
+				self._member=true
+				-- (Nov 13) the group reward (Crew Light + title) is given by the server right away
+				local r=game.ReplicatedStorage.Game.Network:FindFirstChild("GroupPrompt");if r then r:FireServer("Joined") end
+			end
 		else
 			self._player:SetAttribute("EHPartyMessage","You're already in Blackwater Productions.")
 			task.delay(3,function()if self._player:GetAttribute("EHPartyMessage")=="You're already in Blackwater Productions." then self._player:SetAttribute("EHPartyMessage","")end end)

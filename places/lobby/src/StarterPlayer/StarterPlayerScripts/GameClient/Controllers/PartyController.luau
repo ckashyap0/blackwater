@@ -36,7 +36,7 @@ function Controller:Init(deps)
 	self._panelFade=PanelFade.new(panel,function(shown)if shown then self:_Refresh() end end)
 	-- the shop / locker panels, so the crew panel can wait for them to finish closing
 	local controls=AuthoredGui.Get(self._gui,"ShopControls")
-	self._others={controls and controls:FindFirstChild("ShopPanel"),controls and controls:FindFirstChild("LockerPanel")}
+	self._others={controls and controls:FindFirstChild("ShopPanel"),controls and controls:FindFirstChild("LockerPanel"),controls and controls:FindFirstChild("DailyPanel")}
 	local function configure(delta,access)
 		local p=self._party;if p then self._state:SendAction("PartyConfigure",{capacity=math.clamp(p.capacity+delta,1,4),accessMode=access or p.accessMode})end
 	end

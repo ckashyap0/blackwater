@@ -106,7 +106,7 @@ function Controller:Init(deps)
 	-- scaled up or down as one piece (never reflowed)
 	-- (on phones/tablets - touch screens - and very short windows a tighter 900x540 canvas: the shop and
 	-- locker fill ~93% of the height, so everything is big enough to read and tap)
-	Responsive.WatchDesignSize(gui,1200,675,.35,2.5,{Width=900,Height=540,Below=560})
+	Responsive.WatchDesignSize(gui,1290,725,.35,2.5,{Width=990,Height=640,Below=560}) -- (Dec 4, Ryan: 'slightly smaller, especially on mobile; even scaling') one uniform scale (min of both ratios); the phone canvas is now taller than the 556 panel, so it always fits with a margin
 	self._panel.Visible=false
 	for name,spec in SOUNDS do
 		local s=Instance.new("Sound");s.Name="Shop"..name;s.SoundId=spec.Id;s.Volume=spec.Volume;s.PlaybackSpeed=spec.Speed or 1;s.Parent=SoundService
@@ -245,6 +245,7 @@ function Controller:Init(deps)
 			self:_PaintToken(c)
 		end
 	end
+	self:_DragScrolls()
 	-- mystery boxes: coin boxes open through the server; the Robux box is a Developer Product
 	local boxById={}
 	for _,b in BoxConfig.Boxes do boxById[b.Id]=b end
@@ -260,13 +261,13 @@ function Controller:Init(deps)
 			c.labelColor=c.label and c.label.TextColor3
 			c.cardStrokeT=c.cardStroke and c.cardStroke.Transparency
 			table.insert(self._boxes,c)
-			self._scope:Add(buy.Activated:Connect(function()self:_Sound("Click");self:_BoxPress(c)end))
+			self._scope:Add(buy.Activated:Connect(function()if self:_JustDragged() then return end;self:_Sound("Click");self:_BoxPress(c)end))
 			self:_HoverSound(buy)
 			self:_HoverLook(c,function()return b.Coins~=nil or c.productId>0 end)
 			self:_PaintBox(c)
 			local inside=card:FindFirstChild("Inside")
 			if inside then
-				self._scope:Add(inside.Activated:Connect(function()self:_Sound("Click");self:_ShowContents(c)end))
+				self._scope:Add(inside.Activated:Connect(function()if self:_JustDragged() then return end;self:_Sound("Click");self:_ShowContents(c)end))
 				self:_HoverSound(inside)
 				self._scope:Add(inside.MouseEnter:Connect(function()TweenService:Create(inside,HOVER,{TextColor3=WHITE}):Play()end))
 				self._scope:Add(inside.MouseLeave:Connect(function()TweenService:Create(inside,HOVER,{TextColor3=FAINT}):Play()end))
@@ -474,8 +475,10 @@ function Controller:_SetupAttention()
 					end
 				end
 				if stroke and self._badge then
-					stroke.Color=GOLD;stroke.Transparency=0
-					TweenService:Create(stroke,TweenInfo.new(1.2),{Color=strokeColor,Transparency=strokeT}):Play()
+					-- (Dec 4, Ryan: 'the shop button outline still shows when you go in a lift') colour only: the stroke's
+					-- transparency belongs to FocusController's fade, so a pulse can never leave a bare outline on screen
+					stroke.Color=GOLD
+					local tw=TweenService:Create(stroke,TweenInfo.new(1.2),{Color=strokeColor});tw:Play();self._strokeTween=tw
 				end
 			end
 		end
@@ -591,6 +594,12 @@ function Controller:OpenTo(tab)
 	if self:IsOpen() then self:_Select(self._tab) else self:SetOpen(true) end
 end
 
+-- (R95) open on a mystery box's contents and chances (the lobby offer card sends you here)
+function Controller:OpenBoxInfo(id)
+	self:OpenTo("Boxes")
+	for _,c in self._boxes do if c.b.Id==id then self:_ShowContents(c);return end end
+end
+
 -- ===== coins =====
 function Controller:_PaintPack(c)
 	if c.productId>0 then
@@ -638,40 +647,9 @@ function Controller:_CoinPop(n,bal)
 	end
 end
 
--- the coin chip: when coins come in while the shop is shut, a copy of the shop's balance slides in above
--- the SHOP button, counts up to the new total under a "+N", and slides away again
-local HUD_POS=UDim2.new(1,-20,.5,-86)
-function Controller:_SetupCoinHud()
-	local bal=self._balance;local screen=self._panel:FindFirstAncestorOfClass("ScreenGui")
-	if not bal or not screen then return end
-	local f=bal:Clone();f.Name="CoinHud";f.AnchorPoint=Vector2.new(1,1);f.Position=HUD_POS;f.Visible=false
-	for _,c in f:GetChildren() do if c.Name=="CoinPop" then c:Destroy() end end
-	f.Parent=screen
-	local shown=Instance.new("NumberValue");self._scope:Add(shown);self._scope:Add(f)
-	local amount=f:FindFirstChild("Amount")
-	self._scope:Add(shown.Changed:Connect(function(v)if amount then amount.Text=commas(v) end end))
-	self._hud={frame=f,shown=shown,n=0}
-end
-function Controller:_HudGain(from,to)
-	local h=self._hud;if not h then return end
-	h.n+=1;local my=h.n
-	if not h.frame.Visible then
-		h.shown.Value=from
-		h.frame.Position=HUD_POS+UDim2.fromOffset(200,0);h.frame.Visible=true
-		TweenService:Create(h.frame,TweenInfo.new(.35,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),{Position=HUD_POS}):Play()
-	end
-	if h.tween then h.tween:Cancel() end
-	h.tween=TweenService:Create(h.shown,TweenInfo.new(math.clamp((to-h.shown.Value)/400,.6,1.6),Enum.EasingStyle.Quart,Enum.EasingDirection.Out),{Value=to})
-	h.tween:Play()
-	self:_CoinPop(to-from,h.frame)
-	self:_Sound("Cash")
-	task.delay(3.2,function()
-		if h.n~=my or not h.frame.Parent then return end
-		local t=TweenService:Create(h.frame,TweenInfo.new(.3,Enum.EasingStyle.Quint,Enum.EasingDirection.In),{Position=HUD_POS+UDim2.fromOffset(200,0)})
-		t:Play();t.Completed:Wait()
-		if h.n==my then h.frame.Visible=false end
-	end)
-end
+-- (R96, Ryan: "when you get more coins use the same UI like used in the game") every gain shows the Game's "+N"
+-- (CoinPopController hands its show(n) in here); the old coin chip above the SHOP button is gone
+function Controller:SetCoinPop(show)self._popShow=show end
 -- the balance went up: "+N" and a count-up. While a mystery box is still sealed (or its result is
 -- waiting behind Roblox's purchase window) the gain is held back so it can't spoil the prize; the
 -- reveal lets it out when the box bursts.
@@ -699,10 +677,11 @@ function Controller:_ReleaseCoins()
 	local coins=self._player:GetAttribute("EHCoins")
 	if type(coins)~="number" then return end
 	if self._panel.Visible then
-		self:_ShowBalance(true);self:_CoinPop(n)
+		self:_ShowBalance(true)
 	else
-		self:_ShowBalance(false);self:_HudGain(coins-n,coins)
+		self:_ShowBalance(false)
 	end
+	if self._popShow then self._popShow(n) end
 end
 
 -- ===== tokens =====
@@ -746,6 +725,74 @@ function Controller:_FlashBox(c,text)
 	c.flash={text=text,until_=os.clock()+1.4}
 	self:_PaintBox(c)
 	task.delay(1.45,function()self:_PaintBox(c)end)
+end
+-- (Nov 15) On a computer: hold the left mouse button and drag to scroll any shop list, and the mouse wheel scrolls
+-- the side-scrolling case row too (touch screens already drag-scroll). A drag never counts as a click on a card.
+local DRAG_START=6
+function Controller:_JustDragged() return self._dragging==true or os.clock()-(self._dragEnd or 0)<.15 end
+function Controller:_DragScrolls()
+	local frames={}
+	for _,d in self._pages:GetDescendants() do if d:IsA("ScrollingFrame") then table.insert(frames,d) end end
+	local function shown(g)
+		local x=g
+		while x and not x:IsA("LayerCollector") do
+			if x:IsA("GuiObject") and not x.Visible then return false end
+			x=x.Parent
+		end
+		return x~=nil and x.Enabled
+	end
+	local function mousePos(g)
+		local sg=g:FindFirstAncestorWhichIsA("ScreenGui");local m=Input:GetMouseLocation()
+		if sg and not sg.IgnoreGuiInset then m-=GuiService:GetGuiInset() end
+		return m
+	end
+	local function over(g)
+		local p,s,m=g.AbsolutePosition,g.AbsoluteSize,mousePos(g)
+		return m.X>=p.X and m.X<=p.X+s.X and m.Y>=p.Y and m.Y<=p.Y+s.Y
+	end
+	local function blocked()
+		if self._modal and self._modal.gui.Enabled then return true end
+		local bc=self._panel:FindFirstChild("BoxContents")
+		return bc~=nil and bc.Visible
+	end
+	local function limit(sf,v)
+		local max=sf.AbsoluteCanvasSize-sf.AbsoluteWindowSize
+		return Vector2.new(math.clamp(v.X,0,math.max(0,max.X)),math.clamp(v.Y,0,math.max(0,max.Y)))
+	end
+	local drag,wheel
+	self._scope:Add(Input.InputBegan:Connect(function(io)
+		if io.UserInputType~=Enum.UserInputType.MouseButton1 or blocked() then return end
+		for _,sf in frames do
+			if shown(sf) and over(sf) then drag={sf=sf,start=mousePos(sf),canvas=sf.CanvasPosition,moved=false};return end
+		end
+	end))
+	self._scope:Add(Input.InputChanged:Connect(function(io)
+		if io.UserInputType==Enum.UserInputType.MouseMovement and drag then
+			local sf=drag.sf
+			local delta=mousePos(sf)-drag.start
+			if not drag.moved and delta.Magnitude>=DRAG_START then drag.moved=true;self._dragging=true end
+			if drag.moved then
+				local d=Vector2.new(sf.ScrollingDirection~=Enum.ScrollingDirection.Y and delta.X or 0,sf.ScrollingDirection~=Enum.ScrollingDirection.X and delta.Y or 0)
+				sf.CanvasPosition=limit(sf,drag.canvas-d)
+			end
+		elseif io.UserInputType==Enum.UserInputType.MouseWheel and not blocked() then
+			for _,sf in frames do
+				if sf.ScrollingDirection==Enum.ScrollingDirection.X and shown(sf) and over(sf) then
+					local from=(wheel and wheel.sf==sf and os.clock()-wheel.t<.3) and wheel.v or sf.CanvasPosition
+					local goal=limit(sf,from-Vector2.new(io.Position.Z*180,0))
+					wheel={sf=sf,v=goal,t=os.clock()}
+					TweenService:Create(sf,TweenInfo.new(.22,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{CanvasPosition=goal}):Play()
+					break
+				end
+			end
+		end
+	end))
+	self._scope:Add(Input.InputEnded:Connect(function(io)
+		if io.UserInputType==Enum.UserInputType.MouseButton1 and drag then
+			if drag.moved then self._dragEnd=os.clock();task.defer(function()self._dragging=false end) end
+			drag=nil
+		end
+	end))
 end
 function Controller:_BoxPress(c)
 	if c.pending or self._reveal then return end
@@ -1467,7 +1514,7 @@ function Controller:Start()
 	-- coins
 	self:_ShowBalance(false)
 	self._lastCoins=self._player:GetAttribute("EHCoins")
-	self:_SetupCoinHud()
+	
 	self._scope:Add(self._player:GetAttributeChangedSignal("EHCoins"):Connect(function()self:_CoinsChanged();self:_TopUpCoins() end))
 	task.spawn(function()
 		local remote=game.ReplicatedStorage.Game.Network:WaitForChild("Coins",15)

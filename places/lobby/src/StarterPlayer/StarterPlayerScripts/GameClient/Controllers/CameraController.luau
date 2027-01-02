@@ -28,6 +28,23 @@ function Controller:_LockThirdPerson()
 	player.CameraMinZoomDistance=self._zMin or LOBBY_MIN
 	player.CameraMaxZoomDistance=self._zMax or THIRD_MAX
 end
+-- (Dec 3) arriving in the lobby the camera started high and tilted down at the dark floor - the lifts (the whole
+-- point of the lobby) were out of sight. Once per spawn it now starts behind you, a little raised, looking past you at
+-- the lift bays. Normal camera from then on.
+function Controller:_FrameLifts(character)
+	local root=character:WaitForChild("HumanoidRootPart",10);if not root then return end
+	local env=workspace:WaitForChild("Runtime",10);env=env and env:WaitForChild("LobbyEnvironment",10);if not env then return end
+	local sum,n=Vector3.zero,0
+	for i=1,4 do local bay=env:FindFirstChild("Bay"..i);if bay then sum+=bay:GetPivot().Position;n+=1 end end
+	if n==0 then return end
+	local target=sum/n
+	task.wait(.1)
+	local camera=workspace.CurrentCamera;if not camera or camera.CameraType~=Enum.CameraType.Custom then return end
+	local flat=Vector3.new(target.X-root.Position.X,0,target.Z-root.Position.Z)
+	if flat.Magnitude<1 then return end
+	local back=-flat.Unit
+	camera.CFrame=CFrame.lookAt(root.Position+back*11+Vector3.new(0,4.5,0),Vector3.new(target.X,root.Position.Y+3,target.Z))
+end
 function Controller:_CabinBay()
 	local env=workspace:FindFirstChild("Runtime") and workspace.Runtime:FindFirstChild("LobbyEnvironment")
 	if not env then return nil end
@@ -113,6 +130,10 @@ function Controller:_Update()
 	script.Parent:SetAttribute("CameraContext",context)
 end
 function Controller:Start()
+	-- (Dec 3) frame the lifts on every spawn
+	local function onChar(c) task.spawn(function() pcall(self._FrameLifts,self,c) end) end
+	if self._player.Character then onChar(self._player.Character) end
+	self._scope:Add(self._player.CharacterAdded:Connect(onChar))
 	RunService:BindToRenderStep("EHCamera",Enum.RenderPriority.Camera.Value+1,function()
 		self:_Update()
 	end)
