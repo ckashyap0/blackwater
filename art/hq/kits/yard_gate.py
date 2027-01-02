@@ -26,7 +26,7 @@ CU = .045                                              # half width of the chamf
 # the broken corner (+x, -z), drawn on the two faces folded flat: u to the left of 0 is the x face, to the right the road face. Main break, two bites on the corner, one on the road face
 MAIN = [(0, 1.93), (.11, 2.02), (.15, 2.17), (.29, 2.22), (.27, 2.41), (.41, 2.50), (.46, 2.66), (.34, 2.78), (.36, 2.93), (.21, 2.99), (.17, 3.17), (.07, 3.22), (0, 3.37), (-.09, 3.28), (-.12, 3.10), (-.25, 3.05), (-.31, 2.86), (-.44, 2.80), (-.40, 2.60), (-.27, 2.52), (-.30, 2.34), (-.17, 2.24), (-.14, 2.07)]
 BITES = [([(0, 3.62), (.10, 3.67), (.13, 3.76), (.06, 3.88), (0, 3.93), (-.12, 3.84), (-.09, 3.70)], .062), ([(0, 1.39), (.08, 1.42), (.17, 1.52), (.12, 1.63), (0, 1.70), (-.10, 1.60), (-.13, 1.49)], .072), ([(.58, 2.22), (.69, 2.20), (.76, 2.29), (.70, 2.40), (.60, 2.37)], .028)]
-CRUMB = 0                                              # seed of the lumps, chosen by number: roughest one shape.py allows
+CRUMB = 118                                            # seed of the lumps, chosen by number: roughest one shape.py allows
 
 
 def crumbled(p, lo, hi):
